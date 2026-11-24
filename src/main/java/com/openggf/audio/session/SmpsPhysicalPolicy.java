@@ -1,7 +1,10 @@
 package com.openggf.audio.session;
 
+import com.openggf.audio.driver.SmpsChannelOwnershipProjection;
+
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 public interface SmpsPhysicalPolicy {
     record Identity(String value) {
@@ -83,4 +86,14 @@ public interface SmpsPhysicalPolicy {
     }
 
     SmpsWriteProgram activateMusic(SmpsMusicActivation activation);
+
+    /**
+     * Ownership-dependent writes after the activation program and before the
+     * first track walk. The supplier captures the admitted state at this
+     * boundary only for policies that need it.
+     */
+    default SmpsWriteProgram finishMusicLoad(SmpsMusicActivation activation,
+            Supplier<SmpsChannelOwnershipProjection> ownership) {
+        return SmpsWriteProgram.EMPTY;
+    }
 }
