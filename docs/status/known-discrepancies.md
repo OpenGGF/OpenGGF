@@ -3000,6 +3000,10 @@ found coverage gaps beyond the corrected native S1/S3K fade commands:
   a songless fade. Forward presentation and service-based capture advance its
   counters, but direct-read compatibility calls advance sequencers only.
 
+Closing the two fade issues requires matching host/source command semantics
+and a shared cadence model for songless direct reads. The oracle must compare
+observed output without comparison-state hydration or fitted timing.
+
 ---
 
 ## PSG Tone-2-Linked Noise at Period 0/1 Follows the Reference Cores
