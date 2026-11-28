@@ -9,10 +9,11 @@ import com.openggf.graphics.PixelFontTextRenderer;
  *
  * <p>A finite rewind budget replaces the frame counter with the seconds left and a 2 px meter
  * that drains with them; the plate turns amber at a quarter. A drained budget (at the automatic
- * stop and when rewind is pressed with nothing left) shows an amber skip-to-start glyph, an amber
- * frame and a dashed empty track, so empty is told by shape as well as colour. An unlimited
- * budget shows a full meter with an authored infinity mark in place of the seconds; while the
- * rewind key is held its edge line pulses slowly toward the status colour.
+ * stop and when rewind is pressed with nothing left) shows a red skip-to-start glyph and keeps
+ * the solid empty track, whose one-pixel outline pulses red while the plate shows, so empty is
+ * told by shape as well as colour. An unlimited budget shows a full meter with an authored
+ * infinity mark in place of the seconds; while the rewind key is held its plate edge pulses
+ * slowly toward cyan. The two pulses differ in colour, place and depth.
  *
  * <p>When a refill restores spent time (a newly reached checkpoint, act or zone boundary, or a
  * lost life with refill enabled), the plate appears on its normal status and the meter and the
@@ -29,11 +30,15 @@ final class LiveRewindHudOverlay {
     /*
      * UI design constants owned by OpenGGF, not ROM timing: the refill fills for half a second and
      * holds full for one, long enough to read, never a flash; the unlimited edge pulse takes one
-     * second per cycle and peaks at a low-contrast mix toward the status colour.
+     * second per cycle and peaks at a low-contrast mix toward the status colour. The empty meter
+     * outline breathes twice in its one-second notice, between full red and a half mix, so it is
+     * always red and reads as a pulse within the notice rather than a single dip.
      */
     private static final int REFILL_FILL_DIVISOR = 2;
     private static final int REFILL_HOLD_SECONDS = 1;
     static final int PULSE_PEAK_PERCENT = 40;
+    static final int EMPTY_OUTLINE_FLOOR_PERCENT = 50;
+    private static final int EMPTY_PULSES_PER_SECOND = 2;
 
     private LiveRewindHudOverlay() { }
 
@@ -54,6 +59,14 @@ final class LiveRewindHudOverlay {
         double phase = (pulseFrame % period) / (double) period;
         // Starts at the resting edge and eases up and back down: a breath, not a blink.
         return (int) Math.round(PULSE_PEAK_PERCENT * (1 - Math.cos(2 * Math.PI * phase)) / 2);
+    }
+
+    /** Meter outline mix toward red at {@code pulseFrame} frames into an empty notice; -1 reads as its start. */
+    static int emptyOutlinePercent(int pulseFrame, int framesPerSecond) {
+        int period = Math.max(1, framesPerSecond / EMPTY_PULSES_PER_SECOND);
+        double phase = (Math.max(0, pulseFrame) % period) / (double) period;
+        // Starts fully red and eases to the floor and back: clearly red throughout, never a blink.
+        return (int) Math.round(100 - (100 - EMPTY_OUTLINE_FLOOR_PERCENT) * (1 - Math.cos(2 * Math.PI * phase)) / 2);
     }
 
     /** {@code graphics} draws the backing plate; null (logic-only hosts) draws the text alone. */
@@ -95,13 +108,18 @@ final class LiveRewindHudOverlay {
 
             // Round up so the meter and the counter reach zero together, at the stop.
             int progressPercent = (int) ((remaining * 100L + maximum - 1) / maximum);
+            int outline = plateStatus == TransportHud.Status.REWIND_EMPTY
+                    ? emptyOutlinePercent(budget.pulseFrame(), budget.framesPerSecond()) : 0;
             return new TransportHud.Message(
                     plateStatus,
                     "REW",
                     seconds(remaining, budget.framesPerSecond()),
                     "",
                     progressPercent,
-                    seconds(maximum, budget.framesPerSecond()));
+                    seconds(maximum, budget.framesPerSecond()),
+                    TransportHud.ValueMark.NONE,
+                    0,
+                    outline);
         }
         if (rewindFrame == null) {
             return null;

@@ -110,7 +110,7 @@ and outlined status glyph. Its content follows the allowance:
 | Live state | Plate |
 | --- | --- |
 | Finite allowance while rewinding | `REW <seconds>s` and a two-pixel meter; amber at one quarter or less |
-| Allowance exhausted, including a fresh denied press | Amber empty glyph/frame and dashed meter with `0.0s`, even without an active frame counter |
+| Allowance exhausted, including a fresh denied press | Red skip-to-start glyph and label with `0.0s` over a solid empty track; a one-pixel outline round the track pulses red twice during the one-second notice (full red easing to a half mix) while the plate edge stays the shared edge; shown even without an active frame counter |
 | Unlimited allowance while rewinding | `REW` with the authored infinity mark and a full meter; the edge line breathes toward cyan once a second while the key is held |
 | Refill restored spent time (new checkpoint, act or zone boundary, or life lost with refill on) | Normal cyan plate whose meter and seconds fill from the pre-refill amount to the maximum in half a second, hold full for one, then hide |
 | Ordinary idle play or module-scripted rewind | Hidden |

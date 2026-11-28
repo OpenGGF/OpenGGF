@@ -611,7 +611,9 @@ public class GraphicsManager {
 		Camera cam = getCamera();
         var offset = sceneMotionOffset;
         // The presentation origin: the camera window, widened by the NATIVE widescreen inset.
-        flushScene(CameraPresentationAccess.leftWithShake(cam) + (offset == null ? 0 : offset.x()),
+        int displayedX = cam.getX() + (offset == null ? 0 : offset.x());
+        flushScene(cam.getXWithShake() + (offset == null ? 0 : offset.x())
+                        - CameraPresentationAccess.inset(cam, displayedX),
                 cam.getYWithShake() + (offset == null ? 0 : offset.y()), CameraPresentationAccess.width(cam), cam.getHeight());
 	}
 

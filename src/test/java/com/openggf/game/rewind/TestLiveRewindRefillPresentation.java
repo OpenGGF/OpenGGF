@@ -201,6 +201,38 @@ class TestLiveRewindRefillPresentation {
     }
 
     @Test
+    void drainedNoticePulsesTheMeterOutlineRedForItsSecondThenHides() {
+        config.setConfigValue(SonicConfiguration.REWIND_BUDGET_SECONDS, "5");
+        record(310);
+        for (int frame = 0; frame < 300; frame++) holdRewind();
+        assertTrue(manager.budgetHudState().empty(), "the held key spent the whole allowance");
+        TransportHud.Message stop = message();
+        assertEquals(TransportHud.Status.REWIND_EMPTY, stop.status());
+        assertEquals(0, manager.budgetHudState().pulseFrame(), "the notice starts with the stop");
+        assertEquals(100, stop.meterOutlinePercent(), "fully red at the stop");
+        assertEquals(0, stop.edgeGlowPercent(), "the plate edge stays the shared edge");
+        for (int frame = 1; frame < 60; frame++) {
+            assertFalse(manager.handleRealtimeRewindInput(GameMode.SPECIAL_STAGE, false, input),
+                    "play resumes with the key still held");
+            assertEquals(frame, manager.budgetHudState().pulseFrame());
+            if (frame == 15) {
+                assertEquals(LiveRewindHudOverlay.EMPTY_OUTLINE_FLOOR_PERCENT, message().meterOutlinePercent(),
+                        "the outline eases to its floor and back");
+            }
+        }
+        idle();
+        assertFalse(manager.budgetHudState().visible(), "the notice hides after one second");
+        assertEquals(-1, manager.budgetHudState().pulseFrame());
+        releaseKey();
+        idle();
+        input.handleKeyEvent(config.getInt(SonicConfiguration.LIVE_REWIND_KEY), GLFW_PRESS);
+        assertFalse(manager.handleRealtimeRewindInput(GameMode.SPECIAL_STAGE, false, input));
+        assertEquals(0, manager.budgetHudState().pulseFrame(), "a denied press restarts the notice");
+        assertEquals(100, message().meterOutlinePercent());
+        releaseKey();
+    }
+
+    @Test
     void neverScopeIgnoresTheLifeLossRefillSettingThroughTheManager() {
         config.setConfigValue(SonicConfiguration.REWIND_BUDGET_SCOPE, "never");
         assertTrue(config.getBoolean(SonicConfiguration.REWIND_REFILL_ON_LIFE_LOSS), "refill on by default");

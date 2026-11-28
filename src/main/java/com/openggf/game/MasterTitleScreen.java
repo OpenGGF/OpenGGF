@@ -239,6 +239,7 @@ public class MasterTitleScreen {
     private java.util.function.Consumer<Object> catalogLoaded;
     private String catalogLoadingTitle;
     private final Map<GameId, RomPreviewState> hostedPreviews = new EnumMap<>(GameId.class);
+    private MenuLoadTask<Map<GameId, Sequence>> hostedPreviewLoad;
     private final Map<GameEntry, String> previewSources = new EnumMap<>(GameEntry.class);
     /** User-supplied images as last scanned; rebuilt on initialise and after Settings apply. */
     private RomImageCatalogue romCatalogue;
@@ -418,6 +419,7 @@ public class MasterTitleScreen {
         if (hubMusic != null) hubMusic.update(getSelectedGameId(), settingsScreen != null || helpOpen || toolsOpen
                 || romLocator != null || onboarding != null || setupGuide != null || quitPrompt || endPrompt || supportNotice != null
                 || state != State.ACTIVE);
+        finishHostedPreviews();
         advancePreviewAnimationFrame();
         advanceHubAnimation();
         if (resumeZooming) {
@@ -739,7 +741,8 @@ public class MasterTitleScreen {
         // A hub that holds a paused game was opened from play (a direct boot, then the hub): never set up over it.
         if (setupGuideSession != null && !hasSuspendedGame() && setupGuideSession.claimAutomaticOpen(configService))
             openSetupGuide(false);
-        else if (stockAvailability.values().stream().noneMatch(Boolean.TRUE::equals)
+        else if (entries.stream().noneMatch(entry -> (entry instanceof MasterTitleEntry.Stock
+                || entry instanceof MasterTitleEntry.Hosted) && isEntryAvailable(entry))
                 && (setupGuideSession == null || !setupGuideSession.automaticOpenUsed()))
             onboarding = new MenuGameOnboarding(configService);
     }
@@ -1628,10 +1631,15 @@ public class MasterTitleScreen {
 
     /** Chips for the selected game, read from the saved profile so they never go stale. */
     List<HubSetupChips.Chip> hubChips() {
-        MasterTitleEntry entry = selectedEntry();
-        if (!(entry instanceof MasterTitleEntry.Stock stock) || !isEntryAvailable(stock)) return List.of();
+        MasterTitleEntry.Stock stock = hubSetupStock();
+        if (stock == null) return List.of();
         return HubSetupChips.forStock(stock.game(), launchProfileStore.load(stock.game()), launchProfileStore,
                 configService, enabledModsByGame.getOrDefault(stock.game(), List.of()).size());
+    }
+
+    private MasterTitleEntry.Stock hubSetupStock() {
+        MasterTitleEntry entry = selectedEntry();
+        return entry instanceof MasterTitleEntry.Suspended || !isEntryAvailable(entry) ? null : stockOf(entry);
     }
 
     private void refreshHubRows() {
@@ -2116,8 +2124,8 @@ public class MasterTitleScreen {
      * chips already say everything.
      */
     List<HubSetupChips.Segment> hubStatus() {
-        MasterTitleEntry entry = selectedEntry();
-        if (!(entry instanceof MasterTitleEntry.Stock stock) || !isEntryAvailable(stock)) return List.of();
+        MasterTitleEntry.Stock stock = hubSetupStock();
+        if (stock == null) return List.of();
         boolean card = navigation.zone() == TitleHubNavigation.Zone.CARD;
         boolean start = navigation.zone() == TitleHubNavigation.Zone.ACTIONS
                 && focusedAction() == TitleHubNavigation.Action.START;
@@ -2390,23 +2398,52 @@ public class MasterTitleScreen {
 
 
     private void loadHostedPreviews() {
+        if (hostedPreviewLoad != null) {
+            hostedPreviewLoad.cancel();
+            hostedPreviewLoad = null;
+        }
         hostedPreviews.values().forEach(preview -> PngTextureLoader.deleteTexture(preview.textureId));
         hostedPreviews.clear();
         if (renderer == null) return;
-        for (MasterTitleEntry entry : entries) {
-            if (!(entry instanceof MasterTitleEntry.Hosted hosted) || !isEntryAvailable(entry)) continue;
-            try {
-                var decoded = GameModuleRegistry.hostedMedia(hosted.game()).titlePreview(configService);
-                if (decoded.isEmpty()) continue;
-                var preview = new RomPreviewState();
-                preview.sequence = decoded.get();
-                Image image = preview.sequence.imageAt(0);
-                preview.textureId = MasterTitleRomPreview.uploadTexture(image);
-                preview.width = image.width(); preview.height = image.height();
-                hostedPreviews.put(hosted.game(), preview);
-            } catch (IOException failure) {
-                LOGGER.warning("Cannot load hosted title preview: " + failure.getMessage());
+        List<GameId> available = entries.stream().filter(MasterTitleEntry.Hosted.class::isInstance)
+                .map(MasterTitleEntry.Hosted.class::cast).filter(this::isEntryAvailable)
+                .map(MasterTitleEntry.Hosted::game).toList();
+        if (available.isEmpty()) return;
+        hostedPreviewLoad = new MenuLoadTask<>(() -> {
+            Map<GameId, Sequence> sequences = new EnumMap<>(GameId.class);
+            for (GameId game : available) {
+                try {
+                    GameModuleRegistry.hostedMedia(game).titlePreview(configService)
+                            .ifPresent(sequence -> sequences.put(game, sequence));
+                } catch (IOException failure) {
+                    LOGGER.warning("Cannot load hosted title preview: " + failure.getMessage());
+                }
             }
+            return sequences;
+        });
+    }
+
+    private void finishHostedPreviews() {
+        if (hostedPreviewLoad == null || !hostedPreviewLoad.done()) return;
+        try {
+            hostedPreviewLoad.result().forEach((game, sequence) -> {
+                var preview = new RomPreviewState();
+                preview.sequence = sequence;
+                Image image = sequence.imageAt(0);
+                preview.textureId = MasterTitleRomPreview.uploadTexture(image);
+                preview.width = image.width();
+                preview.height = image.height();
+                hostedPreviews.put(game, preview);
+            });
+        } catch (java.util.concurrent.ExecutionException failure) {
+            Throwable cause = failure.getCause();
+            if (cause instanceof RuntimeException runtime) throw runtime;
+            if (cause instanceof Error error) throw error;
+            throw new IllegalStateException("Cannot load hosted title previews", cause);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } finally {
+            hostedPreviewLoad = null;
         }
     }
 
@@ -3031,6 +3068,10 @@ public class MasterTitleScreen {
         if (settingsScreen != null) settingsScreen.cancelDisplayTrial();
         hubProgress.flush();
         cancelCatalogLoad();
+        if (hostedPreviewLoad != null) {
+            hostedPreviewLoad.cancel();
+            hostedPreviewLoad = null;
+        }
         if (font != null) font.cleanup();
         PngTextureLoader.deleteTexture(bgTextureId);
         PngTextureLoader.deleteTexture(solidWhiteTextureId);
