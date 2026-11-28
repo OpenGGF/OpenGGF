@@ -3,6 +3,7 @@ package com.openggf.game.sonic2.kis2;
 import com.openggf.data.RetailRomRevision;
 import com.openggf.data.Rom;
 import com.openggf.game.internal.RingCollectionPolicy;
+import com.openggf.game.internal.RetailScoreAdditionPolicy;
 import com.openggf.game.internal.ScoreAdditionPolicy;
 import com.openggf.game.patch.PatchContext;
 import com.openggf.game.sonic2.Sonic2GameModule;
@@ -32,7 +33,7 @@ class TestKis2RetailRevisionIsolation {
             var lockOn = new Kis2GameModule(stock, mock(PatchContext.class));
             assertSame(Sonic2RevisionProfile.COMPATIBLE, lockOn.getGameService(Sonic2RevisionProfile.class));
             assertNull(lockOn.getGameService(RingCollectionPolicy.class));
-            assertNull(lockOn.getGameService(ScoreAdditionPolicy.class));
+            assertSame(RetailScoreAdditionPolicy.SCORE_LIVES, lockOn.getGameService(ScoreAdditionPolicy.class));
             assertEquals(RetailRomRevision.S2_REV00, lockOn.getGameService(RetailRomRevision.class));
             assertSame(Kis2Rules.RULES, lockOn.getPolicies().rules());
             assertTrue(stock.getGameService(Sonic2RevisionProfile.class).isRev00());

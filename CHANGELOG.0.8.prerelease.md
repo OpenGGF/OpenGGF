@@ -85,6 +85,11 @@ under the matching area heading; see the
   a Continue and show the mini-Sonic cue when the completed act bonus
   reaches 10,000 points. Earned Continues can be spent after game over.
 
+- **Score extra lives:** Sonic 2, Knuckles in Sonic 2 and Sonic 3 & Knuckles
+  award a life and play the 1-up jingle at each 50,000-point threshold.
+  Sonic 3 & Knuckles caps the score at 9,999,990. Rewind restores the next
+  threshold along with the score and lives.
+
 - In standalone Sonic & Knuckles, star posts cycle between Slots and Pachinko.
   A star post activated with 50 rings opens Slots. Once all seven Chaos Emeralds
   are collected, giant rings award 50 rings.

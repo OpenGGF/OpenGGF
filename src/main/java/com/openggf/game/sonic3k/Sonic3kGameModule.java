@@ -605,6 +605,10 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        // HUD_AddToScore (sonic3k.asm:17681-17701) checks the capped score.
+        // loc_5C48A (sonic3k.asm:122965-122979) resets the threshold on Continue.
+        if (type == com.openggf.game.internal.ScoreAdditionPolicy.class)
+            return type.cast(com.openggf.game.internal.RetailScoreAdditionPolicy.SCORE_LIVES);
         if (type == com.openggf.game.internal.GlideLandingDustPolicy.class)
             return type.cast(GLIDE_LANDING_DUST);
         if (type == com.openggf.game.sonic3k.objects.IczSnowboardArtLoader.CustomArt.class)
