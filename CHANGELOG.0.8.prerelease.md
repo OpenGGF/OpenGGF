@@ -7,6 +7,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 1 and Sonic 3 & Knuckles** prepare stock object factories during
+  level setup, removing a hitch when the first layout object spawns.
+  Launch Base alarms reuse the stock factory table for their Flybots.
+
 - **Sonic 2 special stage:** the checkered START flags no longer fly out over
   the black side bars when the stage begins, or when rewind plays the start
   back. Special-stage sprites are now cut off at the edge of the original
