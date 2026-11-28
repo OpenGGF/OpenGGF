@@ -8,6 +8,33 @@ deliberate bug-fixes of ROM data), see
 
 For general (cross-game) bugs, see [known-bugs.md](known-bugs.md).
 
+## Level select cartridge and launch boundaries
+
+- **Standalone tables (0.9).** Standalone Sonic 3 still uses the engine's
+  legacy list. Its own `LS_Level_Order` and `LevelSelectText`
+  (`s3.asm:8542-8571` and `s3.asm:9089-9104`) need separate qualification.
+  Standalone Sonic & Knuckles also retains the legacy screen. In the native
+  source, `LevelSelect_PressStart` (`sonic3k.asm:10121-10129`),
+  `LevelSelect_SpecialStageCheck` (`sonic3k.asm:10163-10167`) and
+  `loc_7DBA` (`sonic3k.asm:10243-10253`) apply its cartridge-specific
+  team, zone and special-stage rules.
+- **Direct mini-game lifecycle.** The locked-on menu can load both bonus
+  interiors and both special-stage banks. Its direct bonus restart rebuilds
+  the interior without carrying the exit ring and shield state that
+  `loc_4A024` (`sonic3k.asm:96716-96732`) and
+  `loc_4BC6A` (`sonic3k.asm:99035-99049`) save. Its special-stage launch rebuilds the return
+  level under the host fade before the special stage initializes. The
+  cartridge dispatches directly to Special Stage, which fades the menu's last
+  image (`LevelSelect_SpecialStage` (`sonic3k.asm:10145-10160`)
+  and `SpecialStage` (`sonic3k.asm:10621-10629`)).
+- **Sound-test audio.** `zPlaySoundByIndex` (Sound/Z80 Sound Driver.asm:1641-1655)
+  accepts unused SFX slots `$DD–$DF`. The engine's SFX loader does not load
+  those slots.
+- **Removal condition.** Qualify each standalone table and its dispatch
+  against its own cartridge, carry the direct bonus restart state, and
+  verify the special-stage entry presentation and return across the
+  level-select boundary. Verify the three unused sound IDs against the ROM
+  before adding their audio content.
 ## S3K sidekick death checks can read a cached boundary
 
 `Tails_Check_Screen_Boundaries` (sonic3k.asm:28447-28483) and the hurt-stop
@@ -409,7 +436,7 @@ Entries should include:
 36. [S3K Sound Driver: PSG Stale-IX Writes and Mailbox Items Still Open](#s3k-sound-driver-psg-stale-ix-writes-and-mailbox-items-still-open)
 37. [SOZ Act 2 Pushable Rock Puzzle Reachability Unverified](#soz-act-2-pushable-rock-puzzle-reachability-unverified)
 38. [SOZ Recording: Presentation Certification](#soz-recording-presentation-certification)
-39. [S3K Cheat Flags Have No Consumers Yet](#s3k-cheat-flags-have-no-consumers-yet)
+39. [S3K Cheat Unlock and Gameplay Consumers](#s3k-cheat-unlock-and-gameplay-consumers)
 40. [Gumball Exit: Title-Card Loop and Load Span Not Row-Matched](#gumball-exit-title-card-loop-and-load-span-not-row-matched)
 41. [S3K Mega Run Chain: Duplicate VINT_SERVICE Boundary in Segment 0](#s3k-mega-run-chain-duplicate-vint_service-boundary-in-segment-0)
 42. [Doomsday: Presentation Gaps and Unseeded Entry](#doomsday-presentation-gaps-and-unseeded-entry)
@@ -6479,12 +6506,12 @@ against `sub_32F56` (sonic3k.asm:68990-69032) and Obj_Bumper
 
 ---
 
-## S3K Cheat Flags Have No Consumers Yet
+## S3K Cheat Unlock and Gameplay Consumers
 
 - **Location** — `Sonic3kCheatFlags` (levelSelect, slowMotion, debugCheat; rewind adapter `s3k-cheat-flags`), `MhzPulleyLiftObjectInstance` (writer)
-- **Symptom** — The MHZ pulley-lift button sequence (`sub_3E598`, `sonic3k.asm:82663-82694`) now writes `Debug_cheat_flag` when the level-select word is set, but nothing sets that word or reads any of the flags: the AIZ1 vine cheat (`AIZRideVineHandle_CheckButtonSequence`, `:46560-46586`) that writes `Level_select_flag`/`Slow_motion_flag` is not implemented, the title menu's level-select option is absent, `Debug_cheat_flag` is not read at level start (`:7635-7638`, A held starts debug placement), by `LevelSelect_CheckKnuckles` (`:10174-10175`), or by the sound-test extras (`loc_663A`, `loc_85F4`). In play the pulley sequence therefore always takes the silent no-op branch.
+- **Symptom** — The MHZ pulley-lift sequence `sub_3E598` (`sonic3k.asm:82663-82694`) writes `Debug_cheat_flag` when the level-select word is set. In ordinary play it always takes the silent branch because the AIZ1 vine cheat that writes `Level_select_flag` and `Slow_motion_flag` is missing. The title menu's level-select option, slow motion, A-held debug placement and the level-start sound-test extra at `loc_663A` are also missing. The locked-on level select reads the debug flag for its character-denial bypass and its A-held special-stage override.
 - **Suspected cause** — The cheat surface was never ported; the flag store landed first so the writers are ROM-faithful.
-- **Removal condition** — AIZ1 vine cheat writer, title-screen level select and slow-motion consumers, debug-placement start, `LevelSelect_CheckKnuckles` and sound-test readers implemented against the ROM, with tests.
+- **Removal condition** — AIZ1 vine cheat writer, title-screen level select and slow-motion consumers, debug-placement start and the level-start sound-test reader implemented against the ROM, with tests.
 
 ---
 

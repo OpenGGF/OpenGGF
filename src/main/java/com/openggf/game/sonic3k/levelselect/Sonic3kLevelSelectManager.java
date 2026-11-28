@@ -3,7 +3,18 @@ package com.openggf.game.sonic3k.levelselect;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
+import com.openggf.game.BonusStageType;
+import com.openggf.game.CharacterKey;
+import com.openggf.game.EmeraldRewardKind;
+import com.openggf.game.GameplayLaunchTeam;
 import com.openggf.game.GameServices;
+import com.openggf.game.SpecialStageEntryRequest;
+import com.openggf.game.internal.NativeLevelSelectLaunch;
+import com.openggf.game.internal.TitleReturningLevelSelect;
+import com.openggf.game.sonic3k.Sonic3kCheatFlags;
+import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.audio.Sonic3kSmpsConstants;
+import com.openggf.game.sonic3k.specialstage.S3kSpecialStageSelection;
 import com.openggf.game.LevelSelectProvider;
 import com.openggf.game.menu.MenuBackgroundAnimator;
 
@@ -12,27 +23,35 @@ import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSoundTestCatalog;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PaletteUploadPresentation;
 import com.openggf.level.Palette;
-import com.openggf.level.Pattern;
 import com.openggf.level.PatternDesc;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
+import java.util.List;
 import java.util.logging.Logger;
 
 import static org.lwjgl.opengl.GL11.glClearColor;
 
+import static com.openggf.control.InputActionMasks.ACTION_A;
+import static com.openggf.control.InputActionMasks.ACTION_B;
+import static com.openggf.control.InputActionMasks.ACTION_C;
 import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPressed;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
 
 /**
  * Manages the Sonic 3&amp;K Level Select screen.
  *
- * <p>Implements a ROM-accurate level select with two-layer rendering:
+ * <p>Two-layer rendering uses the native font and background:
  * Plane B background (SONICMILES animated text) and Plane A foreground
  * (zone names, act numbers, icons).
  *
  * <p>State machine: INACTIVE → FADE_IN → ACTIVE → EXITING
  */
-public class Sonic3kLevelSelectManager implements LevelSelectProvider {
+public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeLevelSelectLaunch, TitleReturningLevelSelect {
     private static final Logger LOGGER = Logger.getLogger(Sonic3kLevelSelectManager.class.getName());
 
     private static Sonic3kLevelSelectManager instance;
@@ -48,7 +67,11 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider {
     private int selectedIndex = 0;
     private int soundTestValue = 0;
 
-    // Input handling
+    private int characterNumber;
+    private int verticalRepeat;
+    private boolean startWithAHeld;
+
+    // Legacy menu input handling
     private int upHoldTimer = 0;
     private int downHoldTimer = 0;
     private int leftHoldTimer = 0;
@@ -108,17 +131,24 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider {
             dataLoader.loadData();
         }
 
-        // Force palette re-upload
+        // The menu's palette reveal owns all lines, including the line used by its cursor.
+        GraphicsManager graphics = GameServices.graphics();
+        if (dataLoader.isLockedOn()) {
+            graphics.clearPaletteFadePresentation();
+            PaletteUploadPresentation.release(graphics);
+        }
         dataLoader.resetCache();
         menuBackgroundAnimator = new MenuBackgroundAnimator(
-                dataLoader.getSonicMilesPatterns(), GameServices.graphics(), Sonic3kLevelSelectConstants.PATTERN_BASE);
+                dataLoader.getSonicMilesPatterns(), graphics, Sonic3kLevelSelectConstants.PATTERN_BASE);
         menuBackgroundAnimator.prime();
 
         state = State.FADE_IN;
         fadeTimer = 0;
-        selectedIndex = 0;
-        soundTestValue = 0;
-        resetHoldTimers();
+        if (!dataLoader.isLockedOn()) {
+            selectedIndex = 0;
+            soundTestValue = 0;
+            resetHoldTimers();
+        }
 
         GameServices.audio().playMusic(Sonic3kMusic.DATA_SELECT.id);
         LOGGER.info("S3K level select initialized, entering FADE_IN state");
@@ -129,7 +159,13 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider {
         if (menuBackgroundAnimator != null) menuBackgroundAnimator.update();
         switch (state) {
             case FADE_IN -> updateFadeIn();
-            case ACTIVE -> updateActive(input);
+            case ACTIVE -> {
+                if (dataLoader.isLockedOn()) {
+                    updateLockedOn(input);
+                } else {
+                    updateLegacy(input);
+                }
+            }
             case INACTIVE, EXITING -> { }
         }
     }
@@ -141,7 +177,136 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider {
         }
     }
 
-    private void updateActive(InputHandler input) {
+    // LevelSelect_Main (sonic3k.asm:10100-10118) samples controls before Start.
+    private void updateLockedOn(InputHandler input) {
+        var buttons = input.logical();
+        var player = buttons.player1();
+        int vertical = INPUT_UP | INPUT_DOWN;
+        boolean repeat = (player.pressedMask() & vertical) != 0 || --verticalRepeat < 0;
+        if (repeat) {
+            verticalRepeat = Sonic3kLevelSelectConstants.HOLD_REPEAT_DELAY;
+        }
+        // LevSelControls (sonic3k.asm:10295-10324): one shared repeat timer and
+        // no horizontal/character processing on a frame that moves vertically.
+        if (repeat && (player.heldMask() & vertical) != 0) {
+            if ((player.heldMask() & INPUT_UP) != 0) {
+                selectedIndex = Math.floorMod(selectedIndex - 1, Sonic3kLockedOnLevelSelect.COUNT);
+            }
+            if ((player.heldMask() & INPUT_DOWN) != 0) {
+                selectedIndex = (selectedIndex + 1) % Sonic3kLockedOnLevelSelect.COUNT;
+            }
+        } else if (isSoundTestSelected()) {
+            updateLockedOnSoundTest(player.pressedMask(), player.actionPressedMask());
+        } else {
+            if ((player.pressedMask() & (INPUT_LEFT | INPUT_RIGHT)) != 0) {
+                selectedIndex = Sonic3kLockedOnLevelSelect.otherColumn(selectedIndex);
+            }
+            // LevelSelect_PickCharacterNumber (sonic3k.asm:10422-10430).
+            if ((player.actionPressedMask() & ACTION_C) != 0) {
+                characterNumber = (characterNumber + 1) % 4;
+            }
+        }
+        if (player.startPressed() || buttons.player2().startPressed()) {
+            if (!debugCheatEnabled() && isCharacterDenied()) {
+                GameServices.audio().playSfx(Sonic3kSfx.ERROR.id);
+            } else {
+                startWithAHeld = (player.actionHeldMask() & ACTION_A) != 0;
+                state = State.EXITING;
+            }
+        }
+    }
+
+    // LevSelControls_CheckLR (sonic3k.asm:10327-10364).
+    private void updateLockedOnSoundTest(int directions, int actions) {
+        if ((directions & INPUT_LEFT) != 0) {
+            soundTestValue = Math.max(0, soundTestValue - 1);
+        }
+        if ((directions & INPUT_RIGHT) != 0) {
+            soundTestValue = (soundTestValue + 1) & 0xFF;
+        }
+        if ((actions & ACTION_A) != 0) {
+            soundTestValue = (soundTestValue + 0x10) & 0xFF;
+        }
+        if ((actions & ACTION_C) != 0) {
+            playSoundTestValue();
+        }
+        if ((actions & ACTION_B) != 0) {
+            GameServices.audio().playMusic(Sonic3kSmpsConstants.CMD_PSG_SILENCE);
+        }
+    }
+
+    private void playSoundTestValue() {
+        var audio = GameServices.audio();
+        // zPlaySoundByIndex (Sound/Z80 Sound Driver.asm:1641-1655).
+        if (soundTestValue == 0xDC) {
+            audio.playMusicMailboxNativeRequest(soundTestValue);
+        } else if (soundTestValue >= 0xE6 && soundTestValue < Sonic3kSmpsConstants.CMD_STOP_SEGA) {
+            audio.retainGlobalStop(soundTestValue);
+        } else if (soundTestValue >= Sonic3kSfx.ID_BASE && soundTestValue < Sonic3kSmpsConstants.CMD_STOP) {
+            audio.playSfx(soundTestValue);
+        } else if (soundTestValue != 0) {
+            audio.playMusic(soundTestValue);
+        }
+    }
+
+    private boolean debugCheatEnabled() {
+        var flags = GameServices.module().getGameService(Sonic3kCheatFlags.class);
+        return flags != null && flags.isDebugCheatEntered();
+    }
+
+    // LevelSelect_CheckKnuckles and LevelSelect_CheckSonicTails (sonic3k.asm:10210-10241).
+    private boolean isCharacterDenied() {
+        return switch (getSelectedZoneAct()) {
+            case 0x0A00, 0x1600, 0x1700 -> characterNumber == 3;
+            case 0x0C00 -> characterNumber >= 2;
+            case 0x0A01 -> characterNumber < 3;
+            default -> false;
+        };
+    }
+
+    int getCharacterNumber() {
+        return characterNumber;
+    }
+
+    @Override
+    public boolean returnsToTitle() {
+        // LevelSelect_Return (sonic3k.asm:10205-10207).
+        return dataLoader.isLockedOn() && isSoundTestSelected();
+    }
+
+    @Override
+    public Launch nativeLaunch() {
+        if (!dataLoader.isLockedOn() || returnsToTitle()) {
+            return null;
+        }
+        GameplayLaunchTeam team = switch (characterNumber) {
+            case 0 -> new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS));
+            case 1 -> new GameplayLaunchTeam(CharacterKey.SONIC, List.of());
+            case 2 -> new GameplayLaunchTeam(CharacterKey.TAILS, List.of());
+            case 3 -> new GameplayLaunchTeam(CharacterKey.KNUCKLES, List.of());
+            default -> throw new IllegalStateException("Invalid level select character " + characterNumber);
+        };
+        return switch (getSelectedZoneAct()) {
+            case 0x1400 -> new Launch(team, BonusStageType.GLOWING_SPHERE, null);
+            case 0x1500 -> new Launch(team, BonusStageType.SLOT_MACHINE, null);
+            case 0x4000 -> new Launch(team, null, specialStageRequest(false));
+            case 0x4001 -> new Launch(team, null, specialStageRequest(true));
+            default -> new Launch(team);
+        };
+    }
+
+    // LevelSelect_PressStart (sonic3k.asm:10137-10146), loc_85E4 (sonic3k.asm:10861-10895).
+    private SpecialStageEntryRequest specialStageRequest(boolean superSet) {
+        var progress = GameServices.gameState();
+        int stage = debugCheatEnabled() && startWithAHeld ? soundTestValue & 7
+                : S3kSpecialStageSelection.selectStage(progress.getCurrentSpecialStageIndex(),
+                        superSet, progress.getS3kEmeraldStates(), progress.getEmeraldCount(),
+                        progress.getCollectedSuperEmeraldIndices().size());
+        return new SpecialStageEntryRequest(stage,
+                superSet ? EmeraldRewardKind.SUPER_EMERALD : EmeraldRewardKind.CHAOS_EMERALD);
+    }
+
+    private void updateLegacy(InputHandler input) {
         int upKey = configService.getInt(SonicConfiguration.UP);
         int downKey = configService.getInt(SonicConfiguration.DOWN);
         int leftKey = configService.getInt(SonicConfiguration.LEFT);
@@ -304,8 +469,7 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider {
         // Upload icon palette to palette line 2 (separate from highlight line 3).
         // In the original VDP both share line 3, but we need them independent
         // because the icon palette changes per-selection and would corrupt highlights.
-        int iconIndex = selectedIndex < Sonic3kLevelSelectConstants.ICON_TABLE.length
-                ? Sonic3kLevelSelectConstants.ICON_TABLE[selectedIndex] : -1;
+        int iconIndex = dataLoader.isLockedOn() ? -1 : Sonic3kLevelSelectConstants.ICON_TABLE[selectedIndex];
         if (iconIndex >= 0) {
             Palette iconPalette = dataLoader.getIconPalette(iconIndex);
             if (iconPalette != null) {
@@ -336,12 +500,18 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider {
         }
 
         // Draw sound test value
-        int soundPalette = selectedIndex == Sonic3kLevelSelectConstants.SOUND_TEST_INDEX
+        int soundPalette = isSoundTestSelected()
                 ? Sonic3kLevelSelectConstants.HIGHLIGHT_PALETTE_INDEX : 0;
         drawSoundTestValue(gm, soundPalette);
 
-        // Draw zone icon
-        drawZoneIcon(gm);
+        if (dataLoader.isLockedOn()) {
+            // LevelSelect_DrawCharacterNumber (sonic3k.asm:10499-10502): $19C on a 64-tile-wide plane.
+            int characterPalette = isSoundTestSelected() ? 0 : Sonic3kLevelSelectConstants.HIGHLIGHT_PALETTE_INDEX;
+            drawHexDigit(gm, 0, xOffset() + 14 * 8, 3 * 8, characterPalette);
+            drawHexDigit(gm, characterNumber, xOffset() + 15 * 8, 3 * 8, characterPalette);
+        } else {
+            drawZoneIcon(gm);
+        }
 
         gm.flushPatternBatch();
 
@@ -421,6 +591,15 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider {
      * Matches disasm LevelSelect_MarkFields (s3.asm line 8771).
      */
     private void drawSelectionHighlight(GraphicsManager gm, int[] map, int width, int height) {
+        if (dataLoader.isLockedOn()) {
+            int row = Sonic3kLockedOnLevelSelect.labelRow(selectedIndex / 2);
+            int col = Sonic3kLockedOnLevelSelect.labelColumn(selectedIndex / 2);
+            renderHighlightSpan(gm, map, width, height, row, col,
+                    Sonic3kLevelSelectConstants.HIGHLIGHT_SPAN_LENGTH);
+            renderHighlightTile(gm, map, width, height, row + selectedIndex % 2,
+                    col + Sonic3kLevelSelectConstants.ZONE_NAME_TOTAL_CHARS);
+            return;
+        }
         if (selectedIndex < 0 || selectedIndex >= Sonic3kLevelSelectConstants.MARK_TABLE.length) {
             return;
         }
@@ -472,10 +651,9 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider {
      * Position: VRAM_Plane_A_Name_Table+$846 → row 16, col 35 (64-wide nametable).
      */
     private void drawSoundTestValue(GraphicsManager gm, int paletteIndex) {
-        // VRAM offset $846: row = $846/128 = 16, col = ($846%128)/2 = 35
-        // Shifted by xOffset() for widescreen centering
+        // LevelSelect_DrawSoundNumber (sonic3k.asm:10509-10511): $B46, row 22, column 35.
         int x = xOffset() + 35 * 8;
-        int y = 16 * 8;
+        int y = (dataLoader.isLockedOn() ? 22 : 16) * 8;
 
         int highNibble = (soundTestValue >> 4) & 0xF;
         int lowNibble = soundTestValue & 0xF;
@@ -548,26 +726,26 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider {
 
     @Override
     public boolean isSpecialStageSelected() {
-        return Sonic3kLevelSelectConstants.LEVEL_ORDER[selectedIndex]
-                == Sonic3kLevelSelectConstants.SPECIAL_STAGE_VALUE;
+        int word = getSelectedZoneAct();
+        return word == Sonic3kLevelSelectConstants.SPECIAL_STAGE_VALUE
+                || (dataLoader.isLockedOn() && word == 0x4001);
     }
 
     @Override
     public boolean isSoundTestSelected() {
-        return Sonic3kLevelSelectConstants.LEVEL_ORDER[selectedIndex]
-                == Sonic3kLevelSelectConstants.SOUND_TEST_VALUE;
+        return getSelectedZoneAct() == Sonic3kLevelSelectConstants.SOUND_TEST_VALUE;
     }
 
     @Override
     public int getSelectedZoneAct() {
-        return Sonic3kLevelSelectConstants.LEVEL_ORDER[selectedIndex];
+        return dataLoader.isLockedOn() ? Sonic3kLockedOnLevelSelect.word(selectedIndex)
+                : Sonic3kLevelSelectConstants.LEVEL_ORDER[selectedIndex];
     }
 
     @Override
     public int getSelectedZone() {
-        int zoneAct = Sonic3kLevelSelectConstants.LEVEL_ORDER[selectedIndex];
-        if (zoneAct == Sonic3kLevelSelectConstants.SPECIAL_STAGE_VALUE
-                || zoneAct == Sonic3kLevelSelectConstants.SOUND_TEST_VALUE
+        int zoneAct = getSelectedZoneAct();
+        if (isSpecialStageSelected() || isSoundTestSelected()
                 || zoneAct == Sonic3kLevelSelectConstants.DISABLED_ENTRY) {
             return -1;
         }
@@ -576,9 +754,8 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider {
 
     @Override
     public int getSelectedAct() {
-        int zoneAct = Sonic3kLevelSelectConstants.LEVEL_ORDER[selectedIndex];
-        if (zoneAct == Sonic3kLevelSelectConstants.SPECIAL_STAGE_VALUE
-                || zoneAct == Sonic3kLevelSelectConstants.SOUND_TEST_VALUE
+        int zoneAct = getSelectedZoneAct();
+        if (isSpecialStageSelected() || isSoundTestSelected()
                 || zoneAct == Sonic3kLevelSelectConstants.DISABLED_ENTRY) {
             return -1;
         }
@@ -594,10 +771,12 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider {
     @Override
     public void reset() {
         state = State.INACTIVE;
-        selectedIndex = 0;
-        soundTestValue = 0;
+        if (!dataLoader.isLockedOn()) {
+            selectedIndex = 0;
+            soundTestValue = 0;
+            resetHoldTimers();
+        }
         fadeTimer = 0;
-        resetHoldTimers();
     }
 
     @Override
