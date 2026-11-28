@@ -101,6 +101,12 @@ under the matching area heading; see the
   during its demos. The demo returns through SEGA on timeout or directly to
   the title on Start.
 
+- **Sonic 1 and Sonic 3 & Knuckles** now play their ROM demos after the
+  title idles. Sonic 1 cycles Green Hill, Marble, Spring Yard and its first
+  Special Stage. Locked-on Sonic 3 & Knuckles cycles Angel Island, Hydrocity,
+  Marble Garden, Flying Battery, Sandopolis and the second Super Emerald stage.
+  Start exits a demo and the next idle period continues the rotation.
+
 - Sonic 1 draws the act number over the blue oval on the results card. Drum
   samples resume when level music follows the special-stage theme. Leaving a
   special stage also restores the active display projection, keeping sprites
