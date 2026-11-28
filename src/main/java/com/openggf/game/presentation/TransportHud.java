@@ -36,7 +36,7 @@ public final class TransportHud {
     public enum Placement { ABOVE_LIVES, BOTTOM_RIGHT, TOP_RIGHT, TOP_RIGHT_SECOND }
 
     public enum Status {
-        REWIND(MenuChrome.CYAN), REWIND_LOW(MenuChrome.AMBER), REWIND_EMPTY(MenuChrome.AMBER),
+        REWIND(MenuChrome.CYAN), REWIND_LOW(MenuChrome.AMBER), REWIND_EMPTY(MenuChrome.RED),
         HOLD(MenuChrome.GOLD), RECORD(MenuChrome.RED),
         PLAY(MenuChrome.CYAN), PLAY_WARNING(MenuChrome.AMBER), STOP(MenuChrome.MUTED),
         WARNING(MenuChrome.AMBER), ERROR(MenuChrome.RED), PAUSE(MenuChrome.TEXT);
@@ -62,12 +62,22 @@ public final class TransportHud {
      * counting value and the meter under it keep one plate width. {@code valueMark} draws an
      * authored glyph in place of an empty value. {@code edgeGlowPercent} (0 for none, at most 100)
      * mixes the plate's edge line toward the status colour, for a low-contrast pulse.
+     * {@code meterOutlinePercent} (0 for none, at most 100) draws a one-pixel outline round the
+     * meter's track, mixed from the shared edge toward the status colour: an emptied meter that
+     * keeps its solid track and carries the state in its outline.
      */
     public record Message(Status status, String title, String value, String note, int progressPercent,
-                          String valueReserve, ValueMark valueMark, int edgeGlowPercent) {
+                          String valueReserve, ValueMark valueMark, int edgeGlowPercent,
+                          int meterOutlinePercent) {
         public Message {
             valueMark = valueMark == null ? ValueMark.NONE : valueMark;
             edgeGlowPercent = Math.clamp(edgeGlowPercent, 0, 100);
+            meterOutlinePercent = Math.clamp(meterOutlinePercent, 0, 100);
+        }
+
+        public Message(Status status, String title, String value, String note, int progressPercent,
+                       String valueReserve, ValueMark valueMark, int edgeGlowPercent) {
+            this(status, title, value, note, progressPercent, valueReserve, valueMark, edgeGlowPercent, 0);
         }
 
         public Message(Status status, String title, String value, String note, int progressPercent) {
@@ -102,9 +112,7 @@ public final class TransportHud {
             // Match the shader picker's translucent navy. Only the one-pixel edge is opaque;
             // a filled opaque frame underneath would erase the scenery before alpha blending.
             rect(graphics, layout.x + 1, layout.y + 1, layout.width - 2, layout.height - 2, MenuChrome.NAVY, 209);
-            // A drained rewind takes its status colour into the frame: the plate itself reads as spent.
-            float[] edge = message.status == Status.REWIND_EMPTY ? message.status.color
-                    : mix(MenuChrome.EDGE, message.status.color, message.edgeGlowPercent);
+            float[] edge = mix(MenuChrome.EDGE, message.status.color, message.edgeGlowPercent);
             rect(graphics, layout.x, layout.y, layout.width, 1, edge, 255);
             rect(graphics, layout.x, layout.y + layout.height - 1, layout.width, 1, edge, 255);
             rect(graphics, layout.x, layout.y + 1, 1, layout.height - 2, edge, 255);
@@ -121,18 +129,20 @@ public final class TransportHud {
             if (message.progressPercent >= 0) {
                 int trackWidth = layout.width - 2 * PAD_X;
                 int y = layout.y + layout.height - 4;
-                if (message.status == Status.REWIND_EMPTY) {
-                    // Drained: the track breaks into 2 px dashes, so empty is a shape as well as a colour.
-                    for (int dash = 0; dash < trackWidth; dash += 4) {
-                        rect(graphics, layout.x + PAD_X + dash, y, Math.min(2, trackWidth - dash), 2, message.status.color, 255);
-                    }
-                } else {
-                    rect(graphics, layout.x + PAD_X, y, trackWidth, 2, MenuChrome.EDGE, 255);
-                    int percent = Math.clamp(message.progressPercent, 0, 100);
-                    // Any remaining amount keeps at least one lit pixel; only zero reads as empty.
-                    int filled = percent == 0 ? 0 : Math.max(1, trackWidth * percent / 100);
-                    if (filled > 0) rect(graphics, layout.x + PAD_X, y, filled, 2, message.status.color, 255);
+                if (message.meterOutlinePercent > 0) {
+                    // A one-pixel ring in the free rows round the track; the track itself stays solid.
+                    float[] ring = mix(MenuChrome.EDGE, message.status.color, message.meterOutlinePercent);
+                    int ringX = layout.x + PAD_X - 1;
+                    rect(graphics, ringX, y - 1, trackWidth + 2, 1, ring, 255);
+                    rect(graphics, ringX, y + 2, trackWidth + 2, 1, ring, 255);
+                    rect(graphics, ringX, y, 1, 2, ring, 255);
+                    rect(graphics, ringX + trackWidth + 1, y, 1, 2, ring, 255);
                 }
+                rect(graphics, layout.x + PAD_X, y, trackWidth, 2, MenuChrome.EDGE, 255);
+                int percent = Math.clamp(message.progressPercent, 0, 100);
+                // Any remaining amount keeps at least one lit pixel; only zero reads as empty.
+                int filled = percent == 0 ? 0 : Math.max(1, trackWidth * percent / 100);
+                if (filled > 0) rect(graphics, layout.x + PAD_X, y, filled, 2, message.status.color, 255);
             }
             // Text batches draw immediately; complete their backing and glyphs first.
             graphics.flushScreenSpace();

@@ -192,5 +192,11 @@ class TestTransportHud {
                 null, 250).edgeGlowPercent(), "clamped");
         assertEquals(TransportHud.ValueMark.NONE, new TransportHud.Message(TransportHud.Status.REWIND, "REW", "", "", 100, "",
                 null, 0).valueMark());
+        assertEquals(0, new TransportHud.Message(TransportHud.Status.REWIND, "REW", "", "", 100, "",
+                null, 40).meterOutlinePercent(), "no meter outline unless asked for");
+        assertEquals(100, new TransportHud.Message(TransportHud.Status.REWIND_EMPTY, "REW", "0.0s", "", 0, "",
+                null, 0, 250).meterOutlinePercent(), "clamped");
+        assertArrayEquals(com.openggf.game.MenuChrome.RED, TransportHud.mix(com.openggf.game.MenuChrome.EDGE,
+                com.openggf.game.MenuChrome.RED, 100), 1e-6f, "an empty outline at its peak is the shared red");
     }
 }

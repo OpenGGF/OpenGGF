@@ -13,6 +13,11 @@ under the matching area heading; see the
   and exit state. Engine free-fly remains available in the Level debug mode
   setting.
 
+- **Locked-on Sonic 3 & Knuckles level select:** the ROM's 33 choices now
+  include the Lava Reef boss, Hidden Palace, the Death Egg finale, Pachinko,
+  Slots and both Blue Sphere sets. C cycles the numbered teams, Start observes
+  their stage restrictions, and Sound Test uses the original button controls.
+
 - **Sonic 2 special stage:** the checkered START flags no longer fly out over
   the black side bars when the stage begins, or when rewind plays the start
   back. Special-stage sprites are now cut off at the edge of the original
@@ -79,6 +84,9 @@ under the matching area heading; see the
   back to the maximum, hold for a second and hide. Pressing rewind cancels it.
   An Unlimited budget now shows a full meter with an infinity mark in place of the
   frame counter, and the plate's edge pulses slowly while the key is held.
+  When the allowance runs out, the plate shows a red stop glyph and its meter
+  stays a solid empty bar whose outline pulses red for the second the plate
+  shows, replacing the amber frame and dotted track.
   A new refill choice, **Never**, gives one allowance for the whole game: it
   starts full for a new game or loaded save, and no checkpoint, act, zone or lost
   life refills it (Refill on life loss shows as inactive). Each bonus or special
@@ -155,6 +163,10 @@ under the matching area heading; see the
   keeps sound effects blocked for the cartridge's full fade-in hold. Sonic 1
   music fades finish with the original global stop, which resets FM mode and
   lets new effects play again on the following service.
+
+- **Sonic 1 music loads** now finish with the cartridge's FM and PSG note-off
+  pass before the new song starts. The closing pass skips slots claimed by
+  active normal or special sound effects.
 
 - **Sonic 2 extra-life audio:** requests refused during the jingle or its fade-in
   clear the sound-effect priority without advancing ring panning, gloop alternation
@@ -507,10 +519,10 @@ under the matching area heading; see the
   the original 320-pixel screen and draws the extra width as scenery, so every screen
   size plays exactly the same game. That makes widescreen fair for time attack, races
   and shared replays. Objects in the extra width that the original game has not woken
-  up yet are drawn where they start, in greyscale by default
-  (`display.widescreenDormantStyle`: `GREYSCALE`, `NORMAL` or `HIDDEN`). Objects that
-  animate in place play their animation there; anything that moves is drawn still. They
-  come to life when the original screen reaches them. When it leaves them, an object
+  up yet are drawn where they start in either margin, in normal colours by default
+  (set `display.widescreenDormantStyle` to `GREYSCALE` or `HIDDEN` to change their
+  appearance). Objects that animate in place play their animation there; anything that
+  moves is drawn still. They come to life when the original screen reaches them. When it leaves them, an object
   that was standing still keeps the look it had, and one that moved goes back to where
   it starts, unless it was destroyed for good. Rings waiting in the extra width spin in
   step with the live rings, so a ring never jumps when it wakes up, and rings you have
@@ -928,8 +940,9 @@ under the matching area heading; see the
   S3K retail patch packages rebuild the song bank from the active cartridge
   and display a retail-derivation warning in the Mod Manager and log.
 
-- **Sonic CD menu media:** show the native disc title on its master-title card
-  and play its title theme in an isolated optional hub audio session. The preview
+- **Sonic CD menu media:** show the native title emblem and Sonic's animation over
+  the hub backdrop, display the saved Game Setup values as chips, and play the
+  title theme in an isolated optional audio session. The preview
   closes its media after decoding; menu audio retains its own media until closed.
   Native editor persistence now retains a bounded disc/stage reference and validates
   it before native materialization. The flat-project collision guard remains

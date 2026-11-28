@@ -60,6 +60,20 @@ Entries should include:
   preview. Preserve the retail R11D row without dereferencing its invalid
   mapping in the host.
 
+## Sonic CD recordings from the hub
+
+- **Symptom** — The Sonic CD card offers Start and Game Setup. Its Playback
+  action is pending hosted playback support.
+- **Blocker** — The hub's `tryOpenUserRecordingMenuForSelectedGame` requires a
+  Stock entry. `GameplayTeamBootstrapContext.restartRecording` opens a
+  cartridge through `RomManager`, whose legacy game lookup maps `scd` to
+  Sonic 2. The visual trace path filters for cartridge codes in `TraceCatalog`
+  and launches through the Stock-only `MasterTitleScreen.selectEntry`.
+  `CdHostedMedia.levelOfTrace` and `declareRunPastTrace` serve the offline
+  `HostedTraceCapture` path.
+- **Removal condition** — The shared browser can discover a Sonic CD recording
+  and start playback with the verified disc and the recorded stage program.
+
 ## S2 debug placement object and gate coverage
 
 - **Location** — Sonic 2 placement catalogue and runtime object factories.
@@ -210,6 +224,24 @@ Entries should include:
 - **Removal condition** — ROM-backed tests confirm that live Sonic 1 audio
   matches the cartridge's priority updates, lower-priority rejection, and
   latch clears on refusal and SFX track stop.
+
+## Sonic 1 extra-life music clears special SFX ownership
+
+- **Location** — `AudioPresentationCommandResolver` issues `StopAllSfx`
+  before the extra-life override. `SmpsDriver` clears both normal and
+  special SFX tracks.
+- **Symptom** — Starting a 1-up jingle while the waterfall effect owns FM4
+  emits an extra closing note-off (YM2612 `28=04`). The same ownership
+  loss would emit PSG `DF` for an active special PSG3 track.
+- **ROM behavior** — `Sound_PlayBGM` (s1.sounddriver.asm:754-786) clears
+  only the six normal SFX tracks in the 1-up branch's `.cleartrackplayloop`.
+  The special-track checks in `Sound_PlayBGM` (s1.sounddriver.asm:935-942)
+  mark FM4 and PSG3 as overridden if their special tracks are still playing.
+  `FMNoteOff` (s1.sounddriver.asm:1684-1697) and
+  `PSGNoteOff` (s1.sounddriver.asm:1997-2016) skip the marked slots.
+- **Removal condition** — The live 1-up transition stops the normal SFX
+  tracks and preserves active special SFX ownership. A chip-write test
+  verifies that the closing pass skips the claimed FM4 and PSG3 slots.
 
 ## S1/S2 recording driver omits locked title-card V-int ticks
 
@@ -385,6 +417,7 @@ native presentation obligations remain in the [coverage backlog](level-test-cove
 4. [S3K AIZ Items Carried From The 2026-03-25 Working List](#s3k-aiz-items-carried-from-the-2026-03-25-working-list)
 5. [S2 EHZ Boss Animation Tables Contain Three Extra Frames](#s2-ehz-boss-animation-tables-contain-three-extra-frames)
 6. [S2 Sideways Platform Allocation and Strict Rewind Gap](#s2-sideways-platform-allocation-and-strict-rewind-gap)
+7. [Sonic 1 extra-life music clears special SFX ownership](#sonic-1-extra-life-music-clears-special-sfx-ownership)
 
 ---
 

@@ -8,6 +8,33 @@ deliberate bug-fixes of ROM data), see
 
 For general (cross-game) bugs, see [known-bugs.md](known-bugs.md).
 
+## Level select cartridge and launch boundaries
+
+- **Standalone tables (0.9).** Standalone Sonic 3 still uses the engine's
+  legacy list. Its own `LS_Level_Order` and `LevelSelectText`
+  (`s3.asm:8542-8571` and `s3.asm:9089-9104`) need separate qualification.
+  Standalone Sonic & Knuckles also retains the legacy screen. In the native
+  source, `LevelSelect_PressStart` (`sonic3k.asm:10121-10129`),
+  `LevelSelect_SpecialStageCheck` (`sonic3k.asm:10163-10167`) and
+  `loc_7DBA` (`sonic3k.asm:10243-10253`) apply its cartridge-specific
+  team, zone and special-stage rules.
+- **Direct mini-game lifecycle.** The locked-on menu can load both bonus
+  interiors and both special-stage banks. Its direct bonus restart rebuilds
+  the interior without carrying the exit ring and shield state that
+  `loc_4A024` (`sonic3k.asm:96716-96732`) and
+  `loc_4BC6A` (`sonic3k.asm:99035-99049`) save. Its special-stage launch rebuilds the return
+  level under the host fade before the special stage initializes. The
+  cartridge dispatches directly to Special Stage, which fades the menu's last
+  image (`LevelSelect_SpecialStage` (`sonic3k.asm:10145-10160`)
+  and `SpecialStage` (`sonic3k.asm:10621-10629`)).
+- **Sound-test audio.** `zPlaySoundByIndex` (Sound/Z80 Sound Driver.asm:1641-1655)
+  accepts unused SFX slots `$DD–$DF`. The engine's SFX loader does not load
+  those slots.
+- **Removal condition.** Qualify each standalone table and its dispatch
+  against its own cartridge, carry the direct bonus restart state, and
+  verify the special-stage entry presentation and return across the
+  level-select boundary. Verify the three unused sound IDs against the ROM
+  before adding their audio content.
 ## S3K sidekick death checks can read a cached boundary
 
 `Tails_Check_Screen_Boundaries` (sonic3k.asm:28447-28483) and the hurt-stop
@@ -6484,12 +6511,16 @@ against `sub_32F56` (sonic3k.asm:68990-69032) and Obj_Bumper
 - **Location** — Other consumers of `Sonic3kCheatFlags` and the level debug
   presentation.
 - **Symptom** — The locked-on AIZ vine and MHZ pulley enable level select and
-  item placement. `LevelSelect_CheckKnuckles`, the sound-test extras
-  (`loc_663A` and `loc_85F4`), the single-player slow-motion controls and
-  the animation debugger remain outside that path. The Pachinko catalogue
+  item placement. Level select reads the debug flag for its character-denial
+  bypass and its A-held Blue Spheres override. The level-start sound-test
+  extra (`loc_663A`), the Blue Spheres override from ordinary stage entry,
+  single-player slow motion, reverse gravity and the animation debugger
+  remain unimplemented. The Pachinko catalogue
   retains `Obj_PachinkoInvisibleUnknown` (S3KL $E9) without a placement factory.
 - **ROM behavior** — `LevelSelect_CheckKnuckles` (sonic3k.asm:10210-10222)
   reads the debug cheat word before applying character-specific entry gates.
+  `loc_85F4` (sonic3k.asm:10867-10872) reads the debug word and held A when
+  selecting the Blue Spheres stage from the sound test value.
   `Sonic_Control` (sonic3k.asm:21983-21999) gives held C plus B to the
   animation debugger and consumes A for reverse gravity while debug is armed.
   `Debug_Pachinko_Special` (sonic3k.asm:200431) includes the Pachinko row at
