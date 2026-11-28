@@ -15,7 +15,7 @@ import static org.lwjgl.glfw.GLFW.*;
 class TestHubHistory {
     @TempDir Path root;
 
-    @Test void lastPlayedGameSurvivesNewConfigurationAndMissingEntryFallsBackToSonic2() {
+    @Test void lastPlayedGameSurvivesNewConfigurationAndMissingEntryFallsBackToSonic2() throws Exception {
         var config = SonicConfigurationService.createStandalone(root);
         var screen = active(config);
         screen.setSupportNoticesForTest(new com.openggf.game.launch.GameSupportNotices(config, java.util.Map.of()));
@@ -31,6 +31,7 @@ class TestHubHistory {
         history.flush();
         var entries = List.<MasterTitleEntry>of(new MasterTitleEntry.Stock(MasterTitleScreen.GameEntry.SONIC_2),
                 new MasterTitleEntry.Standalone("custom-game", "Custom Game", false));
+        new TitleGameLibrary(fresh).rememberPlayed(entries.getLast());
         assertEquals("custom-game", new MasterTitleScreen(fresh, new LaunchProfileStore(fresh), entries).getSelectedGameId());
     }
 

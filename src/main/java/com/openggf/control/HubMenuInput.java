@@ -17,6 +17,15 @@ public final class HubMenuInput {
         return "L1".equals(input.menuControllerStyle().leftBumper()) ? "R1" : "RB";
     }
 
+    public static boolean libraryAction(InputHandler input) {
+        return input.isKeyPressedWithoutModifiers(GLFW_KEY_TAB) || input.isGamepadBackButtonPressed();
+    }
+
+    public static String libraryActionLabel(InputHandler input) {
+        if (input == null || !MenuInput.controller(input)) return "Tab";
+        return "L1".equals(input.menuControllerStyle().leftBumper()) ? "Share" : "View";
+    }
+
     public static int horizontalHeld(InputHandler input) {
         int mask = MenuInput.mapped(input).player1().heldMask();
         boolean left = input.menuKeyDown(GLFW_KEY_LEFT) || (mask & AbstractPlayableSprite.INPUT_LEFT) != 0;

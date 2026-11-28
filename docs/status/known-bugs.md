@@ -1,5 +1,7 @@
 # Known Bugs and Unfinished Work (Engine-Wide)
 
+**TODO:** Isolate native save slots for modded launches. Mods can currently overwrite the same saves used by plain launches.
+
 > **Canonical ledger.** This is the only open-bug list; trace frontiers live in
 > [trace-frontier-log.md](trace-frontier-log.md) and S3K bug write-ups in
 > [s3k-known-bugs.md](s3k-known-bugs.md). The former `bug-list.md` (S2) and `s3k-bug-list.md`

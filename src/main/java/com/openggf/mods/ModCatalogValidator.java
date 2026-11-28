@@ -154,6 +154,15 @@ public final class ModCatalogValidator {
             findings.add(error("MOD_JAR_CHANGED", "Packed mod digest changed after discovery", null));
             return null;
         }
+        String cardArt = descriptor.manifest().cardArt();
+        if (cardArt != null) {
+            try {
+                ModCardArt.read(assets, cardArt);
+            } catch (IOException failure) {
+                findings.add(new ModFinding(ModFindingSeverity.WARNING, "CARD_ART_INVALID",
+                        safeMessage(failure), cardArt));
+            }
+        }
         String artGame = descriptor.manifest().baseGame() == null ? "any" : descriptor.manifest().baseGame();
         descriptor.manifest().artOverrides().keySet().stream().sorted()
                 .filter(key -> !StockArtOverrideCatalog.contains(artGame, key)).forEach(key -> findings.add(

@@ -335,6 +335,7 @@ class TestMasterTitleHubMessages {
         var entries = new ArrayList<MasterTitleEntry>();
         for (var game : MasterTitleScreen.GameEntry.values()) if (game.cartridge()) entries.add(new MasterTitleEntry.Stock(game));
         if (standalone) entries.add(new MasterTitleEntry.Standalone("sample", "Sample game", false));
+        TestMasterTitleHub.keepOnShelf(config, "sample");
         var screen = new MasterTitleScreen(config, new LaunchProfileStore(config), entries, cue -> {});
         screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
         for (var game : MasterTitleScreen.GameEntry.values()) if (game.cartridge()) screen.setRomAvailableForTest(game, false);

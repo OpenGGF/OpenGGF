@@ -203,6 +203,8 @@ public class MasterTitleScreen {
     private int cloudLargeWidth, cloudLargeHeight;
     private int cloudSmallTextureId;
     private int cloudSmallWidth, cloudSmallHeight;
+    private final Map<MasterTitleEntry.ArtSource, RomPreviewState> modPreviews = new java.util.HashMap<>();
+    private final Map<RomPreviewState, RomPreviewState> subduedPreviews = new java.util.IdentityHashMap<>();
     private final Map<GameEntry, RomPreviewState> romPreviews = new EnumMap<>(GameEntry.class);
     private int previewAnimationFrame = 0;
 
@@ -1413,6 +1415,8 @@ public class MasterTitleScreen {
             RomPreviewState removed = romPreviews.remove(game);
             if (removed != null) {
                 PngTextureLoader.deleteTexture(removed.textureId);
+                RomPreviewState subdued = subduedPreviews.remove(removed);
+                if (subdued != null) PngTextureLoader.deleteTexture(subdued.textureId);
             }
             previewSources.remove(game);
             if (renderer != null && source != null) loadRomPreview(game, resolution.get(), source);
@@ -1912,7 +1916,10 @@ public class MasterTitleScreen {
 
     private void openGameLibrary() {
         if (libraryOpen) return;
-        library.open(onlineGameCard);
+        MasterTitleEntry from = selectedEntry();
+        String preferred = from instanceof MasterTitleEntry.Library ? hubProgress.lastGame()
+                : from == null ? "" : from.gameId();
+        library.open(preferred);
         libraryOpen = true;
         childInputPending = true;
         playConfirmSound();
@@ -1926,14 +1933,17 @@ public class MasterTitleScreen {
     }
 
     private void updateGameLibrary(InputHandler input) {
-        if (navigation.back() || backClicked()) { closeGameLibrary(); return; }
-        MasterTitleEntry card = library.selected();
-        if (HubMenuInput.library(input)) {
-            if (TitleGameLibrary.isMod(card) && !library.tabs()) toggleKeepOnShelf(card);
+        if (navigation.back() || backClicked() || HubMenuInput.library(input)) {
+            closeGameLibrary();
             return;
         }
+        MasterTitleEntry card = library.selected();
         int before = library.index();
         boolean tabs = library.tabs();
+        boolean keepFocused = library.keepFocused();
+        if (HubMenuInput.libraryAction(input)) library.focusKeepAction();
+        if (input.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN)) library.page(1);
+        if (input.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP)) library.page(-1);
         var filter = library.filter();
         if (navigation.left()) library.horizontal(-1);
         if (navigation.right()) library.horizontal(1);
@@ -1968,10 +1978,11 @@ public class MasterTitleScreen {
         }
         if (navigation.accept()) {
             if (library.tabs()) library.select(library.index());
+            else if (library.keepFocused()) toggleKeepOnShelf(library.selected());
             else if (library.selected() != null) startSelectedEntry();
             return;
         }
-        if (before != library.index() || tabs != library.tabs() || filter != library.filter()) playNavigateSound();
+        if (before != library.index() || tabs != library.tabs() || keepFocused != library.keepFocused() || filter != library.filter()) playNavigateSound();
     }
 
     private void toggleKeepOnShelf(MasterTitleEntry card) {
@@ -2020,7 +2031,7 @@ public class MasterTitleScreen {
         }
         font.endMegaBatch();
         for (int i = first; i < end; i++) {
-            drawCard(cards.get(i), libraryCard(i - first, w), i == library.index(), 0, !library.tabs());
+            drawCard(cards.get(i), libraryCard(i - first, w), i == library.index(), 0, !library.tabs() && !library.keepFocused());
         }
         font.beginMegaBatch();
         MasterTitleEntry card = library.selected();
@@ -2028,24 +2039,32 @@ public class MasterTitleScreen {
             String empty = UiMessages.text("hub.library.empty");
             MenuChrome.compact(font, empty, (w - MenuChrome.compactWidth(empty)) / 2, 112, MenuChrome.DIM);
         } else {
-            String subtitle = card instanceof MasterTitleEntry.ModGame mod ? modGameSubtitle(mod) : card.displayName();
+            String subtitle = card instanceof MasterTitleEntry.ModGame mod
+                    ? UiMessages.text("hub.library.detail", Map.of("title", card.displayName(), "subtitle", modGameSubtitle(mod)))
+                    : card.displayName();
             subtitle = hubPageCompact(subtitle, w - 16);
             MenuChrome.compact(font, subtitle, (w - MenuChrome.compactWidth(subtitle)) / 2, 177,
-                    isEntryAvailable(card) ? MenuChrome.TEXT : MenuChrome.DIM);
-            drawLibraryAction(libraryAction(w, false), actionLabel(TitleHubNavigation.Action.START));
+                    isEntryAvailable(card) ? MenuChrome.TEXT : MenuChrome.AMBER);
+            drawLibraryAction(libraryAction(w, false), actionLabel(TitleHubNavigation.Action.START), false);
             if (TitleGameLibrary.isMod(card)) drawLibraryAction(libraryAction(w, true),
-                    UiMessages.text(library.kept(card) ? "hub.library.kept" : "hub.library.unkept"));
+                    UiMessages.text(library.kept(card) ? "hub.library.kept" : "hub.library.unkept"),
+                    library.keepFocused());
         }
         var hints = new ArrayList<MenuChrome.Hint>();
         hints.add(MenuChrome.hint(MenuChrome.confirmKey(menuInput), UiMessages.text("hub.ui.select_caps")));
-        if (TitleGameLibrary.isMod(card)) hints.add(MenuChrome.hint(HubMenuInput.libraryLabel(menuInput), UiMessages.text("hub.library.keep")));
-        hints.add(MenuChrome.hint(MenuChrome.backKey(menuInput), UiMessages.text("hub.ui.games_caps")));
+        if (TitleGameLibrary.isMod(card))
+            hints.add(MenuChrome.hint(HubMenuInput.libraryActionLabel(menuInput), UiMessages.text("hub.library.actions")));
+        if (cards.size() > TitleGameLibrary.COLUMNS * TitleGameLibrary.VISIBLE_ROWS)
+            hints.add(MenuChrome.hint("PgUp/PgDn", UiMessages.text("hub.library.page")));
+        hints.add(MenuChrome.hint(HubMenuInput.libraryLabel(menuInput) + "/" + MenuChrome.backKey(menuInput),
+                UiMessages.text("hub.ui.games_caps")));
         MenuChrome.footer(font, w, null, hints, MenuChrome.controller(menuInput), frameCounter);
         font.endMegaBatch();
     }
 
-    private void drawLibraryAction(Rect rect, String title) {
-        MenuChrome.panel(font, rect.x(), rect.y(), rect.w(), rect.h());
+    private void drawLibraryAction(Rect rect, String title, boolean focused) {
+        if (focused) MenuChrome.focus(font, rect.x(), rect.y(), rect.w(), rect.h(), frameCounter);
+        else MenuChrome.panel(font, rect.x(), rect.y(), rect.w(), rect.h());
         String label = hubPageCompact(title, rect.w() - 12);
         MenuChrome.compact(font, label, rect.x() + (rect.w() - MenuChrome.compactWidth(label)) / 2,
                 rect.y() + 4, MenuChrome.TEXT);
@@ -2056,9 +2075,10 @@ public class MasterTitleScreen {
         return game == GameEntry.SONIC_3K ? "Sonic 3&K" : game.menuLabel;
     }
 
-    private static String modGameSubtitle(MasterTitleEntry.ModGame card) {
-        return "any".equals(card.baseGame()) ? UiMessages.text("hub.library.uses_any")
-                : UiMessages.text("hub.library.uses", Map.of("game", modBaseName(card)));
+    private String modGameSubtitle(MasterTitleEntry.ModGame card) {
+        boolean available = isEntryAvailable(card);
+        return "any".equals(card.baseGame()) ? UiMessages.text(available ? "hub.library.uses_any" : "hub.library.needs_any")
+                : UiMessages.text(available ? "hub.library.uses" : "hub.library.needs", Map.of("game", modBaseName(card)));
     }
 
     private static String findForCard(MasterTitleEntry.ModGame card) {
@@ -2129,6 +2149,18 @@ public class MasterTitleScreen {
         box(r.x(), r.y(), r.w(), r.h(), 0.02f, 0.06f, 0.2f, 0.78f);
         font.endMegaBatch();
         RomPreviewState preview = previewFor(entry);
+        boolean modCard = TitleGameLibrary.isMod(entry);
+        RomPreviewState custom = modCard ? customCardPreview(entry) : null;
+        if (modCard) {
+            RomPreviewState art = custom != null ? custom : subduedCardPreview(entry);
+            if (art != null) {
+                PreviewLayout layout = cardLogoLayout(art.width, art.height, r.x() + 4, r.y() + 4, r.w() - 8, r.h() - 8);
+                float opacity = custom == null ? 0.42f : 1f;
+                if (!available) opacity *= custom == null ? 0.65f : 0.20f;
+                renderer.drawTexture(art.textureId, layout.x(), layout.y(), layout.width(), layout.height(),
+                        1, 1, 1, opacity);
+            }
+        }
         if (preview != null && preview.textureId != 0 && preview.sequence != null && available) {
             if (selected) updateSelectedRomPreviewTexture();
             // Keep the original ROM texture: the final viewport samples its texels directly.
@@ -2143,7 +2175,15 @@ public class MasterTitleScreen {
             renderer.drawTexture(suspendedTextureId, layout.x(), layout.y(), layout.width(), layout.height());
         }
         font.beginMegaBatch();
-        if (r.h() < MISSING_BLOCK_H && (!available || preview == null) && !TitleGameLibrary.isMod(entry)) {
+        if (modCard || entry instanceof MasterTitleEntry.Library) {
+            if (custom == null || !available) drawCardTitle(entry.displayName(), r);
+        } else if (r.h() < MISSING_BLOCK_H && entry instanceof MasterTitleEntry.Hosted && (!available || preview == null)) {
+            if (!available) {
+                MenuChrome.icon(font, MenuChrome.Icon.WARNING,
+                        r.x() + (r.w() - MenuChrome.ICON_SIZE) / 2, r.y() + 5, MenuChrome.AMBER);
+                drawCardTitle(entry.menuLabel(), new Rect(r.x(), r.y() + 10, r.w(), r.h() - 10));
+            } else drawCardTitle(entry.menuLabel(), r);
+        } else if (r.h() < MISSING_BLOCK_H && (!available || preview == null)) {
             String title = hubPageCompact(entry.menuLabel(), r.w() - 8);
             MenuChrome.compact(font, title, r.x() + (r.w() - MenuChrome.compactWidth(title)) / 2,
                     r.y() + 15, available ? MenuChrome.TEXT : MenuChrome.DIM);
@@ -2159,28 +2199,6 @@ public class MasterTitleScreen {
             String hint = UiMessages.text("hub.ui.locate_rom_below");
             MenuChrome.compact(font, hubPageCompact(hint, r.w() - 6),
                     r.x() + Math.max(3, (r.w() - MenuChrome.compactWidth(hint)) / 2), top + 32, MenuChrome.DIM);
-        } else if (entry instanceof MasterTitleEntry.ModGame || entry instanceof MasterTitleEntry.Library) {
-            var lines = MenuDetailsScreen.wrapText(entry.displayName(), r.w() - 10);
-            int top = r.y() + (r.h() - Math.min(lines.size(), 3) * 10) / 2;
-            for (int i = 0; i < Math.min(lines.size(), 3); i++) {
-                String line = hubPageCompact(lines.get(i), r.w() - 8);
-                MenuChrome.compact(font, line, r.x() + (r.w() - MenuChrome.compactWidth(line)) / 2,
-                        top + i * 10, available ? MenuChrome.WHITE : MenuChrome.DIM);
-            }
-        } else if (entry instanceof MasterTitleEntry.Standalone standalone) {
-            List<String> lines = MenuDetailsScreen.wrapText(standalone.displayName().toUpperCase(java.util.Locale.ROOT),
-                    r.w() - 10);
-            int top = r.y() + r.h() / 2 - lines.size() * 5 - 4;
-            for (int i = 0; i < Math.min(3, lines.size()); i++) {
-                String line = lines.get(i);
-                MenuChrome.compact(font, line, r.x() + (r.w() - MenuChrome.compactWidth(line)) / 2, top + i * 10, MenuChrome.WHITE);
-            }
-            String badge = UiMessages.text("hub.ui.mod_game_caps");
-            int bx = r.x() + (r.w() - MenuChrome.compactWidth(badge) - 8) / 2;
-            int by = top + Math.min(3, lines.size()) * 10 + 4;
-            MenuChrome.fill(font, bx, by, MenuChrome.compactWidth(badge) + 8, 11, MenuChrome.NAVY);
-            MenuChrome.outline(font, bx, by, MenuChrome.compactWidth(badge) + 8, 11, MenuChrome.CYAN, 1f, 1);
-            MenuChrome.compact(font, badge, bx + 4, by + 2, MenuChrome.CYAN);
         } else if (entry instanceof MasterTitleEntry.Suspended) {
             if (suspendedImage == null) {
                 String name = entry.menuLabel();
@@ -2215,7 +2233,7 @@ public class MasterTitleScreen {
         }
         // Neighbours recede: darker the further they sit from the centre.
         float dim = Math.min(1f, distance);
-        if (dim > 0f) box(r.x(), r.y(), r.w(), r.h(), 0.01f, 0.03f, 0.12f, 0.5f * dim);
+        if (dim > 0f && !modCard && !(entry instanceof MasterTitleEntry.Library)) box(r.x(), r.y(), r.w(), r.h(), 0.01f, 0.03f, 0.12f, 0.5f * dim);
         boolean focused = selected && distance < 0.5f && cardFocus;
         if (focused) {
             float glow = MenuChrome.pulse(frameCounter);
@@ -2251,7 +2269,7 @@ public class MasterTitleScreen {
             name = name.toUpperCase(java.util.Locale.ROOT);
         name = carouselName(name, w - 16);
         MenuChrome.label(font, name, (w - MenuChrome.labelWidth(name)) / 2, NAME_Y,
-                isEntryAvailable(entry) ? MenuChrome.WHITE : MenuChrome.DIM);
+                isEntryAvailable(entry) || entry instanceof MasterTitleEntry.ModGame ? MenuChrome.WHITE : MenuChrome.DIM);
 
         List<HubSetupChips.Chip> chips = visibleHubChips();
         boolean anyAmber = hubChips().stream().anyMatch(HubSetupChips.Chip::thisGameOnly);
@@ -2270,7 +2288,7 @@ public class MasterTitleScreen {
         } else if (entry instanceof MasterTitleEntry.ModGame card) {
             String subtitle = hubPageCompact(modGameSubtitle(card), w - 16);
             MenuChrome.compact(font, subtitle, (w - MenuChrome.compactWidth(subtitle)) / 2, CHIP_Y + 2,
-                    isEntryAvailable(card) ? MenuChrome.CYAN : MenuChrome.DIM);
+                    isEntryAvailable(card) ? MenuChrome.CYAN : MenuChrome.AMBER);
         } else if (chips.isEmpty() && entry instanceof MasterTitleEntry.Standalone standalone) {
             String help = hubPageCompact(standalone.continueAvailable() ? UiMessages.text("hub.ui.a_saved_game_is_ready_to_continue") : UiMessages.text("hub.ui.a_standalone_game_from_your_mods"), w - 16);
             MenuChrome.compact(font, help, (w - MenuChrome.compactWidth(help)) / 2, CHIP_Y + 2, MenuChrome.CYAN);
@@ -2651,7 +2669,65 @@ public class MasterTitleScreen {
     }
 
 
+    private void drawCardTitle(String name, Rect rect) {
+        int room = rect.w() - 8;
+        int pitch = MenuChrome.labelLineHeight() + 1;
+        var lines = MenuStyle.wrap(name, room, 1);
+        int count = Math.min(lines.size(), Math.max(1, (rect.h() - 4) / pitch));
+        int top = rect.y() + (rect.h() - count * pitch) / 2;
+        int page = Math.floorMod(frameCounter / 150, Math.max(1, (lines.size() + count - 1) / count));
+        for (int i = 0; i < count && page * count + i < lines.size(); i++) {
+            String line = lines.get(page * count + i);
+            int x = rect.x() + (rect.w() - MenuChrome.labelWidth(line)) / 2;
+            MenuChrome.label(font, line, x + 1, top + i * pitch + 1, MenuChrome.INK);
+            MenuChrome.label(font, line, x, top + i * pitch, MenuChrome.WHITE);
+        }
+    }
+
+    private RomPreviewState customCardPreview(MasterTitleEntry entry) {
+        if (entry.cardArt() == null) return null;
+        RomPreviewState result = modPreviews.computeIfAbsent(entry.cardArt(), source -> {
+            try {
+                return cardPreview(source.read());
+            } catch (IOException failure) {
+                LOGGER.warning("Cannot load card art for " + entry.gameId() + ": " + failure.getMessage());
+                return new RomPreviewState();
+            }
+        });
+        return result.textureId == 0 ? null : result;
+    }
+
+    private RomPreviewState subduedCardPreview(MasterTitleEntry entry) {
+        if (!(entry instanceof MasterTitleEntry.ModGame mod) || "any".equals(mod.baseGame())) return null;
+        GameEntry host = GameEntry.fromGameId(mod.baseGame());
+        RomPreviewState preview = host.cartridge() ? romPreviews.get(host) : hostedPreviews.get(GameId.fromCode(host.gameId));
+        if (preview == null) return null;
+        return subduedPreviews.computeIfAbsent(preview, source -> {
+            Image still = source.sequence.imageAt(source.sequence.stillTick());
+            byte[] rgba = still.rgba().clone();
+            for (int i = 0; i < rgba.length; i += 4) {
+                byte luma = (byte) (((rgba[i] & 255) * 54 + (rgba[i + 1] & 255) * 183 + (rgba[i + 2] & 255) * 19) / 256);
+                rgba[i] = rgba[i + 1] = rgba[i + 2] = luma;
+            }
+            return cardPreview(new Image(still.width(), still.height(), rgba));
+        });
+    }
+
+    private static RomPreviewState cardPreview(Image image) {
+        var result = new RomPreviewState();
+        result.textureId = MasterTitleRomPreview.uploadTexture(image);
+        result.width = image.width();
+        result.height = image.height();
+        return result;
+    }
+
+    private void releaseSubduedPreviews() {
+        subduedPreviews.values().forEach(image -> PngTextureLoader.deleteTexture(image.textureId));
+        subduedPreviews.clear();
+    }
+
     private void loadHostedPreviews() {
+        releaseSubduedPreviews();
         hostedPreviews.values().forEach(preview -> PngTextureLoader.deleteTexture(preview.textureId));
         hostedPreviews.clear();
         if (renderer == null) return;
@@ -2860,6 +2936,11 @@ public class MasterTitleScreen {
     private int rememberedSelectionIndex(List<MasterTitleEntry> entries) {
         for (int i = 0; i < entries.size(); i++)
             if (entries.get(i).gameId().equals(hubProgress.lastGame())) return i;
+        if (TitleGameLibrary.isMod(library.find(hubProgress.lastGame()))) {
+            for (int i = 0; i < entries.size(); i++) {
+                if (entries.get(i) instanceof MasterTitleEntry.Library) return i;
+            }
+        }
         return defaultSelectionIndex(entries);
     }
 
@@ -2889,6 +2970,12 @@ public class MasterTitleScreen {
             if (!ids.add(entry.gameId())) throw new IllegalArgumentException("Duplicate title game: " + entry.gameId());
         }
         library.catalog(replacement);
+        var retainedArt = replacement.stream().map(MasterTitleEntry::cardArt).collect(java.util.stream.Collectors.toSet());
+        modPreviews.entrySet().removeIf(entry -> {
+            if (retainedArt.contains(entry.getKey())) return false;
+            PngTextureLoader.deleteTexture(entry.getValue().textureId);
+            return true;
+        });
         refreshShelf();
     }
 
@@ -3313,6 +3400,9 @@ public class MasterTitleScreen {
         });
         hostedPreviews.values().forEach(preview -> PngTextureLoader.deleteTexture(preview.textureId));
         hostedPreviews.clear();
+        releaseSubduedPreviews();
+        modPreviews.values().forEach(image -> PngTextureLoader.deleteTexture(image.textureId));
+        modPreviews.clear();
         deleteSuspendedTexture();
         releaseSuspendFrame();
         if (renderer != null) renderer.cleanup();

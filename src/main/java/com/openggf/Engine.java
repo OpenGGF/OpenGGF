@@ -1655,7 +1655,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 */
 	public void exitMasterTitleScreen(String gameId) {
 		boolean modsOn = masterTitleScreen == null || masterTitleScreen.isProgrammaticSelection()
-				|| masterTitleScreen.launchProfileStore().modsOn(MasterTitleScreen.GameEntry.fromGameId(gameId));
+				|| com.openggf.game.launch.LaunchProfileStore.modsOn(configService, gameId);
 		exitMasterTitleScreen(gameId, null, modsOn);
 	}
 
@@ -2465,10 +2465,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				: ModSubsystem.current().processCatalog().effective().orderedEnabled()) {
 			var manifest = descriptor.manifest();
 			String owner = manifest.id();
+			MasterTitleEntry.ArtSource cardArt = manifest.cardArt() == null ? null
+					: () -> com.openggf.mods.ModCardArt.read(descriptor);
 			if (manifest.type() == ModType.GAME && modRuntime != null
 					&& modRuntime.registrationPlans().containsKey(owner)
 					&& !modRuntime.runtimeDisabledOwners().contains(owner)) {
-				entries.add(new MasterTitleEntry.ModGame(owner, manifest.name(), manifest.baseGame()));
+				entries.add(new MasterTitleEntry.ModGame(owner, manifest.name(), manifest.baseGame(), cardArt));
 			}
 			if (manifest.type() != ModType.STANDALONE) continue;
 			boolean canContinue = false;
@@ -2481,7 +2483,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						"Failed to inspect standalone Continue slot for " + owner, failure);
 			}
 			entries.add(new com.openggf.game.MasterTitleEntry.Standalone(
-					owner, descriptor.manifest().name(), canContinue));
+					owner, descriptor.manifest().name(), canContinue, cardArt));
 		}
 		return List.copyOf(entries);
 	}

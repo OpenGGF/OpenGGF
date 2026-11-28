@@ -11,6 +11,7 @@ under the matching area heading; see the
   groups Sonic games and mod games, remembers recent play, and lets players keep
   favourites on the shelf. Individual Sonic games can start with external mods
   off from Game Setup. Time Attack opens directly to online room browsing.
+  Creators can package ROM-free card art for their games.
 
 - **Sonic 2 special stage:** the checkered START flags no longer fly out over
   the black side bars when the stage begins, or when rewind plays the start

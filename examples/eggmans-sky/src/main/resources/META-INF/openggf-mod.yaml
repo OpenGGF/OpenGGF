@@ -8,6 +8,7 @@ description: A No Man's Sky-style exploration game starring Dr. Eggman. Pilot th
 engineApiRange: ">=0.7.0 <0.8.0"
 type: game
 baseGame: s3k
+cardArt: art/card.png
 entrypoint: eggsky.EggmansSkyMod
 dependencies: []
 audioOverrides: {}

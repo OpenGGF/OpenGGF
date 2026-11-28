@@ -3,6 +3,8 @@ package com.openggf.game;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.launch.LaunchProfileStore;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
@@ -10,8 +12,11 @@ import static org.lwjgl.glfw.GLFW.*;
 import static com.openggf.game.TestMasterTitleHub.press;
 
 class TestMasterTitleCarousel {
+    @TempDir Path directory;
+
     private MasterTitleScreen screen(List<MasterTitleEntry> entries) {
-        var config = SonicConfigurationService.createStandalone();
+        var config = SonicConfigurationService.createStandalone(directory);
+        TestMasterTitleHub.keepOnShelf(config, "game-0,game-1,game-2,game-4");
         var result = new MasterTitleScreen(config, new LaunchProfileStore(config), entries);
         result.setStateForTest(MasterTitleScreen.State.ACTIVE);
         return result;
@@ -40,7 +45,7 @@ class TestMasterTitleCarousel {
         screen.replaceEntries(List.of(entries.get(2), entries.get(1), entries.get(4)));
         assertEquals("game-2", screen.getSelectedGameId());
         screen.replaceEntries(List.of(entries.get(1), entries.get(4)));
-        assertEquals("game-1", screen.getSelectedGameId());
+        assertEquals("game-4", screen.getSelectedGameId());
         press(screen, GLFW_KEY_LEFT);
         assertEquals("game-1", screen.getSelectedGameId());
         press(screen, GLFW_KEY_RIGHT);
@@ -88,7 +93,7 @@ class TestMasterTitleCarousel {
         assertEquals(2, screen.entriesForTest().size());
         assertEquals("game-2", screen.getSelectedGameId());
         press(screen, GLFW_KEY_ESCAPE); // Back from the tabs to the card.
-        press(screen, GLFW_KEY_RIGHT);
+        press(screen, GLFW_KEY_LEFT);
         assertEquals("game-0", screen.getSelectedGameId());
     }
 

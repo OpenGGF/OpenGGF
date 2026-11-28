@@ -68,6 +68,12 @@ public final class HelloSceneMod implements GgfMod {
 }
 ```
 
+A game or standalone manifest can supply `cardArt: art/card.png`. Use ROM-free
+PNG art with a 124 × 76 design area. The packaged image may be up to 256 × 160
+pixels and 128 KiB. The catalogue validates this image without running the mod.
+Without a PNG, the hub draws the mod name over subdued base-game art when
+available, or on a plain panel.
+
 A game mod can register one startup scene. A second call fails registration.
 
 Use `baseGame: any` for a ROM-backed scene that plays in several stock games. The

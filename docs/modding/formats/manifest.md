@@ -8,10 +8,16 @@ and input limits come from
 
 Required fields are `formatVersion`, `id`, `name`, `version`, `authors`,
 `description`, `engineApiRange`, `type`, `dependencies`, `audioOverrides`, and
-`artOverrides`. `baseGame` is required only for `patch`; it is forbidden for
-`standalone`. `entrypoint` is syntactically optional, but validation requires it when
-the jar contains classes. `insertAfter` is valid only with a supported patch-game
-stock anchor. `patternWindows` and `composition` are optional.
+`artOverrides`. A `patch` or `game` requires `baseGame` (`s1`, `s2`, `s3k`, `scd`,
+or `any` for compatible compiled mods). A `standalone` forbids `baseGame`.
+`entrypoint` is syntactically optional, but validation requires it when the jar
+contains classes. `insertAfter` is valid only with a supported patch-game stock
+anchor. `patternWindows` and `composition` are optional.
+
+An optional `cardArt` names a packaged PNG for a game or standalone hub card.
+Use a package-relative path and ROM-free artwork up to 256 × 160 pixels and
+128 KiB. The hub validates the image as data before code trust. See the
+[scene guide](../guides/mod-scenes.md) for sizing and fallback art.
 Unknown, duplicate, null, alias/merge, shorthand dependency, and alternate-union
 shapes are errors.
 

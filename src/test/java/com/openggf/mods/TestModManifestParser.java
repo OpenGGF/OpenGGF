@@ -30,6 +30,15 @@ class TestModManifestParser {
         assertEquals(ModType.GAME, parser().parse(bytes(anyHost)).type());
     }
 
+    @Test
+    void cardArtMustBeAPackageRelativePng() throws Exception {
+        String yaml = canonicalPatch() + "cardArt: art/card.png\n";
+        assertEquals("art/card.png", parser().parse(bytes(yaml)).cardArt());
+        rejects(yaml.replace("art/card.png", "../card.png"));
+        rejects(yaml.replace("art/card.png", "/card.png"));
+        rejects(yaml.replace("art/card.png", "art/card.jpg"));
+    }
+
     @Test void sonicCdIsAnExplicitPatchHost() throws Exception {
         assertEquals("scd", parser().parse(bytes(canonicalPatch().replace("baseGame: s2", "baseGame: scd"))).baseGame());
     }

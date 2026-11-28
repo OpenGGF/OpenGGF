@@ -77,10 +77,14 @@ public class LaunchProfileStore {
     }
 
     public boolean modsOn(MasterTitleScreen.GameEntry entry) {
-        return !modsOff().contains(entry.gameId);
+        return modsOn(configService, entry.gameId);
     }
 
-    private java.util.Set<String> modsOff() {
+    public static boolean modsOn(SonicConfigurationService configService, String gameId) {
+        return !modsOff(configService).contains(gameId);
+    }
+
+    private static java.util.Set<String> modsOff(SonicConfigurationService configService) {
         return new java.util.TreeSet<>(List.of(HubPreference.MODS_OFF.read(configService).split(",")));
     }
 
@@ -142,7 +146,7 @@ public class LaunchProfileStore {
         Keys keys = keysFor(entry);
         LaunchProfile sanitized = profile.sanitizedFor(entry, (modsOn ? patchMainCharacters : builtInCharacters)
                 .getOrDefault(entry, List.of()));
-        var off = modsOff();
+        var off = modsOff(configService);
         off.remove("");
         if (modsOn) off.remove(entry.gameId); else off.add(entry.gameId);
         // Keep sanitization with the launch-profile owner; publish all six values together.

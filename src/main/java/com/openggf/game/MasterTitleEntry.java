@@ -10,6 +10,13 @@ public sealed interface MasterTitleEntry
     String menuLabel();
     String gameId();
 
+    @FunctionalInterface
+    interface ArtSource {
+        com.openggf.game.preview.TitlePreviewProvider.Image read() throws java.io.IOException;
+    }
+
+    default ArtSource cardArt() { return null; }
+
     default boolean standalone() { return this instanceof Standalone; }
 
     record Stock(MasterTitleScreen.GameEntry game) implements MasterTitleEntry {
@@ -41,7 +48,11 @@ public sealed interface MasterTitleEntry
         @Override public String gameId() { return game.code(); }
     }
 
-    record ModGame(String owner, String displayName, String baseGame) implements MasterTitleEntry {
+    record ModGame(String owner, String displayName, String baseGame, ArtSource cardArt) implements MasterTitleEntry {
+        public ModGame(String owner, String displayName, String baseGame) {
+            this(owner, displayName, baseGame, null);
+        }
+
         public ModGame {
             owner = ModKeySyntax.requireManifestId(owner);
             Objects.requireNonNull(displayName, "displayName");
@@ -59,8 +70,12 @@ public sealed interface MasterTitleEntry
         @Override public String gameId() { return ""; }
     }
 
-    record Standalone(String owner, String displayName, boolean continueAvailable)
+    record Standalone(String owner, String displayName, boolean continueAvailable, ArtSource cardArt)
             implements MasterTitleEntry {
+        public Standalone(String owner, String displayName, boolean continueAvailable) {
+            this(owner, displayName, continueAvailable, null);
+        }
+
         public Standalone {
             owner = ModKeySyntax.requireManifestId(owner);
             if (displayName == null || displayName.isBlank()) {

@@ -4,10 +4,11 @@ name: Time Attack
 version: 1.0.0
 authors:
   - OpenGGF contributors
-description: Race any curated act against your best ghost, with instant retry, splits and imported ghosts, or race other players over LAN or a master server. Bundled with OpenGGF; opens through Extras > Time Attack.
+description: Race any curated act against your best ghost, with instant retry, splits and imported ghosts, or race other players over LAN or a master server. Bundled with OpenGGF; opens from the Time Attack game card.
 engineApiRange: ">=0.7.0 <0.8.0"
 type: game
 baseGame: any
+cardArt: art/card.png
 entrypoint: openggf.timeattack.TimeAttackMod
 dependencies: []
 audioOverrides: {}

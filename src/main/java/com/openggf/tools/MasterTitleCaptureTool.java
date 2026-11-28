@@ -41,6 +41,14 @@ import static org.lwjgl.system.MemoryUtil.NULL;
  * {@code feature/ai-master-title-redesign}); suspended scenes from the hold-Escape suspend task.
  */
 public final class MasterTitleCaptureTool {
+    private static com.openggf.game.preview.TitlePreviewProvider.Image fixtureCardArt(String modPath) throws java.io.IOException {
+        Path root = Path.of(modPath, "src/main/resources/art");
+        try (var assets = com.openggf.io.ModAssetRoot.directory(root, root, com.openggf.io.ModInputLimits.production(),
+                com.openggf.io.DirectoryAccess.TEST)) {
+            return com.openggf.mods.ModCardArt.read(assets, "card.png");
+        }
+    }
+
 
     private record Scene(String name, List<Integer> keys, int settleFrames) { }
 
@@ -62,9 +70,10 @@ public final class MasterTitleCaptureTool {
         List<Scene> scenes = List.of(
                 new Scene("checkpoint-no-mods", List.of(), 40),
                 new Scene("checkpoint-shelf", List.of(), 40),
+                new Scene("checkpoint-library-from-mod", List.of(GLFW_KEY_L), 20),
                 new Scene("checkpoint-library-all", List.of(GLFW_KEY_L), 20),
-                new Scene("checkpoint-library-sonic", List.of(GLFW_KEY_L, up, up, right, down), 20),
-                new Scene("checkpoint-library-mods", List.of(GLFW_KEY_L, up, up, right, right, down), 20),
+                new Scene("checkpoint-library-sonic", List.of(GLFW_KEY_L, up, right, down), 20),
+                new Scene("checkpoint-library-mods", List.of(GLFW_KEY_L, up, right, right, down), 20),
                 new Scene("checkpoint-stock-chip", List.of(), 40),
                 new Scene("checkpoint-game-setup", List.of(GLFW_KEY_TAB), 20),
                 new Scene("checkpoint-missing-rom", List.of(), 40),
@@ -248,18 +257,26 @@ public final class MasterTitleCaptureTool {
                             && !scene.name().equals("checkpoint-stock-chip")
                             && !scene.name().equals("checkpoint-game-setup");
                     if (modCards) entries.addAll(List.of(
-                            new MasterTitleEntry.ModGame("time-attack", "Time Attack", "any"),
+                            new MasterTitleEntry.ModGame("time-attack", "Time Attack", "any",
+                                    () -> fixtureCardArt("racing/time-attack")),
                             new MasterTitleEntry.ModGame("flappy-tails", "Flappy Tails", "s3k"),
-                            new MasterTitleEntry.ModGame("eggmans-sky", "Eggman's Sky", "s3k"),
+                            new MasterTitleEntry.ModGame("eggmans-sky", "Eggman's Sky", "s3k",
+                                    () -> fixtureCardArt("examples/eggmans-sky")),
                             new MasterTitleEntry.ModGame("sonic-survivors", "Sonic Survivors", "s2"),
                             new MasterTitleEntry.ModGame("act-practice", "Act Practice", "any"),
                             new MasterTitleEntry.ModGame("starpost-valley", "Starpost Valley", "s3k"),
                             new MasterTitleEntry.ModGame("robotnik-tower-defense", "Robotnik Tower Defense", "s2")));
-                    if (scene.name().equals("checkpoint-shelf"))
-                        ConfigurationPersistence.apply(config, Map.of(), Map.of(HubPreference.KEPT_MOD_GAMES,
-                                "time-attack,flappy-tails,eggmans-sky,sonic-survivors,starpost-valley,act-practice"));
-                    if (modCards) config.setConfigValue(SonicConfiguration.HUB_LAST_GAME,
-                            scene.name().equals("checkpoint-shelf") ? "act-practice" : "flappy-tails");
+                    if (modCards) {
+                        ConfigurationPersistence.apply(config, Map.of(), Map.of(HubPreference.RECENT_MOD_GAMES,
+                                "eggmans-sky,flappy-tails,act-practice"));
+                        String selected = switch (scene.name()) {
+                            case "checkpoint-shelf" -> "act-practice";
+                            case "checkpoint-missing-rom" -> "flappy-tails";
+                            case "checkpoint-library-from-mod" -> "act-practice";
+                            default -> "s2";
+                        };
+                        config.setConfigValue(SonicConfiguration.HUB_LAST_GAME, selected);
+                    }
                     screen = new MasterTitleScreen(config, new com.openggf.game.launch.LaunchProfileStore(config), entries);
                     screen.setOnlineGameCard("time-attack");
                     config.setConfigValue(SonicConfiguration.SETUP_GUIDE, com.openggf.game.SetupGuidePreset.SKIPPED);
@@ -268,6 +285,7 @@ public final class MasterTitleCaptureTool {
                     var entries = new java.util.ArrayList<MasterTitleEntry>();
                     for (var game : MasterTitleScreen.GameEntry.values()) if (game.cartridge()) entries.add(new MasterTitleEntry.Stock(game));
                     entries.add(new MasterTitleEntry.Standalone("sample", "Sample game", false));
+                    ConfigurationPersistence.apply(config, Map.of(), Map.of(HubPreference.KEPT_MOD_GAMES, "sample"));
                     screen = new MasterTitleScreen(config, new com.openggf.game.launch.LaunchProfileStore(config), entries);
                 } else screen = new MasterTitleScreen(config);
                 screen.initialize();

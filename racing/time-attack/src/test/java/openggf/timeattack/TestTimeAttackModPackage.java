@@ -39,6 +39,9 @@ class TestTimeAttackModPackage {
         Path manifest = classes.resolve("META-INF/openggf-mod.yaml");
         Files.createDirectories(manifest.getParent());
         Files.copy(project.resolve("src/main/resources/META-INF/openggf-mod.yaml"), manifest);
+        Path cardArt = classes.resolve("art/card.png");
+        Files.createDirectories(cardArt.getParent());
+        Files.copy(project.resolve("src/main/resources/art/card.png"), cardArt);
 
         ByteArrayOutputStream report = new ByteArrayOutputStream();
         int status = GgfModCli.run(new String[] {"package", "--input", classes.toString(),
