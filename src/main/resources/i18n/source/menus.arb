@@ -1746,6 +1746,23 @@
   "@launch.item.mods": {
     "description": "OpenGGF host UI: launch.item.mods. Translate the complete message; preserve named arguments."
   },
+  "launch.item.mutators": "Mutators",
+  "@launch.item.mutators": {
+    "description": "Game Setup row and page title for optional gameplay changes supplied by a mod."
+  },
+  "launch.mutators.on_count": "{count, number} on",
+  "@launch.mutators.on_count": {
+    "description": "Game Setup row value. Shows how many mutator switches are on.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "launch.mutators.open": "OPEN",
+  "@launch.mutators.open": {
+    "description": "Game Setup footer key hint for opening the Mutators page."
+  },
+  "launch.mutators.description": "Choose which mutators to use on your next start.",
+  "@launch.mutators.description": {
+    "description": "Game Setup help for the Mutators row."
+  },
   "launch.item.save": "Save changes",
   "@launch.item.save": {
     "description": "OpenGGF host UI: launch.item.save. Translate the complete message; preserve named arguments."
@@ -4700,6 +4717,14 @@
   "@mutator.menu.enabled": {
     "description": "Host UI menu presentation; preserve the complete message and named arguments."
   },
+  "mutator.setup.back": "Back to Game Setup",
+  "@mutator.setup.back": {"description": "Action at the bottom of the Game Setup Mutators page."},
+  "mutator.setup.saved": "Saved for your next start.",
+  "@mutator.setup.saved": {"description": "Confirm a saved change made in Game Setup."},
+  "mutator.setup.location": "Choose what changes the next time you start this game.",
+  "@mutator.setup.location": {"description": "Description under the Game Setup Mutators header."},
+  "mutator.setup.scope": "GAME SETUP",
+  "@mutator.setup.scope": {"description": "Header chip identifying the parent menu of the Mutators page."},
   "mutator.menu.new_game": "NEW GAME",
   "@mutator.menu.new_game": {
     "description": "Host UI menu presentation; preserve the complete message and named arguments."

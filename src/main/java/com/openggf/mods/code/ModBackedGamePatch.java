@@ -5,9 +5,12 @@ import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
 import com.openggf.game.PhysicsProvider;
 import com.openggf.game.mutators.MutatorHostPatch;
+import com.openggf.game.mutators.MutatorSetupPage;
 import com.openggf.game.patch.PatchOwner;
 import com.openggf.game.patch.ResolutionResult;
 import com.openggf.mods.mutators.DefaultMutatorHost;
+import com.openggf.mods.mutators.MutatorCatalog;
+import com.openggf.mods.mutators.MutatorSetup;
 import com.openggf.game.patch.GameplayLaunchRequest;
 import com.openggf.game.patch.LogicalRom;
 import com.openggf.game.patch.PatchContext;
@@ -185,6 +188,21 @@ public final class ModBackedGamePatch implements MutatorHostPatch {
     public ModRegistrationPlan plan() { return plan; }
 
     @Override public boolean contributesMutators() { return !plan.mutators().isEmpty(); }
+
+    /** Builds the editor from prepared registrations without applying patches or calling creators. */
+    @Override public MutatorSetupPage.Factory prepareSetup(com.openggf.game.GameId game, List<MutatorHostPatch> contributions) {
+        MutatorCatalog combined = null;
+        for (var contribution : contributions) {
+            if (contribution instanceof ModBackedGamePatch patch
+                    && patch.faultBoundary.isOwnerAvailable(patch.plan.ownerModId())) {
+                var definitions = List.copyOf(patch.plan.mutators().values());
+                combined = combined == null ? new MutatorCatalog(definitions, patch.faultBoundary)
+                        : combined.append(definitions, patch.faultBoundary);
+            }
+        }
+        MutatorCatalog catalogue = combined;
+        return catalogue == null ? null : donorActive -> new MutatorSetup(game, catalogue, donorActive);
+    }
 
     @Override public ResolutionResult hostMutators(ResolutionResult.Resolved resolved,
                                                    GameplayLaunchRequest request, PatchContext context) {
@@ -428,7 +446,7 @@ public final class ModBackedGamePatch implements MutatorHostPatch {
                 if (type == com.openggf.mods.mutators.MutatorCatalog.class && !plan.mutators().isEmpty()) {
                     var inherited = super.getGameService(com.openggf.mods.mutators.MutatorCatalog.class);
                     var catalog = inherited == null
-                            ? new com.openggf.mods.mutators.MutatorCatalog(List.copyOf(plan.mutators().values()), faultBoundary)
+                            ? new MutatorCatalog(List.copyOf(plan.mutators().values()), faultBoundary)
                             : inherited.append(List.copyOf(plan.mutators().values()), faultBoundary);
                     return type.cast(catalog);
                 }

@@ -8,6 +8,7 @@ import com.openggf.control.MenuInput;
 import com.openggf.game.launch.LaunchProfile;
 import com.openggf.game.launch.LaunchProfileStore;
 import com.openggf.game.launch.LaunchToggle;
+import com.openggf.game.mutators.MutatorSetupPage;
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.TexturedQuadRenderer;
 
@@ -28,7 +29,7 @@ import static org.lwjgl.glfw.GLFW.GLFW_KEY_TAB;
  * Edits form a draft: Back with unsaved changes asks Save / Discard / Keep editing,
  * matching Settings and the mod manager.
  */
-public final class LaunchConfigPanel {
+public final class LaunchConfigPanel implements AutoCloseable {
 
     private static final int SCREEN_H = 224;
     private static final int DESC_Y = 163;
@@ -50,6 +51,7 @@ public final class LaunchConfigPanel {
         REWIND(LaunchProfile.Row.REWIND, "launch.item.rewind", 122),
         DEBUG(LaunchProfile.Row.DEBUG_TOOLS, "launch.item.debug", 135),
         MODS(null, "launch.item.mods", 148),
+        MUTATORS(null, "launch.item.mutators", 161),
         SAVE(null, "launch.item.save", 209);
 
         final LaunchProfile.Row row;
@@ -80,6 +82,7 @@ public final class LaunchConfigPanel {
     private List<String> enabledMods = List.of();
     private final boolean originalModsOn;
     private boolean modsOn;
+    private MutatorSetupPage mutatorSetup;
     private InputHandler lastInput;
     private int focusIndex;
     private int ticks;
@@ -147,6 +150,11 @@ public final class LaunchConfigPanel {
         focusTicks++;
         changeTicks++;
         lastInput = inputHandler;
+        if (mutatorSetup != null && mutatorSetup.isOpen()) {
+            mutatorSetup.update(inputHandler);
+            if (!mutatorSetup.isOpen()) focusTicks = 0;
+            return;
+        }
         MenuInput.Pointer pointer = MenuInput.pointer(inputHandler, viewportWidth, SCREEN_H);
         if (prompt) {
             updatePrompt(inputHandler, pointer);
@@ -186,6 +194,7 @@ public final class LaunchConfigPanel {
                 item = candidate;
                 if (item == Item.SAVE) { close(Result.CLOSED); MenuFeedback.emit(CONFIRM); return; }
                 if (item == Item.MODS) { modsOn = !modsOn; continue; }
+                if (item == Item.MUTATORS) { openMutators(); return; }
                 profile = step(item, pointer.x() >= viewportWidth / 2);
             }
         }
@@ -200,6 +209,8 @@ public final class LaunchConfigPanel {
             }
             if (MenuInput.left(inputHandler)) modsOn = false;
             if (MenuInput.right(inputHandler)) modsOn = true;
+        } else if (item == Item.MUTATORS) {
+            if (MenuInput.accept(inputHandler)) { openMutators(); return; }
         } else if (item.row != null) {
             if (MenuInput.left(inputHandler)) profile = step(item, false);
             if (MenuInput.right(inputHandler) || MenuInput.accept(inputHandler)) profile = step(item, true);
@@ -218,6 +229,24 @@ public final class LaunchConfigPanel {
             saveError = null;
             MenuFeedback.emit(confirmCue ? CONFIRM : NAVIGATE);
         }
+    }
+
+    private MutatorSetupPage mutators() {
+        if (mutatorSetup == null) {
+            mutatorSetup = store.mutatorSetup(entry, () -> !"off".equals(profile.crossGameSource()));
+        }
+        return mutatorSetup;
+    }
+
+    private boolean showsMutators() { return modsOn && store.hasMutators(entry); }
+
+    private void openMutators() {
+        mutators().open();
+        MenuFeedback.emit(CONFIRM);
+    }
+
+    @Override public void close() {
+        if (mutatorSetup != null) mutatorSetup.close();
     }
 
     private int lastPointerX = Integer.MIN_VALUE;
@@ -351,6 +380,10 @@ public final class LaunchConfigPanel {
         }
         this.viewportWidth = Math.max(320, viewportWidth);
         int w = this.viewportWidth;
+        if (mutatorSetup != null && mutatorSetup.isOpen()) {
+            mutatorSetup.render(font, w);
+            return;
+        }
         font.beginMegaBatch();
         try {
             MenuChrome.background(font, w);
@@ -389,6 +422,7 @@ public final class LaunchConfigPanel {
         List<MenuChrome.Hint> hints = new ArrayList<>();
         // The Mods row's own key (Enter) is shown in its description box.
         if (focused == Item.SAVE) hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput), UiMessages.text("launch.ui.save_caps")));
+        else if (focused == Item.MUTATORS) hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput), UiMessages.text("launch.mutators.open")));
         else hints.add(MenuChrome.leftRight(lastInput, UiMessages.text("launch.ui.change_caps")));
         hints.add(MenuChrome.hint(MenuChrome.backKey(lastInput), unsavedCount() == 0 || focused == Item.SAVE ? UiMessages.text("launch.ui.back_caps") : UiMessages.text("launch.ui.save_or_discard_caps")));
         return hints;
@@ -421,14 +455,15 @@ public final class LaunchConfigPanel {
     private void drawRow(Item item, boolean focused, int w) {
         int y = rowY(item);
         if (focused) MenuChrome.focus(font, 8, y - 1, w - 16, rowPitch() - 1, focusTicks);
-        if (item == Item.MODS) {
+        if (item == Item.MODS || item == Item.MUTATORS) {
             String caption = MenuChrome.fitCompact(item.label(), (w - 48) / 2);
             MenuChrome.compact(font, caption, 18, y + 1, focused ? MenuChrome.WHITE : MenuChrome.TEXT);
-            String names = UiMessages.text(modsOn ? "launch.mods_on" : "launch.mods_off");
+            String value = item == Item.MODS ? UiMessages.text(modsOn ? "launch.mods_on" : "launch.mods_off")
+                    : mutatorValue();
             int labelEnd = 18 + MenuChrome.compactWidth(caption) + 10;
-            names = pageCompact(names, w - 30 - labelEnd);
-            MenuChrome.compact(font, names, w - 26 - MenuChrome.compactWidth(names), y + 1,
-                    enabledMods.isEmpty() ? MenuChrome.DIM : MenuChrome.CYAN);
+            value = pageCompact(value, w - 30 - labelEnd);
+            MenuChrome.compact(font, value, w - 26 - MenuChrome.compactWidth(value), y + 1,
+                    item == Item.MODS && enabledMods.isEmpty() ? MenuChrome.DIM : MenuChrome.CYAN);
             MenuChrome.triangle(font, w - 19, y + 2, 3, 'R', focused ? MenuChrome.GOLD : MenuChrome.CYAN, 1f);
             return;
         }
@@ -469,6 +504,16 @@ public final class LaunchConfigPanel {
         }
     }
 
+    private String mutatorValue() {
+        long enabled = mutators().enabledCount();
+        return enabled == 0 ? UiMessages.text("launch.mods_off")
+                : UiMessages.text("launch.mutators.on_count", java.util.Map.of("count", enabled));
+    }
+
+    private int descriptionY() {
+        return showsMutators() && !tallRows() ? Math.max(DESC_Y, rowY(Item.MUTATORS) + rowPitch() + 2) : DESC_Y;
+    }
+
     private void drawDescription(Item item, int w) {
         List<String> lines = new ArrayList<>();
         List<float[]> colors = new ArrayList<>();
@@ -487,10 +532,12 @@ public final class LaunchConfigPanel {
             wrapped.addAll(parts);
             for (int part = 0; part < parts.size(); part++) wrappedColors.add(i < colors.size() ? colors.get(i) : null);
         }
-        int capacity = Math.max(1, (DESC_H - 16) / Math.max(MenuChrome.DESCRIPTION_PITCH, MenuChrome.compactLineHeight()));
+        int descY = descriptionY();
+        int descH = DESC_Y + DESC_H - descY;
+        int capacity = Math.max(1, (descH - 16) / Math.max(MenuChrome.DESCRIPTION_PITCH, MenuChrome.compactLineHeight()));
         int first = Math.floorMod(focusTicks / 120, Math.max(1, (wrapped.size() + capacity - 1) / capacity)) * capacity;
         int end = Math.min(wrapped.size(), first + capacity);
-        MenuChrome.descriptionBox(font, 8, DESC_Y, w - 16, DESC_H, wrapped.subList(first, end), wrappedColors.subList(first, end));
+        MenuChrome.descriptionBox(font, 8, descY, w - 16, descH, wrapped.subList(first, end), wrappedColors.subList(first, end));
         if (item == Item.MODS) {
             MenuChrome.hints(font, 14, keyLineY(Math.min(capacity, wrapped.size())), List.of(MenuChrome.hint(MenuChrome.confirmKey(lastInput), UiMessages.text("launch.mods_toggle_save"))),
                     MenuChrome.controller(lastInput), MenuChrome.MUTED);
@@ -511,12 +558,13 @@ public final class LaunchConfigPanel {
     }
 
     /** The key line sits just under the description text. */
-    private static int keyLineY(int lineCount) {
+    private int keyLineY(int lineCount) {
+        int y = descriptionY();
         if (MenuChrome.compactLineHeight() <= 10)
-            return Math.min(DESC_Y + DESC_H - 12, DESC_Y + 5 + lineCount * MenuChrome.compactLineHeight());
+            return Math.min(DESC_Y + DESC_H - 12, y + 5 + lineCount * MenuChrome.compactLineHeight());
         var metrics = MenuChrome.compactMetrics();
         return Math.min(DESC_Y + DESC_H - 3 - metrics.cellHeight() - metrics.below(),
-                DESC_Y + 3 + lineCount * metrics.lineHeight() + metrics.above());
+                y + 3 + lineCount * metrics.lineHeight() + metrics.above());
     }
 
     private boolean isResettable(Item item) {
@@ -571,6 +619,7 @@ public final class LaunchConfigPanel {
                         : UiMessages.text("launch.mods_change_game", java.util.Map.of("count", enabledMods.size(), "game", game)));
                 lines.add(String.join(", ", enabledMods));
             }
+            case MUTATORS -> lines.add(UiMessages.text("launch.mutators.description"));
         }
     }
 
@@ -691,6 +740,7 @@ public final class LaunchConfigPanel {
         items.add(Item.REWIND);
         items.add(Item.DEBUG);
         items.add(Item.MODS);
+        if (showsMutators()) items.add(Item.MUTATORS);
         if (unsavedCount() != 0) items.add(Item.SAVE);
         return items;
     }

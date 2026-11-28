@@ -17,6 +17,11 @@ under the matching area heading; see the
   manifest’s startup-scene rules. The mod catalogue supplies the same owner
   selection to the hub and to game launches, including standalone presentation.
 
+- **Mutators are configured in Game Setup.** The row shows how many mutators
+  are on and opens the same catalogue used from Pause. Starting a game keeps
+  its native title and save selection. Mods Off also switches off mutators for
+  that launch.
+
 - **Sonic 2 special stage:** the checkered START flags no longer fly out over
   the black side bars when the stage begins, or when rewind plays the start
   back. Special-stage sprites are now cut off at the edge of the original
@@ -887,7 +892,7 @@ under the matching area heading; see the
 - **Small mods can start with a manifest and one Java file.** Empty manifest
   metadata defaults automatically, and the SDK infers a sole Java entrypoint.
   `ggfmod init --kind tweak` creates a Low Gravity switch that uses the engine's
-  existing mutator title and pause menu. Always-on character tuning can use
+  Mutators page in Game Setup and the pause menu. Always-on character tuning can use
   `ModContext.transformPhysics` to edit the stock profile in one registration.
 
 - Mutator Lab adds **Beta Flight** for Knuckles in Sonic 3 & Knuckles. It replaces

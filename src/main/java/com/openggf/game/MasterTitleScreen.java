@@ -586,6 +586,7 @@ public class MasterTitleScreen {
             launchConfigPanel.update(inputHandler);
             LaunchConfigPanel.Result result = launchConfigPanel.consumeResult();
             if (result == LaunchConfigPanel.Result.CANCELLED) {
+                launchConfigPanel.close();
                 launchConfigPanel = null;
             } else if (result == LaunchConfigPanel.Result.CLOSED) {
                 MasterTitleEntry.Stock stock = stockOf(selectedEntry());
@@ -596,6 +597,7 @@ public class MasterTitleScreen {
                     } else {
                         launchProfileStore.save(stock.game(), profile, launchConfigPanel.modsOn());
                     }
+                    launchConfigPanel.close();
                     launchConfigPanel = null;
                     playConfirmSound();
                 } catch (java.io.UncheckedIOException failure) {
@@ -3387,6 +3389,7 @@ public class MasterTitleScreen {
     /** Cleans up all GL resources. */
     public void cleanup() {
         if (settingsScreen != null) settingsScreen.cancelDisplayTrial();
+        if (launchConfigPanel != null) launchConfigPanel.close();
         hubProgress.flush();
         cancelCatalogLoad();
         if (font != null) font.cleanup();

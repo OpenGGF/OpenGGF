@@ -28,13 +28,14 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
     private static final int HOME_TOP = 148, HOME_HEIGHT = 57, HOME_ROW = 14;
     private static final int DETAIL_TOP = 179, FOOTER_TOP = 198, ENTRANCE_FRAMES = 14;
     private final WorldSession world;
+    private final MutatorSetup setup;
     private final MutatorSessionState settings;
     private final MutatorSupportProfile support;
     private final TitleScreenProvider backdrop;
     private final String title;
     private final java.util.function.Consumer<Cue> cues;
     private final InputHandler neutral = new InputHandler();
-    private MenuPixelFont font;
+    private PixelFont font;
     private TexturedQuadRenderer renderer;
     private State state = State.INACTIVE;
     private Page page = Page.HOME;
@@ -47,6 +48,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
     private float highlight;
     private InputHandler lastInput;
     private MenuDetailsScreen details;
+    private int setupWidth = 320;
 
     /**
      * Creates a host-owned screen for the current prepared mutator world.
@@ -79,6 +81,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
     public MutatorConfigurationScreen(WorldSession world, String title, TitleScreenProvider backdrop,
                                       java.util.function.Consumer<Cue> cues) {
         this.world = Objects.requireNonNull(world);
+        setup = null;
         this.title = Objects.requireNonNull(title);
         if (title.isBlank() || title.length() > 28) throw new IllegalArgumentException(UiMessages.text("mutator.mutator_configuration_screen.title_must_be_1_28_characters_ww52pt"));
         this.backdrop = backdrop;
@@ -88,12 +91,24 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         MutatorWorldAccess.ownScreen(world, this);
     }
 
+    MutatorConfigurationScreen(MutatorSetup setup, MutatorSessionState settings,
+            MutatorSupportProfile support, java.util.function.Consumer<Cue> cues) {
+        world = null;
+        backdrop = null;
+        this.setup = setup;
+        this.settings = settings;
+        this.support = support;
+        this.cues = cues;
+        title = UiMessages.text("launch.item.mutators");
+        initialize();
+    }
+
     @Override public void initialize() {
         if (backdrop != null) backdrop.initialize();
-        state = State.ACTIVE; page = Page.HOME; row = age = pageAge = entrance = overlayAge = 0;
+        state = State.ACTIVE; page = setup == null ? Page.HOME : Page.LIST; row = age = pageAge = entrance = overlayAge = 0;
         highlight = 0; open = false; inGameplay = false; waitingForFade = false; command = Command.NONE;
         details = null;
-        status = MutatorWorldAccess.saveError(world);
+        status = saveError();
     }
     @Override public void reset() { state = State.INACTIVE; open = false; }
     @Override public State getState() { return state; }
@@ -140,7 +155,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         else { open = false; status = (inGameplay ? "" : UiMessages.text("mutator.mutator_configuration_screen.returning_to_game_hub_9phrw0")); }
     }
 
-    private boolean usable() { return !settings.isClosed() && SessionManager.getCurrentWorldSession() == world; }
+    private boolean usable() { return !settings.isClosed() && (setup != null || SessionManager.getCurrentWorldSession() == world); }
     private void animate() { age++; pageAge++; overlayAge++; highlight += (row - highlight) * .45f; }
     private void switchPage(Page next) { switchPage(next, 0); }
     /** Backing out lands on the row that opened the page, so a long catalogue keeps its place. */
@@ -168,10 +183,12 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
             return rows;
         }
         for (var owned : settings.definitions()) rows.add(new Row(owned.key(),null,owned.definition().title(),Action.MUTATOR));
-        rows.add(new Row(null,null,(inGameplay ? UiMessages.text("mutator.mutator_configuration_screen.resume_play_pb94pz") : startLabel()),inGameplay ? Action.RESUME : Action.START));
+        if (setup == null) rows.add(new Row(null,null,(inGameplay ? UiMessages.text("mutator.mutator_configuration_screen.resume_play_pb94pz") : startLabel()),inGameplay ? Action.RESUME : Action.START));
         if (inGameplay) rows.add(new Row(null,null,UiMessages.text("mutator.mutator_configuration_screen.restart_from_act_start_d4jpnz"),Action.RESTART));
         rows.add(new Row(null,null,UiMessages.text("mutator.mutator_configuration_screen.reset_to_defaults_tp4d7q"),Action.RESET));
-        rows.add(new Row(null,null,(inGameplay ? UiMessages.text("mutator.mutator_configuration_screen.return_to_game_hub_16z0poc") : UiMessages.text("mutator.mutator_configuration_screen.back_to_title_1ptrg4s")),inGameplay ? Action.HUB : Action.BACK));
+        rows.add(new Row(null, null, UiMessages.text(setup != null ? "mutator.setup.back"
+                : inGameplay ? "mutator.mutator_configuration_screen.return_to_game_hub_16z0poc"
+                : "mutator.mutator_configuration_screen.back_to_title_1ptrg4s"), inGameplay ? Action.HUB : Action.BACK));
         return List.copyOf(rows);
     }
     private OwnedMutator definition(String key) {
@@ -184,7 +201,9 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         if (details != null) { if (details.update(input)) details = null; return; }
         var choices = rows();
         // A simultaneous cancel/confirm never admits changes.
-        if (MenuInput.back(input)) { back(); sound(Cue.NAVIGATE); return; }
+        if (MenuInput.back(input) || setup != null && MenuInput.pointer(input, width(), 224).rightPressed()) {
+            back(); sound(Cue.NAVIGATE); return;
+        }
         if (MenuInput.textDetails(input)) {
             details = new MenuDetailsScreen(UiMessages.text("menu.path.details_caps"), detailsText(choices.get(Math.min(row, choices.size()-1))));
             sound(Cue.NAVIGATE); return;
@@ -215,7 +234,11 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         }
     }
     private void back() {
-        if (page == Page.HOME && !inGameplay) activate(new Row(null,null,UiMessages.text("mutator.mutator_configuration_screen.return_to_game_hub_16z0poc"),Action.HUB));
+        if (setup != null && page == Page.LIST) {
+            if (setup.canLeave()) reset();
+            else showSaveError();
+        }
+        else if (page == Page.HOME && !inGameplay) activate(new Row(null,null,UiMessages.text("mutator.mutator_configuration_screen.return_to_game_hub_16z0poc"),Action.HUB));
         else if (page == Page.OPTIONS) switchPage(Page.LIST, mutatorRow(selectedKey));
         else if (page == Page.HELP || !inGameplay && page == Page.LIST) switchPage(Page.HOME, page == Page.HELP ? 2 : 1);
         else if (inGameplay) { notice = UiMessages.text("mutator.mutator_configuration_screen.choose_resume_to_apply_esc_keeps_play_held_c6pqpb"); }
@@ -227,7 +250,8 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
             case MUTATOR -> { selectedKey=item.key(); switchPage(Page.OPTIONS); sound(Cue.CONFIRM); }
             case ENABLE, OPTION -> edit(item,1);
             case BACK -> back();
-            case RESET -> { settings.resetDefaults(); status=""; notice=(inGameplay ? UiMessages.text("mutator.mutator_configuration_screen.defaults_requested_choose_resume_to_apply_4634uh") : UiMessages.text("mutator.mutator_configuration_screen.defaults_requested_choose_start_to_play_cg4lqi")); save(); }
+            case RESET -> { settings.resetDefaults(); status=""; notice=setup != null ? UiMessages.text("mutator.setup.saved")
+                    : (inGameplay ? UiMessages.text("mutator.mutator_configuration_screen.defaults_requested_choose_resume_to_apply_4634uh") : UiMessages.text("mutator.mutator_configuration_screen.defaults_requested_choose_start_to_play_cg4lqi")); save(); }
             case START -> {
                 if (!save()) break;
                 var admission=MutatorWorldAccess.prepareLaunch(world);
@@ -304,7 +328,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
             };
             settings.requestOption(item.key(),item.option(),next);
         }
-        status=""; notice=switch(scopeOf(item)) {
+        status=""; notice=setup != null ? UiMessages.text("mutator.setup.saved") : switch(scopeOf(item)) {
             case LIVE -> (inGameplay ? UiMessages.text("mutator.mutator_configuration_screen.saved_applies_when_you_choose_resume_185j76a") : UiMessages.text("mutator.mutator_configuration_screen.saved_applies_when_you_choose_start_dkon7f"));
             case LOAD -> (inGameplay ? UiMessages.text("mutator.mutator_configuration_screen.saved_applies_after_a_full_restart_6pu2ps") : UiMessages.text("mutator.mutator_configuration_screen.saved_applies_when_you_choose_start_dkon7f"));
             case LAUNCH -> (inGameplay ? UiMessages.text("mutator.mutator_configuration_screen.saved_applies_to_your_next_new_game_1ysert0") : UiMessages.text("mutator.mutator_configuration_screen.saved_applies_when_you_choose_start_dkon7f"));
@@ -312,11 +336,15 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         save(); sound(Cue.NAVIGATE);
     }
     private boolean save() {
-        if (MutatorWorldAccess.save(world)) return true;
-        status=UiMessages.text("mutator.mutator_configuration_screen.save_failed_draft_kept_retry_1xpgxh6");
-        sound(Cue.ERROR);
+        if (setup != null ? setup.save() : MutatorWorldAccess.save(world)) return true;
+        showSaveError();
         return false;
     }
+    private void showSaveError() {
+        status=UiMessages.text("mutator.mutator_configuration_screen.save_failed_draft_kept_retry_1xpgxh6");
+        sound(Cue.ERROR);
+    }
+    private String saveError() { return setup == null ? MutatorWorldAccess.saveError(world) : setup.saveError(); }
     private void sound(Cue cue) { cues.accept(cue); }
     /** The boundary that admits this row's requested value; a toggle uses the scope of its new state. */
     private MutatorScope scopeOf(Row item) {
@@ -336,7 +364,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
     private String unavailable(Row item) {
         if (item.key()==null || support==null) return "";
         var definition=definition(item.key()).definition();
-        if (!support.capabilities(world.getCurrentZone(),world.getCurrentAct()).containsAll(definition.capabilities())) {
+        if (!support.capabilities(zone(), act()).containsAll(definition.capabilities())) {
             String reason=support.optionUnavailableReason(definition.localId(),item.option()==null?"":item.option());
             return (reason.isBlank() ? UiMessages.text("mutator.mutator_configuration_screen.unavailable_for_this_game_or_art_profile_122i5po") : reason);
         }
@@ -354,6 +382,18 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
     @Override public void drawOverlay() {
         if (open) render(true);
     }
+    void drawSetup(PixelFont sharedFont, int viewportWidth) {
+        setupWidth = viewportWidth;
+        font = sharedFont;
+        font.beginMegaBatch();
+        try {
+            if (details != null) details.render(font, setupWidth);
+            else renderPage(false);
+        } finally {
+            font.endMegaBatch();
+            font = null;
+        }
+    }
     private void ensureFont() {
         if (font!=null) return;
         renderer=new TexturedQuadRenderer();
@@ -361,7 +401,9 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         try { renderer.init(); font.init("pixel-font.png",renderer); }
         catch(java.io.IOException failure) { close(); throw new IllegalStateException(UiMessages.text("mutator.mutator_configuration_screen.menu_font_unavailable_h1q2yo"),failure); }
     }
-    private int width() { return Math.max(320,GameServices.graphics().getProjectionWidth()); }
+    private int width() { return setup == null ? Math.max(320,GameServices.graphics().getProjectionWidth()) : setupWidth; }
+    private int zone() { return world == null ? 0 : world.getCurrentZone(); }
+    private int act() { return world == null ? 0 : world.getCurrentAct(); }
     private int panelWidth() { return Math.min(376,width()-24); }
     private int left() { return (width()-panelWidth())/2; }
     private boolean homeCard() { return page==Page.HOME && !open; }
@@ -481,11 +523,9 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
     }
     private void renderPage(boolean overlay) {
         int w=width(), x=left(), pw=panelWidth();
-        String location=inGameplay && !MutatorWorldAccess.supportedCell(world)
-                ? UiMessages.text("mutator.mutator_configuration_screen.not_supported_here_effects_are_suspended_dmbgr5") : support==null ? UiMessages.text("mutator.mutator_configuration_screen.native_gameplay_mxqwhb")
-                : support.locationLabel(world.getCurrentZone(),world.getCurrentAct());
+        String location = location();
         Row current=rows().get(Math.min(row,rows().size()-1));
-        String scope=page==Page.HELP?UiMessages.text("mutator.menu.help"):inGameplay?UiMessages.text("mutator.menu.play_held"):UiMessages.text("mutator.menu.new_game");
+        String scope=pageScope();
         String tag=page==Page.OPTIONS?statusTag(current):"";
         // Each option row already names when it applies; the band keeps naming where you are, as on
         // the list page, instead of repeating the focused row's timing a third time.
@@ -727,7 +767,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
             String unavailable=unavailable(current);
             if (!unavailable.isBlank()) return unavailable;
             var d=definition(current.key()).definition();
-            Set<MutatorCapability> available=support==null?Set.of():support.capabilities(world.getCurrentZone(),world.getCurrentAct());
+            Set<MutatorCapability> available=support==null?Set.of():support.capabilities(zone(), act());
             if (d.capabilities().contains(MutatorCapability.RINGFALL) && settings.effective().levelPolicy(available).noRings())
                 return UiMessages.text("mutator.mutator_configuration_screen.no_rings_prevents_main_level_spills_ringfall_stays_read_13gxzzu");
             if (d.capabilities().contains(MutatorCapability.BIG_HEAD)
@@ -749,7 +789,17 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         return (active.isEmpty() ? UiMessages.text("mutator.mutator_configuration_screen.no_pending_edits_every_mutator_is_off_1vlzrr3") : UiMessages.text("mutator.mutator_configuration_screen.active_fvnyqn", Map.of("value0", String.valueOf(String.join(", ", active)))));
     }
     private String location() {
-        return (inGameplay && !MutatorWorldAccess.supportedCell(world) ? UiMessages.text("mutator.mutator_configuration_screen.not_supported_here_effects_are_suspended_dmbgr5") : (support == null ? UiMessages.text("mutator.mutator_configuration_screen.native_gameplay_mxqwhb") : support.locationLabel(world.getCurrentZone(), world.getCurrentAct())));
+        if (setup != null) return UiMessages.text("mutator.setup.location");
+        if (inGameplay && !MutatorWorldAccess.supportedCell(world))
+            return UiMessages.text("mutator.mutator_configuration_screen.not_supported_here_effects_are_suspended_dmbgr5");
+        return support == null ? UiMessages.text("mutator.mutator_configuration_screen.native_gameplay_mxqwhb")
+                : support.locationLabel(zone(), act());
+    }
+
+    private String pageScope() {
+        if (setup != null) return UiMessages.text("mutator.setup.scope");
+        return page == Page.HELP ? UiMessages.text("mutator.menu.help")
+                : inGameplay ? UiMessages.text("mutator.menu.play_held") : UiMessages.text("mutator.menu.new_game");
     }
     private String detailsControl() {
         return UiMessages.text("import.details_control",Map.of("key",lastInput==null?"F1":MenuInput.detailsLabel(lastInput)));
@@ -760,7 +810,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         paragraphs.add(title);
         paragraphs.add(location());
         paragraphs.add(current.label());
-        paragraphs.add(page==Page.HELP?UiMessages.text("mutator.menu.help"):inGameplay?UiMessages.text("mutator.menu.play_held"):UiMessages.text("mutator.menu.new_game"));
+        paragraphs.add(pageScope());
         if(current.key()!=null) {
             var owned=definition(current.key());var d=owned.definition();
             paragraphs.add(owned.ownerModId());
@@ -781,8 +831,8 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         }
         paragraphs.add(rowDetail(current));
         paragraphs.add(status);paragraphs.add(notice);
-        paragraphs.add(MutatorWorldAccess.saveError(world));
-        paragraphs.add(MutatorWorldAccess.admissionError(world));
+        paragraphs.add(saveError());
+        if (setup == null) paragraphs.add(MutatorWorldAccess.admissionError(world));
         if(page==Page.HELP)for(var section:helpSections())paragraphs.addAll(List.of(section));
         paragraphs.add(detailsControl());
         paragraphs.add(inGameplay?UiMessages.text("mutator.mutator_configuration_screen.live_resume_load_restart_launch_new_game_g7jjwv")

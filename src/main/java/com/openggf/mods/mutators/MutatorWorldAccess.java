@@ -30,7 +30,7 @@ public final class MutatorWorldAccess {
         var owner = owner(world); return owner == null || owner.save();
     }
     public static String saveError(WorldSession world) {
-        var owner = owner(world); return owner == null ? "" : owner.saveError;
+        var owner = owner(world); return owner == null ? "" : owner.saveError();
     }
     public static MutatorSessionState.Admission prepareLaunch(WorldSession world) { return owner(world).prepareLaunch(); }
     public static boolean supportedCell(WorldSession world) {

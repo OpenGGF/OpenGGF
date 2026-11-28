@@ -7,8 +7,20 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.game.MasterTitleEntry;
 import com.openggf.game.MasterTitleScreen;
+import com.openggf.game.launch.LaunchProfileStore;
+import com.openggf.game.patch.LogicalRomResolver;
+import com.openggf.game.patch.ModuleResolutionService;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.mods.DefaultModRepositoryScanner;
+import com.openggf.mods.EffectiveModCatalog;
+import com.openggf.mods.ModDescriptor;
+import com.openggf.mods.ModRuntimeFindingStore;
+import com.openggf.mods.ModStateSaveResult;
+import com.openggf.mods.code.EffectiveCatalogPatchEnablement;
+import com.openggf.mods.code.ModClassLoaderFactory;
+import com.openggf.mods.code.ModFaultBoundary;
+import com.openggf.mods.code.ModRuntime;
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.opengl.GL;
 
@@ -16,6 +28,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.lwjgl.glfw.GLFW.*;
 import static org.lwjgl.opengl.GL11.*;
@@ -37,6 +50,8 @@ import static org.lwjgl.system.MemoryUtil.NULL;
  * copied or linked into it). On macOS run with {@code -XstartOnFirstThread}.
  * Set `openggf.capture.scenePrefix=checkpoint-` for the player-model prototype. The extra
  * catalogue is authored for UI review, with real ROM availability for the stock cards.
+ * Set `openggf.capture.scenePrefix=mutators-`, `openggf.capture.mutatorsJar` to a built
+ * example-mutators jar and `openggf.saveRoot` to an owned scratch location for Game Setup.
  * Originating task: the 2026-10 master title redesign (branch
  * {@code feature/ai-master-title-redesign}); suspended scenes from the hold-Escape suspend task.
  */
@@ -51,6 +66,38 @@ public final class MasterTitleCaptureTool {
 
 
     private record Scene(String name, List<Integer> keys, int settleFrames) { }
+
+    private record MutatorCapture(EffectiveModCatalog catalog, ModRuntime runtime) implements AutoCloseable {
+        static MutatorCapture open() throws java.io.IOException {
+            String argument = System.getProperty("openggf.capture.mutatorsJar");
+            if (argument == null) return null;
+            if (System.getProperty("openggf.saveRoot", "").isBlank())
+                throw new IllegalArgumentException("Mutator captures require an owned openggf.saveRoot");
+            Path jar = Path.of(argument).toAbsolutePath().normalize();
+            ModDescriptor descriptor = new DefaultModRepositoryScanner().scan(jar.getParent()).stream()
+                    .filter(ModDescriptor.class::isInstance).map(ModDescriptor.class::cast)
+                    .filter(candidate -> candidate.jarPath().equals(jar)).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Cannot load mutator capture jar: " + jar));
+            var catalog = new EffectiveModCatalog(List.of(descriptor));
+            var runtime = new ModClassLoaderFactory(MasterTitleCaptureTool.class.getClassLoader())
+                    .create(catalog, Set.of(descriptor.manifest().id()));
+            runtime.installFaultBoundary(new ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
+                    disabled -> new ModStateSaveResult.Saved(), disabled -> {}));
+            return new MutatorCapture(catalog, runtime);
+        }
+
+        LaunchProfileStore store(SonicConfigurationService config) {
+            var resolver = new ModuleResolutionService(List.of(), new EffectiveCatalogPatchEnablement(catalog),
+                    new LogicalRomResolver(() -> null), config, runtime::newLaunchRegistrationPlan);
+            var store = new LaunchProfileStore(config, resolver,
+                    resolver.prepareLaunch(ModuleResolutionService.LaunchPolicy.STANDARD));
+            if (!store.hasMutators(MasterTitleScreen.GameEntry.SONIC_2))
+                throw new IllegalStateException("Mutator capture requires a registered Sonic 2 catalogue");
+            return store;
+        }
+
+        @Override public void close() throws java.io.IOException { runtime.close(); }
+    }
 
     private MasterTitleCaptureTool() { }
 
@@ -68,6 +115,8 @@ public final class MasterTitleCaptureTool {
         int up = GLFW_KEY_UP, down = GLFW_KEY_DOWN, left = GLFW_KEY_LEFT, right = GLFW_KEY_RIGHT;
         int enter = GLFW_KEY_ENTER, esc = GLFW_KEY_ESCAPE;
         List<Scene> scenes = List.of(
+                new Scene("mutators-game-setup", List.of(GLFW_KEY_TAB, down, enter, right, esc), 20),
+                new Scene("mutators-sub-page", List.of(GLFW_KEY_TAB, down, enter), 20),
                 new Scene("checkpoint-no-mods", List.of(), 40),
                 new Scene("checkpoint-shelf", List.of(), 40),
                 new Scene("checkpoint-library-from-mod", List.of(GLFW_KEY_L), 20),
@@ -182,7 +231,7 @@ public final class MasterTitleCaptureTool {
         }
         long window = NULL;
         SurfacelessEglContext egl = null;
-        try {
+        try (var mutators = MutatorCapture.open()) {
             glfwDefaultWindowHints();
             glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
             glfwWindowHint(GLFW_FOCUSED, GLFW_FALSE);
@@ -209,6 +258,8 @@ public final class MasterTitleCaptureTool {
             for (Scene scene : all) {
                 String prefix = System.getProperty("openggf.capture.scenePrefix", "");
                 if (!scene.name().startsWith(prefix)) continue;
+                boolean mutatorScene = scene.name().startsWith("mutators-");
+                if (mutatorScene && mutators == null) continue;
                 Path configDir = Files.createTempDirectory("master-title-capture");
                 SonicConfigurationService config = SonicConfigurationService.createStandalone(configDir);
                 config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, false);
@@ -257,7 +308,14 @@ public final class MasterTitleCaptureTool {
                             com.openggf.game.launch.LaunchToggle.ON, "NATIVE_4_3", "sonic", "tails"));
                 }
                 MasterTitleScreen screen;
-                if (scene.name().startsWith("checkpoint-")) {
+                if (mutatorScene) {
+                    config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
+                    config.setConfigValue(SonicConfiguration.HUB_LAST_GAME, "s2");
+                    config.setConfigValue(SonicConfiguration.SETUP_GUIDE, com.openggf.game.SetupGuidePreset.SKIPPED);
+                    screen = new MasterTitleScreen(config, mutators.store(config), List.of(
+                            new MasterTitleEntry.Stock(MasterTitleScreen.GameEntry.SONIC_2)));
+                    screen.setEnabledModsByGame(Map.of(MasterTitleScreen.GameEntry.SONIC_2, List.of("Mutator Lab")));
+                } else if (scene.name().startsWith("checkpoint-")) {
                     var entries = new java.util.ArrayList<MasterTitleEntry>();
                     for (var game : MasterTitleScreen.GameEntry.values()) {
                         entries.add(game.cartridge() ? new MasterTitleEntry.Stock(game)
@@ -305,8 +363,8 @@ public final class MasterTitleCaptureTool {
                     screen.setEditorProjectsOpenHandler(() -> { });
                     com.openggf.game.TitleContentImportAccess.bind(screen, () -> { });
                 }
-                if (!scene.name().startsWith("checkpoint-") || scene.name().equals("checkpoint-stock-chip")
-                        || scene.name().equals("checkpoint-game-setup")) screen.setEnabledModsByGame(Map.of(MasterTitleScreen.GameEntry.SONIC_2, scene.name().contains("overflow")
+                if (!mutatorScene && (!scene.name().startsWith("checkpoint-") || scene.name().equals("checkpoint-stock-chip")
+                        || scene.name().equals("checkpoint-game-setup"))) screen.setEnabledModsByGame(Map.of(MasterTitleScreen.GameEntry.SONIC_2, scene.name().contains("overflow")
                         ? java.util.stream.IntStream.rangeClosed(1, 12).mapToObj(i -> "Mod " + i).toList()
                         : List.of("Widescreen+", "Extra Lives")));
                 if (paused != null && scene.name().contains("paused")) {

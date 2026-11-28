@@ -3,7 +3,7 @@ package mutators;
 import com.openggf.mods.code.GgfMod;
 import com.openggf.mods.code.ModContext;
 
-/** Registers the example catalogue. The engine supplies its title and pause screens. */
+/** Registers the example catalogue. The engine supplies its Game Setup and pause screens. */
 public final class MutatorsMod implements GgfMod {
     @Override public void register(ModContext context) {
         context.registerMutator(Gravity.definition());

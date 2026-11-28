@@ -1,5 +1,6 @@
 package com.openggf.mods.code;
 
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.mods.EffectiveModCatalog;
 import com.openggf.mods.ModDependency;
 import com.openggf.mods.ModType;
@@ -17,7 +18,8 @@ public final class ScopedLaunch {
     public static boolean contributesTo(ModRegistrationPlan plan, String gameId) {
         if (plan == null) return false;
         return plan.explicitPatches().stream().anyMatch(patch -> gameId.equals(patch.baseGameId()))
-                || !plan.characters().isEmpty() || !plan.mutators().isEmpty()
+                || !plan.characters().isEmpty()
+                || !plan.mutators().isEmpty() && StockGameCatalog.isCartridgeCode(gameId)
                 || !plan.physicsTransforms().isEmpty()
                 || !plan.objectFactories().isEmpty() || !plan.serviceBundles().isEmpty()
                 || plan.requiredDisplayAspect() != null;

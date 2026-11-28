@@ -348,6 +348,29 @@ class TestLaunchConfigPanel {
     }
 
     @Test
+    void mutatorsRowRequiresRegisteredMutatorsAndModsOn() {
+        SonicConfigurationService config = configuredWasd();
+        LaunchProfile profile = LaunchProfile.stockFor(SONIC_3K);
+        LaunchProfileStore withMutators = new LaunchProfileStore(config) {
+            @Override public boolean hasMutators(MasterTitleScreen.GameEntry entry) {
+                return entry == SONIC_3K;
+            }
+        };
+        try (var empty = panel(config, profile, new TrackingStore(config));
+             var installed = panel(config, profile, withMutators)) {
+            var row = LaunchConfigPanel.Item.MUTATORS;
+            assertFalse(empty.focusableItemsForTest().contains(row));
+            assertTrue(installed.focusableItemsForTest().contains(row));
+            installed.focusMods();
+            InputHandler input = new InputHandler(InputBindingFactory.supplier(config));
+            pressFrame(installed, input, GLFW_KEY_A);
+            assertFalse(installed.focusableItemsForTest().contains(row));
+            pressFrame(installed, input, GLFW_KEY_D);
+            assertTrue(installed.focusableItemsForTest().contains(row));
+        }
+    }
+
+    @Test
     void focusOpensOnTheRowAChipNamed() {
         SonicConfigurationService config = configuredWasd();
         LaunchConfigPanel panel = panel(config, LaunchProfile.stockFor(SONIC_3K), new TrackingStore(config));

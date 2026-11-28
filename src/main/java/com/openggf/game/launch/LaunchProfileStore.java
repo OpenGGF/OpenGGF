@@ -4,7 +4,10 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.HubPreference;
 import com.openggf.configuration.ConfigurationPersistence;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.GameId;
 import com.openggf.game.MasterTitleScreen;
+import com.openggf.game.mutators.MutatorSetupPage;
+import com.openggf.game.patch.LaunchScope;
 import com.openggf.game.patch.ModuleResolutionService;
 import com.openggf.game.patch.ResolutionContext;
 
@@ -14,6 +17,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.logging.Logger;
 
 public class LaunchProfileStore {
@@ -25,6 +29,7 @@ public class LaunchProfileStore {
     private Map<MasterTitleScreen.GameEntry, com.openggf.game.PlayableCharacterRegistry> builtInRegistries = Map.of();
     private final Map<MasterTitleScreen.GameEntry, com.openggf.game.PlayableCharacterRegistry>
             patchCharacterRegistries;
+    private Map<MasterTitleScreen.GameEntry, MutatorSetupPage.Factory> mutators = Map.of();
 
     public LaunchProfileStore(SonicConfigurationService configService) {
         this.configService = Objects.requireNonNull(configService, "configService");
@@ -56,15 +61,21 @@ public class LaunchProfileStore {
                 new EnumMap<>(MasterTitleScreen.GameEntry.class);
         EnumMap<MasterTitleScreen.GameEntry, com.openggf.game.PlayableCharacterRegistry> registries =
                 new EnumMap<>(MasterTitleScreen.GameEntry.class);
+        var mutatorPages = new EnumMap<MasterTitleScreen.GameEntry, MutatorSetupPage.Factory>(MasterTitleScreen.GameEntry.class);
         for (MasterTitleScreen.GameEntry entry : MasterTitleScreen.GameEntry.values()) {
             ModuleResolutionService.MainCharacterAvailability available = snapshot.get(
                     LaunchProfile.gameId(entry));
             characters.put(entry, available == null ? List.of() : available.characters());
             registries.put(entry, available == null
                     ? com.openggf.game.PlayableCharacterRegistry.empty() : available.registry());
+            if (entry.cartridge()) {
+                var page = LaunchScope.stockMutators(resolutionService, preparedLaunch, GameId.fromCode(entry.gameId));
+                if (page != null) mutatorPages.put(entry, page);
+            }
         }
         this.patchMainCharacters = Map.copyOf(characters);
         this.patchCharacterRegistries = Map.copyOf(registries);
+        this.mutators = Map.copyOf(mutatorPages);
     }
 
     public LaunchProfileStore(SonicConfigurationService configService,
@@ -78,6 +89,14 @@ public class LaunchProfileStore {
 
     public boolean modsOn(MasterTitleScreen.GameEntry entry) {
         return modsOn(configService, entry.gameId);
+    }
+
+    public boolean hasMutators(MasterTitleScreen.GameEntry entry) {
+        return mutators.containsKey(entry);
+    }
+
+    public MutatorSetupPage mutatorSetup(MasterTitleScreen.GameEntry entry, BooleanSupplier donorActive) {
+        return mutators.get(entry).create(donorActive);
     }
 
     public static boolean modsOn(SonicConfigurationService configService, String gameId) {

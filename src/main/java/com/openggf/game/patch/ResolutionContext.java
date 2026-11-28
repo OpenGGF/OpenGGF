@@ -1,7 +1,5 @@
 package com.openggf.game.patch;
 
-import com.openggf.game.GameModule;
-
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -109,8 +107,7 @@ public final class ResolutionContext {
         }
     }
 
-    List<RegisteredPatch> topologicallyOrderedFor(GameModule base) {
-        Objects.requireNonNull(base, "base");
+    List<RegisteredPatch> topologicallyOrdered() {
         Map<PatchOwner, List<RegisteredPatch>> byOwner = new LinkedHashMap<>();
         for (RegisteredPatch registration : registrations) {
             byOwner.computeIfAbsent(registration.owner(), ignored -> new ArrayList<>())
