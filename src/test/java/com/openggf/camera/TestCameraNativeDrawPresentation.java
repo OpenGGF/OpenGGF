@@ -56,6 +56,18 @@ class TestCameraNativeDrawPresentation {
     }
 
     @Test
+    void heldPictureUsesTheDisplayedCameraDuringInterpolation() {
+        var camera = at(camera(800, "NATIVE"), 106, 0, 0x4000);
+        // The displayed scroll can lag the live camera by a native tick.
+        for (int displayedX = 100; displayedX <= 106; displayedX++) {
+            int inset = CameraPresentationAccess.inset(camera, displayedX);
+            assertEquals(0, displayedX - inset, "held picture left edge");
+            assertEquals(240, displayedX + 240 - inset, "held background sample camera");
+        }
+        assertEquals(106, camera.getX(), "framing must not mutate gameplay");
+    }
+
+    @Test
     void aLockedArenaNarrowerThanThePictureIsCentred() {
         var camera = at(camera(800, "NATIVE"), 0x2C00, 0x2C00, 0x2C00);
         assertEquals(240, camera.getPresentationInset());

@@ -1186,15 +1186,19 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 * The native window always stays inside the picture.
 	 */
 	int getPresentationInset() {
+		return getPresentationInset(x);
+	}
+
+	int getPresentationInset(int cameraX) {
 		int extra = presentationWidth - width;
 		if (extra <= 0) return 0;
-		int left = x - extra / 2;
+		int left = cameraX - extra / 2;
 		if (minX <= maxX) {
 			int lowest = minX, highest = maxX + width - presentationWidth;
 			left = lowest <= highest ? Math.clamp(left, lowest, highest)
 					: NativeViewportFraming.centeredNativeLeft(minX, maxX) - extra / 2;
 		}
-		return x - Math.clamp(left, x - extra, x);
+		return cameraX - Math.clamp(left, cameraX - extra, cameraX);
 	}
 
 	/**
