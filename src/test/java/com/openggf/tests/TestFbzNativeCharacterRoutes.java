@@ -6,6 +6,7 @@ import com.openggf.control.InputActionMasks;
 import com.openggf.control.InputHandler;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PlayerInputState;
+import com.openggf.game.CharacterKey;
 import com.openggf.game.GameServices;
 import com.openggf.game.CheckpointState;
 import com.openggf.game.PlayerCharacter;
@@ -26,11 +27,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.List;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Eight native-team act starts and three bounded solo-character boss entries. */
@@ -41,10 +44,14 @@ class TestFbzNativeCharacterRoutes {
     void everyNativeTeamCanEnterBothActsFromLevelSelectAtTheRomStart(Team team, int act) {
         ConfigSnapshot config = configure(team);
         try {
-            Sonic3kLevelSelectManager levelSelect = selectFbzAct(act);
+            Sonic3kLevelSelectManager levelSelect = selectFbzAct(team, act);
             assertTrue(levelSelect.isExiting());
             assertEquals(Sonic3kZoneIds.ZONE_FBZ, levelSelect.getSelectedZone());
             assertEquals(act, levelSelect.getSelectedAct());
+            var selection = levelSelect.nativeLaunch().team();
+            assertEquals(team.main(), selection.main().persisted());
+            assertEquals(team.sidekickCount() == 1 ? List.of(CharacterKey.TAILS) : List.of(),
+                    selection.sidekicks());
 
             HeadlessTestFixture fixture = HeadlessTestFixture.builder()
                     .withZoneAndAct(levelSelect.getSelectedZone(), levelSelect.getSelectedAct())
@@ -125,22 +132,27 @@ class TestFbzNativeCharacterRoutes {
                 "the route must observe the graph at its native first visible phase");
     }
 
-    private static Sonic3kLevelSelectManager selectFbzAct(int act) {
+    private static Sonic3kLevelSelectManager selectFbzAct(Team team, int act) {
         Sonic3kLevelSelectManager manager = new Sonic3kLevelSelectManager();
         InputHandler input = new InputHandler();
         manager.initialize();
         for (int i = 0; i < 16; i++) update(manager, input, PlayerInputState.neutral());
-        int targetIndex = 8 + act;
-        for (int i = 0; i < targetIndex; i++) {
+        int target = (Sonic3kZoneIds.ZONE_FBZ << 8) | act;
+        int initialIndex = manager.getSelectedIndex();
+        while (manager.getSelectedZoneAct() != target) {
             update(manager, input, PlayerInputState.of(
                     com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN,
                     com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN,
                     0, 0, false, false));
             update(manager, input, PlayerInputState.neutral());
+            assertNotEquals(initialIndex, manager.getSelectedIndex(), "FBZ act must be in the ROM list");
         }
-        assertEquals(targetIndex, manager.getSelectedIndex());
-        update(manager, input, PlayerInputState.of(
-                0, 0, InputActionMasks.ACTION_A, InputActionMasks.ACTION_A, false, false));
+        for (int i = 0; i < team.playerCharacter().ordinal(); i++) {
+            update(manager, input, PlayerInputState.of(
+                    0, 0, InputActionMasks.ACTION_C, InputActionMasks.ACTION_C, false, false));
+            update(manager, input, PlayerInputState.neutral());
+        }
+        update(manager, input, PlayerInputState.of(0, 0, 0, 0, true, true));
         return manager;
     }
 
