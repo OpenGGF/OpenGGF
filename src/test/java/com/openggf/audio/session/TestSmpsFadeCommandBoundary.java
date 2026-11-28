@@ -1,9 +1,16 @@
 package com.openggf.audio.session;
 
+import com.openggf.audio.driver.SmpsDriver;
+import com.openggf.audio.smps.SmpsSequencer;
 import com.openggf.audio.synth.ChipWriteObserver;
+import com.openggf.game.sonic2.audio.Sonic2AudioProfile;
 import com.openggf.game.sonic3k.audio.Sonic3kSmpsPhysicalPolicy;
 import com.openggf.game.sonic3k.audio.Sonic3kStatefulCommandPolicy;
+import com.openggf.game.soniccd.audio.SonicCdAudioProfile;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -84,13 +91,108 @@ class TestSmpsFadeCommandBoundary {
             session.install();
             addSustainedTrack(session, false, 0);
             addSustainedTrack(session, true, 2);
-            session.applyCommand(new SmpsSessionCommand.FadeMusic(1, 1));
+            session.applyCommand(new SmpsSessionCommand.FadeMusic(2, 2));
 
-            session.readDirect(new short[4410], 4410);
+            // The first service skips the arming phase. Steps are on services 3 and 5.
+            short[] pcm = new short[5 * 735 * 2];
+            session.readDirect(pcm, pcm.length - 2);
+            assertEquals(1, session.captureLogicalSnapshot().fadeOutTimeout());
+            assertFalse(session.captureLogicalSnapshot().sequencers().isEmpty());
+            session.readDirect(pcm, 2);
 
             assertTrue(session.captureLogicalSnapshot().sequencers().isEmpty());
             assertTrue(session.capturePhysicalSnapshotForTesting().outputSilenced());
         }
+    }
+
+    @ParameterizedTest
+    @EnumSource(SmpsDriver.ReadMode.class)
+    void songlessDirectReadStopsOnTheSameServiceAsForward(SmpsDriver.ReadMode mode) {
+        assertSonglessDirectRead(mode, SmpsSequencer.Region.NTSC, 44_100, 735);
+        assertSonglessDirectRead(mode, SmpsSequencer.Region.PAL, 48_000, 960);
+    }
+
+    private static void assertSonglessDirectRead(SmpsDriver.ReadMode mode,
+            SmpsSequencer.Region region, int sampleRate, int framesPerService) {
+        var settings = new SmpsPhysicalDevice.Settings(sampleRate, false);
+        var policy = Sonic3kSmpsPhysicalPolicy.INSTANCE;
+        var commands = Sonic3kStatefulCommandPolicy.INSTANCE;
+        var configuration = new SmpsDriverSessionConfiguration(commands, region);
+        List<SmpsChipWrite> forwardWrites = new ArrayList<>();
+        List<SmpsChipWrite> directWrites = new ArrayList<>();
+        try (var forward = new SmpsDriverSession(settings, policy, observe(forwardWrites),
+                    new SmpsSessionProfileFingerprint("s3k", 0, policy.identity(), settings, commands.identity()),
+                    configuration);
+                var direct = new OwnedSmpsAudioStream("s3k", 0, settings, policy,
+                    observe(directWrites), configuration)) {
+            forward.install();
+            direct.logicalDriver().setReadModeForTesting(mode);
+            forward.applyCommand(new SmpsSessionCommand.FadeMusic(2, 6));
+            direct.fadeOutMusic(2, 6);
+            forwardWrites.clear();
+            directWrites.clear();
+
+            // zDoMusicFadeOut (Sound/Z80 Sound Driver.asm:2331-2355) decrements
+            // first, so the second step reaches zStopAllSound on service 12.
+            for (int service = 1; service < 12; service++) {
+                assertEquals(SmpsServiceOutcome.ORDINARY, forward.serviceForward());
+            }
+            int[] chunks = {1, 127, 1024, 93, 511};
+            short[] pcm = new short[2048];
+            int remaining = 12 * framesPerService - 1;
+            for (int index = 0; remaining > 0; index++) {
+                int frames = Math.min(remaining, chunks[index % chunks.length]);
+                assertEquals(frames * 2, direct.read(pcm, frames * 2));
+                remaining -= frames;
+            }
+            assertEquals(forward.captureLogicalSnapshot().fadeOutTimeout(),
+                    direct.logicalDriver().captureSnapshot().fadeOutTimeout());
+            assertEquals(forward.captureLogicalSnapshot().fadeDelayTimeout(),
+                    direct.logicalDriver().captureSnapshot().fadeDelayTimeout());
+            assertTrue(directWrites.isEmpty());
+
+            assertEquals(SmpsServiceOutcome.GLOBAL_STOP_CONSUMED, forward.serviceForward());
+            assertEquals(2, direct.read(pcm, 2));
+            assertEquals(policy.stopAll().writes(), forwardWrites);
+            assertEquals(forwardWrites, directWrites);
+            assertEquals(0, direct.logicalDriver().captureSnapshot().fadeOutTimeout());
+            assertTrue(direct.logicalDriver().captureSnapshot().sequencers().isEmpty());
+            direct.read(pcm);
+            assertEquals(forwardWrites, directWrites, "the terminal stop occurs once");
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void songlessFadeDoesNotAddAGlobalStopToS2OrCd(boolean cd) {
+        var profile = cd ? new SonicCdAudioProfile(() -> null) : new Sonic2AudioProfile();
+        var settings = SmpsSessionTestFixtures.settings();
+        var policy = profile.smpsPhysicalPolicy();
+        var commands = profile.smpsStatefulCommandPolicy();
+        List<SmpsChipWrite> writes = new ArrayList<>();
+        try (var session = new SmpsDriverSession(settings, policy, observe(writes),
+                new SmpsSessionProfileFingerprint("control", 0, policy.identity(), settings, commands.identity()),
+                new SmpsDriverSessionConfiguration(commands))) {
+            session.install();
+            session.applyCommand(new SmpsSessionCommand.FadeMusic(2, 1));
+            writes.clear();
+            for (int service = 0; service < 8; service++) {
+                assertEquals(SmpsServiceOutcome.ORDINARY, session.serviceForward());
+            }
+            assertEquals(0, session.captureLogicalSnapshot().fadeOutTimeout());
+            assertTrue(writes.isEmpty());
+        }
+    }
+
+    private static ChipWriteObserver observe(List<SmpsChipWrite> writes) {
+        return new ChipWriteObserver() {
+            @Override public void onYm2612Write(int port, int register, int value) {
+                writes.add(new SmpsChipWrite.Ym2612(port, register, value));
+            }
+            @Override public void onPsgWrite(int value) {
+                writes.add(new SmpsChipWrite.Psg(value));
+            }
+        };
     }
 
     @Test

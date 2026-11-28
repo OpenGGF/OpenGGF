@@ -108,6 +108,8 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
 
     private ReadMode readMode = ReadMode.HYBRID;
     private int hybridChunkCountForTesting;
+    // Sample-clock phase of the isolated direct-read adapter only.
+    private double directReadServiceSamples;
 
     // --- Continuous SFX state (Z80: zContinuousSFX, zContinuousSFXFlag, zContSFXLoopCnt) ---
     // S3K continuous SFX (0xBC+) loop via the 0xFC coord flag (cfLoopContinuousSFX).
@@ -180,6 +182,11 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
         private final int contSfxLoopCnt;
         private final int palUpdateCounter;
         private final AbstractSmpsData s1SpecialVoicePointer;
+        private final int fadeDelay;
+        private final int fadeDelayTimeout;
+        private final int fadeOutTimeout;
+        private final int fadeInTimeout;
+        private final boolean driverOwnedFade;
 
         private LiveCommandMutationToken(
                 SmpsDriver owner,
@@ -222,6 +229,11 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
             this.contSfxLoopCnt = contSfxLoopCnt;
             this.palUpdateCounter = palUpdateCounter;
             this.s1SpecialVoicePointer = s1SpecialVoicePointer;
+            fadeDelay = owner.fadeDelay;
+            fadeDelayTimeout = owner.fadeDelayTimeout;
+            fadeOutTimeout = owner.fadeOutTimeout;
+            fadeInTimeout = owner.fadeInTimeout;
+            driverOwnedFade = owner.driverOwnedFade;
         }
     }
 
@@ -1758,6 +1770,11 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
             contSfxLoopCnt = token.contSfxLoopCnt;
             palUpdateCounter = token.palUpdateCounter;
             s1SpecialVoicePointer = token.s1SpecialVoicePointer;
+            fadeDelay = token.fadeDelay;
+            fadeDelayTimeout = token.fadeDelayTimeout;
+            fadeOutTimeout = token.fadeOutTimeout;
+            fadeInTimeout = token.fadeInTimeout;
+            driverOwnedFade = token.driverOwnedFade;
             if (serviceSequencerOrdinals != null) {
                 serviceSequencerOrdinals.keySet().retainAll(sequencers);
             }
@@ -2341,6 +2358,21 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
         armFadeDelay(delay);
     }
 
+    /**
+     * Arms a songless fade with a positive number of services per step.
+     * The initial count includes the arming service when dispatch precedes
+     * the engine's service boundary.
+     */
+    public void armSonglessFadeOut(int steps, int servicesPerStep, boolean beforeService) {
+        setFadeStepCounter(true, steps);
+        fadeDelay = servicesPerStep;
+        fadeDelayTimeout = servicesPerStep + (beforeService ? 1 : 0);
+    }
+
+    public boolean songlessFadeOutIsTerminalNextService() {
+        return fadeOutTimeout == 1 && fadeDelayTimeout == 1 && hasSonglessFade();
+    }
+
     @Override
     public int fadeStepCounter(boolean fadeOut) {
         return fadeOut ? fadeOutTimeout : fadeInTimeout;
@@ -2357,14 +2389,6 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
     }
 
     /**
-     * Runs {@code zDoMusicFadeOut}'s delay step for a driver with no song
-     * loaded (skdisasm Sound/Z80 Sound Driver.asm:2331-2346). The routine is
-     * called from {@code zUpdateMusic} every service and tests only
-     * {@code zFadeOutTimeout}, so the counters keep moving with nothing to
-     * apply the volume change to. A song of its own drives this through
-     * {@code SmpsSequencer.processFade} instead.
-     */
-    /**
      * {@code zUpdateMusic} runs {@code TempoWait} and both fade handlers
      * before it reaches {@code zFillSoundQueue} (skdisasm Sound/Z80 Sound
      * Driver.asm:659-701), so a fade armed by this service's own request is
@@ -2373,16 +2397,19 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
      * none to drive it.
      */
     private void stepSonglessFadeIfNoSong() {
-        if (firstMusicSequencerLocked() == null) {
+        if (hasSonglessFade()) {
             stepSonglessFade();
         }
     }
 
+    private boolean hasSonglessFade() {
+        return driverOwnedFade && fadeOutTimeout != 0 && firstMusicSequencerLocked() == null;
+    }
+
     private void stepSonglessFade() {
-        if (!driverOwnedFade || fadeOutTimeout == 0) {
-            return;
-        }
-        fadeDelayTimeout = (fadeDelayTimeout - 1) & 0xFF;
+        // A zero byte in the Z80 decrement-first cadence wraps to 255.
+        // Test-before-decrement hosts arm a normalized positive service count.
+        fadeDelayTimeout = (fadeDelayTimeout == 0 ? 256 : fadeDelayTimeout) - 1;
         if (fadeDelayTimeout != 0) {
             return;
         }
@@ -2454,6 +2481,7 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
     public int readDirect(
             short[] buffer,
             int length,
+            double outputSampleRate,
             DirectPcmRenderer renderer) {
         Objects.requireNonNull(buffer, "buffer");
         Objects.requireNonNull(renderer, "renderer");
@@ -2461,58 +2489,61 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
             throw new IllegalArgumentException(
                     "length must be an even count within the target buffer");
         }
-        return readMode == ReadMode.HYBRID
-                ? readDirectHybrid(buffer, length, renderer)
-                : readDirectSampleAccurate(buffer, length, renderer);
+        synchronized (sequencersLock) {
+            double samplesPerService = outputSampleRate / region.frameRate;
+            return readMode == ReadMode.HYBRID
+                    ? readDirectHybrid(buffer, length, samplesPerService, renderer)
+                    : readDirectSampleAccurate(buffer, length, samplesPerService, renderer);
+        }
     }
 
     private int readDirectSampleAccurate(
-            short[] buffer, int length, DirectPcmRenderer renderer) {
+            short[] buffer, int length, double samplesPerService, DirectPcmRenderer renderer) {
         int frames = length / 2;
-        synchronized (sequencersLock) {
-            for (int frame = 0; frame < frames; frame++) {
-                advanceSequencersBatch(1);
-                removeCompletedSequencers();
-                renderer.render(buffer, frame, 1);
-            }
+        for (int frame = 0; frame < frames; frame++) {
+            advanceDirectRead(1, samplesPerService);
+            renderer.render(buffer, frame, 1);
         }
         return length;
     }
 
     private int readDirectHybrid(
-            short[] buffer, int length, DirectPcmRenderer renderer) {
+            short[] buffer, int length, double samplesPerService, DirectPcmRenderer renderer) {
         int frames = length / 2;
         hybridChunkCountForTesting = 0;
-        synchronized (sequencersLock) {
-            int frameIndex = 0;
-            while (frameIndex < frames) {
-                if (requiresSampleAccurateFallback()) {
-                    renderDirectSample(buffer, frameIndex++, renderer);
-                    continue;
+        int frameIndex = 0;
+        while (frameIndex < frames) {
+            int chunk = 1;
+            if (!requiresSampleAccurateFallback()) {
+                int safeChunk = computeSafeChunkSamples(frames - frameIndex);
+                if (hasSonglessFade()) {
+                    // Keep the boundary sample out of a batch of pre-fade PCM.
+                    int beforeService = (int) Math.ceil(samplesPerService - directReadServiceSamples) - 1;
+                    safeChunk = Math.min(safeChunk, beforeService);
                 }
-                int safeChunk = computeSafeChunkSamples(
-                        frames - frameIndex);
-                if (safeChunk < MIN_BATCH_SAMPLES) {
-                    renderDirectSample(buffer, frameIndex++, renderer);
-                    continue;
+                if (safeChunk >= MIN_BATCH_SAMPLES) {
+                    chunk = safeChunk;
+                    hybridChunkCountForTesting++;
                 }
-                advanceSequencersBatch(safeChunk);
-                removeCompletedSequencers();
-                renderer.render(buffer, frameIndex, safeChunk);
-                hybridChunkCountForTesting++;
-                frameIndex += safeChunk;
             }
+            advanceDirectRead(chunk, samplesPerService);
+            renderer.render(buffer, frameIndex, chunk);
+            frameIndex += chunk;
         }
         return length;
     }
 
-    private void renderDirectSample(
-            short[] buffer,
-            int frameIndex,
-            DirectPcmRenderer renderer) {
-        advanceSequencersBatch(1);
+    private void advanceDirectRead(int frames, double samplesPerService) {
+        directReadServiceSamples += frames;
+        if (directReadServiceSamples >= samplesPerService) {
+            while (directReadServiceSamples >= samplesPerService && hasSonglessFade()) {
+                directReadServiceSamples -= samplesPerService;
+                stepSonglessFade();
+            }
+            directReadServiceSamples %= samplesPerService;
+        }
+        advanceSequencersBatch(frames);
         removeCompletedSequencers();
-        renderer.render(buffer, frameIndex, 1);
     }
 
     // Ephemeral service receipt, cleared before each presentation; not rewind state.

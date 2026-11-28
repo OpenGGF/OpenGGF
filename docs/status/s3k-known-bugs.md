@@ -8,6 +8,17 @@ deliberate bug-fixes of ROM data), see
 
 For general (cross-game) bugs, see [known-bugs.md](known-bugs.md).
 
+## S3K PAL songless fades omit the extra driver service
+
+`zVInt` (Sound/Z80 Sound Driver.asm:470-499) uses the global PAL divider to
+repeat `zUpdateEverything`. The extra update also runs `zDoMusicFadeOut`
+(Sound/Z80 Sound Driver.asm:2331-2355) while music slots are empty. OpenGGF
+selects the PAL repeat rule from a loaded song, so songless fades take one
+step of the delay per V-blank in both forward and direct-read presentation.
+
+Remove this entry once the PAL host services the divider without a loaded song
+and tests verify the terminal stop on the correct V-blank.
+
 ## S3K sidekick death checks can read a cached boundary
 
 `Tails_Check_Screen_Boundaries` (sonic3k.asm:28447-28483) and the hurt-stop
