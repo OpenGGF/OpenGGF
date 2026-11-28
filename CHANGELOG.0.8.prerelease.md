@@ -7,6 +7,12 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **ROM item placement in Sonic 1, Sonic 3 & Knuckles and Sonic CD.** Unlock
+  each game's original debug cheat to move the cursor, cycle the current
+  stage's catalogue and place objects. Each game uses its own cursor motion
+  and exit state. Engine free-fly remains available in the Level debug mode
+  setting.
+
 - **Sonic 2 special stage:** the checkered START flags no longer fly out over
   the black side bars when the stage begins, or when rewind plays the start
   back. Special-stage sprites are now cut off at the edge of the original

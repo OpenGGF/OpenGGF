@@ -408,7 +408,7 @@ Entries should include:
 36. [S3K Sound Driver: PSG Stale-IX Writes and Mailbox Items Still Open](#s3k-sound-driver-psg-stale-ix-writes-and-mailbox-items-still-open)
 37. [SOZ Act 2 Pushable Rock Puzzle Reachability Unverified](#soz-act-2-pushable-rock-puzzle-reachability-unverified)
 38. [SOZ Recording: Presentation Certification](#soz-recording-presentation-certification)
-39. [S3K Cheat Flags Have No Consumers Yet](#s3k-cheat-flags-have-no-consumers-yet)
+39. [Remaining S3K Cheat Paths](#remaining-s3k-cheat-paths)
 40. [Gumball Exit: Title-Card Loop and Load Span Not Row-Matched](#gumball-exit-title-card-loop-and-load-span-not-row-matched)
 41. [S3K Mega Run Chain: Duplicate VINT_SERVICE Boundary in Segment 0](#s3k-mega-run-chain-duplicate-vint_service-boundary-in-segment-0)
 42. [Doomsday: Presentation Gaps and Unseeded Entry](#doomsday-presentation-gaps-and-unseeded-entry)
@@ -6478,14 +6478,24 @@ against `sub_32F56` (sonic3k.asm:68990-69032) and Obj_Bumper
 
 ---
 
-## S3K Cheat Flags Have No Consumers Yet
+## Remaining S3K Cheat Paths
 
-- **Location** — `Sonic3kCheatFlags` (levelSelect, slowMotion, debugCheat; rewind adapter `s3k-cheat-flags`), `MhzPulleyLiftObjectInstance` (writer)
-- **Symptom** — The MHZ pulley-lift button sequence (`sub_3E598`, `sonic3k.asm:82663-82694`) now writes `Debug_cheat_flag` when the level-select word is set, but nothing sets that word or reads any of the flags: the AIZ1 vine cheat (`AIZRideVineHandle_CheckButtonSequence`, `:46560-46586`) that writes `Level_select_flag`/`Slow_motion_flag` is not implemented, the title menu's level-select option is absent, `Debug_cheat_flag` is not read at level start (`:7635-7638`, A held starts debug placement), by `LevelSelect_CheckKnuckles` (`:10174-10175`), or by the sound-test extras (`loc_663A`, `loc_85F4`). In play the pulley sequence therefore always takes the silent no-op branch.
-- **Suspected cause** — The cheat surface was never ported; the flag store landed first so the writers are ROM-faithful.
-- **Removal condition** — AIZ1 vine cheat writer, title-screen level select and slow-motion consumers, debug-placement start, `LevelSelect_CheckKnuckles` and sound-test readers implemented against the ROM, with tests.
-
----
+- **Location** — Other consumers of `Sonic3kCheatFlags` and the level debug
+  presentation.
+- **Symptom** — The locked-on AIZ vine and MHZ pulley enable level select and
+  item placement. `LevelSelect_CheckKnuckles`, the sound-test extras
+  (`loc_663A` and `loc_85F4`), the single-player slow-motion controls and
+  the animation debugger remain outside that path. The Pachinko catalogue
+  retains `Obj_PachinkoInvisibleUnknown` (S3KL $E9) without a placement factory.
+- **ROM behavior** — `LevelSelect_CheckKnuckles` (sonic3k.asm:10210-10222)
+  reads the debug cheat word before applying character-specific entry gates.
+  `Sonic_Control` (sonic3k.asm:21983-21999) gives held C plus B to the
+  animation debugger and consumes A for reverse gravity while debug is armed.
+  `Debug_Pachinko_Special` (sonic3k.asm:200431) includes the Pachinko row at
+  Levels/Pachinko/Debug/Main.asm:8.
+- **Removal condition** — Implement and verify those consumers and the
+  remaining debug HUD and preview differences against locked-on retail.
+  Add the Pachinko slot's native factory.
 
 ## Gumball Exit: Title-Card Loop and Load Span Not Row-Matched
 

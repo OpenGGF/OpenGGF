@@ -138,6 +138,10 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
         if (spawn.objectKey() != null) return editorPreviewArtKey(spawn.objectKey())
                 .map(key -> com.openggf.level.metadata.ObjectPreview.frame(key, 0))
                 .orElseGet(com.openggf.level.metadata.ObjectPreview::empty);
+        return staticPlacementPreview(spawn);
+    }
+
+    public static com.openggf.level.metadata.ObjectPreview staticPlacementPreview(ObjectSpawn spawn) {
         return Sonic3kObjectPreviews.preview(spawn);
     }
 

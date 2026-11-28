@@ -141,10 +141,9 @@ teams in `characters.dataSelectExtraCombos`, written as
 team, choose its player and sidekicks, and reorder or remove teams.
 
 Player 2 bindings control Tails in Sonic 2's Competition mode (2 PLAYER on the
-title) and the configured sidekick/manual-input paths elsewhere. Native
-S2 level debug placement (`Debug_placement_mode`, including ring/item placement)
-also has no configuration or input route; the `D` shortcut is engine free-fly
-debug movement only.
+title) and the configured sidekick/manual-input paths elsewhere. **Level debug
+mode** selects [ROM placement](controls.md#rom-item-placement) by default.
+Choose **Engine free-fly** to use the `D` shortcut with Debug tools enabled.
 
 ## How do I enable cross-game features?
 

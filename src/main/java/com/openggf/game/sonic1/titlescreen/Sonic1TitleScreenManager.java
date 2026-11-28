@@ -29,6 +29,9 @@ import java.util.logging.Logger;
 import static org.lwjgl.opengl.GL11.glClearColor;
 
 import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPressed;
+import static com.openggf.control.InputActionMasks.ACTION_A;
+import static com.openggf.control.InputActionMasks.ACTION_C;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.*;
 
 /**
  * Manages the Sonic 1 Title Screen.
@@ -63,6 +66,12 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
     private static Sonic1TitleScreenManager instance;
 
     private final SonicConfigurationService configService;
+    private static final int[] TITLE_CODE = {INPUT_UP, INPUT_DOWN, INPUT_LEFT, INPUT_RIGHT, 0};
+    private int titleCodeIndex;
+    private int titleCPresses;
+    private boolean levelSelectUnlocked;
+    private boolean startsLevelSelect;
+
     private final Sonic1TitleScreenDataLoader dataLoader = new Sonic1TitleScreenDataLoader();
     private final PatternDesc reusableDesc = new PatternDesc();
 
@@ -279,6 +288,9 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
 
     @Override
     public void initialize() {
+        titleCodeIndex = 0;
+        titleCPresses = 0;
+        startsLevelSelect = false;
         titleCharactersResolved = false; titleLead = null; titleSidekick = null;
         LOGGER.info("Initializing Sonic 1 Title Screen");
 
@@ -402,7 +414,11 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
 
             case ACTIVE:
                 updateMainScreen();
-                if (confirmPressed(input, startKey)) {
+                var pad = input.logical().player1();
+                readTitleCheat(pad);
+                // Tit_ChkStartOrDemo and Tit_ChkLevSel (sonic.asm:2159-2169).
+                if (pad.startPressed() || nativeMenuKeyPressed(input, startKey)) {
+                    startsLevelSelect = levelSelectUnlocked && (pad.actionHeldMask() & ACTION_A) != 0;
                     state = State.EXITING;
                 }
                 break;
@@ -416,12 +432,27 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
         }
     }
 
-    /**
-     * Keyboard Start/Jump press or gamepad confirm (Start / any face action button),
-     * matching {@link com.openggf.game.MasterTitleScreen}'s gamepad-aware confirm gate.
-     */
-    private static boolean confirmPressed(InputHandler input, int startKey) {
-        return nativeMenuKeyPressed(input, startKey) || input.logical().menuAccept();
+    private void readTitleCheat(com.openggf.control.PlayerInputState pad) {
+        // Tit_EnterCheat and Tit_ActivateCheat (sonic.asm:2097-2136), overseas code.
+        // FixBugs=0 leaves the completed sequence at its terminator until a direction resets it.
+        int directions = pad.pressedMask() & (INPUT_UP | INPUT_DOWN | INPUT_LEFT | INPUT_RIGHT);
+        if (titleCodeIndex < TITLE_CODE.length && TITLE_CODE[titleCodeIndex] == directions) {
+            titleCodeIndex++;
+            if (directions == 0) {
+                int cPairs = (titleCPresses >> 1) & 3;
+                if (cPairs == 0) {
+                    levelSelectUnlocked = true;
+                } else {
+                    var state = GameServices.gameStateOrNull();
+                    if (state != null) com.openggf.game.LevelDebugPlacement.of(state).unlockCheat();
+                }
+                GameServices.audio().playSfx(com.openggf.game.sonic1.audio.Sonic1Sfx.RING.id);
+            }
+        } else if (directions != 0) {
+            titleCodeIndex = 0;
+        }
+        // Tit_CountC (sonic.asm:2152-2156) samples C after checking the code.
+        if ((pad.actionPressedMask() & ACTION_C) != 0) titleCPresses++;
     }
 
     private void updateSegaLogo(InputHandler input) {
@@ -1204,7 +1235,7 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
 
     @Override
     public TitleScreenAction consumeExitAction() {
-        return TitleScreenAction.ONE_PLAYER;
+        return startsLevelSelect ? TitleScreenAction.LEVEL_SELECT : TitleScreenAction.ONE_PLAYER;
     }
 
     @Override

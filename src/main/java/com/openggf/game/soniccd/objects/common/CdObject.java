@@ -314,8 +314,15 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
         return playerLayerForObjects() >= 0 && subtype2() == 0;
     }
 
+    private int debugPlacementSubtype2 = -1;
+
+    public final void setDebugPlacementSubtype2(int subtype2) {
+        debugPlacementSubtype2 = subtype2;
+    }
+
     /** {@code oSubtype2} of a layout entry (SpawnObject, Object Spawner.asm:312-314). */
     protected int subtype2() {
+        if (debugPlacementSubtype2 >= 0) return debugPlacementSubtype2;
         var level = services().levelManager() != null ? services().levelManager().getCurrentLevel() : null;
         return level instanceof com.openggf.game.soniccd.level.CdLevel cd ? cd.subtype2(getSpawn()) : 0;
     }

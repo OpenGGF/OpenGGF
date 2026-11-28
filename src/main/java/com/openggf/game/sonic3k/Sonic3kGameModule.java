@@ -1,6 +1,8 @@
 package com.openggf.game.sonic3k;
 
 import com.openggf.audio.GameAudioProfile;
+import com.openggf.game.internal.LevelDebugPlacementProvider;
+import com.openggf.game.sonic3k.debug.Sonic3kLevelDebugPlacement;
 import com.openggf.game.Game;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
@@ -173,6 +175,8 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     private final Sonic3kTitleScreenManager titleScreenProvider = new Sonic3kTitleScreenManager();
     private final Sonic3kLevelSelectManager levelSelectProvider = new Sonic3kLevelSelectManager();
     private final Sonic3kCheatFlags cheatFlags = new Sonic3kCheatFlags();
+    private final Sonic3kLevelDebugPlacement levelDebugPlacement = new Sonic3kLevelDebugPlacement(cheatFlags);
+    private boolean lockedOnDebugCatalogue;
     private final com.openggf.game.nativemenu.NativeTitleModeProvider nativeTitleModes =
             new com.openggf.game.sonic3k.competition.S3kNativeTitleModeProvider(
                     titleScreenProvider::standaloneSinglePlayerExit);
@@ -208,9 +212,12 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     public Game createGame(Rom rom) {
         try {
             activeGame = new Sonic3k(rom, globalAnimationState);
+            // The provider reads the locked-on DebugOffs and Sprite_Listing tables.
+            lockedOnDebugCatalogue = rom.getSize() >= 0x400000;
             return activeGame;
         } catch (java.io.IOException e) {
             activeGame = null;
+            lockedOnDebugCatalogue = false;
             LOGGER.severe("Failed to create S3K game: " + e.getMessage());
             return null;
         }
@@ -605,6 +612,9 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == LevelDebugPlacementProvider.class && lockedOnDebugCatalogue) {
+            return type.cast(levelDebugPlacement);
+        }
         if (type == com.openggf.game.internal.GlideLandingDustPolicy.class)
             return type.cast(GLIDE_LANDING_DUST);
         if (type == com.openggf.game.sonic3k.objects.IczSnowboardArtLoader.CustomArt.class)
