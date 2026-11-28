@@ -21,7 +21,6 @@ public sealed class SuperStarsObjectInstance extends AbstractObjectInstance
         implements SpawnRewindRecreatable permits DdzSuperStarsObjectInstance {
     private static final int FRAME_COUNT = 6;
 
-    private final boolean doomsday;
     private boolean initialized;
     private boolean drawing;
     private boolean burstActive;
@@ -33,25 +32,29 @@ public sealed class SuperStarsObjectInstance extends AbstractObjectInstance
     private int timer;
 
     public SuperStarsObjectInstance(ObjectSpawn spawn) {
-        this(spawn, false);
+        this(spawn, "SuperStars");
     }
 
-    SuperStarsObjectInstance(ObjectSpawn spawn, boolean doomsday) {
-        super(spawn, doomsday ? "DDZSuperStars" : "SuperStars");
-        this.doomsday = doomsday;
-        frame = doomsday ? FRAME_COUNT : 0;
+    SuperStarsObjectInstance(ObjectSpawn spawn, String name) {
+        super(spawn, name);
+        frame = isDoomsday() ? FRAME_COUNT : 0;
+    }
+
+    private boolean isDoomsday() {
+        // Spawn-based rewind restores the exact concrete class for each routine.
+        return this instanceof DdzSuperStarsObjectInstance;
     }
 
     @Override
     public void update(int vIntRunCount, PlayableEntity entity) {
         drawing = false;
-        if (doomsday && !initialized) {
+        if (isDoomsday() && !initialized) {
             // loc_8242A (sonic3k.asm:174601-174609) starts at frame 6 and returns after the art upload.
             initialized = true;
             return;
         }
         if (!(entity instanceof AbstractPlayableSprite player)) return;
-        if (doomsday) {
+        if (isDoomsday()) {
             updateDoomsday(player);
         } else {
             updateBurst(player);
@@ -124,7 +127,7 @@ public sealed class SuperStarsObjectInstance extends AbstractObjectInstance
 
     @Override public int getX() { return x; }
     @Override public int getY() { return y; }
-    @Override public boolean isHighPriority() { return doomsday || highPriority; } // ObjDat3_8321A: DDZ sets art bit 15.
+    @Override public boolean isHighPriority() { return isDoomsday() || highPriority; } // ObjDat3_8321A: DDZ sets art bit 15.
     @Override public int getPriorityBucket() { return RenderPriority.fromS3kWord(0x80); }
     @Override public boolean isPersistent() { return true; }
 
@@ -137,7 +140,7 @@ public sealed class SuperStarsObjectInstance extends AbstractObjectInstance
     private void appendNative(List<GLCommand> commands) {
         if (!drawing || isDestroyed()) return;
         var renderManager = getRenderManager();
-        if (!doomsday && renderManager != null
+        if (!isDoomsday() && renderManager != null
                 && renderManager.getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
             // The port uses a ROM-backed sheet for the raw shield-tile DMA, shared with DDZ.
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.DDZ_SUPER_STARS);
