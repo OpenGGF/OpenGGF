@@ -517,7 +517,8 @@ under the matching area heading; see the
   the background and background-speed objects (Sonic 1 and Chemical Plant pylons, Angel
   Island foreground plants, Flying Battery and Sky Sanctuary clouds) hold still with it
   instead of scrolling behind a still foreground, and resume from the same place when the
-  picture starts to move. The background in the side margins is the right scenery: Green
+  picture starts to move. Interpolated pictures use their own camera position to frame
+  the wide margins, preventing per-frame judder when first moving right in Green Hill. The background in the side margins is the right scenery: Green
   Hill's mountains and bushes no longer swap for scenery further along the level at the
   left edge. A wider picture never delays the next act or the enemies' art.
   Flying Battery Act 1, Lava Reef Act 1 and Sonic CD's Stardust Speedway Act 1
