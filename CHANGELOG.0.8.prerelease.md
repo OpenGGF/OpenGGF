@@ -158,6 +158,10 @@ under the matching area heading; see the
   music fades finish with the original global stop, which resets FM mode and
   lets new effects play again on the following service.
 
+- **Sonic 1 music loads** now finish with the cartridge's FM and PSG note-off
+  pass before the new song starts. The closing pass skips slots claimed by
+  active normal or special sound effects.
+
 - **Sonic 2 extra-life audio:** requests refused during the jingle or its fade-in
   clear the sound-effect priority without advancing ring panning, gloop alternation
   or spindash pitch. The fade-in restores the saved priority, which the cartridge clears before backup.

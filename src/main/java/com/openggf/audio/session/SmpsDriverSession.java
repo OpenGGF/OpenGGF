@@ -848,6 +848,8 @@ public final class SmpsDriverSession implements AutoCloseable {
                     musicFmDacTrackCount = service.activation().fmDacTrackCount();
                     applyProgram(port,
                             policy.activateMusic(service.activation()));
+                    applyProgram(port, policy.finishMusicLoad(
+                            service.activation(), driver::captureOwnershipProjection));
                 }
                 applyProgram(port,
                         service.firstServiceWrites());
