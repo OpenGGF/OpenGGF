@@ -159,6 +159,29 @@ public final class HostText {
      * Thai words), breaking an over-wide segment between grapheme clusters. Explicit line
      * breaks and blank lines survive; trailing spaces are not drawn.
      */
+    /**
+     * The next line-break opportunity after {@code offset}, skipping breaks inside a dotted or
+     * punctuated word. The JDK's line rules allow a break after a full stop, comma, colon or
+     * semicolon that is followed directly by a letter or digit, which strands the mark on one
+     * line and its word on the next ("plain ." / "bin"). Such a word (".bin", "e.g.", "v1.2")
+     * stays whole, the same as a word without punctuation.
+     */
+    private static int following(BreakIterator breaks, String paragraph, int offset) {
+        int boundary = breaks.following(offset);
+        while (boundary != BreakIterator.DONE && boundary < paragraph.length()
+                && joinsWord(paragraph, boundary)) {
+            boundary = breaks.following(boundary);
+        }
+        return boundary;
+    }
+
+    private static boolean joinsWord(String paragraph, int boundary) {
+        int before = paragraph.codePointBefore(boundary);
+        int after = paragraph.codePointAt(boundary);
+        return (before == '.' || before == ',' || before == ':' || before == ';')
+                && Character.isLetterOrDigit(after);
+    }
+
     public List<String> wrap(String text, int maxWidth, TextFace role, TextLanguage language) {
         Objects.requireNonNull(text, "text");
         if (maxWidth < 1) throw new IllegalArgumentException("Positive text area required");
@@ -177,12 +200,12 @@ public final class HostText {
             breaks.setText(paragraph);
             int lineStart = 0;
             int fitted = -1;
-            int boundary = breaks.following(0);
+            int boundary = following(breaks, paragraph, 0);
             while (boundary != BreakIterator.DONE) {
                 String candidate = stripTrailing(paragraph.substring(lineStart, boundary));
                 if (width(candidate, role, language) <= maxWidth) {
                     fitted = boundary;
-                    boundary = breaks.following(boundary);
+                    boundary = following(breaks, paragraph, boundary);
                     continue;
                 }
                 if (fitted > lineStart) {
@@ -201,7 +224,7 @@ public final class HostText {
                     lineStart = end;
                 }
                 fitted = -1;
-                if (lineStart >= boundary) boundary = breaks.following(lineStart);
+                if (lineStart >= boundary) boundary = following(breaks, paragraph, lineStart);
             }
             if (lineStart < paragraph.length()) {
                 String rest = stripTrailing(paragraph.substring(lineStart));
