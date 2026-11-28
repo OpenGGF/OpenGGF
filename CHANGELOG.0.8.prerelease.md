@@ -70,6 +70,9 @@ under the matching area heading; see the
   back to the maximum, hold for a second and hide. Pressing rewind cancels it.
   An Unlimited budget now shows a full meter with an infinity mark in place of the
   frame counter, and the plate's edge pulses slowly while the key is held.
+  When the allowance runs out, the plate shows a red stop glyph and its meter
+  stays a solid empty bar whose outline pulses red for the second the plate
+  shows, replacing the amber frame and dotted track.
   A new refill choice, **Never**, gives one allowance for the whole game: it
   starts full for a new game or loaded save, and no checkpoint, act, zone or lost
   life refills it (Refill on life loss shows as inactive). Each bonus or special

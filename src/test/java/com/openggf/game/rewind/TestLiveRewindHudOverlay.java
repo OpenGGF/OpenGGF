@@ -116,6 +116,35 @@ class TestLiveRewindHudOverlay {
         assertEquals(0, LiveRewindHudOverlay.pulsePercent(-1, 60), "released");
     }
 
+    @Test
+    void drainedMeterKeepsItsTrackAndPulsesARedOutlineTwiceInItsSecond() {
+        int floor = LiveRewindHudOverlay.EMPTY_OUTLINE_FLOOR_PERCENT;
+        assertTrue(floor > LiveRewindHudOverlay.PULSE_PEAK_PERCENT && floor < 100,
+                "always clearly red, deeper than the unlimited edge pulse");
+        assertEquals(100, emptyOutline(0, 60), "fully red at the stop");
+        assertEquals(floor, emptyOutline(15, 60), "eases to the floor");
+        assertEquals(100, emptyOutline(30, 60), "back to full in half a second");
+        assertEquals(floor, emptyOutline(45, 60), "a second breath before the plate hides");
+        assertEquals(floor, emptyOutline(12, 50), "PAL keeps two breaths per second");
+        assertEquals(100, emptyOutline(-1, 60), "a drained plate without a notice frame reads as the stop");
+        for (int frame = 1; frame < 60; frame++) {
+            assertTrue(Math.abs(emptyOutline(frame, 60) - emptyOutline(frame - 1, 60)) <= 6, "no hard blink at " + frame);
+        }
+        var drained = LiveRewindHudOverlay.message(null, budget(0, 600, true));
+        assertEquals(0, drained.edgeGlowPercent(), "the plate edge is not the empty signal");
+        assertEquals(0, LiveRewindHudOverlay.message(9, budget(150, 600, false)).meterOutlinePercent(), "low has no outline");
+        assertEquals(0, LiveRewindHudOverlay.message(9, budget(384, 600, false)).meterOutlinePercent());
+        assertEquals(0, LiveRewindHudOverlay.message(12, new LiveRewindManager.BudgetHudState(
+                true, true, -1, -1, false, 60, -1, -1, 30)).meterOutlinePercent(), "unlimited pulses its edge instead");
+        assertEquals(0, LiveRewindHudOverlay.message(null, new LiveRewindManager.BudgetHudState(
+                true, false, 600, 600, false, 60, 0, 10, -1)).meterOutlinePercent(), "a refill has no outline");
+    }
+
+    private static int emptyOutline(int frame, int framesPerSecond) {
+        return LiveRewindHudOverlay.message(null, new LiveRewindManager.BudgetHudState(
+                true, false, 0, 600, true, framesPerSecond, -1, -1, frame)).meterOutlinePercent();
+    }
+
     private static int pulse(int frame, int framesPerSecond) {
         return LiveRewindHudOverlay.message(null, new LiveRewindManager.BudgetHudState(
                 true, true, -1, -1, false, framesPerSecond, -1, -1, frame)).edgeGlowPercent();

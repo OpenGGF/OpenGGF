@@ -56,8 +56,8 @@ public final class LiveRewindManager {
     /**
      * Read-only presentation model; allowance never participates in rewind snapshots.
      * {@code refillFrame} counts frames into a refill's presentation (-1 when none) that started
-     * from {@code refillFromFrames}; {@code pulseFrame} counts frames of a held unlimited rewind
-     * (-1 when the key is up).
+     * from {@code refillFromFrames}; {@code pulseFrame} counts frames of a held unlimited rewind,
+     * or frames into the one-second empty notice of a drained allowance (-1 when neither).
      */
     public record BudgetHudState(boolean visible, boolean unlimited, int remainingFrames,
                                  int maximumFrames, boolean empty, int framesPerSecond,
@@ -79,7 +79,14 @@ public final class LiveRewindManager {
         boolean visible = keyEnabled() && !scriptedRewinding && (rewinding || emptyFeedbackFrames > 0 || refilling);
         return new BudgetHudState(visible, budget.unlimited(), budget.remainingFrames(),
                 budget.maximumFrames(), budget.empty(), framesPerSecond(),
-                refilling ? refillFromFrames : -1, refilling ? refillFrame : -1, rewinding ? pulseFrame : -1);
+                refilling ? refillFromFrames : -1, refilling ? refillFrame : -1, hudPulseFrame());
+    }
+
+    private int hudPulseFrame() {
+        if (budget.empty() && emptyFeedbackFrames > 0) {
+            return Math.max(0, framesPerSecond() - emptyFeedbackFrames);
+        }
+        return rewinding ? pulseFrame : -1;
     }
 
     /** Starts the refill presentation when the budget just restored visible spent time. */
