@@ -49,15 +49,16 @@ Deferred to 0.9. Remove this entry when ordinary giant-ring entry from the
 standalone cartridge loads the S&K Chaos layout bank, with ROM-backed
 coverage across the seven layouts.
 
-## Sonic 3 & Knuckles title attract demos are absent
+## Standalone Sonic 3 and Sonic & Knuckles title attract demos
 
-The title stays on screen after the native demo timer expires.
-`loc_4278` and `DemoLevels` (sonic3k.asm:5695-5775) choose the next level or
-Special Stage from the cartridge's cycle and advance the entry index using
-the lock-on mode. `GetDemoPtr` and `DemoPtrs` (sonic3k.asm:9488-9510) select
-the dedicated `DemoDat_SpecialStage` stream. `VInt_1C` (sonic3k.asm:926-935)
-debits the timer during the stage. The shared lifecycle supports both destinations. Remove this entry when the Sonic 3 & Knuckles title attract
-provider supplies the ROM entries, controls and return behavior.
+The original Sonic 3 title cycles Angel Island, Hydrocity and Marble Garden
+without a Special Stage (loc_3978 and DemoLevels, s3.asm:5058-5093). The
+standalone Sonic & Knuckles title has its own timer and rotates through
+Mushroom Hill, Flying Battery, Sandopolis and the second S&K Special Stage
+(loc_546C, sonic3k.asm:6655-6703).
+Both standalone cartridges still remain on the title after the idle timeout.
+Remove this entry when the 0.9 standalone titles use their own cartridge
+tables, player selections and return paths.
 
 ## HCZ geyser child lifetimes and cleanup sound commands
 

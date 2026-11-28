@@ -408,8 +408,10 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         }
         if (verifiedStock && type == com.openggf.game.internal.RingCollectionPolicy.class)
             return type.cast(revisionProfile);
+        // AddPoints (s2.asm:87804-87822) advances Next_Extra_life_score once.
+        // Extra_life_flags belongs to ring collection. ContinueScreen (s2.asm:10410-10425) resets the score threshold.
         if (verifiedStock && type == com.openggf.game.internal.ScoreAdditionPolicy.class)
-            return type.cast(com.openggf.game.internal.ScoreAdditionPolicy.RETAIL_CAPPED);
+            return type.cast(com.openggf.game.internal.RetailScoreAdditionPolicy.SCORE_LIVES);
         if (type == com.openggf.game.nativemenu.NativeTitleModeProvider.class
                 || type == com.openggf.game.sonic2.options.Sonic2NativeModeProvider.class) return type.cast(nativeModes);
         if (type == com.openggf.level.render.ZonePictureSource.Factory.class) {

@@ -8,6 +8,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.game.GameServices;
+import com.openggf.game.internal.TitleAttractDemo;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.sonic3k.S3kFrontendPaletteUploader;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
@@ -61,7 +62,7 @@ import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPresse
  *
  * <p>Singleton pattern, following the same approach as S2's {@code TitleScreenManager}.
  */
-public class Sonic3kTitleScreenManager implements TitleScreenProvider {
+public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttractDemo.TitleClock {
     private TitleCharacterPresentation titleLead;
     private TitleCharacterPresentation titleSidekick;
     private boolean titleCharactersResolved;
@@ -104,6 +105,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
     private final Palette.Color backdropColor = new Palette.Color();
 
     private State state = State.INACTIVE;
+    private int attractTitleTicks;
 
     // Screen dimensions
     private static final int SCREEN_WIDTH = 320;
@@ -465,7 +467,18 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
     // -----------------------------------------------------------------------
 
     @Override
+    public void initializeDirectTitle() {
+        // Sega_Screen merely dispatches Title_Screen (sonic3k.asm:5419-5425).
+        // The logo and chant belong to Title_Screen in either case.
+        initialize();
+    }
+
+    @Override
+    public int attractTitleTicks() { return attractTitleTicks; }
+
+    @Override
     public void initialize() {
+        attractTitleTicks = 0;
         titleCharactersResolved = false; titleLead = null; titleSidekick = null;
         if (com.openggf.game.sonic3k.Sonic3kCartridgePolicy.isStandaloneSk()) {
             standaloneTitle = new SonicKnucklesTitleScreen(nativeTitleState);
@@ -563,9 +576,21 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
             case SEGA_FADE_IN -> updateSegaFadeIn();
             case SEGA_HOLD -> updateSegaHold(input);
             case PAL_TRANSITION -> updatePalTransition(input);
-            case SONIC_ANIMATION -> updateSonicAnimation(input);
-            case WHITE_FLASH -> updateWhiteFlash(input);
-            case INTERACTIVE -> updateInteractive(input);
+            case SONIC_ANIMATION -> {
+                int stalled = stalledFrames;
+                updateSonicAnimation(input);
+                if (stalledFrames == stalled) attractTitleTicks++;
+            }
+            case WHITE_FLASH -> {
+                updateWhiteFlash(input);
+                // loc_4090 (sonic3k.asm:5578-5617) has two VInt_4
+                // waits. Additional flash frames are a presentation hold.
+                if (phaseTimer <= 2) attractTitleTicks++;
+            }
+            case INTERACTIVE -> {
+                updateInteractive(input);
+                attractTitleTicks++;
+            }
             case FADE_OUT -> updateFadeOut();
             case EXITING -> { }
         }

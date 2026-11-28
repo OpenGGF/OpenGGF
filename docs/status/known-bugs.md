@@ -143,19 +143,6 @@ Entries should include:
   half-pipe waits, and ordinary and Super-message exits match the separate
   display-only pass.
 
-## Sonic 1 title attract demos are absent
-
-- **Location** — the Sonic 1 title attract provider remains to be implemented.
-  The shared lifecycle supports level and Special Stage entries.
-- **Symptom** — the title stays on screen after its native timeout.
-- **ROM behavior** — `GotoDemo` and `Demo_Levels` (sonic.asm:2361-2440)
-  wait another 30 VBlanks, allow Start during that wait, then rotate through
-  GHZ1, MZ1, SYZ1 and a Special Stage. `GM_Special` (sonic.asm:3275-3281)
-  reads the Special Stage stream from `DemoDataPtr[6]`. `VBlank_SpecialStage`
-  (sonic.asm:882-903) debits the playback timer.
-- **Removal condition** — the production title launches each entry on its
-  native wait and returns correctly on timeout and Start.
-
 ## S2 game-over host fade stops music before the destination owns audio
 
 - **Location** — `GameLoopGameOverExit.startToBlack`.
@@ -615,4 +602,15 @@ shown to match the ROM. Remove the entry when no bullet remains.
 
 ## Music-transition audit follow-up — 2026-11-02
 
-S1 Japanese REV01 score-threshold jingles and S2 competition-results music ownership remain open. Frontend timing and audible equivalence are not certified. See the [cross-game audit](../architecture/audits/2026-11-02-music-transitions.md) for corrected owners, source revisions and remaining obligations.
+Sonic 1's standard launch selects overseas console behavior. The verified REV01
+ROM supports both territories. `CheckSumOk` (sonic.asm:395-404) reads the
+console's territory bit, and `AddPoints` (sub AddPoints.asm:46-57) advances
+the threshold in both territories but grants the life and jingle only on
+Japanese hardware. The scoring policy accepts domestic territory from the
+module constructor. Remove this item when an ordinary launch can supply
+domestic territory and the resulting HUD and jingle are verified.
+
+S2 competition-results music ownership remains open. Frontend timing and
+audible equivalence are not certified. See the
+[cross-game audit](../architecture/audits/2026-11-02-music-transitions.md)
+for source revisions and remaining obligations.

@@ -400,7 +400,8 @@ class TestS3kCnz1MinibossCompletionEdge {
         AbstractPlayableSprite p = fixture.sprite();
         assertEquals(POST3_X, p.getCentreX() & 0xFFFF, "declared inlet x");
         assertSame(p, GameServices.camera().getFocusedSprite(), "current main owns focus at the inlet");
-        int lives = GameServices.gameState().getLives();
+        int initialLives = GameServices.gameState().getLives();
+        assertEquals(0, GameServices.gameState().getScore(), "fresh route score");
         var startManager = GameServices.level().getObjectManager();
         List<Integer> inputs = new ArrayList<>();
         List<String> prints = new ArrayList<>();
@@ -423,7 +424,11 @@ class TestS3kCnz1MinibossCompletionEdge {
             prints.add(print(fixture));
             String where = row + " frame " + f;
             assertFalse(p.getDead(), where + ": P1 died " + prints.get(f));
-            assertEquals(lives, GameServices.gameState().getLives(), where + ": no hidden life change");
+            var progress = GameServices.gameState();
+            // These route tallies cross at most one threshold per call to
+            // HUD_AddToScore (sonic3k.asm:17681-17701).
+            assertEquals(initialLives + progress.getScore() / 50_000, progress.getLives(),
+                    where + ": only score life awards change the life count");
             assertSame(p, GameServices.sprites().getMainPlayable(), where + ": stable main");
             assertSame(p, GameServices.camera().getFocusedSprite(), where + ": main keeps focus");
             Sonic3kCNZEvents ev = load < 0 ? cnz() : null;

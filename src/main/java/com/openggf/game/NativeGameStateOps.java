@@ -1,5 +1,7 @@
 package com.openggf.game;
 
+import com.openggf.game.rewind.RewindRegistry;
+
 /** Engine-internal native state writes; this bridge is outside the Mod API surface. */
 public final class NativeGameStateOps {
     private NativeGameStateOps() { }
@@ -22,7 +24,23 @@ public final class NativeGameStateOps {
         state.restoreLives(lives);
     }
 
-    /** Native special-stage awards increment the unsigned lives byte. */
+    public static boolean advanceScoreLifeThreshold(GameStateManager state, int score) {
+        return state.advanceScoreLifeThreshold(score);
+    }
+
+    public static int scoreLifeThreshold(GameStateManager state) {
+        return state.scoreLifeThreshold();
+    }
+
+    public static void restoreScoreLifeThreshold(GameStateManager state, int threshold) {
+        state.restoreScoreLifeThreshold(threshold);
+    }
+
+    public static void registerScoreLifeRewind(RewindRegistry registry, GameStateManager state) {
+        registry.register(state.scoreLifeRewindAdapter());
+    }
+
+    /** Native awards increment the unsigned lives byte. */
     public static void awardByteLife(GameStateManager state) {
         state.restoreLives((state.getLives() + 1) & 0xFF);
     }

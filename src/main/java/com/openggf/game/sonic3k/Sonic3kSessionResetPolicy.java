@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k;
 
 import com.openggf.game.LevelGamestate;
+import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.rewind.snapshot.GameStateSnapshot;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.NativeSessionResetPolicy;
@@ -27,6 +28,7 @@ public enum Sonic3kSessionResetPolicy implements NativeSessionResetPolicy {
             };
         }
         var state = outgoing.getGameStateManager().capture();
+        int scoreLifeThreshold = NativeGameStateOps.scoreLifeThreshold(outgoing.getGameStateManager());
         var level = outgoing.getLevelManager();
         var levelState = level.getLevelGamestate();
         int rings = levelState == null ? 0 : levelState.getRings();
@@ -46,6 +48,7 @@ public enum Sonic3kSessionResetPolicy implements NativeSessionResetPolicy {
                     fresh.backgroundCollisionFlag(), fresh.bigRingCollected(), fresh.wfzFireToggle(),
                     state.itemBonus(), fresh.reverseGravityActive(), state.collectedSpecialRings(),
                     fresh.endOfLevelActive(), fresh.endOfLevelFlag(), fresh.screenLocked()));
+            NativeGameStateOps.restoreScoreLifeThreshold(replacement.getGameStateManager(), scoreLifeThreshold);
             var retainedLevelState = new LevelGamestate();
             retainedLevelState.setRings(rings);
             retainedLevelState.setRingExtraLifeFlags(ringLives);

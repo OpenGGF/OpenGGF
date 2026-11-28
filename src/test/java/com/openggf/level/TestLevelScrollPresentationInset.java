@@ -96,6 +96,29 @@ class TestLevelScrollPresentationInset {
     }
 
     @Test
+    void interpolatedHeldPictureKeepsTheSameForegroundAndBackgroundOrigin() throws ReflectiveOperationException {
+        var config = org.mockito.Mockito.mock(com.openggf.configuration.SonicConfigurationService.class);
+        org.mockito.Mockito.when(config.getShort(com.openggf.configuration.SonicConfiguration.SCREEN_WIDTH_PIXELS))
+                .thenReturn((short) 800);
+        org.mockito.Mockito.when(config.getShort(com.openggf.configuration.SonicConfiguration.SCREEN_HEIGHT_PIXELS))
+                .thenReturn((short) 224);
+        org.mockito.Mockito.when(config.getString(com.openggf.configuration.SonicConfiguration.WIDESCREEN_DRAW_MODE))
+                .thenReturn("NATIVE");
+        var camera = new com.openggf.camera.Camera(config);
+        camera.setMinX((short) 0);
+        camera.setMaxX((short) 0x4000);
+        camera.setX((short) 106);
+        var current = quarterSpeedRaster(106);
+        for (int dx = -6; dx <= 0; dx++) {
+            var blended = current.forMotion(dx, 0, 320, null, 1);
+            int inset = com.openggf.camera.CameraPresentationAccess.inset(camera, blended.registers().cameraX());
+            var picture = blended.insetForPresentation(inset, 240, 320, 800, new ArenaMaskState(0, 800, 0));
+            assertEquals(0, (short) (picture.horizontal()[80] >>> 16), "held foreground at " + dx);
+            assertEquals(180, (short) picture.horizontal()[80], "held background at " + dx);
+        }
+    }
+
+    @Test
     void withoutAPhaseTheNativeWordsAreShiftedAsBefore() {
         var plain = nativeRaster().insetForPresentation(20, 40, 320, 400, new ArenaMaskState(0, 400, 0));
         assertArrayEquals(nativeRaster().insetForPresentation(20, 400, new ArenaMaskState(0, 400, 0)).horizontal(),

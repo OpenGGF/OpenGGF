@@ -99,6 +99,11 @@ under the matching area heading; see the
   a Continue and show the mini-Sonic cue when the completed act bonus
   reaches 10,000 points. Earned Continues can be spent after game over.
 
+- **Score extra lives:** Sonic 2, Knuckles in Sonic 2 and Sonic 3 & Knuckles
+  award a life and play the 1-up jingle at each 50,000-point threshold.
+  Sonic 3 & Knuckles caps the score at 9,999,990. Rewind restores the next
+  threshold along with the score and lives.
+
 - In standalone Sonic & Knuckles, star posts cycle between Slots and Pachinko.
   A star post activated with 50 rings opens Slots. Once all seven Chaos Emeralds
   are collected, giant rings award 50 rings.
@@ -109,6 +114,12 @@ under the matching area heading; see the
   Sonic 2 runs solo with its higher demo jump. Gliding and Super are disabled
   during its demos. The demo returns through SEGA on timeout or directly to
   the title on Start.
+
+- **Sonic 1 and Sonic 3 & Knuckles** now play their ROM demos after the
+  title idles. Sonic 1 cycles Green Hill, Marble, Spring Yard and its first
+  Special Stage. Locked-on Sonic 3 & Knuckles cycles Angel Island, Hydrocity,
+  Marble Garden, Flying Battery, Sandopolis and the second Super Emerald stage.
+  Start exits a demo and the next idle period continues the rotation.
 
 - Sonic 1 draws the act number over the blue oval on the results card. Drum
   samples resume when level music follows the special-stage theme. Leaving a
@@ -512,7 +523,8 @@ under the matching area heading; see the
   the background and background-speed objects (Sonic 1 and Chemical Plant pylons, Angel
   Island foreground plants, Flying Battery and Sky Sanctuary clouds) hold still with it
   instead of scrolling behind a still foreground, and resume from the same place when the
-  picture starts to move. The background in the side margins is the right scenery: Green
+  picture starts to move. Interpolated pictures use their own camera position to frame
+  the wide margins, preventing per-frame judder when first moving right in Green Hill. The background in the side margins is the right scenery: Green
   Hill's mountains and bushes no longer swap for scenery further along the level at the
   left edge. A wider picture never delays the next act or the enemies' art.
   Flying Battery Act 1, Lava Reef Act 1 and Sonic CD's Stardust Speedway Act 1
