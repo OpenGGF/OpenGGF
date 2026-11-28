@@ -519,11 +519,11 @@ under the matching area heading; see the
   moves is drawn still. They come to life when the original screen reaches them. When it leaves them, an object
   that was standing still keeps the look it had, and one that moved goes back to where
   it starts, unless it was destroyed for good. Rings waiting in the extra width spin in
-  step with the live rings, so a ring never jumps when it wakes up, and rings you have
-  collected stay gone. Title
-  cards and results screens time their exits from the game's own screen rather than the
-  picture, and results screens and title, level select and save menus sit centred in the
-  wider picture instead of one margin's width to the right. The HUD stays fully visible when the wider picture slides to frame
+  step with the live rings, and collected rings stay gone. Sonic 1 shows every
+  uncollected ring in a dormant group at its original spacing. Title cards and
+  results screens time their exits from the game's own screen rather than the
+  picture, and results screens and title, level select and save menus sit centred
+  in the wider picture instead of one margin's width to the right. The HUD stays fully visible when the wider picture slides to frame
   a locked boss arena. Where the wider picture holds still against the level's edge (the
   start and end of an act, or a narrow arena) while the original screen moves inside it,
   the background and background-speed objects (Sonic 1 and Chemical Plant pylons, Angel
