@@ -20,7 +20,7 @@ public record ModManifest(int formatVersion, String id, String name,
                           String baseGame, String entrypoint, List<ModDependency> dependencies,
                           Map<Integer, String> audioOverrides, Map<String, String> artOverrides,
                           String insertAfter, OptionalInt patternWindows, ModCompositionMetadata composition,
-                          String campaign, String cardArt) {
+                          String campaign, List<ModCard> cards) {
     static final int CURRENT_FORMAT_VERSION = 1;
     private static final Pattern ENTRYPOINT = Pattern.compile(
             "[A-Za-z_$][A-Za-z0-9_$]*(?:\\.[A-Za-z_$][A-Za-z0-9_$]*)+");
@@ -47,10 +47,14 @@ public record ModManifest(int formatVersion, String id, String name,
         Objects.requireNonNull(type, "type");
         requireBaseGame(type, baseGame);
         entrypoint = requireEntrypoint(entrypoint);
-        if (cardArt != null) {
-            cardArt = requireArtPath(cardArt, ModInputLimits.DEFAULT_MAX_ENTRY_NAME_BYTES);
-            if (!cardArt.toLowerCase(java.util.Locale.ROOT).endsWith(".png"))
-                throw new IllegalArgumentException("cardArt must name a packaged PNG");
+        cards = List.copyOf(cards);
+        if (type == ModType.PATCH && !cards.isEmpty())
+            throw new IllegalArgumentException("Only game and standalone mods may declare cards");
+        if (cards.size() > 16) throw new IllegalArgumentException("cards must contain at most 16 entries");
+        Set<String> cardIds = new HashSet<>();
+        for (ModCard card : cards) {
+            ModKeySyntax.requireOwnedKey(id, card.id());
+            if (!cardIds.add(card.id())) throw new IllegalArgumentException("Duplicate card id: " + card.id());
         }
         if (campaign != null) {
             campaign = requireArtPath(campaign, ModInputLimits.DEFAULT_MAX_ENTRY_NAME_BYTES);
@@ -89,6 +93,11 @@ public record ModManifest(int formatVersion, String id, String name,
         }
     }
 
+    public Set<String> cardEntryKeys() {
+        return cards.stream().map(ModCard::entry).filter(Objects::nonNull)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
     public ModManifest(int formatVersion, String id, String name, SemanticVersion version,
             List<String> authors, String description, VersionRange engineApiRange, ModType type,
             String baseGame, String entrypoint, List<ModDependency> dependencies,
@@ -97,7 +106,7 @@ public record ModManifest(int formatVersion, String id, String name,
             String campaign) {
         this(formatVersion, id, name, version, authors, description, engineApiRange, type,
                 baseGame, entrypoint, dependencies, audioOverrides, artOverrides, insertAfter,
-                patternWindows, composition, campaign, null);
+                patternWindows, composition, campaign, List.of());
     }
 
     public ModManifest(int formatVersion, String id, String name, SemanticVersion version,
@@ -121,7 +130,7 @@ public record ModManifest(int formatVersion, String id, String name,
                 insertAfter, patternWindows, ModCompositionMetadata.EMPTY);
     }
 
-    private static String requireDisplayText(String value, String field) {
+    static String requireDisplayText(String value, String field) {
         Objects.requireNonNull(value, field);
         if (value.isBlank() || value.length() > ModInputLimits.DEFAULT_MAX_STRING_CHARS) {
             throw new IllegalArgumentException(field + " must be nonblank and bounded");

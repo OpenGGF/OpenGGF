@@ -1,0 +1,42 @@
+{
+  "source": "towerdefense/ui/BattleView.java: title panel and Industrial Action stripe",
+  "output": "art/card.png",
+  "top": 21,
+  "wordmark": [
+    [
+      "ROBOTNIK",
+      1,
+      "gold"
+    ],
+    [
+      "TOWER DEFENCE",
+      1,
+      "white"
+    ]
+  ],
+  "palette": {
+    "background": "#172634",
+    "white": "#eeeeee",
+    "gold": "#ffda24",
+    "shadow": "#000000",
+    "panel": "#121b2b",
+    "red": "#ad3b3e"
+  },
+  "rectangles": [
+    [
+      8,
+      13,
+      115,
+      60,
+      "panel"
+    ],
+    [
+      8,
+      52,
+      115,
+      59,
+      "red"
+    ]
+  ],
+  "polygons": []
+}

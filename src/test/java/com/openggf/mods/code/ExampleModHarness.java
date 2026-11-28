@@ -137,6 +137,10 @@ public final class ExampleModHarness implements AutoCloseable {
         return kit.titleEntry(manifest.id());
     }
 
+    public OwnedTitleEntry cardEntry(String key) {
+        return kit.cardEntry(manifest.id(), key);
+    }
+
     /** The module the engine would run with the mod applied on top of {@code base}. */
     public GameModule apply(GameModule base) {
         return launch(base, "sonic");

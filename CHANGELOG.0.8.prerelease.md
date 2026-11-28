@@ -11,7 +11,9 @@ under the matching area heading; see the
   groups Sonic games and mod games, remembers recent play, and lets players keep
   favourites on the shelf. Individual Sonic games can start with external mods
   off from Game Setup. Time Attack opens directly to online room browsing.
-  Creators can package ROM-free card art for their games. Migrating existing
+  Creators can declare several cards with their own artwork and scene entries.
+  The shelf and library use each card's play history.
+  Online Time Attack has one card that opens online browsing. Migrating existing
   settings drops empty hub preferences, and absent preferences use the same
   defaults. Development captures honour the
   manifest’s startup-scene rules. The mod catalogue supplies the same owner

@@ -5,7 +5,7 @@ import com.openggf.mods.code.ModContext;
 
 /**
  * Time Attack: race a stock act against your best ghost (and, in multiplayer, other players'
- * live ghosts). Bundled with OpenGGF and enabled by default; it adds an Extras entry and
+ * live ghosts). Bundled with OpenGGF and enabled by default; it adds a game card and
  * launches every run as a stock, non-saving session through the gameplay run API.
  */
 public final class TimeAttackMod implements GgfMod {
@@ -13,6 +13,6 @@ public final class TimeAttackMod implements GgfMod {
     public void register(ModContext context) {
         // The build's default master comes from the generated asset, read while registration is open.
         String buildDefaultMaster = NetworkDefaults.defaultMaster(context.modAssets());
-        context.registerTitleEntry("Time Attack", () -> TimeAttackScene.online(buildDefaultMaster));
+        context.registerCardEntry("online", () -> TimeAttackScene.online(buildDefaultMaster));
     }
 }

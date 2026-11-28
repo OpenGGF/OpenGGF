@@ -11,3 +11,7 @@ entrypoint: example.platformer.PlatformerMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
+cards:
+  - id: play
+    title: "Sample Platformer"
+    subtitle: "Explore Bolt Plains"

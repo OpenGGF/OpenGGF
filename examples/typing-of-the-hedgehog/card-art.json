@@ -1,0 +1,76 @@
+{
+  "source": "typinghog/hub/TitleScreen.java and typinghog/art/Plates.java: original lettering and typing plates",
+  "output": "art/card.png",
+  "top": 10,
+  "wordmark": [
+    [
+      "TYPING",
+      2,
+      "gold"
+    ],
+    [
+      "OF THE",
+      1,
+      "white"
+    ],
+    [
+      "HEDGEHOG",
+      1,
+      "white"
+    ]
+  ],
+  "palette": {
+    "background": "#08132d",
+    "white": "#ffffff",
+    "gold": "#ffc000",
+    "shadow": "#000000",
+    "panel": "#182860",
+    "key": "#e0e0e0",
+    "power": "#40c0ff"
+  },
+  "rectangles": [
+    [
+      9,
+      7,
+      114,
+      68,
+      "panel"
+    ],
+    [
+      32,
+      56,
+      42,
+      63,
+      "key"
+    ],
+    [
+      45,
+      56,
+      55,
+      63,
+      "key"
+    ],
+    [
+      58,
+      56,
+      68,
+      63,
+      "gold"
+    ],
+    [
+      71,
+      56,
+      81,
+      63,
+      "key"
+    ],
+    [
+      84,
+      56,
+      94,
+      63,
+      "power"
+    ]
+  ],
+  "polygons": []
+}

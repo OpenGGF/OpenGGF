@@ -12,3 +12,8 @@ entrypoint: starfall.StarfallMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
+cards:
+  - id: play
+    title: "Starfall Frontier"
+    subtitle: "Build and explore"
+    art: art/card.png

@@ -1,0 +1,57 @@
+{
+  "source": "survivors/SurvivorsTitle.java: original title plate and gold-to-red palette",
+  "output": "art/card.png",
+  "top": 20,
+  "wordmark": [
+    [
+      "SONIC",
+      2,
+      "white"
+    ],
+    [
+      "SURVIVORS",
+      1,
+      "gold"
+    ]
+  ],
+  "palette": {
+    "background": "#0a1440",
+    "white": "#fff080",
+    "gold": "#ffc020",
+    "shadow": "#000000",
+    "panel": "#101848",
+    "red": "#d02010",
+    "orange": "#ff7010"
+  },
+  "rectangles": [
+    [
+      9,
+      12,
+      114,
+      60,
+      "panel"
+    ],
+    [
+      9,
+      11,
+      114,
+      12,
+      "red"
+    ],
+    [
+      9,
+      58,
+      114,
+      60,
+      "red"
+    ],
+    [
+      27,
+      58,
+      96,
+      58,
+      "orange"
+    ]
+  ],
+  "polygons": []
+}

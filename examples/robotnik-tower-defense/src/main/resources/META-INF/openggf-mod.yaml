@@ -12,3 +12,8 @@ entrypoint: towerdefense.TowerDefenseMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
+cards:
+  - id: play
+    title: "Robotnik Tower Defence"
+    subtitle: "Defend the base"
+    art: art/card.png

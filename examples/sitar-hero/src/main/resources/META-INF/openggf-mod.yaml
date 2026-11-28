@@ -12,3 +12,8 @@ entrypoint: sitarhero.SitarHeroMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
+cards:
+  - id: play
+    title: "Sitar Hero"
+    subtitle: "Play along to a soundtrack"
+    art: art/card.png

@@ -111,7 +111,7 @@ public final class DevelopmentPatchLoader {
             ModRegistrationPlan frozen;
             try (var assets = ModAssetRoot.jar(jar.getParent(), jar, ModInputLimits.production())) {
                 var context = new ModContext(manifest.id(), manifest.baseGame(), assets, manifest.insertAfter(),
-                        manifest.type(), com.openggf.game.save.SavePaths.root());
+                        manifest.type(), com.openggf.game.save.SavePaths.root(), manifest.cardEntryKeys());
                 ModCampaignRegistration.register(manifest, context);
                 if (entrypoint != null) entrypoint.getConstructor().newInstance().register(context);
                 frozen = context.freeze();

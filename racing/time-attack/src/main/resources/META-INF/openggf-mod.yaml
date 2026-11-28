@@ -8,8 +8,13 @@ description: Race any curated act against your best ghost, with instant retry, s
 engineApiRange: ">=0.7.0 <0.8.0"
 type: game
 baseGame: any
-cardArt: art/card.png
 entrypoint: openggf.timeattack.TimeAttackMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
+cards:
+  - id: online
+    title: "Online Time Attack"
+    subtitle: "Race other players"
+    art: art/card.png
+    entry: online

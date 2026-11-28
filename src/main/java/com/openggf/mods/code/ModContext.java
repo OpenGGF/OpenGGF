@@ -61,6 +61,8 @@ public final class ModContext {
     private ModRegistrationException poison;
     private com.openggf.game.GameModule gameModule;
     private com.openggf.mods.scene.ModSceneFactory startupScene;
+    private final java.util.Set<String> declaredCardEntries;
+    private final Map<String, com.openggf.mods.scene.ModSceneFactory> cardEntries = new LinkedHashMap<>();
     private ModTitleEntry titleEntry;
     private String requiredDisplayAspect;
     private final java.util.List<PhysicsTransform> physicsTransforms = new java.util.ArrayList<>();
@@ -87,6 +89,12 @@ public final class ModContext {
 
     ModContext(String owner, String baseGame, ModAssetRoot assets, String defaultInsertAfter,
             com.openggf.mods.ModType type, java.nio.file.Path storageRoot) {
+        this(owner, baseGame, assets, defaultInsertAfter, type, storageRoot, java.util.Set.of());
+    }
+
+    ModContext(String owner, String baseGame, ModAssetRoot assets, String defaultInsertAfter,
+            com.openggf.mods.ModType type, java.nio.file.Path storageRoot, java.util.Set<String> declaredCardEntries) {
+        this.declaredCardEntries = java.util.Set.copyOf(declaredCardEntries);
         this.gameCard = type == com.openggf.mods.ModType.GAME;
         boolean standalone = type == com.openggf.mods.ModType.STANDALONE;
         this.storageRoot = Objects.requireNonNull(storageRoot, "storageRoot").toAbsolutePath().normalize();
@@ -351,6 +359,23 @@ public final class ModContext {
     }
 
     /**
+     * Binds a manifest card's named entry to an owner-scoped scene. The hub opens it directly
+     * and supplies the hosted gameplay API. Several cards may share an entry.
+     */
+    public void registerCardEntry(String key, com.openggf.mods.scene.ModSceneFactory factory) {
+        mutate(() -> {
+            if (!declaredCardEntries.contains(ModKeySyntax.requireLocalName(key)))
+                throw failure("Card entry is not declared by this mod: " + key);
+            if (cardEntries.putIfAbsent(key, Objects.requireNonNull(factory, "factory")) != null)
+                throw failure("Duplicate card entry: " + key);
+        });
+    }
+
+    Map<String, com.openggf.mods.scene.ModSceneFactory> cardEntries() {
+        return Map.copyOf(cardEntries);
+    }
+
+    /**
      * Adds an entry to the OpenGGF master title's action menu that opens a full-screen
      * {@link com.openggf.mods.scene.ModScene}. Unlike a startup scene it never replaces a game's
      * title: the player chooses it. The scene may launch stock gameplay runs through
@@ -472,7 +497,12 @@ public final class ModContext {
             if (standalone && gameModule == null) {
                 throw failure("Standalone manifest must register exactly one game module");
             }
-            boolean codeRole = startupScene != null || titleEntry != null || !patches.isEmpty();
+            if (!cardEntries.keySet().containsAll(declaredCardEntries)) {
+                var missing = new java.util.TreeSet<>(declaredCardEntries);
+                missing.removeAll(cardEntries.keySet());
+                throw failure("Missing card entry factories: " + String.join(", ", missing));
+            }
+            boolean codeRole = startupScene != null || titleEntry != null || !cardEntries.isEmpty() || !patches.isEmpty();
             boolean sharedRuntimeContent = !objects.isEmpty() || !art.isEmpty()
                     || !objectPreviewArtKeys.isEmpty() || !serviceBundles.isEmpty();
             if ("any".equals(baseGame) && ((!codeRole && mutators.isEmpty() && characters.isEmpty() && physicsTransforms.isEmpty())

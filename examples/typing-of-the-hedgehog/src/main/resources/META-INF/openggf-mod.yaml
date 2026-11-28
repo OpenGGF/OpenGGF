@@ -12,3 +12,8 @@ entrypoint: typinghog.TypingHedgehogMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
+cards:
+  - id: play
+    title: "Typing of the Hedgehog"
+    subtitle: "Type to survive"
+    art: art/card.png

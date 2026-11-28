@@ -19,8 +19,10 @@ final class TitleGameLibrary {
     private final SonicConfigurationService config;
     private final LinkedHashSet<String> kept;
     private final LinkedHashSet<String> recent;
+    private final LinkedHashSet<String> installed;
     private List<MasterTitleEntry> catalog = List.of();
     private List<MasterTitleEntry> allGames = List.of();
+    private List<MasterTitleEntry> orderedMods = List.of();
     private Filter filter = Filter.ALL;
     private boolean keepFocused;
     private int selected;
@@ -30,6 +32,7 @@ final class TitleGameLibrary {
         this.config = config;
         kept = read(HubPreference.KEPT_MOD_GAMES);
         recent = read(HubPreference.RECENT_MOD_GAMES);
+        installed = read(HubPreference.MOD_CARD_INSTALL_ORDER);
     }
 
     private LinkedHashSet<String> read(HubPreference key) {
@@ -40,43 +43,60 @@ final class TitleGameLibrary {
 
     void catalog(List<MasterTitleEntry> all) {
         catalog = all.stream().filter(card -> !(card instanceof MasterTitleEntry.Suspended)).toList();
-        var ordered = new ArrayList<>(catalog);
-        MasterTitleEntry online = find("time-attack");
-        if (online != null) {
-            // Keep Browse directly below the default Sonic 2 card when the library opens there.
-            ordered.remove(online);
-            ordered.add(Math.min(5, ordered.size()), online);
-        }
-        allGames = List.copyOf(ordered);
+        rememberInstallOrder();
+        orderCards();
         selected = Math.clamp(selected, 0, Math.max(0, filtered().size() - 1));
     }
 
     static boolean isMod(MasterTitleEntry entry) {
-        return entry instanceof MasterTitleEntry.ModGame || entry instanceof MasterTitleEntry.Standalone;
+        return entry instanceof MasterTitleEntry.ModCard;
+    }
+
+    private void rememberInstallOrder() {
+        var next = new LinkedHashSet<>(installed);
+        catalog.stream().filter(TitleGameLibrary::isMod).map(MasterTitleEntry::gameId).forEach(next::add);
+        if (next.equals(installed)) return;
+        installed.addAll(next);
+        try {
+            ConfigurationPersistence.apply(config, Map.of(),
+                    Map.of(HubPreference.MOD_CARD_INSTALL_ORDER, String.join(",", installed)));
+        } catch (IOException error) {
+            java.util.logging.Logger.getLogger(TitleGameLibrary.class.getName())
+                    .warning("Could not save mod card installation order: " + error.getMessage());
+        }
+    }
+
+    private void orderCards() {
+        var byId = new java.util.HashMap<String, MasterTitleEntry>();
+        catalog.stream().filter(TitleGameLibrary::isMod).forEach(card -> byId.put(card.gameId(), card));
+        var ids = new LinkedHashSet<>(recent);
+        ids.addAll(installed);
+        orderedMods = ids.stream().map(byId::get).filter(java.util.Objects::nonNull).toList();
+        var ordered = new ArrayList<>(stock());
+        ordered.addAll(orderedMods);
+        allGames = List.copyOf(ordered);
+    }
+
+    private List<MasterTitleEntry> stock() {
+        return catalog.stream().filter(card -> !isMod(card)).toList();
     }
 
     List<MasterTitleEntry> shelf() {
-        var stock = catalog.stream().filter(card -> !isMod(card)).toList();
-        var mods = catalog.stream().filter(TitleGameLibrary::isMod).toList();
+        var stock = stock();
         var shelf = new ArrayList<>(stock);
-        for (String owner : kept) addById(shelf, mods, owner);
+        orderedMods.stream().filter(this::kept).forEach(shelf::add);
         int slots = Math.max(0, RECENT_SLOTS - (shelf.size() - stock.size()));
-        var candidates = new ArrayList<MasterTitleEntry>();
-        for (String owner : recent) addById(candidates, mods, owner);
-        candidates.stream().filter(card -> !kept.contains(card.gameId())).limit(slots).forEach(shelf::add);
+        orderedMods.stream().filter(card -> recent.contains(card.gameId()) && !kept(card))
+                .limit(slots).forEach(shelf::add);
         if (shelf.size() < catalog.size()) shelf.add(new MasterTitleEntry.Library(catalog.size()));
         return List.copyOf(shelf);
-    }
-
-    private static void addById(List<MasterTitleEntry> destination, List<MasterTitleEntry> cards, String id) {
-        cards.stream().filter(card -> card.gameId().equals(id)).findFirst().ifPresent(destination::add);
     }
 
     List<MasterTitleEntry> filtered() {
         return switch (filter) {
             case ALL -> allGames;
-            case SONIC -> catalog.stream().filter(card -> !isMod(card)).toList();
-            case MODS -> catalog.stream().filter(TitleGameLibrary::isMod).toList();
+            case SONIC -> stock();
+            case MODS -> orderedMods;
         };
     }
 
@@ -105,6 +125,12 @@ final class TitleGameLibrary {
     int firstRow() { return Math.max(0, selected / COLUMNS - VISIBLE_ROWS + 1); }
     MasterTitleEntry find(String id) {
         return catalog.stream().filter(card -> card.gameId().equals(id)).findFirst().orElse(null);
+    }
+
+    MasterTitleEntry.ModGame firstGameForOwner(String owner) {
+        return catalog.stream().filter(MasterTitleEntry.ModGame.class::isInstance)
+                .map(MasterTitleEntry.ModGame.class::cast).filter(card -> card.owner().equals(owner))
+                .findFirst().orElse(null);
     }
 
     boolean hasMods() { return catalog.stream().anyMatch(TitleGameLibrary::isMod); }
@@ -169,5 +195,6 @@ final class TitleGameLibrary {
         ConfigurationPersistence.apply(config, Map.of(), Map.of(HubPreference.RECENT_MOD_GAMES, String.join(",", next)));
         recent.clear();
         recent.addAll(next);
+        orderCards();
     }
 }

@@ -12,3 +12,8 @@ entrypoint: practice.ActPracticeMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
+cards:
+  - id: practice
+    title: "Act Practice"
+    subtitle: "Practise any act"
+    entry: practice

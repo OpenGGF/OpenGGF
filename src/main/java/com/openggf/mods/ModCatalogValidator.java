@@ -154,8 +154,8 @@ public final class ModCatalogValidator {
             findings.add(error("MOD_JAR_CHANGED", "Packed mod digest changed after discovery", null));
             return null;
         }
-        String cardArt = descriptor.manifest().cardArt();
-        if (cardArt != null) {
+        for (String cardArt : descriptor.manifest().cards().stream().map(ModCard::art)
+                .filter(java.util.Objects::nonNull).distinct().toList()) {
             try {
                 ModCardArt.read(assets, cardArt);
             } catch (IOException failure) {

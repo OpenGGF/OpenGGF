@@ -21,7 +21,8 @@ class TestTitleHubPlayerModel {
     @TempDir Path preferences;
 
     private static final MasterTitleEntry.ModGame TIME_ATTACK =
-            new MasterTitleEntry.ModGame("time-attack", "Time Attack", "any");
+            new MasterTitleEntry.ModGame("time-attack", "online", "Online Time Attack", "Race other players",
+                    "any", "online", true, null);
 
     private static List<MasterTitleEntry> catalog(int mods) {
         var cards = new ArrayList<MasterTitleEntry>();
@@ -29,9 +30,9 @@ class TestTitleHubPlayerModel {
             cards.add(game.cartridge() ? new MasterTitleEntry.Stock(game)
                     : MasterTitleEntry.Hosted.of(GameId.fromCode(game.gameId)));
         }
-        if (mods > 0) cards.add(TIME_ATTACK);
         IntStream.range(1, mods).mapToObj(i -> new MasterTitleEntry.ModGame("game-" + i, "Game " + i, "s2"))
                 .forEach(cards::add);
+        if (mods > 0) cards.add(Math.min(5, cards.size()), TIME_ATTACK);
         return List.copyOf(cards);
     }
 
@@ -80,7 +81,7 @@ class TestTitleHubPlayerModel {
         String id = screen.getSelectedGameId();
         inputs(screen, GLFW_KEY_L);
         assertEquals(id, screen.getSelectedGameId());
-        inputs(screen, GLFW_KEY_LEFT);
+        inputs(screen, GLFW_KEY_RIGHT);
         assertNotEquals(id, screen.getSelectedGameId());
         inputs(screen, GLFW_KEY_L);
         assertEquals(id, screen.getSelectedGameId());
@@ -100,7 +101,7 @@ class TestTitleHubPlayerModel {
         var library = new TitleGameLibrary(SonicConfigurationService.createStandalone(preferences));
         var all = catalog(10);
         library.catalog(all);
-        library.open(TIME_ATTACK.owner());
+        library.open(TIME_ATTACK.gameId());
         assertEquals(TIME_ATTACK, library.selected());
         assertEquals(14, library.filtered().size());
         library.filter(TitleGameLibrary.Filter.SONIC);
@@ -143,17 +144,19 @@ class TestTitleHubPlayerModel {
     }
 
     @Test
-    void timeAttackStartsFromLibraryInThreeInputsFromTheHub() {
+    void onlineTimeAttackHasShortRoutesForNewAndReturningPlayers() {
         var config = SonicConfigurationService.createStandalone(preferences);
-        for (boolean returning : List.of(false, true)) {
-            config.setConfigValue(SonicConfiguration.HUB_LAST_GAME, "s2");
-            var screen = screen(config, 10);
-            var launched = new ArrayList<MasterTitleEntry.ModGame>();
-            screen.setModGameOpener(launched::add);
-            assertTrue((returning ? 0 : 1)
-                    + inputs(screen, GLFW_KEY_L, GLFW_KEY_DOWN, GLFW_KEY_ENTER) <= (returning ? 3 : 4));
-            assertEquals(List.of(TIME_ATTACK), launched);
-        }
+        config.setConfigValue(SonicConfiguration.HUB_LAST_GAME, SONIC_2.gameId);
+        var firstVisit = screen(config, 10);
+        var launched = new ArrayList<MasterTitleEntry.ModGame>();
+        firstVisit.setModGameOpener(launched::add);
+        assertTrue(1 + inputs(firstVisit, GLFW_KEY_L, GLFW_KEY_DOWN, GLFW_KEY_ENTER) <= 4);
+        assertEquals(List.of(TIME_ATTACK), launched);
+
+        var returning = screen(SonicConfigurationService.createStandalone(preferences), 10);
+        returning.setModGameOpener(launched::add);
+        assertTrue(1 + inputs(returning, GLFW_KEY_ENTER) <= 3);
+        assertEquals(List.of(TIME_ATTACK, TIME_ATTACK), launched);
     }
 
     @Test
@@ -168,19 +171,20 @@ class TestTitleHubPlayerModel {
 
     @Test
     void everyCardInATwentyModLibraryCanBeReachedAndStartedInEightInputs() {
-        var config = SonicConfigurationService.createStandalone(preferences);
-        var library = new TitleGameLibrary(config);
-        library.catalog(catalog(20));
-        library.open(SONIC_2.gameId);
-        List<MasterTitleEntry> all = library.filtered();
-        for (int i = 0; i < all.size(); i++) {
+        var cards = catalog(20);
+        for (MasterTitleEntry target : cards) {
+            var config = SonicConfigurationService.createStandalone(preferences);
+            var library = new TitleGameLibrary(config);
+            library.catalog(cards);
+            library.open(SONIC_2.gameId);
+            int targetIndex = library.filtered().indexOf(target);
             config.setConfigValue(SonicConfiguration.HUB_LAST_GAME, SONIC_2.gameId);
             var screen = screen(config, 20);
             var launched = new ArrayList<MasterTitleEntry.ModGame>();
             screen.setModGameOpener(launched::add);
             int count = inputs(screen, GLFW_KEY_L);
-            int rowSteps = i / TitleGameLibrary.COLUMNS - library.index() / TitleGameLibrary.COLUMNS;
-            int colSteps = i % TitleGameLibrary.COLUMNS - library.index() % TitleGameLibrary.COLUMNS;
+            int rowSteps = targetIndex / TitleGameLibrary.COLUMNS - library.index() / TitleGameLibrary.COLUMNS;
+            int colSteps = targetIndex % TitleGameLibrary.COLUMNS - library.index() % TitleGameLibrary.COLUMNS;
             if (rowSteps >= TitleGameLibrary.VISIBLE_ROWS) {
                 count += inputs(screen, GLFW_KEY_PAGE_DOWN);
                 rowSteps -= TitleGameLibrary.VISIBLE_ROWS;
@@ -189,8 +193,8 @@ class TestTitleHubPlayerModel {
                 count += inputs(screen, rowSteps > 0 ? GLFW_KEY_DOWN : GLFW_KEY_UP);
             for (int step = 0; step < Math.abs(colSteps); step++)
                 count += inputs(screen, colSteps > 0 ? GLFW_KEY_RIGHT : GLFW_KEY_LEFT);
-            assertEquals(all.get(i).gameId(), screen.getSelectedGameId());
-            if (all.get(i) instanceof MasterTitleEntry.ModGame card) {
+            assertEquals(target.gameId(), screen.getSelectedGameId());
+            if (target instanceof MasterTitleEntry.ModGame card) {
                 count += inputs(screen, GLFW_KEY_ENTER);
                 assertEquals(List.of(card), launched);
                 assertTrue(count <= 8, card.displayName() + " takes " + count + " inputs");
@@ -201,9 +205,34 @@ class TestTitleHubPlayerModel {
     private static MasterTitleScreen screen(SonicConfigurationService config, int mods) {
         var screen = new MasterTitleScreen(config, new LaunchProfileStore(config), catalog(mods));
         screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
-        screen.setOnlineGameCard(TIME_ATTACK.owner());
+        screen.setOnlineGameCard(TIME_ATTACK.gameId());
         screen.setRomAvailableForTest(SONIC_2, true);
         return screen;
+    }
+
+    @Test
+    void ordersSiblingCardsByTheirOwnHistoryAndKeepsTheNeverPlayedInstallTail() throws Exception {
+        var online = TIME_ATTACK;
+        var solo = new MasterTitleEntry.ModGame("time-attack", "solo", "Solo trial", null, "any", null, true, null);
+        var first = new MasterTitleEntry.Standalone("first", "First installed", false);
+        var later = new MasterTitleEntry.Standalone("later", "Later install", false);
+        var library = new TitleGameLibrary(SonicConfigurationService.createStandalone(preferences));
+        library.catalog(List.of(first, online, solo));
+        library.catalog(List.of(later, solo, online, first));
+        library.toggleKept(online);
+        library.toggleKept(solo);
+        library.rememberPlayed(solo);
+        library.rememberPlayed(online);
+
+        var reopened = new TitleGameLibrary(SonicConfigurationService.createStandalone(preferences));
+        reopened.catalog(List.of(later, solo, online, first));
+        assertEquals(List.of(online, solo, first, later), reopened.filtered());
+        reopened.filter(TitleGameLibrary.Filter.MODS);
+        assertEquals(List.of(online, solo, first, later), reopened.filtered());
+        assertEquals(List.of(online, solo), reopened.shelf().subList(0, 2));
+        reopened.toggleKept(online);
+        assertFalse(reopened.kept(online));
+        assertTrue(reopened.kept(solo));
     }
 
     private static int inputs(MasterTitleScreen screen, int... keys) {

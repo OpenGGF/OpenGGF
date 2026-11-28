@@ -12,3 +12,8 @@ entrypoint: slaytherobotnik.SlayTheRobotnikMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
+cards:
+  - id: play
+    title: "Slay the Robotnik"
+    subtitle: "Build a deck and battle"
+    art: art/card.png

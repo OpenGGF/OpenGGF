@@ -12,3 +12,8 @@ entrypoint: starpost.StarpostValleyMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
+cards:
+  - id: play
+    title: "Starpost Valley"
+    subtitle: "Grow a farm"
+    art: art/card.png

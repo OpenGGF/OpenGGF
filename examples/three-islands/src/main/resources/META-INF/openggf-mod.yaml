@@ -12,3 +12,8 @@ entrypoint: threeislands.ThreeIslandsMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
+cards:
+  - id: play
+    title: "Three Islands"
+    subtitle: "Explore three shores"
+    art: art/card.png

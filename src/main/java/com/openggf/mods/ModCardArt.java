@@ -23,6 +23,8 @@ public final class ModCardArt {
         var info = PngCodec.info(bytes);
         if (info.width() > MAX_WIDTH || info.height() > MAX_HEIGHT)
             throw new IOException("Card art exceeds 256 × 160 pixels");
+        if (info.width() * 19 != info.height() * 31)
+            throw new IOException("Card art must use the 124 × 76 aspect ratio");
         var pixels = PngCodec.decode(bytes);
         byte[] rgba = new byte[info.width() * info.height() * 4];
         int i = 0;
@@ -35,17 +37,17 @@ public final class ModCardArt {
         return new Image(info.width(), info.height(), rgba);
     }
 
-    public static Image read(ModDescriptor descriptor) throws IOException {
-        if (descriptor.retainedSource() != null) return readSnapshot(descriptor, descriptor.retainedSource());
+    public static Image read(ModDescriptor descriptor, String path) throws IOException {
+        if (descriptor.retainedSource() != null) return readSnapshot(descriptor, descriptor.retainedSource(), path);
         var jar = descriptor.jarPath().toAbsolutePath().normalize();
         try (var assets = ModAssetRoot.jar(jar.getParent(), jar, ModInputLimits.production())) {
-            return readSnapshot(descriptor, assets);
+            return readSnapshot(descriptor, assets, path);
         }
     }
 
-    private static Image readSnapshot(ModDescriptor descriptor, SnapshotModAssetRoot assets) throws IOException {
+    private static Image readSnapshot(ModDescriptor descriptor, SnapshotModAssetRoot assets, String path) throws IOException {
         if (!descriptor.sha256().equals(assets.immutableSha256()))
             throw new IOException("Mod package changed since discovery");
-        return read(assets, descriptor.manifest().cardArt());
+        return read(assets, path);
     }
 }

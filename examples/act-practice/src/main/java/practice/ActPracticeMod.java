@@ -7,6 +7,6 @@ import com.openggf.mods.code.ModContext;
 public final class ActPracticeMod implements GgfMod {
     @Override
     public void register(ModContext context) {
-        context.registerTitleEntry("Act Practice", PracticeScene::new);
+        context.registerCardEntry("practice", PracticeScene::new);
     }
 }

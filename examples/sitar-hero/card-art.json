@@ -1,0 +1,82 @@
+{
+  "source": "sitarhero/stage/TitleStage.java and sitarhero/ui/SitarUi.java: stage lighting and title palette",
+  "output": "art/card.png",
+  "top": 18,
+  "wordmark": [
+    [
+      "SITAR",
+      2,
+      "gold"
+    ],
+    [
+      "HERO",
+      2,
+      "white"
+    ]
+  ],
+  "palette": {
+    "background": "#08132d",
+    "white": "#fff3cb",
+    "gold": "#ffd45b",
+    "shadow": "#06102a",
+    "beam": "#365e95",
+    "stage": "#5a3420",
+    "edge": "#c98b4a"
+  },
+  "rectangles": [
+    [
+      0,
+      61,
+      123,
+      75,
+      "stage"
+    ],
+    [
+      0,
+      61,
+      123,
+      62,
+      "edge"
+    ]
+  ],
+  "polygons": [
+    [
+      [
+        18,
+        0
+      ],
+      [
+        30,
+        0
+      ],
+      [
+        64,
+        60
+      ],
+      [
+        8,
+        60
+      ],
+      "beam"
+    ],
+    [
+      [
+        95,
+        0
+      ],
+      [
+        108,
+        0
+      ],
+      [
+        116,
+        60
+      ],
+      [
+        60,
+        60
+      ],
+      "beam"
+    ]
+  ]
+}

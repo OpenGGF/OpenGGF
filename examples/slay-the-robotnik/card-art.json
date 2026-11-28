@@ -1,0 +1,42 @@
+{
+  "source": "slaytherobotnik/scene/TitleScreen.java: two-tone wordmark and title overlay",
+  "output": "art/card.png",
+  "top": 19,
+  "wordmark": [
+    [
+      "SLAY THE",
+      1,
+      "white"
+    ],
+    [
+      "ROBOTNIK",
+      1,
+      "gold"
+    ]
+  ],
+  "palette": {
+    "background": "#000818",
+    "white": "#ffffff",
+    "gold": "#ffda24",
+    "shadow": "#000024",
+    "red": "#da2424",
+    "darkred": "#900000"
+  },
+  "rectangles": [
+    [
+      12,
+      44,
+      111,
+      57,
+      "darkred"
+    ],
+    [
+      12,
+      44,
+      111,
+      46,
+      "red"
+    ]
+  ],
+  "polygons": []
+}

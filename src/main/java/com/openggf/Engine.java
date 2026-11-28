@@ -1686,6 +1686,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (!(launch.entry() instanceof com.openggf.game.MasterTitleEntry.Standalone standalone)) {
 			throw new IllegalArgumentException("Standalone launch requires a standalone entry");
 		}
+		if (standalone.entryKey() != null) {
+			openNamedCardEntry(standalone, masterTitleScreen.availableStockGames());
+			return;
+		}
 		com.openggf.mods.ModDescriptor descriptor = ModSubsystem.current().processCatalog().effective()
 				.orderedEnabled().stream()
 				.filter(value -> value.manifest().type() == com.openggf.mods.ModType.STANDALONE
@@ -2388,7 +2392,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		List<String> extraLabels = new ArrayList<>();
 		for (var extra : extras) extraLabels.add(extra.label());
 		var gameOwners = entries.stream().filter(MasterTitleEntry.ModGame.class::isInstance)
-				.map(MasterTitleEntry::gameId).collect(java.util.stream.Collectors.toSet());
+				.map(entry -> ((MasterTitleEntry.ModGame) entry).owner()).collect(java.util.stream.Collectors.toSet());
 		var extrasEntries = titleEntries.stream().filter(entry -> !gameOwners.contains(entry.ownerModId())).toList();
 		for (var entry : extrasEntries) extraLabels.add(entry.label());
 		if (!extraLabels.isEmpty()) {
@@ -2402,7 +2406,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		for (int i = 0; i < extrasEntries.size(); i++)
 			if (MULTIPLAYER_MOD_ID.equals(extrasEntries.get(i).ownerModId())) multiplayerEntry = extras.size() + i;
 		screen.setSetupGuideSession(setupGuideSession, multiplayerEntry);
-		screen.setOnlineGameCard(MULTIPLAYER_MOD_ID);
+		screen.setOnlineGameCard(MULTIPLAYER_MOD_ID + ":online");
 		return screen;
 	}
 
@@ -2462,30 +2466,17 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			entries.add(com.openggf.game.MasterTitleEntry.Hosted.of(hosted));
 		}
 		SaveManager saves = new SaveManager(com.openggf.game.save.SavePaths.root());
-		for (com.openggf.mods.ModDescriptor descriptor
-				: ModSubsystem.current().processCatalog().effective().orderedEnabled()) {
-			var manifest = descriptor.manifest();
-			String owner = manifest.id();
-			MasterTitleEntry.ArtSource cardArt = manifest.cardArt() == null ? null
-					: () -> com.openggf.mods.ModCardArt.read(descriptor);
-			if (manifest.type() == ModType.GAME && modRuntime != null
-					&& modRuntime.registrationPlans().containsKey(owner)
-					&& !modRuntime.runtimeDisabledOwners().contains(owner)) {
-				entries.add(new MasterTitleEntry.ModGame(owner, manifest.name(), manifest.baseGame(), cardArt));
-			}
-			if (manifest.type() != ModType.STANDALONE) continue;
-			boolean canContinue = false;
+		entries.addAll(com.openggf.mods.code.ModTitleCards.entries(ModSubsystem.current().processCatalog(), modRuntime, owner -> {
 			try {
 				SaveSlotSummary summary = saves.readSlotSummary(owner, 1);
-				canContinue = summary.isLoadable()
+				return summary.isLoadable()
 						&& validStandaloneTitlePayload(owner, summary.payload());
 			} catch (IOException failure) {
 				LOGGER.log(java.util.logging.Level.WARNING,
 						"Failed to inspect standalone Continue slot for " + owner, failure);
+				return false;
 			}
-			entries.add(new com.openggf.game.MasterTitleEntry.Standalone(
-					owner, descriptor.manifest().name(), canContinue, cardArt));
-		}
+		}));
 		return List.copyOf(entries);
 	}
 
@@ -2785,6 +2776,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void openModGameCard(MasterTitleEntry.ModGame card, List<String> availableGames) {
+		if (card.entryKey() != null) {
+			openNamedCardEntry(card, availableGames);
+			return;
+		}
 		var entry = modRuntime.titleEntries().stream()
 				.filter(candidate -> candidate.ownerModId().equals(card.owner())).findFirst();
 		var plan = modRuntime.registrationPlans().get(card.owner());
@@ -2795,6 +2790,15 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		String host = "any".equals(card.baseGame()) ? availableGames.getFirst() : card.baseGame();
 		new com.openggf.game.launch.MasterTitleLaunchCoordinator(configService).prepareHostedExit();
 		exitMasterTitleScreen(host, card.owner(), true);
+	}
+
+	private void openNamedCardEntry(MasterTitleEntry.ModCard card, List<String> availableGames) {
+		var entry = modRuntime.cardEntry(card.owner(), card.entryKey());
+		if (entry == null) {
+			showModLaunchError(card.gameId());
+			return;
+		}
+		openTitleEntryScene(entry, availableGames);
 	}
 
 	/** Opens a mod's master-title entry; the scene may launch runs and is resumed after each. */

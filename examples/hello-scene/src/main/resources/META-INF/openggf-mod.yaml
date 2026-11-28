@@ -12,3 +12,7 @@ entrypoint: hello.HelloSceneMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
+cards:
+  - id: play
+    title: "Hello Scene"
+    subtitle: "Creator tutorial"

@@ -21,13 +21,23 @@ class TestModCardArt {
 
     @Test
     void readsPackagedPngWithoutLoadingModCode() throws IOException {
-        var pixels = new PixelImage(2, 1, new int[] {0xFF123456, 0x7889ABCD});
+        int[] argb = new int[124 * 76];
+        argb[0] = 0xFF123456;
+        argb[1] = 0x7889ABCD;
+        var pixels = new PixelImage(124, 76, argb);
         try (var assets = packageAsset(encode(pixels))) {
             var card = ModCardArt.read(assets, "art/card.png");
-            assertEquals(2, card.width());
-            assertEquals(1, card.height());
+            assertEquals(124, card.width());
+            assertEquals(76, card.height());
             assertArrayEquals(new byte[] {0x12, 0x34, 0x56, (byte) 0xFF,
-                    (byte) 0x89, (byte) 0xAB, (byte) 0xCD, 0x78}, card.rgba());
+                    (byte) 0x89, (byte) 0xAB, (byte) 0xCD, 0x78}, java.util.Arrays.copyOf(card.rgba(), 8));
+        }
+    }
+
+    @Test
+    void rejectsAspectThatDoesNotMatchTheCardArtArea() throws IOException {
+        try (var assets = packageAsset(encode(PixelImage.blank(124, 124)))) {
+            assertThrows(IOException.class, () -> ModCardArt.read(assets, "art/card.png"));
         }
     }
 

@@ -12822,6 +12822,7 @@ METHOD com.openggf.mods.code.ModContext public  com.openggf.io.ModAssetRoot modA
 METHOD com.openggf.mods.code.ModContext public  java.lang.String baseGameId()
 METHOD com.openggf.mods.code.ModContext public  java.lang.String ownerModId()
 METHOD com.openggf.mods.code.ModContext public  void decodedLevelPatch(java.lang.String,com.openggf.level.LevelPatch)
+METHOD com.openggf.mods.code.ModContext public  void registerCardEntry(java.lang.String,com.openggf.mods.scene.ModSceneFactory)
 METHOD com.openggf.mods.code.ModContext public  void registerCharacter(java.lang.String,com.openggf.game.CharacterDefinition)
 METHOD com.openggf.mods.code.ModContext public  void registerGameModule(com.openggf.game.GameModule)
 METHOD com.openggf.mods.code.ModContext public  void registerGamePatch(com.openggf.game.patch.GamePatch)

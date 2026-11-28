@@ -411,7 +411,17 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
     private int rowLeft() { return homeCard() ? (width()-cardWidth())/2+6 : left()+5; }
     private int rowWidth() { return homeCard() ? cardWidth()-12 : panelWidth()-10; }
     private int footerTop() { return Math.min(FOOTER_TOP, 224 - 2 * (MenuChrome.compactLineHeight() + 2) - 6); }
-    private int detailTop() { return Math.min(DETAIL_TOP, footerTop() - 2 * MenuChrome.compactLineHeight() - 3); }
+    private int detailTop() {
+        int baseline = Math.min(DETAIL_TOP, footerTop() - 2 * MenuChrome.compactLineHeight() - 3);
+        if (page != Page.LIST && page != Page.OPTIONS) return baseline;
+        int pitch = Math.max(MenuChrome.DESCRIPTION_PITCH, MenuChrome.compactLineHeight());
+        int lines = Math.min(3, descriptionLines().size());
+        return Math.min(baseline, footerTop() - lines * pitch - 4);
+    }
+
+    private List<String> descriptionLines() {
+        return MenuStyle.wrap(detail(rows()), panelWidth() - 12, MenuStyle.COMPACT);
+    }
     private int homeHeight() { return Math.max(HOME_HEIGHT, MenuChrome.compactLineHeight() + 6 + 3 * rowHeight()); }
     private int homeTop() { return Math.min(HOME_TOP, footerTop() + 7 - homeHeight()); }
     private int rowsTop() { return homeCard() ? homeTop()+MenuChrome.compactLineHeight()+6 : page==Page.HELP ? Math.min(176,footerTop()-rowHeight()-3) : 58; }
@@ -425,7 +435,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
      * the band's); rows that share the band's timing, and action rows, are one line.
      */
     private boolean secondLine(Row item) {
-        return !homeCard() && page!=Page.HELP && item.key()!=null && !singleLineOptions()
+        return setup == null && !homeCard() && page!=Page.HELP && item.key()!=null && !singleLineOptions()
                 && !(statusTag(item).isBlank() && rowGuidance(item).equals(sharedBoundary()));
     }
     private int rowHeight(Row item) { return Math.max(homeCard() ? HOME_ROW : secondLine(item) ? 24 : 15, MenuChrome.compactLineHeight()*(secondLine(item)?2:1)+5); }
@@ -435,7 +445,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
      * every row applying at the same boundary, which the band names once ({@link #sharedBoundary}).
      */
     private boolean singleLineOptions() {
-        if (groupedOptions()) return true;
+        if (setup != null || groupedOptions()) return true;
         String shared=sharedBoundary();
         return shared!=null && rows().stream().filter(item -> item.key()!=null)
                 .allMatch(item -> statusTag(item).isBlank() && shared.equals(rowGuidance(item)));
@@ -446,7 +456,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
      * keep their own line.
      */
     private String sharedBoundary() {
-        if (page!=Page.OPTIONS && page!=Page.LIST) return null;
+        if (setup != null || page!=Page.OPTIONS && page!=Page.LIST) return null;
         Map<String,Integer> counts=new java.util.LinkedHashMap<>();
         for (Row item:rows()) if (item.key()!=null && statusTag(item).isBlank()) counts.merge(rowGuidance(item),1,Integer::sum);
         return counts.entrySet().stream().filter(e -> e.getValue()>=2 || counts.size()==1)
@@ -560,7 +570,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         var visible=rows();
         renderRows(visible,rowLeft(),rowsTop(),rowWidth(),rowHeight(),page!=Page.HELP);
         if (page!=Page.HELP) {
-            var lines=MenuStyle.wrap(detail(visible),pw-12,MenuStyle.COMPACT);
+            var lines=descriptionLines();
             MenuChrome.descriptionBox(font,x,detailTop(),pw,footerTop()-detailTop(),lines,
                     List.of(status.isBlank()?MenuChrome.TEXT:MenuChrome.RED,MenuChrome.MUTED),age);
         }
@@ -736,6 +746,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
     private String statusTag(Row item) {
         if(item.key()==null) return "";
         if(!unavailable(item).isBlank()) return UiMessages.text("mutator.menu.unavailable");
+        if (setup != null) return "";
         var edit=settings.pending().stream()
                 .filter(p->p.key().equals(item.key()) && Objects.equals(p.optionId(),item.option())).findFirst();
         if(edit.isEmpty()) return "";
@@ -782,7 +793,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
             }
             return current.option()!=null ? d.option(current.option()).help() : d.description();
         }
-        int pending=settings.pending().size();
+        int pending=setup == null ? settings.pending().size() : 0;
         if (pending>0) return UiMessages.text("mutator.pending_edits",Map.of("count",pending));
         var active=settings.definitions().stream().filter(o->settings.admitted().get(o.key()).enabled())
                 .map(o->o.definition().title()).toList();
@@ -824,9 +835,11 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
                 paragraphs.add(option.help());
                 paragraphs.add(group(current));
             } else paragraphs.add(requested.enabled()?UiMessages.text("mutator.value.enabled"):UiMessages.text("mutator.value.disabled"));
-            paragraphs.add(scope(current));
-            paragraphs.add(statusTag(current));
-            paragraphs.add(rowGuidance(current));
+            if (setup == null) {
+                paragraphs.add(scope(current));
+                paragraphs.add(statusTag(current));
+                paragraphs.add(rowGuidance(current));
+            }
             paragraphs.add(unavailable(current));
         }
         paragraphs.add(rowDetail(current));

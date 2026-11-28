@@ -4,6 +4,7 @@ package com.openggf.configuration;
 public enum HubPreference {
     KEPT_MOD_GAMES("keptModGames", "Mod game IDs kept on the shelf"),
     RECENT_MOD_GAMES("recentModGames", "Recently played mod game IDs"),
+    MOD_CARD_INSTALL_ORDER("modCardInstallOrder", "Installation order of mod cards"),
     MODS_OFF("modsOff", "Stock game IDs with external mods off");
 
     private final ConfigKeyMeta metadata;

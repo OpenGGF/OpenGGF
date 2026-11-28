@@ -1286,7 +1286,8 @@ public class MasterTitleScreen {
     }
 
     public boolean launchDevelopmentModGame(String owner) {
-        if (!(library.find(owner) instanceof MasterTitleEntry.ModGame card) || !isEntryAvailable(card)) return false;
+        var card = library.firstGameForOwner(owner);
+        if (card == null || !isEntryAvailable(card)) return false;
         startEntry(card);
         return true;
     }
@@ -1300,6 +1301,10 @@ public class MasterTitleScreen {
         if (entry == null) { showActionError(UiMessages.text("hub.ui.start_game")); return; }
         if (entry instanceof MasterTitleEntry.Library) { openGameLibrary(); return; }
         if (entry instanceof MasterTitleEntry.Suspended) { requestResume(); return; }
+        if (entry instanceof MasterTitleEntry.ModCard card && !card.ready()) {
+            openModManager();
+            return;
+        }
         // The notice comes before ending a suspended game, so backing out of it loses nothing.
         if (isEntryAvailable(entry) && entry instanceof MasterTitleEntry.Stock stock && openSupportNotice(stock)) return;
         if (isEntryAvailable(entry) && askToEndSuspended(UiMessages.text("hub.starting_ends_game", java.util.Map.of("game", entry.menuLabel())),
@@ -1327,7 +1332,7 @@ public class MasterTitleScreen {
             launchErrorDetail = entry instanceof MasterTitleEntry.Hosted hosted ? hostedAvailability(hosted).detail() : null;
             state = State.ERROR_DISPLAY;
             playErrorSound();
-        } else if (entry instanceof MasterTitleEntry.Standalone) {
+        } else if (entry instanceof MasterTitleEntry.Standalone standalone && standalone.entryKey() == null) {
             standaloneActionOpen = true;
             standaloneActionIndex = 0;
             playConfirmSound();
@@ -1738,6 +1743,8 @@ public class MasterTitleScreen {
     private String actionLabel(TitleHubNavigation.Action action) {
         if (action == TitleHubNavigation.Action.START && selectedEntry() instanceof MasterTitleEntry.Library)
             return UiMessages.text("hub.library.open");
+        if (action == TitleHubNavigation.Action.START && selectedEntry() instanceof MasterTitleEntry.ModCard card
+                && !card.ready()) return UiMessages.text("hub.library.manage");
         if (action == TitleHubNavigation.Action.START && selectedEntry() instanceof MasterTitleEntry.ModGame card
                 && !isEntryAvailable(card)) return findForCard(card);
         if (action == TitleHubNavigation.Action.START && selectedEntry() instanceof MasterTitleEntry.Stock stock
@@ -2041,8 +2048,8 @@ public class MasterTitleScreen {
             String empty = UiMessages.text("hub.library.empty");
             MenuChrome.compact(font, empty, (w - MenuChrome.compactWidth(empty)) / 2, 112, MenuChrome.DIM);
         } else {
-            String subtitle = card instanceof MasterTitleEntry.ModGame mod
-                    ? UiMessages.text("hub.library.detail", Map.of("title", card.displayName(), "subtitle", modGameSubtitle(mod)))
+            String subtitle = card instanceof MasterTitleEntry.ModCard mod
+                    ? UiMessages.text("hub.library.detail", Map.of("title", card.displayName(), "subtitle", modCardSubtitle(mod)))
                     : card.displayName();
             subtitle = hubPageCompact(subtitle, w - 16);
             MenuChrome.compact(font, subtitle, (w - MenuChrome.compactWidth(subtitle)) / 2, 177,
@@ -2077,8 +2084,16 @@ public class MasterTitleScreen {
         return game == GameEntry.SONIC_3K ? "Sonic 3&K" : game.menuLabel;
     }
 
-    private String modGameSubtitle(MasterTitleEntry.ModGame card) {
+    private String modCardSubtitle(MasterTitleEntry.ModCard entry) {
+        if (!entry.ready()) return UiMessages.text("hub.library.manage_to_play");
+        if (entry instanceof MasterTitleEntry.Standalone standalone) {
+            if (standalone.subtitle() != null) return standalone.subtitle();
+            return UiMessages.text(standalone.continueAvailable() ? "hub.ui.a_saved_game_is_ready_to_continue"
+                    : "hub.ui.a_standalone_game_from_your_mods");
+        }
+        var card = (MasterTitleEntry.ModGame) entry;
         boolean available = isEntryAvailable(card);
+        if (available && card.subtitle() != null) return card.subtitle();
         return "any".equals(card.baseGame()) ? UiMessages.text(available ? "hub.library.uses_any" : "hub.library.needs_any")
                 : UiMessages.text(available ? "hub.library.uses" : "hub.library.needs", Map.of("game", modBaseName(card)));
     }
@@ -2267,11 +2282,11 @@ public class MasterTitleScreen {
         MasterTitleEntry entry = selectedEntry();
         font.beginMegaBatch();
         String name = entry == null ? UiMessages.text("hub.ui.no_games_available_caps") : entry.displayName();
-        if (!(entry instanceof MasterTitleEntry.ModGame || entry instanceof MasterTitleEntry.Library))
+        if (!(entry instanceof MasterTitleEntry.ModCard || entry instanceof MasterTitleEntry.Library))
             name = name.toUpperCase(java.util.Locale.ROOT);
         name = carouselName(name, w - 16);
         MenuChrome.label(font, name, (w - MenuChrome.labelWidth(name)) / 2, NAME_Y,
-                isEntryAvailable(entry) || entry instanceof MasterTitleEntry.ModGame ? MenuChrome.WHITE : MenuChrome.DIM);
+                isEntryAvailable(entry) || entry instanceof MasterTitleEntry.ModCard ? MenuChrome.WHITE : MenuChrome.DIM);
 
         List<HubSetupChips.Chip> chips = visibleHubChips();
         boolean anyAmber = hubChips().stream().anyMatch(HubSetupChips.Chip::thisGameOnly);
@@ -2287,13 +2302,10 @@ public class MasterTitleScreen {
         } else if (chips.isEmpty() && entry instanceof MasterTitleEntry.Hosted hosted && !isEntryAvailable(hosted)) {
             String help = hubPageCompact(UiMessages.text("hub.choose_game_disc", java.util.Map.of("game", hosted.menuLabel())), w - 16);
             MenuChrome.compact(font, help, (w - MenuChrome.compactWidth(help)) / 2, CHIP_Y + 2, MenuChrome.AMBER);
-        } else if (entry instanceof MasterTitleEntry.ModGame card) {
-            String subtitle = hubPageCompact(modGameSubtitle(card), w - 16);
+        } else if (entry instanceof MasterTitleEntry.ModCard card) {
+            String subtitle = hubPageCompact(modCardSubtitle(card), w - 16);
             MenuChrome.compact(font, subtitle, (w - MenuChrome.compactWidth(subtitle)) / 2, CHIP_Y + 2,
                     isEntryAvailable(card) ? MenuChrome.CYAN : MenuChrome.AMBER);
-        } else if (chips.isEmpty() && entry instanceof MasterTitleEntry.Standalone standalone) {
-            String help = hubPageCompact(standalone.continueAvailable() ? UiMessages.text("hub.ui.a_saved_game_is_ready_to_continue") : UiMessages.text("hub.ui.a_standalone_game_from_your_mods"), w - 16);
-            MenuChrome.compact(font, help, (w - MenuChrome.compactWidth(help)) / 2, CHIP_Y + 2, MenuChrome.CYAN);
         } else if (entry instanceof MasterTitleEntry.Suspended paused) {
             String where = hubPageCompact(paused.location().isBlank() ? UiMessages.text("hub.ui.paused_where_you_left_it")
                     : UiMessages.text("hub.paused_in", java.util.Map.of("location", paused.location())), w - 16);
@@ -2900,6 +2912,7 @@ public class MasterTitleScreen {
     }
 
     private boolean isEntryAvailable(MasterTitleEntry entry) {
+        if (entry instanceof MasterTitleEntry.ModCard card && !card.ready()) return false;
         if (entry instanceof MasterTitleEntry.ModGame card) {
             if ("any".equals(card.baseGame())) return !availableStockGames().isEmpty();
             GameEntry host = GameEntry.fromGameId(card.baseGame());

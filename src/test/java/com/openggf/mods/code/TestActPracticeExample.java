@@ -57,8 +57,8 @@ class TestActPracticeExample {
     void entryLaunchesAPracticeRunTimesItAndRacesThePreviousAttempt() throws Exception {
         level = SharedLevel.load(SonicGame.SONIC_2, 0, 0);
         try (ExampleModHarness harness = ExampleModHarness.build(PROJECT, work.resolve("build"))) {
-            OwnedTitleEntry entry = harness.titleEntry();
-            assertEquals("Act Practice", entry.label());
+            OwnedTitleEntry entry = harness.cardEntry("practice");
+            assertEquals("practice", entry.label());
             assertEquals(Map.of(), harness.findings(), "registration raised no findings");
 
             List<RunSpec> launched = new ArrayList<>();
@@ -127,7 +127,7 @@ class TestActPracticeExample {
                 }
             };
             List<String> exits = new ArrayList<>();
-            host.open(harness.titleEntry().scene(), new SceneServices(null, null, work.resolve("saves"), null,
+            host.open(harness.cardEntry("practice").scene(), new SceneServices(null, null, work.resolve("saves"), null,
                     () -> exits.add("game"), () -> exits.add("master"), null, gameplay), 320, 224);
             InputHandler input = new InputHandler();
             press(input, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT);
@@ -157,7 +157,7 @@ class TestActPracticeExample {
                 }
             };
             List<String> exits = new ArrayList<>();
-            host.open(harness.titleEntry().scene(), new SceneServices(null, null, work.resolve("saves"), null,
+            host.open(harness.cardEntry("practice").scene(), new SceneServices(null, null, work.resolve("saves"), null,
                     () -> exits.add("game"), () -> exits.add("master"), null, gameplay), 320, 224);
             boolean[] buttons = new boolean[15];
             InputHandler input = new InputHandler(com.openggf.InputBindingFactory.standaloneSupplier(),
@@ -195,7 +195,7 @@ class TestActPracticeExample {
                 }
             };
             List<String> exits = new ArrayList<>();
-            host.open(harness.titleEntry().scene(), new SceneServices(null, null, work.resolve("saves"), null,
+            host.open(harness.cardEntry("practice").scene(), new SceneServices(null, null, work.resolve("saves"), null,
                     () -> exits.add("game"), () -> exits.add("master"), null, gameplay), 320, 224);
             var base = com.openggf.InputBindingFactory.standaloneSupplier().get();
             com.openggf.control.InputBindings enterIsB = new com.openggf.control.InputBindings(base.p1Up(), base.p1Down(),

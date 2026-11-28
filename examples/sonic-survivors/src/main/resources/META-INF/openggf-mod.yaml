@@ -12,3 +12,8 @@ entrypoint: survivors.SurvivorsMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
+cards:
+  - id: play
+    title: "Sonic Survivors"
+    subtitle: "Survive the swarm"
+    art: art/card.png

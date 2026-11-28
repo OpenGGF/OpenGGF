@@ -15,3 +15,7 @@ entrypoint: flappytails.FlappyTailsMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
+cards:
+  - id: play
+    title: "Flappy Tails"
+    subtitle: "Fly through the gaps"

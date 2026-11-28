@@ -31,12 +31,37 @@ class TestModManifestParser {
     }
 
     @Test
-    void cardArtMustBeAPackageRelativePng() throws Exception {
-        String yaml = canonicalPatch() + "cardArt: art/card.png\n";
-        assertEquals("art/card.png", parser().parse(bytes(yaml)).cardArt());
+    void cardsAreOrderedUniqueGameOrStandaloneDataWithPackageRelativeArt() throws Exception {
+        String yaml = canonicalPatch().replace("type: patch", "type: game") + """
+                cards:
+                  - id: online
+                    title: Online Time Attack
+                    subtitle: Race other players
+                    art: art/card.png
+                    entry: online
+                  - id: solo
+                    title: Solo
+                """;
+        var cards = parser().parse(bytes(yaml)).cards();
+        assertEquals(List.of("online", "solo"), cards.stream().map(ModCard::id).toList());
+        assertEquals(new ModCard("online", "Online Time Attack", "Race other players", "art/card.png", "online"),
+                cards.getFirst());
+        assertNull(cards.getLast().entry());
         rejects(yaml.replace("art/card.png", "../card.png"));
         rejects(yaml.replace("art/card.png", "/card.png"));
         rejects(yaml.replace("art/card.png", "art/card.jpg"));
+        rejects(yaml.replace("id: solo", "id: online"));
+        var failure = assertThrows(ModManifestException.class,
+                () -> parser().parse(bytes(canonicalPatch() + "cards: []\n")));
+        assertTrue(failure.getMessage().contains("Only game and standalone mods may declare cards"));
+        String standalone = """
+                id: standalone-sample
+                name: Standalone Sample
+                version: 1.0.0
+                engineApiRange: ">=0.7.0 <0.8.0"
+                type: standalone
+                """;
+        assertEquals(cards, parser().parse(bytes(standalone + yaml.substring(yaml.indexOf("cards:")))).cards());
     }
 
     @Test void minimalManifestDefaultsOmittedMetadata() throws Exception {

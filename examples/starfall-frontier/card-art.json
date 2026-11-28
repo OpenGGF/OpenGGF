@@ -1,0 +1,57 @@
+{
+  "source": "starfall/FrontierView.java: workshop panel, gold title and mint selector",
+  "output": "art/card.png",
+  "top": 23,
+  "wordmark": [
+    [
+      "STARFALL",
+      1,
+      "gold"
+    ],
+    [
+      "FRONTIER",
+      1,
+      "white"
+    ]
+  ],
+  "palette": {
+    "background": "#10184c",
+    "white": "#ffffff",
+    "gold": "#ffda28",
+    "shadow": "#10184c",
+    "panel": "#182860",
+    "edge": "#4080b0",
+    "mint": "#80f860"
+  },
+  "rectangles": [
+    [
+      10,
+      9,
+      113,
+      65,
+      "edge"
+    ],
+    [
+      12,
+      11,
+      111,
+      63,
+      "panel"
+    ],
+    [
+      29,
+      55,
+      94,
+      56,
+      "edge"
+    ],
+    [
+      59,
+      53,
+      64,
+      58,
+      "mint"
+    ]
+  ],
+  "polygons": []
+}

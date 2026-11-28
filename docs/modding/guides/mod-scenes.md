@@ -68,21 +68,30 @@ public final class HelloSceneMod implements GgfMod {
 }
 ```
 
-A game or standalone manifest can supply `cardArt: art/card.png`. Use ROM-free
-PNG art with a 124 × 76 design area. The packaged image may be up to 256 × 160
-pixels and 128 KiB. The catalogue validates this image without running the mod.
-Without a PNG, the hub draws the mod name over subdued base-game art when
-available, or on a plain panel.
+A game or standalone manifest can supply a [`cards` list](../formats/manifest.md).
+Use a ROM-free PNG with a 124 × 76 design area. For an omitted image, the hub
+draws the mod name over subdued base-game art or on a plain hub panel.
 
-A game mod can register one startup scene. A second call fails registration.
+Choose the launch path that fits each card:
+
+- Omit `entry` when the card should open the existing game startup scene or
+  the standalone game's normal launch. A game can register one startup scene
+  with `registerStartupScene`. This path starts a native session and exposes
+  the active game's ROM art and the game mod's launch-scoped contributions.
+- Set `entry` and call `context.registerCardEntry("online", OnlineScene::new)`
+  for a named hub scene such as an online lobby. The scene obtains the hosted-run
+  API and can offer several stock games before loading one. It has no active
+  cartridge world. Each declared key needs one binding and may be shared by
+  several cards. The mod owns all callbacks and fault handling follows the usual
+  scene rules.
 
 Use `baseGame: any` for a ROM-backed scene that plays in several stock games. The
 game card opens on an available host and the scene can switch games. A scene that
-uses the hosted run API can register a title entry for its card. An `any` mod may also
+uses the hosted run API can bind a named card entry. An `any` mod may also
 register objects, object art, service bundles and game patches: each patch names
 its own game (`s1`, `s2` or `s3k`) and applies only when that game launches, so one
 jar can carry a patch per game while sharing its code and its save folder. A startup
-scene, title entry or at least one per-game patch gives the package a code role
+scene, named card entry, Extras title entry or at least one per-game patch gives the package a code role
 that may publish those shared objects, art and services. A typed mutator catalogue
 can stand alone, but needs a code role to add shared runtime content. Mixed code
 and mutator packages keep both capabilities; patches alone need no scene.

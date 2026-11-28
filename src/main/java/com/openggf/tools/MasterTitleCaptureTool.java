@@ -15,12 +15,14 @@ import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.mods.DefaultModRepositoryScanner;
 import com.openggf.mods.EffectiveModCatalog;
 import com.openggf.mods.ModDescriptor;
+import com.openggf.mods.ModManifestParser;
 import com.openggf.mods.ModRuntimeFindingStore;
 import com.openggf.mods.ModStateSaveResult;
 import com.openggf.mods.code.EffectiveCatalogPatchEnablement;
 import com.openggf.mods.code.ModClassLoaderFactory;
 import com.openggf.mods.code.ModFaultBoundary;
 import com.openggf.mods.code.ModRuntime;
+import com.openggf.mods.code.ModTitleCards;
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.opengl.GL;
 
@@ -52,6 +54,7 @@ import static org.lwjgl.system.MemoryUtil.NULL;
  * catalogue is authored for UI review, with real ROM availability for the stock cards.
  * Set `openggf.capture.scenePrefix=mutators-`, `openggf.capture.mutatorsJar` to a built
  * example-mutators jar and `openggf.saveRoot` to an owned scratch location for Game Setup.
+ * Set `openggf.capture.scenePrefix=cards-` to capture every example mod's declared cards.
  * Originating task: the 2026-10 master title redesign (branch
  * {@code feature/ai-master-title-redesign}); suspended scenes from the hold-Escape suspend task.
  */
@@ -66,6 +69,35 @@ public final class MasterTitleCaptureTool {
 
 
     private record Scene(String name, List<Integer> keys, int settleFrames) { }
+
+    private static List<MasterTitleEntry> exampleCards() throws Exception {
+        String manifestName = "src/main/resources/META-INF/openggf-mod.yaml";
+        var manifests = new java.util.ArrayList<Path>();
+        try (var files = Files.find(Path.of("examples"), 10,
+                (path, attributes) -> attributes.isRegularFile() && path.endsWith(manifestName)
+                        && !path.toString().contains("/target/"))) {
+            manifests.addAll(files.sorted().toList());
+        }
+        manifests.add(Path.of("racing/time-attack").resolve(manifestName));
+        for (String sample : List.of("sample-standalone-src", "sample-platformer-src")) {
+            manifests.add(Path.of("src/test/resources/mods", sample, "project").resolve(manifestName));
+        }
+        var result = new java.util.ArrayList<MasterTitleEntry>();
+        var playableManifest = java.util.regex.Pattern.compile("(?m)^type: (game|standalone)\\s*$");
+        for (Path path : manifests) {
+            byte[] yaml = Files.readAllBytes(path);
+            if (!playableManifest.matcher(new String(yaml, java.nio.charset.StandardCharsets.UTF_8)).find()) continue;
+            var manifest = new ModManifestParser().parse(yaml);
+            Path root = path.getParent().getParent().toAbsolutePath();
+            result.addAll(ModTitleCards.entries(manifest, true, false, art -> () -> {
+                try (var assets = com.openggf.io.ModAssetRoot.directory(root, root,
+                        com.openggf.io.ModInputLimits.production(), com.openggf.io.DirectoryAccess.TEST)) {
+                    return com.openggf.mods.ModCardArt.read(assets, art);
+                }
+            }));
+        }
+        return List.copyOf(result);
+    }
 
     private record MutatorCapture(EffectiveModCatalog catalog, ModRuntime runtime) implements AutoCloseable {
         static MutatorCapture open() throws java.io.IOException {
@@ -253,10 +285,21 @@ public final class MasterTitleCaptureTool {
             GL.createCapabilities();
             float[] projection = new org.joml.Matrix4f().ortho2D(0, width, 0, 224).get(new float[16]);
             List<Scene> all = new java.util.ArrayList<>(scenes);
+            String prefix = System.getProperty("openggf.capture.scenePrefix", "");
+            List<MasterTitleEntry> cardFixtures = prefix.startsWith("cards-") ? exampleCards() : List.of();
+            var exampleFocus = new java.util.HashMap<String, MasterTitleEntry>();
+            for (int i = 0; i < cardFixtures.size(); i++) {
+                var card = cardFixtures.get(i);
+                for (String view : List.of("shelf", "library")) {
+                    String name = String.format(java.util.Locale.ROOT, "cards-%s-%02d-%s", view, i + 1,
+                            card.gameId().replace(':', '-'));
+                    exampleFocus.put(name, card);
+                    all.add(new Scene(name, view.equals("library") ? List.of(GLFW_KEY_L) : List.of(), 30));
+                }
+            }
             if (paused != null) all.addAll(pausedScenes);
             else all.addAll(pausedScenes.subList(10, 13));
             for (Scene scene : all) {
-                String prefix = System.getProperty("openggf.capture.scenePrefix", "");
                 if (!scene.name().startsWith(prefix)) continue;
                 boolean mutatorScene = scene.name().startsWith("mutators-");
                 if (mutatorScene && mutators == null) continue;
@@ -308,7 +351,20 @@ public final class MasterTitleCaptureTool {
                             com.openggf.game.launch.LaunchToggle.ON, "NATIVE_4_3", "sonic", "tails"));
                 }
                 MasterTitleScreen screen;
-                if (mutatorScene) {
+                MasterTitleEntry example = exampleFocus.get(scene.name());
+                if (example != null) {
+                    var entries = new java.util.ArrayList<MasterTitleEntry>();
+                    for (var game : MasterTitleScreen.GameEntry.values())
+                        entries.add(game.cartridge() ? new MasterTitleEntry.Stock(game)
+                                : MasterTitleEntry.Hosted.of(com.openggf.game.GameId.fromCode(game.gameId)));
+                    entries.addAll(cardFixtures);
+                    ConfigurationPersistence.apply(config, Map.of(), Map.of(HubPreference.KEPT_MOD_GAMES,
+                            String.join(",", cardFixtures.stream().map(MasterTitleEntry::gameId).toList())));
+                    config.setConfigValue(SonicConfiguration.HUB_LAST_GAME, example.gameId());
+                    config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
+                    config.setConfigValue(SonicConfiguration.SETUP_GUIDE, com.openggf.game.SetupGuidePreset.SKIPPED);
+                    screen = new MasterTitleScreen(config, new LaunchProfileStore(config), entries);
+                } else if (mutatorScene) {
                     config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
                     config.setConfigValue(SonicConfiguration.HUB_LAST_GAME, "s2");
                     config.setConfigValue(SonicConfiguration.SETUP_GUIDE, com.openggf.game.SetupGuidePreset.SKIPPED);
@@ -363,7 +419,7 @@ public final class MasterTitleCaptureTool {
                     screen.setEditorProjectsOpenHandler(() -> { });
                     com.openggf.game.TitleContentImportAccess.bind(screen, () -> { });
                 }
-                if (!mutatorScene && (!scene.name().startsWith("checkpoint-") || scene.name().equals("checkpoint-stock-chip")
+                if (example == null && !mutatorScene && (!scene.name().startsWith("checkpoint-") || scene.name().equals("checkpoint-stock-chip")
                         || scene.name().equals("checkpoint-game-setup"))) screen.setEnabledModsByGame(Map.of(MasterTitleScreen.GameEntry.SONIC_2, scene.name().contains("overflow")
                         ? java.util.stream.IntStream.rangeClosed(1, 12).mapToObj(i -> "Mod " + i).toList()
                         : List.of("Widescreen+", "Extra Lives")));
@@ -375,7 +431,7 @@ public final class MasterTitleCaptureTool {
                 var pad = new java.util.concurrent.atomic.AtomicReference<List<com.openggf.control.GamepadStateSource.DeviceState>>(List.of());
                 InputHandler input = new InputHandler(com.openggf.InputBindingFactory.supplier(config), pad::get);
                 for (int i = 0; i < 20; i++) screen.update(input);
-                if (scene.name().contains("standalone")) screen.setSelectedIndexForTest(3);
+                if (example == null && scene.name().contains("standalone")) screen.setSelectedIndexForTest(3);
                 if (scene.name().equals("checkpoint-missing-rom"))
                     screen.setRomAvailableForTest(MasterTitleScreen.GameEntry.SONIC_3K, false);
                 if (scene.name().contains("not-found")) screen.showRomLoadError("s2");
@@ -431,6 +487,8 @@ public final class MasterTitleCaptureTool {
                     if (scene.name().contains("locate-rom") || scene.name().contains("hub-idle")) Thread.sleep(10);
                     screen.update(input);
                 }
+                if (example != null && !example.gameId().equals(screen.getSelectedGameId()))
+                    throw new IllegalStateException("Card capture focus lost: " + example.gameId());
                 int[] fb = {fbw};
                 int[] fbH = {fbh};
                 if (!surfaceless) glfwGetFramebufferSize(window, fb, fbH);

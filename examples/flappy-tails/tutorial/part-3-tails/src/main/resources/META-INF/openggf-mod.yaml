@@ -13,3 +13,7 @@ entrypoint: flappytails.FlappyTailsMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
+cards:
+  - id: play
+    title: "Flappy Tails: Add Tails"
+    subtitle: "Creator tutorial, part 3"

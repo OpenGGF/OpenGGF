@@ -1,0 +1,58 @@
+{
+  "source": "threeislands/screen/TitleScreen.java: accent panels and gold lettering",
+  "output": "art/card.png",
+  "top": 17,
+  "wordmark": [
+    [
+      "THREE",
+      2,
+      "gold"
+    ],
+    [
+      "ISLANDS",
+      1,
+      "gold"
+    ]
+  ],
+  "palette": {
+    "background": "#080e20",
+    "white": "#b8d8ff",
+    "gold": "#ffe5a0",
+    "shadow": "#030812",
+    "panel": "#182840",
+    "sea": "#70d8c0",
+    "sand": "#ffd078",
+    "sky": "#ac98e8"
+  },
+  "rectangles": [
+    [
+      9,
+      9,
+      114,
+      56,
+      "panel"
+    ],
+    [
+      9,
+      61,
+      42,
+      65,
+      "sea"
+    ],
+    [
+      45,
+      61,
+      78,
+      65,
+      "sand"
+    ],
+    [
+      81,
+      61,
+      114,
+      65,
+      "sky"
+    ]
+  ],
+  "polygons": []
+}

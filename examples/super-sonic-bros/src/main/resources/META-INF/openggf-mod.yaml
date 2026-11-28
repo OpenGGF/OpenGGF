@@ -12,3 +12,8 @@ entrypoint: sonicbros.SuperSonicBrosMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
+cards:
+  - id: play
+    title: "Super Sonic Bros."
+    subtitle: "Battle your friends"
+    art: art/card.png

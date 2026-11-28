@@ -1,0 +1,56 @@
+{
+  "source": "starpost/art/WateringCan.java and CropArt.java: original watering-can sprite and farm palette",
+  "output": "art/card.png",
+  "top": 8,
+  "wordmark": [
+    [
+      "STARPOST",
+      1,
+      "gold"
+    ],
+    [
+      "VALLEY",
+      2,
+      "white"
+    ]
+  ],
+  "palette": {
+    "background": "#006d00",
+    "white": "#ffffb6",
+    "gold": "#ffdb00",
+    "shadow": "#240000",
+    "panel": "#00926d",
+    "field": "#49b600"
+  },
+  "rectangles": [
+    [
+      0,
+      44,
+      123,
+      75,
+      "panel"
+    ],
+    [
+      0,
+      64,
+      123,
+      75,
+      "field"
+    ]
+  ],
+  "polygons": [],
+  "sprite": {
+    "source": "src/main/java/starpost/art/WateringCan.java",
+    "at": [
+      46,
+      43
+    ],
+    "colors": {
+      "k": "#240000",
+      "w": "#ffffff",
+      "Y": "#ffffb6",
+      "F": "#6db6ff",
+      "f": "#2449db"
+    }
+  }
+}

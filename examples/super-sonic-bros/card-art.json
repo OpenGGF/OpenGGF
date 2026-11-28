@@ -1,0 +1,34 @@
+{
+  "source": "sonicbros/ui/TitleScreen.java: original yellow and blue title lettering",
+  "output": "art/card.png",
+  "top": 16,
+  "wordmark": [
+    [
+      "SUPER SONIC",
+      1,
+      "gold"
+    ],
+    [
+      "BROS.",
+      2,
+      "white"
+    ]
+  ],
+  "palette": {
+    "background": "#08132d",
+    "white": "#80d0ff",
+    "gold": "#fff060",
+    "shadow": "#2050f0",
+    "orange": "#f06010"
+  },
+  "rectangles": [
+    [
+      21,
+      55,
+      102,
+      57,
+      "orange"
+    ]
+  ],
+  "polygons": []
+}

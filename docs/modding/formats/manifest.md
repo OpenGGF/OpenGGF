@@ -24,10 +24,29 @@ field. A data-only patch targeting a single stock game can omit it.
 `patternWindows` and `composition` are optional. Unknown fields, duplicate keys,
 nulls, aliases, merges and shorthand dependencies are errors.
 
-An optional `cardArt` names a packaged PNG for a game or standalone hub card.
-Use a package-relative path and ROM-free artwork up to 256 × 160 pixels and
-128 KiB. The hub validates the image as data before code trust. See the
-[scene guide](../guides/mod-scenes.md) for sizing and fallback art.
+A game or standalone manifest can declare up to 16 hub cards. Patch manifests
+cannot declare `cards`.
+
+```yaml
+cards:
+  - id: online
+    title: Online Time Attack
+    subtitle: Race other players
+    art: art/card.png
+    entry: online
+```
+
+`id` is unique within the manifest. Keep it stable to retain that card's
+recent-play and shelf preferences. `title` is required. When the subtitle is
+omitted, the hub describes the base game or standalone game. `art` is optional
+and names a package-relative ROM-free PNG with the 124 × 76 aspect ratio, a
+maximum size of 256 × 160 pixels and a 128 KiB byte limit. The catalogue reads
+this metadata and validates the image before code trust.
+
+`entry` selects a scene bound with `ModContext.registerCardEntry`. Cards can
+share an entry. A card without an entry follows its mod's default launch, and
+a game or standalone mod can omit the list for one implicit card. The
+[scene guide](../guides/mod-scenes.md) describes both launch paths and fallback art.
 
 Use the checked [music](../samples/phase4-gallery-music-pack/META-INF/openggf-mod.yaml),
 [reskin](../../../src/test/resources/mods/sample-reskin-src/META-INF/openggf-mod.yaml),
