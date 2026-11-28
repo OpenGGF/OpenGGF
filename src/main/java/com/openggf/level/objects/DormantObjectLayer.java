@@ -34,6 +34,8 @@ import java.util.Map;
  * around the whole bake, with audio requests suppressed and child spawns unregistered. A
  * copy that cannot be constructed (no registry entry or a placeholder) has no pose; a
  * failure while constructing, updating or drawing one propagates like any engine failure.
+ * An object that supplies a {@link DormantObjectFormation} provides its sprite draws
+ * directly from layout data without running its update routine.
  *
  * <p>Live objects always win. When the native loader unloads a live object that stands
  * at its spawn position, its last render state is kept (derived, never snapshotted, and
@@ -54,8 +56,13 @@ final class DormantObjectLayer {
     static final int SLICE_UPDATES = 512;
     private static final int BUCKET_COUNT = RenderPriority.MAX - RenderPriority.MIN + 1;
 
-    /** One drawable state: a detached instance and the render buckets recorded for it. */
-    record Frame(ObjectInstance instance, List<ObjectRenderParts.RenderEntry>[] buckets) { }
+    /** One drawable state: a detached instance with render buckets or formation parts. */
+    record Frame(ObjectInstance instance, List<ObjectRenderParts.RenderEntry>[] buckets,
+                 List<DormantObjectFormation.Part> parts) {
+        Frame(ObjectInstance instance, List<ObjectRenderParts.RenderEntry>[] buckets) {
+            this(instance, buckets, List.of());
+        }
+    }
 
     /** A spawn's baked presentation; {@code frames[segmentAt[tick % length]]} draws at a tick. */
     record Pose(ObjectSpawn spawn, Frame[] frames, int[] segmentAt) {
@@ -89,6 +96,7 @@ final class DormantObjectLayer {
     /** Index of the next layout spawn to bake. */
     private int nextSpawn;
     private int loopedPoses;
+    private boolean hasFormations;
     private int bakedUpdates;
     private int bakeSlices;
 
@@ -152,6 +160,7 @@ final class DormantObjectLayer {
             poses.clear();
             lastStates.clear();
             loopedPoses = 0;
+            hasFormations = false;
             bakedUpdates = 0;
             bakeSlices = 0;
             nextSpawn = 0;
@@ -198,7 +207,8 @@ final class DormantObjectLayer {
      * object logic runs and no state changes.
      */
     void recordUnloaded(ObjectSpawn spawn, ObjectInstance instance) {
-        if (instance == null || baking || bakedFor == null || !active()) return;
+        if (instance == null || instance instanceof DormantObjectFormation
+                || baking || bakedFor == null || !active()) return;
         if (instance.isDestroyed() && !instance.isDestroyedRespawnable()) return;
         if (instance.getX() != spawn.x() || instance.getY() != spawn.y()) return;
         lastStates.put(stateKey(spawn), new Frame(instance, buckets(instance)));
@@ -238,7 +248,13 @@ final class DormantObjectLayer {
         Frame[] frames = new Frame[plan.frames().size()];
         for (int i = 0; i < frames.length; i++) {
             ObjectInstance instance = plan.frames().get(i).instance;
-            frames[i] = new Frame(instance, buckets(instance));
+            if (instance instanceof DormantObjectFormation formation) {
+                hasFormations = true;
+                frames[i] = new Frame(instance, null, List.copyOf(
+                        manager.objectCallbacks.call(instance, formation::dormantParts)));
+            } else {
+                frames[i] = new Frame(instance, buckets(instance));
+            }
         }
         return new Pose(spawn, frames, plan.segmentAt());
     }
@@ -270,6 +286,7 @@ final class DormantObjectLayer {
 
         @Override
         public void update(int tick) {
+            if (instance instanceof DormantObjectFormation) return;
             ObjectConstructionContext.withProbeConstruction(() -> {
                 manager.runObjectCallback(instance, () -> instance.update(vint + tick, player));
                 return null;
@@ -278,7 +295,8 @@ final class DormantObjectLayer {
 
         @Override
         public Object signature() {
-            return graphics == null ? null : renderSignature(instance, graphics);
+            return graphics == null || instance instanceof DormantObjectFormation
+                    ? null : renderSignature(instance, graphics);
         }
 
         @Override
@@ -327,7 +345,9 @@ final class DormantObjectLayer {
 
     /** The state drawn for a pose this frame: its loop, else a recorded last state, else the pose. */
     Frame frameFor(Pose pose) {
-        if (pose.looped()) return pose.frameAt(presentationTick);
+        if (pose.looped() || pose.frames()[0].instance() instanceof DormantObjectFormation) {
+            return pose.frameAt(presentationTick);
+        }
         Frame last = lastStates.get(stateKey(pose.spawn()));
         return last != null ? last : pose.frames()[0];
     }
@@ -355,19 +375,40 @@ final class DormantObjectLayer {
         // S3K re-registers a reloaded entry under an occurrence key; match by layout index too.
         BitSet liveLayout = new BitSet();
         for (ObjectSpawn key : placed.keySet()) if (key.layoutIndex() >= 0) liveLayout.set(key.layoutIndex());
+        if (hasFormations) {
+            for (ObjectInstance instance : manager.population().dynamic) {
+                // The native root can die when its anchor was collected, leaving its
+                // independently slotted children alive under the same layout index.
+                if (instance instanceof DormantObjectFormation && instance.getSpawn().layoutIndex() >= 0) {
+                    liveLayout.set(instance.getSpawn().layoutIndex());
+                }
+            }
+        }
         for (int poseIndex = 0; poseIndex < poses.size(); poseIndex++) {
             Pose pose = poses.get(poseIndex);
-            var entries = frameFor(pose).buckets()[index];
-            if (entries.isEmpty()) continue;
+            Frame frame = frameFor(pose);
             ObjectSpawn spawn = pose.spawn();
-            int x = spawn.x();
-            if (x < viewLeft || x >= viewRight || (x >= nativeLeft && x < nativeRight)) continue;
-            if (!withinRows(spawn.y(), top, bottom, wrap)) continue;
+            int slot = SLOT_BASE + poseIndex;
+            boolean formation = frame.instance() instanceof DormantObjectFormation;
+            if (!formation && (frame.buckets()[index].isEmpty() || spawn.x() < viewLeft || spawn.x() >= viewRight
+                    || !withinRows(spawn.y(), top, bottom, wrap))) continue;
+            if (spawn.x() >= nativeLeft && spawn.x() < nativeRight) continue;
             if (placed.containsKey(spawn) || (spawn.layoutIndex() >= 0 && liveLayout.get(spawn.layoutIndex()))
                     || manager.placement.isRetiredForPresentation(spawn)) continue;
+            if (formation) {
+                for (var part : frame.parts()) {
+                    int x = part.x();
+                    if (part.bucket() != bucket || x < viewLeft || x >= viewRight
+                            || (x >= nativeLeft && x < nativeRight)
+                            || !withinRows(part.y(), top, bottom, wrap) || !part.visible().getAsBoolean()) continue;
+                    if (merged == null) merged = new ArrayList<>(external);
+                    merged.add(new SpriteSlotEmission(slot, bucket, part.tileOcclusionPaletteMask(),
+                            () -> withDormantStyle(graphics, greyscale, part.draw())));
+                }
+                continue;
+            }
             if (merged == null) merged = new ArrayList<>(external);
-            for (var entry : entries) {
-                int slot = SLOT_BASE + poseIndex;
+            for (var entry : frame.buckets()[index]) {
                 var dormant = new ObjectRenderParts.RenderEntry(entry.instance(), entry.high(), slot);
                 merged.add(new SpriteSlotEmission(slot, bucket, ObjectRenderParts.tileOcclusionPaletteMask(dormant),
                         () -> draw(dormant, bucket, graphics, greyscale)));
@@ -384,18 +425,26 @@ final class DormantObjectLayer {
 
     private void draw(ObjectRenderParts.RenderEntry entry, int bucket, GraphicsManager graphics,
                       boolean greyscale) {
+        withDormantStyle(graphics, greyscale, () -> {
+            scratch.clear();
+            try {
+                manager.runObjectCallback(entry.instance(),
+                        () -> ObjectRenderParts.appendRenderCommands(entry, scratch, bucket, manager.objectServices));
+            } finally {
+                scratch.clear();
+            }
+        });
+    }
+
+    private static void withDormantStyle(GraphicsManager graphics, boolean greyscale, Runnable draw) {
         if (greyscale) {
             graphics.flushPatternBatch();
             graphics.beginGhostRenderEffect(1.0f, false);
             graphics.beginPatternBatch();
         }
         try {
-            scratch.clear();
-            // Ring objects (S1) draw through the live ring manager, on the live rings' spin frame.
-            manager.runObjectCallback(entry.instance(),
-                    () -> ObjectRenderParts.appendRenderCommands(entry, scratch, bucket, manager.objectServices));
+            draw.run();
         } finally {
-            scratch.clear();
             if (greyscale) {
                 graphics.flushPatternBatch();
                 graphics.endGhostRenderEffect();
