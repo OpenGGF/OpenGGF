@@ -100,10 +100,10 @@ class TestAnyGameSceneRegistration {
         context.registerGamePatch(patch("s2"));
         context.registerGamePatch(patch("scd"));
         var plan = context.freeze();
-        assertFalse(com.openggf.game.patch.ScopedLaunch.contributesTo(plan, "s1"));
-        assertTrue(com.openggf.game.patch.ScopedLaunch.contributesTo(plan, "s2"));
-        assertFalse(com.openggf.game.patch.ScopedLaunch.contributesTo(plan, "s3k"));
-        assertTrue(com.openggf.game.patch.ScopedLaunch.contributesTo(plan, "scd"));
+        assertFalse(ModLaunchSelection.contributesTo(plan, "s1"));
+        assertTrue(ModLaunchSelection.contributesTo(plan, "s2"));
+        assertFalse(ModLaunchSelection.contributesTo(plan, "s3k"));
+        assertTrue(ModLaunchSelection.contributesTo(plan, "scd"));
         assertEquals(List.of(0, 1, 0, 1), plan.stockScenePlans().stream()
                 .map(stock -> stock.explicitPatches().size()).toList());
     }

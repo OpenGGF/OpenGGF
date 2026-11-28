@@ -8,6 +8,7 @@ import com.openggf.mods.code.ModClassLoaderFactory;
 import com.openggf.mods.code.ModClassResolver;
 import com.openggf.mods.code.ModRuntime;
 import com.openggf.mods.code.ModFaultBoundary;
+import com.openggf.mods.code.ModLaunchSelection;
 import com.openggf.mods.code.ModLevelExportStagingValidator;
 import com.openggf.mods.code.EffectiveCatalogPatchEnablement;
 import com.openggf.game.*;
@@ -1314,7 +1315,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private boolean launchUsesExternalMods = true;
 
 	private void initializeGame(String gameOwner, boolean modsOn) {
-		var scope = ScopedLaunch.owners(ModSubsystem.current().processCatalog().effective(), gameOwner);
+		var scope = ModLaunchSelection.owners(ModSubsystem.current().processCatalog().effective(), gameOwner);
 		launchUsesExternalMods = modsOn && !configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
 		launchModOwners = launchUsesExternalMods ? scope::contains : owner -> false;
 		GameModule rootModule;
@@ -2355,7 +2356,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				&& ModSubsystem.current().policy().mayScanAtBoot()) {
 			modRuntime.newRegistrationPlan();
 		}
-		var stockOwners = ScopedLaunch.owners(ModSubsystem.current().processCatalog().effective(), null);
+		var stockOwners = ModLaunchSelection.owners(ModSubsystem.current().processCatalog().effective(), null);
 		ModuleResolutionService.PreparedLaunch preparedLaunch = ScopedLaunch.prepare(moduleResolutionService,
 				policy == ModuleResolutionService.LaunchPolicy.STANDARD, stockOwners::contains);
 		var builtIns = moduleResolutionService.prepareLaunch(ModuleResolutionService.LaunchPolicy.DETERMINISTIC);
@@ -2417,7 +2418,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		var disabled = modRuntime == null ? java.util.Set.<String>of()
 				: modRuntime.runtimeDisabledOwners();
 		var catalog = subsystem.processCatalog().effective();
-		var stockOwners = ScopedLaunch.owners(catalog, null);
+		var stockOwners = ModLaunchSelection.owners(catalog, null);
 		var plans = modRuntime == null ? Map.<String, com.openggf.mods.code.ModRegistrationPlan>of()
 				: modRuntime.registrationPlans();
 		for (MasterTitleScreen.GameEntry game : MasterTitleScreen.GameEntry.values()) {
@@ -2426,7 +2427,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				var manifest = descriptor.manifest();
 				if (!stockOwners.contains(manifest.id())
 						|| !(game.gameId.equals(manifest.baseGame()) || "any".equals(manifest.baseGame())
-								&& ScopedLaunch.contributesTo(plans.get(manifest.id()), game.gameId))
+								&& ModLaunchSelection.contributesTo(plans.get(manifest.id()), game.gameId))
 						|| descriptor.containsCode() && !trusted.contains(manifest.id())
 						|| rejected.contains(manifest.id()) || failed.contains(manifest.id())
 						|| disabled.contains(manifest.id())) continue;
@@ -2526,7 +2527,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						standaloneOwner == null ? owner -> launchModOwners.test(owner)
 								&& !modRuntime.runtimeDisabledOwners().contains(owner)
 								&& !modRuntime.rejectedOwners().containsKey(owner)
-								: ScopedLaunch.owners(subsystem.processCatalog().effective(), standaloneOwner)::contains);
+								: ModLaunchSelection.owners(subsystem.processCatalog().effective(), standaloneOwner)::contains);
 			}
 			return true;
 		} catch (RuntimeException error) {
@@ -2802,7 +2803,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			masterTitleScreen.cleanup();
 			masterTitleScreen = null;
 		}
-		var owners = ScopedLaunch.owners(ModSubsystem.current().processCatalog().effective(), entry.ownerModId());
+		var owners = ModLaunchSelection.owners(ModSubsystem.current().processCatalog().effective(), entry.ownerModId());
 		ModSubsystem.current().beginNormalSession(audioManager.outputSampleRate(), entry.ownerModId(), owners::contains);
 		ModSceneLauncher.openTitleEntryScene(gameLoop, window, graphicsManager,
 				(int) projectionWidth, (int) realHeight, entry,

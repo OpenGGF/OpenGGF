@@ -14,7 +14,8 @@ under the matching area heading; see the
   Creators can package ROM-free card art for their games. Migrating existing
   settings drops empty hub preferences, and absent preferences use the same
   defaults. Development captures honour the
-  manifest’s startup-scene rules.
+  manifest’s startup-scene rules. The mod catalogue supplies the same owner
+  selection to the hub and to game launches.
 
 - **Sonic 2 special stage:** the checkered START flags no longer fly out over
   the black side bars when the stage begins, or when rewind plays the start
