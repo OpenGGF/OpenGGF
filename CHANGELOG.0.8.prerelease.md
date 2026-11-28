@@ -935,8 +935,9 @@ under the matching area heading; see the
   and display a retail-derivation warning in the Mod Manager and log.
 
 - **Sonic CD menu media:** show the native title emblem and Sonic's animation over
-  the hub backdrop, display the saved Game Setup values as chips, and play the
-  title theme in an isolated optional audio session. The preview
+  the hub backdrop, display the saved Game Setup values as chips, including the
+  team when borrowing from Sonic 3 & Knuckles, and play the title theme in an
+  isolated optional audio session. The preview
   closes its media after decoding; menu audio retains its own media until closed.
   Native editor persistence now retains a bounded disc/stage reference and validates
   it before native materialization. The flat-project collision guard remains

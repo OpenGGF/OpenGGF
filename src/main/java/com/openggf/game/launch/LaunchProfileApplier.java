@@ -49,7 +49,7 @@ public class LaunchProfileApplier {
             configService.setSessionOverride(SonicConfiguration.DEBUG_VIEW_ENABLED,
                     sanitized.debugTools() == LaunchToggle.ON);
         }
-        if (!entry.cartridge() || !sanitized.usesS3kDataSelectCharacters()) {
+        if (!sanitized.teamChosenOnSaveScreen(entry)) {
             configService.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, sanitized.mainCharacter());
             configService.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE,
                     "none".equals(sanitized.sidekick()) ? "" : sanitized.sidekick());

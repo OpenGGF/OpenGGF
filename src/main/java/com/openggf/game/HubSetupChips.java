@@ -40,9 +40,8 @@ final class HubSetupChips {
             chips.add(new Chip(UiMessages.text("hub.chip.borrow", java.util.Map.of("game", donor.toUpperCase(UiMessages.locale()))), true,
                     LaunchProfile.Row.CROSS_GAME, UiMessages.text("hub.chip.borrow_summary", java.util.Map.of("game", donor))));
         }
-        // Under the Sonic 3&K donor its save screen picks the team: the donor chip already says
-        // where the team comes from, and the status line says it in words.
-        if (!profile.usesS3kDataSelectCharacters()) {
+        // The status line explains who picks the team when the donor's save screen does.
+        if (!profile.teamChosenOnSaveScreen(game)) {
             String main = store.displayValue(profile, LaunchProfile.Row.MAIN_CHARACTER, game);
             String side = store.displayValue(profile, LaunchProfile.Row.SIDEKICK, game);
             String team = "none".equals(profile.sidekick()) ? main : UiMessages.text("hub.chip.team", java.util.Map.of("main", main, "sidekick", side));
