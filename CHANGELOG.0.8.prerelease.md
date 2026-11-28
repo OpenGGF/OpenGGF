@@ -95,6 +95,9 @@ under the matching area heading; see the
   to seven frames too long. A bubble shield collected while invincible now
   starts its animation on the right frame and stays in step with the original.
 
+- Super Sonic and Super Knuckles now leave bursts of stars at high ground
+  speed in ordinary stages. Doomsday retains its continuous flight sparkles.
+
 - Sonic 1 and Sonic 3 & Knuckles special stages now award a Continue at 50
   rings and lives at 100 and 200 rings. Sonic 1's 1UP block grants a life
   and shows its four-frame sparkle. Sonic 2 and Knuckles in Sonic 2 award

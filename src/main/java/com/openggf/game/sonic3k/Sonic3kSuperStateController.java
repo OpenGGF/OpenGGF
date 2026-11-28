@@ -19,8 +19,11 @@ import com.openggf.sprites.render.PlayerSpriteRenderer;
 
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.game.sonic3k.objects.HyperSonicStarsObjectInstance;
+import com.openggf.game.sonic3k.objects.SuperStarsObjectInstance;
 import com.openggf.game.sonic3k.objects.SuperTailsFlickyFlockObjectInstance;
 import com.openggf.level.Palette;
 import com.openggf.level.WaterSystem;
@@ -688,6 +691,29 @@ public class Sonic3kSuperStateController extends SuperStateController implements
 
     @Override
     protected boolean usesExplicitAirAbilityTrigger() {
+        return true;
+    }
+
+    @Override
+    public boolean activateFromAirAbility() {
+        if (!super.activateFromAirAbility()) return false;
+        if (activeFormTier != S3kFormTier.SUPER) return true;
+
+        // Sonic_Transform (sonic3k.asm:23521-23539) and Knux_Transform
+        // (sonic3k.asm:32631-32647) write Super_stars in Player 1's dispatch.
+        // Slot 96 is outside AllocateObject's pool (sonic3k.constants.asm:310-321).
+        // Process_Sprites (sonic3k.asm:36005-36032) reaches it in the same pass.
+        LevelManager level = player.currentLevelManagerIfAvailable();
+        if (level == null || !(level.getGameModule() instanceof Sonic3kGameModule)
+                || GameServices.sprites().getMainPlayable() != player) {
+            return true;
+        }
+        ObjectManager objects = level.getObjectManager();
+        int slot = player.getGameRules().powerUp().superStarsFixedSlotIndex();
+        if (objects != null && slot >= 0 && objects.objectIdInSlot(slot) < 0) {
+            var stars = new SuperStarsObjectInstance(new ObjectSpawn(0, 0, 0, 0, 0, false, 0));
+            ObjectLifetimeOps.addDynamicAtReservedSlot(objects, stars, slot);
+        }
         return true;
     }
 

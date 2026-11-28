@@ -325,7 +325,16 @@ public final class Sonic3kPlcArtRegistry {
             )
     );
 
+    // Obj_SuperSonicKnux_Stars (sonic3k.asm:34353-34366) and loc_8242A
+    // (sonic3k.asm:174601-174609) DMA the same $1A0 raw words into ArtTile_Shield ($79C).
+    // Map_SuperSonic_Stars supplies six mappings, with palette 0 and no PLC/DPLC indirection.
+    // Retain the existing stock art key so Doomsday overrides keep working.
+    private static final StandaloneArtEntry SUPER_STARS_ART = new StandaloneArtEntry(
+            Sonic3kObjectArtKeys.DDZ_SUPER_STARS,
+            0x18BD44, CompressionType.UNCOMPRESSED, 0x340, 0x192DE, 0, -1, 6);
+
     private static final List<StandaloneArtEntry> POWERED_FORM_ART = List.of(
+            SUPER_STARS_ART,
             new StandaloneArtEntry(
                     Sonic3kObjectArtKeys.HYPER_SONIC_STARS,
                     Sonic3kConstants.ART_KOSM_HYPER_SONIC_STARS_ADDR,
@@ -3483,10 +3492,7 @@ public final class Sonic3kPlcArtRegistry {
                 0,
                 -1
         ));
-        // loc_8242A: ArtUnc_SuperSonic_Stars, $1A0 DMA words ($340 bytes) at ArtTile_Shield.
-        // Map_SuperSonic_Stars has six frames; the adjacent four belong to Stars2.
-        standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.DDZ_SUPER_STARS,
-                0x18BD44, CompressionType.UNCOMPRESSED, 0x340, 0x192DE, 0, -1, 6));
+        standalone.add(SUPER_STARS_ART);
         // loc_819CE queues ArtKosM_BossMasterEmerald for the phase-2 Master Emerald (palette 3).
         standalone.add(new StandaloneArtEntry(
                 Sonic3kObjectArtKeys.DDZ_MASTER_EMERALD,
