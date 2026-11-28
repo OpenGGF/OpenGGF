@@ -70,7 +70,8 @@ public final class S3kCompetitionRuntimeModule extends DelegatingGameModule {
         // Obj_TitleCardInit exits for E..12 before any campaign title/Nemesis admission.
         // The native profile owns publication; unrelated base services still delegate.
         if (type == PlcLifecycleService.class || type == Sonic3kLevelTitlePlcService.class
-                || type == Sonic3kTitleCardManager.class) return null;
+                || type == Sonic3kTitleCardManager.class
+                || type == com.openggf.game.internal.ScoreAdditionPolicy.class) return null;
         return super.getGameService(type);
     }
 
