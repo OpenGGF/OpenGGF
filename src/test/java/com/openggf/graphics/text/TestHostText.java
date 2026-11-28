@@ -226,6 +226,27 @@ class TestHostText {
     }
 
     @Test
+    void punctuationInsideAWordNeverStrandsOnTheLineBefore() {
+        String text = "Choose a plain .bin or .gen dump, e.g. v1.2 or k:v;w.";
+        for (int width = 8; width <= 240; width++) {
+            List<String> lines = TEXT.wrap(text, width, TextFace.COMPACT, EN);
+            int offset = 0;
+            for (int i = 0; i + 1 < lines.size(); i++) {
+                offset = text.indexOf(lines.get(i), offset) + lines.get(i).length();
+                if (text.charAt(offset) == ' ') continue;
+                // A break inside a word: only a word wider than the area may be split.
+                int start = text.lastIndexOf(' ', offset - 1) + 1;
+                int end = text.indexOf(' ', offset);
+                String word = text.substring(start, end < 0 ? text.length() : end);
+                assertTrue(TEXT.width(word, TextFace.COMPACT, EN) > width,
+                        "width " + width + " split '" + word + "': " + lines);
+            }
+        }
+        assertTrue(TEXT.wrap("Choose a plain .bin or .gen dump.", 60, TextFace.COMPACT, EN)
+                .stream().noneMatch(line -> line.endsWith(" .")), "'.bin' keeps its full stop");
+    }
+
+    @Test
     void lineMetricsReserveTallerScriptsWithoutShrinkingThem() {
         for (String tag : new String[] {"ar", "ur", "hi", "bn", "th"}) {
             LineMetrics compact = TEXT.lineMetrics(TextFace.COMPACT, TextLanguage.of(tag));

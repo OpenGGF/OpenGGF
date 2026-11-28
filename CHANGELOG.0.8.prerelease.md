@@ -11,7 +11,8 @@ under the matching area heading; see the
   groups Sonic games and mod games, remembers recent play, and lets players keep
   favourites on the shelf. Individual Sonic games can start with external mods
   off from Game Setup. Time Attack opens directly to online room browsing.
-  Creators can package ROM-free card art for their games.
+  Creators can package ROM-free card art for their games. Migrating existing
+  settings drops empty hub preferences.
 
 - **Sonic 2 special stage:** the checkered START flags no longer fly out over
   the black side bars when the stage begins, or when rewind plays the start
@@ -69,7 +70,13 @@ under the matching area heading; see the
   settings and opens Time Attack rooms or Sonic 2's two-player mode. Upgrades
   keep their games and settings unless a listed change is accepted. It opens
   once per run until finished or skipped, and again from **Extras › Setup guide**.
-  Its text is a machine draft in every shipped language, awaiting native review.
+  Native archives ship a settings example so the first launch recommends
+  Balanced. Relative ROM and disc paths resolve from the settings folder.
+  The guide warns about unrecognised cartridge versions while keeping them
+  playable, and explains what to do with ZIP, 7z and interleaved SMD files.
+  The startup disclaimer is on by default and its toggle appears with the
+  startup options at the top of **Settings › Gameplay**. Guide translations
+  are machine drafts awaiting native review, with English fallback for new hints.
 
 - **Live rewind refills are visible:** when a checkpoint, act, zone or lost life
   refills spent rewind time, the REW plate appears and its meter and seconds fill
@@ -873,6 +880,12 @@ under the matching area heading; see the
     tally to end the run, so a finisher used to stay on the finish screen.
 
 ## Modding and tools
+
+- **Small mods can start with a manifest and one Java file.** Empty manifest
+  metadata defaults automatically, and the SDK infers a sole Java entrypoint.
+  `ggfmod init --kind tweak` creates a Low Gravity switch that uses the engine's
+  existing mutator title and pause menu. Always-on character tuning can use
+  `ModContext.transformPhysics` to edit the stock profile in one registration.
 
 - Mutator Lab adds **Beta Flight** for Knuckles in Sonic 3 & Knuckles. It replaces
   his glide with the flight found in the unused Knuckles object of the Sonic 3 Winter

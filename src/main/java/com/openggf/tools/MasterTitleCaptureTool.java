@@ -212,6 +212,15 @@ public final class MasterTitleCaptureTool {
                 Path configDir = Files.createTempDirectory("master-title-capture");
                 SonicConfigurationService config = SonicConfigurationService.createStandalone(configDir);
                 config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, false);
+                config.setConfigValue(SonicConfiguration.ROMS_DIRECTORY, ROM_FOLDER.toString());
+                for (var game : MasterTitleScreen.GameEntry.values()) {
+                    if (!game.cartridge()) continue;
+                    String hint = config.getString(game.romConfigKey);
+                    if (!hint.isBlank()) {
+                        Path existing = ROM_FOLDER.resolve(hint);
+                        if (Files.isRegularFile(existing)) config.setConfigValue(game.romConfigKey, existing.toString());
+                    }
+                }
                 if (scene.name().equals("rewind-settings-off"))
                     config.setConfigValue(SonicConfiguration.REWIND_BUDGET_SCOPE, "off");
                 if (scene.name().contains("restart-pending")) {
@@ -223,7 +232,8 @@ public final class MasterTitleCaptureTool {
                 } else {
                     com.openggf.configuration.PendingRestart.captureAtStart(config);
                 }
-                if (scene.name().contains("missing-rom") || scene.name().contains("locate-rom"))
+                if (!scene.name().startsWith("checkpoint-")
+                        && (scene.name().contains("missing-rom") || scene.name().contains("locate-rom")))
                     config.setConfigValue(SonicConfiguration.SONIC_2_ROM, configDir.resolve("not-present.gen").toString());
                 if (scene.name().contains("add-games")) {
                     for (var game : MasterTitleScreen.GameEntry.values())

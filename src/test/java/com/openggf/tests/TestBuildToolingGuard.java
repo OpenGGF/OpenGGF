@@ -1606,11 +1606,10 @@ class TestBuildToolingGuard {
         String release = normalizeLineEndings(Files.readString(Path.of(".github/workflows/release.yml")));
         List<String> violations = new ArrayList<>();
 
-        // Pull requests check their base branch and pushes (develop/next smoke in
-        // ci.yml, master in release.yml) their own ref; manual runs make no
-        // destination claim.
-        assertDestinationAwareMavenStep(ci, ".github/workflows/ci.yml", "Run tests (pull request)",
-                "github.event_name == 'pull_request'", "github.base_ref", violations);
+        // Pull requests to release branches check their base. Feature-stack and
+        // manual runs make no release destination claim. Pushes check their own ref.
+        assertPullRequestMavenDestinations(
+                workflowStep(ci, "Run tests (pull request)"), ".github/workflows/ci.yml", violations);
         assertDestinationAwareMavenStep(ci, ".github/workflows/ci.yml", "Run smoke suite (push)",
                 "github.event_name == 'push'", "github.ref_name", violations);
         assertMavenStepOmitsDestination(ci, ".github/workflows/ci.yml", "Run tests (manual)",
@@ -2650,22 +2649,22 @@ class TestBuildToolingGuard {
     }
 
     @Test
-    void nativeReleasePackagesShouldIncludeEditableConfigYaml() throws Exception {
+    void nativeReleasePackagesShouldIncludeConfigReference() throws Exception {
         String workflow = Files.readString(Path.of(".github/workflows/release.yml"));
         List<String> violations = new ArrayList<>();
 
-        if (!workflow.contains("Copy-Item \"$env:BUILD_ROOT/config.yaml\" \"$env:DISTRIBUTION_ROOT/OpenGGF/\"")) {
-            violations.add(".github/workflows/release.yml Windows package does not include the session config.yaml");
+        if (!workflow.contains("Copy-Item \"$env:BUILD_ROOT/config.yaml.example\" \"$env:DISTRIBUTION_ROOT/OpenGGF/\"")) {
+            violations.add(".github/workflows/release.yml Windows package does not include config.yaml.example");
         }
-        if (!workflow.contains("zip -r OpenGGF-macos.zip OpenGGF.app config.yaml")) {
-            violations.add(".github/workflows/release.yml macOS package does not include exported config.yaml");
+        if (!workflow.contains("zip -r OpenGGF-macos.zip OpenGGF.app config.yaml.example ")) {
+            violations.add(".github/workflows/release.yml macOS package does not include config.yaml.example");
         }
-        if (!workflow.contains("cp \"$BUILD_ROOT/config.yaml\" \"$DISTRIBUTION_ROOT/OpenGGF/\"")) {
-            violations.add(".github/workflows/release.yml Linux package does not include the session config.yaml");
+        if (!workflow.contains("cp \"$BUILD_ROOT/config.yaml.example\" \"$DISTRIBUTION_ROOT/OpenGGF/\"")) {
+            violations.add(".github/workflows/release.yml Linux package does not include config.yaml.example");
         }
 
         if (!violations.isEmpty()) {
-            fail("native release packages must include editable config.yaml next to the executable/app:\n  "
+            fail("native release packages must include config.yaml.example next to the executable/app:\n  "
                     + String.join("\n  ", new TreeSet<>(violations)));
         }
     }
@@ -2707,8 +2706,8 @@ class TestBuildToolingGuard {
         if (!workflow.contains("META-INF/MANIFEST.MF") || !workflow.contains("Main-Class: com.openggf.Engine")) {
             violations.add(".github/workflows/release.yml does not validate manifest bootstrap metadata");
         }
-        if (!workflow.contains("config.yaml")) {
-            violations.add(".github/workflows/release.yml does not validate packaged config.yaml presence");
+        if (!workflow.contains("config.yaml.example") || !workflow.contains("require_fresh_install(archive_path,")) {
+            violations.add(".github/workflows/release.yml must require the reference and reject an active config");
         }
         if (!workflow.contains("CFBundleShortVersionString") || !workflow.contains("CFBundleVersion")) {
             violations.add(".github/workflows/release.yml does not validate macOS bundle version metadata");
@@ -5542,6 +5541,30 @@ class TestBuildToolingGuard {
         }
     }
 
+    private static void assertPullRequestMavenDestinations(String step, String file, List<String> violations) {
+        if (step == null || !step.contains("if: github.event_name == 'pull_request'")) {
+            violations.add(file + " must define a Maven test step gated to pull requests");
+            return;
+        }
+        String shell = """
+                case "$BASE_REF" in
+                  master|develop|next)
+                    mvn -Dmse=off test -B -DmodApi.destinationBranch="$BASE_REF" -Dopenggf.multiplayer.channel="$BASE_REF"
+                    ;;
+                  *)
+                    mvn -Dmse=off test -B -Dopenggf.multiplayer.channel=develop
+                    ;;
+                esac
+                """;
+        String run = yamlIndentedBlock(step, "        run: |", 8);
+        String script = run.substring(run.indexOf('\n') + 1).stripTrailing().stripIndent();
+        if (!step.contains("BASE_REF: ${{ github.base_ref }}")
+                || !step.contains("shell: bash")
+                || !script.equals(shell.stripTrailing())) {
+            violations.add(file + " must validate the API destination for master/develop/next and test feature bases without it");
+        }
+    }
+
     private static void assertMavenStepOmitsDestination(String workflow, String file, String stepName,
                                                         List<String> violations) {
         String step = workflowStep(workflow, stepName);
@@ -5594,9 +5617,8 @@ class TestBuildToolingGuard {
                 continue;
             }
             String name = step.lines().findFirst().orElse("unnamed Maven step").strip();
-            if (step.contains("github.event_name == 'pull_request'")
-                    && !step.contains("-DmodApi.destinationBranch=\"${{ github.base_ref }}\"")) {
-                violations.add(file + " " + name + " is a PR Maven test path without github.base_ref");
+            if (step.contains("github.event_name == 'pull_request'")) {
+                assertPullRequestMavenDestinations(step, file + " " + name, violations);
             }
             if (step.contains("github.event_name == 'push'")
                     && !step.contains("-DmodApi.destinationBranch=\"${{ github.ref_name }}\"")) {
