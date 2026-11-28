@@ -2431,7 +2431,10 @@ public class MasterTitleScreen {
                 hostedPreviews.put(game, preview);
             });
         } catch (java.util.concurrent.ExecutionException failure) {
-            LOGGER.log(java.util.logging.Level.WARNING, "Cannot load hosted title previews", failure.getCause());
+            Throwable cause = failure.getCause();
+            if (cause instanceof RuntimeException runtime) throw runtime;
+            if (cause instanceof Error error) throw error;
+            throw new IllegalStateException("Cannot load hosted title previews", cause);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
         } finally {

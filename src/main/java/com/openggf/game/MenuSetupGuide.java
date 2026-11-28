@@ -437,7 +437,11 @@ public final class MenuSetupGuide {
             details = new MenuDetailsScreen(UiMessages.text("menu.setup.style.title_caps"), String.join("\n", text));
         } else {
             for (SetupGuideLibrary.Game g : games) {
-                text.add(gameName(g.id()) + ": " + statusLabel(status(g)));
+                var status = status(g);
+                text.add(gameName(g.id()) + ": " + statusLabel(status));
+                if (g.hosted() && status == SetupGuideLibrary.Status.FOUND) {
+                    text.add(UiMessages.text("menu.setup.games.cd_check_note"));
+                }
                 library.file(g).ifPresent(p -> text.add(p.toString()));
                 if (findings != null) findings.best(g.id()).filter(SetupGuideLibrary.Finding::usable).ifPresent(found -> {
                     if (found.paths().size() > 1) {
@@ -679,7 +683,8 @@ public final class MenuSetupGuide {
     }
 
     /** Where each block of the games page goes this frame; shared by drawing and the overlap test. */
-    record GamesLayout(List<SetupGuideLibrary.Game> rows, int headingY, int rowsY, int rowPitch, String note, int noteY,
+    record GamesLayout(List<SetupGuideLibrary.Game> rows, int headingY, int rowsY, int rowsBottom, int rowPitch,
+                       int badgeWidth, String note, int noteY,
                        int problemY, int problemDiagLines, boolean problemFix, int buttonsY, boolean sideBySide,
                        int buttonH, int continueY, boolean reassurance, int bottom) { }
 
@@ -694,14 +699,23 @@ public final class MenuSetupGuide {
                 : UiMessages.text("menu.setup.games.ready_count", Map.of("count", readyCount()));
     }
 
+    private String rowMediaNote(SetupGuideLibrary.Game game) {
+        return findings != null && findings.best(game.id()).filter(SetupGuideLibrary.Finding::usable)
+                .filter(found -> found.paths().size() > 1).isPresent()
+                ? UiMessages.text("menu.onboarding.split_s3_and_sk_pair") : null;
+    }
+
     /**
-     * Fits the games page between header and footer without truncation. While it does not fit, in order: the
-     * Sonic CD note goes, the reassurance under Continue goes, ready games fold into the heading's count, the
-     * exact diagnostic moves to Details, and the fix sentence moves to Details. Details always has all of it.
+     * Fits the games page between header and footer. When space is tight, the reassurance under Continue
+     * goes first, then the Sonic CD note moves to Details. Ready games can fold into the heading's count,
+     * and the exact diagnostic and fix can move to Details.
      */
     GamesLayout gamesLayout() {
         int x0 = Math.max(22, (width - 276) / 2), w = width - 2 * x0;
         int rowPitch = Math.max(13, line() + 5);
+        int badgeWidth = games.stream().mapToInt(g -> MenuChrome.tagWidth(MenuChrome.gameBadgeText(g.id())))
+                .max().orElse(0);
+        int mediaWidth = w - (11 + badgeWidth + 6);
         int bh = Math.max(18, line() + (tall() ? 6 : 10));
         int half = (width - 2 * BUTTON_MARGIN - BUTTON_GAP) / 2, iconRun = MenuChrome.ICON_SIZE + 4 + 8;
         boolean sideBySide = MenuChrome.compactWidth(UiMessages.text("menu.onboarding.scan_a_folder")) + iconRun <= half
@@ -714,8 +728,6 @@ public final class MenuSetupGuide {
             if (cd != null && status(cd) == SetupGuideLibrary.Status.FOUND) note = UiMessages.text("menu.setup.games.cd_check_note");
             else if (cd != null && status(cd) == SetupGuideLibrary.Status.MISSING) note = UiMessages.text("menu.setup.games.cd_hint");
         }
-        if (problem == null && findings != null && findings.findings().stream().anyMatch(f -> f.paths().size() > 1))
-            note = UiMessages.text("menu.onboarding.split_s3_and_sk_pair");
         int labelW = MenuChrome.compactWidth(UiMessages.text("crash.field.error")) + 6;
         int diagAll = problem == null ? 0 : tall() ? 1
                 : MenuStyle.wrapPath(problem.detail(), w + 4 - labelW, MenuStyle.COMPACT).size();
@@ -731,26 +743,33 @@ public final class MenuSetupGuide {
                 var st = status(g);
                 return st == SetupGuideLibrary.Status.READY || st == SetupGuideLibrary.Status.KEPT;
             });
+            int rowsHeight = rows.size() * rowPitch;
+            for (SetupGuideLibrary.Game game : rows) {
+                String mediaNote = rowMediaNote(game);
+                if (mediaNote != null) rowsHeight += paragraphHeight(mediaNote, mediaWidth);
+            }
             int problemH = problem == null ? 0 : 2 + 6 + line() + 3 + Math.max(1, diag) * pitch() + 2 + (fix ? fixH : 0) + 4;
             int noteH = keepNote ? paragraphHeight(note, w) + 2 : 0;
-            int total = headingH + rows.size() * rowPitch + noteH + problemH + messageH + 6 + buttonsH + 8 + bh
+            int total = headingH + rowsHeight + noteH + problemH + messageH + 6 + buttonsH + 8 + bh
                     + (reassurance ? 4 + line() : 0);
             if (total <= BOTTOM - top || pass > 6) {
                 int y = top, headingY = y;
                 y += headingH;
                 int rowsY = y;
-                y += rows.size() * rowPitch;
+                y += rowsHeight;
+                int rowsBottom = y;
                 int noteY = y + 2;
                 y += noteH;
                 int problemY = y + 2;
                 y += problemH + messageH;
                 int buttonsY = y + 6, continueY = buttonsY + buttonsH + 8;
-                return new GamesLayout(rows, headingY, rowsY, rowPitch, keepNote ? note : null, noteY, problemY,
+                return new GamesLayout(rows, headingY, rowsY, rowsBottom, rowPitch, badgeWidth,
+                        keepNote ? note : null, noteY, problemY,
                         Math.max(1, diag), fix, buttonsY, sideBySide, bh, continueY, reassurance,
                         continueY + bh + (reassurance ? 4 + line() : 0));
             }
-            if (keepNote) keepNote = false;
-            else if (reassurance) reassurance = false;
+            if (reassurance) reassurance = false;
+            else if (keepNote) keepNote = false;
             else if (!fold && (problem != null || tall())) fold = true;
             else if (diag > 1) diag = 1;
             else if (fix) fix = false;
@@ -763,8 +782,7 @@ public final class MenuSetupGuide {
         int x0 = Math.max(22, (width - 276) / 2), w = width - 2 * x0;
         GamesLayout layout = gamesLayout();
         paragraph(font, gamesHeading(), x0, layout.headingY(), w, MenuChrome.GOLD, true);
-        int badge = 0;
-        for (SetupGuideLibrary.Game g : games) badge = Math.max(badge, MenuChrome.tagWidth(MenuChrome.gameBadgeText(g.id())));
+        int badge = layout.badgeWidth();
         int y = layout.rowsY();
         for (SetupGuideLibrary.Game g : layout.rows()) {
             var status = status(g);
@@ -784,6 +802,8 @@ public final class MenuSetupGuide {
             MenuChrome.compact(font, MenuChrome.fitCompact(name, room), nameX, textY + above(), good ? MenuChrome.TEXT : MenuChrome.DIM);
             MenuChrome.compact(font, label, x0 + w - MenuChrome.compactWidth(label), textY + above(), colour);
             y += layout.rowPitch();
+            String mediaNote = rowMediaNote(g);
+            if (mediaNote != null) y = paragraph(font, mediaNote, nameX, y, x0 + w - nameX, MenuChrome.DIM, false);
         }
         if (layout.note() != null) paragraph(font, layout.note(), x0, layout.noteY(), w, MenuChrome.DIM, false);
         SetupGuideLibrary.Finding problem = hostedProblem();

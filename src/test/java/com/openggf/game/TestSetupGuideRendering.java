@@ -116,10 +116,15 @@ class TestSetupGuideRendering {
                         clear(width); draws.clear();
                         guide.render(font, width);
                         String surface = language.tag() + " " + width + " " + state.name();
-                        try { assertInk(draws, surface, width); } catch (AssertionError e) { failures.add(e.getMessage()); }
+                        try {
+                            assertInk(draws, surface, width);
+                            if (language.tag().equals("en") && state.name().equals("games-scan-result")) {
+                                assertScanStatus(draws, surface);
+                            }
+                        } catch (AssertionError e) { failures.add(e.getMessage()); }
                         if (state.name().startsWith("games-") && !state.name().equals("games-empty")) {
                             var layout = guide.gamesLayout();
-                            if (layout.bottom() > MenuChrome.FOOTER_Y - 2 || layout.buttonsY() < layout.rowsY() + layout.rows().size() * layout.rowPitch())
+                            if (layout.bottom() > MenuChrome.FOOTER_Y - 2 || layout.buttonsY() < layout.rowsBottom())
                                 failures.add(surface + ": games blocks overlap or leave the body: " + layout);
                         }
                         export(language.tag() + "-" + width + "-" + state.name(), width);
@@ -255,6 +260,21 @@ class TestSetupGuideRendering {
                 cellTop += line.metrics().lineHeight() * multiplier;
             }
         }
+    }
+
+    private static void assertScanStatus(List<Draw> draws, String surface) {
+        Draw s3k = drawnText(draws, MenuSetupGuide.gameName("s3k"), surface);
+        Draw split = drawnText(draws, UiMessages.text("menu.onboarding.split_s3_and_sk_pair"), surface);
+        Draw cd = drawnText(draws, MenuSetupGuide.gameName("scd"), surface);
+        Draw note = drawnText(draws, UiMessages.text("menu.setup.games.cd_check_note"), surface);
+        assertEquals(s3k.x(), split.x(), surface + ": split note aligns with the S3K name");
+        assertTrue(s3k.y() < split.y() && split.y() < cd.y(), surface + ": split note belongs to S3K");
+        assertTrue(cd.y() < note.y(), surface + ": disc verification note follows the game rows");
+    }
+
+    private static Draw drawnText(List<Draw> draws, String text, String surface) {
+        return draws.stream().filter(draw -> draw.text().equals(text)).findFirst()
+                .orElseThrow(() -> new AssertionError(surface + ": missing text " + text));
     }
 
     private static void clear(int width) {
