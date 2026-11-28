@@ -52,7 +52,7 @@ final class GameplayTeamBootstrapContext {
             int zone, int act, Consumer<GameplayModeContext> publishMode,
             com.openggf.mods.scene.ActLaunch launch) throws java.io.IOException {
         return openAndLoad(rootModule, module, engineServices, configuration,
-                zone, act, publishMode, launch, null, null);
+                zone, act, publishMode, launch, null, null, null);
     }
 
     GameplayModeContext openNativeMenuLaunch(GameModule rootModule, GameModule module,
@@ -60,6 +60,16 @@ final class GameplayTeamBootstrapContext {
             int zone, int act, Consumer<GameplayModeContext> publishMode,
             com.openggf.game.GameplayLaunchTeam team,
             com.openggf.game.rewind.snapshot.GameStateSnapshot retainedProgress) throws IOException {
+        return openNativeMenuLaunch(rootModule, module, services, configuration, zone, act,
+                publishMode, team, retainedProgress, null);
+    }
+
+    GameplayModeContext openNativeMenuLaunch(GameModule rootModule, GameModule module,
+            EngineContext services, SonicConfigurationService configuration,
+            int zone, int act, Consumer<GameplayModeContext> publishMode,
+            com.openggf.game.GameplayLaunchTeam team,
+            com.openggf.game.rewind.snapshot.GameStateSnapshot retainedProgress,
+            IoAction alternativeLoad) throws IOException {
         Objects.requireNonNull(team, "team");
         GameplayTeamBootstrap.requireExactTeam(module.getPlayableCharacterRegistry(), team);
         var selection = new com.openggf.game.save.SelectedTeam(team.main().persisted(),
@@ -67,7 +77,7 @@ final class GameplayTeamBootstrapContext {
         var save = com.openggf.game.save.SaveSessionContext.noSave(
                 module.getGameId().code(), selection, zone, act);
         return openAndLoad(rootModule, module, services, configuration, zone, act,
-                publishMode, null, save, retainedProgress);
+                publishMode, null, save, retainedProgress, alternativeLoad);
     }
 
     private GameplayModeContext openAndLoad(GameModule rootModule, GameModule module,
@@ -75,7 +85,8 @@ final class GameplayTeamBootstrapContext {
             int zone, int act, Consumer<GameplayModeContext> publishMode,
             com.openggf.mods.scene.ActLaunch launch,
             com.openggf.game.save.SaveSessionContext save,
-            com.openggf.game.rewind.snapshot.GameStateSnapshot retainedProgress) throws IOException {
+            com.openggf.game.rewind.snapshot.GameStateSnapshot retainedProgress,
+            IoAction alternativeLoad) throws IOException {
         Objects.requireNonNull(publishMode, "publishMode");
         GameplayModeContext gameplayMode = SessionManager.openGameplaySession(
                 rootModule, module,
@@ -103,7 +114,11 @@ final class GameplayTeamBootstrapContext {
                 },
                 () -> {
                     if (launch != null) com.openggf.level.LevelSceneActAccess.prepareSpawn(gameplayMode.getLevelManager(), launch.spawnX(), launch.spawnY());
-                    gameplayMode.getLevelManager().loadZoneAndAct(zone, act);
+                    if (alternativeLoad == null) {
+                        gameplayMode.getLevelManager().loadZoneAndAct(zone, act);
+                    } else {
+                        alternativeLoad.run();
+                    }
                 });
         return gameplayMode;
     }

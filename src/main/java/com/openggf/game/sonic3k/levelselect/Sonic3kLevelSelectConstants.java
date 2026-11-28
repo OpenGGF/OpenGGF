@@ -4,12 +4,8 @@ import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.graphics.PatternAtlasRange;
 
 /**
- * Constants and data tables for the Sonic 3&amp;K Level Select screen.
- *
- * <p>Data extracted from the S3K disassembly (s3.asm:8504-8920).
- * The S3 standalone level select disabled FBZ/MHZ/SOZ ($5555) and omitted
- * LRZ-DDZ (those zones weren't in S3 alone). This version enables all zones
- * and replaces competition zone entries with the S&amp;K zones.
+ * Shared rendering constants and the legacy level-select tables retained for
+ * standalone cartridges. The locked-on table lives in {@link Sonic3kLockedOnLevelSelect}.
  */
 public final class Sonic3kLevelSelectConstants {
 

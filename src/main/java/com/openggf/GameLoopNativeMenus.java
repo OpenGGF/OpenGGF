@@ -6,6 +6,8 @@ import com.openggf.audio.RomlessSmpsSource;
 import com.openggf.data.RomManager;
 import com.openggf.control.InputHandler;
 import com.openggf.game.*;
+import com.openggf.game.internal.NativeLevelSelectLaunch;
+import com.openggf.game.internal.TitleReturningLevelSelect;
 import com.openggf.game.nativemenu.NativeMenuController;
 import com.openggf.game.nativemenu.NativeMenuHostContext;
 import com.openggf.game.session.EngineContext;
@@ -15,6 +17,7 @@ import com.openggf.game.startup.DataSelectPresentationResolution;
 import com.openggf.game.startup.StartupRouteResolver;
 import com.openggf.game.startup.TitleActionRoute;
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.graphics.FadeManager;
 
 import java.io.IOException;
 import java.util.function.BiConsumer;
@@ -396,4 +399,79 @@ final class GameLoopNativeMenus {
         loop.setGameMode(GameMode.LEVEL);
         GameLoopPlcLifecycle.startFromBlack(loop.resolveGameplayModeContext(), loop.fadeManager, null);
     }
+    void exitLevelSelect(LevelSelectProvider menu, Runnable returnToTitle, Runnable startNewRun,
+                         Consumer<SpecialStageEntryRequest> enterSpecial, GameLoopBonusStageSession bonus) {
+        FadeManager fade = loop.resolveFadeManager();
+        if (fade.isActive()) {
+            return;
+        }
+
+        var launch = menu instanceof NativeLevelSelectLaunch nativeMenu ? nativeMenu.nativeLaunch() : null;
+        if (TitleReturningLevelSelect.exitToTitle(menu)) {
+            GameLoopPlcLifecycle.startToBlack(loop.resolveGameplayModeContext(), fade, returnToTitle);
+        } else if (launch != null) {
+            startNativeLevelSelectLaunch(menu, launch, fade, startNewRun, enterSpecial, bonus);
+        } else if (menu.isSpecialStageSelected()) {
+            menu.reset();
+            loop.setGameMode(GameMode.LEVEL);
+            menu.onGameplayStart();
+            enterSpecial.accept(SpecialStageEntryRequest.ordinary());
+        } else if (menu.isSoundTestSelected()) {
+            menu.reset();
+        } else {
+            int zone = menu.getSelectedZone();
+            int act = menu.getSelectedAct();
+            menu.reset();
+            GameServices.gameState().startNewGameFromTitle(); // LevSel_Level (sonic.asm:2270-2283).
+            startNewRun.run();
+            menu.onGameplayStart();
+            audioManager.fadeOutMusic();
+            GameLoopPlcLifecycle.startToBlack(loop.resolveGameplayModeContext(), fade,
+                    () -> loadLegacyLevelSelectZone(zone, act));
+        }
+    }
+
+    private void startNativeLevelSelectLaunch(LevelSelectProvider menu, NativeLevelSelectLaunch.Launch launch,
+            FadeManager fade, Runnable startNewRun, Consumer<SpecialStageEntryRequest> enterSpecial,
+            GameLoopBonusStageSession bonus) {
+        var world = SessionManager.getCurrentWorldSession();
+        var root = world.rootGameModule();
+        var module = world.getGameModule();
+        var progress = loop.gameState.capture();
+        // A direct special-stage entry inherits the current level as its return destination.
+        int zone = launch.special() == null ? menu.getSelectedZone() : loop.levelManager.getCurrentZone();
+        int act = launch.special() == null ? menu.getSelectedAct() : loop.levelManager.getCurrentAct();
+        menu.reset();
+        audioManager.fadeOutMusic();
+        GameLoopPlcLifecycle.startToBlack(loop.resolveGameplayModeContext(), fade, () -> {
+            loop.setGameMode(GameMode.LEVEL);
+            try {
+                bootstrap.get().openNativeMenuLaunch(root, module, engineServices, loop.configService,
+                        zone, act, publisher, launch.team(), progress, launch.bonus() == null ? null
+                                : () -> bonus.doEnterBonusStage(module.getBonusStageProvider(), launch.bonus(), null));
+            } catch (IOException failure) {
+                throw new IllegalStateException("Failed to load native level-select launch", failure);
+            }
+            startNewRun.run();
+            if (launch.special() != null) {
+                enterSpecial.accept(launch.special());
+            } else if (launch.bonus() == null) {
+                GameLoopPlcLifecycle.startFromBlack(loop.resolveGameplayModeContext(), loop.fadeManager, null);
+            }
+        });
+    }
+
+    private void loadLegacyLevelSelectZone(int zone, int act) {
+        GameMode oldMode = loop.changeGameModeForBoundary(GameMode.LEVEL);
+        try {
+            loop.levelManager.loadZoneAndAct(zone, act);
+        } catch (IOException failure) {
+            throw new RuntimeException("Failed to load zone " + zone + " act " + act, failure);
+        }
+        if (loop.gameModeChangeListener != null) {
+            loop.gameModeChangeListener.onGameModeChanged(oldMode, currentMode.get());
+        }
+        GameLoopPlcLifecycle.startFromBlack(loop.resolveGameplayModeContext(), loop.fadeManager, null);
+    }
+
 }

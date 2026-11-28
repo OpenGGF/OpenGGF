@@ -1578,10 +1578,10 @@ public class GameLoop {
      * menu-screen controller and exits once it reports a selection.
      */
     private void updateLevelSelectMode() {
-        menuScreenModeController.updateLevelSelect(
-                getLevelSelectProviderLazy(),
-                inputHandler,
-                this::exitLevelSelect);
+        LevelSelectProvider menu = getLevelSelectProviderLazy();
+        menuScreenModeController.updateLevelSelect(menu, inputHandler,
+                () -> nativeMenuFlow.exitLevelSelect(menu, continueScreen::returnToTitleScreen,
+                        liveRewindManager::startNewRun, specialStageLifecycle::enterSpecialStage, bonusSession));
     }
 
     /**
@@ -2373,19 +2373,19 @@ public class GameLoop {
     }
 
     static int encodeSavedShieldStatus(AbstractPlayableSprite playable) {
-        return GameLoopBonusStageSession.encodeSavedShieldStatus(playable);
+        return BonusStageShieldRestoration.encodeSavedShieldStatus(playable);
     }
 
     static ShieldType resolveShieldToRestore(BonusStageProvider.BonusStageRewards rewards, int savedStatusSecondary) {
-        return GameLoopBonusStageSession.resolveShieldToRestore(rewards, savedStatusSecondary);
+        return BonusStageShieldRestoration.resolveShieldToRestore(rewards, savedStatusSecondary);
     }
 
     static ShieldType savedShieldType(int savedStatusSecondary) {
-        return GameLoopBonusStageSession.savedShieldType(savedStatusSecondary);
+        return BonusStageShieldRestoration.savedShieldType(savedStatusSecondary);
     }
 
     public static void applyBonusStageEntryShieldRestore(AbstractPlayableSprite playable, int savedStatusSecondary) {
-        GameLoopBonusStageSession.applyBonusStageEntryShieldRestore(playable, savedStatusSecondary);
+        BonusStageShieldRestoration.applyBonusStageEntryShieldRestore(playable, savedStatusSecondary);
     }
 
     AbstractPlayableSprite resolveMainPlayableSprite() {
@@ -2959,91 +2959,6 @@ public class GameLoop {
         GameLoopPlcLifecycle.startFromBlack(resolveGameplayModeContext(), fadeManager, null);
 
         LOGGER.info("Entered Level Select screen");
-    }
-
-    /**
-     * Exits the level select screen and loads the selected zone/act or special stage.
-     */
-    private void exitLevelSelect() {
-        LevelSelectProvider levelSelect = getLevelSelectProviderLazy();
-        if (levelSelect == null) {
-            return;
-        }
-
-        // Don't start another fade if one is already in progress
-        FadeManager fadeManager = this.fadeManager;
-        if (fadeManager.isActive()) {
-            return;
-        }
-
-        if (levelSelect.isSpecialStageSelected()) {
-            // Enter special stage
-            levelSelect.reset();
-            GameMode oldMode = changeGameModeForBoundary(GameMode.LEVEL);
-
-            // Notify listener of mode change
-            if (gameModeChangeListener != null) {
-                gameModeChangeListener.onGameModeChanged(oldMode, currentGameMode);
-            }
-
-            // Now enter special stage via the normal path
-            levelSelect.onGameplayStart();
-            enterSpecialStage();
-            LOGGER.info("Level select -> Special Stage");
-
-        } else if (levelSelect.isSoundTestSelected()) {
-            // Sound test was selected but not a level, just reset
-            levelSelect.reset();
-            LOGGER.info("Level select sound test (no level transition)");
-
-        } else if (com.openggf.game.internal.TitleReturningLevelSelect.exitToTitle(levelSelect)) {
-            GameLoopPlcLifecycle.startToBlack(resolveGameplayModeContext(), fadeManager, continueScreen::returnToTitleScreen);
-        } else {
-            // Load selected zone/act
-            int zone = levelSelect.getSelectedZone();
-            int act = levelSelect.getSelectedAct();
-
-            // Reset level select manager
-            levelSelect.reset();
-
-            GameServices.gameState().startNewGameFromTitle(); // S1 LevSel_Level -> PlayLevel (sonic.asm:2270-2283)
-            liveRewindManager.startNewRun();
-            levelSelect.onGameplayStart();
-            // Fade out level select music
-            audioManager.fadeOutMusic();
-
-            // Start fade-to-black, then load level
-            GameLoopPlcLifecycle.startToBlack(resolveGameplayModeContext(), fadeManager, () -> {
-                doExitLevelSelectToZone(zone, act);
-            });
-
-            LOGGER.info("Level select -> Zone " + zone + " Act " + act);
-        }
-    }
-
-    /**
-     * Actually loads the selected zone/act after fade-to-black completes.
-     */
-    private void doExitLevelSelectToZone(int zone, int act) {
-        GameMode oldMode = changeGameModeForBoundary(GameMode.LEVEL);
-
-        // Load the selected zone/act
-        try {
-            levelManager.loadZoneAndAct(zone, act);
-        } catch (IOException e) {
-            LOGGER.severe("Failed to load zone " + zone + " act " + act + ": " + e.getMessage());
-            throw new RuntimeException("Failed to load zone " + zone + " act " + act, e);
-        }
-
-        // Notify listener of mode change
-        if (gameModeChangeListener != null) {
-            gameModeChangeListener.onGameModeChanged(oldMode, currentGameMode);
-        }
-
-        // Start fade-from-black to reveal the title card
-        GameLoopPlcLifecycle.startFromBlack(resolveGameplayModeContext(), fadeManager, null);
-
-        LOGGER.info("Loaded zone " + zone + " act " + act + " from level select");
     }
 
     /**

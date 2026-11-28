@@ -7,6 +7,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Locked-on Sonic 3 & Knuckles level select:** the ROM's 33 choices now
+  include the Lava Reef boss, Hidden Palace, the Death Egg finale, Pachinko,
+  Slots and both Blue Sphere sets. C cycles the numbered teams, Start observes
+  their stage restrictions, and Sound Test uses the original button controls.
+
 - In standalone Sonic & Knuckles, star posts cycle between Slots and Pachinko.
   A star post activated with 50 rings opens Slots. Once all seven Chaos Emeralds
   are collected, giant rings award 50 rings.
