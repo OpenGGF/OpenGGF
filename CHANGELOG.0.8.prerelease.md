@@ -1282,6 +1282,10 @@ under the matching area heading; see the
 
 ## Maintenance and release preparation
 
+- **Long gameplay sessions release old ROM work.** The hardware timing queue
+  retires claimed jobs as rewind history moves past them. S3K results screens
+  retain the art they need to redraw after a rewind.
+
 - Sonic 3 & Knuckles live rewind history uses about 18 MB less memory. Every
   rewind checkpoint held its own roughly 52 KB copy of the physical object-RAM
   and sprite-queue display data, although nothing between checkpoints changes

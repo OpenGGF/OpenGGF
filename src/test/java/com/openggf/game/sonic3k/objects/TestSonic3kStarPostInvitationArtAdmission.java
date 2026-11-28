@@ -7,7 +7,8 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
-import com.openggf.game.timing.HardwareWorkSubmission;
+import com.openggf.game.timing.HardwareTimingSnapshot;
+import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectRegistry;
@@ -44,11 +45,13 @@ import static org.mockito.Mockito.*;
 class TestSonic3kStarPostInvitationArtAdmission {
     private static final int BLUE = Sonic3kConstants.ART_KOSM_STARPOST_STARS1_ADDR;
     private GameplayCaptureSession session;
+    private long moduleOrdinalAfterTitle;
 
     @BeforeEach void boot() throws Exception {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, 10832, 1402);
         session = new GameplayCaptureSession(settings);
         session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 0, 1, settings);
+        moduleOrdinalAfterTitle = submittedOrDeferredModules(GameServices.hardwareTiming().capture());
     }
     @AfterEach void close() { if (session != null) session.close(); }
 
@@ -180,7 +183,7 @@ class TestSonic3kStarPostInvitationArtAdmission {
         assertEquals(120, checkpoint().getStarPostActivationMark());
         assertEquals(1, familyJobs(), "loc_2D436 submits art even after a bonus allocation fails");
         var parent = GameServices.hardwareTiming().pendingHandles().stream()
-                .filter(h -> h.kind() == com.openggf.game.timing.HardwareWorkKind.KOS_MODULE_QUEUE)
+                .filter(h -> h.kind() == HardwareWorkKind.KOS_MODULE_QUEUE)
                 .findFirst().orElseThrow();
         assertEquals("sha256:0fbbcb25822bda53fc0b212780f2218200ef117c753fa623fa1a05c66379f152",
                 parent.submissionFingerprint());
@@ -505,15 +508,25 @@ class TestSonic3kStarPostInvitationArtAdmission {
     private static String state(Object post) throws Exception { return value(post, "invitationArtState").toString(); }
     private static int physicalModules() {
         return (int) GameServices.hardwareTiming().pendingHandles().stream()
-                .filter(h -> h.kind() == com.openggf.game.timing.HardwareWorkKind.KOS_MODULE_QUEUE)
+                .filter(h -> h.kind() == HardwareWorkKind.KOS_MODULE_QUEUE)
                 .filter(h -> !GameServices.hardwareTiming().coordinatorPreparation(h).isPrepared()).count();
     }
-    private static int familyJobs() throws Exception {
-        int result = 0;
-        for (Object job : (List<?>) value(GameServices.hardwareTiming(), "jobs")) {
-            if (((HardwareWorkSubmission) value(job, "submission")).romSourceAddress() == BLUE) result++;
+    private int familyJobs() {
+        // The title's own enemy modules start out deferred. Counting them
+        // on both sides of submission leaves the invitation delta stable.
+        // The cursor still counts claims after the timing ledger retires them.
+        HardwareTimingSnapshot timing = GameServices.hardwareTiming().capture();
+        for (var job : timing.jobs()) {
+            if (job.kind() == HardwareWorkKind.KOS_MODULE_QUEUE
+                    && job.handle().ordinal() >= moduleOrdinalAfterTitle) {
+                assertEquals(BLUE, job.romSourceAddress(), "fixture submitted unrelated module work");
+            }
         }
-        return result;
+        return Math.toIntExact(submittedOrDeferredModules(timing) - moduleOrdinalAfterTitle);
+    }
+    private static long submittedOrDeferredModules(HardwareTimingSnapshot timing) {
+        return timing.nextOrdinals().getOrDefault(HardwareWorkKind.KOS_MODULE_QUEUE, 0L)
+                + provider().capture().pendingKosModules().size();
     }
     private static Object value(Object object, String name) throws Exception {
         for (var type = object.getClass(); type != null; type = type.getSuperclass()) {
