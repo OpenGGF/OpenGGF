@@ -23,5 +23,7 @@ public enum HubPreference {
         return null;
     }
 
-    public String read(SonicConfigurationService config) { return config.hubPreference(this); }
+    public String read(SonicConfigurationService config) {
+        return java.util.Objects.toString(config.hubPreference(this), "");
+    }
 }

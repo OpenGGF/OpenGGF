@@ -519,8 +519,8 @@ public class SonicConfigurationService {
 		applySettings(changes, Map.of());
 	}
 
-	String hubPreference(HubPreference preference) {
-		return java.util.Objects.toString(config.get(preference.storageKey()), "");
+	Object hubPreference(HubPreference preference) {
+		return config.get(preference.storageKey());
 	}
 
 	void applySettings(Map<SonicConfiguration, Object> changes, Map<HubPreference, String> preferences)
