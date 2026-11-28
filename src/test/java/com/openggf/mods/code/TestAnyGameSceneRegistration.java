@@ -100,10 +100,10 @@ class TestAnyGameSceneRegistration {
         context.registerGamePatch(patch("s2"));
         context.registerGamePatch(patch("scd"));
         var plan = context.freeze();
-        assertFalse(ModLaunchSelection.contributesTo(plan, "s1"));
-        assertTrue(ModLaunchSelection.contributesTo(plan, "s2"));
-        assertFalse(ModLaunchSelection.contributesTo(plan, "s3k"));
-        assertTrue(ModLaunchSelection.contributesTo(plan, "scd"));
+        assertFalse(ScopedLaunch.contributesTo(plan, "s1"));
+        assertTrue(ScopedLaunch.contributesTo(plan, "s2"));
+        assertFalse(ScopedLaunch.contributesTo(plan, "s3k"));
+        assertTrue(ScopedLaunch.contributesTo(plan, "scd"));
         assertEquals(List.of(0, 1, 0, 1), plan.stockScenePlans().stream()
                 .map(stock -> stock.explicitPatches().size()).toList());
     }

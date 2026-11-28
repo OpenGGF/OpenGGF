@@ -12,7 +12,7 @@ import com.openggf.mods.SemanticVersion;
 import com.openggf.mods.VersionRange;
 import com.openggf.mods.code.BakedLevelRef;
 import com.openggf.mods.code.ModBackedGamePatch;
-import com.openggf.mods.code.ModLaunchSelection;
+import com.openggf.mods.code.ScopedLaunch;
 import com.openggf.mods.code.ModRegistrationPlan;
 import com.openggf.mods.code.ModZoneContribution;
 import com.openggf.mods.code.PreparedModZone;
@@ -84,11 +84,11 @@ class TestModuleResolutionService {
                 descriptor(dependency.modId(), ModType.PATCH),
                 descriptor(game.modId(), ModType.GAME, new ModDependency(dependency.modId(), VersionRange.parse("*"))),
                 descriptor(extra.modId(), ModType.PATCH)));
-        var admitted = ModLaunchSelection.owners(catalogue, game.modId());
+        var admitted = ScopedLaunch.owners(catalogue, game.modId());
         assertEquals(Set.of(game.modId(), dependency.modId()), admitted);
-        assertEquals(Set.of(dependency.modId(), extra.modId()), ModLaunchSelection.owners(catalogue, null));
-        var card = ScopedLaunch.prepare(resolver, true, admitted::contains);
-        var off = ScopedLaunch.prepare(resolver, false, owner -> true);
+        assertEquals(Set.of(dependency.modId(), extra.modId()), ScopedLaunch.owners(catalogue, null));
+        var card = LaunchScope.prepare(resolver, true, admitted::contains);
+        var off = LaunchScope.prepare(resolver, false, owner -> true);
         assertEquals(List.of("built-in", "game-card", "dependency"), ((PatchTrail)
                 resolver.resolveForLaunch(card, new Sonic2GameModule(), anyRequest())).appliedPatchIds());
         assertEquals(List.of("built-in"), ((PatchTrail)

@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.Set;
 
 /** Interprets installed mod metadata for launch scoping and the hub's mod counts. */
-public final class ModLaunchSelection {
-    private ModLaunchSelection() { }
+public final class ScopedLaunch {
+    private ScopedLaunch() { }
 
     public static boolean contributesTo(ModRegistrationPlan plan, String gameId) {
         if (plan == null) return false;

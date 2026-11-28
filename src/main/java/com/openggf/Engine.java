@@ -8,7 +8,7 @@ import com.openggf.mods.code.ModClassLoaderFactory;
 import com.openggf.mods.code.ModClassResolver;
 import com.openggf.mods.code.ModRuntime;
 import com.openggf.mods.code.ModFaultBoundary;
-import com.openggf.mods.code.ModLaunchSelection;
+import com.openggf.mods.code.ScopedLaunch;
 import com.openggf.mods.code.ModLevelExportStagingValidator;
 import com.openggf.mods.code.EffectiveCatalogPatchEnablement;
 import com.openggf.game.*;
@@ -73,7 +73,7 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.game.patch.GameplayLaunchRequest;
 import com.openggf.game.patch.GameplayTeamAvailability;
 import com.openggf.game.patch.ModuleResolutionService;
-import com.openggf.game.patch.ScopedLaunch;
+import com.openggf.game.patch.LaunchScope;
 import com.openggf.game.MasterTitleEntry;
 import com.openggf.mods.ModType;
 import com.openggf.game.startup.DonatedDataSelectWarmupTask;
@@ -1315,7 +1315,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private boolean launchUsesExternalMods = true;
 
 	private void initializeGame(String gameOwner, boolean modsOn) {
-		var scope = ModLaunchSelection.owners(ModSubsystem.current().processCatalog().effective(), gameOwner);
+		var scope = ScopedLaunch.owners(ModSubsystem.current().processCatalog().effective(), gameOwner);
 		launchUsesExternalMods = modsOn && !configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
 		launchModOwners = launchUsesExternalMods ? scope::contains : owner -> false;
 		GameModule rootModule;
@@ -1345,7 +1345,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			showStartupRomError("Failed to load ROM during game initialization: " + e.getMessage());
 			return;
 		}
-		var launch = ScopedLaunch.prepare(moduleResolutionService, launchUsesExternalMods, launchModOwners);
+		var launch = LaunchScope.prepare(moduleResolutionService, launchUsesExternalMods, launchModOwners);
 		GameModule module = consumePatchResolution(moduleResolutionService.resolveForLaunchResult(launch,
 				rootModule, GameplayLaunchRequest.fromConfig(configService, rootModule.getGameId().code())), false);
 		if (module == null) {
@@ -2356,8 +2356,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				&& ModSubsystem.current().policy().mayScanAtBoot()) {
 			modRuntime.newRegistrationPlan();
 		}
-		var stockOwners = ModLaunchSelection.owners(ModSubsystem.current().processCatalog().effective(), null);
-		ModuleResolutionService.PreparedLaunch preparedLaunch = ScopedLaunch.prepare(moduleResolutionService,
+		var stockOwners = ScopedLaunch.owners(ModSubsystem.current().processCatalog().effective(), null);
+		ModuleResolutionService.PreparedLaunch preparedLaunch = LaunchScope.prepare(moduleResolutionService,
 				policy == ModuleResolutionService.LaunchPolicy.STANDARD, stockOwners::contains);
 		var builtIns = moduleResolutionService.prepareLaunch(ModuleResolutionService.LaunchPolicy.DETERMINISTIC);
 		var entries = masterTitleEntries();
@@ -2418,7 +2418,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		var disabled = modRuntime == null ? java.util.Set.<String>of()
 				: modRuntime.runtimeDisabledOwners();
 		var catalog = subsystem.processCatalog().effective();
-		var stockOwners = ModLaunchSelection.owners(catalog, null);
+		var stockOwners = ScopedLaunch.owners(catalog, null);
 		var plans = modRuntime == null ? Map.<String, com.openggf.mods.code.ModRegistrationPlan>of()
 				: modRuntime.registrationPlans();
 		for (MasterTitleScreen.GameEntry game : MasterTitleScreen.GameEntry.values()) {
@@ -2427,7 +2427,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				var manifest = descriptor.manifest();
 				if (!stockOwners.contains(manifest.id())
 						|| !(game.gameId.equals(manifest.baseGame()) || "any".equals(manifest.baseGame())
-								&& ModLaunchSelection.contributesTo(plans.get(manifest.id()), game.gameId))
+								&& ScopedLaunch.contributesTo(plans.get(manifest.id()), game.gameId))
 						|| descriptor.containsCode() && !trusted.contains(manifest.id())
 						|| rejected.contains(manifest.id()) || failed.contains(manifest.id())
 						|| disabled.contains(manifest.id())) continue;
@@ -2527,7 +2527,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						standaloneOwner == null ? owner -> launchModOwners.test(owner)
 								&& !modRuntime.runtimeDisabledOwners().contains(owner)
 								&& !modRuntime.rejectedOwners().containsKey(owner)
-								: ModLaunchSelection.owners(subsystem.processCatalog().effective(), standaloneOwner)::contains);
+								: ScopedLaunch.owners(subsystem.processCatalog().effective(), standaloneOwner)::contains);
 			}
 			return true;
 		} catch (RuntimeException error) {
@@ -2604,7 +2604,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private com.openggf.game.dataselect.NativeDataSelectLaunchFlow.Host dataSelectLaunchHost() {
 		return new com.openggf.game.dataselect.NativeDataSelectLaunchFlow.Host() {
 			@Override public ModuleResolutionService.PreparedLaunch prepareLaunch() {
-				return ScopedLaunch.prepare(moduleResolutionService, launchUsesExternalMods, launchModOwners);
+				return LaunchScope.prepare(moduleResolutionService, launchUsesExternalMods, launchModOwners);
 			}
 			@Override public GameModule resolve(ModuleResolutionService.PreparedLaunch launch,
 					GameModule root, GameplayLaunchRequest request) {
@@ -2803,7 +2803,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			masterTitleScreen.cleanup();
 			masterTitleScreen = null;
 		}
-		var owners = ModLaunchSelection.owners(ModSubsystem.current().processCatalog().effective(), entry.ownerModId());
+		var owners = ScopedLaunch.owners(ModSubsystem.current().processCatalog().effective(), entry.ownerModId());
 		ModSubsystem.current().beginNormalSession(audioManager.outputSampleRate(), entry.ownerModId(), owners::contains);
 		ModSceneLauncher.openTitleEntryScene(gameLoop, window, graphicsManager,
 				(int) projectionWidth, (int) realHeight, entry,

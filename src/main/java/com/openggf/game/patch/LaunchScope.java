@@ -3,8 +3,8 @@ package com.openggf.game.patch;
 import java.util.function.Predicate;
 
 /** Prepares a patch plan using the caller's launch-scoped owner selection. */
-public final class ScopedLaunch {
-    private ScopedLaunch() { }
+public final class LaunchScope {
+    private LaunchScope() { }
 
     public static ModuleResolutionService.PreparedLaunch prepare(ModuleResolutionService resolver,
             boolean modsOn, Predicate<String> owners) {
