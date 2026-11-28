@@ -7,10 +7,6 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- **Sonic 1 and Sonic 3 & Knuckles** prepare stock object factories during
-  level setup, removing a hitch when the first layout object spawns.
-  Launch Base alarms reuse the stock factory table for their Flybots.
-
 - **Sonic 2 special stage:** the checkered START flags no longer fly out over
   the black side bars when the stage begins, or when rewind plays the start
   back. Special-stage sprites are now cut off at the edge of the original
@@ -571,6 +567,14 @@ under the matching area heading; see the
   image, prebuilt act-transition images and rewind restores; tests check each
   writer's result against a full rebuild. The Lava Reef crusher's single-cell path
   is folded into it. Pixels are unchanged.
+
+- **Wing Fortress** saves cannon-platform contact facts without formatting
+  diagnostic text on collision frames. The trace diagnostic still displays the
+  last contact when requested.
+
+- **Sonic 1 and Sonic 3 & Knuckles** prepare stock object factories during
+  level setup, removing a hitch when the first layout object spawns.
+  Launch Base alarms reuse the stock factory table for their Flybots.
 
 - **Level load frame hitches:** every death respawn, act change and new game
   built the whole level's foreground layer in the frame that finished the load
