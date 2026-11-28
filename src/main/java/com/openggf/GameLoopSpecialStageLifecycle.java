@@ -8,6 +8,7 @@ import com.openggf.debug.playback.PlaybackDebugManager;
 import com.openggf.game.*;
 import com.openggf.game.internal.AttractDemoPlayback;
 import com.openggf.game.internal.NativeSpecialStageInput;
+import com.openggf.game.internal.SpecialStageEntryWhiteOut;
 import com.openggf.game.internal.NativeSpecialStageResultsClock;
 import com.openggf.game.internal.SpecialStageStartInput;
 import com.openggf.game.rewind.LiveRewindManager;
@@ -141,7 +142,7 @@ final class GameLoopSpecialStageLifecycle {
                 demo == null ? specialStageObservationPacing : null,
                 demo == null ? this::updateSpecialStageInput : () -> NativeSpecialStageInput.dispatch(ssProvider, host.input()),
                 specialStageEntryPresentation, host.fade(),
-                () -> revealSpecialStage(ssProvider), host::rewindable,
+                () -> SpecialStageTransitionSupport.revealSpecialStage(host.camera(), audioManager, ssProvider), host::rewindable,
                 host.rewind(), host.currentMode(), this::enterResultsScreen, demo);
     }
 
@@ -329,7 +330,7 @@ final class GameLoopSpecialStageLifecycle {
         }
 
         if (shouldPlaySpecialStageEntrySfx(transitionSfxAlreadyPlayed)) {
-            playSpecialStageTransitionSfx(ssProvider);
+            SpecialStageTransitionSupport.playSpecialStageTransitionSfx(audioManager, ssProvider);
         }
 
         if (ssProvider.fadesMusicOnEntry()) {
@@ -369,6 +370,23 @@ final class GameLoopSpecialStageLifecycle {
                                      boolean fadeFromBlack,
                                      SpecialStageStartupPolicy startupPolicy,
                                      EmeraldRewardKind rewardKind) {
+        doEnterSpecialStage(ssProvider, stageIndex, fadeFromBlack, startupPolicy, rewardKind, null);
+    }
+
+    /** The launching menu already ran Pal_FadeToWhite over its last image. */
+    void enterLevelSelectSpecialStage(SpecialStageEntryRequest request) {
+        SpecialStageProvider provider = getCurrentModuleSpecialStageProvider();
+        if (!(provider instanceof SpecialStageEntryWhiteOut whiteOut)) {
+            throw new IllegalStateException("The level-select special stage must support a completed white-out");
+        }
+        int stage = SpecialStageTransitionSupport.resolveStageIndex(request, provider, host.gameState());
+        doEnterSpecialStage(provider, stage, false, defaultSpecialStageStartupPolicy(),
+                request.rewardKind(), whiteOut);
+    }
+
+    private void doEnterSpecialStage(SpecialStageProvider ssProvider, int stageIndex, boolean fadeFromBlack,
+            SpecialStageStartupPolicy startupPolicy, EmeraldRewardKind rewardKind,
+            SpecialStageEntryWhiteOut completedWhiteOut) {
         // Clear the transition freeze flag (now we're in special stage mode)
         specialStageTransitionPending = false;
         activeSpecialStageRewardKind = rewardKind;
@@ -381,6 +399,10 @@ final class GameLoopSpecialStageLifecycle {
             } else {
                 ssProvider.initializeStage(stageIndex, startupPolicy, activeSpecialStageRewardKind);
             }
+            if (completedWhiteOut != null) {
+                NativeSpecialStageInput.dispatch(ssProvider, host.input());
+                completedWhiteOut.completeEntryWhiteOut();
+            }
             activeSpecialStageProvider = ssProvider;
             GameplayModeContext context = host.resolvedGameplayContext();
             if (context != null) {
@@ -390,7 +412,7 @@ final class GameLoopSpecialStageLifecycle {
             // The level camera survives the ROM's entry fade-to-white, which
             // still shows the level's last frame; revealSpecialStage origins it.
             specialStageEntryPresentation.begin(ssProvider, fadeFromBlack, host.fade(),
-                    () -> revealSpecialStage(ssProvider),
+                    () -> SpecialStageTransitionSupport.revealSpecialStage(host.camera(), audioManager, ssProvider),
                     host.boundGameplayContext().plcFrameLifecycle());
 
             GameMode oldMode = host.changeMode(GameMode.SPECIAL_STAGE);
@@ -546,7 +568,7 @@ final class GameLoopSpecialStageLifecycle {
             resultsScreen = NoOpResultsScreen.INSTANCE;
         }
 
-        playSpecialStageResultsMusic(ssProvider);
+        SpecialStageTransitionSupport.playSpecialStageResultsMusic(audioManager, ssProvider);
 
         // Notify listener of mode change
         host.notifyModeChanged(oldMode);
@@ -612,7 +634,7 @@ final class GameLoopSpecialStageLifecycle {
         // iteration after that frame's V-int sample.
         resultsExitToWhite = host.activeProvider().resultsExitFadesToWhite();
         if (resultsExitToWhite) {
-            playSpecialStageTransitionSfx(host.activeProvider());
+            SpecialStageTransitionSupport.playSpecialStageTransitionSfx(audioManager, host.activeProvider());
             GameLoopPlcLifecycle.startToWhite(host.resolvedGameplayContext(), fadeManager,
                     () -> resultsExitFadeCompleted = true);
         } else {
@@ -875,35 +897,6 @@ final class GameLoopSpecialStageLifecycle {
 
     static boolean shouldPlaySpecialStageEntrySfx(boolean transitionSfxAlreadyPlayed) {
         return !transitionSfxAlreadyPlayed;
-    }
-
-    private void playSpecialStageTransitionSfx(SpecialStageProvider ssProvider) {
-        int sfxId = ssProvider.getTransitionSfxId();
-        if (sfxId >= 0) {
-            audioManager.playSfx(sfxId);
-        }
-    }
-
-    private void revealSpecialStage(SpecialStageProvider ssProvider) {
-        host.camera().setX((short) 0);
-        host.camera().setY((short) 0);
-        // Special-stage entry clears gameplay power-ups. Clear both audio
-        // speed mechanisms at the same boundary, immediately before the new
-        // song is constructed, so it cannot inherit the outgoing level's
-        // speed-shoes tempo. S3K's stage-local acceleration starts from here.
-        audioManager.setSpeedShoes(false);
-        audioManager.setSpeedMultiplier(1);
-        int musicId = ssProvider.getStageMusicId();
-        if (!audioManager.playMusic(ssProvider.getStageMusic()) && musicId >= 0) {
-            audioManager.playMusic(musicId);
-        }
-    }
-
-    private void playSpecialStageResultsMusic(SpecialStageProvider ssProvider) {
-        int musicId = ssProvider.getResultsMusicId();
-        if (!audioManager.playMusic(ssProvider.getResultsMusic()) && musicId >= 0) {
-            audioManager.playMusic(musicId);
-        }
     }
 
     void updateSpecialStageInput() {

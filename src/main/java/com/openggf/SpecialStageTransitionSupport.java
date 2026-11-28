@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.audio.AudioManager;
 import com.openggf.camera.Camera;
 import com.openggf.game.EmeraldRewardKind;
 import com.openggf.game.AbstractLevelEventManager;
@@ -16,6 +17,35 @@ import java.io.IOException;
 
 final class SpecialStageTransitionSupport {
     private SpecialStageTransitionSupport() {}
+
+    static void playSpecialStageTransitionSfx(AudioManager audioManager, SpecialStageProvider ssProvider) {
+        int sfxId = ssProvider.getTransitionSfxId();
+        if (sfxId >= 0) {
+            audioManager.playSfx(sfxId);
+        }
+    }
+
+    static void revealSpecialStage(Camera camera, AudioManager audioManager, SpecialStageProvider ssProvider) {
+        camera.setX((short) 0);
+        camera.setY((short) 0);
+        // Special-stage entry clears gameplay power-ups. Clear both audio
+        // speed mechanisms at the same boundary, immediately before the new
+        // song is constructed, so it cannot inherit the outgoing level's
+        // speed-shoes tempo. S3K's stage-local acceleration starts from here.
+        audioManager.setSpeedShoes(false);
+        audioManager.setSpeedMultiplier(1);
+        int musicId = ssProvider.getStageMusicId();
+        if (!audioManager.playMusic(ssProvider.getStageMusic()) && musicId >= 0) {
+            audioManager.playMusic(musicId);
+        }
+    }
+
+    static void playSpecialStageResultsMusic(AudioManager audioManager, SpecialStageProvider ssProvider) {
+        int musicId = ssProvider.getResultsMusicId();
+        if (!audioManager.playMusic(ssProvider.getResultsMusic()) && musicId >= 0) {
+            audioManager.playMusic(musicId);
+        }
+    }
 
     static int resolveStageIndex(
             SpecialStageEntryRequest request,
@@ -37,8 +67,9 @@ final class SpecialStageTransitionSupport {
     }
 
     /**
-     * ROM: only the HPZ pedestal ({@code loc_90926}) launches a stage that awards a
-     * Super Emerald, so the reward kind identifies a stage entered from the sanctuary.
+     * For loaded-level returns, the HPZ pedestal ({@code loc_90926}) identifies
+     * its stage by the Super Emerald reward. Level-select visits have no loaded
+     * level and use the fresh starting-level return.
      */
     static boolean enteredFromSanctuary(EmeraldRewardKind rewardKind) {
         return rewardKind == EmeraldRewardKind.SUPER_EMERALD;
@@ -51,8 +82,8 @@ final class SpecialStageTransitionSupport {
      * <p>ROM {@code Load_Starpost_Settings} branches to {@code loc_2D2C2} whenever
      * {@code Special_bonus_entry_flag} is set, and the pedestal sets it to 1 — so a
      * sanctuary-launched stage restores {@code Saved2_*} and resumes in the zone the
-     * Big Ring was collected in. Only a sanctuary visit with no saved origin (level
-     * select) falls back to rebuilding the hub in place, which needs its re-entry
+     * Big Ring was collected in. A sanctuary visit with no saved origin falls
+     * back to rebuilding the hub in place, which needs its re-entry
      * context recorded before the load spawns the controller. That context never
      * replays the success reveal: {@code Obj_SpecialStage_Results} routines $E-$12 already
      * ran it behind the results screen, and {@code LevelSetup} clears

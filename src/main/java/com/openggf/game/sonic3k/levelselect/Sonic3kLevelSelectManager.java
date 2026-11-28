@@ -69,7 +69,6 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeLev
 
     private int characterNumber;
     private int verticalRepeat;
-    private boolean startWithAHeld;
 
     // Legacy menu input handling
     private int upHoldTimer = 0;
@@ -156,7 +155,9 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeLev
 
     @Override
     public void update(InputHandler input) {
-        if (menuBackgroundAnimator != null) menuBackgroundAnimator.update();
+        if (menuBackgroundAnimator != null && (state != State.EXITING || !dataLoader.isLockedOn())) {
+            menuBackgroundAnimator.update();
+        }
         switch (state) {
             case FADE_IN -> updateFadeIn();
             case ACTIVE -> {
@@ -210,7 +211,6 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeLev
             if (!debugCheatEnabled() && isCharacterDenied()) {
                 GameServices.audio().playSfx(Sonic3kSfx.ERROR.id);
             } else {
-                startWithAHeld = (player.actionHeldMask() & ACTION_A) != 0;
                 state = State.EXITING;
             }
         }
@@ -289,16 +289,23 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeLev
         return switch (getSelectedZoneAct()) {
             case 0x1400 -> new Launch(team, BonusStageType.GLOWING_SPHERE, null);
             case 0x1500 -> new Launch(team, BonusStageType.SLOT_MACHINE, null);
-            case 0x4000 -> new Launch(team, null, specialStageRequest(false));
-            case 0x4001 -> new Launch(team, null, specialStageRequest(true));
+            case 0x4000 -> new Launch(team, null, specialStageLaunch(false));
+            case 0x4001 -> new Launch(team, null, specialStageLaunch(true));
             default -> new Launch(team);
         };
     }
 
-    // LevelSelect_PressStart (sonic3k.asm:10137-10146), loc_85E4 (sonic3k.asm:10861-10895).
-    private SpecialStageEntryRequest specialStageRequest(boolean superSet) {
+    // LevelSelect_S2Options (sonic3k.asm:9927-9929, 10073-10076) clears the return word,
+    // save pointer and star post on opening. The suspended host level is not a return point.
+    private Special specialStageLaunch(boolean superSet) {
+        return new Special(0, 0, input -> specialStageRequest(superSet, input));
+    }
+
+    // LevelSelect_PressStart (sonic3k.asm:10137-10146), loc_85F4 (sonic3k.asm:10867-10873).
+    private SpecialStageEntryRequest specialStageRequest(boolean superSet, InputHandler input) {
         var progress = GameServices.gameState();
-        int stage = debugCheatEnabled() && startWithAHeld ? soundTestValue & 7
+        boolean heldA = (input.logical().player1().actionHeldMask() & ACTION_A) != 0;
+        int stage = debugCheatEnabled() && heldA ? soundTestValue & 7
                 : S3kSpecialStageSelection.selectStage(progress.getCurrentSpecialStageIndex(),
                         superSet, progress.getS3kEmeraldStates(), progress.getEmeraldCount(),
                         progress.getCollectedSuperEmeraldIndices().size());
