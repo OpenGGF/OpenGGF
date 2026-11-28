@@ -96,6 +96,18 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     private static final Sonic1ObjectPlacementEncoding OBJECT_PLACEMENT_ENCODING =
             new Sonic1ObjectPlacementEncoding();
+    private final boolean overseasConsole;
+
+    public Sonic1GameModule() {
+        this(true);
+    }
+
+    /** Uses the host's console territory. Both verified ROM revisions support multiple territories. */
+    @com.openggf.game.EngineOnly
+    public Sonic1GameModule(boolean overseasConsole) {
+        this.overseasConsole = overseasConsole;
+    }
+
     private final Sonic1AudioProfile audioProfile = new Sonic1AudioProfile();
     private final SpecialStageProvider specialStageProvider = new Sonic1SpecialStageProvider();
     private final Sonic1LevelEventManager levelEventManager = new Sonic1LevelEventManager();
@@ -419,8 +431,16 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
                             index == 0x20 ? 4 : defaultOffset : null;
         }
         if (type == com.openggf.game.internal.ScoreAdditionPolicy.class) {
-            return getClass() == Sonic1GameModule.class && retailRomRevision.belongsTo(com.openggf.data.RomIdentity.S1)
-                    ? (T) com.openggf.game.internal.ScoreAdditionPolicy.RETAIL_CAPPED : null;
+            if (getClass() != Sonic1GameModule.class
+                    || !retailRomRevision.belongsTo(com.openggf.data.RomIdentity.S1)) return null;
+            // AddPoints (sub AddPoints.asm:18-58) caps both revisions. Only REV01
+            // advances v_scorelife and only the domestic console awards a life.
+            // Cont_GotoLevel (sonic.asm:3535-3545) leaves v_scorelife intact.
+            return type.cast(retailRomRevision.isRev00()
+                    ? com.openggf.game.internal.ScoreAdditionPolicy.RETAIL_CAPPED
+                    : overseasConsole
+                            ? com.openggf.game.internal.RetailScoreAdditionPolicy.THRESHOLD_ONLY
+                            : com.openggf.game.internal.RetailScoreAdditionPolicy.SCORE_LIVES_RETAINED_ON_CONTINUE);
         }
         if (type == com.openggf.game.resources.PlayerArtTransferPlan.class) {
             int artBase = retailRomRevision == com.openggf.data.RetailRomRevision.S1_REV00
