@@ -54,12 +54,15 @@ under the matching area heading; see the
 
 - **First-run setup guide:** the first time you reach the hub, a short guide
   adds your games, asks **How do you want to play?** and starts one. It finds
-  Sonic 1, Sonic 2, Sonic 3 & Knuckles and Sonic CD by content; Sonic CD shows
-  Found until its whole disc is checked at start, and an incomplete, foreign or
-  unreadable disc names the problem and the fix without blocking the other
-  games. **Stock** keeps 4:3 and the original timing choices, **Balanced**
-  (recommended) is a 16:9 picture with Native widescreen gameplay, **Enhanced**
-  adds smooth motion and rewind, and **Just here for multiplayer** changes no
+  Sonic 1 and Sonic 2 (REV00 or REV01), combined Sonic 3 & Knuckles or a split
+  Sonic 3 + Sonic & Knuckles pair, and the optional Knuckles in Sonic 2 lock-on
+  dump. It saves the paths even when the files are in separate subfolders.
+  Sonic CD (USA) in CHD or CUE format shows Found until its whole disc is checked
+  at start. An incomplete, foreign or unreadable disc names the problem and the
+  fix without blocking the other games. **Stock** keeps 4:3 and the original
+  timing choices, **Balanced** (recommended) is a 16:9 picture with Native
+  widescreen gameplay, **Enhanced** adds smooth motion and rewind, and
+  **Just here for multiplayer** changes no
   settings and opens Time Attack rooms or Sonic 2's two-player mode. Upgrades
   keep their games and settings unless a listed change is accepted. It opens
   once per run until finished or skipped, and again from **Extras › Setup guide**.
@@ -105,6 +108,12 @@ under the matching area heading; see the
   Sonic 2 runs solo with its higher demo jump. Gliding and Super are disabled
   during its demos. The demo returns through SEGA on timeout or directly to
   the title on Start.
+
+- **Sonic 1 and Sonic 3 & Knuckles** now play their ROM demos after the
+  title idles. Sonic 1 cycles Green Hill, Marble, Spring Yard and its first
+  Special Stage. Locked-on Sonic 3 & Knuckles cycles Angel Island, Hydrocity,
+  Marble Garden, Flying Battery, Sandopolis and the second Super Emerald stage.
+  Start exits a demo and the next idle period continues the rotation.
 
 - Sonic 1 draws the act number over the blue oval on the results card. Drum
   samples resume when level music follows the special-stage theme. Leaving a
@@ -510,11 +519,14 @@ under the matching area heading; see the
   instead of scrolling behind a still foreground, and resume from the same place when the
   picture starts to move. The background in the side margins is the right scenery: Green
   Hill's mountains and bushes no longer swap for scenery further along the level at the
-  left edge. A wider picture never delays the next act or the enemies' art. That also
-  lets recorded Sonic 3 & Knuckles runs be filmed wider than 320: Hydrocity and Marble
-  Garden used to stop with a full KosM queue. Tests run Sonic 1, Sonic 2 and Sonic 3 &
-  Knuckles at 32:9 and 4:3 with the same input and check that the game state matches on every
-  frame. The capture tool gained `--draw-mode` and `--dormant-style`; both are pinned so
+  left edge. A wider picture never delays the next act or the enemies' art.
+  Flying Battery Act 1, Lava Reef Act 1 and Sonic CD's Stardust Speedway Act 1
+  now open with dormant objects visible in the margins. Recorded Sonic 3 &
+  Knuckles runs can also be filmed wider than 320 in Hydrocity and Marble
+  Garden, where they used to stop with a full KosM queue. Tests run Sonic 1,
+  Sonic 2 and Sonic 3 & Knuckles at 32:9 and 4:3 with the same input and check
+  that the game state matches on every frame. The capture tool gained
+  `--draw-mode` and `--dormant-style`; both are pinned so
   a personal setting never changes a capture.
 
 - **Walking partners jump back in where there is no floor:** a CPU partner that
