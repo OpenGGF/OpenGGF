@@ -4,6 +4,9 @@ import com.openggf.audio.GameAudioProfile;
 import com.openggf.game.Game;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
+import com.openggf.data.RomFingerprint;
+import com.openggf.data.RomIdentity;
+import com.openggf.data.RomIdentityTable;
 import com.openggf.game.GameOverFlowProvider;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
@@ -39,6 +42,8 @@ import com.openggf.game.sonic3k.objects.AizIntroTerrainSwap;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.game.sonic3k.scroll.Sonic3kScrollHandlerProvider;
 import com.openggf.game.sonic3k.sidekick.Sonic3kCnzCarryTrigger;
+import com.openggf.game.internal.TitleAttractDemo;
+import com.openggf.game.sonic3k.attract.Sonic3kAttractProgram;
 import com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageProvider;
 import com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardManager;
 import com.openggf.game.sonic3k.dataselect.S3kDataSelectManager;
@@ -202,6 +207,28 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @Override
     public GameId getGameId() {
         return GameId.S3K;
+    }
+
+    private RomByteReader boundAttractReader;
+    private Sonic3kAttractProgram attractProgram;
+
+    private Sonic3kAttractProgram attractProgram() {
+        var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
+        if (world == null) return null;
+        var rom = world.getDataSource().rom().orElse(null);
+        if (rom == null) return null;
+        try {
+            var reader = RomByteReader.fromRom(rom);
+            if (reader != boundAttractReader) {
+                boolean lockedOn = reader.size() == 0x400000 && RomIdentityTable.verify(RomIdentity.S3K,
+                        RomFingerprint.of(reader.slice(0, reader.size()))).isPresent();
+                attractProgram = lockedOn ? new Sonic3kAttractProgram(reader, specialStageProvider) : null;
+                boundAttractReader = reader;
+            }
+            return attractProgram;
+        } catch (java.io.IOException failure) {
+            throw new java.io.UncheckedIOException("Cannot bind the Sonic 3 & Knuckles attract program", failure);
+        }
     }
 
     @Override
@@ -605,6 +632,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == TitleAttractDemo.class) return type.cast(attractProgram());
         if (type == com.openggf.game.internal.GlideLandingDustPolicy.class)
             return type.cast(GLIDE_LANDING_DUST);
         if (type == com.openggf.game.sonic3k.objects.IczSnowboardArtLoader.CustomArt.class)

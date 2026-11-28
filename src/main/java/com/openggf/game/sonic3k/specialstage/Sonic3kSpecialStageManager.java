@@ -60,7 +60,6 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
      * the stage's lifetime, so rewind keeps the reference.
      */
     private com.openggf.game.sonic3k.bluespheres.S3kBlueSpheresStage blueSpheresStage;
-    private PlayerCharacter blueSpheresCharacter;
     private int ringsCollected;
     private int ringAwardFlags;
     private int spheresLeft;
@@ -192,6 +191,12 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
     /** Draw_SSShadows is absent from boot; loc_84C2 first appends it after the fade waits. */
     private boolean mainLoopSpritesPublished;
 
+    boolean titleDemoMainLoopReady() {
+        // loc_84C2 starts after the entry fades and before the start banner
+        // releases movement (sonic3k.asm:10760-10780).
+        return initialized && !firstUpdateCall && preBootFadeHoldFrames == 0 && postBootFadeHoldFrames == 0;
+    }
+
     boolean hasPublishedMainLoopSprites() {
         return initialized && mainLoopSpritesPublished;
     }
@@ -279,9 +284,12 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
     }
 
     public void initialize(int stageIndex, EmeraldRewardKind rewardKind) throws IOException {
+        initialize(stageIndex, rewardKind, null);
+    }
+
+    void initialize(int stageIndex, EmeraldRewardKind rewardKind, PlayerCharacter character) throws IOException {
         blueSpheresStage = null;
-        blueSpheresCharacter = null;
-        initializeStage(stageIndex, rewardKind);
+        initializeStage(stageIndex, rewardKind, character);
     }
 
     /**
@@ -294,15 +302,15 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
     public void initializeBlueSpheres(com.openggf.game.sonic3k.bluespheres.S3kBlueSpheresStage stage,
                                       PlayerCharacter character) throws IOException {
         blueSpheresStage = Objects.requireNonNull(stage, "stage");
-        blueSpheresCharacter = Objects.requireNonNull(character, "character");
-        initializeStage(0, EmeraldRewardKind.CHAOS_EMERALD);
+        initializeStage(0, EmeraldRewardKind.CHAOS_EMERALD, Objects.requireNonNull(character, "character"));
     }
 
     public boolean isBlueSpheresStage() {
         return blueSpheresStage != null;
     }
 
-    private void initializeStage(int stageIndex, EmeraldRewardKind rewardKind) throws IOException {
+    private void initializeStage(int stageIndex, EmeraldRewardKind rewardKind,
+                                 PlayerCharacter character) throws IOException {
         pacingOwner.beginEntry();
         java.util.Objects.requireNonNull(rewardKind, "rewardKind");
         LOGGER.info("Initializing S3K special stage " + stageIndex);
@@ -331,8 +339,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         this.palFadeDelay = 0;
         this.musicSpedUp = false;
 
-        // Resolve character from configuration
-        this.playerCharacter = blueSpheresCharacter != null ? blueSpheresCharacter : resolvePlayerCharacter();
+        this.playerCharacter = character != null ? character : resolvePlayerCharacter();
         this.tailsEnabled = (playerCharacter == PlayerCharacter.SONIC_AND_TAILS);
         this.superEmeraldMode = isSuperEmeraldReward(rewardKind);
 
