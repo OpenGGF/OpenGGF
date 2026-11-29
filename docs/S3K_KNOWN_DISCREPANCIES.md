@@ -1668,6 +1668,7 @@ The Mega continuous replay loses ownership of its AIZ2 source at BK2 cursor
 at row 1911 (`rings`, ROM 1 / engine 0). The ordinary boss glide correction
 clears the former row 1168 animation error and every error in the shared
 segment 8 prefix. The ring mismatch and later stop remain open before HCZ.
+The owner of the row 1911 rings mismatch has yet to be assessed.
 See the [matched replay](status/trace-frontier-log.md#2026-11-29--mega-aiz2-ordinary-boss-glide-rebound).
 
 The [AIZ2 head-init evidence](architecture/validation/levels/s3k-aiz2.md#native-aiz2-boss-head-art-2026-11-22) records the closed queue window.
