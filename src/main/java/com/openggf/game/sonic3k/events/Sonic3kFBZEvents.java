@@ -685,8 +685,12 @@ public final class Sonic3kFBZEvents extends Sonic3kZoneEvents {
             eventsFg5 = false;
             if (hasRuntime()) {
                 applyAct1ToAct2Reload();
-                // Target runtime installation already ran BackgroundInit/deformation.
-                // The module provider may be a mod wrapper around the stock manager.
+                // Load_Level changes the layout, but FBZ1BGE_Normal retains
+                // Events_bg+$04 and the HScroll+$1FC accumulator and calls FBZ_Deform
+                // with the translated camera (sonic3k.asm:108840-108871).
+                var target = zoneRuntimeRegistry().currentAs(FbzZoneRuntimeState.class)
+                        .orElseThrow(() -> new IllegalStateException("Missing FBZ2 runtime after seamless reload"));
+                target.finishSeamlessBackgroundHandoff(backgroundOutdoor, outdoorBobOffset, hScrollAccumulator);
                 levelManager().recomputeParallaxOnlyForCurrentFrame();
             }
 
@@ -709,6 +713,16 @@ public final class Sonic3kFBZEvents extends Sonic3kZoneEvents {
         if (backgroundRedrawDirection != RedrawDirection.NONE) advanceBackgroundRedraw();
         drawNormalBackgroundRowIfCrossed();
         finishPlaneBFrame();
+    }
+
+    public void finishSeamlessBackgroundHandoff(boolean outdoor, int bob, int accumulator) {
+        requireAct2("seamless background handoff");
+        backgroundOutdoor = outdoor;
+        deformMode = outdoor ? DeformMode.OUTDOOR : DeformMode.INDOOR;
+        outdoorBobOffset = bob;
+        hScrollAccumulator = accumulator;
+        hScrollAccumulatorSampled = false;
+        publishDeformation(levelManager().getFrameCounter(), camera().getXCopy(), camera().getYCopy());
     }
 
     private void applyAct1ToAct2Reload() {
@@ -1456,9 +1470,13 @@ public final class Sonic3kFBZEvents extends Sonic3kZoneEvents {
                 fixed += step;
             }
             int bgY = (short) (shakenCameraY - 0x300 + bossBackgroundOffsetY);
-            for (int slot = 0; slot < 10; slot++) {
+            int scrollWord = 0;
+            for (int slot = 0; slot < cloudRewindIds.length; slot++) {
+                // loc_53202 / loc_5322E (sonic3k.asm:109788-109805) advance
+                // the address table on every iteration and HScroll only for a live entry.
+                if (bossEventSetupAttempted && cloudRewindIds[slot] == null) continue;
                 var point = com.openggf.game.sonic3k.scroll.SwScrlFbz.computeBossCloudPosition(
-                        9 - slot, slot, words[slot], bgY, screenShake.offset(), outdoorBobOffset);
+                        9 - slot, slot, words[scrollWord++], bgY, screenShake.offset(), outdoorBobOffset);
                 cloudCoordinates[slot * 2] = point.x();
                 cloudCoordinates[slot * 2 + 1] = point.y();
             }

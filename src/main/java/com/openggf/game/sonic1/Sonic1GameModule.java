@@ -7,6 +7,8 @@ import com.openggf.game.Game;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.internal.TitleAttractDemo;
+import com.openggf.game.internal.LevelDebugPlacementProvider;
+import com.openggf.game.sonic1.debug.Sonic1LevelDebugPlacement;
 import com.openggf.game.sonic1.attract.Sonic1AttractProgram;
 import com.openggf.game.GameOverFlowProvider;
 import com.openggf.game.sonic1.audio.Sonic1AudioProfile;
@@ -123,6 +125,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     private final Sonic1FloatingBlockState floatingBlockState = new Sonic1FloatingBlockState();
     private final Sonic1TitleCardManager titleCardProvider = new Sonic1TitleCardManager();
     private final Sonic1TitleScreenManager titleScreenProvider;
+    private final Sonic1LevelDebugPlacement levelDebugPlacement = new Sonic1LevelDebugPlacement();
     private final Sonic1LevelSelectManager levelSelectProvider = new Sonic1LevelSelectManager();
     private final S1DataSelectProfile dataSelectHostProfile = new S1DataSelectProfile();
     private final CrossGameDonorProvider donorProvider = new Sonic1CrossGameDonorProvider();
@@ -412,6 +415,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == LevelDebugPlacementProvider.class) return type.cast(levelDebugPlacement);
         if (type == TitleAttractDemo.class) return type.cast(attractProgram);
         if (type == com.openggf.game.internal.ProfileSuperHostRules.class)
             return type.cast(new com.openggf.game.internal.ProfileSuperHostRules(false, true, 0, com.openggf.game.GameId.S1));

@@ -459,6 +459,7 @@ public final class MutatorSessionState implements AutoCloseable {
             policies = frozen(copied);
         }
         public int gravityPercent() {
+            if (policies.isEmpty()) return 100;
             BigInteger numerator = BigInteger.valueOf(100);
             BigInteger denominator = BigInteger.ONE;
             for (List<MutatorPolicy> contributions : policies.values()) {
@@ -490,8 +491,10 @@ public final class MutatorSessionState implements AutoCloseable {
 
         /** Each contribution affects only its independently selected presentation owners. */
         public int headScalePercent(MutatorPolicy.HeadTarget target, int rings) {
+            var heads = contributions(MutatorPolicy.BigHead.class);
+            if (heads.isEmpty()) return 100;
             int held = Math.clamp(rings, 0, RING_SCALE_FULL);
-            return multiplyPercent(contributions(MutatorPolicy.BigHead.class).stream()
+            return multiplyPercent(heads.stream()
                     .filter(value -> value.afflicts().contains(target))
                     .map(value -> value.scaleWithRings() ? 100 + (value.percent() - 100) * held / RING_SCALE_FULL
                             : value.percent()).toList(), 100, 200);
@@ -501,6 +504,7 @@ public final class MutatorSessionState implements AutoCloseable {
         public static final int RING_SCALE_FULL = 100;
 
         public com.openggf.game.mutators.LevelMutatorPolicy levelPolicy(Set<MutatorCapability> available) {
+            if (policies.isEmpty()) return com.openggf.game.mutators.LevelMutatorPolicy.STOCK;
             var removed = java.util.EnumSet.noneOf(com.openggf.game.mutators.MonitorContent.class);
             if (available.contains(MutatorCapability.MONITOR_FILTER))
                 contributions(MutatorPolicy.MonitorFilter.class).forEach(value -> removed.addAll(value.removedContents()));
@@ -518,6 +522,8 @@ public final class MutatorSessionState implements AutoCloseable {
                     ? contributions(MutatorPolicy.DefeatKnockback.class) : List.<MutatorPolicy.DefeatKnockback>of();
             var speeds = available.contains(MutatorCapability.GAMEPLAY_SPEED)
                     ? contributions(MutatorPolicy.GameplaySpeed.class) : List.<MutatorPolicy.GameplaySpeed>of();
+            if (spills.isEmpty() && rebounds.isEmpty() && speeds.isEmpty())
+                return com.openggf.game.mutators.GameplayMutatorPolicy.STOCK;
             int cap = spills.stream().mapToInt(MutatorPolicy.Ringfall::hardCap).filter(value -> value > 0).min().orElse(0);
             // Any contribution that keeps the native ceiling keeps it for the composed policy.
             boolean fullInventory = !spills.isEmpty() && spills.stream().allMatch(MutatorPolicy.Ringfall::fullInventory);
@@ -535,13 +541,13 @@ public final class MutatorSessionState implements AutoCloseable {
          */
         public com.openggf.game.mutators.StartingStateMutatorPolicy startingState(Set<MutatorCapability> available) {
             var rings = available.contains(MutatorCapability.STARTING_RINGS)
-                    ? contributions(StartingStatePolicy.Rings.class).stream().findFirst().orElse(null) : null;
+                    ? firstContribution(StartingStatePolicy.Rings.class) : null;
             var time = available.contains(MutatorCapability.STARTING_TIME)
-                    ? contributions(StartingStatePolicy.Time.class).stream().findFirst().orElse(null) : null;
+                    ? firstContribution(StartingStatePolicy.Time.class) : null;
             var score = available.contains(MutatorCapability.STARTING_SCORE)
-                    ? contributions(StartingStatePolicy.Score.class).stream().findFirst().orElse(null) : null;
+                    ? firstContribution(StartingStatePolicy.Score.class) : null;
             var lives = available.contains(MutatorCapability.STARTING_LIVES)
-                    ? contributions(StartingStatePolicy.Lives.class).stream().findFirst().orElse(null) : null;
+                    ? firstContribution(StartingStatePolicy.Lives.class) : null;
             if (rings == null && time == null && score == null && lives == null)
                 return com.openggf.game.mutators.StartingStateMutatorPolicy.STOCK;
             return new com.openggf.game.mutators.StartingStateMutatorPolicy(
@@ -554,10 +560,10 @@ public final class MutatorSessionState implements AutoCloseable {
         public com.openggf.game.mutators.RingHungerMutatorPolicy ringHunger(Set<MutatorCapability> available) {
             if (!available.contains(MutatorCapability.RING_HUNGER))
                 return com.openggf.game.mutators.RingHungerMutatorPolicy.STOCK;
-            return contributions(RingHungerPolicy.class).stream().findFirst()
-                    .map(value -> com.openggf.game.mutators.RingHungerMutatorPolicy.ofSeconds(value.graceSeconds(),
-                            value.ringsLost(), value.periodSeconds(), value.threshold(), value.starveSeconds()))
-                    .orElse(com.openggf.game.mutators.RingHungerMutatorPolicy.STOCK);
+            var value = firstContribution(RingHungerPolicy.class);
+            return value == null ? com.openggf.game.mutators.RingHungerMutatorPolicy.STOCK
+                    : com.openggf.game.mutators.RingHungerMutatorPolicy.ofSeconds(value.graceSeconds(),
+                            value.ringsLost(), value.periodSeconds(), value.threshold(), value.starveSeconds());
         }
 
         /** Any contribution turns beta flight on; the support profile admits the leader. */
@@ -591,12 +597,35 @@ public final class MutatorSessionState implements AutoCloseable {
         }
 
         private boolean active(Set<MutatorCapability> available, MutatorCapability capability) {
-            return available.contains(capability) && policies.values().stream().flatMap(List::stream)
-                    .anyMatch(value -> value.capability() == capability);
+            if (!available.contains(capability)) return false;
+            for (var group : policies.values()) {
+                for (var policy : group) {
+                    if (policy.capability() == capability) return true;
+                }
+            }
+            return false;
         }
 
         private <P extends MutatorPolicy> List<P> contributions(Class<P> type) {
-            return policies.values().stream().flatMap(List::stream).filter(type::isInstance).map(type::cast).toList();
+            List<P> matches = null;
+            for (var group : policies.values()) {
+                for (var policy : group) {
+                    if (type.isInstance(policy)) {
+                        if (matches == null) matches = new ArrayList<>();
+                        matches.add(type.cast(policy));
+                    }
+                }
+            }
+            return matches == null ? List.of() : List.copyOf(matches);
+        }
+
+        private <P extends MutatorPolicy> P firstContribution(Class<P> type) {
+            for (var group : policies.values()) {
+                for (var policy : group) {
+                    if (type.isInstance(policy)) return type.cast(policy);
+                }
+            }
+            return null;
         }
 
         private static int multiplyPercent(List<Integer> values, int minimum, int maximum) {

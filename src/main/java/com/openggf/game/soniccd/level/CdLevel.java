@@ -79,6 +79,11 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
 
     private final CdStagePayload payload;
     private final CdStageDemo demo;
+    private final List<CdDebugItem> debugItems;
+    private final List<com.openggf.game.internal.LevelDebugPlacementProvider.Entry> debugEntries;
+
+    public List<CdDebugItem> debugItems() { return debugItems; }
+    public List<com.openggf.game.internal.LevelDebugPlacementProvider.Entry> debugEntries() { return debugEntries; }
     private final com.openggf.game.internal.NativeProjectSource projectSource;
 
     @Override public com.openggf.game.internal.NativeProjectSource nativeProjectSource() { return projectSource; }
@@ -113,6 +118,8 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         super(zoneIndex);
         this.payload = payload;
         this.demo = demo;
+        this.debugItems = CdDebugItem.read(objectImage, CdStageCatalogue.entry(payload).debugItems());
+        this.debugEntries = debugItems.stream().map(CdDebugItem::entry).toList();
         this.projectSource = new com.openggf.game.internal.NativeProjectSource(mediaIdentity, payload.name(),
                 payload.stage().zone().nativeRound(), payload.stage().actNumber(), payload.stage().period().name(),
                 payload.file().isoName(), CHUNK_GRID);

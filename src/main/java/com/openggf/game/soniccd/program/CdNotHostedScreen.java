@@ -7,11 +7,9 @@ import com.openggf.game.nativemenu.NativeMenuScreen;
 import java.util.logging.Logger;
 
 /**
- * The native-program host's placeholder for a program this build does not host (Time Attack,
- * D.A. Garden, Visual Mode, sound test, backup RAM manager, best staff times, demos, FMVs,
- * endings). It runs in the {@link GameMode#OPTIONS} host and returns to the title on its first
- * update, which is where IPX continues once each of these programs returns. A later program lane
- * replaces it with its own {@link NativeMenuScreen} for the same mode.
+ * Fallback for a title request that {@link CdSceneCoordinator#programScreen()} cannot
+ * dispatch to a hosted screen. It runs in {@link GameMode#OPTIONS} and returns
+ * to the title on its first update.
  */
 public final class CdNotHostedScreen implements NativeMenuScreen {
     private static final Logger LOGGER = Logger.getLogger(CdNotHostedScreen.class.getName());

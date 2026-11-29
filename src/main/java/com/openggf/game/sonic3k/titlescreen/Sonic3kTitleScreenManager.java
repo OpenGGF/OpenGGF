@@ -1097,7 +1097,8 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
         // Obj_TitleSelection_Main (sonic3k.asm:6198-6234) wraps over two or three
         // choices, applying Up then Down from both pads' combined edges.
         var flags = GameServices.module().getGameService(Sonic3kCheatFlags.class);
-        int choices = flags != null && flags.isLevelSelectEnabled() ? 3 : 2;
+        int choices = dataLoader.levelSelectMapping() != null && flags != null && flags.isLevelSelectEnabled()
+                ? 3 : 2;
         var buttons = input.logical();
         int pressed = buttons.player1().pressedMask() | buttons.player2().pressedMask();
         if ((pressed & INPUT_UP) != 0) {
@@ -1870,6 +1871,9 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
         bannerFrames = Sonic3kTitleScreenMappings.createBannerFrames();
         andKnucklesFrames = Sonic3kTitleScreenMappings.createAndKnucklesFrames();
         selectionFrames = Sonic3kTitleScreenMappings.createSelectionFrames();
+        if (dataLoader.levelSelectMapping() != null) {
+            selectionFrames.add(dataLoader.levelSelectMapping());
+        }
         copyrightFrames = Sonic3kTitleScreenMappings.createCopyrightFrame();
         sonicAnimFrames = Sonic3kTitleScreenMappings.createSonicAnimFrames();
         tailsPlaneFrames = Sonic3kTitleScreenMappings.createTailsPlaneFrames();

@@ -7,6 +7,12 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **ROM item placement in Sonic 1, Sonic 3 & Knuckles and Sonic CD.** Unlock
+  each game's original debug cheat to move the cursor, cycle the current
+  stage's catalogue and place objects. Each game uses its own cursor motion
+  and exit state. Sonic 1 and Sonic CD freeze the level timer while the cheat
+  is armed. Engine free-fly remains available in the Level debug mode setting.
+
 - Holding rewind as a level reveal fade ends now starts rewinding on the next
   eligible frame and preserves the existing rewind history.
 
@@ -262,6 +268,10 @@ under the matching area heading; see the
   through the sound mailbox, so an admitted stop waits for a compressed song
   load to finish before it takes effect.
 
+- **Original Sonic 3 SEGA chant:** music and sound requests left in the
+  mailbox at entry or written while the chant plays no longer start after it.
+  A stop that ends the chant is cleared with the other pending requests.
+
 - **The Doomsday Zone:** the second boss phase preserves the ship's fractional
   vertical position, Hyper Sonic's after-image uses the original history slots,
   and his palette keeps cycling through the white exit fade.
@@ -303,6 +313,8 @@ under the matching area heading; see the
   state, including after rewind. Subbosses request shake through its flag alone.
   Seamless reload supports mod-wrapped event providers; projected indoor views
   retain camera-copy shake, and rewind preserves timed as well as constant shake.
+  The Act 1 terrain reload carries background mode and drift into Act 2.
+  Empty cloud addresses leave the next scroll word for the next live cloud.
 
 - **Sonic CD (development preview):** Sonic CD runs from the user's own USA
   disc image (a cue sheet and its tracks, or a lossless CHD made from them with
@@ -948,7 +960,8 @@ under the matching area heading; see the
   `MutatorGameplayCaptureTool` take a repeatable `--mutator id:option=value,...`
   flag to set mutators for a capture without touching saved settings. The 0.7
   candidate API gains `StartingStatePolicy`, `RingHungerPolicy` and five
-  capabilities.
+  capabilities. Installed mutator catalogs now allocate less during ordinary
+  play, including when all mutators are disabled.
 
 - **Gameplay capture rewind direction:** `GameplayCaptureTool` accepts several
   `--rewind FRAME:LENGTH[:half|normal|double]` windows, each holding the configured
@@ -1341,9 +1354,14 @@ under the matching area heading; see the
 
 ## Maintenance and release preparation
 
+- **Game status and object coverage:** the player guide lists the current
+  attract-demo rotations and Sonic 2 debug placement. The Sonic 3 & Knuckles
+  object checklist reflects the current registry coverage.
+
 - **Long gameplay sessions release old ROM work.** The hardware timing queue
   retires claimed jobs as rewind history moves past them. S3K results screens
-  retain the art they need to redraw after a rewind.
+  retain the art they need to redraw after a rewind. The scheduler reuses
+  ordered job lists until queue membership changes, cutting per-frame allocation.
 
 - Sonic 3 & Knuckles live rewind history uses about 18 MB less memory. Every
   rewind checkpoint held its own roughly 52 KB copy of the physical object-RAM

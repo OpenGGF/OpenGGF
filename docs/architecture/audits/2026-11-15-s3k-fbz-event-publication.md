@@ -130,8 +130,8 @@ Reviewed head: `454fa3fbe5707f6fea80395c633b1b727a2a18da`.
    restore; real events retain offset 3 after flag-clear, consume it in foreground
    Y, then publish next offset zero. Both assertions pass before implementation.
 
-Record-only inherited reload mode/accumulator and sparse cloud-table gaps are
-linked from [the bug catalogue](../../status/s3k-known-bugs.md#fbz-inherited-reload-and-sparse-cloud-publication-gaps--2026-11-16).
+The reload mode/accumulator and sparse cloud-table gaps were recorded as
+inherited at this review. See the [development changelog](../../../CHANGELOG.0.8.prerelease.md#gameplay-and-presentation).
 Red: 23 tests, 3 failures, no errors/skips. Exact revision commands follow;
 `F`, `L`, `R` are defined above, all ROMs found, none missing.
 

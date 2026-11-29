@@ -6,6 +6,7 @@ import com.openggf.game.BonusStageProvider;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.HardwareBoundaryDispatch;
 import com.openggf.game.InLevelTitleCardCoordinator;
+import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.LevelEventProvider;
 import com.openggf.game.internal.StagePaletteWait;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
@@ -288,7 +289,9 @@ public final class LevelFrameStep {
         executeHardwareTimedObjectScan(context, frame, PlcLifecyclePhase.ORDINARY_LEVEL, () -> {
             var nativeExecution = com.openggf.level.objects.ObjectManagerInternalAccess.nativeExecution(context);
             if (nativeExecution != null) nativeExecution.afterNativeWait();
-            else level.getLevelGamestate().update();
+            else if (!LevelDebugPlacement.freezesLevelTimer(level, context.gameStateManager())) {
+                level.getLevelGamestate().update();
+            }
             level.prepareTouchResponseSnapshots();
             players.run();
             var events = context.levelEventProvider();
