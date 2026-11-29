@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.sonic3k.Sonic3kCheatFlags;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.level.objects.ObjectServices;
@@ -35,6 +36,14 @@ final class AizVineHandleLogic {
             0x78, 0x78, 0x7F, 0x7F, 0x7E, 0x7E, 0x7D, 0x7D,
             0x7C, 0x7C, 0x7B, 0x7B, 0x7A, 0x7A, 0x79, 0x79
     };
+
+    private static final int[] CHEAT_DIRECTIONS = {
+            AbstractPlayableSprite.INPUT_LEFT, AbstractPlayableSprite.INPUT_LEFT, AbstractPlayableSprite.INPUT_LEFT,
+            AbstractPlayableSprite.INPUT_RIGHT, AbstractPlayableSprite.INPUT_RIGHT, AbstractPlayableSprite.INPUT_RIGHT,
+            AbstractPlayableSprite.INPUT_UP, AbstractPlayableSprite.INPUT_UP, AbstractPlayableSprite.INPUT_UP
+    };
+    private static final int DIRECTION_MASK = AbstractPlayableSprite.INPUT_UP | AbstractPlayableSprite.INPUT_DOWN
+            | AbstractPlayableSprite.INPUT_LEFT | AbstractPlayableSprite.INPUT_RIGHT;
 
     // byte_222E4 (x, y pairs)
     private static final int[] MODE1_PLAYER_OFFSETS = {
@@ -105,6 +114,8 @@ final class AizVineHandleLogic {
         int y;
         int prevX;
         int prevY;
+        int cheatSequenceProgress;
+        int cheatHeldDirections;
         final PlayerState p1 = new PlayerState();
         final PlayerState p2 = new PlayerState();
         PlayableEntity p1Owner;
@@ -237,7 +248,7 @@ final class AizVineHandleLogic {
             AbstractPlayableSprite player,
             int parentAngle) {
         if (playerState.grabFlag != 0) {
-            updateGrabbedPlayer(handle, playerState, player, parentAngle);
+            updateGrabbedPlayer(handle, playerState, services, player, parentAngle);
             return;
         }
 
@@ -314,6 +325,9 @@ final class AizVineHandleLogic {
         }
         player.setRenderFlips(player.getDirection() == Direction.LEFT, false);
         playerState.grabFlag = 1;
+        if (playerState == handle.p1) {
+            handle.cheatHeldDirections = player.getLogicalInputState() & DIRECTION_MASK;
+        }
         playerState.walkLatched = false;
         playerState.rollingAtGrab = player.getRolling();
         if (services != null) {
@@ -341,6 +355,7 @@ final class AizVineHandleLogic {
 
     private static void updateGrabbedPlayer(State handle,
             PlayerState playerState,
+            ObjectServices services,
             AbstractPlayableSprite player,
             int parentAngle) {
         // loc_2217E: forced eject state ($81)
@@ -399,6 +414,15 @@ final class AizVineHandleLogic {
             return;
         }
 
+        if (playerState == handle.p1) {
+            int held = player.getLogicalInputState() & DIRECTION_MASK;
+            int pressed = held & ~handle.cheatHeldDirections;
+            handle.cheatHeldDirections = held;
+            if (handle.mode == 0 && pressed != 0) {
+                checkCheatDirections(handle, pressed, services);
+            }
+        }
+
         // loc_221EC / loc_22258 hold-position paths.
         if (handle.mode == 0) {
             setPlayerHeldMode0(handle, playerState, player, parentAngle);
@@ -406,6 +430,21 @@ final class AizVineHandleLogic {
             setPlayerHeldMode1(handle, playerState, player, parentAngle);
         }
         player.setRenderFlips(player.getDirection() == Direction.LEFT, false);
+    }
+
+    // AIZRideVineHandle_CheckButtonSequence (sonic3k.asm:46600-46643)
+    // is called by both vine types, only while P1 is hanging.
+    private static void checkCheatDirections(State handle, int pressed, ObjectServices services) {
+        if (pressed != CHEAT_DIRECTIONS[handle.cheatSequenceProgress]) {
+            handle.cheatSequenceProgress = 0;
+        } else if (++handle.cheatSequenceProgress == CHEAT_DIRECTIONS.length) {
+            handle.cheatSequenceProgress = 0;
+            Sonic3kCheatFlags flags = services == null ? null : services.gameService(Sonic3kCheatFlags.class);
+            if (flags != null) {
+                flags.enableLevelSelectAndSlowMotion();
+                services.playSfx(Sonic3kSfx.RING_RIGHT.id);
+            }
+        }
     }
 
     static void updatePostPlayer(State state,

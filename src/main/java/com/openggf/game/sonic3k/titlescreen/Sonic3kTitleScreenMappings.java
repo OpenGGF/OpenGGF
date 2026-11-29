@@ -156,7 +156,7 @@ public final class Sonic3kTitleScreenMappings {
      * @return list of frames
      */
     public static List<SpriteMappingFrame> createSelectionFrames() {
-        List<SpriteMappingFrame> frames = new ArrayList<>(2);
+        List<SpriteMappingFrame> frames = new ArrayList<>(3);
         int b = BASE_TEXT;
 
         // Frame 0 — "1 PLAYER" highlighted
@@ -186,6 +186,14 @@ public final class Sonic3kTitleScreenMappings {
                 piece(32,  16, 4, 1, b + 0x10, false, false, 3, true),
                 piece(64,  16, 4, 1, b + 0x14, false, false, 3, true),
                 piece(-20, 16, 2, 1, b + 0x24, false, false, 3, true)
+        ));
+
+        // word_4CFC (Map - S3 Screen Text.asm:21-25), the native SOUND TEST row.
+        frames.add(frame(
+                piece(0,   8, 4, 1, b + 0x18, false, false, 3, true),
+                piece(32,  8, 4, 1, b + 0x1C, false, false, 3, true),
+                piece(64,  8, 4, 1, b + 0x20, false, false, 3, true),
+                piece(-20, 8, 2, 1, b + 0x24, false, false, 3, true)
         ));
 
         return frames;

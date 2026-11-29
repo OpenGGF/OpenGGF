@@ -36,6 +36,39 @@ Entries should include:
 - **Removal condition** — The shared browser can discover a Sonic CD recording
   and start playback with the verified disc and the recorded stage program.
 
+## S1, S2 and KiS2 pause cheats
+
+- **Location** — The native pause loop. Sonic 1 sets its title slow-motion
+  flag. Sonic 2 and Knuckles in Sonic 2 set the adjacent slow-motion byte
+  with level select.
+- **Symptom** — The unlocked flag has no native Pause+A, held B or C-edge
+  consumer.
+- **ROM behavior** — `PauseGame` (_inc/PauseGame.asm:21-45) and the Sonic 2
+  pause loop (s2.asm:1598-1621) use A to exit to title, B to run slowly and C
+  to advance one frame while paused.
+- **Removal condition** — Connect the native pause loop to the unlock and
+  verify title exit, held B and C-edge advance.
+
+## S1 Japanese title credits cheat
+
+- **Location** — `Tit_ActivateCheat` and `LevSel_SelectionMade`
+  (sonic.asm:2112-2130, 2208-2221).
+- **Symptom** — The domestic title plays the confirmation chime for the
+  hidden-credits C count. The credits unlock and the $9E/$9F sound-test
+  exits to the ending and credits are still absent.
+- **Removal condition** — Carry the credits flag to the level-select screen
+  and qualify both sound-test exits from the domestic title.
+
+## S2 15-continue sound-test music latch
+
+- **Location** — `CheckCheats` (s2.asm:12899-12912), shipped `fixBugs=0`.
+- **Symptom** — The final sound-test value plays Oil Ocean. The code queues
+  the malformed continue-jingle request that can hold the track until
+  reset on the cartridge. The engine releases an unrecognized request at
+  dispatch, so later requests can still play.
+- **Removal condition** — Reproduce the request lifetime through the native
+  audio mailbox and qualify later sound and music requests against the ROM.
+
 ## S2 debug placement object and gate coverage
 
 - **Location** — Sonic 2 placement catalogue and runtime object factories.

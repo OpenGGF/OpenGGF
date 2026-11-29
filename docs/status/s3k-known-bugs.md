@@ -6508,10 +6508,18 @@ against `sub_32F56` (sonic3k.asm:68990-69032) and Obj_Bumper
 
 ## S3K Cheat Unlock and Gameplay Consumers
 
-- **Location** — `Sonic3kCheatFlags` (levelSelect, slowMotion, debugCheat; rewind adapter `s3k-cheat-flags`), `MhzPulleyLiftObjectInstance` (writer)
-- **Symptom** — The MHZ pulley-lift sequence `sub_3E598` (`sonic3k.asm:82663-82694`) writes `Debug_cheat_flag` when the level-select word is set. In ordinary play it always takes the silent branch because the AIZ1 vine cheat that writes `Level_select_flag` and `Slow_motion_flag` is missing. The title menu's level-select option, slow motion, A-held debug placement and the level-start sound-test extra at `loc_663A` are also missing. The locked-on level select reads the debug flag for its character-denial bypass and its A-held special-stage override.
-- **Suspected cause** — The cheat surface was never ported; the flag store landed first so the writers are ROM-faithful.
-- **Removal condition** — AIZ1 vine cheat writer, title-screen level select and slow-motion consumers, debug-placement start and the level-start sound-test reader implemented against the ROM, with tests.
+- **Location** — `Sonic3kCheatFlags` and the locked-on pause and level-load routines.
+- **Symptom** — The vine's `Slow_motion_flag` has no pause consumer. The pulley
+  arms `Debug_cheat_flag`, which the level select already uses for its
+  character-denial bypass and A-held special-stage override. A-held native
+  level-placement entry and the level-start sound-test extra still need their
+  gameplay consumers.
+- **ROM behavior** — The pause loop tests `Slow_motion_flag` (sonic3k.asm:1575-1600).
+  Level initialization conditionally writes `Debug_mode_flag`
+  (sonic3k.asm:7667-7671). `loc_663A` (sonic3k.asm:8001-8010) reads the
+  sound-test value with debug unlocked and the $A0 entry selector.
+- **Removal condition** — Qualify the pause inputs, A-held debug entry and
+  the level-start sound-test reader with the corresponding native flags.
 
 ---
 

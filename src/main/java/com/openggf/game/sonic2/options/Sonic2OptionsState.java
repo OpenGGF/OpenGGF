@@ -16,6 +16,7 @@ public final class Sonic2OptionsState {
     private int playerOption;
     private int twoPlayerItems;
     private int soundTestValue;
+    private boolean levelSelectUnlocked;
 
     public int selectedRow() { return selectedRow; }
     public int playerOption() { return playerOption; }
@@ -24,6 +25,13 @@ public final class Sonic2OptionsState {
     /** Obj2E_Init (s2.asm:25757-25773) treats any nonzero Two_player_items as teleport-only. */
     public boolean teleportOnlyMonitors() { return twoPlayerItems != 0; }
     public int soundTestValue() { return soundTestValue; }
+
+    public boolean isLevelSelectUnlocked() { return levelSelectUnlocked; }
+
+    // CheckCheats writes $0101 to adjacent Level_select_flag and Slow_motion_flag.
+    void unlockLevelSelect() { levelSelectUnlocked = true; }
+
+    public boolean isSlowMotionUnlocked() { return levelSelectUnlocked; }
 
     public GameplayLaunchTeam launchTeam() {
         return switch (playerOption) {

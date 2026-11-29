@@ -50,6 +50,9 @@ public final class Kis2TitleScreen implements TitleScreenProvider,
     }
     @Override public int attractTitleTicks() { return attractTitleTicks; }
 
+    /** TailsNameCheat in the KiS2 c336fede listing, s2.asm at lines 4924-4940. */
+    public boolean isSlowMotionUnlocked() { return titleInput.isSlowMotionUnlocked(); }
+
     @Override public void initializeDirectTitle() {
         initialize();
         beginTitleFade();

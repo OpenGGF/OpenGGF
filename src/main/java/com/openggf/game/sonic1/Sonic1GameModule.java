@@ -106,6 +106,8 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     @com.openggf.game.EngineOnly
     public Sonic1GameModule(boolean overseasConsole) {
         this.overseasConsole = overseasConsole;
+        this.titleScreenProvider = new Sonic1TitleScreenManager(
+                overseasConsole, () -> retailRomRevision.isRev00());
     }
 
     private final Sonic1AudioProfile audioProfile = new Sonic1AudioProfile();
@@ -120,7 +122,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     private final Sonic1ConveyorState conveyorState = new Sonic1ConveyorState();
     private final Sonic1FloatingBlockState floatingBlockState = new Sonic1FloatingBlockState();
     private final Sonic1TitleCardManager titleCardProvider = new Sonic1TitleCardManager();
-    private final Sonic1TitleScreenManager titleScreenProvider = new Sonic1TitleScreenManager();
+    private final Sonic1TitleScreenManager titleScreenProvider;
     private final Sonic1LevelSelectManager levelSelectProvider = new Sonic1LevelSelectManager();
     private final S1DataSelectProfile dataSelectHostProfile = new S1DataSelectProfile();
     private final CrossGameDonorProvider donorProvider = new Sonic1CrossGameDonorProvider();
