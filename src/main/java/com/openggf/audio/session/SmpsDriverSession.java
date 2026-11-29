@@ -506,8 +506,10 @@ public final class SmpsDriverSession implements AutoCloseable {
 
         @Override
         public boolean completeFadeOut() {
+            boolean stopsSonglessLocalFade = configuration.statefulCommandPolicy()
+                    .stopsAllSoundAtLocalFadeEnd() && driver.firstMusicSequencer() == null;
             if (logicalMaterialization
-                    || !fadeOutCompletesWithGlobalStop()) {
+                    || !(fadeOutCompletesWithGlobalStop() || stopsSonglessLocalFade)) {
                 return false;
             }
             applyGlobalStopNow();
@@ -1134,7 +1136,7 @@ public final class SmpsDriverSession implements AutoCloseable {
     /** Preserves standalone sample-owned cadence without a driver-owned device. */
     int readDirect(short[] target, int length) {
         requireInstalled();
-        return driver.readDirect(target, length, directRenderer);
+        return driver.readDirect(target, length, profile.settings().outputSampleRate(), directRenderer);
     }
 
     SmpsPhysicalDevice.Snapshot capturePhysicalSnapshotForTesting() {
@@ -1318,8 +1320,8 @@ public final class SmpsDriverSession implements AutoCloseable {
             return false;
         }
         SmpsSequencer music = driver.firstMusicSequencer();
-        return music != null && music.getConfig().isDirect68kDriver()
-                && music.localFadeOutIsTerminalNextService();
+        return music == null ? driver.songlessFadeOutIsTerminalNextService()
+                : music.getConfig().isDirect68kDriver() && music.localFadeOutIsTerminalNextService();
     }
 
     private boolean usesLocalGlobalStopFade(SmpsSequencer music) {
@@ -2082,11 +2084,17 @@ public final class SmpsDriverSession implements AutoCloseable {
 
     private void armFadeOut(int steps, int delay, boolean beforeService) {
         requireInstalled();
-        SmpsFadeOutEffects effects = configuration.statefulCommandPolicy().fadeOutEffects();
+        var commands = configuration.statefulCommandPolicy();
+        SmpsFadeOutEffects effects = commands.fadeOutEffects();
+        SmpsSequencer music = driver.firstMusicSequencer();
         if (effects.driverOwnedCounters()) {
             driver.armFadeOut(steps, delay);
+        } else if (music == null && steps > 0) {
+            int servicesPerStep = commands.songlessFadeOutServicesPerStep(delay);
+            if (servicesPerStep > 0) {
+                driver.armSonglessFadeOut(steps, servicesPerStep, beforeService);
+            }
         }
-        SmpsSequencer music = driver.firstMusicSequencer();
         withPort(driverIdentity, port -> {
             if (music != null) {
                 music.triggerFadeOut(steps, delay, beforeService && usesLocalGlobalStopFade(music));

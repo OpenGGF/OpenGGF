@@ -164,8 +164,9 @@ under the matching area heading; see the
 
 - **Sonic 1 and 2 extra-life audio:** a jingle that plays over silence now
   keeps sound effects blocked for the cartridge's full fade-in hold. Sonic 1
-  music fades finish with the original global stop, which resets FM mode and
-  lets new effects play again on the following service.
+  music fades finish with the original global stop even when no song is
+  playing. The stop resets FM mode and lets new effects play again on the
+  following service.
 
 - **Sonic 1 music loads** now finish with the cartridge's FM and PSG note-off
   pass before the new song starts. The closing pass skips slots claimed by
@@ -184,6 +185,9 @@ under the matching area heading; see the
   the music and sound-effect update on services 6, 12 and 18, then every six.
   Sonic & Knuckles and locked-on Sonic 3 & Knuckles repeat on services 6, 11
   and 16, then every five.
+
+- **Sonic 3 & Knuckles audio tools** now reach the global stop on schedule
+  when reading samples directly during a fade with no song playing.
 
 - **Knuckles' glide-slide dust:** Sonic 3 & Knuckles and Knuckles in Sonic 2 now
   emit dust when Knuckles slides out of a glide. In Angel Island, the dust slots

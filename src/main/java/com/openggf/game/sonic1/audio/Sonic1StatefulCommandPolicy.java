@@ -7,7 +7,7 @@ import com.openggf.audio.session.SmpsWriteProgram;
 /** Command side effects owned by the Sonic 1 68000 sound driver. */
 public final class Sonic1StatefulCommandPolicy implements SmpsStatefulCommandPolicy {
     public static final Sonic1StatefulCommandPolicy INSTANCE = new Sonic1StatefulCommandPolicy();
-    private static final Identity IDENTITY = new Identity("sonic1-commands-v2");
+    private static final Identity IDENTITY = new Identity("sonic1-commands-v3");
 
     private Sonic1StatefulCommandPolicy() { }
 
@@ -44,6 +44,14 @@ public final class Sonic1StatefulCommandPolicy implements SmpsStatefulCommandPol
     public boolean stopsAllSoundAtLocalFadeEnd() {
         // DoFadeOut branches before the final attenuation walk (s1.sounddriver.asm:1371-1381).
         return true;
+    }
+
+    @Override
+    public int songlessFadeOutServicesPerStep(int delay) {
+        // UpdateMusic (s1.sounddriver.asm:179-203) checks the global counter
+        // before dispatch. DoFadeOut (:1371-1381) waits out the delay, then
+        // steps the counter on the following service, even with no song.
+        return (delay & 0xFF) + 1;
     }
 
     @Override
