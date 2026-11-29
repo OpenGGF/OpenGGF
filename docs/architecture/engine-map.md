@@ -65,8 +65,12 @@ emulation or video-device simulation around audio. Ordinary synchronization of
 the engine's audio producer remains a software ownership concern.
 
 External emulators are research and verification tools. Native reference
-captures, disassembly analysis and trace comparisons remain allowed. They do not
-provide runtime gameplay state. The bounded timing-input exception retains its
+captures, disassembly analysis and trace comparisons remain allowed. During
+gameplay, trace comparison data may only be used for comparison. The approved
+[carried-state contract](designs/2026-11-03-segment-carried-run-state.md) allows
+`TraceSegmentCarriedStateImport` to import authorized state once at standalone
+segment entry. Run-chain continuations use the engine state they already have.
+The bounded timing-input exception retains its
 own [contract](designs/2026-07-27-cross-game-hardware-timing-trace-contract.md):
 matching queued readiness, existing lag-loop selection, and the approved
 hold/resume/zero-routine scheduling of real prepared initialization phases.
