@@ -219,8 +219,12 @@ public final class GameplayCaptureSession implements AutoCloseable {
         var next = com.openggf.mods.code.DevelopmentPatchLoader.openJar(modJar);
         if (developmentMod != null) developmentMod.close();
         developmentMod = next;
-        boot.setLaunchModuleDecorator((module, request) ->
+        boot.setLaunchModuleDecorator(next.ownerId(), (module, request) ->
                 withMutatorRequests(developmentResolver.decorate(developmentMod, module, request)));
+    }
+
+    Path nativeSaveRoot() {
+        return boot.nativeSaveRoot();
     }
 
     private com.openggf.mods.mutators.MutatorLaunchRequests mutatorRequests;

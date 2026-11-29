@@ -65,9 +65,11 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.debug.playback.PlaybackDebugManager;
 import com.openggf.data.RomManager;
 import com.openggf.game.save.SaveManager;
+import com.openggf.game.save.SavePaths;
 import com.openggf.game.save.SaveSlotSummary;
 import com.openggf.game.save.SelectedTeam;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
+import com.openggf.game.session.WorldSavePaths;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.patch.GameplayLaunchRequest;
@@ -1324,8 +1326,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				configService.getString(SonicConfiguration.DEFAULT_ROM));
 		if (hostedGame.isPresent()) {
 			try {
-				var opened = hostedMediaLaunch.open(hostedGame.get(), configService,
-						com.openggf.game.save.SavePaths.root());
+				var opened = hostedMediaLaunch.openMedia(hostedGame.get(), configService);
 				rootModule = opened.module();
 				dataSource = opened.source();
 			} catch (IOException e) {
@@ -1355,8 +1356,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (!preparePresentationForLaunch(module)) {
 			return;
 		}
-		GameplayModeContext gameplayMode = SessionManager.openGameplaySession(
-				rootModule, module, dataSource, null);
+		Path saveRoot = launchSaveRoot(launch, rootModule.getGameId().code());
+		var durableSaves = rootModule.getGameService(com.openggf.game.internal.DurableSaveHost.class);
+		if (durableSaves != null) durableSaves.attachDurableSaves(saveRoot);
+		GameplayModeContext gameplayMode = SessionManager.openScopedGameplaySession(
+				rootModule, module, dataSource, null, saveRoot);
 		initializeGameplayRuntime(gameplayMode, true);
 		boolean generationRan = maybeGenerateDonatedDataSelectImagesBeforeStartupMode(module);
 		if (generationRan) {
@@ -1366,13 +1370,29 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			// Reset GPU state (pattern atlas + palette textures) and rebuild
 			// the gameplay mode so everything starts from a clean slate.
 			graphicsManager.resetPatternAndPaletteState();
-			gameplayMode = SessionManager.openGameplaySession(
-					rootModule, module, dataSource, null);
+			gameplayMode = SessionManager.openScopedGameplaySession(
+					rootModule, module, dataSource, null, saveRoot);
 			initializeGameplayRuntime(gameplayMode, false);
 		} else {
 			graphicsManager.runPendingRenderThreadTasks();
 		}
 		enterConfiguredStartupMode(gameOwner);
+	}
+
+	private static Path launchSaveRoot(ModuleResolutionService.PreparedLaunch launch, String game) {
+		// Include admitted audio-only mods and game cards even when they register no gameplay patch.
+		var owners = ModSubsystem.current().processCatalog().effective().orderedEnabled().stream()
+				.map(com.openggf.mods.ModDescriptor::manifest)
+				.filter(manifest -> game.equals(manifest.baseGame())
+						|| manifest.type() == com.openggf.mods.ModType.GAME)
+				.map(com.openggf.mods.ModManifest::id)
+				.collect(java.util.stream.Collectors.toUnmodifiableSet());
+		return SavePaths.forMods(SavePaths.root(), LaunchScope.activeModIds(launch, game, owners::contains));
+	}
+
+	private static Path standaloneSaveRoot(String owner) {
+		return SavePaths.forMods(SavePaths.root(),
+				ScopedLaunch.owners(ModSubsystem.current().processCatalog().effective(), owner));
 	}
 
 	/** Detection-free boot for one effective standalone descriptor. */
@@ -1412,7 +1432,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			throws IOException {
 		StandalonePrepared prepared = prepareStandalone(descriptor);
 		return com.openggf.tools.HeadlessGameBoot.openStandaloneSessionForBoot(
-				EngineServices.current(), prepared.module(), prepared.source());
+				EngineServices.current(), prepared.module(), prepared.source(), null,
+				standaloneSaveRoot(descriptor.manifest().id()));
 	}
 
 	private StandaloneSessionLaunch openStandaloneSession(
@@ -1422,8 +1443,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		GameModule module = prepared.module();
 		SelectedTeam fallback = new SelectedTeam(
 				standaloneDefaultCharacter(module.getPlayableCharacterRegistry()).persisted(), List.of());
+		Path saveRoot = standaloneSaveRoot(descriptor.manifest().id());
 		Map<String, Object> payload = action == com.openggf.game.MasterTitleEntry.Action.CONTINUE
-				? requireStandaloneSlotPayload(module) : null;
+				? requireStandaloneSlotPayload(module, saveRoot) : null;
 		StandaloneSavePayload parsed = payload == null ? null : parseStandalonePayload(payload);
 		SelectedTeam team = parsed == null ? fallback : parsed.team();
 		validateStandaloneTeam(module, team);
@@ -1433,7 +1455,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		var saveContext = com.openggf.game.save.SaveSessionContext.forSlot(
 				module.getGameCode(), 1, team, zone, act);
 		GameplayModeContext gameplay = com.openggf.tools.HeadlessGameBoot.openStandaloneSessionForBoot(
-				EngineServices.current(), module, prepared.source(), saveContext);
+				EngineServices.current(), module, prepared.source(), saveContext, saveRoot);
 		return new StandaloneSessionLaunch(gameplay, team, zone, act, payload);
 	}
 
@@ -1464,9 +1486,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				String.join(",", team.sidekicks()));
 	}
 
-	private Map<String, Object> requireStandaloneSlotPayload(GameModule module) throws IOException {
+	private Map<String, Object> requireStandaloneSlotPayload(GameModule module, Path saveRoot) throws IOException {
 		com.openggf.game.save.SessionSaveRequests.flushPendingSaves();
-		SaveSlotSummary summary = new SaveManager(com.openggf.game.save.SavePaths.root())
+		SaveSlotSummary summary = new SaveManager(saveRoot)
 				.readSlotSummary(module.getGameCode(), 1);
 		if (!summary.isLoadable()) throw new IOException("Standalone Continue slot is unavailable");
 		Map<String, Object> payload = summary.payload();
@@ -2465,10 +2487,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		for (GameId hosted : GameModuleRegistry.hostedMediaGames()) {
 			entries.add(com.openggf.game.MasterTitleEntry.Hosted.of(hosted));
 		}
-		SaveManager saves = new SaveManager(com.openggf.game.save.SavePaths.root());
 		entries.addAll(com.openggf.mods.code.ModTitleCards.entries(ModSubsystem.current().processCatalog(), modRuntime, owner -> {
 			try {
-				SaveSlotSummary summary = saves.readSlotSummary(owner, 1);
+				SaveSlotSummary summary = new SaveManager(standaloneSaveRoot(owner)).readSlotSummary(owner, 1);
 				return summary.isLoadable()
 						&& validStandaloneTitlePayload(owner, summary.payload());
 			} catch (IOException failure) {
@@ -2589,17 +2610,27 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void launchGameplayFromDataSelect(com.openggf.game.dataselect.DataSelectAction action) {
 		com.openggf.game.dataselect.NativeDataSelectLaunchFlow.launch(
-				action, EngineServices.current(), gameLoop, dataSelectLaunchHost());
+				action, EngineServices.current(), gameLoop, dataSelectLaunchHost(WorldSavePaths.currentRoot()));
 	}
 
-	private com.openggf.game.dataselect.NativeDataSelectLaunchFlow.Host dataSelectLaunchHost() {
+	private com.openggf.game.dataselect.NativeDataSelectLaunchFlow.Host dataSelectLaunchHost(Path displayedSaveRoot) {
 		return new com.openggf.game.dataselect.NativeDataSelectLaunchFlow.Host() {
 			@Override public ModuleResolutionService.PreparedLaunch prepareLaunch() {
-				return LaunchScope.prepare(moduleResolutionService, launchUsesExternalMods, launchModOwners);
+				var launch = LaunchScope.prepare(moduleResolutionService, launchUsesExternalMods, launchModOwners);
+				var game = SessionManager.requireCurrentGameModule().getGameId().code();
+				checkSaveRoot(launch, game);
+				return launch;
 			}
 			@Override public GameModule resolve(ModuleResolutionService.PreparedLaunch launch,
 					GameModule root, GameplayLaunchRequest request) {
-				return consumePatchResolution(moduleResolutionService.resolveForLaunchResult(launch, root, request), true);
+				var module = consumePatchResolution(moduleResolutionService.resolveForLaunchResult(launch, root, request), true);
+				if (module != null) checkSaveRoot(launch, request.gameId());
+				return module;
+			}
+			private void checkSaveRoot(ModuleResolutionService.PreparedLaunch launch, String game) {
+				if (displayedSaveRoot != null && !displayedSaveRoot.equals(launchSaveRoot(launch, game))) {
+					throw new IllegalStateException("Active mods changed since Data Select opened");
+				}
 			}
 			@Override public RuntimeException unavailableCharacter(String owner, String message, RuntimeException cause) {
 				return new com.openggf.mods.code.ModRegistrationException(owner,
@@ -2617,7 +2648,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			List<String> availableCharacters,
 			ModuleResolutionService.PreparedLaunch preparedLaunch) {
 		return com.openggf.game.dataselect.NativeDataSelectLaunchFlow.openSession(
-				saveContext, availableCharacters, preparedLaunch, dataSelectLaunchHost());
+				saveContext, availableCharacters, preparedLaunch, dataSelectLaunchHost(null));
 	}
 
 	/** Starts a run a mod scene launched; a load failure returns to the scene. */
@@ -2660,8 +2691,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
         var hosted = com.openggf.game.launch.HostedMediaLaunch.hostedGame(spec.gameId());
         if (hosted.isPresent()) {
             try {
-                var opened = hostedMediaLaunch.open(hosted.get(), configService,
-                        com.openggf.game.save.SavePaths.root());
+                var opened = hostedMediaLaunch.open(hosted.get(), configService, SavePaths.root());
                 rootModule = opened.module();
                 dataSource = opened.source();
             } catch (IOException e) {

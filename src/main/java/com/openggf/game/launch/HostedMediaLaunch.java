@@ -19,7 +19,7 @@ import java.util.logging.Logger;
  * A player's launch of a stock game hosted from media other than a cartridge ROM
  * ({@link GameModuleRegistry.MediaKind#HOSTED_MEDIA}). The engine asks it before its ROM boot: when
  * the selected game is hosted, it opens and verifies the game's media through the module's {@link
- * HostedGameMedia}, attaches the game's durable saves ({@link DurableSaveHost}) to the save root, and
+ * HostedGameMedia}, can attach the game's durable saves ({@link DurableSaveHost}), and
  * keeps the media open until the gameplay runtime is torn down.
  */
 public final class HostedMediaLaunch implements AutoCloseable {
@@ -50,15 +50,21 @@ public final class HostedMediaLaunch implements AutoCloseable {
      * @throws IOException saying why the media was refused (missing, unreadable, another release)
      */
     public Opened open(GameId game, SonicConfigurationService config, Path saveRoot) throws IOException {
-        Objects.requireNonNull(config, "config");
         Objects.requireNonNull(saveRoot, "saveRoot");
+        Opened opened = openMedia(game, config);
+        DurableSaveHost saves = opened.module().getGameService(DurableSaveHost.class);
+        if (saves != null) saves.attachDurableSaves(saveRoot);
+        return opened;
+    }
+
+    /** Opens media before patch resolution has selected the launch's save root. */
+    public Opened openMedia(GameId game, SonicConfigurationService config) throws IOException {
+        Objects.requireNonNull(config, "config");
         close();
         GameModule module = GameModuleRegistry.createStockModule(game);
         HostedGameMedia media = HostedGameMedia.of(module);
         if (media == null) throw new IOException(game + " registers no hosted media");
         GameDataSource source = media.openConfiguredMedia(config);
-        DurableSaveHost saves = module.getGameService(DurableSaveHost.class);
-        if (saves != null) saves.attachDurableSaves(saveRoot);
         open = source;
         LOGGER.info("Opened " + media.displayName() + " from " + source.identity());
         return new Opened(module, source);

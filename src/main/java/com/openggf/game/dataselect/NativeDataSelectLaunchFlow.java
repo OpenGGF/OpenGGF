@@ -15,6 +15,7 @@ import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.session.WorldSavePaths;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -39,12 +40,12 @@ public final class NativeDataSelectLaunchFlow {
 
     public static void launch(DataSelectAction action, EngineContext services, GameLoop loop, Host host) {
         SessionSaveRequests.flushPendingSaves();
+        var prepared = host.prepareLaunch();
         GameModule module = SessionManager.requireCurrentGameModule();
-        SaveManager saves = new SaveManager(SavePaths.root());
+        SaveManager saves = new SaveManager(WorldSavePaths.currentRoot());
         Map<String, Object> payload = loadPayload(module, action, saves);
         SaveSessionContext save = saveContext(module, action, payload);
         String game = SessionManager.getCurrentWorldSession().rootGameModule().getGameId().code();
-        var prepared = host.prepareLaunch();
         List<String> available = new ArrayList<>(stockCharacters(game));
         available.addAll(services.moduleResolutionService().availableMainCharacters(prepared, game));
         available.addAll(host.additionalMainCharacters());
@@ -93,7 +94,8 @@ public final class NativeDataSelectLaunchFlow {
                     : unavailable.key().ownerModId().orElse("engine");
             throw host.unavailableCharacter(owner, unavailable.getMessage(), unavailable);
         }
-        return SessionManager.openGameplaySession(root, resolved, dataSource, launchContext);
+        return SessionManager.openScopedGameplaySession(root, resolved, dataSource, launchContext,
+                WorldSavePaths.root(previous));
     }
 
     public static List<String> stockCharacters(String game) {

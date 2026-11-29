@@ -10,6 +10,7 @@ import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.session.WorldSavePaths;
 import com.openggf.sprites.managers.SpriteManager;
 
 import java.util.Objects;
@@ -73,8 +74,9 @@ final class GameplayTeamBootstrapContext {
     void openTitleRuntime(GameModule rootModule, GameModule module, EngineContext services,
             Consumer<GameplayModeContext> publishMode,
             com.openggf.game.rewind.snapshot.GameStateSnapshot progress) throws IOException {
-        var mode = SessionManager.openGameplaySession(rootModule, module,
-                StockGameDataSources.pinned(services.roms().getRom(), rootModule), null);
+        var mode = SessionManager.openScopedGameplaySession(rootModule, module,
+                StockGameDataSources.pinned(services.roms().getRom(), rootModule), null,
+                WorldSavePaths.currentRoot());
         GameplaySessionFactory.attachManagers(mode, services);
         publishMode.accept(mode);
         var team = GameplayTeamBootstrap.registerActiveTeam(module, mode.getSpriteManager(), services.configuration());
@@ -91,9 +93,12 @@ final class GameplayTeamBootstrapContext {
             com.openggf.game.save.SaveSessionContext save,
             com.openggf.game.rewind.snapshot.GameStateSnapshot retainedProgress) throws IOException {
         Objects.requireNonNull(publishMode, "publishMode");
-        GameplayModeContext gameplayMode = SessionManager.openGameplaySession(
+        var previousWorld = SessionManager.getCurrentWorldSession();
+        var retainedSaveRoot = previousWorld != null && previousWorld.resolvedGameModule() == module
+                ? WorldSavePaths.root(previousWorld) : null;
+        GameplayModeContext gameplayMode = SessionManager.openScopedGameplaySession(
                 rootModule, module,
-                StockGameDataSources.pinned(engineServices.roms().getRom(), rootModule), save);
+                StockGameDataSources.pinned(engineServices.roms().getRom(), rootModule), save, retainedSaveRoot);
         GameplaySessionFactory.attachManagers(gameplayMode, engineServices);
         if (retainedProgress != null) {
             com.openggf.game.nativemenu.NativeMenuProgress.retainSpecialStageProgress(

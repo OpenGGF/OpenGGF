@@ -15,7 +15,10 @@ import com.openggf.game.RomDetectionService;
 import com.openggf.game.dataselect.DataSelectAction;
 import com.openggf.game.dataselect.DataSelectActionType;
 import com.openggf.game.dataselect.DataSelectSessionController;
+import com.openggf.game.GameDataSource;
 import com.openggf.game.save.SaveManager;
+import com.openggf.game.save.SavePaths;
+import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.save.SaveSlotState;
 import com.openggf.game.save.SelectedTeam;
 import com.openggf.game.sonic2.dataselect.S2DataSelectProfile;
@@ -478,10 +481,37 @@ class TestS3kDataSelectManager {
         }
     }
 
+    @Test
+    void eachMenuVisitListsOnlyTheCurrentWorldsSlots() throws Exception {
+        Path modded = SavePaths.forMods(root, java.util.Set.of("alpha"));
+        var payload = Map.<String, Object>of("zone", 0, "act", 0, "mainCharacter", "sonic",
+                "sidekicks", List.of(), "lives", 3, "chaosEmeralds", List.of(), "clear", false);
+        new SaveManager(root).writeSlot("s3k", 1, payload);
+        new SaveManager(modded).writeSlot("s3k", 2, payload);
+
+        var module = new Sonic3kGameModule();
+        var source = mock(GameDataSource.class);
+        var manager = createManager(null);
+        SessionManager.openScopedGameplaySession(module, module, source, null, modded);
+        manager.initialize();
+        assertEquals(SaveSlotState.EMPTY, manager.slotSummaries().get(0).state());
+        assertEquals(SaveSlotState.VALID, manager.slotSummaries().get(1).state());
+
+        manager.reset();
+        SessionManager.openScopedGameplaySession(module, module, source, null, root);
+        manager.initialize();
+        assertEquals(SaveSlotState.VALID, manager.slotSummaries().get(0).state());
+        assertEquals(SaveSlotState.EMPTY, manager.slotSummaries().get(1).state());
+    }
+
     private S3kDataSelectManager createManager() {
+        return createManager(root);
+    }
+
+    private S3kDataSelectManager createManager(Path saveRoot) {
         return new S3kDataSelectManager(
                 new DataSelectSessionController(new S3kDataSelectProfile()),
-                root,
+                saveRoot,
                 config,
                 new SuccessfulAssets(),
                 new S3kDataSelectRenderer(),

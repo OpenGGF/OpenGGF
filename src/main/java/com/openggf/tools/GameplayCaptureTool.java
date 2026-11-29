@@ -119,7 +119,9 @@ public final class GameplayCaptureTool {
             if (arguments.extraTeams() != null)
                 GameServices.configuration().setSessionOverride(
                         com.openggf.configuration.SonicConfiguration.DATA_SELECT_EXTRA_PLAYER_COMBOS, arguments.extraTeams());
-            if (arguments.saveSlots() != null) seedSaveSlots(arguments.saveSlots(), arguments.game());
+            if (arguments.saveSlots() != null) {
+                seedSaveSlots(arguments.saveSlots(), arguments.game(), session.nativeSaveRoot());
+            }
             if (arguments.titleScreen()) session.startAtTitle();
             if (arguments.rewindPlan().active()) session.enableLiveRewind(arguments.rewindPlan());
             if (arguments.interpolation()) session.enableInterpolation();
@@ -344,7 +346,7 @@ public final class GameplayCaptureTool {
      * production {@link SaveManager}, so the files carry the real envelope and checksum. Only an
      * explicit {@code -Dopenggf.saveRoot} is accepted: the default root is the user's own saves.
      */
-    static void seedSaveSlots(Path file, String game) throws IOException {
+    static void seedSaveSlots(Path file, String game, Path saveRoot) throws IOException {
         String root = System.getProperty(SavePaths.ROOT_PROPERTY);
         if (root == null || root.isBlank())
             throw new IllegalArgumentException("--save-slots needs -D" + SavePaths.ROOT_PROPERTY
@@ -352,7 +354,7 @@ public final class GameplayCaptureTool {
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         java.util.Map<String, java.util.Map<String, Object>> slots = mapper.readValue(file.toFile(),
                 new com.fasterxml.jackson.core.type.TypeReference<>() { });
-        SaveManager saves = new SaveManager(Path.of(root));
+        SaveManager saves = new SaveManager(saveRoot);
         for (var entry : slots.entrySet()) {
             int slot = Arguments.number(entry.getKey(), "--save-slots slot");
             if (slot < 1) throw new IllegalArgumentException("--save-slots slots are one-based: " + entry.getKey());

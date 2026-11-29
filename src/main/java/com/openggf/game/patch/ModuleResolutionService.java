@@ -6,6 +6,7 @@ import com.openggf.game.GameModule;
 import com.openggf.game.mutators.MutatorHostPatch;
 import com.openggf.game.mutators.MutatorSetupPage;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -288,6 +289,31 @@ public final class ModuleResolutionService {
         if (launch.owner != this) {
             throw new IllegalArgumentException("Prepared launch belongs to a different resolver");
         }
+    }
+
+    static Set<String> activeModIds(PreparedLaunch launch, String game, Predicate<String> additionalOwners) {
+        var context = launch.context;
+        var pending = new ArrayDeque<PatchOwner>();
+        context.ownerDependencies().keySet().forEach(owner -> {
+            if (owner instanceof PatchOwner.Mod mod && additionalOwners.test(mod.modId())) {
+                pending.add(owner);
+            }
+        });
+        for (var registration : context.registrations()) {
+            var owner = registration.owner();
+            if (owner instanceof PatchOwner.Mod && context.ownerEligible(owner)
+                    && registration.patch().baseGameId().equals(game)) {
+                pending.add(owner);
+            }
+        }
+        Set<String> active = new HashSet<>();
+        while (!pending.isEmpty()) {
+            var owner = pending.removeFirst();
+            if (owner instanceof PatchOwner.Mod mod && context.ownerEligible(owner) && active.add(mod.modId())) {
+                pending.addAll(context.ownerDependencies().getOrDefault(owner, Set.of()));
+            }
+        }
+        return Set.copyOf(active);
     }
 
     /** Reads only engine-stamped registrations from the same scoped plan used for a stock launch. */

@@ -51,7 +51,8 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
     private static final int[] S2_HOST_EMERALD_FRAMES = {0x13, 0x16, 0x15, 0x12, 0x11, 0x10, 0x14};
 
     private final DataSelectHostProfile hostProfile;
-    private final SaveManager saveManager;
+    private final SaveManager explicitSaveManager;
+    private SaveManager saveManager;
     private final SonicConfigurationService config;
     private final S3kDataSelectAssetSource assets;
     private final S3kDataSelectRenderer renderer;
@@ -86,7 +87,7 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
     }
 
     public S3kDataSelectPresentation(DataSelectSessionController controller) {
-        this(controller, com.openggf.game.save.SavePaths.root(), EngineServices.current().configuration());
+        this(controller, null, EngineServices.current().configuration());
     }
 
     public S3kDataSelectPresentation(Path saveRoot, SonicConfigurationService config) {
@@ -97,7 +98,7 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
                                      Path saveRoot,
                                      SonicConfigurationService config) {
         this(controller,
-                new SaveManager(saveRoot),
+                saveRoot == null ? null : new SaveManager(saveRoot),
                 config,
                 createDefaultAssets(),
                 new S3kDataSelectRenderer(),
@@ -151,7 +152,7 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
                               IntConsumer menuSfxPlayer,
                               boolean requireAssetsForActivation) {
         this.hostProfile = controller.hostProfile();
-        this.saveManager = saveManager;
+        this.explicitSaveManager = saveManager;
         this.config = config;
         this.assets = assets;
         this.renderer = renderer;
@@ -164,6 +165,8 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
 
     @Override
     public void initialize() {
+        saveManager = explicitSaveManager != null ? explicitSaveManager
+                : new SaveManager(com.openggf.game.session.WorldSavePaths.currentRoot());
         sessionController.reset();
         sessionController.loadAvailableTeams(config.getString(SonicConfiguration.DATA_SELECT_EXTRA_PLAYER_COMBOS));
         reloadSlotSummaries();
