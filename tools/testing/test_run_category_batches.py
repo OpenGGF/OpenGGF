@@ -110,6 +110,53 @@ class BatchTests(unittest.TestCase):
     def results(self):
         return json.loads((self.diagnostics() / 'results.json').read_text())
 
+    def test_broad_run_inherits_one_lease_and_keeps_every_candidate(self):
+        self.plan.update(workers=5, run_reservation=(22 * runner.GIB, 22))
+        self.plan['tests'].insert(50, runner.ISOLATED_SNAPSHOT)
+        commands = []
+        selections = []
+
+        def maven(command, cwd, log, temporary, **kwargs):
+            self.assertEqual(27, kwargs['queue_fd'])
+            commands.append(command)
+            if '-Psmoke' in command:
+                includes = next(arg.split('=', 1)[1] for arg in command
+                                if arg.startswith('-Dsurefire.includesFile='))
+                selections.append(Path(includes).read_text().splitlines())
+                self.assertIn('-Dsurefire.reuseForks=false', command)
+                if len(selections[-1]) > 1:
+                    self.assertTrue((temporary / 'fork-5').is_dir())
+                    self.assertIn('-Dsurefire.forkCount=5', command)
+                else:
+                    self.assertIn('-Dsurefire.forkCount=1', command)
+            if 'surefire:test' in command:
+                reports = Path(next(arg.split('=', 1)[1] for arg in command
+                                    if arg.startswith('-Dopenggf.surefire.reports=')))
+                reports.mkdir()
+                (reports / 'TEST-example.xml').write_text(
+                    '<testsuite name="TestExample" tests="1" failures="0" errors="0" skipped="0"/>')
+            return 0
+
+        with patch.object(runner, 'run_logged', side_effect=maven):
+            self.assertEqual(0, runner.run_plan(self.root, self.plan, queue_fd=27))
+        self.assertEqual(Counter(self.plan['tests']), Counter(sum(selections, [])))
+        self.assertEqual([runner.ISOLATED_SNAPSHOT], selections[-1])
+        self.assertEqual(4, len(commands))
+        self.assertIn('-Pguards', commands[-1])
+        self.assertNotIn('-Dsurefire.reuseForks=false', commands[-1])
+        self.assertTrue(all(batch['queue']['retained'] for lane in self.results()
+                            for batch in lane['batches']))
+
+    def test_broad_worker_count_fits_both_reservation_dimensions(self):
+        for capacity, limit, expected in (
+                ((23 * runner.GIB, 28), None, (5, (22 * runner.GIB, 22))),
+                ((23 * runner.GIB, 10), None, (2, (10 * runner.GIB, 10))),
+                ((23 * runner.GIB, 28), 2, (2, (10 * runner.GIB, 10))),
+                ((8 * runner.GIB, 8), None, (1, (8 * runner.GIB, 6)))):
+            with self.subTest(capacity=capacity, limit=limit), \
+                    patch.object(runner, 'machine_capacity', return_value=capacity):
+                self.assertEqual(expected, runner.isolated_resources(self.root, limit))
+
     def test_complete_inventory_is_partitioned_and_admission_yields_before_guards(self):
         self.assertEqual(0, self.execute())
         self.assertEqual([50, 50, 1], [len(batch) for batch in self.selections])

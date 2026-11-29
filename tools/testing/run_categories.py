@@ -23,7 +23,9 @@ import xml.etree.ElementTree as ET
 from category_artifacts import compact_run, prune_runs, run_logged, acknowledge_run
 from classify_surefire_skips import PolicyError, classify, load_policy, read_skips
 from category_control import DEFAULT_MINUTES, IDLE_SECONDS, preflight, is_broad
-from maven_queue import maven_slot, worktree_build_slot, handle_termination, needs_exclusive
+from maven_queue import (enter_machine_queue, handle_termination, machine_capacity, maven_slot,
+                         needs_exclusive, worktree_build_slot)
+from maven_resources import GIB, policy as resource_policy
 from maven_schedule import ServiceCredit, plan_estimate
 from maven_small import batch_lean, qualified_candidates, batch_backfill_eligible
 # Reexported for existing callers; rom_inputs owns discovery for both queue routes.
@@ -33,6 +35,10 @@ ROOT = Path(__file__).resolve().parents[2]
 TEST_ROOT = Path('src/test/java')
 PACKAGE = 'com/openggf/'
 ORDINARY_BATCH_CLASSES = 50
+ISOLATED_FORK_CORES = 4
+# A fresh fork also keeps this class out of the JVM that previously aborted
+# with exit 134. Keep it in the selection and report its outcome normally.
+ISOLATED_SNAPSHOT = 'com/openggf/game/sonic3k/specialstage/TestSonic3kSpecialStageManagerSnapshot.java'
 SLOWEST_LIMIT = 20
 NS = {'m': 'http://maven.apache.org/POM/4.0.0'}
 # The release workflow's exact skip policy; every ordinary and guard skip is classified.
@@ -451,7 +457,6 @@ def ordinary_batches(tests, root=None, *, qualified=None):
 
 def batch_admission_options(batch_plan, lane):
     """Reviewed prepared pairs can share; heavy pairs and forced shapes serialize."""
-    from maven_resources import GIB
     forced = needs_exclusive([])
     workers = batch_plan.get('workers', 1)
     low_heap = (lane == 'ordinary' and workers in (1, 2)
@@ -462,6 +467,26 @@ def batch_admission_options(batch_plan, lane):
                 if lane == 'ordinary' else 'category-guards',
                 reservation=reservation,
                 small_job=low_heap and workers == 1 and batch_plan.get('small_job', False))
+
+
+def isolated_resources(root, worker_limit):
+    """Budget the 3 GiB heaps plus native overhead and a Maven coordinator."""
+    capacity = machine_capacity()
+    if capacity is None:
+        config = resource_policy(root)
+        capacity = int(config['memoryGiB'] * GIB), int(config['cpuCores'])
+    memory, cores = capacity
+    workers = max(1, min((memory - 2 * GIB) // (4 * GIB),
+                         (cores - 2) // ISOLATED_FORK_CORES))
+    if worker_limit is not None:
+        workers = min(workers, worker_limit)
+    return workers, (min(memory, max(9, 2 + 4 * workers) * GIB),
+                     min(cores, 2 + ISOLATED_FORK_CORES * workers))
+
+
+def isolated_batches(tests):
+    ordinary = [test for test in tests if test != ISOLATED_SNAPSHOT]
+    return ([ordinary] if ordinary else []) + [[test] for test in tests if test == ISOLATED_SNAPSHOT]
 
 
 def merge_summary(total, summary):
@@ -482,18 +507,18 @@ def merge_summary(total, summary):
 
 def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, queue_fd=None,
              rom_directory=None, admission=None, tree_fd=None, skip_policy=None, clean_passed=False):
-    """Run batches under a retained worktree lock, releasing shared admission between jobs.
+    """Run prepared tests under the caller's worktree lock.
 
-    admission(batch_plan, lane) yields that job's shared queue descriptor. Direct
-    callers may instead supply a trusted, already-held queue_fd as before.
-    The plan has passed validate_preparation_contract. Preparation inherits only
-    tree_fd, retaining local build ownership without requesting shared admission.
+    Narrow explicit categories request admission per batch after preparation.
+    Change-based and broad runs inherit queue_fd for preparation, isolated
+    forks and guards.
     Skips outside the release skip policy leave the run incomplete. The CLI sets
     clean_passed, deleting a passing run after its verdict; direct callers keep it.
     """
     workers = plan.get('workers', 1)
-    if workers not in (1, 2):
-        raise ValueError('Ordinary workers must be 1 or 2')
+    isolated = 'run_reservation' in plan
+    if type(workers) is not int or workers < 1 or (not isolated and workers > 2):
+        raise ValueError('Invalid ordinary worker count')
     headless_gl = plan.get('headless_gl')
     if headless_gl not in (None, 'surfaceless-egl'):
         raise ValueError('Unsupported headless GL backend; use surfaceless-egl')
@@ -517,11 +542,12 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
         if keep_diagnostics:
             (run / 'keep-diagnostics').touch()
         print(f'Bounded diagnostics: {run}', flush=True)
-        qualified = qualified_candidates(plan['tests'], root)
-        batches = ordinary_batches(plan['tests'], qualified=qualified)
+        qualified = frozenset() if isolated else qualified_candidates(plan['tests'], root)
+        batches = (isolated_batches(plan['tests']) if isolated
+                   else ordinary_batches(plan['tests'], qualified=qualified))
         print(f"Categories: {', '.join(plan['categories'])}; "
               f"{len(plan['tests'])}/{plan['inventory_count']} candidate classes; "
-              f"{len(batches)} ordinary batches (at most {ORDINARY_BATCH_CLASSES} classes); "
+              f"{len(batches)} ordinary invocations; "
               f"ordinary workers={workers}; guards={'on (1 worker)' if plan['guards'] else 'off'}", flush=True)
         initial_state = tree_state(root)
         # The runner forwards launch variables; a ROM property set there stays the caller's.
@@ -530,7 +556,7 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
         capabilities = skip_capabilities(skip_policy, os.environ, roms)
         plan['working_tree_fingerprint'] = initial_state
         plan['max_minutes'] = max_minutes
-        plan['ordinary_batch_classes'] = ORDINARY_BATCH_CLASSES
+        plan['ordinary_batch_classes'] = max(map(len, batches))
         plan['rom_properties'] = rom_properties(roms, caller)
         # A wrapper invoked by absolute path from another worktree has its own policy file.
         plan['skip_policy'] = (SKIP_POLICY.relative_to(root.resolve()).as_posix()
@@ -551,7 +577,9 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
         try:
             preparation['exit_code'] = run_logged(command, root, run / 'preparation.log', temporary,
                                                    timeout=max_minutes * 60,
-                                                   idle_timeout=IDLE_SECONDS, queue_fd=tree_fd, timings=preparation)
+                                                   idle_timeout=IDLE_SECONDS,
+                                                   queue_fd=queue_fd if isolated else tree_fd,
+                                                   timings=preparation)
             if tree_state(root) != initial_state:
                 raise ValueError('Working tree changed during preparation; no test batches launched')
             if preparation['exit_code']:
@@ -591,8 +619,10 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
                     (run / 'results.json').write_text(json.dumps(results, indent=2) + '\n')
                     raise TimeoutError(total['reason'])
                 lean = (batch_lean(candidates, root, workers=workers)
-                        if lane == 'ordinary' and all(test in qualified for test in candidates) else None)
-                batch_workers = workers if lane == 'ordinary' else 1
+                        if not isolated and lane == 'ordinary'
+                        and all(test in qualified for test in candidates) else None)
+                batch_workers = (min(workers, len(candidates)) if isolated and lane == 'ordinary'
+                                 else workers if lane == 'ordinary' else 1)
                 batch_plan = dict(plan, full=False, tests=candidates, guards=(lane == 'guards'),
                                   workers=batch_workers, low_heap=lean is not None,
                                   small_job=lean is not None and batch_workers == 1
@@ -600,7 +630,9 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
                 batch_result = dict(index=index, candidate_classes=len(candidates),
                                     workers=batch_workers, low_heap=batch_plan['low_heap'],
                                     small_job=batch_plan['small_job'],
-                                    queue=batch_admission_options(batch_plan, lane),
+                                    queue=({'kind': 'category-run', 'retained': True,
+                                            'reservation': plan['run_reservation']} if isolated
+                                           else batch_admission_options(batch_plan, lane)),
                                     status='queued', exit_code=None, elapsed_seconds=0.0)
                 total['batches'].append(batch_result)
                 (run / 'results.json').write_text(json.dumps(results, indent=2) + '\n')
@@ -612,7 +644,7 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
                         raise ValueError('Working tree changed while waiting for validation admission')
                     if reports.exists():
                         shutil.rmtree(reports)
-                    for fork in (1, 2):
+                    for fork in range(1, max(2, batch_workers) + 1):
                         (temporary / f'fork-{fork}').mkdir(parents=True)
                     command = ['mvn', '-Dmse=off', *headless_gl_args, 'surefire:test', '-B',
                                f'-Dopenggf.surefire.reports={reports}',
@@ -623,7 +655,13 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
                         includes.write_text('\n'.join(candidates) + '\n')
                         command += ['-Psmoke', f'-Dsurefire.includesFile={includes}',
                                     '-Dsurefire.failIfNoSpecifiedTests=false', '-DfailIfNoTests=false']
-                        if batch_workers == 2 and lean is None:
+                        if isolated:
+                            fork_cores = max(1, min(ISOLATED_FORK_CORES,
+                                                    (plan['run_reservation'][1] - 2) // batch_workers))
+                            command += ['-Ptest-concurrent', f'-Dsurefire.forkCount={batch_workers}',
+                                        '-Dsurefire.reuseForks=false',
+                                        f'-Dsurefire.concurrentJvmOptions=-XX:ActiveProcessorCount={fork_cores}']
+                        elif batch_workers == 2 and lean is None:
                             command.append('-Ptest-concurrent')
                     command.extend(roms)
                     if lean is not None:
@@ -740,8 +778,8 @@ def main(argv=None):
     parser.add_argument('--base', help='compare the working tree against this integration/base commit')
     parser.add_argument('--category', action='append', default=[], help='add a category (repeatable), or all')
     parser.add_argument('--guards', action='store_true', help='also run guards during focused development (automatic with --base or all)')
-    parser.add_argument('--workers', type=int, choices=(1, 2), default=1,
-                        help='ordinary JVM workers (default: 1); guards always use one worker')
+    parser.add_argument('--workers', type=int, choices=(1, 2),
+                        help='cap ordinary JVM workers (narrow explicit categories: 1; otherwise: automatic)')
     parser.add_argument('--headless-gl', choices=('surfaceless-egl',),
                         help='explicit Linux graphics backend for preparation and every test batch')
     parser.add_argument('--run', action='store_true', help='execute the plan; otherwise print JSON only')
@@ -757,7 +795,7 @@ def main(argv=None):
         if not math.isfinite(args.max_minutes) or args.max_minutes <= 0:
             parser.error('--max-minutes must be a positive finite number')
         if args.acknowledge:
-            if args.run or args.preflight or args.base or args.category or args.guards or args.list or args.json or args.keep_diagnostics or args.workers != 1 or args.rom_directory or args.headless_gl:
+            if args.run or args.preflight or args.base or args.category or args.guards or args.list or args.json or args.keep_diagnostics or args.workers is not None or args.rom_directory or args.headless_gl:
                 parser.error('--acknowledge must be used alone')
             acknowledge_run(ROOT, args.acknowledge)
             print('Diagnostics deleted.')
@@ -778,17 +816,16 @@ def main(argv=None):
             parser.error('use --base for change-based checks or --category for focused development')
         if set(args.category) - (set(data['categories']) | {'all'}):
             parser.error('unknown category; use --list')
-        plan = make_plan(ROOT, data, args.base, args.category, args.guards, args.workers)
+        plan = make_plan(ROOT, data, args.base, args.category, args.guards, args.workers or 1)
         if args.headless_gl is not None:
             plan['headless_gl'] = args.headless_gl
         if args.rom_directory is not None:
             plan['rom_directory'] = str(args.rom_directory)
         if args.run or args.preflight:
-            if is_broad(plan):
-                print('BROAD smoke selection: exhaustive slow-suite tests remain excluded; '
-                      'ROM-heavy coverage can still take an hour. Ordinary work releases admission '
-                      'between batches of at most 50 candidates, then queues guards separately. '
-                      'This is not full-suite validation.', flush=True)
+            broad = is_broad(plan)
+            single_admission = broad or args.base is not None
+            if broad:
+                print(f'BROAD smoke selection: {len(plan["tests"])} candidate classes.', flush=True)
             print(f'Invocation timeout: {args.max_minutes:g} minutes, excluding queue wait; '
                   '10 minutes without output. Timeout means incomplete.', flush=True)
             if sys.platform == 'darwin':
@@ -807,15 +844,35 @@ def main(argv=None):
                       + f'; {describe(roms)}')
                 print('Tool prerequisites passed; no tests executed. --run repeats this check.')
                 return 0
-            # Keep target/ and diagnostics exclusively owned while shared CPU/RAM
-            # admission is released between bounded batches and the guard lane.
+            if single_admission:
+                print('One admission covers preparation, isolated ordinary forks and guards.', flush=True)
+                workers, reservation = isolated_resources(ROOT, args.workers)
+                enter_machine_queue(
+                    ROOT, 900, lean=False, reservation=reservation,
+                    command=[sys.executable, str(Path(__file__).resolve()),
+                             *(sys.argv[1:] if argv is None else argv)],
+                    label='OpenGGF smoke validation')
             with worktree_build_slot(ROOT) as tree_fd:
-                plan = make_plan(ROOT, data, args.base, args.category, args.guards, args.workers)
+                plan = make_plan(ROOT, data, args.base, args.category, args.guards, args.workers or 1)
+                if args.base is None and is_broad(plan) != broad:
+                    raise ValueError('Smoke selection size changed while waiting for the worktree; rerun')
                 if args.headless_gl is not None:
                     plan['headless_gl'] = args.headless_gl
                 if args.rom_directory is not None:
                     plan['rom_directory'] = str(args.rom_directory)
                 preflight(ROOT, plan)
+                if single_admission:
+                    initial_state = tree_state(ROOT)
+                    waiting = time.monotonic()
+                    with maven_slot(ROOT, tree_fd=tree_fd, estimate=900, exclusive=True,
+                                    reservation=reservation, kind='category-run') as fd:
+                        if tree_state(ROOT) != initial_state:
+                            raise ValueError('Working tree changed while waiting for validation admission')
+                        plan.update(workers=workers, run_reservation=reservation,
+                                    repository_wait_seconds=round(time.monotonic() - waiting, 2))
+                        return run_plan(ROOT, plan, args.max_minutes, args.keep_diagnostics,
+                                        queue_fd=fd, tree_fd=tree_fd, rom_directory=args.rom_directory,
+                                        skip_policy=skip_policy, clean_passed=True)
                 service_credit = ServiceCredit()
 
                 def admission(batch_plan, lane):

@@ -1359,6 +1359,10 @@ under the matching area heading; see the
 
 ## Maintenance and release preparation
 
+- Broad smoke validation reserves capacity once for compilation, ordinary tests
+  and guards. Ordinary classes run in isolated JVMs, with concurrent forks
+  sized to the reservation. The smoke selection and skip policy stay the same.
+
 - **Game status and object coverage:** the player guide lists the current
   attract-demo rotations and Sonic 2 debug placement. The Sonic 3 & Knuckles
   object checklist reflects the current registry coverage.

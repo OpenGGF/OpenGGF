@@ -17,6 +17,28 @@ from unittest.mock import patch
 TOOLS = Path(__file__).resolve().parent
 
 
+class MachineCapacityTests(unittest.TestCase):
+    def test_inherited_budget_takes_precedence_over_machine_status(self):
+        import maven_queue as queue
+
+        with patch.object(queue, 'machine_lease_fd', return_value=12), \
+                patch.object(queue.os, 'pread', return_value=b'{"mem": 1234, "cores": 6}', create=True), \
+                patch.object(queue.subprocess, 'check_output') as status:
+            self.assertEqual((1234, 6), queue.machine_capacity())
+        status.assert_not_called()
+
+    def test_machine_memory_headline_is_rounded_down_with_headroom(self):
+        import maven_queue as queue
+        from maven_resources import GIB
+
+        with patch.object(queue.sys, 'platform', 'linux'), \
+                patch.object(queue, 'machine_lease_fd', return_value=None), \
+                patch.object(queue.shutil, 'which', return_value='/bin/agent-run'), \
+                patch.object(queue.subprocess, 'check_output',
+                             return_value='Machine budget 28 cores / 24.4G  |  Live headroom 5G\n'):
+            self.assertEqual((23 * GIB, 28), queue.machine_capacity())
+
+
 class QueueTests(unittest.TestCase):
     def setUp(self):
         self.mode = patch.dict(os.environ, {"OPENGGF_MAVEN_QUEUE": "serial"})

@@ -20,7 +20,7 @@ regressions, affected traces and structural guards as needed. Full ordinary suit
 are **only** for preparing a new version for public release:
 
 ```bash
-# Routine broad coverage: all smoke candidates, queued in batches plus guards.
+# Routine broad coverage: all smoke candidates plus guards under one admission.
 python3 tools/testing/run_categories.py --category all --run
 # Public release preparation only; includes slow ordinary oracles, not manual audits.
 python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite test -B
@@ -30,9 +30,8 @@ The Release workflow explicitly opts into `full-suite`, including manual release
 preparation and ROM-fixture validation. Separate trace/audio/route profiles retain
 their own prerequisites. For a targeted slow oracle during development, use an exact
 `-Dtest` selector and `-Dsurefire.excludedGroups=`; do not use that override for an
-unfiltered routine run. Smoke passes do not establish exhaustive-oracle coverage. ROM-heavy smoke runs can
-still take an hour overall; the category runner yields shared admission between
-batches rather than holding it for that whole duration. Raw unfiltered Maven `test`
+unfiltered routine run. Smoke passes do not establish exhaustive-oracle coverage.
+Broad smoke holds admission for compilation, ordinary tests and guards. Raw unfiltered Maven `test`
 and `package` remain monolithic. Use the runner for routine broad coverage and
 package with `-DskipTests` after the required validation.
 In category plan JSON, `full` means all smoke categories were selected, not that
@@ -87,7 +86,7 @@ shared-capacity waits can exceed the budget independently of test cost. The
 [measured budget record](../../docs/architecture/research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 tracks the actual complete command and its limitations.
 
-On the measured 32-logical-CPU Linux host, the complete cold-target command
+With the former batch scheduling on a 32-logical-CPU Linux host, the complete cold-target command
 finished in **28m35s with two workers**, versus **41m16s with one worker**.
 Both reported 35,908 cases, the same four pre-existing failures, no errors and
 49 identical skips. The two-worker result includes compilation and guards and
@@ -98,17 +97,17 @@ original ROMs in the main checkout root:
 ```bash
 env -u DISPLAY -u WAYLAND_DISPLAY \
   JAVA_HOME=/usr/lib/jvm/java-25-openjdk LUA_BIN=/usr/bin/lua5.4 \
-  python3 tools/testing/run_categories.py --category all --workers 2 \
+  python3 tools/testing/run_categories.py --category all \
     --headless-gl surfaceless-egl --run
 ```
 
 Use `--base <integration-base>` instead of `--category all` for change-based
-selection. The CLI default remains one worker; focused/resource-constrained
-runs keep it. Heavy two-worker batches use exclusive admission and two 3 GiB
-maximum test heaps; qualified low-heap pairs use shared 5 GiB / 8-core admission
-and 1 GiB heaps. Jupiter remains serial inside each JVM. Guards retain one worker.
-Allow memory for Maven and native allocations too; qualification on this host
-does not establish safe memory or a 30-minute duration on another machine.
+selection. Change-based and broad runs use the inherited agent-run reservation or request one
+from the configured machine budget on Linux. Elsewhere they use the repository's
+Maven memory and CPU defaults. Broad smoke budgets 4 GiB and four cores per
+ordinary fork plus 2 GiB and two cores for Maven, with room for the guard lane.
+`--workers 1` and `--workers 2` cap that calculation. Jupiter runs serially
+inside each JVM. Guards retain one worker. Admission queues can delay the start.
 
 Within the single guard JVM, the native-holder and active-payload source audits
 use at most two parser threads through `SourceScanExecutor`. Each task owns its
@@ -230,18 +229,22 @@ an explicit workload policy, not a proof of semantic independence: agents must a
 or choose `all` when a change crosses these boundaries (for example, changing an object's audio
 request contract). Do not add a rule just to avoid an inconvenient failing test.
 
-Ordinary candidates are partitioned deterministically into batches of at most **50
-source classes**, preserving the entire selected inventory and existing smoke tag
-exclusions. The runner prepares compiled classes and resources once with
-`test-compile` under its retained worktree lock, outside shared test admission.
-Each batch then queues an independent `surefire:test` invocation against those
-prepared artifacts. Batch membership, ordering, profiles and ROM arguments stay
-the same. A POM contract check rejects lifecycle bindings or lane-profile changes
-that this split cannot preserve; source changes during preparation or between
-batches invalidate the run. Keep external IDE builds out of the worktree during
-validation: they do not honor Maven's lock, and batches now reuse prepared output.
-Change-based runs (`--base`) and
-`--category all` queue the separate `guards` invocation after ordinary batches. Focused category runs omit guards to avoid repeating them during
+The runner prepares compiled classes and resources once with `test-compile`
+under its retained worktree lock. Change-based runs and broad selections (all
+categories or at least 500 candidates) retain one Maven admission across compilation, ordinary
+`surefire:test` and the guard invocation. Surefire starts a fresh JVM per
+ordinary test class to isolate ambient state. The S3K special-stage manager
+snapshot gets its own invocation because an earlier shared fork aborted in that
+class. Both invocations use the existing smoke tag exclusions and report and
+classify every outcome in their selected coverage.
+
+Narrow selections requested with `--category` retain deterministic batches of at most 50 candidates and
+queue each batch independently after preparation. A POM contract check rejects
+lifecycle bindings or lane-profile changes that the prepare-once flow cannot
+preserve. Source changes during preparation or between invocations invalidate
+the run. Keep external IDE builds out of the worktree during validation because
+they bypass the worktree lock. Change-based runs (`--base`) and
+`--category all` use a separate `guards` invocation after ordinary tests. Focused category runs omit guards to avoid repeating them during
 iteration; add `--guards` to request them explicitly. Trace
 replay, native graphics, diagnostics, performance profiles and TraceChaser integration retain
 their existing commands and prerequisites. Gameplay category coverage does not replace affected
@@ -249,16 +252,16 @@ replay fixtures or the domain skill's required checks. A category run is never a
 
 When reproducing a recorded category batch with a direct `surefire:test` goal,
 keep its profiles, fork shape and inputs. Prepare the command's actual temporary
-directories before launch: `test-concurrent` needs both `fork-1` and `fork-2`
-under its configured `openggf.test.tmpdir`. The plugin goal skips lifecycle
+directories before launch. Create `fork-1` through the recorded fork count
+under the configured `openggf.test.tmpdir` for `test-concurrent`. The plugin goal skips lifecycle
 initialization; an earlier `test-compile` using the default directory does not
 prepare a different custom directory. Missing directories can appear as Mockito
 agent-attachment failures or JUnit `TempDir` errors. Check the causal I/O error,
 repair that prerequisite and retain the failed control before a justified rerun.
 Ordinary focused checks should continue to use the queue wrapper's `test` lifecycle.
 
-Use `--workers 2` to opt into the `test-concurrent` Maven profile for the ordinary lane.
-The default is one reused JVM; the opt-in uses two reused JVMs with serial JUnit
+For narrow selections, use `--workers 2` to opt into the `test-concurrent` Maven profile.
+The default is one reused JVM. The opt-in uses two reused JVMs with serial JUnit
 execution. Normal batches retain 3 GiB heaps. Reviewed low-heap classes are grouped
 into separate batches with 1 GiB Maven/test heaps; two-fork low-heap batches use
 shared 5 GiB / 8-core admission. Heavy two-fork batches retain the normal exclusive budget. Allow memory for both heaps, Maven and native allocations.
@@ -639,7 +642,7 @@ Do not clear required graphics flags to get a slot.
 
 Each admitted or cancelled request appends one line to `.git/maven-queue-log.jsonl`:
 kind (`focused`, `focused-lean`, `focused-auto-lean`, `full`, `category`, `category-full`, `profile:<names>`, `exclusive`,
-`cleanup`, `category-batch`, `category-batch-lean`, `category-guards`), worktree name, wait and hold seconds, sampled peak RSS and mean CPU. It
+`cleanup`, `category-run`, `category-batch`, `category-batch-lean`, `category-guards`), worktree name, wait and hold seconds, sampled peak RSS and mean CPU. It
 records no Maven arguments and no test results, so it is not a validation receipt.
 The log is trimmed to its newest half above 512 KiB. Summarise it with:
 
@@ -740,7 +743,7 @@ This protects larger runs from a continuous stream of new short checks. Five min
 is a priority threshold, not a start-time guarantee: running Maven commands are never
 preempted, and external resource pressure can still delay admission.
 
-A category invocation carries bounded waiting credit across its ordinary batches
+A narrow category invocation carries bounded waiting credit across its ordinary batches
 and guards. On each admission it caps accumulated credit plus actual queue wait at
 five minutes, then subtracts the time spent holding the execution slot. For example,
 a 3,600-second wait followed by 40 seconds of execution leaves 260 seconds of credit;
@@ -788,6 +791,7 @@ Estimates are coarse ordering hints, independent of the RAM/CPU reservation:
 | Exact `-Dtest=Class` or `Class#method` selector | 30 seconds startup, plus 0.3 seconds per additional comma-separated selector |
 | Ordinary category batch | 30 seconds startup, plus 0.3 seconds per additional candidate (at most 50) |
 | Category guard lane | 180 seconds |
+| Broad smoke invocation | 900 seconds |
 | Full suite, wildcard selector, or unknown Maven command/profile | 900 seconds |
 | Explicit guard-only Maven run without a test selector | 180 seconds |
 | Diagnostic acknowledgment | 1 second, exclusive metadata operation |

@@ -36,7 +36,6 @@ mvn -Dmse=off compile
 python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestCollisionLogic" test
 python3 tools/testing/run_categories.py --list
 python3 tools/testing/run_categories.py --base <pre-task-commit> --run
-python3 tools/testing/run_categories.py --base <pre-task-commit> --workers 2 --run
 python3 tools/testing/maven_queue.py -Dmse=off package -DskipTests
 python3 tools/testing/maven_queue.py -Dmse=off -Pguards test -B
 python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite test -B # public release ONLY
@@ -47,7 +46,7 @@ python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite test -B # public rel
   copy build trees.
 - Smoke is the routine selection. The full suite is for public releases only, and `exhaustive-audit` runs only on explicit request.
 - Choose checks from the change. Bounded impact gets focused tests. Shared or uncertain changes get the change-based smoke run against the pre-task destination SHA. Docs-only changes get syntax, link, mirror and policy checks. ROM, trace and domain checks are separate.
-- For broad local runs use `--workers 2`, and state the class count, cost and stopping rule first. Rerun only after edits, failures or repaired prerequisites.
+- Broad local runs size isolated test forks to their admission budget. State the class count, cost and stopping rule first. Rerun only after edits, failures or repaired prerequisites.
 - Attribute a failure by running the same tests on the baseline and comparing identities, assertions and skips. New or worse failures block delivery.
 - Never delete queue lock files, and never edit or build the tree during a category run.
 - The runner classifies every skip with `tools/testing/release-skip-policy.json`; unexplained or required skips make validation incomplete. Report its final `VERDICT` line. Add skip-policy rules only for verified explicit opt-ins or optional inputs. Follow the [diagnostic cleanup procedure](tools/testing/README.md#automatic-storage-cleanup).

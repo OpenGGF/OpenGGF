@@ -201,6 +201,9 @@ class CategoryPolicyTests(unittest.TestCase):
         with patch('sys.stdout', new_callable=io.StringIO), \
                 patch.object(runner, 'make_plan', wraps=runner.make_plan) as plans, \
                 patch.object(runner, 'worktree_build_slot', return_value=nullcontext(12)), \
+                patch.object(runner, 'isolated_resources', return_value=(1, (7 * runner.GIB, 3))), \
+                patch.object(runner, 'enter_machine_queue'), \
+                patch.object(runner, 'maven_slot', return_value=nullcontext((12, 13))), \
                 patch.object(runner, 'preflight') as tools, \
                 patch.object(runner, 'run_plan', return_value=0) as run:
             self.assertEqual(0, runner.main(['--category', 'physics', '--run',

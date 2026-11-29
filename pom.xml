@@ -279,13 +279,14 @@
             <id>test-concurrent</id>
             <properties>
                 <surefire.forkCount>2</surefire.forkCount>
+                <surefire.concurrentJvmOptions></surefire.concurrentJvmOptions>
             </properties>
             <build><plugins><plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <runOrder>${surefire.runOrder}</runOrder>
-                    <argLine>${surefire.argLine} -Djava.io.tmpdir="${openggf.test.tmpdir}/fork-${surefire.forkNumber}" -Dorg.lwjgl.system.SharedLibraryExtractPath="${openggf.test.tmpdir}/lwjgl-${surefire.forkNumber}"</argLine>
+                    <argLine>${surefire.argLine} ${surefire.concurrentJvmOptions} -Djava.io.tmpdir="${openggf.test.tmpdir}/fork-${surefire.forkNumber}" -Dorg.lwjgl.system.SharedLibraryExtractPath="${openggf.test.tmpdir}/lwjgl-${surefire.forkNumber}"</argLine>
                     <systemPropertyVariables>
                         <junit.jupiter.execution.parallel.enabled>false</junit.jupiter.execution.parallel.enabled>
                     </systemPropertyVariables>

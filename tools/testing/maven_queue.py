@@ -15,6 +15,7 @@ On Linux, an available agent-run admits this CLI before any repository lock.
 """
 from contextlib import contextmanager, ExitStack, nullcontext
 import errno
+import json
 import math
 import os
 import re
@@ -406,7 +407,8 @@ def machine_lease_fd():
     return None
 
 
-def enter_machine_queue(root, estimate, *, lean):
+def enter_machine_queue(root, estimate, *, lean, reservation=None, command=None,
+                        label='OpenGGF Maven'):
     """Re-enter this CLI under a machine lease, before any repository lock."""
     if sys.platform != 'linux' or machine_lease_fd() is not None:
         return
@@ -415,15 +417,48 @@ def enter_machine_queue(root, estimate, *, lean):
         return
     from maven_resources import GIB, policy
 
-    config = policy(root)
-    memory = math.ceil(config['memoryGiB'] * GIB)
-    cores = math.ceil(config['cpuCores'])
+    if reservation is None:
+        config = policy(root)
+        reservation = config['memoryGiB'] * GIB, config['cpuCores']
+    memory, cores = map(math.ceil, reservation)
     if lean:
         # One lease covers both normal-memory preparation and lean execution.
         memory, cores = max(memory, 4 * GIB), max(cores, 4)
+    if command is None:
+        command = [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]]
     os.execv(runner, [runner, '--mem', str(memory), '--cores', str(cores),
-                      '--est', f'{math.ceil(estimate)}s', '--label', 'OpenGGF Maven',
-                      '--', sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]])
+                      '--est', f'{math.ceil(estimate)}s', '--label', label,
+                      '--', *command])
+
+
+def machine_capacity():
+    """Read an inherited agent-run reservation, or its configured host budget.
+
+    The public status headline rounds memory. Only consume whole GiB and leave
+    one extra GiB below that figure so a rounded-up value cannot over-request.
+    """
+    from maven_resources import GIB
+
+    fd = machine_lease_fd()
+    if fd is not None:
+        try:
+            record = json.loads(os.pread(fd, 4096, 0))
+            memory, cores = record['mem'], record['cores']
+            if type(memory) is int and memory > 0 and type(cores) is int and cores > 0:
+                return memory, cores
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        raise ValueError('Cannot size category forks from the inherited agent-run lease')
+    runner = shutil.which('agent-run') if sys.platform == 'linux' else None
+    if runner is not None:
+        try:
+            status = subprocess.check_output([runner, '--status'], text=True, timeout=10)
+        except subprocess.TimeoutExpired as error:
+            raise ValueError('Timed out reading the agent-run machine budget') from error
+        match = re.match(r'Machine budget (\d+) cores? / ([\d.]+)G\b', status)
+        if match:
+            return max(0, int(float(match[2])) - 1) * GIB, int(match[1])
+    return None
 
 
 def inherited_slot(fd, extra=()):

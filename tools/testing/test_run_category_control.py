@@ -81,7 +81,12 @@ class ControlTests(unittest.TestCase):
             self.assertEqual(['activity acquired', 'activity released'], events)
 
     def test_cli_prerequisite_failure_never_calls_runner(self):
-        with patch.object(runner, 'worktree_build_slot', return_value=nullcontext(None)), patch.object(runner, 'preflight', side_effect=ValueError('missing tool')), patch.object(runner, 'run_plan') as run, patch('sys.stdout', new_callable=io.StringIO), patch('sys.stderr', new_callable=io.StringIO):
+        with patch.object(runner, 'worktree_build_slot', return_value=nullcontext(None)), \
+                patch.object(runner, 'isolated_resources', return_value=(1, (7 * runner.GIB, 3))), \
+                patch.object(runner, 'enter_machine_queue'), \
+                patch.object(runner, 'preflight', side_effect=ValueError('missing tool')), \
+                patch.object(runner, 'run_plan') as run, \
+                patch('sys.stdout', new_callable=io.StringIO), patch('sys.stderr', new_callable=io.StringIO):
             self.assertEqual(2, runner.main(['--category', 'all', '--run']))
         run.assert_not_called()
 
@@ -172,6 +177,26 @@ class QueueCliTests(unittest.TestCase):
         self.assertEqual([True, False], [call.kwargs['exclusive'] for call in slot.call_args_list])
         self.assertIs(slot.call_args_list[0].kwargs['service_credit'],
                       slot.call_args_list[1].kwargs['service_credit'])
+
+    def test_change_based_cli_acquires_shared_admission_once_even_for_narrow_selection(self):
+        plan = dict(full=False, tests=['test'], guards=True, workers=1)
+        reservation = (22 * runner.GIB, 22)
+        with patch.object(runner, 'worktree_build_slot', return_value=nullcontext(12)), \
+                patch.object(runner, 'maven_slot', return_value=nullcontext((12, 13))) as slot, \
+                patch.object(runner, 'isolated_resources', return_value=(5, reservation)), \
+                patch.object(runner, 'enter_machine_queue') as machine, \
+                patch.object(runner, 'make_plan', side_effect=lambda *args: plan.copy()), \
+                patch.object(runner, 'tree_state', return_value='stable'), \
+                patch.object(runner, 'preflight'), \
+                patch.object(runner, 'run_plan', return_value=7) as run, \
+                patch('sys.stdout', new_callable=io.StringIO):
+            self.assertEqual(7, runner.main(['--base', 'develop', '--run']))
+        machine.assert_called_once()
+        slot.assert_called_once()
+        self.assertEqual(reservation, slot.call_args.kwargs['reservation'])
+        self.assertEqual(12, slot.call_args.kwargs['tree_fd'])
+        self.assertEqual((12, 13), run.call_args.kwargs['queue_fd'])
+        self.assertEqual(5, run.call_args.args[1]['workers'])
 
 
 if __name__ == '__main__':
