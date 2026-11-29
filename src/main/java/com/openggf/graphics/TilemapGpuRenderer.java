@@ -838,6 +838,14 @@ public class TilemapGpuRenderer {
         int columnVScrollTextureId = columnVScrollBuffer.getTextureId();
         int boundColumnVScrollTexture = (perColumnVScroll && columnVScrollTextureId != 0)
                 ? columnVScrollTextureId : dummyTexture1dId;
+        if (backgroundProjection != null) {
+            if (backgroundProjection.columnVScrollTexture() != 0) {
+                boundColumnVScrollTexture = backgroundProjection.columnVScrollTexture();
+            }
+            int lineVScrollTextureId = backgroundProjection.lineVScrollTexture();
+            glActiveTexture(GL_TEXTURE7);
+            glBindTexture(GL_TEXTURE_1D, lineVScrollTextureId != 0 ? lineVScrollTextureId : dummyTexture1dId);
+        }
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_1D, boundPatternLookupTexture);
         glActiveTexture(GL_TEXTURE5);
@@ -877,7 +885,9 @@ public class TilemapGpuRenderer {
         // Always assign HScrollTexture to unit 5 to satisfy macOS sampler validation.
         shader.setHScrollTexture(5);
         shader.setVScrollColumnTexture(6);
-        shader.setPerColumnVScroll(perColumnVScroll);
+        shader.setPerColumnVScroll(perColumnVScroll
+                || (backgroundProjection != null && backgroundProjection.columnVScrollTexture() != 0));
+        shader.setBackgroundProjection(backgroundProjection);
         // The column texture is sized from the configured screen width, while
         // windowWidth is the FBO render width for BG passes (e.g. 512 at native
         // 320), so the shader must sample with the texture's own entry count.
@@ -1018,12 +1028,18 @@ public class TilemapGpuRenderer {
     }
 
     private boolean clipHorizontal;
+    private TilemapGpuRendererInternalAccess.BackgroundProjection backgroundProjection;
+
+    void setBackgroundProjection(TilemapGpuRendererInternalAccess.BackgroundProjection projection) {
+        backgroundProjection = projection;
+    }
 
     /** One draw only; finite foreground layout sampling must not repeat at its edges. */
     void setClipHorizontal(boolean value) { clipHorizontal = value; }
 
     private void resetOneShotRenderState() {
         clipHorizontal = false;
+        backgroundProjection = null;
         foregroundWindow = null;
         foregroundVerticalScrollSplit = null;
         perLineScroll = false;
@@ -1038,7 +1054,7 @@ public class TilemapGpuRenderer {
     }
 
     protected boolean hasPendingOneShotRenderState() {
-        return clipHorizontal || foregroundWindow != null || foregroundVerticalScrollSplit != null || perLineScroll || perColumnVScroll
+        return clipHorizontal || backgroundProjection != null || foregroundWindow != null || foregroundVerticalScrollSplit != null || perLineScroll || perColumnVScroll
                 || perLineScrollSampleYOffsetPx != 0.0f
                 || upperBandWrapHeightPx != 0.0f
                 || upperBandWrapWidthTiles != 0.0f
