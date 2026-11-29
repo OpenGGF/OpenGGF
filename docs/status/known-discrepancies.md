@@ -580,7 +580,20 @@ The engine supports an arbitrary number of CPU-controlled sidekicks configured v
 
 **Parallel respawn.** When multiple sidekicks despawn simultaneously, they respawn in parallel using chain healing rather than cascading one-by-one.
 
-**P2 input routing.** Only the first sidekick in the chain receives Player 2 controller input, matching the ROM's single-sidekick model.
+**Object participation.** Each teammate can ride the Sonic 2 Casino Night-style
+conveyors, cross Sonic 2 and Sonic 3 & Knuckles path switches, and trigger and
+use Sky Sanctuary's retracting springs. Grounder considers all eligible
+teammates when it checks its detection range and chooses which way to face.
+Path switches retain each player's crossing latch and Sky Sanctuary's springs
+retain each rider's launch step and recoil timer across rewind. AutoSpin and
+Hydrocity's water skim and hand launcher already have separate extra-player
+state.
+
+**Native Player 2.** The first sidekick owns physical Controller 2 routing and
+the native P2 initialization, dust and air-countdown slots. ROM scripts that
+address one specific partner, such as the Player 2 half of Sky Sanctuary's
+teleporter arrival, use that role. Some other object interactions still use
+native participant limits.
 
 ### VRAM Bank Limits
 

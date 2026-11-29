@@ -36,10 +36,11 @@ public class Sonic2LayerSwitcherObjectInstance extends AbstractObjectInstance im
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        // Obj03_MainX (s2.asm:45682-45684), Obj03_MainY (s2.asm:45764-45766).
+        // Obj03_MainX (s2.asm:45682-45692) and Obj03_MainY (s2.asm:45764-45774)
+        // give each player an independent crossing latch.
         if (LevelDebugPlacement.blocksObjectInteractions(tryServices())) return;
         for (PlayableEntity participant : services().playerQuery().playersFor(
-                ObjectPlayerParticipationPolicy.NATIVE_P1_P2)) {
+                ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
             services().objectManager().applyPlaneSwitcher(getSpawn(), participant);
         }
     }

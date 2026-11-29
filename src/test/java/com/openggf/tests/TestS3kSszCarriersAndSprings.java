@@ -527,7 +527,7 @@ class TestS3kSszCarriersAndSprings {
             fixture.stepFrame(false, false, launchDirection > 0, launchDirection < 0, false);
             var spring = allActive(SszRetractingSpringObjectInstance.class).stream()
                     .filter(candidate -> candidate.getX() == springX).findFirst().orElse(null);
-            if (spring != null && spring.stepForTest(0) == 2) {
+            if (spring != null && spring.stepForTest(fixture.sprite()) == 2) {
                 assertEquals(launchDirection * 0xC00, fixture.sprite().getXSpeed(),
                         "loc_46586 writes the native horizontal launch speed");
                 var registry = fixture.gameplayMode().getRewindRegistry();
@@ -557,7 +557,7 @@ class TestS3kSszCarriersAndSprings {
                     .filter(candidate -> candidate.getX() == 5592).findFirst().orElse(null);
             if (spring == null) continue;
             stood |= fixture.sprite().isOnObject();
-            assertEquals(0, spring.stepForTest(0), "top contact is not the ROM side-contact bit");
+            assertEquals(0, spring.stepForTest(fixture.sprite()), "top contact is not the ROM side-contact bit");
             assertEquals(0, fixture.sprite().getXSpeed());
         }
         assertTrue(stood, "the player must actually land on the sloped solid");

@@ -1,12 +1,16 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.solid.ContactKind;
+import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
+import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SlopedSolidProvider;
@@ -19,7 +23,9 @@ import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.io.IOException;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -38,7 +44,7 @@ import java.util.logging.Logger;
  * wide on the spring's facing side and runs from {@code y - $50} to {@code y + $10}; a player
  * under object control never counts. With anyone inside, {@code mapping_frame} climbs 0-1-2-3 and
  * plays {@code sfx_SpringLatch} on the very first step; with nobody inside it falls back towards
- * zero, and both players' state longwords are cleared on the way.
+ * zero, clearing the players' launch state on the way.
  *
  * <p>{@code loc_464C6}: a spring below mapping frame 2 parks its {@code x_pos} at {@code $7FFF}
  * for the solid call and restores it afterwards, so a half-extended spring is simply not there.
@@ -101,11 +107,13 @@ public final class SszRetractingSpringObjectInstance extends AbstractObjectInsta
     private final int x;
     private final int y;
     private int mappingFrame;
-    /** {@code $2E}/{@code $30}: each player's launch step and, in the high byte, its timer. */
-    private int p1Step;
-    private int p1Timer;
-    private int p2Step;
-    private int p2Timer;
+    /** The ROM's $2E/$30 launch state, tracked by player identity for the full team. */
+    private final Map<PlayableEntity, LaunchState> launches = new IdentityHashMap<>();
+
+    private static final class LaunchState {
+        private int step = 1;
+        private int timer;
+    }
     private byte[] heightTable;
 
     public SszRetractingSpringObjectInstance(ObjectSpawn spawn) {
@@ -124,29 +132,28 @@ public final class SszRetractingSpringObjectInstance extends AbstractObjectInsta
         if (tryServices() == null) {
             return;
         }
-        // lea (Player_2).w,a1: the routine's second pass is the native Player 2 slot.
-        PlayableEntity second = services().playerQuery().nativeP2OrNull();
+        ObjectPlayerQuery query = new ObjectPlayerQuery(() -> player, services().playerQuery()::sidekicks);
+        List<PlayableEntity> participants = query.playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS);
+        launches.keySet().removeIf(owner -> participants.stream().noneMatch(participant -> participant == owner));
         if ((levelFrameCounter(vIntRunCount) & 1) != 0) {
-            advanceExtension(player, second);
+            advanceExtension(participants);
         }
         // loc_464C6: the solid runs every frame, but only once the spring has reached frame 2.
         var batch = mappingFrame >= SOLID_FROM_FRAME ? checkpointAll() : null;
-        servicePlayer(0, player, batch);
-        servicePlayer(1, second, batch);
+        // loc_464DA (sonic3k.asm:92415-92431) services the contact and launch state in player order.
+        for (PlayableEntity participant : participants) {
+            servicePlayer(participant, batch);
+        }
     }
 
     /** {@code loc_46452}-{@code loc_464C2}. */
-    private void advanceExtension(PlayableEntity first, PlayableEntity second) {
-        int nearby = (inWindow(first) ? 1 : 0) + (inWindow(second) ? 1 : 0);
-        if (nearby == 0) {
+    private void advanceExtension(List<PlayableEntity> participants) {
+        if (participants.stream().noneMatch(this::inWindow)) {
             if (mappingFrame == 0) {
                 return;
             }
-            // clr.l $2E(a0): both players' launch state goes with the retraction.
-            p1Step = 0;
-            p1Timer = 0;
-            p2Step = 0;
-            p2Timer = 0;
+            // clr.l $2E(a0): reset launch state as the spring retracts.
+            launches.clear();
             int next = mappingFrame - 1;
             // cmpi.b #3,d1 / blo.s: frames 4 and 5 fall back to 2 rather than to 3.
             mappingFrame = Integer.compareUnsigned(next & 0xFF, EXTENDED_FRAME) >= 0 ? 2 : next;
@@ -181,13 +188,12 @@ public final class SszRetractingSpringObjectInstance extends AbstractObjectInsta
     }
 
     /** One {@code sub_46536} call. */
-    private void servicePlayer(int slot, PlayableEntity entity,
-            com.openggf.game.solid.SolidCheckpointBatch batch) {
+    private void servicePlayer(PlayableEntity entity, SolidCheckpointBatch batch) {
         if (!(entity instanceof AbstractPlayableSprite sprite)) {
             return;
         }
-        int step = step(slot);
-        if (step == 0) {
+        LaunchState state = launches.get(entity);
+        if (state == null) {
             if (batch == null) {
                 return;
             }
@@ -195,7 +201,7 @@ public final class SszRetractingSpringObjectInstance extends AbstractObjectInsta
             // sub_46536 tests bit 0 after swap d6: sub_1DD0E returns side
             // contact in bit 16, including airborne side hits. Standing is bit
             // 20 and must not launch a player merely landing on the slope.
-            if (contact == null || contact.kind() != com.openggf.game.solid.ContactKind.SIDE) {
+            if (contact == null || contact.kind() != ContactKind.SIDE) {
                 return;
             }
             // The player has to be on the side the spring is not facing, or nothing happens.
@@ -206,10 +212,10 @@ public final class SszRetractingSpringObjectInstance extends AbstractObjectInsta
             NativePositionOps.addXPosPreserveSubpixel(sprite,
                     playerToTheRight ? -CLEARANCE_PUSH : CLEARANCE_PUSH);
             mappingFrame = 4;
-            setStep(slot, 1);
+            launches.put(entity, new LaunchState());
             return;
         }
-        if (step == 1) {
+        if (state.step == 1) {
             // d2 = (status(a0) & 1) ^ 1: the launch is away from the face the spring presents.
             boolean launchLeft = !isRenderFlipped();
             int velocity = launchLeft ? -LAUNCH_VEL : LAUNCH_VEL;
@@ -217,49 +223,27 @@ public final class SszRetractingSpringObjectInstance extends AbstractObjectInsta
             sprite.setXSpeed((short) velocity);
             sprite.setDirection(launchLeft ? Direction.LEFT : Direction.RIGHT);
             mappingFrame = 3;
-            setStep(slot, 2);
+            state.step = 2;
             services().playSfx(Sonic3kSfx.SPRING.id);
             return;
         }
-        if (step == 2) {
+        if (state.step == 2) {
             mappingFrame = 5;
-            setTimer(slot, RECOIL_FRAMES);
-            setStep(slot, 3);
+            state.timer = RECOIL_FRAMES;
+            state.step = 3;
             return;
         }
-        int timer = timer(slot) - 1;
-        setTimer(slot, timer);
-        if (timer != 0) {
+        if (--state.timer != 0) {
             return;
         }
         mappingFrame = 3;
-        setStep(slot, 0);
+        launches.remove(entity);
     }
 
     private int levelFrameCounter(int fallbackCounter) {
         return services().levelManager() != null
                 ? services().levelManager().getFrameCounter()
                 : fallbackCounter;
-    }
-
-    private int step(int slot) { return slot == 0 ? p1Step : p2Step; }
-
-    private void setStep(int slot, int value) {
-        if (slot == 0) {
-            p1Step = value;
-        } else {
-            p2Step = value;
-        }
-    }
-
-    private int timer(int slot) { return slot == 0 ? p1Timer : p2Timer; }
-
-    private void setTimer(int slot, int value) {
-        if (slot == 0) {
-            p1Timer = value;
-        } else {
-            p2Timer = value;
-        }
     }
 
     /**
@@ -311,7 +295,10 @@ public final class SszRetractingSpringObjectInstance extends AbstractObjectInsta
     }
 
     public int mappingFrameForTest() { return mappingFrame; }
-    public int stepForTest(int slot) { return step(slot); }
+    public int stepForTest(PlayableEntity player) {
+        LaunchState state = launches.get(player);
+        return state == null ? 0 : state.step;
+    }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
