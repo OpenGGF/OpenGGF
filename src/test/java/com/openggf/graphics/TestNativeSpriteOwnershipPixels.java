@@ -32,6 +32,69 @@ import static org.lwjgl.opengl.GL30.*;
 @Isolated
 class TestNativeSpriteOwnershipPixels {
     @Test
+    void hostDefaultStencilIsReusedAcrossScopesWithIdenticalColor() throws Exception {
+        assumeTrue(PresentationOffscreenTestContext.requested(), "requires owned surfaceless EGL");
+        try (Fixture fixture = new Fixture()) {
+            fixture.terrain(true);
+            fixture.clear(0);
+            fixture.sat(1, false, false, 2, true);
+            ByteBuffer ordinary = pixels();
+            fixture.layers(true, new ReplayLayer(1, true, .5f), new ReplayLayer(2, true, null));
+            ByteBuffer layered = pixels();
+
+            fixture.graphics.nativeSpriteScratch().delete();
+            SpriteSatInternalAccess.allowDefaultStencilReuse(fixture.graphics);
+            glStencilMask(0xFF);
+            glClearStencil(37);
+            glClear(GL_STENCIL_BUFFER_BIT);
+            List<Integer> before = state();
+
+            fixture.clear(0);
+            fixture.sat(1, false, false, 2, true);
+            assertEquals(0, fixture.graphics.nativeSpriteScratch().backupFramebuffer(),
+                    "The host's stencil must not allocate a backup");
+            assertEquals(ordinary, pixels());
+            fixture.layers(true, new ReplayLayer(1, true, .5f), new ReplayLayer(2, true, null));
+            assertEquals(layered, pixels());
+            assertEquals(before, state());
+            assertEquals(GL_NO_ERROR, glGetError());
+        }
+    }
+
+    @Test
+    void hostOptInStillPreservesNamedFramebufferStencil() throws Exception {
+        assumeTrue(PresentationOffscreenTestContext.requested(), "requires owned surfaceless EGL");
+        try (Fixture fixture = new Fixture()) {
+            fixture.terrain(true);
+            SpriteSatInternalAccess.allowDefaultStencilReuse(fixture.graphics);
+            FboHelper.FboHandle foreign = FboHelper.createColorOnly(320, 224, GL_CLAMP_TO_EDGE);
+            assertNotNull(foreign);
+            int attachment = glGenRenderbuffers();
+            try {
+                fixture.clear(foreign.fboId());
+                glBindRenderbuffer(GL_RENDERBUFFER, attachment);
+                glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, 320, 224);
+                glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, attachment);
+                assertEquals(GL_FRAMEBUFFER_COMPLETE, glCheckFramebufferStatus(GL_FRAMEBUFFER));
+                glStencilMask(0xFF);
+                glClearStencil(37);
+                glClear(GL_STENCIL_BUFFER_BIT);
+                byte[] original = stencil(foreign.fboId());
+
+                fixture.sat(1, false, false, 2, true);
+                pixel(pixels(), 41, 42, 3);
+                pixel(pixels(), 46, 42, 2);
+                assertArrayEquals(original, stencil(foreign.fboId()));
+                assertEquals(GL_NO_ERROR, glGetError());
+            } finally {
+                glBindFramebuffer(GL_FRAMEBUFFER, 0);
+                glDeleteRenderbuffers(attachment);
+                FboHelper.destroy(foreign);
+            }
+        }
+    }
+
+    @Test
     void nativeReplayPreservesSamplerBindingOnCore41() throws Exception {
         try (Fixture fixture = new Fixture()) {
             fixture.terrain(true);

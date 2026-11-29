@@ -58,6 +58,16 @@ public final class SpriteSatInternalAccess {
         graphics.bindSpriteScanlineLimitSource(source);
     }
 
+    /**
+     * The render host owns framebuffer zero's stencil exclusively for native sprite coverage.
+     * Call after graphics initialization on the owning GL context. Named targets and
+     * independently initialized renderers still preserve their stencil contents.
+     */
+    public static void allowDefaultStencilReuse(GraphicsManager graphics) {
+        engineCaller();
+        graphics.nativeSpriteScratch().allowDefaultStencilReuse();
+    }
+
     public static void beginLogicalCollection(GraphicsManager graphics, SpriteSatMaskPostProcessor.LogicalViewport viewport) {
         engineCaller();
         graphics.beginLogicalSpriteSatCollection(viewport);

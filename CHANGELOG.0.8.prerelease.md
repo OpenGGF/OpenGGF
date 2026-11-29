@@ -4,10 +4,14 @@ Unreleased. Development since the [0.7.20261105](CHANGELOG.0.7.md) release. Add 
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
+## Frame-deadline performance
+
+- Sonic CD reads CD-DA in smaller batches, spreading CHD decompression across playback frames.
 
 ## Frame-deadline performance
 
 - Rasterize oversized background planes at screen width while preserving their parallax wrap, water effects and sprite-priority masks.
+- Reuse the engine's default stencil for native sprite coverage, avoiding per-pass stencil copies.
 - `RouteFrameBudgetProbe` can profile Sonic CD routes from a user-supplied disc, with the same frame CSV, audio and rewind options as cartridge routes.
 
 ## Gameplay and presentation
@@ -1346,6 +1350,11 @@ under the matching area heading; see the
   side-by-side comparison. `pictures.csv` names each picture's frame, phase and
   the renderer's outcome (`BLENDED`, `SNAPPED`, ...). One picture per frame and
   no interpolation remain the defaults.
+
+## Frame-deadline performance
+
+- Split object update preparation, slot execution, and fallback work into smaller JIT compilation units to reduce frame hitches during object streaming.
+
 
 ## Maintenance and release preparation
 
