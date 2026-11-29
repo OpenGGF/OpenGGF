@@ -96,7 +96,8 @@ under the matching area heading; see the
   starts its animation on the right frame and stays in step with the original.
 
 - Super Sonic and Super Knuckles now leave bursts of stars at high ground
-  speed in ordinary stages. Doomsday retains its continuous flight sparkles.
+  speed in ordinary stages, including during Knuckles' fast glide slide.
+  Doomsday retains its continuous flight sparkles.
 
 - Sonic 1 and Sonic 3 & Knuckles special stages now award a Continue at 50
   rings and lives at 100 and 200 rings. Sonic 1's 1UP block grants a life

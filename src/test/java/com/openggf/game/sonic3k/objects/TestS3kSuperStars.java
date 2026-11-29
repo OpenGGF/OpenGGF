@@ -83,7 +83,49 @@ class TestS3kSuperStars {
         assertFalse(stars.isDrawing());
 
         fixture.sprite().setObjectControlled(false);
+        fixture.sprite().setObjectMappingFrameControl(true);
         updateObjects(3);
+        assertFalse(stars.isDrawing());
+
+        fixture.sprite().setObjectMappingFrameControl(false);
+        updateObjects(4);
+        assertTrue(stars.isDrawing());
+        assertEquals(0, stars.mappingFrame());
+    }
+
+    @Test
+    void superKnucklesCanStartABurstDuringAFastGlideSlide() {
+        transform("knuckles");
+        var player = fixture.sprite();
+        var stars = stars();
+        // loc_1693E (sonic3k.asm:30794-30809) enters the slide with
+        // its own mapping frame and retains the glide's ground velocity.
+        player.setAir(true);
+        player.setDoubleJumpFlag(3);
+        player.setAbilityMappingFrameControl(true);
+        player.setMappingFrame(0xCC);
+        player.setGSpeed((short) 0x900);
+        player.setXSpeed((short) 0x900);
+
+        updateObjects(1);
+
+        assertTrue(stars.isDrawing(), "glide-slide mapping ownership leaves the native control byte clear");
+        assertEquals(0, stars.mappingFrame());
+    }
+
+    @Test
+    void movementOnlyObjectLockBlocksANewBurst() {
+        transform("sonic");
+        var player = fixture.sprite();
+        var stars = stars();
+        player.setGSpeed((short) 0x800);
+        player.setObjectControlSuppressesMovement(true);
+
+        updateObjects(1);
+        assertFalse(stars.isDrawing(), "native object_control bit 0 is sufficient to block a new burst");
+
+        player.setObjectControlSuppressesMovement(false);
+        updateObjects(2);
         assertTrue(stars.isDrawing());
         assertEquals(0, stars.mappingFrame());
     }
