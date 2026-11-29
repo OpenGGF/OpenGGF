@@ -1,0 +1,32 @@
+{
+  "sources": [
+    "opening.stageplay directs two actors with ordered cue and keyframe tracks. The artwork depicts those tracks without using the Sega actor sprites."
+  ],
+  "output": "art/card.png",
+  "top": 5,
+  "palette": {"background": "#1f263c", "shadow": "#070d23", "light": "#eef5ff", "gold": "#ffd66b", "cyan": "#74d8f4", "blue": "#345784", "navy": "#1e3156", "green": "#65aa87", "dark": "#253957"},
+  "wordmark": [
+    ["STAGEPLAY", 1, "gold"],
+    ["DEMO", 2, "light"]
+  ],
+  "rectangles": [
+    [0, 38, 123, 75, "navy"],
+    [0, 69, 123, 75, "blue"],
+    [8, 47, 115, 49, "blue"],
+    [8, 59, 115, 61, "blue"],
+    [72, 38, 72, 75, "light"]
+  ],
+  "polygons": [
+    [[15, 44], [19, 48], [15, 52], [11, 48], "gold"],
+    [[38, 44], [42, 48], [38, 52], [34, 48], "gold"],
+    [[57, 44], [61, 48], [57, 52], [53, 48], "gold"],
+    [[84, 44], [88, 48], [84, 52], [80, 48], "gold"],
+    [[110, 44], [114, 48], [110, 52], [106, 48], "gold"],
+    [[15, 56], [19, 60], [15, 64], [11, 60], "cyan"],
+    [[49, 56], [53, 60], [49, 64], [45, 60], "cyan"],
+    [[72, 56], [76, 60], [72, 64], [68, 60], "cyan"],
+    [[93, 56], [97, 60], [93, 64], [89, 60], "cyan"],
+    [[110, 56], [114, 60], [110, 64], [106, 60], "cyan"],
+    [[11, 69], [11, 75], [17, 72], "light"]
+  ]
+}

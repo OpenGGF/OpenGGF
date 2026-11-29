@@ -62,6 +62,9 @@ public final class ModManagerScreen {
     private static final int PROMPT_HEIGHT = 22;
     private static final int[] PROMPT_X = {33, 87, 168};
     private static final int[] PROMPT_W = {46, 73, 118};
+    private static final int ART_X = 176;
+    private static final int ART_Y = 54;
+    private static final int DETAIL_WIDTH = 294;
 
     private final ModCatalog catalog;
     private final PendingModStateEditor editor;
@@ -402,7 +405,8 @@ public final class ModManagerScreen {
                 if (editor.editable() && selectedEnabledCodeNeedsTrust())
                     hints.add(new Hint(confirmLabel, UiMessages.text("menu.mods.merge.disable_without_trust")));
                 hints.add(new Hint(backLabel, UiMessages.text("menu.mods.merge.back")));
-                renderReadingPage(UiMessages.text("menu.mods.ui.mod_details_caps"), detailReadingLines(), detailScrollOffset, hints);
+                renderReadingPage(UiMessages.text("menu.mods.ui.mod_details_caps"), detailReadingLines(),
+                        detailScrollOffset, hints, selectedArtwork());
                 return;
             }
             if (noticesPage) {
@@ -606,9 +610,18 @@ public final class ModManagerScreen {
     private String horizontalKey() { return controller ? directionLabel : KEYS_LEFT_RIGHT; }
 
     private void renderReadingPage(String title, List<ReadingLine> lines, int requestedOffset, List<Hint> hints) {
+        renderReadingPage(title, lines, requestedOffset, hints, null);
+    }
+
+    private void renderReadingPage(String title, List<ReadingLine> lines, int requestedOffset, List<Hint> hints,
+                                   ModDescriptor artwork) {
         int offset = Math.clamp(requestedOffset, 0, Math.max(0, lines.size() - visibleDetailCapacity()));
         text.page(title, lines.size() <= visibleDetailCapacity() ? "" : UiMessages.text("menu.mods.merge.line_position", Map.of("first", offset + 1, "last", Math.min(lines.size(), offset + visibleDetailCapacity()), "count", lines.size())));
         text.panel(6, 47, 308, Math.min(143, com.openggf.game.MenuStyle.footerTop() - 53));
+        if (artwork != null) {
+            text.panel(ART_X - 1, ART_Y - 1, 126, 78);
+            text.artwork(artwork, ART_X, ART_Y);
+        }
         for (int i = 0; i < visibleDetailCapacity() && offset + i < lines.size(); i++)
             drawReadingLine(lines.get(offset + i), 52 + i * lineHeight());
         text.scrollbar(308, 50, Math.min(137, com.openggf.game.MenuStyle.footerTop() - 59), offset, visibleDetailCapacity(), lines.size());
@@ -689,25 +702,27 @@ public final class ModManagerScreen {
      * short label and wraps within it. Labels too long for the column stay inline.
      */
     private List<ReadingLine> detailReadingLines() {
-        List<ReadingLine> inline = readingLines(detailLines(), true);
+        List<String> source = detailLines();
+        int room = selectedArtwork() == null ? DETAIL_WIDTH : ART_X - 24;
+        int maxColumn = Math.min(MAX_FIELD_COLUMN, room / 3);
+        List<ReadingLine> inline = readingLines(source, true, room);
         int column = 0;
-        for (String value : detailLines()) {
+        for (String value : source) {
             int split = value.indexOf(": ");
             if (split <= 0 || findingTone(value) != null) continue;
             int width = measuredWidth(value.substring(0, split + 1), SCALE) + 6;
-            if (width <= MAX_FIELD_COLUMN) column = Math.max(column, width);
+            if (width <= maxColumn) column = Math.max(column, width);
         }
         if (column == 0) return inline;
         List<ReadingLine> result = new ArrayList<>();
-        List<String> source = detailLines();
         for (int i = 0; i < source.size(); i++) {
             String value = source.get(i);
             int split = value.indexOf(": ");
             boolean field = i > 0 && split > 0 && findingTone(value) == null
                     && measuredWidth(value.substring(0, split + 1), SCALE) + 6 <= column;
-            if (!field) { result.addAll(readingLines(List.of(value), i == 0)); continue; }
+            if (!field) { result.addAll(readingLines(List.of(value), i == 0, room)); continue; }
             String label = value.substring(0, split + 2);
-            List<String> parts = wrapped(List.of(value.substring(split + 2)), 294 - column);
+            List<String> parts = wrapped(List.of(value.substring(split + 2)), room - column);
             result.add(new ReadingLine(label + parts.getFirst(), ReadingStyle.FIELD, Tone.MUTED, column));
             for (int j = 1; j < parts.size(); j++)
                 result.add(new ReadingLine(parts.get(j), ReadingStyle.FIELD_VALUE, Tone.MUTED, column));
@@ -716,6 +731,10 @@ public final class ModManagerScreen {
     }
 
     private List<ReadingLine> readingLines(List<String> source, boolean titleFirst) {
+        return readingLines(source, titleFirst, DETAIL_WIDTH);
+    }
+
+    private List<ReadingLine> readingLines(List<String> source, boolean titleFirst, int width) {
         List<ReadingLine> result = new ArrayList<>();
         for (int i = 0; i < source.size(); i++) {
             String value = source.get(i);
@@ -723,7 +742,7 @@ public final class ModManagerScreen {
             ReadingStyle style = i == 0 && titleFirst ? ReadingStyle.TITLE
                     : tone != null ? ReadingStyle.FINDING
                     : value.contains(": ") ? ReadingStyle.FIELD : ReadingStyle.BODY;
-            addReadingLines(result, value, style, tone == null ? Tone.MUTED : tone);
+            addReadingLines(result, value, style, tone == null ? Tone.MUTED : tone, width);
         }
         return List.copyOf(result);
     }
@@ -754,9 +773,13 @@ public final class ModManagerScreen {
     }
 
     private void addReadingLines(List<ReadingLine> target, String value, ReadingStyle style, Tone tone) {
+        addReadingLines(target, value, style, tone, DETAIL_WIDTH);
+    }
+
+    private void addReadingLines(List<ReadingLine> target, String value, ReadingStyle style, Tone tone, int width) {
         // Reserve the scrollbar gutter even on pages that currently fit. Findings
         // also reserve eleven pixels for their icon; continuations keep that indent.
-        List<String> lines = wrapped(List.of(value), style == ReadingStyle.FINDING ? 282 : 294);
+        List<String> lines = wrapped(List.of(value), style == ReadingStyle.FINDING ? width - 12 : width);
         for (int i = 0; i < lines.size(); i++) target.add(new ReadingLine(lines.get(i),
                 i > 0 && style == ReadingStyle.FINDING ? ReadingStyle.CONTINUATION : style, tone));
     }
@@ -798,6 +821,16 @@ public final class ModManagerScreen {
         if (selected.invalid() != null) return invalidDetailLines(selected.invalid(),
                 isBundled(selected.invalid()));
         return descriptorDetailLines(selected.descriptor());
+    }
+
+    private ModDescriptor selectedArtwork() {
+        if (rows.isEmpty()) return null;
+        ModDescriptor descriptor = rows.get(selectedIndex).descriptor();
+        return descriptor != null && descriptor.manifest().art() != null ? descriptor : null;
+    }
+
+    public void close() {
+        if (text != null) text.releaseArtwork();
     }
 
     public List<String> visibleDetailLines() {
@@ -1530,6 +1563,8 @@ public final class ModManagerScreen {
     public static final String KEYS_LEFT_RIGHT = "\u2190\u2192";
 
     public interface TextSink {
+        default void artwork(ModDescriptor descriptor, int x, int y) { }
+        default void releaseArtwork() { }
         void begin();
         void draw(String text, int x, int y, float scale, float r, float g, float b, float a);
         void end();

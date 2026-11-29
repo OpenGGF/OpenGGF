@@ -32,6 +32,34 @@ class TestModCatalogValidator {
     @TempDir Path temp;
 
     @Test
+    void patchArtworkIsValidatedBeforeEnablementOrTrust() throws Exception {
+        String manifest = """
+                id: visual-patch
+                name: Visual Patch
+                version: 1.0.0
+                engineApiRange: ">=0.7.0 <0.8.0"
+                type: patch
+                baseGame: s2
+                art: art/preview.png
+                """;
+        Path valid = temp.resolve("valid.jar");
+        Path invalid = temp.resolve("invalid.jar");
+        Path image = temp.resolve("preview.png");
+        com.openggf.io.PngCodec.write(image, com.openggf.io.PixelImage.blank(124, 76));
+        writeJar(valid, Map.of("META-INF/openggf-mod.yaml", bytes(manifest),
+                "art/preview.png", Files.readAllBytes(image)));
+        writeJar(invalid, Map.of("META-INF/openggf-mod.yaml", bytes(manifest.replace("visual-patch", "broken-patch")),
+                "art/preview.png", new byte[] {1}));
+        var discovered = new DefaultModRepositoryScanner().scan(temp);
+        var result = validator().validate(discovered);
+        assertFalse(warningCodes(result, "visual-patch").contains("CARD_ART_INVALID"));
+        assertTrue(warningCodes(result, "broken-patch").contains("CARD_ART_INVALID"));
+        var art = ModCardArt.read(descriptor(result, "visual-patch"), "art/preview.png");
+        assertEquals(124, art.width());
+        assertEquals(76, art.height());
+    }
+
+    @Test
     void validPackedAudioRegistersTracksAndMissingManifestIsOptionalWithoutOverrides() throws Exception {
         ModDescriptor valid = descriptor("valid", "s1", Map.of(0x81, "music"), Map.of(
                 "audio/audio-manifest.yaml", bytes(audio("music", "audio/music.ogg", false)),

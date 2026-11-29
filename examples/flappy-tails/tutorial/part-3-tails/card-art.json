@@ -1,0 +1,26 @@
+{
+  "sources": [
+    "FlappyScene.java: the tutorial's screen, actor, and flight steps."
+  ],
+  "output": "art/card.png",
+  "top": 5,
+  "palette": {"background": "#05123b", "shadow": "#02081c", "light": "#e8edff", "gold": "#ffd64d", "cyan": "#80e8ff", "blue": "#2b4f9e", "navy": "#1a2b5e", "green": "#73eb94", "dark": "#0a245c"},
+  "wordmark": [
+    ["FLAPPY TAILS", 1, "gold"],
+    ["ADD TAILS", 1, "light"]
+  ],
+  "rectangles": [
+    [0, 38, 123, 75, "navy"],
+    [0, 69, 123, 75, "blue"],
+    [0, 69, 123, 70, "cyan"],
+    [69, 42, 79, 43, "cyan"],
+    [67, 40, 73, 41, "cyan"],
+    [71, 59, 77, 60, "cyan"],
+    [50, 72, 52, 73, "light"],
+    [56, 72, 58, 73, "light"],
+    [62, 72, 64, 73, "light"]
+  ],
+  "polygons": [
+    [[66, 49], [76, 47], [84, 51], [75, 55], [67, 55], [69, 52], "gold"]
+  ]
+}

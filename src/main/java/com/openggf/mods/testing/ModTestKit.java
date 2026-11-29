@@ -162,6 +162,12 @@ public final class ModTestKit implements AutoCloseable {
                 .findFirst().orElseThrow(() -> new IllegalArgumentException("No title entry for " + verifiedOwnerId));
     }
 
+    /** Reads the named scene from the verified owner's published card registrations. */
+    public com.openggf.mods.code.OwnedTitleEntry cardEntry(String verifiedOwnerId, String key) {
+        return java.util.Objects.requireNonNull(runtime.cardEntry(verifiedOwnerId, key),
+                "No card entry " + verifiedOwnerId + ":" + key);
+    }
+
     public ModRegistrationPlan plan(String verifiedOwnerId) {
         ModRegistrationPlan plan = runtime.registrationPlans().get(verifiedOwnerId);
         if (plan == null) throw new IllegalArgumentException("No successful plan for " + verifiedOwnerId);

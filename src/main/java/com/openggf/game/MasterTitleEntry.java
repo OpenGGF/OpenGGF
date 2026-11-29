@@ -4,11 +4,18 @@ import java.util.Objects;
 
 /** Immutable master-title selection model for stock, hosted-media and standalone games, and a suspended one. */
 public sealed interface MasterTitleEntry
-        permits MasterTitleEntry.Stock, MasterTitleEntry.Hosted, MasterTitleEntry.Standalone,
-        MasterTitleEntry.Suspended {
+        permits MasterTitleEntry.Stock, MasterTitleEntry.Hosted, MasterTitleEntry.ModCard,
+        MasterTitleEntry.Suspended, MasterTitleEntry.Library {
     String displayName();
     String menuLabel();
     String gameId();
+
+    @FunctionalInterface
+    interface ArtSource {
+        com.openggf.game.preview.TitlePreviewProvider.Image read() throws java.io.IOException;
+    }
+
+    default ArtSource cardArt() { return null; }
 
     default boolean standalone() { return this instanceof Standalone; }
 
@@ -41,16 +48,60 @@ public sealed interface MasterTitleEntry
         @Override public String gameId() { return game.code(); }
     }
 
-    record Standalone(String owner, String displayName, boolean continueAvailable)
-            implements MasterTitleEntry {
+    sealed interface ModCard extends MasterTitleEntry permits ModGame, Standalone {
+        String owner();
+        String cardId();
+        String subtitle();
+        String entryKey();
+        boolean ready();
+
+        @Override default String menuLabel() { return displayName(); }
+        @Override default String gameId() {
+            return cardId() == null ? owner() : ModKeySyntax.requireOwnedKey(owner(), cardId());
+        }
+    }
+
+    record ModGame(String owner, String cardId, String displayName, String subtitle, String baseGame,
+                   String entryKey, boolean ready, ArtSource cardArt) implements ModCard {
+        public ModGame(String owner, String displayName, String baseGame) {
+            this(owner, displayName, baseGame, null);
+        }
+
+        public ModGame(String owner, String displayName, String baseGame, ArtSource cardArt) {
+            this(owner, null, displayName, null, baseGame, null, true, cardArt);
+        }
+
+        public ModGame {
+            owner = ModKeySyntax.requireManifestId(owner);
+            Objects.requireNonNull(displayName, "displayName");
+            if (!"any".equals(baseGame)) MasterTitleScreen.GameEntry.fromGameId(baseGame);
+        }
+    }
+
+    record Library(int count) implements MasterTitleEntry {
+        @Override public String displayName() {
+            return com.openggf.i18n.UiMessages.text("hub.library.count", java.util.Map.of("count", count));
+        }
+        @Override public String menuLabel() { return displayName(); }
+        @Override public String gameId() { return ""; }
+    }
+
+    record Standalone(String owner, String cardId, String displayName, String subtitle, String entryKey,
+                      boolean ready, boolean continueAvailable, ArtSource cardArt) implements ModCard {
+        public Standalone(String owner, String displayName, boolean continueAvailable) {
+            this(owner, displayName, continueAvailable, null);
+        }
+
+        public Standalone(String owner, String displayName, boolean continueAvailable, ArtSource cardArt) {
+            this(owner, null, displayName, null, null, true, continueAvailable, cardArt);
+        }
+
         public Standalone {
             owner = ModKeySyntax.requireManifestId(owner);
             if (displayName == null || displayName.isBlank()) {
                 throw new IllegalArgumentException("Standalone display name is required");
             }
         }
-        @Override public String menuLabel() { return displayName; }
-        @Override public String gameId() { return owner; }
     }
 
     /**

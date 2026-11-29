@@ -21,7 +21,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import javax.tools.ToolProvider;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Builds an example mod from its source tree ({@code examples/<name>}), packages and validates
@@ -65,7 +71,7 @@ public final class ExampleModHarness implements AutoCloseable {
         if (ToolProvider.getSystemJavaCompiler().run(null, null, null, args.toArray(String[]::new)) != 0) {
             throw new IllegalStateException(manifest.id() + " failed to compile");
         }
-        copyTree(project.resolve("src/main/resources"), classes);
+        copyResources(project, classes);
         generateResources(project, classes);
         Path jar = work.resolve(manifest.id() + ".jar");
         if (GgfModCli.run(new String[] {"package", "--input", classes.toString(), "--out", jar.toString()},
@@ -98,7 +104,8 @@ public final class ExampleModHarness implements AutoCloseable {
         if (process.waitFor() != 0) throw new IllegalStateException("Resource generation failed: " + project);
     }
 
-    private static void copyTree(Path from, Path to) throws IOException {
+    public static void copyResources(Path project, Path to) throws IOException {
+        Path from = project.resolve("src/main/resources");
         if (!Files.isDirectory(from)) {
             return;
         }
@@ -112,6 +119,21 @@ public final class ExampleModHarness implements AutoCloseable {
                     Files.copy(p, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 }
             }
+        }
+    }
+
+    static void assertOnlyPreviewArtwork(Path project, Path archive) throws IOException {
+        String preview = "art/card.png";
+        try (var jar = new ZipFile(archive.toFile())) {
+            assertEquals(List.of(preview), jar.stream()
+                    .map(ZipEntry::getName).filter(name -> name.endsWith(".png")).toList());
+            try (var image = jar.getInputStream(jar.getEntry(preview))) {
+                assertArrayEquals(
+                        Files.readAllBytes(project.resolve("src/main/resources").resolve(preview)), image.readAllBytes());
+            }
+            assertTrue(
+                    jar.stream().noneMatch(entry -> entry.getName().endsWith(".gen") || entry.getName().endsWith(".wav")),
+                    "Native gameplay assets come from the supplied ROMs");
         }
     }
 
@@ -135,6 +157,10 @@ public final class ExampleModHarness implements AutoCloseable {
     /** The example's master-title entry, as the engine would show and open it. */
     public OwnedTitleEntry titleEntry() {
         return kit.titleEntry(manifest.id());
+    }
+
+    public OwnedTitleEntry cardEntry(String key) {
+        return kit.cardEntry(manifest.id(), key);
     }
 
     /** The module the engine would run with the mod applied on top of {@code base}. */

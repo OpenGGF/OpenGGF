@@ -15,6 +15,8 @@ import com.openggf.audio.presentation.AudioVoiceRegistry;
 import com.openggf.audio.presentation.StreamedMusicVoice;
 import com.openggf.audio.smps.SmpsCoordFlagHandlerOwner;
 import com.openggf.audio.smps.SmpsCoordFlagRuntimeState;
+import com.openggf.configuration.ConfigurationPersistence;
+import com.openggf.configuration.HubPreference;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.control.InputHandler;
@@ -578,6 +580,7 @@ class TestSamplePlatformerIntegration {
                 "fresh settings exercise the enabled rewind default during a real standalone launch");
         config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
         config.setConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
+        ConfigurationPersistence.apply(config, Map.of(), Map.of(HubPreference.KEPT_MOD_GAMES, OWNER));
         EngineContext services = new EngineContext(config, previous.graphics(), previous.audio(),
                 previous.roms(), previous.profiler(), previous.debugOverlay(), previous.playbackDebug(),
                 previous.romDetection(), previous.crossGameFeatures(), previous.moduleResolutionService());

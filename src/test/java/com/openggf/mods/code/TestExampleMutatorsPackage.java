@@ -11,7 +11,11 @@ import org.junit.jupiter.api.parallel.Isolated;
 import com.openggf.game.*;
 import com.openggf.game.session.*;
 import com.openggf.game.patch.*;
+import com.openggf.game.launch.LaunchProfile;
+import com.openggf.game.launch.LaunchProfileStore;
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.control.InputHandler;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.io.TempDir;
 import javax.tools.ToolProvider;
@@ -19,6 +23,7 @@ import java.nio.file.*;
 import java.net.URLClassLoader;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.*;
 
 /** Maintained source builds against this candidate and passes the actual package boundary. */
 @Isolated
@@ -54,12 +59,13 @@ class TestExampleMutatorsPackage {
              var capture = DevelopmentPatchLoader.openJar(jar)) {
             runtime.installFaultBoundary(new ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
                     disabled -> new ModStateSaveResult.Saved(), disabled -> {}));
-            var config = com.openggf.configuration.SonicConfigurationService.createStandalone();
+            var config = SonicConfigurationService.createStandalone(temp);
             config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
             GameServices.configuration().setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
             var resolver = new ModuleResolutionService(List.of(), new EffectiveCatalogPatchEnablement(catalog),
                     LogicalRomResolver.fromRomManager(GameServices.rom()), config,
-                    ignored -> runtime.newRegistrationPlan());
+                    runtime::newLaunchRegistrationPlan);
+            assertGameSetupLaunch(resolver, config);
             for (GameModule base : List.of(new com.openggf.game.sonic1.Sonic1GameModule(),
                     new com.openggf.game.sonic2.Sonic2GameModule(),
                     new com.openggf.game.sonic3k.Sonic3kGameModule())) {
@@ -70,7 +76,9 @@ class TestExampleMutatorsPackage {
                         resolver.resolveForLaunchResult(launch, base, request));
                 assertTrue(runtime.registrationFailures().isEmpty(), runtime.registrationFailures()::toString);
                 var module = result.module();
-                assertNull(module.getDataSelectProvider(), "Lab Start bypasses stock save slots");
+                assertEquals(base.suppressesLevelSelect(), module.suppressesLevelSelect());
+                assertEquals(base.requiredDisplayAspect(), module.requiredDisplayAspect());
+                if (base.getDataSelectProvider() != null) assertNotNull(module.getDataSelectProvider());
                 assertEquals(base.supportsSidekick(), module.supportsSidekick());
                 var support = module.getGameService(MutatorSupportProfile.class);
                 assertNotNull(support);
@@ -97,20 +105,93 @@ class TestExampleMutatorsPackage {
         }
     }
 
+    private static void assertGameSetupLaunch(ModuleResolutionService resolver, SonicConfigurationService config)
+            throws Exception {
+        var withMods = resolver.prepareLaunch(ModuleResolutionService.LaunchPolicy.STANDARD);
+        var builtIns = resolver.prepareLaunch(ModuleResolutionService.LaunchPolicy.DETERMINISTIC);
+        var game = MasterTitleScreen.GameEntry.SONIC_2;
+        var store = new LaunchProfileStore(config, resolver, withMods, builtIns);
+        assertTrue(store.hasMutators(game));
+        assertFalse(store.hasMutators(MasterTitleScreen.GameEntry.SONIC_CD));
+        assertFalse(new LaunchProfileStore(config, resolver, builtIns).hasMutators(game));
+        var base = new com.openggf.game.sonic2.Sonic2GameModule();
+        var request = new GameplayLaunchRequest(game.gameId, "sonic", List.of());
+        var profile = LaunchProfile.stockFor(game);
+        var previous = resolver.resolveForLaunch(withMods, base, request);
+        GameModuleRegistry.setCurrent(previous);
+        SessionManager.openGameplaySession(base, previous, null);
+        try {
+            var original = SessionManager.getCurrentWorldSession();
+            try (var panel = new LaunchConfigPanel(game, profile, store, config, null, null)) {
+                panel.focusMods();
+                var input = new InputHandler(com.openggf.InputBindingFactory.supplier(config));
+                press(panel, input, GLFW_KEY_DOWN);
+                press(panel, input, GLFW_KEY_ENTER); // Open the catalogue.
+                press(panel, input, GLFW_KEY_ENTER); // Open Gravity's options.
+                press(panel, input, GLFW_KEY_RIGHT);
+                press(panel, input, GLFW_KEY_DOWN);
+                for (int i = 0; i < 10; i++) press(panel, input, GLFW_KEY_LEFT);
+                press(panel, input, GLFW_KEY_ESCAPE);
+                press(panel, input, GLFW_KEY_ESCAPE);
+                assertEquals(LaunchConfigPanel.Result.NONE, panel.consumeResult(), "Back returns to Game Setup");
+                assertSame(original, SessionManager.getCurrentWorldSession(), "Editing never opens a gameplay world");
+            }
+            assertFalse(MutatorWorldAccess.state(original).requested().get("example-mutators:gravity").enabled(),
+                    "The suspended world keeps its own settings");
+            assertTrue(MutatorWorldAccess.save(original), "Saving from a suspended world preserves newer Game Setup edits");
+        } finally {
+            SessionManager.clear();
+        }
+        try (var setup = store.mutatorSetup(game, () -> false)) {
+            assertEquals(1, setup.enabledCount(), "A new Game Setup visit loads the saved toggle");
+        }
+        try (var setup = store.mutatorSetup(MasterTitleScreen.GameEntry.SONIC_1, () -> false)) {
+            assertEquals(0, setup.enabledCount(), "Each game's preferences are separate");
+        }
+        for (boolean modsOn : List.of(true, false)) {
+            store.save(game, profile, modsOn);
+            var launch = LaunchScope.prepare(resolver, store.modsOn(game), ignored -> true);
+            var module = resolver.resolveForLaunch(launch, base, request);
+            GameModuleRegistry.setCurrent(module);
+            SessionManager.openGameplaySession(base, module, null);
+            try {
+                var world = SessionManager.getCurrentWorldSession();
+                assertSame(base.getTitleScreenProvider(), module.getTitleScreenProvider());
+                MutatorWorldAccess.beforeAssembly(world, LevelLoadCause.FULL_LEVEL_ASSEMBLY);
+                if (modsOn) {
+                    assertEquals(50, MutatorWorldAccess.state(world).effective().gravityPercent());
+                    assertInstanceOf(MutatorConfigurationScreen.class, module.getGameService(LevelInputOverlay.class));
+                } else {
+                    assertNull(MutatorWorldAccess.state(world));
+                    assertNull(module.getGameService(LevelInputOverlay.class));
+                }
+            } finally {
+                SessionManager.clear();
+            }
+        }
+    }
+
+    private static void press(LaunchConfigPanel panel, InputHandler input, int key) {
+        input.handleKeyEvent(key, GLFW_PRESS);
+        input.refreshLogicalSnapshot();
+        panel.update(input);
+        input.handleKeyEvent(key, GLFW_RELEASE);
+        input.update();
+        input.refreshLogicalSnapshot();
+        panel.update(input);
+    }
+
     private void assertScreen(GameModule base, GameModule module, Set<String> keys) throws Exception {
         GameModuleRegistry.setCurrent(module);
         SessionManager.openGameplaySession(base, module, null);
         TestEnvironment.activeGameplayMode();
         try {
             var world = SessionManager.getCurrentWorldSession();
-            var title = assertInstanceOf(MutatorConfigurationScreen.class, unwrapOwned(module.getTitleScreenProvider()));
-            assertSame(title, module.getGameService(LevelInputOverlay.class));
+            assertSame(base.getTitleScreenProvider(), unwrapOwned(module.getTitleScreenProvider()),
+                    "The mutator host keeps the native title");
+            assertInstanceOf(MutatorConfigurationScreen.class, module.getGameService(LevelInputOverlay.class));
             assertEquals(keys, MutatorWorldAccess.state(world).definitions().stream()
                     .map(OwnedMutator::key).collect(java.util.stream.Collectors.toSet()));
-            var backdrop = MutatorConfigurationScreen.class.getDeclaredField("backdrop");
-            backdrop.setAccessible(true);
-            assertSame(base.getTitleScreenProvider(), unwrapOwned(backdrop.get(title)),
-                    "Exactly one screen wraps the native title");
         } finally {
             SessionManager.clear();
         }
@@ -132,8 +213,7 @@ class TestExampleMutatorsPackage {
         var args=new ArrayList<String>(List.of("--release","25","-classpath",System.getProperty("java.class.path"),"-d",classes.toString()));
         try(var sources=Files.walk(project.resolve("src/main/java"))) { sources.filter(p->p.toString().endsWith(".java")).sorted().map(Path::toString).forEach(args::add); }
         assertEquals(0,ToolProvider.getSystemJavaCompiler().run(null,null,null,args.toArray(String[]::new)));
-        var manifest=classes.resolve("META-INF/openggf-mod.yaml");Files.createDirectories(manifest.getParent());
-        Files.copy(project.resolve("src/main/resources/META-INF/openggf-mod.yaml"),manifest);
+        ExampleModHarness.copyResources(project, classes);
         assertEquals(0,GgfModCli.run(new String[]{"package","--input",classes.toString(),"--out",temp.resolve("example-mutators.jar").toString(),"--warnings","error"},System.out));
         try(var loader=new URLClassLoader(new java.net.URL[]{classes.toUri().toURL()},getClass().getClassLoader());
             var assets=ModAssetRoot.snapshotDirectory(classes,classes,ModInputLimits.production(),DirectoryAccess.TEST)) {
@@ -148,6 +228,8 @@ class TestExampleMutatorsPackage {
                     "example-mutators:hungry-for-rings"),plan.mutators().keySet());
             assertTrue(plan.explicitPatches().isEmpty());
             assertTrue(plan.objectFactories().isEmpty());
+            assertTrue(ScopedLaunch.contributesTo(plan, "s2"));
+            assertFalse(ScopedLaunch.contributesTo(plan, "scd"), "Mutator-only mods need a native host");
             assertEquals(List.of("s1","s2","s3k","scd"),
                     plan.stockScenePlans().stream().map(ModRegistrationPlan::baseGameId).toList());
             assertNativeHosts(temp.resolve("example-mutators.jar"), plan.mutators().keySet());
@@ -187,8 +269,6 @@ class TestExampleMutatorsPackage {
             assertEquals(List.of(new MutatorPolicy.BigHead(180,MutatorPolicy.Target.LEADER)),
                     head.factory().prepare(new MutatorOptions(savedHead.options())),"a saved fixed head stays fixed");
         }
-        try(var jar=new java.util.zip.ZipFile(temp.resolve("example-mutators.jar").toFile())) {
-            assertTrue(jar.stream().noneMatch(e->e.getName().endsWith(".gen")||e.getName().endsWith(".png")||e.getName().endsWith(".wav")),"gameplay assets come only from supplied ROMs");
-        }
+        ExampleModHarness.assertOnlyPreviewArtwork(project, temp.resolve("example-mutators.jar"));
     }
 }

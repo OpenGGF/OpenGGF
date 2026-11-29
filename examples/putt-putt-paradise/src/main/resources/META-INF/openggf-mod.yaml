@@ -6,9 +6,14 @@ authors:
   - OpenGGF contributors
 description: Sonic 2 Mini Golf. Putt or chip Sonic and Tails through Emerald Hill, with timed spindash charges and alternating turns.
 engineApiRange: ">=0.7.0 <0.8.0"
-type: patch
+type: game
 baseGame: s2
 entrypoint: paradise.PuttPuttParadiseMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
+cards:
+  - id: play
+    title: "Putt Putt Paradise"
+    subtitle: "Play Sonic 2 mini golf"
+    art: art/card.png

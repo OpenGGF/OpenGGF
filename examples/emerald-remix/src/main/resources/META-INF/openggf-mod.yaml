@@ -7,6 +7,7 @@ description: Sonic 2 with a remixed Emerald Hill Act 1 built from your own ROM's
 engineApiRange: ">=0.7.0 <0.8.0"
 type: patch
 baseGame: s2
+art: art/card.png
 entrypoint: remix.EmeraldRemixMod
 dependencies: []
 audioOverrides: {}

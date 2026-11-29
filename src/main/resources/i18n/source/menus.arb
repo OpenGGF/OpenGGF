@@ -1746,6 +1746,23 @@
   "@launch.item.mods": {
     "description": "OpenGGF host UI: launch.item.mods. Translate the complete message; preserve named arguments."
   },
+  "launch.item.mutators": "Mutators",
+  "@launch.item.mutators": {
+    "description": "Game Setup row and page title for optional gameplay changes supplied by a mod."
+  },
+  "launch.mutators.on_count": "{count, number} on",
+  "@launch.mutators.on_count": {
+    "description": "Game Setup row value. Shows how many mutator switches are on.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "launch.mutators.open": "OPEN",
+  "@launch.mutators.open": {
+    "description": "Game Setup footer key hint for opening the Mutators page."
+  },
+  "launch.mutators.description": "Choose which mutators to use on your next start.",
+  "@launch.mutators.description": {
+    "description": "Game Setup help for the Mutators row."
+  },
   "launch.item.save": "Save changes",
   "@launch.item.save": {
     "description": "OpenGGF host UI: launch.item.save. Translate the complete message; preserve named arguments."
@@ -4700,6 +4717,14 @@
   "@mutator.menu.enabled": {
     "description": "Host UI menu presentation; preserve the complete message and named arguments."
   },
+  "mutator.setup.back": "Back to Game Setup",
+  "@mutator.setup.back": {"description": "Action at the bottom of the Game Setup Mutators page."},
+  "mutator.setup.saved": "Saved for your next start.",
+  "@mutator.setup.saved": {"description": "Confirm a saved change made in Game Setup."},
+  "mutator.setup.location": "Choose what changes the next time you start this game.",
+  "@mutator.setup.location": {"description": "Description under the Game Setup Mutators header."},
+  "mutator.setup.scope": "GAME SETUP",
+  "@mutator.setup.scope": {"description": "Header chip identifying the parent menu of the Mutators page."},
   "mutator.menu.new_game": "NEW GAME",
   "@mutator.menu.new_game": {
     "description": "Host UI menu presentation; preserve the complete message and named arguments."
@@ -4994,5 +5019,57 @@
   "import.ui.native_project_disc_required": "Requires the matching disc to open in the editor",
   "@import.ui.native_project_disc_required": {
     "description": "Content import notice for a source-backed editor export"
-  }
+  },
+  "hub.library.count": "All games ({count})",
+  "@hub.library.count": {"description": "OpenGGF host UI: hub.library.count. Translate the complete message; preserve named arguments.", "placeholders": {"count": {"type": "int"}}},
+  "hub.library.title": "All games",
+  "@hub.library.title": {"description": "OpenGGF host UI: hub.library.title. Translate the complete message; preserve named arguments."},
+  "hub.library.open": "Open library",
+  "hub.library.manage": "Open Mods",
+  "@hub.library.manage": {"description": "Play action for a card whose mod needs attention."},
+  "hub.library.manage_to_play": "Open Mods to play",
+  "@hub.library.manage_to_play": {"description": "Card help for a mod that cannot be launched yet."},
+  "@hub.library.open": {"description": "OpenGGF host UI: hub.library.open. Translate the complete message; preserve named arguments."},
+  "hub.library.all": "All",
+  "@hub.library.all": {"description": "OpenGGF host UI: hub.library.all. Translate the complete message; preserve named arguments."},
+  "hub.library.sonic": "Sonic",
+  "@hub.library.sonic": {"description": "OpenGGF host UI: hub.library.sonic. Translate the complete message; preserve named arguments."},
+  "hub.library.mods": "Mods",
+  "@hub.library.mods": {"description": "OpenGGF host UI: hub.library.mods. Translate the complete message; preserve named arguments."},
+  "hub.library.empty": "No games here",
+  "@hub.library.empty": {"description": "OpenGGF host UI: hub.library.empty. Translate the complete message; preserve named arguments."},
+  "hub.library.actions": "Card action",
+  "@hub.library.actions": {"description": "Move focus from the library card to its action button or back."},
+  "hub.library.kept": "Keep on shelf: On",
+  "@hub.library.kept": {"description": "OpenGGF host UI: hub.library.kept. Translate the complete message; preserve named arguments."},
+  "hub.library.unkept": "Keep on shelf: Off",
+  "@hub.library.unkept": {"description": "OpenGGF host UI: hub.library.unkept. Translate the complete message; preserve named arguments."},
+  "hub.library.needs": "Needs {game}",
+  "@hub.library.needs": {"description":"Missing base game on a mod card.","placeholders":{"game":{"type":"String"}}},
+  "hub.library.needs_any": "Needs a Sonic game",
+  "@hub.library.needs_any": {"description":"Missing base game on a multi-game mod card."},
+  "hub.library.detail": "{title} · {subtitle}",
+  "@hub.library.detail": {"description":"Selected game and its base game requirement.","placeholders":{"title":{"type":"String"},"subtitle":{"type":"String"}}},
+  "hub.library.page": "Page",
+  "@hub.library.page": {"description":"Move one page through the game library."},
+  "hub.library.find": "Find {game}",
+  "@hub.library.find": {"description": "OpenGGF host UI: hub.library.find. Translate the complete message; preserve named arguments.", "placeholders": {"game": {"type": "String"}}},
+  "hub.library.uses": "Uses {game}",
+  "@hub.library.uses": {"description": "OpenGGF host UI: hub.library.uses. Translate the complete message; preserve named arguments.", "placeholders": {"game": {"type": "String"}}},
+  "hub.library.uses_any": "Uses your Sonic games",
+  "@hub.library.uses_any": {"description": "OpenGGF host UI: hub.library.uses_any. Translate the complete message; preserve named arguments."},
+  "hub.library.add_games": "Find a game",
+  "@hub.library.add_games": {"description": "OpenGGF host UI: hub.library.add_games. Translate the complete message; preserve named arguments."},
+  "hub.library.range": "{first}–{last} of {total}",
+  "@hub.library.range": {"description": "OpenGGF host UI: hub.library.range. Translate the complete message; preserve named arguments.", "placeholders": {"first": {"type": "int"}, "last": {"type": "int"}, "total": {"type": "int"}}},
+  "hub.chip.mod_count": "{count, plural, one {# mod} other {# mods}}",
+  "@hub.chip.mod_count": {"description": "OpenGGF host UI: hub.chip.mod_count. Translate the complete message; preserve named arguments.", "placeholders": {"count": {"type": "int"}}},
+  "hub.chip.mods_off": "Mods off",
+  "@hub.chip.mods_off": {"description": "OpenGGF host UI: hub.chip.mods_off. Translate the complete message; preserve named arguments."},
+  "launch.mods_on": "On",
+  "@launch.mods_on": {"description": "OpenGGF host UI: launch.mods_on. Translate the complete message; preserve named arguments."},
+  "launch.mods_off": "Off",
+  "@launch.mods_off": {"description": "OpenGGF host UI: launch.mods_off. Translate the complete message; preserve named arguments."},
+  "launch.mods_toggle_save": "Switch and save",
+  "@launch.mods_toggle_save": {"description": "OpenGGF host UI: launch.mods_toggle_save. Translate the complete message; preserve named arguments."}
 }

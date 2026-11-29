@@ -3,6 +3,8 @@ package com.openggf.game;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.launch.LaunchProfileStore;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
@@ -10,8 +12,11 @@ import static org.lwjgl.glfw.GLFW.*;
 import static com.openggf.game.TestMasterTitleHub.press;
 
 class TestMasterTitleCarousel {
+    @TempDir Path directory;
+
     private MasterTitleScreen screen(List<MasterTitleEntry> entries) {
-        var config = SonicConfigurationService.createStandalone();
+        var config = SonicConfigurationService.createStandalone(directory);
+        TestMasterTitleHub.keepOnShelf(config, "game-0,game-1,game-2,game-4");
         var result = new MasterTitleScreen(config, new LaunchProfileStore(config), entries);
         result.setStateForTest(MasterTitleScreen.State.ACTIVE);
         return result;
@@ -24,27 +29,26 @@ class TestMasterTitleCarousel {
         return entries;
     }
 
-    @Test void bothPanesWrapThroughArbitraryCatalogSizes() {
-        for (int count : new int[]{1, 2, 3, 4, 37, 100}) {
-            var screen = screen(games(count));
-            press(screen, GLFW_KEY_LEFT);
-            assertEquals("game-" + (count - 1), screen.getSelectedGameId());
-            press(screen, GLFW_KEY_RIGHT);
-            assertEquals("game-0", screen.getSelectedGameId(), "the card wraps in both directions");
-            for (int i = 0; i < count; i++) press(screen, GLFW_KEY_RIGHT);
-            assertEquals("game-0", screen.getSelectedGameId());
-        }
+    @Test void shelfStopsAtBothEnds() {
+        var screen = screen(games(10));
+        press(screen, GLFW_KEY_LEFT);
+        assertEquals("game-0", screen.getSelectedGameId());
+        for (int i = 0; i < 10; i++) press(screen, GLFW_KEY_RIGHT);
+        assertInstanceOf(MasterTitleEntry.Library.class, screen.entriesForTest().getLast());
+        assertEquals("", screen.getSelectedGameId());
     }
 
     @Test void reorderedCatalogKeepsGameIdentityAndRemovalSelectsANeighbor() {
         var entries = games(5);
         var screen = screen(entries);
-        screen.setSelectedIndexForTest(3);
-        screen.replaceEntries(List.of(entries.get(3), entries.get(1), entries.get(4)));
-        assertEquals("game-3", screen.getSelectedGameId());
+        screen.setSelectedIndexForTest(2);
+        screen.replaceEntries(List.of(entries.get(2), entries.get(1), entries.get(4)));
+        assertEquals("game-2", screen.getSelectedGameId());
         screen.replaceEntries(List.of(entries.get(1), entries.get(4)));
-        assertEquals("game-1", screen.getSelectedGameId());
+        assertEquals("game-4", screen.getSelectedGameId());
         press(screen, GLFW_KEY_LEFT);
+        assertEquals("game-1", screen.getSelectedGameId());
+        press(screen, GLFW_KEY_RIGHT);
         assertEquals("game-4", screen.getSelectedGameId());
     }
 
@@ -89,7 +93,7 @@ class TestMasterTitleCarousel {
         assertEquals(2, screen.entriesForTest().size());
         assertEquals("game-2", screen.getSelectedGameId());
         press(screen, GLFW_KEY_ESCAPE); // Back from the tabs to the card.
-        press(screen, GLFW_KEY_RIGHT);
+        press(screen, GLFW_KEY_LEFT);
         assertEquals("game-0", screen.getSelectedGameId());
     }
 

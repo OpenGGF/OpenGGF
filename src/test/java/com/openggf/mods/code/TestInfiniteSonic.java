@@ -45,9 +45,7 @@ class TestInfiniteSonic {
             files.filter(p -> p.toString().endsWith(".java")).sorted().forEach(p -> args.add(p.toString()));
         }
         assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null, args.toArray(String[]::new)));
-        Files.createDirectories(classes.resolve("META-INF"));
-        Files.copy(project.resolve("src/main/resources/META-INF/openggf-mod.yaml"),
-                classes.resolve("META-INF/openggf-mod.yaml"));
+        ExampleModHarness.copyResources(project, classes);
         jar = temp.resolve("infinite-sonic.jar");
         assertEquals(0, GgfModCli.run(new String[]{"package", "--input", classes.toString(),
                 "--out", jar.toString()}, System.out));

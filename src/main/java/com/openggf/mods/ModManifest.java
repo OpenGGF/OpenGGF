@@ -20,7 +20,7 @@ public record ModManifest(int formatVersion, String id, String name,
                           String baseGame, String entrypoint, List<ModDependency> dependencies,
                           Map<Integer, String> audioOverrides, Map<String, String> artOverrides,
                           String insertAfter, OptionalInt patternWindows, ModCompositionMetadata composition,
-                          String campaign) {
+                          String campaign, List<ModCard> cards, String art) {
     static final int CURRENT_FORMAT_VERSION = 1;
     private static final Pattern ENTRYPOINT = Pattern.compile(
             "[A-Za-z_$][A-Za-z0-9_$]*(?:\\.[A-Za-z_$][A-Za-z0-9_$]*)+");
@@ -47,6 +47,20 @@ public record ModManifest(int formatVersion, String id, String name,
         Objects.requireNonNull(type, "type");
         requireBaseGame(type, baseGame);
         entrypoint = requireEntrypoint(entrypoint);
+        cards = List.copyOf(cards);
+        if (art != null) {
+            if (type != ModType.PATCH)
+                throw new IllegalArgumentException("Only patch mods may declare top-level art; use cards.art for games");
+            art = ModCard.requirePngPath(art, "art");
+        }
+        if (type == ModType.PATCH && !cards.isEmpty())
+            throw new IllegalArgumentException("Only game and standalone mods may declare cards");
+        if (cards.size() > 16) throw new IllegalArgumentException("cards must contain at most 16 entries");
+        Set<String> cardIds = new HashSet<>();
+        for (ModCard card : cards) {
+            ModKeySyntax.requireOwnedKey(id, card.id());
+            if (!cardIds.add(card.id())) throw new IllegalArgumentException("Duplicate card id: " + card.id());
+        }
         if (campaign != null) {
             campaign = requireArtPath(campaign, ModInputLimits.DEFAULT_MAX_ENTRY_NAME_BYTES);
             if (type != ModType.PATCH || "any".equals(baseGame) || entrypoint != null || insertAfter != null)
@@ -84,6 +98,22 @@ public record ModManifest(int formatVersion, String id, String name,
         }
     }
 
+    public Set<String> cardEntryKeys() {
+        return cards.stream().map(ModCard::entry).filter(Objects::nonNull)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
+    public ModManifest(int formatVersion, String id, String name, SemanticVersion version,
+            List<String> authors, String description, VersionRange engineApiRange, ModType type,
+            String baseGame, String entrypoint, List<ModDependency> dependencies,
+            Map<Integer,String> audioOverrides, Map<String,String> artOverrides,
+            String insertAfter, OptionalInt patternWindows, ModCompositionMetadata composition,
+            String campaign) {
+        this(formatVersion, id, name, version, authors, description, engineApiRange, type,
+                baseGame, entrypoint, dependencies, audioOverrides, artOverrides, insertAfter,
+                patternWindows, composition, campaign, List.of(), null);
+    }
+
     public ModManifest(int formatVersion, String id, String name, SemanticVersion version,
             List<String> authors, String description, VersionRange engineApiRange, ModType type,
             String baseGame, String entrypoint, List<ModDependency> dependencies,
@@ -105,7 +135,7 @@ public record ModManifest(int formatVersion, String id, String name,
                 insertAfter, patternWindows, ModCompositionMetadata.EMPTY);
     }
 
-    private static String requireDisplayText(String value, String field) {
+    static String requireDisplayText(String value, String field) {
         Objects.requireNonNull(value, field);
         if (value.isBlank() || value.length() > ModInputLimits.DEFAULT_MAX_STRING_CHARS) {
             throw new IllegalArgumentException(field + " must be nonblank and bounded");
@@ -114,8 +144,8 @@ public record ModManifest(int formatVersion, String id, String name,
     }
 
     static void requireBaseGame(ModType type, String baseGame) {
-        if (type == ModType.PATCH && !"any".equals(baseGame) && !StockGameCatalog.isStockCode(baseGame)) {
-            throw new IllegalArgumentException("patch manifests require baseGame " + String.join(", ", StockGameCatalog.stockCodes()) + ", or any");
+        if (type != ModType.STANDALONE && !"any".equals(baseGame) && !StockGameCatalog.isStockCode(baseGame)) {
+            throw new IllegalArgumentException("patch and game manifests require baseGame " + String.join(", ", StockGameCatalog.stockCodes()) + ", or any");
         }
         if (type == ModType.STANDALONE && baseGame != null) {
             throw new IllegalArgumentException("standalone manifests forbid baseGame");

@@ -368,6 +368,16 @@ public final class MenuPixelFont extends PixelFont {
         batching = false;
     }
 
+    public void drawMenuTexture(int texture, int x, int y, int width, int height) {
+        selectBatch(texture);
+        ensureCapacity(quads + 1);
+        TexturedQuadRenderer.writeColoredQuadVerticesAtOffset(vertices,
+                quads * TexturedQuadRenderer.COLORED_QUAD_FLOATS, x, 224 - y - height, width, height,
+                0, 0, 1, 1, 1, 1, 1, 1);
+        quads++;
+        if (!batching) flushActiveBatch();
+    }
+
     /** Keeps queued glyphs and their clipping in the same local coordinates as the page. */
     public void withHorizontalOffset(int offset, Runnable draw) {
         if (menuRenderer == null || offset == 0) { draw.run(); return; }

@@ -20,7 +20,7 @@ then its minimal source links. Do not load every example or handbook chapter.
 | User intent | Read first | Key decision |
 |---|---|---|
 | Enemy in an existing stock act | [Badnik](../../../docs/modding/task-recipes.md#badnik-in-a-stock-act) | Bind an existing slot through owned registration; true additions need explicit expert level assembly |
-| Small player-configurable tweak | [Minimal gravity](../../../docs/modding/guides/mutators.md#minimal-gravity-tweak) | `ggfmod init --kind tweak`; one manifest and one `GgfMod` using `registerMutator`; engine hosts the cartridge title and pause screen |
+| Small player-configurable tweak | [Minimal gravity](../../../docs/modding/guides/mutators.md#minimal-gravity-tweak) | `ggfmod init --kind tweak`; one manifest and one `GgfMod` using `registerMutator`; engine hosts Game Setup and Pause |
 | Tune one character | [Movement](../../../docs/modding/task-recipes.md#one-characters-movement) | Scoped `ModContext.transformPhysics`, preserving modifiers and optional init profile; game-wide rules stay on `GameModule.getPolicies()` |
 | Pause world simulation for a creator menu | [Gameplay hold](../../../docs/modding/task-recipes.md#hold-gameplay-for-a-menu) | One captured `GameplayFrameController`; HOLD versus native or controlled input |
 | Keep an earned upgrade after restart | [Persistence](../../../docs/modding/task-recipes.md#persistent-upgrade) | Owned `ModSaveSlot` plus separate reversible effects and durable settlement |
@@ -29,7 +29,13 @@ then its minimal source links. Do not load every example or handbook chapter.
 
 For an original whole-screen game or menu, route directly to
 [mod scenes](../../../docs/modding/guides/mod-scenes.md); do not force it into a
-native object, a gameplay frame controller, or ROM behavior research. For music,
+native object, a gameplay frame controller, or ROM behavior research.
+Game and standalone mods can declare up to 16 `cards` with stable IDs, a title,
+an optional subtitle and ROM-free 124 x 76 artwork. Omit `entry` for the
+default game launch or bind a named hub scene with `ModContext.registerCardEntry`.
+Patch mods can ship a ROM-free `art` PNG at the same aspect for Mod Manager
+Details. Use the mod's own original artwork and retain its source composition.
+See the [manifest contract](../../../docs/modding/formats/manifest.md). For music,
 reskins or other creator tasks outside the table, use the
 [handbook's existing quickstarts](../../../docs/modding/index.md).
 

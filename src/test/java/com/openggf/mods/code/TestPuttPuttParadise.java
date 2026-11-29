@@ -39,9 +39,7 @@ class TestPuttPuttParadise {
             sources.filter(p -> p.toString().endsWith(".java")).sorted().forEach(p -> args.add(p.toString()));
         }
         assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null, args.toArray(String[]::new)));
-        Files.createDirectories(classes.resolve("META-INF"));
-        Files.copy(project.resolve("src/main/resources/META-INF/openggf-mod.yaml"),
-                classes.resolve("META-INF/openggf-mod.yaml"));
+        ExampleModHarness.copyResources(project, classes);
         jar = temp.resolve("putt-putt-paradise.jar");
         // Keep SDK validation an independent delivery gate: a validator failure must
         // not prevent the ROM-backed behavior tests from diagnosing another layer.

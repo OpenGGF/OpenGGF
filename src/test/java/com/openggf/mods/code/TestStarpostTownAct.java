@@ -84,7 +84,8 @@ class TestStarpostTownAct {
         config.resolveDisplayAspect();
         GameModule base=GameServices.module();
         try (var assets=ModAssetRoot.jar(temp,jar,ModInputLimits.production())) {
-            ModContext context=new ModContext(OWNER,"s3k",assets);
+            ModContext context = new ModContext(OWNER, "s3k", assets, null,
+                    com.openggf.mods.ModType.GAME, com.openggf.game.save.SavePaths.root());
             ((GgfMod)loader.loadClass("starpost.StarpostValleyMod").getConstructor().newInstance()).register(context);
             var plan=context.freeze();
             Object registeredTown=plan.serviceBundles().get("town").get()

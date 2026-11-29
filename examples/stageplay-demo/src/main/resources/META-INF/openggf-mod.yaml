@@ -8,6 +8,7 @@ description: A fifteen-second scene authored as reusable Stageplay data. The fir
 engineApiRange: ">=0.7.0 <0.8.0"
 type: patch
 baseGame: s2
+art: art/card.png
 entrypoint: stageplaydemo.OpeningMod
 dependencies: []
 audioOverrides: {}

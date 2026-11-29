@@ -29,6 +29,7 @@ public final class ModContext {
             + "zones, ROM art intake, launch teams, input/HUD policies and decoded level patches "
             + "need a single base game";
     private final boolean standalone;
+    private final boolean gameCard;
     private final ModAssetRoot assets;
     private final java.nio.file.Path storageRoot;
     /** Static Sonic 2 World REV01 ROM length; registration-time bound (no ROM open here). */
@@ -60,6 +61,8 @@ public final class ModContext {
     private ModRegistrationException poison;
     private com.openggf.game.GameModule gameModule;
     private com.openggf.mods.scene.ModSceneFactory startupScene;
+    private final java.util.Set<String> declaredCardEntries;
+    private final Map<String, com.openggf.mods.scene.ModSceneFactory> cardEntries = new LinkedHashMap<>();
     private ModTitleEntry titleEntry;
     private String requiredDisplayAspect;
     private final java.util.List<PhysicsTransform> physicsTransforms = new java.util.ArrayList<>();
@@ -80,6 +83,20 @@ public final class ModContext {
 
     ModContext(String owner, String baseGame, ModAssetRoot assets, String defaultInsertAfter,
             boolean standalone, java.nio.file.Path storageRoot) {
+        this(owner, baseGame, assets, defaultInsertAfter, standalone
+                ? com.openggf.mods.ModType.STANDALONE : com.openggf.mods.ModType.PATCH, storageRoot);
+    }
+
+    ModContext(String owner, String baseGame, ModAssetRoot assets, String defaultInsertAfter,
+            com.openggf.mods.ModType type, java.nio.file.Path storageRoot) {
+        this(owner, baseGame, assets, defaultInsertAfter, type, storageRoot, java.util.Set.of());
+    }
+
+    ModContext(String owner, String baseGame, ModAssetRoot assets, String defaultInsertAfter,
+            com.openggf.mods.ModType type, java.nio.file.Path storageRoot, java.util.Set<String> declaredCardEntries) {
+        this.declaredCardEntries = java.util.Set.copyOf(declaredCardEntries);
+        this.gameCard = type == com.openggf.mods.ModType.GAME;
+        boolean standalone = type == com.openggf.mods.ModType.STANDALONE;
         this.storageRoot = Objects.requireNonNull(storageRoot, "storageRoot").toAbsolutePath().normalize();
         this.owner = ModKeySyntax.requireManifestId(owner);
         this.standalone = standalone;
@@ -326,20 +343,36 @@ public final class ModContext {
     }
 
     /**
-     * Opens a full-screen {@link com.openggf.mods.scene.ModScene} instead of the base game's
-     * title screen whenever this patch mod is active. The scene draws with a
+     * Opens a full-screen {@link com.openggf.mods.scene.ModScene} from this game's own hub card.
+     * Requires a {@code type: game} manifest. The scene draws with a
      * {@link com.openggf.mods.scene.SceneCanvas} and can return to the stock title
      * ({@link com.openggf.mods.scene.SceneContext#exitToGameTitle()}) or the master title.
-     * Every scene callback runs inside the mod fault boundary. One startup scene per mod;
-     * when several enabled mods register one, the last mod applied wins.
+     * Every scene callback runs inside the mod fault boundary. One startup scene per mod.
      */
     public void registerStartupScene(com.openggf.mods.scene.ModSceneFactory factory) {
         mutate(() -> {
-            if (standalone) throw failure("Standalone manifests cannot register a startup scene");
+            if (!gameCard) throw failure("Only game manifests can register a startup scene");
             Objects.requireNonNull(factory, "factory");
             if (startupScene != null) throw failure("Startup scene is already registered");
             startupScene = factory;
         });
+    }
+
+    /**
+     * Binds a manifest card's named entry to an owner-scoped scene. The hub opens it directly
+     * and supplies the hosted gameplay API. Several cards may share an entry.
+     */
+    public void registerCardEntry(String key, com.openggf.mods.scene.ModSceneFactory factory) {
+        mutate(() -> {
+            if (!declaredCardEntries.contains(ModKeySyntax.requireLocalName(key)))
+                throw failure("Card entry is not declared by this mod: " + key);
+            if (cardEntries.putIfAbsent(key, Objects.requireNonNull(factory, "factory")) != null)
+                throw failure("Duplicate card entry: " + key);
+        });
+    }
+
+    Map<String, com.openggf.mods.scene.ModSceneFactory> cardEntries() {
+        return Map.copyOf(cardEntries);
     }
 
     /**
@@ -464,7 +497,12 @@ public final class ModContext {
             if (standalone && gameModule == null) {
                 throw failure("Standalone manifest must register exactly one game module");
             }
-            boolean codeRole = startupScene != null || titleEntry != null || !patches.isEmpty();
+            if (!cardEntries.keySet().containsAll(declaredCardEntries)) {
+                var missing = new java.util.TreeSet<>(declaredCardEntries);
+                missing.removeAll(cardEntries.keySet());
+                throw failure("Missing card entry factories: " + String.join(", ", missing));
+            }
+            boolean codeRole = startupScene != null || titleEntry != null || !cardEntries.isEmpty() || !patches.isEmpty();
             boolean sharedRuntimeContent = !objects.isEmpty() || !art.isEmpty()
                     || !objectPreviewArtKeys.isEmpty() || !serviceBundles.isEmpty();
             if ("any".equals(baseGame) && ((!codeRole && mutators.isEmpty() && characters.isEmpty() && physicsTransforms.isEmpty())

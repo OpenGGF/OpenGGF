@@ -1,0 +1,29 @@
+{
+  "sources": [
+    "FrontierView.java's authored Starfall title colours, mining ledges, crafting material silhouettes and campsite UI."
+  ],
+  "output": "art/card.png",
+  "top": 5,
+  "palette": {"background": "#172e40", "shadow": "#070d23", "light": "#dfe8cc", "gold": "#f1d6a3", "cyan": "#74d8f4", "blue": "#315872", "navy": "#213f48", "green": "#89b381", "dark": "#2c3a42", "warm": "#ffb564"},
+  "wordmark": [
+    ["STARFALL", 1, "gold"],
+    ["FRONTIER", 1, "light"]
+  ],
+  "rectangles": [
+    [16, 44, 17, 45, "light"],
+    [43, 38, 44, 39, "light"],
+    [72, 42, 73, 43, "light"],
+    [106, 40, 107, 41, "light"]
+  ],
+  "polygons": [
+    [[0, 57], [20, 49], [34, 56], [52, 46], [70, 55], [94, 43], [124, 57], [124, 76], [0, 76], "blue"],
+    [[0, 66], [23, 54], [39, 58], [70, 63], [90, 54], [109, 56], [124, 63], [124, 76], [0, 76], "navy"],
+    [[0, 66], [27, 62], [51, 64], [71, 69], [88, 65], [124, 61], [124, 76], [0, 76], "dark"],
+    [[44, 70], [56, 55], [70, 70], "green"],
+    [[53, 70], [57, 63], [62, 70], "dark"],
+    [[76, 70], [82, 60], [84, 65], [89, 60], [91, 70], "warm"]
+  ],
+  "lines": [
+    [[7, 53], [19, 55], [17, 60], [27, 63], "gold", 1]
+  ]
+}

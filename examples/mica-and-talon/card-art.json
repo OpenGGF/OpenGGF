@@ -1,0 +1,19 @@
+{
+  "sources": [
+    "art/mica/portrait/mica.png and art/talon/portrait/talon-00.png are the original faces bundled in the runtime jar."
+  ],
+  "output": "art/card.png",
+  "top": 6,
+  "palette": {"background": "#123346", "shadow": "#070d23", "light": "#eef5ff", "gold": "#ffd150", "cyan": "#74d8f4", "blue": "#345784", "navy": "#214357", "green": "#65aa87", "dark": "#326350"},
+  "wordmark": [
+    ["MICA & TALON", 1, "gold"]
+  ],
+  "polygons": [
+    [[0, 37], [47, 24], [67, 32], [45, 75], [0, 75], "dark"],
+    [[124, 36], [91, 22], [63, 32], [81, 75], [124, 75], "navy"]
+  ],
+  "images": [
+    {"source": "art/mica/portrait/mica.png", "at": [11, 24]},
+    {"source": "art/talon/portrait/talon-00.png", "at": [70, 24]}
+  ]
+}

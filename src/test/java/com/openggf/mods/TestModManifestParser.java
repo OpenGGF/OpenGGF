@@ -15,6 +15,67 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestModManifestParser {
+    @Test
+    void gameManifestsRequireAStockHostOrAny() throws Exception {
+        String game = canonicalPatch().replace("type: patch", "type: game");
+        for (String host : java.util.List.of("s1", "s2", "s3k", "scd")) {
+            var manifest = parser().parse(bytes(game.replace("baseGame: s2", "baseGame: " + host)));
+            assertEquals(ModType.GAME, manifest.type());
+            assertEquals(host, manifest.baseGame());
+        }
+        rejects(game.replace("baseGame: s2\n", ""));
+        rejects(game.replace("baseGame: s2", "baseGame: unknown"));
+        String anyHost = game.replace("baseGame: s2", "baseGame: any")
+                .replace("audioOverrides:\n  12: boss-remix", "entrypoint: fixture.GameMod\naudioOverrides: {}");
+        assertEquals(ModType.GAME, parser().parse(bytes(anyHost)).type());
+    }
+
+    @Test
+    void patchArtworkIsOptionalPackageRelativeData() throws Exception {
+        assertNull(parser().parse(bytes(canonicalPatch())).art());
+        String yaml = canonicalPatch() + "art: art/preview.png\n";
+        var patch = parser().parse(bytes(yaml));
+        assertEquals("art/preview.png", patch.art());
+        assertTrue(patch.cards().isEmpty());
+        rejects(yaml.replace("art/preview.png", "../preview.png"));
+        rejects(yaml.replace("art/preview.png", "preview.jpg"));
+        rejects(yaml.replace("type: patch", "type: game"));
+    }
+
+    @Test
+    void cardsAreOrderedUniqueGameOrStandaloneDataWithPackageRelativeArt() throws Exception {
+        String yaml = canonicalPatch().replace("type: patch", "type: game") + """
+                cards:
+                  - id: online
+                    title: Online Time Attack
+                    subtitle: Race other players
+                    art: art/card.png
+                    entry: online
+                  - id: solo
+                    title: Solo
+                """;
+        var cards = parser().parse(bytes(yaml)).cards();
+        assertEquals(List.of("online", "solo"), cards.stream().map(ModCard::id).toList());
+        assertEquals(new ModCard("online", "Online Time Attack", "Race other players", "art/card.png", "online"),
+                cards.getFirst());
+        assertNull(cards.getLast().entry());
+        rejects(yaml.replace("art/card.png", "../card.png"));
+        rejects(yaml.replace("art/card.png", "/card.png"));
+        rejects(yaml.replace("art/card.png", "art/card.jpg"));
+        rejects(yaml.replace("id: solo", "id: online"));
+        var failure = assertThrows(ModManifestException.class,
+                () -> parser().parse(bytes(canonicalPatch() + "cards: []\n")));
+        assertTrue(failure.getMessage().contains("Only game and standalone mods may declare cards"));
+        String standalone = """
+                id: standalone-sample
+                name: Standalone Sample
+                version: 1.0.0
+                engineApiRange: ">=0.7.0 <0.8.0"
+                type: standalone
+                """;
+        assertEquals(cards, parser().parse(bytes(standalone + yaml.substring(yaml.indexOf("cards:")))).cards());
+    }
+
     @Test void minimalManifestDefaultsOmittedMetadata() throws Exception {
         String minimal = """
                 id: minimal

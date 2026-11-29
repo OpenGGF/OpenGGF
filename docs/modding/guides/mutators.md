@@ -16,17 +16,19 @@ validates the catalog and pins it for a WorldSession. Creator callbacks return
 immutable typed policies; they never mutate the world or publish trusted owners.
 A semantic support provider advertises native capabilities and per-option/player
 availability; unavailable native features remain visible with a reason. The
-common screen implements the existing title provider and level input overlay.
+common screen serves Game Setup and the level input overlay.
 The normal native level loop still owns movement, collision, camera, art and audio.
 The host creates one policy owner per world through its engine module service.
 Shared catalogs/providers contain no session settings; two worlds have independent
 requested, admitted and effective graphs.
 
 A mutator-only mod can use a specific cartridge `baseGame` or `baseGame: any`.
-The engine adds one configuration screen over the native title and makes it
-available from Pause for supported native teams in Sonic 1, Sonic 2 and Sonic 3
-& Knuckles. The hub's game-selection flow is unchanged. Custom hosts can still
-supply their own support profile and screen.
+Players open **Game Setup → Mutators** on a supported Sonic 1, Sonic 2 or
+Sonic 3 & Knuckles card. The row appears when **Mods** is **On** and an
+enabled mod has registered mutators for that game. Choices apply on the next
+launch, which opens the native title and uses the usual save selection. The
+same catalogue remains available from Pause for supported native teams.
+Custom hosts can still supply their own support profile and screen.
 
 A shared catalogue alone cannot publish objects, object art, previews or service
 bundles. Mixed packages that share those contributions still need a startup scene,
@@ -74,9 +76,10 @@ public final class LowGravity implements GgfMod {
 ```
 
 Build using the [getting-started commands](../getting-started.md#first-project).
-Enable and trust the jar in **Mods**, choose **Apply**, and launch a cartridge
-game as Sonic. Turn on **Low Gravity** in **Configure Mutators** and choose
-**Start**, or enable it from Pause and choose **Resume**. The policy halves
+Enable and trust the jar in **Mods**, choose **Apply**, then select a cartridge
+game with Sonic as leader. Turn on **Low Gravity** in **Game Setup → Mutators**,
+go back to the game card and choose **Start**, or enable it from Pause and
+choose **Resume**. The policy halves
 normal dry fall acceleration. For an adjustable version, see
 [Gravity.java](../../../examples/example-mutators/src/main/java/mutators/Gravity.java).
 
@@ -337,8 +340,9 @@ timers use native ticks, while the scheduler's lease uses active presentations.
 2. Run `python3 examples/example-mutators/build.py` from this checkout. It queues
    the actual Maven build and `ggfmod package`; inspect the result and jar contents.
 3. Run the builder with `--run`, or install/enable/trust the jar in the JVM Mod
-   Manager and choose Apply. Select a native game with Sonic as leader. Open How to
-   play, configure Gravity at 50%, enable it, then start that game's opening act.
+   Manager and choose Apply. Select a native game with Sonic as leader. In
+   **Game Setup → Mutators**, set Gravity to 50%, enable it, and go back to
+   the game card. Start the game and enter its opening act.
 4. Jump/run through real terrain; Pause, enable Stealth, and Resume. Collision,
    rings, targeting and sound remain. Pause, turn effects off, Resume; restart
    clears the checkpoint and uses a full assembly. Return to the hub and relaunch.
@@ -353,25 +357,20 @@ timers use native ticks, while the scheduler's lease uses active presentations.
    and consumed diagnostic summaries. Observe GPU output and actual PCM separately
    before claiming audiovisual qualification.
 
-The example's checked-in `capture.script` is compiled by InputLogAuthorTool and
-round-tripped through Bk2MovieLoader. GameplayCaptureTool accepts `--title-screen`
-to initialize the production title before first level assembly, and `--audio` to
-capture the same final SMPS presentation packets as the speaker path. Use one
-capture per JVM, a fresh empty player-settings root for scripted default toggles,
-and an outside-repository task directory:
+GameplayCaptureTool accepts `--mutator` to set a mutator for the capture,
+`--title-screen` to exercise the native title before first level assembly, and
+`--audio` to capture the same final SMPS presentation packets as the speaker
+path. Use one capture per JVM and an outside-repository task directory:
 
 ```bash
 OPENGGF_MUTATORS_ROOT="$(pwd)"
-java --enable-native-access=ALL-UNNAMED -cp "$OPENGGF_MUTATORS_ROOT/target/classes:$(cat target/mutators-classpath.txt)" \
-  com.openggf.tools.InputLogAuthorTool --script examples/example-mutators/capture.script \
-  --out /absolute/task/captures/lab.txt --game s2
 mkdir -p /absolute/task/captures/config
 java --enable-native-access=ALL-UNNAMED -Duser.dir=/absolute/task/captures/config \
   -Dopenggf.saveRoot=/absolute/task/captures/player-settings \
   -cp "$OPENGGF_MUTATORS_ROOT/target/classes:$(cat target/mutators-classpath.txt)" \
   com.openggf.tools.GameplayCaptureTool --game s2 --rom /absolute/user/s2-rev01.gen \
   --zone ehz --act 1 --mod "$OPENGGF_MUTATORS_ROOT/target/example-mutators/example-mutators.jar" \
-  --title-screen --title-card --audio --input /absolute/task/captures/lab.txt \
+  --mutator gravity:percent=50 --title-card --audio \
   --out-dir /absolute/task/captures/lab
 ```
 
@@ -386,24 +385,14 @@ capture does not demonstrate Game Speed: record the real `Engine.loop` presentat
 path for slow/fast play and compare its native tick/input behavior separately. See the dated implementation
 plan/design evidence for the completed commands, observed output and limitations.
 
-For native hub/relaunch and host input evidence, use the maintained
-[owned Engine desktop capture](../../../tools/media/README.md) with
-`examples/example-mutators/window-walkthrough.jsonl`. It records exact
-process/window ownership and cleanup, plus a scoped Pulse monitor WAV. Verify
-the screenshots and action timings; its frameless/vblank/preload options are
-explicit host workarounds, not default window-manager or physical-speaker proof. The S1/S3K
-variants are `window-walkthrough-s1.jsonl` and `window-walkthrough-s3k.jsonl`;
-all supply real key edges, enter the shared catalogue from the hub and demonstrate
-slow/fast native presentation. Recipe labels are intended actions, not observed
-acceptance; inspect actual pages, state and PCM before reporting a successful run.
+The example's checked-in input logs and
+[owned Engine desktop capture](../../../tools/media/README.md) walkthroughs
+record the former Lab title flow. For current hub verification, enter the
+catalogue through **Game Setup → Mutators**.
 
-The common title owns Escape through `TitleScreenProvider.ownsEscapeInput()`;
-the stock default remains false. Back leaves an option/help page, and Back from
-the title saves the requested draft before queuing Return to hub through the
-same `LevelInputOverlay` host command owner. Failed persistence keeps the title
-and visible error. Accepted title exits hold input throughout the exit fade.
-Null overlay commands are treated as `NONE`, never as a restart request.
-
-The engine binds the common screen to each prepared cartridge world, supplies
-native sound cues and keeps the inherited native title as the backdrop.
-Development capture uses the same host as normal launch.
+Back leaves an option page or returns from the catalogue to Game Setup.
+Choices save as they change. A failed save keeps the draft visible so the
+player can retry. During gameplay, the engine binds the same catalogue to the
+prepared cartridge world and supplies native sound cues. Its explicit Resume,
+Restart and Return to game hub actions use the `LevelInputOverlay` host
+command owner. Development capture uses the same gameplay host.

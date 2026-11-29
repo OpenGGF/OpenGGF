@@ -4,6 +4,9 @@
 Mod API 0.7 candidate. Use the matching development checkout; released 0.6
 engines and native-image builds do not support this creator code.
 
+Enable and trust the mod in the Mod Manager, then open **Putt Putt Paradise**
+in the game library. The **Sonic 2** card opens the ordinary game.
+
 The courses use the player's Sonic 2 ROM and the full Emerald Hill Act 1 and
 Act 2 terrain. No ROM, Sega art, or music is included in the jar. Bosses and
 minibosses are excluded. The implementation and route evidence are tracked in

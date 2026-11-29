@@ -1,0 +1,42 @@
+{
+  "sources": [
+    "HelloScene.java: jump demo and its scrolling floor; host sprites and scenery are supplied by the ROM."
+  ],
+  "output": "art/card.png",
+  "top": 4,
+  "palette": {"background": "#05123b", "shadow": "#02081c", "light": "#e8edff", "gold": "#ffd64d", "cyan": "#80e8ff", "blue": "#2b4f9e", "navy": "#1a2b5e", "green": "#73eb94", "dark": "#0a245c"},
+  "wordmark": [
+    ["HELLO", 1, "gold"],
+    ["SCENE", 2, "light"]
+  ],
+  "rectangles": [
+    [0, 38, 123, 75, "navy"],
+    [0, 61, 123, 75, "blue"],
+    [4, 62, 10, 63, "cyan"],
+    [16, 62, 22, 63, "cyan"],
+    [28, 62, 34, 63, "cyan"],
+    [40, 62, 46, 63, "cyan"],
+    [52, 62, 58, 63, "cyan"],
+    [64, 62, 70, 63, "cyan"],
+    [76, 62, 82, 63, "cyan"],
+    [88, 62, 94, 63, "cyan"],
+    [100, 62, 106, 63, "cyan"],
+    [112, 62, 118, 63, "cyan"]
+  ],
+  "polygons": [
+    [[18, 61], [48, 54], [64, 61], "blue"],
+    [[69, 61], [95, 49], [115, 61], "blue"],
+    [[30, 56], [34, 56], [32, 60], "gold"],
+    [[45, 47], [49, 47], [47, 51], "gold"],
+    [[62, 42], [66, 42], [64, 46], "gold"],
+    [[79, 47], [83, 47], [81, 51], "gold"],
+    [[94, 56], [98, 56], [96, 60], "gold"]
+  ],
+  "ellipses": [
+    [30, 53, 34, 57, "gold"],
+    [45, 44, 49, 48, "gold"],
+    [62, 39, 66, 43, "gold"],
+    [79, 44, 83, 48, "gold"],
+    [94, 53, 98, 57, "gold"]
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "sources": [
+    "MatchView.java original strike and electric flashes; StageBuilder.java authors stage surfaces assembled from supplied ROM kits."
+  ],
+  "output": "art/card.png",
+  "top": 5,
+  "palette": {"background": "#16172c", "shadow": "#070d23", "light": "#eef5ff", "gold": "#ffe060", "cyan": "#60e0ff", "blue": "#40517e", "navy": "#222b44", "green": "#65aa87", "dark": "#203d46", "orange": "#ff8020"},
+  "wordmark": [
+    ["SUPER SONIC", 1, "gold"],
+    ["BROS.", 2, "light"]
+  ],
+  "rectangles": [
+    [0, 38, 123, 75, "navy"],
+    [0, 68, 123, 75, "blue"],
+    [4, 62, 31, 66, "blue"],
+    [6, 62, 29, 62, "cyan"],
+    [35, 53, 89, 57, "blue"],
+    [37, 53, 87, 53, "cyan"],
+    [94, 62, 120, 66, "blue"],
+    [96, 62, 118, 62, "cyan"]
+  ],
+  "polygons": [
+    [[62, 36], [64, 47], [76, 40], [70, 51], [83, 52], [71, 57], [70, 65], [62, 59], [53, 64], [53, 56], [41, 51], [54, 49], [49, 41], [59, 47], "gold"],
+    [[61, 45], [68, 50], [66, 56], [57, 56], [55, 50], "light"]
+  ],
+  "lines": [
+    [[9, 49], [22, 52], [43, 51], "orange", 2],
+    [[87, 53], [104, 48], [119, 49], "cyan", 2]
+  ]
+}

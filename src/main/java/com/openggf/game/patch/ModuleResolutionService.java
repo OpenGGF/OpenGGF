@@ -1,8 +1,10 @@
 package com.openggf.game.patch;
 
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.mutators.MutatorHostPatch;
+import com.openggf.game.mutators.MutatorSetupPage;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -199,11 +201,24 @@ public final class ModuleResolutionService {
     }
 
     public PreparedLaunch prepareLaunch(LaunchPolicy policy) {
+        return prepareLaunch(policy, owner -> true);
+    }
+
+    PreparedLaunch prepareLaunch(LaunchPolicy policy, Predicate<String> admitOwner) {
         Objects.requireNonNull(policy, "policy");
         PatchEnablement configuredEnablement = installedEnablement;
+        PatchEnablement scoped = new PatchEnablement() {
+            @Override public boolean isEnabled(PatchOwner owner) {
+                return configuredEnablement.isEnabled(owner)
+                        && (!(owner instanceof PatchOwner.Mod mod) || admitOwner.test(mod.modId()));
+            }
+            @Override public int orderOf(PatchOwner owner) {
+                return configuredEnablement.orderOf(owner);
+            }
+        };
         PatchPlanSource configuredSource = installedPatchPlanSource;
         PatchEnablement launchEnablement = policy == LaunchPolicy.DETERMINISTIC
-                ? builtInsOnly(configuredEnablement) : configuredEnablement;
+                ? builtInsOnly(scoped) : scoped;
         // Deterministic surfaces must not touch external mod storage at all.
         PatchPlan plan = policy == LaunchPolicy.DETERMINISTIC
                 ? PatchPlan.empty()
@@ -275,6 +290,21 @@ public final class ModuleResolutionService {
         }
     }
 
+    /** Reads only engine-stamped registrations from the same scoped plan used for a stock launch. */
+    MutatorSetupPage.Factory stockMutators(PreparedLaunch launch, GameId game) {
+        requireOwnedLaunch(launch);
+        var context = launch.context;
+        var contributions = new ArrayList<MutatorHostPatch>();
+        for (var registration : context.topologicallyOrdered()) {
+            if (registration.engineGeneratedDecoratorOnly() && context.ownerEligible(registration.owner())
+                    && registration.patch() instanceof MutatorHostPatch host
+                    && host.baseGameId().equals(game.code()) && host.contributesMutators()) {
+                contributions.add(host);
+            }
+        }
+        return contributions.isEmpty() ? null : contributions.getFirst().prepareSetup(game, List.copyOf(contributions));
+    }
+
     private static PatchEnablement builtInsOnly(PatchEnablement delegate) {
         return new PatchEnablement() {
             @Override
@@ -299,7 +329,7 @@ public final class ModuleResolutionService {
                     + " does not match root module " + base.getGameId().code());
         }
 
-        List<RegisteredPatch> ordered = context.topologicallyOrderedFor(base);
+        List<RegisteredPatch> ordered = context.topologicallyOrdered();
         Set<RegisteredPatch> candidates = new HashSet<>();
         for (RegisteredPatch registration : ordered) {
             if (!context.ownerEligible(registration.owner())) {

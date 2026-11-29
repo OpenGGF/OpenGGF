@@ -33,6 +33,7 @@ public final class ModRuntime implements AutoCloseable {
     private Map<String, Throwable> registrationFailures = Map.of();
     private Map<String, ModRegistrationPlan> registrationPlans = Map.of();
     private List<OwnedTitleEntry> titleEntries = List.of();
+    private Map<String, Map<String, OwnedTitleEntry>> cardEntries = Map.of();
     private ModContributionReport contributionReport = new ModContributionReport(List.of());
     private Map<String, com.openggf.game.GameModule> standaloneModules = Map.of();
     private final Set<String> runtimeDisabledOwners = new java.util.LinkedHashSet<>();
@@ -75,10 +76,18 @@ public final class ModRuntime implements AutoCloseable {
 
     /** Builds fresh entrypoint instances and private transactions for one launch preparation. */
     public synchronized ModuleResolutionService.PatchPlan newRegistrationPlan() {
+        return register(owner -> true, true);
+    }
+
+    /** Builds launch-local transactions while keeping the title catalogue intact. */
+    public synchronized ModuleResolutionService.PatchPlan newLaunchRegistrationPlan(
+            com.openggf.game.patch.PatchEnablement enablement) {
+        return register(owner -> enablement.isEnabled(new PatchOwner.Mod(owner)), false);
+    }
+
+    private ModuleResolutionService.PatchPlan register(java.util.function.Predicate<String> admit,
+            boolean publishTitleCatalogue) {
         if (closed) throw new IllegalStateException("Mod runtime is closed");
-        registrationPlans = Map.of();
-        titleEntries = List.of();
-        contributionReport = new ModContributionReport(List.of());
         Map<String, ModRegistrationPlan> currentPlans = new LinkedHashMap<>();
         List<RegisteredPatch> registrations = new ArrayList<>();
         Map<PatchOwner, Set<PatchOwner>> dependencies = new LinkedHashMap<>();
@@ -86,7 +95,9 @@ public final class ModRuntime implements AutoCloseable {
         Map<String, Throwable> currentFailures = new LinkedHashMap<>();
         Map<String, com.openggf.game.GameModule> currentStandaloneModules = new LinkedHashMap<>();
         Map<String, OwnedTitleEntry> currentTitleEntries = new LinkedHashMap<>();
+        Map<String, Map<String, OwnedTitleEntry>> currentCardEntries = new LinkedHashMap<>();
         for (String owner : owners) {
+            if (!admit.test(owner)) continue;
             ModDescriptor descriptor = descriptors.get(owner);
             if (descriptor == null) continue;
             if (runtimeDisabledOwners.contains(owner)) {
@@ -104,91 +115,21 @@ public final class ModRuntime implements AutoCloseable {
                         "Dependency registration failed: " + failedDependency));
                 continue;
             }
+            OwnerRegistration registration;
             try {
-                ModRegistrationPlan plan;
-                try (ModAssetRoot assets = ModAssetRoot.nonClosingView(Objects.requireNonNull(
-                        snapshots.get(owner), "owner assets"))) {
-                    ModContext context = new ModContext(owner, descriptor.manifest().baseGame(), assets,
-                            descriptor.manifest().insertAfter(),
-                            descriptor.manifest().type() == com.openggf.mods.ModType.STANDALONE, storageRoot);
-                    descriptor.manifest().artOverrides().forEach((key, path) ->
-                            context.registerManifestArtOverride(key, new BakedSheetRef(path)));
-                    ModCampaignRegistration.register(descriptor.manifest(), context);
-                    if (descriptor.manifest().entrypoint() != null && loaders.containsKey(owner)) {
-                        Class<?> type = loadOwned(owner, descriptor.manifest().entrypoint());
-                        if (!GgfMod.class.isAssignableFrom(type)) {
-                            throw new ModRegistrationException(owner,
-                                    "Entrypoint does not implement GgfMod");
-                        }
-                        GgfMod entrypoint = (GgfMod) type.getDeclaredConstructor().newInstance();
-                        entrypoint.register(context);
-                    }
-                    plan = context.freeze().prepareObjectArt(assets).prepareZones(assets);
-                    ModTitleEntry entry = context.titleEntry();
-                    if (entry != null) {
-                        if (faultBoundary == null) {
-                            throw new ModRegistrationException(owner,
-                                    "Title entry requires an installed fault boundary");
-                        }
-                        currentTitleEntries.put(owner, new OwnedTitleEntry(owner, entry.label(),
-                                new OwnedSceneFactory(owner, entry.factory(), faultBoundary)));
-                    }
-                }
-                PatchOwner.Mod patchOwner = new PatchOwner.Mod(owner);
-                List<RegisteredPatch> ownerRegistrations;
-                com.openggf.game.GameModule standalone = null;
-                if (plan.standaloneModule() != null) {
-                    if (faultBoundary == null) {
-                        throw new ModRegistrationException(owner,
-                                "Standalone module requires an installed fault boundary");
-                    }
-                    standalone = OwnerBoundGamePatch.wrapStandaloneRewinds(owner,
-                            OwnerAwareStandaloneModule.wrap(owner, plan.standaloneModule(), faultBoundary,
-                                    plan.characters(), plan.preparedObjectArt()), faultBoundary);
-                    standalone = OwnedModServices.decorate(standalone, plan, faultBoundary);
-                    standalone.getPlayableCharacterRegistry();
-                    ownerRegistrations = List.of();
-                } else if (plan.hasContent()) {
-                    ownerRegistrations = new ArrayList<>();
-                    for (ModRegistrationPlan stockPlan : plan.stockScenePlans()) {
-                        ModBackedGamePatch backing = "any".equals(plan.baseGameId())
-                                ? new ModBackedGamePatch(stockPlan, faultBoundary, saveFindingSink,
-                                        "content-" + stockPlan.baseGameId())
-                                : new ModBackedGamePatch(stockPlan, faultBoundary, saveFindingSink);
-                        ownerRegistrations.addAll(ModPatchPlanAssembler.backingFirst(patchOwner, backing,
-                                stockPlan.explicitPatches().stream()
-                                        .map(patch -> OwnerBoundGamePatch.wrap(owner, patch, faultBoundary)).toList(),
-                                ownerRegistrations.size()));
-                    }
-                } else {
-                    ownerRegistrations = new ArrayList<>();
-                    long index = 0;
-                    for (var patch : plan.explicitPatches()) {
-                        String namespaced = patch.id().indexOf(':') >= 0
-                                ? patch.id() : owner + ":" + patch.id();
-                        ownerRegistrations.add(new RegisteredPatch(patchOwner, namespaced,
-                                OwnerBoundGamePatch.wrap(owner, patch, faultBoundary),
-                                index++));
-                    }
-                }
-                java.util.LinkedHashSet<PatchOwner> required = new java.util.LinkedHashSet<>();
-                for (ModDependency dependency : descriptor.manifest().dependencies()) {
-                    if (!availableOwners.contains(dependency.id())) {
-                        throw new ModRegistrationException(owner,
-                                "Declared dependency is unavailable in runtime: " + dependency.id());
-                    }
-                    required.add(new PatchOwner.Mod(dependency.id()));
-                }
-                currentPlans.put(owner, plan);
-                registrations.addAll(ownerRegistrations);
-                dependencies.put(patchOwner, Set.copyOf(required));
-                if (standalone != null) currentStandaloneModules.put(owner, standalone);
-            } catch (Throwable failure) {
-                rethrowIfFatal(failure);
+                registration = prepareOwnerRegistration(owner, descriptor);
+            } catch (RegistrationAborted aborted) {
                 failed.add(owner);
                 runtimeDisabledOwners.add(owner);
-                currentFailures.put(owner, failure);
+                currentFailures.put(owner, aborted.getCause());
+                continue;
             }
+            currentPlans.put(owner, registration.plan());
+            registrations.addAll(registration.patches());
+            dependencies.put(new PatchOwner.Mod(owner), registration.dependencies());
+            if (registration.standalone() != null) currentStandaloneModules.put(owner, registration.standalone());
+            if (registration.title() != null) currentTitleEntries.put(owner, registration.title());
+            if (!registration.cards().isEmpty()) currentCardEntries.put(owner, registration.cards());
         }
         Map<String, String> rejectedClaims = new java.util.TreeMap<>();
         currentPlans.forEach((owner, plan) -> {
@@ -226,14 +167,125 @@ public final class ModRuntime implements AutoCloseable {
             for (String successor : metadata.before()) if (currentPlans.containsKey(successor))
                 ordering.computeIfAbsent(new PatchOwner.Mod(successor), ignored -> new java.util.LinkedHashSet<>()).add(key);
         });
-        contributionReport = ModContributionReport.build(currentPlans, descriptors);
-        registrationPlans = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(currentPlans));
-        registrationFailures = Map.copyOf(currentFailures);
-        standaloneModules = Map.copyOf(currentStandaloneModules);
-        currentTitleEntries.keySet().retainAll(currentPlans.keySet());
-        titleEntries = List.copyOf(currentTitleEntries.values());
-        notifyPreparationObserver();
+        if (publishTitleCatalogue) {
+            contributionReport = ModContributionReport.build(currentPlans, descriptors);
+            registrationPlans = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(currentPlans));
+            registrationFailures = Map.copyOf(currentFailures);
+            standaloneModules = Map.copyOf(currentStandaloneModules);
+            currentTitleEntries.keySet().retainAll(currentPlans.keySet());
+            titleEntries = List.copyOf(currentTitleEntries.values());
+            currentCardEntries.keySet().retainAll(currentPlans.keySet());
+            cardEntries = Map.copyOf(currentCardEntries);
+            notifyPreparationObserver();
+        } else if (!currentFailures.isEmpty()) {
+            var failures = new LinkedHashMap<>(registrationFailures);
+            failures.putAll(currentFailures);
+            registrationFailures = Map.copyOf(failures);
+        }
         return new ModuleResolutionService.PatchPlan(registrations, dependencies, ordering);
+    }
+
+    private OwnerRegistration prepareOwnerRegistration(String owner, ModDescriptor descriptor) {
+        try {
+            ModRegistrationPlan plan;
+            OwnedTitleEntry title = null;
+            Map<String, OwnedTitleEntry> cards = Map.of();
+            try (ModAssetRoot assets = ModAssetRoot.nonClosingView(Objects.requireNonNull(
+                    snapshots.get(owner), "owner assets"))) {
+                ModContext context = new ModContext(owner, descriptor.manifest().baseGame(), assets,
+                        descriptor.manifest().insertAfter(),
+                        descriptor.manifest().type(), storageRoot, descriptor.manifest().cardEntryKeys());
+                descriptor.manifest().artOverrides().forEach((key, path) ->
+                        context.registerManifestArtOverride(key, new BakedSheetRef(path)));
+                ModCampaignRegistration.register(descriptor.manifest(), context);
+                if (descriptor.manifest().entrypoint() != null && loaders.containsKey(owner)) {
+                    Class<?> type = loadOwned(owner, descriptor.manifest().entrypoint());
+                    if (!GgfMod.class.isAssignableFrom(type)) {
+                        throw new ModRegistrationException(owner,
+                                "Entrypoint does not implement GgfMod");
+                    }
+                    GgfMod entrypoint = (GgfMod) type.getDeclaredConstructor().newInstance();
+                    entrypoint.register(context);
+                }
+                plan = context.freeze().prepareObjectArt(assets).prepareZones(assets);
+                ModTitleEntry entry = context.titleEntry();
+                if (entry != null) {
+                    if (faultBoundary == null) {
+                        throw new ModRegistrationException(owner,
+                                "Title entry requires an installed fault boundary");
+                    }
+                    title = new OwnedTitleEntry(owner, entry.label(),
+                            new OwnedSceneFactory(owner, entry.factory(), faultBoundary));
+                }
+                var entries = context.cardEntries();
+                if (!entries.isEmpty()) {
+                    if (faultBoundary == null)
+                        throw new ModRegistrationException(owner, "Card entries require an installed fault boundary");
+                    var owned = new LinkedHashMap<String, OwnedTitleEntry>();
+                    entries.forEach((key, factory) -> owned.put(key, new OwnedTitleEntry(owner, key,
+                            new OwnedSceneFactory(owner, factory, faultBoundary))));
+                    cards = Map.copyOf(owned);
+                }
+            }
+            PatchOwner.Mod patchOwner = new PatchOwner.Mod(owner);
+            List<RegisteredPatch> ownerRegistrations;
+            com.openggf.game.GameModule standalone = null;
+            if (plan.standaloneModule() != null) {
+                if (faultBoundary == null) {
+                    throw new ModRegistrationException(owner,
+                            "Standalone module requires an installed fault boundary");
+                }
+                standalone = OwnerBoundGamePatch.wrapStandaloneRewinds(owner,
+                        OwnerAwareStandaloneModule.wrap(owner, plan.standaloneModule(), faultBoundary,
+                                plan.characters(), plan.preparedObjectArt()), faultBoundary);
+                standalone = OwnedModServices.decorate(standalone, plan, faultBoundary);
+                standalone.getPlayableCharacterRegistry();
+                ownerRegistrations = List.of();
+            } else if (plan.hasContent()) {
+                ownerRegistrations = new ArrayList<>();
+                for (ModRegistrationPlan stockPlan : plan.stockScenePlans()) {
+                    ModBackedGamePatch backing = "any".equals(plan.baseGameId())
+                            ? new ModBackedGamePatch(stockPlan, faultBoundary, saveFindingSink,
+                                    "content-" + stockPlan.baseGameId())
+                            : new ModBackedGamePatch(stockPlan, faultBoundary, saveFindingSink);
+                    ownerRegistrations.addAll(ModPatchPlanAssembler.backingFirst(patchOwner, backing,
+                            stockPlan.explicitPatches().stream()
+                                    .map(patch -> OwnerBoundGamePatch.wrap(owner, patch, faultBoundary)).toList(),
+                            ownerRegistrations.size()));
+                }
+            } else {
+                ownerRegistrations = new ArrayList<>();
+                long index = 0;
+                for (var patch : plan.explicitPatches()) {
+                    String namespaced = patch.id().indexOf(':') >= 0
+                            ? patch.id() : owner + ":" + patch.id();
+                    ownerRegistrations.add(new RegisteredPatch(patchOwner, namespaced,
+                            OwnerBoundGamePatch.wrap(owner, patch, faultBoundary),
+                            index++));
+                }
+            }
+            java.util.LinkedHashSet<PatchOwner> required = new java.util.LinkedHashSet<>();
+            for (ModDependency dependency : descriptor.manifest().dependencies()) {
+                if (!availableOwners.contains(dependency.id())) {
+                    throw new ModRegistrationException(owner,
+                            "Declared dependency is unavailable in runtime: " + dependency.id());
+                }
+                required.add(new PatchOwner.Mod(dependency.id()));
+            }
+            return new OwnerRegistration(plan, ownerRegistrations, Set.copyOf(required), standalone, title, cards);
+        } catch (Throwable failure) {
+            rethrowIfFatal(failure);
+            throw new RegistrationAborted(failure);
+        }
+    }
+
+    private record OwnerRegistration(ModRegistrationPlan plan, List<RegisteredPatch> patches,
+                                     Set<PatchOwner> dependencies, com.openggf.game.GameModule standalone,
+                                     OwnedTitleEntry title, Map<String, OwnedTitleEntry> cards) { }
+
+    /** Carries the original failure to the owner catalogue without publishing a partial registration. */
+    private static final class RegistrationAborted extends RuntimeException {
+        private RegistrationAborted(Throwable cause) { super(cause); }
     }
 
     /** Runs one fresh registration pass and returns the atomically published standalone module. */
@@ -277,6 +329,11 @@ public final class ModRuntime implements AutoCloseable {
 
     public synchronized Map<String, ModRegistrationPlan> registrationPlans() {
         return registrationPlans;
+    }
+
+    public synchronized OwnedTitleEntry cardEntry(String owner, String key) {
+        if (runtimeDisabledOwners.contains(owner)) return null;
+        return cardEntries.getOrDefault(owner, Map.of()).get(key);
     }
 
     public synchronized Map<String, Throwable> registrationFailures() {
@@ -401,6 +458,7 @@ public final class ModRuntime implements AutoCloseable {
         closed = true;
         registrationPlans = Map.of();
         titleEntries = List.of();
+        cardEntries = Map.of();
         contributionReport = new ModContributionReport(List.of());
         IOException failure = null;
         List<ModDependencyClassLoader> reverse = new ArrayList<>(loaders.values());

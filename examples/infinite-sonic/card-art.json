@@ -1,0 +1,31 @@
+{
+  "sources": [
+    "InfiniteSonicMod.java: a forced-scrolling endless course with a timed speed increase."
+  ],
+  "output": "art/card.png",
+  "top": 4,
+  "palette": {"background": "#05123b", "shadow": "#02081c", "light": "#e8edff", "gold": "#ffd64d", "cyan": "#80e8ff", "blue": "#2b4f9e", "navy": "#1a2b5e", "green": "#73eb94", "dark": "#0a245c"},
+  "wordmark": [
+    ["INFINITE", 1, "gold"],
+    ["SONIC", 2, "light"]
+  ],
+  "rectangles": [
+    [0, 38, 123, 75, "navy"],
+    [0, 57, 123, 75, "blue"],
+    [0, 43, 55, 44, "dark"],
+    [12, 47, 74, 48, "dark"],
+    [0, 51, 29, 52, "dark"],
+    [72, 55, 123, 56, "dark"],
+    [0, 64, 43, 65, "dark"],
+    [29, 69, 124, 70, "dark"],
+    [0, 72, 123, 73, "cyan"]
+  ],
+  "polygons": [
+    [[49, 55], [58, 61], [49, 67], [52, 61], "gold"],
+    [[68, 55], [77, 61], [68, 67], [71, 61], "gold"],
+    [[87, 55], [96, 61], [87, 67], [90, 61], "gold"]
+  ],
+  "lines": [
+    [[2, 68], [23, 68], [44, 59], [65, 53], [92, 54], [123, 47], "cyan", 2]
+  ]
+}

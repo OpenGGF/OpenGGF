@@ -214,6 +214,13 @@ public class ResourceLoader {
         return decompress(op);
     }
 
+    /** Loads a typed mod asset with a tighter, caller-specific byte budget. */
+    public byte[] loadSingle(LoadOp op, int maxBytes) throws IOException {
+        if (!(op.source() instanceof LoadSource.ModAsset asset))
+            throw new IllegalArgumentException("A bounded load requires a mod asset");
+        return asset.root().readBounded(asset.entryPath(), Math.min(maxBytes, asset.root().limits().maxAssetBytes()));
+    }
+
     /**
      * Reads an operation from its source, decompressing ROM data when required.
      */

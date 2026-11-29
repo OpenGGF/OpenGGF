@@ -154,6 +154,17 @@ public final class ModCatalogValidator {
             findings.add(error("MOD_JAR_CHANGED", "Packed mod digest changed after discovery", null));
             return null;
         }
+        for (String cardArt : java.util.stream.Stream.concat(
+                java.util.stream.Stream.ofNullable(descriptor.manifest().art()),
+                descriptor.manifest().cards().stream().map(ModCard::art))
+                .filter(java.util.Objects::nonNull).distinct().toList()) {
+            try {
+                ModCardArt.read(assets, cardArt);
+            } catch (IOException failure) {
+                findings.add(new ModFinding(ModFindingSeverity.WARNING, "CARD_ART_INVALID",
+                        safeMessage(failure), cardArt));
+            }
+        }
         String artGame = descriptor.manifest().baseGame() == null ? "any" : descriptor.manifest().baseGame();
         descriptor.manifest().artOverrides().keySet().stream().sorted()
                 .filter(key -> !StockArtOverrideCatalog.contains(artGame, key)).forEach(key -> findings.add(
@@ -177,7 +188,7 @@ public final class ModCatalogValidator {
             if (track.isSmpsPackage()) {
                 var warnings = new java.util.LinkedHashSet<String>();
                 try {
-                    String baseGame = descriptor.manifest().type() == ModType.PATCH
+                    String baseGame = descriptor.manifest().type() != ModType.STANDALONE
                             ? descriptor.manifest().baseGame() : null;
                     new SmpsPackageReader(assets, inventory, track.smpsPackage(), limits, null, warnings::add)
                             .read(baseGame);
@@ -251,7 +262,7 @@ public final class ModCatalogValidator {
     private void validateOverrides(ModDescriptor descriptor, ModAudioManifest audio,
                                    List<ModFinding> findings) {
         Map<Integer, String> overrides = descriptor.manifest().audioOverrides();
-        if (!overrides.isEmpty() && descriptor.manifest().type() != ModType.PATCH) {
+        if (!overrides.isEmpty() && descriptor.manifest().type() == ModType.STANDALONE) {
             findings.add(error("STANDALONE_AUDIO_OVERRIDE",
                     "Standalone manifests cannot override stock music ids", AUDIO_MANIFEST_PATH));
         }

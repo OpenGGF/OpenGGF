@@ -62,4 +62,28 @@ class TestModTitleEntryRegistration {
         ModContext missing = new ModContext("racing", "any", ModAssetRoot.forTests("racing"));
         assertThrows(ModRegistrationException.class, missing::freeze);
     }
+
+    @Test
+    void namedCardEntriesAreBoundToTheOwnersManifestTransaction() {
+        ModContext game = cardContext(java.util.Set.of("online", "solo"));
+        game.registerCardEntry("online", SCENE);
+        game.registerCardEntry("solo", SCENE);
+        assertNull(game.freeze().startupScene());
+        assertEquals(java.util.Map.of("online", SCENE, "solo", SCENE), game.cardEntries());
+
+        ModContext missing = cardContext(java.util.Set.of("online"));
+        assertThrows(ModRegistrationException.class, missing::freeze);
+        ModContext duplicate = cardContext(java.util.Set.of("online"));
+        duplicate.registerCardEntry("online", SCENE);
+        assertThrows(ModRegistrationException.class, () -> duplicate.registerCardEntry("online", SCENE));
+        ModContext foreign = cardContext(java.util.Set.of("online"));
+        assertThrows(ModRegistrationException.class, () -> foreign.registerCardEntry("solo", SCENE));
+        ModContext patch = new ModContext("racing", "s2", ModAssetRoot.forTests("racing"));
+        assertThrows(ModRegistrationException.class, () -> patch.registerCardEntry("online", SCENE));
+    }
+
+    private static ModContext cardContext(java.util.Set<String> entries) {
+        return new ModContext("racing", "any", ModAssetRoot.forTests("racing"), null,
+                com.openggf.mods.ModType.GAME, java.nio.file.Path.of("saves"), entries);
+    }
 }

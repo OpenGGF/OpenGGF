@@ -42,7 +42,7 @@ public final class ModManifestParser {
     private static final Set<String> ROOT_FIELDS = Set.of(
             "formatVersion", "id", "name", "version", "authors", "description",
             "engineApiRange", "type", "baseGame", "entrypoint", "dependencies",
-            "audioOverrides", "artOverrides", "insertAfter", "patternWindows", "composition", "campaign");
+            "audioOverrides", "artOverrides", "insertAfter", "patternWindows", "composition", "campaign", "cards", "art");
     private static final Set<String> DEPENDENCY_FIELDS = Set.of("id", "versionRange");
     private static final Pattern CANONICAL_NONNEGATIVE_INT = Pattern.compile("0|[1-9][0-9]*");
     private static final Pattern NUMERIC_TOKEN = Pattern.compile(
@@ -157,7 +157,22 @@ public final class ModManifestParser {
         OptionalInt patternWindows = parsePatternWindows(root);
         return new ModManifest(formatVersion, id, name, version, authors, description,
                 engineApiRange, type, baseGame, entrypoint, dependencies, audioOverrides,
-                artOverrides, insertAfter, patternWindows, parseComposition(root.get("composition")), optionalText(root, "campaign"));
+                artOverrides, insertAfter, patternWindows, parseComposition(root.get("composition")), optionalText(root, "campaign"),
+                parseCards(root.get("cards"), type), optionalText(root, "art"));
+    }
+
+    private List<ModCard> parseCards(JsonNode node, ModType type) throws ModManifestException {
+        if (node == null) return List.of();
+        if (type == ModType.PATCH) throw new ModManifestException("Only game and standalone mods may declare cards");
+        if (!node.isArray()) throw new ModManifestException("cards must be a sequence");
+        List<ModCard> cards = new ArrayList<>();
+        for (JsonNode card : node) {
+            if (!card.isObject()) throw new ModManifestException("Each card must be a mapping");
+            requireOnlyFields(card, Set.of("id", "title", "subtitle", "art", "entry"), "cards");
+            cards.add(new ModCard(requiredText(card, "id"), requiredText(card, "title"),
+                    optionalText(card, "subtitle"), optionalText(card, "art"), optionalText(card, "entry")));
+        }
+        return List.copyOf(cards);
     }
 
     private ModCompositionMetadata parseComposition(JsonNode node) throws ModManifestException {
@@ -450,8 +465,9 @@ public final class ModManifestParser {
     private static ModType parseType(String text) throws ModManifestException {
         return switch (text) {
             case "patch" -> ModType.PATCH;
+            case "game" -> ModType.GAME;
             case "standalone" -> ModType.STANDALONE;
-            default -> throw new ModManifestException("type must be patch or standalone");
+            default -> throw new ModManifestException("type must be patch, game or standalone");
         };
     }
 

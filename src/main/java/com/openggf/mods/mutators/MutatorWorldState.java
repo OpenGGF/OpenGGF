@@ -4,7 +4,6 @@ import com.openggf.game.LevelLoadCause;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.session.WorldSession;
 import com.openggf.game.session.WorldSessionPolicyState;
-import com.openggf.mods.ModStateSaveResult;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.sprites.playable.*;
@@ -30,18 +29,16 @@ final class MutatorWorldState implements WorldSessionPolicyState, RewindSnapshot
     private java.util.function.Consumer<com.openggf.audio.GameSound> observerSounds=ignored -> { };
     private final WorldSession world;
     private final MutatorSupportProfile support;
-    private final java.util.Optional<MutatorPreferenceStore> store;
+    private final MutatorSettings settings;
     private final com.openggf.game.mutators.LevelMutatorRuntime entryRuntime;
     private final com.openggf.game.mutators.GameplayMutatorPacing pacing;
     private final com.openggf.game.mutators.StartingStateRuntime startingState =
             new com.openggf.game.mutators.StartingStateRuntime();
     private final com.openggf.game.mutators.RingHungerRuntime ringHunger =
             new com.openggf.game.mutators.RingHungerRuntime();
-    private java.util.Optional<MutatorPreferences> preferences;
     private boolean launched;
     private final java.util.Set<com.openggf.mods.mutators.MutatorConfigurationScreen> screens =
             java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-    String saveError = "";
     String admissionError = "";
 
     MutatorWorldState(WorldSession world, MutatorCatalog catalog, MutatorSupportProfile support) {
@@ -50,29 +47,20 @@ final class MutatorWorldState implements WorldSessionPolicyState, RewindSnapshot
         this.support = support;
         Map<String, MutatorSessionState.Configuration> requested = Map.of();
         if (support != null && !catalog.definitions().isEmpty()) {
-            String profile = world.rootGameModule().getGameId().code();
-            var preferenceRoot = com.openggf.game.save.SavePaths.root().toAbsolutePath().normalize().resolve("mutators");
-            try { provisionPreferenceRoot(preferenceRoot); }
-            catch (java.io.IOException failure) { saveError = failure.getMessage(); }
-            var preferenceStore = new MutatorPreferenceStore(preferenceRoot, profile);
-            store = java.util.Optional.of(preferenceStore);
-            var loaded = preferenceStore.load();
-            preferences = java.util.Optional.of(loaded.preferences());
-            if (!loaded.successful()) saveError = loaded.error();
-            try { requested = loaded.preferences().forSession(catalog.definitions()); }
-            catch (IllegalArgumentException invalid) { saveError = invalid.getMessage(); }
+            settings = new MutatorSettings(world.rootGameModule().getGameId().code(), catalog.definitions());
+            requested = settings.requested();
             // A development capture host's requests are unsaved; invalid ones fail the launch loudly.
             var launch = world.resolvedGameModule().getGameService(MutatorLaunchRequests.class);
             if (launch != null) requested = launch.applyTo(catalog.definitions(), requested);
         } else {
-            store = java.util.Optional.empty();
-            preferences = java.util.Optional.empty();
+            settings = null;
         }
         generation = GENERATIONS.incrementAndGet();
         observers = world.resolvedGameModule().getGameService(com.openggf.mods.code.GameplayObserverRegistry.class);
         state = new MutatorSessionState(generation, catalog.definitions(),
                 support == null ? Set.of() : Set.copyOf(support.capabilities(0, 0)),
                 catalog.faults(), catalog.faults()::isOwnerAvailable, requested);
+        if (settings != null) settings.attach(state);
         temporary = new TemporaryMutatorState(generation,catalog.definitions(),catalog.faults(),
                 () -> state.effective().policies().keySet(),this::nativeArt);
         entryRuntime = new com.openggf.game.mutators.LevelMutatorRuntime(world);
@@ -185,33 +173,11 @@ final class MutatorWorldState implements WorldSessionPolicyState, RewindSnapshot
         screens.forEach(com.openggf.mods.mutators.MutatorConfigurationScreen::close);
     }
 
-    /** Host-selected settings directory, created without following existing ancestor symlinks.
-     * Publication separately pins directory identity and uses SecureDirectoryStream.
-     * This creates empty directories only; creator code never supplies this path. */
-    private static void provisionPreferenceRoot(java.nio.file.Path root) throws java.io.IOException {
-        var pending = new java.util.ArrayDeque<java.nio.file.Path>();
-        for (var path=root; path!=null; path=path.getParent()) {
-            if (java.nio.file.Files.exists(path, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
-                if (java.nio.file.Files.isSymbolicLink(path) || !java.nio.file.Files.isDirectory(path, java.nio.file.LinkOption.NOFOLLOW_LINKS))
-                    throw new java.io.IOException("Settings path must contain only directories, without symlinks");
-            } else pending.addFirst(path);
-        }
-        for (var path:pending) {
-            try { java.nio.file.Files.createDirectory(path); }
-            catch (java.nio.file.FileAlreadyExistsException raced) {
-                if (java.nio.file.Files.isSymbolicLink(path) || !java.nio.file.Files.isDirectory(path, java.nio.file.LinkOption.NOFOLLOW_LINKS)) throw raced;
-            }
-        }
-    }
-
     boolean save() {
-        var preferenceStore = store.orElseThrow(
-                () -> new UnsupportedOperationException("Mutator preferences are unavailable"));
-        var draft = preferences.orElseThrow().withRequested(state);
-        var result = preferenceStore.save(draft);
-        if (result instanceof ModStateSaveResult.Failed failed) { saveError = failed.message(); return false; }
-        preferences = java.util.Optional.of(draft); saveError = ""; return true;
+        if (settings == null) throw new UnsupportedOperationException("Mutator preferences are unavailable");
+        return settings.save(state);
     }
+    String saveError() { return settings == null ? "" : settings.error; }
 
     private static MutatorSessionState.LoadCause mapped(LevelLoadCause cause) {
         return switch (cause) {

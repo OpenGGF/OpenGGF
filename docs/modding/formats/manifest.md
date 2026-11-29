@@ -7,7 +7,8 @@ and input limits come from
 [`ModInputLimits`](../../../src/main/java/com/openggf/io/ModInputLimits.java).
 
 Required fields are `id`, `name`, `version`, `engineApiRange` and `type`.
-A `patch` also requires `baseGame`. A `standalone` manifest omits it.
+A `patch` or `game` also requires `baseGame` (`s1`, `s2`, `s3k`, `scd`,
+or `any` for compatible compiled mods). A `standalone` omits it.
 `formatVersion` defaults to `1`. Omitted `authors` and `dependencies` default
 to empty lists, `description` to empty text, and `audioOverrides` and
 `artOverrides` to empty maps. A supplied description must be nonblank.
@@ -22,6 +23,36 @@ field. A data-only patch targeting a single stock game can omit it.
 `insertAfter` is valid only with a supported patch-game stock anchor.
 `patternWindows` and `composition` are optional. Unknown fields, duplicate keys,
 nulls, aliases, merges and shorthand dependencies are errors.
+
+A game or standalone manifest can declare up to 16 hub cards. Patch manifests
+cannot declare `cards`.
+
+```yaml
+cards:
+  - id: online
+    title: Online Time Attack
+    subtitle: Race other players
+    art: art/card.png
+    entry: online
+```
+
+`id` is unique within the manifest. Keep it stable to retain that card's
+recent-play and shelf preferences. `title` is required. When the subtitle is
+omitted, the hub describes the base game or standalone game. `art` is optional
+and names a package-relative ROM-free PNG with the 124 × 76 aspect ratio, a
+maximum size of 256 × 160 pixels and a 128 KiB byte limit. The catalogue reads
+this metadata and validates the image before code trust.
+The library draws the title at its native text size and crops the lower half of
+the image at integer scale. Put the scene or motif there to keep it visible.
+
+A patch may supply top-level `art: art/preview.png` for its Mod Manager Details
+page. It uses the same package-relative PNG, dimensions and byte limit as card art.
+The manager shows it before code trust. A patch preview never adds a game card.
+
+`entry` selects a scene bound with `ModContext.registerCardEntry`. Cards can
+share an entry. A card without an entry follows its mod's default launch, and
+a game or standalone mod can omit the list for one implicit card. The
+[scene guide](../guides/mod-scenes.md) describes both launch paths and fallback art.
 
 Use the checked [music](../samples/phase4-gallery-music-pack/META-INF/openggf-mod.yaml),
 [reskin](../../../src/test/resources/mods/sample-reskin-src/META-INF/openggf-mod.yaml),
