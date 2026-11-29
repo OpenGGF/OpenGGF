@@ -143,14 +143,22 @@ class TestScopedPaletteGraphicsAccess {
             var alias=ScopedPaletteGraphicsAccess.acquire(graphics,owner,palettes());
             int base=ScopedPaletteGraphicsAccess.base(first,graphics,owner);
             ScopedPaletteGraphicsAccess.release(first,owner);
-            var replacement=ScopedPaletteGraphicsAccess.acquire(graphics,owner,palettes());
+            Palette[] replacementColors = palettes();
+            for (Palette palette : replacementColors) {
+                palette.setColor(1, new Palette.Color((byte) 127, (byte) 17, (byte) 33));
+            }
+            var replacement=ScopedPaletteGraphicsAccess.acquire(graphics,owner,replacementColors);
             assertEquals(base,ScopedPaletteGraphicsAccess.base(replacement,graphics,owner));
             uploads.attempted.clear();
+            uploads.attemptedPalettes.clear();
+            ScopedPaletteGraphicsAccess.acquire(graphics, owner, replacementColors);
+            assertTrue(uploads.attempted.isEmpty(), "publishing the same colors skips GPU writes");
             ScopedPaletteGraphicsAccess.release(alias,owner);
             assertTrue(uploads.attempted.isEmpty(),"an unreleased stale generation never reaches row cleanup");
             assertTrue(ScopedPaletteGraphicsAccess.valid(replacement,graphics,owner));
             ScopedPaletteGraphicsAccess.release(replacement,owner);
             assertEquals(java.util.List.of(base,base+1,base+2,base+3),uploads.attempted);
+            assertBlankAttempts(uploads);
         } finally { graphics.setHeadlessMode(true);graphics.cleanup();RenderContext.reset(); }
     }
 
