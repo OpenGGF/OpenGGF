@@ -7,6 +7,15 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Angel Island's hollow tree** now uses the cartridge's Player 2 standing
+  bit selection when Player 1 changes riding pose.
+
+- **Hydrocity's Mega Chopper** counts new directional presses while attached.
+  Releasing one direction while holding the other no longer counts toward escape.
+
+- **Death Egg retracting springs** honor the collision path selected by their
+  subtype. Retail placements keep the rider's current path.
+
 - **ROM item placement in Sonic 1, Sonic 3 & Knuckles and Sonic CD.** Unlock
   each game's original debug cheat to move the cursor, cycle the current
   stage's catalogue and place objects. Each game uses its own cursor motion
@@ -16,12 +25,21 @@ under the matching area heading; see the
 - Holding rewind as a level reveal fade ends now starts rewinding on the next
   eligible frame and preserves the existing rewind history.
 
+- **Retail cheats:** Sonic 1 recognizes its regional title codes and A+Start.
+  Sonic 2's Options sound test unlocks A+Start level select. The 15-continue
+  code carries its award into gameplay when starting from Options' 1 PLAYER
+  row. Title Start and a Level Select level launch clear the count.
+  Sonic 2 and Knuckles in Sonic 2 award the emerald count when
+  their respective sound-test codes finish. The Angel Island vine unlocks
+  the locked-on Sonic 3 & Knuckles title's Sound Test choice, which opens
+  Level Select. The vine unlock also admits the Mushroom Hill pulley debug code.
+
 - **Locked-on Sonic 3 & Knuckles level select:** the ROM's 33 choices now
   include the Lava Reef boss, Hidden Palace, the Death Egg finale, Pachinko,
   Slots and both Blue Sphere sets. C cycles the numbered teams, Start observes
   their stage restrictions, and Sound Test uses the original button controls.
-  Both special-stage choices fade the menu to white and return to Angel Island
-  Act 1 in a no-save session.
+  Both special-stage choices fade the menu to white over the original 22
+  V-ints and return to Angel Island Act 1 in a no-save session.
 
 - **Sonic 2 special stage:** the checkered START flags no longer fly out over
   the black side bars when the stage begins, or when rewind plays the start
@@ -269,6 +287,9 @@ under the matching area heading; see the
   mailbox at entry or written while the chant plays no longer start after it.
   A stop that ends the chant is cleared with the other pending requests.
 
+- **Sonic & Knuckles and locked-on SEGA chant:** starting the chant stops
+  music and sound effects that are already playing, as on the cartridge.
+
 - **The Doomsday Zone:** the second boss phase preserves the ship's fractional
   vertical position, Hyper Sonic's after-image uses the original history slots,
   and his palette keeps cycling through the white exit fade.
@@ -311,7 +332,9 @@ under the matching area heading; see the
   Seamless reload supports mod-wrapped event providers; projected indoor views
   retain camera-copy shake, and rewind preserves timed as well as constant shake.
   The Act 1 terrain reload carries background mode and drift into Act 2.
-  Empty cloud addresses leave the next scroll word for the next live cloud.
+  Act 2's cloud scroll cursor advances only for live addresses, matching the
+  cartridge. This has no visible effect in shipped gameplay because allocation
+  stops at the first failure and the cloud objects leave no gaps in the list.
 
 - **Sonic CD (development preview):** Sonic CD runs from the user's own USA
   disc image (a cue sheet and its tracks, or a lossless CHD made from them with

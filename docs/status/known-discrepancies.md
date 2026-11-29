@@ -3168,7 +3168,8 @@ the owning KiS2 routine in the catalogue):
 - **Presentation.** Chip-backed title animation, special-stage character/HUD,
   ring targets, results lettering, ending/continue player and CNZ Knuckles slot
   pictures are implemented. KiS2's directional title code opens level select
-  with A+Start; its Super sound-test sequence survives new-game initialization.
+  with A+Start. Its Super sound-test sequence writes the emerald count while
+  leaving the per-stage collected flags intact.
   Results headings move independently, including the all-emeralds Super message.
   Chip-backed play reads its two-entry placement list and recognizes the
   lock-on debug sound-test code. Tier one follows the stock level-select and

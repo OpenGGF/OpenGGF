@@ -1045,10 +1045,11 @@ either skips dispatch or replaces the copied entries with fresh input.
 Original Sonic 3 therefore drops the old requests, including a stop byte
 consumed by the chant. Sonic & Knuckles omits the two transfers.
 
-The production audio session models request survival at transport entry and
-exit. `TestSonic3kCartridgeAudio` checks natural completion, explicit stop,
-rewind, and the Sonic & Knuckles and locked-on controls. The engine accepts
-input at presentation boundaries and renders the DAC byte cadence. The exact
+Before those transfers, `zPlaySegaSound` (Sound/Z80 Sound Driver.asm:2703-2719)
+stops active music and SFX in both drivers. `TestSonic3kCartridgeAudio` checks
+the entry stop on all three cartridge profiles, plus request survival at
+natural completion, explicit stop, and rewind. The engine accepts input at
+presentation boundaries and renders the DAC byte cadence. The exact
 ordering of a 68000 mailbox write, DAC byte, and V-INT inside a presentation
 interval remains outside the engine's timing model.
 

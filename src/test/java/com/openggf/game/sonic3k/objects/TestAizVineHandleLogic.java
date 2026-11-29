@@ -5,6 +5,7 @@ import com.openggf.tests.TestEnvironment;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kCheatFlags;
+import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.sprites.playable.Sonic;
@@ -33,34 +34,6 @@ class TestAizVineHandleLogic {
     }
 
     @Test
-    void firstPlayerOnTheRideVineEnablesThePulleyPrerequisite() {
-        var handle = new AizVineHandleLogic.State();
-        handle.x = 0x2000;
-        handle.y = 0x0400;
-        var sonic = player("sonic", handle);
-        sonic.setRenderFlagOnScreen(true);
-        var flags = new Sonic3kCheatFlags();
-        var services = new TestObjectServices() {
-            @Override public <T> T gameService(Class<T> type) {
-                return type == Sonic3kCheatFlags.class ? type.cast(flags) : null;
-            }
-        };
-        AizVineHandleLogic.updatePlayers(handle, services, sonic, null, 0);
-        assertEquals(1, handle.p1.grabFlag);
-        for (int direction = 0; direction < 3; direction++) {
-            for (int tap = 0; tap < 3; tap++) {
-                sonic.setDirectionalInputPressed(direction == 2, false, direction == 0, direction == 1);
-                AizVineHandleLogic.updatePlayers(handle, services, sonic, null, 0);
-                sonic.setDirectionalInputPressed(false, false, false, false);
-                AizVineHandleLogic.updatePlayers(handle, services, sonic, null, 0);
-            }
-        }
-        assertTrue(flags.isLevelSelectEnabled());
-        assertTrue(flags.isSlowMotionEnabled());
-        assertFalse(flags.isDebugCheatEntered());
-    }
-
-    @Test
     void sidekickGrabMirrorsObjectControlBitZeroWithoutLockingSonicInputHistory() {
         AizVineHandleLogic.State handle = new AizVineHandleLogic.State();
         handle.x = 0x2000;
@@ -86,6 +59,40 @@ class TestAizVineHandleLogic {
         assertTrue(tails.isObjectControlled());
         assertTrue(tails.isObjectControlAllowsCpu());
         assertTrue(tails.isObjectControlSuppressesMovement());
+    }
+
+    @Test
+    void onlyTheExactPlayerOneDirectionEdgesUnlockLevelSelectWhileHanging() {
+        var handle = new AizVineHandleLogic.State();
+        var player = player("main", handle);
+        var flags = new Sonic3kCheatFlags();
+        var chimes = new java.util.ArrayList<Integer>();
+        var services = new TestObjectServices() {
+            @Override
+            public <T> T gameService(Class<T> type) {
+                return type == Sonic3kCheatFlags.class ? type.cast(flags) : null;
+            }
+
+            @Override
+            public void playSfx(int id) { chimes.add(id); }
+        };
+        AizVineHandleLogic.updatePlayers(handle, services, player, null, 0);
+        assertEquals(1, handle.p1.grabFlag);
+        chimes.clear();
+        String[] sequences = {"LLLRRRUDU", "LLLRRRUUU"};
+        for (int attempt = 0; attempt < sequences.length; attempt++) {
+            for (char key : sequences[attempt].toCharArray()) {
+                player.setLogicalInputState(key == 'U', key == 'D', key == 'L', key == 'R', false);
+                AizVineHandleLogic.updatePlayers(handle, services, player, null, 0);
+                AizVineHandleLogic.updatePlayers(handle, services, player, null, 0);
+                player.clearLogicalInputState();
+                AizVineHandleLogic.updatePlayers(handle, services, player, null, 0);
+            }
+            assertEquals(attempt == 1, flags.isLevelSelectEnabled());
+            assertEquals(attempt == 1, flags.isSlowMotionEnabled());
+            assertFalse(flags.isDebugCheatEntered(), "the pulley owns Debug_cheat_flag");
+        }
+        assertEquals(List.of(Sonic3kSfx.RING_RIGHT.id), chimes);
     }
 
     @Test

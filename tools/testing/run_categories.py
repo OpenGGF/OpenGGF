@@ -270,6 +270,13 @@ def make_plan(root, data, base, requested, guards=False, workers=1):
             'scope': 'bounded smoke suite and guards; full-suite is public-release-only; trace/native profiles are separate'}
 
 
+def test_environment(plan, environment):
+    if plan.get('headless_gl') == 'surfaceless-egl':
+        return {key: value for key, value in environment.items()
+                if key not in ('DISPLAY', 'WAYLAND_DISPLAY')}
+    return environment
+
+
 def skip_capabilities(skip_policy, environment, roms=()):
     """Declare only inputs this launch demonstrably supplies or never supplies.
 
@@ -527,7 +534,9 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
         # The runner forwards launch variables; a ROM property set there stays the caller's.
         caller = caller_rom_properties((), root)
         roms = without_caller(rom_args(root, rom_directory), caller)
-        capabilities = skip_capabilities(skip_policy, os.environ, roms)
+        environment = test_environment(plan, os.environ)
+        capabilities = skip_capabilities(skip_policy, environment, roms)
+        launch_options = {'environment': environment} if headless_gl else {}
         plan['working_tree_fingerprint'] = initial_state
         plan['max_minutes'] = max_minutes
         plan['ordinary_batch_classes'] = ORDINARY_BATCH_CLASSES
@@ -551,7 +560,8 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
         try:
             preparation['exit_code'] = run_logged(command, root, run / 'preparation.log', temporary,
                                                    timeout=max_minutes * 60,
-                                                   idle_timeout=IDLE_SECONDS, queue_fd=tree_fd, timings=preparation)
+                                                   idle_timeout=IDLE_SECONDS, queue_fd=tree_fd,
+                                                   timings=preparation, **launch_options)
             if tree_state(root) != initial_state:
                 raise ValueError('Working tree changed during preparation; no test batches launched')
             if preparation['exit_code']:
@@ -641,9 +651,10 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
                     exit_code = None
                     try:
                         options = dict(timeout=max_minutes * 60 - elapsed,
-                                       idle_timeout=IDLE_SECONDS, queue_fd=fd)
+                                       idle_timeout=IDLE_SECONDS, queue_fd=fd,
+                                       **launch_options)
                         if lean is not None:
-                            options['environment'] = lean[1]
+                            options['environment'] = test_environment(plan, lean[1])
                         exit_code = run_logged(command, root, run / f'{lane}.log', temporary, **options)
                     except TimeoutError as error:
                         total['reason'] = str(error)
@@ -743,7 +754,7 @@ def main(argv=None):
     parser.add_argument('--workers', type=int, choices=(1, 2), default=1,
                         help='ordinary JVM workers (default: 1); guards always use one worker')
     parser.add_argument('--headless-gl', choices=('surfaceless-egl',),
-                        help='explicit Linux graphics backend for preparation and every test batch')
+                        help='Linux EGL backend with display variables removed for Maven children')
     parser.add_argument('--run', action='store_true', help='execute the plan; otherwise print JSON only')
     parser.add_argument('--preflight', action='store_true', help='check Java and guard tools without running tests')
     parser.add_argument('--max-minutes', type=float, default=DEFAULT_MINUTES, help='per-invocation Maven timeout across lanes, excluding queue wait (default: 40 minutes)')
@@ -801,7 +812,7 @@ def main(argv=None):
                 caller = caller_rom_properties((), ROOT)
                 discovered = without_caller(rom_args(ROOT, args.rom_directory), caller)
                 roms = rom_properties(discovered, caller)
-                inputs = skip_capabilities(skip_policy, os.environ, discovered)
+                inputs = skip_capabilities(skip_policy, test_environment(plan, os.environ), discovered)
                 print(f"Skip policy: {len(skip_policy['rules'])} exact rules; skip inputs "
                       + (','.join(f'{k}={str(v).lower()}' for k, v in sorted(inputs.items())) or '-')
                       + f'; {describe(roms)}')

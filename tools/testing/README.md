@@ -186,9 +186,11 @@ inventory is needed; default plans cap changed-path detail at 50 entries to keep
 
 On Linux, optional `--headless-gl surfaceless-egl` forwards the exact Maven argument
 `-Dopenggf.headless.gl=surfaceless-egl` to `test-compile`, every ordinary batch and
-the guard invocation. The selected backend is recorded in the plan, including the
-plan rebuilt under the worktree lock. Omitting the option keeps the existing command
-defaults. The option leaves environment variables, JVM capacity and test selection unchanged.
+the guard invocation. These Maven launches omit `DISPLAY` and `WAYLAND_DISPLAY`
+even when the caller has a desktop session. The selected backend is recorded in
+the plan, including the plan rebuilt under the worktree lock. Omitting the option
+keeps the existing command defaults. The caller's environment, JVM capacity and
+test selection stay unchanged.
 Tool preflight checks prerequisites; it does not create or validate an EGL context.
 
 | Category | Coverage |
@@ -374,10 +376,12 @@ on an undeclared input, or lacks a report identity leaves the lane and run
 **incomplete** with exit 1. Test failures take precedence (**failed**), and a lane
 whose every case skipped still fails even when each skip is allowed.
 
-The runner declares only inputs it can establish from the launch: `gl` is present
-when `DISPLAY` or `WAYLAND_DISPLAY` is set, matching the release gate's display check
+The runner declares only inputs it can establish from the test environment: `gl` is
+present when `DISPLAY` or `WAYLAND_DISPLAY` is set, matching the release gate's display check
 (this capability describes display-backed GL; explicit EGL fixtures enforce
-their own backend requirements); `s2_bk2` and
+their own backend requirements). With `--headless-gl surfaceless-egl`, the runner
+removes both display variables from Maven preparation and test launches and
+reports display-backed GL as absent. `s2_bk2` and
 `s3k_observations` are present when `JAVA_TOOL_OPTIONS`, `JDK_JAVA_OPTIONS`,
 `_JAVA_OPTIONS` or `MAVEN_ARGS` passes their `-D` property; generated local
 references are absent. Unparseable options and new policy inputs stay undeclared,
