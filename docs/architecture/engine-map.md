@@ -58,11 +58,21 @@ VDP execution, a virtual bus transaction or a physical-peripheral return chain
 before ordinary loading or gameplay may proceed. Preserve actual game-level
 ordering and resource ownership without inventing hardware prerequisites.
 
-Specific sound-hardware synthesis is the narrow exception. The existing YM2612
-and PSG chip implementations are permitted because they produce the required
-sound. This exception does not authorize general CPU/Z80 execution, system-bus
-emulation or video-device simulation around audio. Ordinary synchronization of
-the engine's audio producer remains a software ownership concern.
+The Sega CD rotation and scaling operation in
+[`CdStampGraphics`](../../src/main/java/com/openggf/game/soniccd/device/CdStampGraphics.java)
+is rendering. Like the engine renderer that reproduces VDP output, it computes
+output pixels directly from its inputs. `CdStampFloor` uses those pixels for the
+special-stage floor and `CdTitleClouds` uses them for the title clouds. The pixel
+kernel has no CPU, cycle timing, ownership or IRQ logic. Hardware scheduling,
+Word RAM ownership, busy/IRQ ordering and cycle costs are outside scope.
+
+Specific sound-hardware synthesis is the narrow exception. The permitted chips
+are the YM2612, the PSG and the Sega CD Ricoh RF5C164 PCM chip
+([`CdPcmDevice`](../../src/main/java/com/openggf/game/soniccd/device/pcm/CdPcmDevice.java)).
+This exception does not authorize CPU execution or timing simulation,
+system-bus emulation or video-device simulation around audio. Ordinary
+synchronization of the engine's audio producer remains a software ownership
+concern.
 
 External emulators are research and verification tools. Native reference
 captures, disassembly analysis and trace comparisons remain allowed. During

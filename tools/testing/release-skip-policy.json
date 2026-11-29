@@ -11,8 +11,7 @@
     "s3k_pachinko_roundtrip": "Recorded three-segment S3K AIZ pachinko round-trip fixture at src/test/resources/traces/s3k/runs/s3k-aiz-pachinko-roundtrip; explicitly declare absent only after checking the directory is absent.",
     "soniccd_media": "-Dsoniccd.media.root directory holding the user's Sonic CD disc images (optional user media; declared present only for an explicit media root). Rules on this input are the regional, CUE-layout, CHD-comparison and media-root-native tests",
     "soniccd_disc": "the user's Sonic CD (USA) disc as -Dsoniccd.disc.path (the queued wrappers discover the root CHD) or under -Dsoniccd.media.root (optional user media; declared present when the launch supplies either)",
-    "soniccd_native": "-Dsoniccd.native.root BizHawk Sonic CD reference captures and traces (optional measurement input; tests also look beside the media root)",
-    "soniccd_stamp_ledger": "-Dsoniccd.stamp.ownerLedger native Sonic CD stamp owner ledger (optional measurement input)"
+    "soniccd_native": "-Dsoniccd.native.root BizHawk Sonic CD reference captures and traces (optional measurement input; tests also look beside the media root)"
   },
   "rules": [
     {
@@ -6291,13 +6290,6 @@
       "evidence": "src/test/java/com/openggf/game/soniccd/scene/TestCdWarpScene.java:333",
       "allowed_when_absent": "soniccd_disc",
       "note": "user's Sonic CD disc"
-    },
-    {
-      "match": "com.openggf.game.soniccd.service.graphics.TestCdStampOwnerLedgerSourceModel#comparesEveryR4SubmissionRemainingCountCostRebaseAndBothCompletionPhases",
-      "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/game/soniccd/service/graphics/TestCdStampOwnerLedgerSourceModel.java:58",
-      "allowed_when_absent": "soniccd_stamp_ledger",
-      "note": "native stamp owner ledger"
     },
     {
       "match": "com.openggf.TestSonicCdPlayerLaunch#aSaveSurvivesARestartAndContinueRunsTheSavedZone",

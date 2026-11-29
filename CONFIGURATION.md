@@ -324,15 +324,15 @@ native recordings the tests compare with, by JVM system properties
 | `soniccd.trace.frontier`, `soniccd.trace.dumpFrom`, `soniccd.trace.dumpTo` | `TestSonicCdR11aTraceReplay` | Expected first-error row, and a row range to print. |
 | `soniccd.special.native.root` | special stage native tests | Special stage recordings. Default `<native root>/rehost-special`. |
 | `soniccd.pcm.fixtures`, `soniccd.pcm.musicFixtures` | `TestCdPcmNativeContinuations`, `TestCdPcmNativeMusic` | Native PCM chip captures. Unset: skipped. |
-| `soniccd.stamp.fixtures`, `soniccd.stamp.ownerLedger` | `TestCdStampNativeContinuations`, `TestCdStampOwnerLedgerSourceModel` | Native stamp renderer captures and owner ledger. Unset: skipped. |
+| `soniccd.stamp.fixtures` | `TestCdStampNativeContinuations` | Native stamp renderer captures. Unset: skipped. |
 | `obj3.probe`, `obj3.warp`, `obj3.census`, `obj3.idle` and their modifiers (`obj3.dump`, `obj3.slots`, `obj3.poke`, `obj3.warp.from`, `obj3.census.ids`, `obj6.floor`, `obj6.water`) | `TestObj3Probe` | Explicit diagnostics that print engine state beside a fixture's rows; each method skips unless its property is set. |
 | `boss1.diagRow`, `qqzboss.diagRow`, `ttzboss.arenaX`, `ttzboss.chaseRewindRow`, `ttzboss.timelineFrames` | boss native, rewind and timeline tests | Diagnostic rows and timeline overrides for one boss check. |
 
 In a category run, test JVMs see these properties only through `MAVEN_ARGS`
 or a JVM option variable; the runner itself adds only a discovered
-`soniccd.disc.path`. The runner declares the media root, the native root and the
-stamp ledger present when `soniccd.media.root`, `soniccd.native.root` or
-`soniccd.stamp.ownerLedger` is set, and classifies skips with
+`soniccd.disc.path`. The runner declares the media and native roots present when
+their corresponding `soniccd.media.root` and `soniccd.native.root` properties are
+set, and classifies skips with
 `tools/testing/release-skip-policy.json`.
 
 ---
