@@ -8,6 +8,19 @@ deliberate bug-fixes of ROM data), see
 
 For general (cross-game) bugs, see [known-bugs.md](known-bugs.md).
 
+## Blue Spheres fixed-stage support (owner decision)
+
+DetermineWhichGame (sonic3k.asm:319-355) routes the supported Sonic 2 serials
+to Knuckles in Sonic 2 and the Sonic 3 serial to Sonic 3 & Knuckles.
+sub_4CCA6 (sonic3k.asm:100423-100465) selects the full Blue Spheres game for
+both supported Sonic 1 revisions. Other eligible cartridges take the
+single-stage route, where sub_4CD18 (sonic3k.asm:100470-100605) derives
+layout pieces from the attached ROM's header fields.
+
+The fixed-stage route is unreachable with supported media. Adding cartridge
+support for that route or exposing fixed stages as an engine feature awaits
+an owner decision.
+
 ## S3K PAL songless fades omit the extra driver service
 
 `zVInt` (Sound/Z80 Sound Driver.asm:470-499) uses the global PAL divider to

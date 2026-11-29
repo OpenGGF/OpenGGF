@@ -667,15 +667,12 @@ under the matching area heading; see the
   follows the object loop, and Sonic 1's loop never ran it. It does now, which
   changes nothing for Sonic 1 without a donor.
 
-- **Blue Spheres:** new under **Extras** when the Sonic 3&K and Sonic 1 ROMs
-  are both present. It is the game Sonic & Knuckles starts with Sonic 1 locked
-  on, rebuilt from the S&K ROM: the title and menu, endless generated stages,
-  12-digit level codes, Sonic or Knuckles, the results screen and the perfect
-  showcase. Stages run on the Sonic 3&K special stage. Sonic 1 is read only for
-  its header. One intentional difference: any button opens the menu from NO WAY!,
-  where the cartridge needs A, B and C together. The single fixed stage other
-  cartridges unlock is not offered. Blue Spheres is an extra of Sonic 3&K, not a
-  separate game.
+- **Blue Spheres** is available under **Extras** with Sonic & Knuckles and
+  Sonic 1 (REV00 or REV01). The catalogue accepts separate cartridges and
+  lock-on ROM windows. The game starts at level 1. The S&K ROM supplies its
+  title, generated stages, level-code menu, characters and results. Sonic 1
+  supplies the lock-on header. Any button opens the menu from NO WAY! in
+  OpenGGF. The cartridge needs A, B and C together.
 
 - **Knuckles climbs Green Hill's cliffs in Sonic 1:** with Sonic 3&K donating,
   Knuckles could not grab a Green Hill cliff face unless terrain lay behind it,
