@@ -136,6 +136,7 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         }
         RomByteReader reader = stage.reader();
 
+        registerDebugPreviews(level, reader);
         register(RING, sheet(reader, entry.ringMappings(), RING_TILE));
         animations.put(RING, animationSet(reader, entry.ringAnimations()));
         register(MONITOR, sheet(reader, entry.monitorMappings(), MONITOR_TILE));
@@ -164,6 +165,20 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         // Per-owner sheets: the common fragment, then the loaded zone's fragment (each lane owns its own).
         for (var fragment : com.openggf.game.soniccd.objects.SonicCdObjectRegistry.artFragments(loaded.stage().zone())) {
             fragment.registerArt(this);
+        }
+    }
+
+    private void registerDebugPreviews(CdLevel level, RomByteReader reader) {
+        for (var item : level.debugItems()) {
+            int offset = (item.mappingAddress() & 0xFFFFFF) - CdStageImage.WORD_RAM;
+            // The R11D count includes one row of following code. Keep the
+            // retail catalogue index, but it has no level-file sprite mapping.
+            if (offset < 0 || offset >= reader.size() || sheets.containsKey(item.artKey())) continue;
+            var frame = CommonSpriteDataLoader.loadVer1MappingFramesWithSignedOffsets(
+                    reader, offset, item.frame() + 1).getLast();
+            var frames = withTilePriority(List.of(frame), item.tile());
+            register(item.artKey(), new ObjectSpriteSheet(vram.window(item.tile() & 0x7FF, span(frames)),
+                    frames, tilePalette(item.tile()), 1));
         }
     }
 

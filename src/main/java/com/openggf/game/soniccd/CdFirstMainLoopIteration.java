@@ -1,6 +1,8 @@
 package com.openggf.game.soniccd;
 
 import com.openggf.game.GameServices;
+import com.openggf.game.LevelDebugPlacement;
+import com.openggf.game.LevelGamestate;
 
 /**
  * The one owner of what the level load runs in place of the ROM's level start and first main-loop
@@ -58,10 +60,12 @@ final class CdFirstMainLoopIteration {
         // probe). A no-op without water; the engine's frame moves it once per later V-INT.
         level.advanceDynamicWaterLevel();
         var player = camera.getFocusedSprite();
-        // VInt_Level's UpdateHUD ticks the clock unless the title card's ctrlLocked holds it
-        // (Level/Main.asm:847; HUD and Points/Main.asm:255-267): a warp arrival or a checkpoint restart has no
-        // card, so the clock moves on this first frame.
-        if (level.getLevelGamestate() instanceof com.openggf.game.LevelGamestate clock) clock.update();
+        // VInt_Level's UpdateHUD (Level/_Objects/HUD and Points/Main.asm:252-267)
+        // skips the timer when debugCheat is set, including a warp arrival or checkpoint restart.
+        if (level.getLevelGamestate() instanceof LevelGamestate clock
+                && !LevelDebugPlacement.freezesLevelTimer(level, GameServices.gameState())) {
+            clock.update();
+        }
         // SpawnObjects and RunObjects: every object's routine 0 (spawned pieces included) in the same pass as
         // ObjSonic_Init, so the loaded state is levelFrames 1 for objects as for Sonic (Level/Main.asm:400-403).
         com.openggf.level.objects.ObjectManagerInternalAccess.runSpawnerBeforeObjectPass(objects, camera.getX());

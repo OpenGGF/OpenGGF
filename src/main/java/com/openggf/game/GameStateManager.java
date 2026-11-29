@@ -203,9 +203,9 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * the frame while the V-int / frame counter still advances, exactly matching
      * the ROM {@code Pause_Loop} which only runs the V-int routine while paused.
      * <p>
-     * ROM pause routines (universal across all three games — the trigger and
-     * unpause are a Start-press edge in every case; per-game divergences are
-     * debug-only cheats gated by Slow_motion_flag and are inert in normal play):
+     * The cartridge pause routines use a Start-press edge for ordinary pause
+     * and resume. Native Competition pause handlers also dispatch A/B/C when
+     * the cartridge's slow-motion flag is set.
      * <ul>
      *   <li>S1 {@code PauseGame} / {@code Pause_Loop} —
      *       {@code docs/s1disasm/_inc/PauseGame.asm:5-54}</li>

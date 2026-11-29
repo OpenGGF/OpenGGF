@@ -24,7 +24,8 @@ SHARED_DEVELOPMENT_TRAILER_BASELINE=f514a5f13d353550f8421462c773f17f90a04100
 #     surface without the candidate pin; the current pin covers that surface.
 REVIEWED_TRAILER_EXEMPT_COMMITS="aafbb4ba77d87b91050a3ab982dbf2398038bf92 306b960af2be7cea46dc8d1358d6c4507962fa40"
 RELEASE_RANGE_BASE=
-ROM_LIKE_DENYLIST_EXTENSIONS=".gen .smd .bin .sms .gg .32x"
+# Match archive formats explicitly so compressed test data such as .csv.gz remains valid.
+ROM_LIKE_DENYLIST_EXTENSIONS=".gen .smd .bin .sms .gg .32x .chd .iso .cue .zip .7z .tar .tar.gz .tgz .tar.xz .tar.bz2 .tar.zst .rar .appimage .exe .msi .dmg .deb .rpm"
 EMPTY_TREE_OID=4b825dc642cb6eb9a060e54bf8d69288fbee4904
 ALL_ZERO_OID=0000000000000000000000000000000000000000
 POSIX_HOME_ROOT=/home
@@ -708,6 +709,8 @@ commit_introduced_lines_have_machine_local_home() {
 
 is_rom_like_path() {
     lower=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+    # Git's line-oriented path output C-quotes unusual names, leaving the suffix before a quote.
+    lower=${lower%\"}
     # Candidate lists use newline IFS; the extension list is space-separated.
     rom_like_ifs=$IFS
     IFS=' '
@@ -963,7 +966,7 @@ validate_file_size_policy() {
         fixture_ref=INDEX
         [ "$mode" != "commit" ] || fixture_ref=$commit
         if is_rom_like_path "$path" && ! is_approved_authored_fixture "$fixture_ref" "$path"; then
-            append_error "\`$path\` looks like a ROM/binary asset. Keep user-supplied ROMs and ROM-derived binary assets untracked."
+            append_error "\`$path\` violates the ROM/binary asset policy. Keep user-supplied ROMs, ROM-derived binary assets, disc images and downloaded archives/installers untracked."
         fi
         if [ "$mode" = "commit" ]; then
             size=$(commit_blob_size "$commit" "$path")

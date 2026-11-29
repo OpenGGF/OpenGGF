@@ -877,9 +877,8 @@ public class Sonic1PushBlockObjectInstance extends AbstractObjectInstance
      * <p>
      * In MZ Act 2, at X=$DD0/$CC0/$BA0, spawns geyser at X-$20.
      * In MZ Act 3, at X=$560/$5C0, spawns geyser at X+$20.
-     * <p>
-     * Note: GeyserMaker (id_GeyserMaker = 0x4C) is not yet implemented.
-     * This method is a placeholder that will work once the geyser object is added.
+     * Each admitted {@link Sonic1LavaGeyserMakerObjectInstance} retains the block
+     * so it can launch the same platform.
      */
     private void checkLavaGeyser() {
         if (!isMZ) {
