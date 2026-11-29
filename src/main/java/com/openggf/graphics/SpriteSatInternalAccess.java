@@ -34,6 +34,15 @@ public final class SpriteSatInternalAccess {
         public void beginLogicalCollection(SpriteSatMaskPostProcessor.LogicalViewport viewport) {
             graphics.beginLogicalSpriteSatCollection(viewport);
         }
+        public boolean highPriority() {
+            return graphics.getCurrentSpriteHighPriority();
+        }
+        public void submitMappedPiece(int x, int y, int width, int height, int pattern, int rawTileWord,
+                int palette, boolean hFlip, boolean vFlip, boolean piecePriority, boolean globalPriority,
+                SpriteMaskReplayRole role) {
+            graphics.submitMappedSpriteSatPiece(x, y, width, height, pattern, rawTileWord, palette,
+                    hFlip, vFlip, piecePriority, globalPriority, role);
+        }
         public void submitGroups(List<SpriteSatEntry> geometry, Runnable producer) {
             graphics.submitSpriteSatGroups(geometry, producer);
         }
