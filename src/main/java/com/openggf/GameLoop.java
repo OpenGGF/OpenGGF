@@ -1219,14 +1219,20 @@ public class GameLoop {
 
         if (RewindReleaseRetryCoordinator.consumePendingFrame(liveRewindManager, inputHandler)) return;
         boolean rewindBlocked = isRewindBlocked();
-        if (currentGameMode == GameMode.LEVEL
+        // The final fade callback clears its pending flag after this iteration
+        // has already spent its VBlank. Defer replay while still allowing the
+        // existing blocked-mode cleanup to run.
+        boolean canHandleRewindInput = rewindBlocked || activePlcLifecycleFrame == null
+                || activePlcLifecycleFrame.canReplaceWithReplay();
+        if (canHandleRewindInput && currentGameMode == GameMode.LEVEL
                 && TraceSessionLauncher.active() != null
                 && TraceSessionLauncher.active().handleRealtimeRewindInput(
                         rewindBlocked, inputHandler)) {
             inputHandler.update();
             return;
         }
-        if ((currentGameMode == GameMode.LEVEL || isBonusStageRewindable() || isSpecialStageRewindable())
+        if (canHandleRewindInput
+                && (currentGameMode == GameMode.LEVEL || isBonusStageRewindable() || isSpecialStageRewindable())
                 && TraceSessionLauncher.active() == null
                 && runPolicy().liveRewind()
                 && liveRewindManager.handleRealtimeRewindInput(
