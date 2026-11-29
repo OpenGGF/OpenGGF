@@ -951,7 +951,8 @@ under the matching area heading; see the
   `MutatorGameplayCaptureTool` take a repeatable `--mutator id:option=value,...`
   flag to set mutators for a capture without touching saved settings. The 0.7
   candidate API gains `StartingStatePolicy`, `RingHungerPolicy` and five
-  capabilities.
+  capabilities. Installed mutator catalogs now allocate less during ordinary
+  play, including when all mutators are disabled.
 
 - **Gameplay capture rewind direction:** `GameplayCaptureTool` accepts several
   `--rewind FRAME:LENGTH[:half|normal|double]` windows, each holding the configured
