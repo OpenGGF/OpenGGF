@@ -28,6 +28,42 @@ class TestAizHollowTreeTailsRelease {
     }
 
     @Test
+    void aNewPlayerOneDplcSkipsTheUsualPlayerTwoStandingBitForOnePass() {
+        var config = SonicConfigurationService.getInstance();
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(0, 0)
+                .withSkippedZoneIntro().build();
+        var services = com.openggf.game.GameServices.level().getObjectManager().getObjectServices();
+        var sonic = fixture.sprite();
+        var tails = assertInstanceOf(Tails.class, services.playerQuery().nativeP2OrNull());
+        var tree = new AizHollowTreeObjectInstance(new ObjectSpawn(0x2D00, 0x3CC, 3, 0, 0, false, 0));
+        tree.setServices(services);
+        for (var player : new com.openggf.sprites.playable.AbstractPlayableSprite[] {sonic, tails}) {
+            ObjectControlState.none().applyTo(player);
+            player.setControlLocked(false);
+            player.setObjectMappingFrameControl(false);
+            player.setCentreX((short) 0x2D00);
+            player.setCentreY((short) 0x450);
+            player.setXSpeed((short) 0x600);
+            player.setAir(false);
+        }
+        sonic.setMappingFrame(0);
+        tree.update(0, sonic);
+        assertTrue(sonic.isOnObject());
+        assertTrue(tails.isOnObject());
+        int originalY = tails.getCentreY();
+
+        tree.update(1, sonic);
+        assertEquals(0x69, sonic.getMappingFrame(), "the first tree pose submits a new DPLC");
+        assertEquals(originalY, tails.getCentreY(), "the shipped branch tests bit 1 this pass");
+
+        tree.update(2, sonic);
+        assertEquals(0x69, sonic.getMappingFrame(), "the next pass reuses the pose");
+        assertNotEquals(originalY, tails.getCentreY(), "the ordinary Player 2 standing bit is read again");
+    }
+
+    @Test
     void releaseUsesFixedNativeRadiiUntilTailsLandsAndReplaysAfterRestore() {
         var config = SonicConfigurationService.getInstance();
         config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "tails");
