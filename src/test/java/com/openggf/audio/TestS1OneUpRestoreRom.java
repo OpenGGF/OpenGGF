@@ -77,6 +77,48 @@ class TestS1OneUpRestoreRom extends OneUpRestoreLivePathSupport {
     }
 
     @Test
+    void songlessStockFadeStopsOnService160() {
+        AudioManager audio = install();
+        assertSonglessFadeTerminal(audio, false, 0x28, 3, 160);
+    }
+
+    @Test
+    void songlessFadeTerminalClearsTheExtraLifeSfxBlock() {
+        AudioManager audio = install();
+        audio.playMusic(extraLifeMusicId());
+        for (int service = 0; service < 900
+                && !audio.captureLogicalSnapshot().presentation().pendingRestore(); service++) {
+            audio.presentFrame(PresentationMode.FORWARD);
+        }
+        assertTrue(audio.captureLogicalSnapshot().presentation().pendingRestore());
+        audio.presentFrame(PresentationMode.FORWARD);
+        assertSonglessFadeTerminal(audio, true, 2, 1, 4);
+    }
+
+    private static void assertSonglessFadeTerminal(AudioManager audio, boolean blocked,
+            int steps, int delay, int terminalService) {
+        assertEquals(0, musicSequencerCount(audio));
+        assertEquals(blocked, sfxBlocked(audio));
+        List<SmpsChipWrite> writes = observeWrites(audio);
+        audio.fadeOutMusic(steps, delay);
+        // UpdateMusic (s1.sounddriver.asm:179-203) checks the global fade
+        // counter before dispatch. DoFadeOut (:1371-1381) counts down the
+        // delay, then takes another service for each attenuation step.
+        for (int service = 0; service < terminalService; service++) {
+            writes.clear();
+            audio.presentFrame(PresentationMode.FORWARD);
+            assertFalse(writes.contains(new SmpsChipWrite.Ym2612(0, 0x27, 0)),
+                    "no mode reset on service " + service);
+            assertEquals(0, musicSequencerCount(audio));
+            assertEquals(blocked, sfxBlocked(audio));
+        }
+        var beforeTerminal = audio.captureLogicalSnapshot();
+        assertTerminalStop(audio, writes);
+        audio.restoreLogicalSnapshot(beforeTerminal);
+        assertTerminalStop(audio, writes);
+    }
+
+    @Test
     void explicitGlobalStopUsesTheSameBurstAndReleasesTheJingleBlock() {
         AudioManager audio = install();
         audio.playMusic(extraLifeMusicId());

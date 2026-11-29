@@ -776,6 +776,12 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         return preparedLoads.prepareActTransition(this, zone, act, mutationKey);
     }
 
+    /** Starts a ROM-only build for a transition that retains unwritten predecessor definitions. */
+    boolean prepareResidentActTransitionLevelLoad(int zone, int act, String mutationKey,
+                                                         boolean omitSecondaryLevelPlc) {
+        return preparedLoads.prepareResidentActTransition(this, zone, act, mutationKey, omitSecondaryLevelPlc);
+    }
+
     /** See {@link LevelPreparedLoads#prepareReload}: a death respawn's fade has started. */
     boolean prepareCurrentLevelReload() {
         return preparedLoads.prepareReload(this);
@@ -814,11 +820,13 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 ? deferredResources : DeferredLevelResourceTracker.none();
         Level loaded = gameModule != null ? gameModule.loadLevelOverride(levelIndex) : null;
         PreparedLevelBuild prepared = null;
-        if (loaded != null || activeDeferredResources.hasExplicitPolicy()) {
+        if (loaded != null) {
             discardPreparedLevelLoad();
-        }
-        if (loaded == null) {
-            if (activeDeferredResources.hasExplicitPolicy()
+        } else {
+            prepared = preparedLoads.takeActTransition(this, levelIndex, mutationKey, activeDeferredResources);
+            if (prepared != null) {
+                loaded = ((PreparableLevelLoader) game).installPreparedLevel(prepared);
+            } else if (activeDeferredResources.hasExplicitPolicy()
                     && game instanceof DeferredLevelResourceLoader loader) {
                 loaded = loader.loadLevelWithDeferredResources(levelIndex, activeDeferredResources);
             } else {
@@ -826,10 +834,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                     throw new IllegalStateException(
                             game.getIdentifier() + " does not support deferred level resources");
                 }
-                prepared = preparedLoads.takeActTransition(this, levelIndex, mutationKey);
-                loaded = prepared != null
-                        ? ((PreparableLevelLoader) game).installPreparedLevel(prepared)
-                        : game.loadLevel(levelIndex);
+                loaded = game.loadLevel(levelIndex);
             }
         }
         loaded = gameModule == null ? loaded : java.util.Objects.requireNonNull(gameModule.transformDecodedLevel(loaded), "Decoded level transform");

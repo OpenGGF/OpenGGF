@@ -27,6 +27,7 @@ import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.camera.Camera;
 import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.data.Rom;
+import com.openggf.level.LevelReloadPreparationAccess;
 import com.openggf.level.AbstractLevel;
 import com.openggf.level.Chunk;
 import com.openggf.level.Level;
@@ -876,6 +877,8 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
             // polled on the following ScreenEvents pass.
             eventsFg5 = false;
             lbz2TransitionArtQueued = true;
+            LevelReloadPreparationAccess.prepareResidentActTransition(levelManager(),
+                    Sonic3kZoneIds.ZONE_LBZ, 1, null, false);
             queueLbz2TransitionResources();
             return false;
         }

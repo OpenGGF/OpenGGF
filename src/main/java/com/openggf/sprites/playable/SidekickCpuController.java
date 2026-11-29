@@ -1469,7 +1469,7 @@ public class SidekickCpuController {
         if (!started) {
             return; // Strategy can't start — stay in SPAWNING
         }
-        clearRespawnAnimationState();
+        clearRespawnEntryAnimationState();
         state = State.APPROACHING;
         controlCounter = 0;
         approachFrameCount = 0;
@@ -1602,6 +1602,14 @@ public class SidekickCpuController {
                 || currentDx == 0
                 || (previousDx < 0 && currentDx > 0)
                 || (previousDx > 0 && currentDx < 0);
+    }
+
+    private void clearRespawnEntryAnimationState() {
+        // Knuckles' strategy publishes the first glide mapping during beginApproach.
+        if (!(respawnStrategy instanceof KnucklesRespawnStrategy)) {
+            sidekick.setObjectMappingFrameControl(false);
+        }
+        sidekick.clearDrowningDeathState();
     }
 
     private void clearRespawnAnimationState() {
@@ -3786,7 +3794,7 @@ public class SidekickCpuController {
         boolean started = respawnStrategy.beginApproach(sidekick, target);
         state = started ? State.APPROACHING : State.SPAWNING;
         if (started) {
-            clearRespawnAnimationState();
+            clearRespawnEntryAnimationState();
         }
         despawnCounter = 0;
         controlCounter = 0;

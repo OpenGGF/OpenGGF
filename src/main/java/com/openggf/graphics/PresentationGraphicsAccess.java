@@ -43,6 +43,12 @@ public final class PresentationGraphicsAccess {
     public static void restoreFrozenPattern(GraphicsManager graphics, SpritePresentation.PatternVersion version, int id) {
         engineCaller(); graphics.restoreFrozenPattern(version, id);
     }
+    /** Free physical slots, including unopened pages and reclaimed slots. */
+    public static int availablePatternSlots(PatternAtlas atlas) {
+        engineCaller();
+        return atlas.availableSlots();
+    }
+
     public static boolean maskIsPerInstance(GraphicsManager graphics) {
         engineCaller(); return graphics.presentationMaskIsPerInstance();
     }

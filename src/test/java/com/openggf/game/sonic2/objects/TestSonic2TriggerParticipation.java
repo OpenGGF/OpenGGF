@@ -955,6 +955,36 @@ class TestSonic2TriggerParticipation {
     }
 
     @Test
+    void lateralCannonContactDiagnosticsUseCallbackFactsAndSurviveRewind() {
+        TestablePlayableSprite sonic = player("sonic", 0x1100, 0x1200);
+        ObjectSpawn spawn = new ObjectSpawn(0x1000, 0x1000, Sonic2ObjectIds.LATERAL_CANNON, 0, 0, false, 0);
+        LateralCannonObjectInstance cannon = new LateralCannonObjectInstance(spawn, "LateralCannon");
+        SolidContact contact = new SolidContact(false, true, false, false, true, -7, true);
+        assertTrue(cannon.traceDebugDetails().endsWith("solid=none"));
+
+        String expectedContact = String.format("solid=%s p=(%04X,%04X) r=(%d,%d) yTarget=%04X",
+                contact, sonic.getCentreX() & 0xFFFF, sonic.getCentreY() & 0xFFFF,
+                sonic.getXRadius(), sonic.getYRadius(), (0x1000 - 0x19 - sonic.getYRadius()) & 0xFFFF);
+        cannon.onSolidContact(sonic, contact, 0);
+        var snapshot = cannon.captureRewindState();
+
+        sonic.setX((short) 0x1300);
+        assertTrue(cannon.traceDebugDetails().endsWith(expectedContact));
+
+        String expectedClear = String.format("solid=clear p=(%04X,%04X) r=(%d,%d)",
+                sonic.getCentreX() & 0xFFFF, sonic.getCentreY() & 0xFFFF,
+                sonic.getXRadius(), sonic.getYRadius());
+        cannon.onSolidContactCleared(sonic, 1);
+        assertTrue(cannon.traceDebugDetails().endsWith(expectedClear));
+        cannon.onSolidContactCleared(null, 2);
+        assertTrue(cannon.traceDebugDetails().endsWith("solid=clear"));
+
+        LateralCannonObjectInstance restored = new LateralCannonObjectInstance(spawn, "LateralCannon");
+        restored.restoreRewindState(snapshot);
+        assertTrue(restored.traceDebugDetails().endsWith(expectedContact));
+    }
+
+    @Test
     void lateralCannonUsesRomRenderWidth() {
         LateralCannonObjectInstance cannon = new LateralCannonObjectInstance(
                 new ObjectSpawn(0x1000, 0x1000, Sonic2ObjectIds.LATERAL_CANNON, 0, 0, false, 0),

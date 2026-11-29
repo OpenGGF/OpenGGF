@@ -37,6 +37,7 @@ import com.openggf.game.sonic3k.resources.S3kKosRamDestinations;
 import com.openggf.game.sonic3k.resources.S3kKosTransitionPreflight;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
+import com.openggf.level.LevelReloadPreparationAccess;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
 import com.openggf.level.SeamlessLevelTransitionRequest;
@@ -2512,6 +2513,8 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
                 if (eventsFg5) {
                     eventsFg5 = false;
                     bgRoutine = BG_STAGE_DO_TRANSITION;
+                    LevelReloadPreparationAccess.prepareResidentActTransition(levelManager(),
+                            Sonic3kZoneIds.ZONE_MGZ, 1, null, false);
                     queueMgz2TransitionResources();
                     LOG.info("MGZ1 BG: Events_fg_5 detected, advancing to transition stage");
                 }

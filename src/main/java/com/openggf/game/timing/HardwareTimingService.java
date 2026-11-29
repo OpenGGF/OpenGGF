@@ -3,6 +3,7 @@ package com.openggf.game.timing;
 import com.openggf.game.rewind.RewindSnapshottable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
@@ -27,6 +28,13 @@ public final class HardwareTimingService
     private final EnumMap<HardwareWorkKind, Long> nextOrdinals =
             new EnumMap<>(HardwareWorkKind.class);
     private final List<HardwareTimingJob> jobs = new ArrayList<>();
+    // Keep membership stable across all work units in one scheduler call, even
+    // if preparation submits more work. The jobs themselves remain mutable.
+    private final EnumMap<HardwareWorkKind, List<HardwareTimingJob>> schedulerJobsByKind =
+            new EnumMap<>(HardwareWorkKind.class);
+    // Comparison-only receipts for interstitial span proof. A recorded run
+    // may need a fingerprint after the gameplay checkpoint that saw it is gone.
+    private Set<HardwareWorkHandle> retiredRecordedClaims = Set.of();
     /**
      * Handles submitted while recorded row authority was deactivated. The
      * recorder discards anything observed outside a segment's rows, so no
@@ -80,7 +88,7 @@ public final class HardwareTimingService
                 ordinal,
                 HardwareSubmissionFingerprint.compute(submission));
         nextOrdinals.put(submission.kind(), ordinal + 1);
-        jobs.add(new HardwareTimingJob(submission, handle));
+        addJob(new HardwareTimingJob(submission, handle));
         if (!recordedAuthorityRepresentsRow()) {
             unrepresentedSubmissions.add(handle);
             wasSubmittedUnrepresented.add(handle);
@@ -91,6 +99,7 @@ public final class HardwareTimingService
 
     public void service(HardwareServiceBoundary boundary) {
         Objects.requireNonNull(boundary, "boundary");
+        int workUnits = scheduler.workUnitsAt(boundary);
         for (HardwareWorkKind kind : HardwareWorkKind.values()) {
             boolean live = admissionPolicyFor(kind)
                     == HardwareReadinessAdmissionPolicy.LIVE;
@@ -109,7 +118,9 @@ public final class HardwareTimingService
                 activateAndAdvanceHead(boundary, kind, this::isUnrepresented);
             }
             serviceBoundaryDrivenHead(boundary, kind);
-            scheduler.service(boundary, jobsOfKind(kind));
+            if (workUnits > 0) {
+                scheduler.service(workUnits, jobsOfKind(kind));
+            }
             if (live) {
                 releasePreparedInFifoOrder(kind, job -> true);
             } else {
@@ -188,14 +199,18 @@ public final class HardwareTimingService
                     "an unrepresented identity is only returned while recorded row"
                             + " authority is deactivated: " + handle);
         }
-        HardwareTimingJob job = requireKnown(handle);
+        HardwareTimingJob job = find(handle);
+        if (job == null && !retiredRecordedClaims.contains(handle)) {
+            throw new IllegalArgumentException(
+                    "unknown hardware work handle: " + HardwareTimingJob.describe(handle));
+        }
         HardwareWorkKind kind = handle.kind();
         if (admissionPolicyFor(kind) != HardwareReadinessAdmissionPolicy.RECORDED) {
             throw new IllegalStateException(
                     "unrepresented identity only applies to recorded-admission kinds: "
                             + kind);
         }
-        if (!job.isClaimed()) {
+        if (job != null && !job.isClaimed()) {
             throw new IllegalStateException(
                     "an unrepresented identity is returned only after production has"
                             + " claimed its result: " + HardwareTimingJob.describe(handle));
@@ -223,7 +238,14 @@ public final class HardwareTimingService
                             .map(HardwareTimingJob::describe)
                             .toList());
         }
-        jobs.remove(job);
+        if (job != null) {
+            jobs.remove(job);
+            schedulerJobsByKind.remove(kind);
+        } else {
+            Set<HardwareWorkHandle> remaining = new LinkedHashSet<>(retiredRecordedClaims);
+            remaining.remove(handle);
+            retiredRecordedClaims = Set.copyOf(remaining);
+        }
         wasSubmittedUnrepresented.remove(handle);
         nextOrdinals.put(kind, handle.ordinal());
     }
@@ -246,8 +268,8 @@ public final class HardwareTimingService
     }
 
     /**
-     * Reads the preserved result of already-claimed work during rewind-owner
-     * reconstruction. This does not change the job lifecycle.
+     * Reads a claimed result still present in the retained diagnostic ledger.
+     * Consumers that reconstruct after keyframe eviction own their result bytes.
      */
     public byte[] claimedPayload(HardwareWorkKind kind, long ordinal) {
         Objects.requireNonNull(kind, "kind");
@@ -396,7 +418,7 @@ public final class HardwareTimingService
         EnumMap<HardwareWorkKind, HardwareReadinessAdmissionPolicy> checked =
                 validateAdmissionPolicies(policies);
 
-        jobs.clear();
+        clearJobs();
         nextOrdinals.clear();
         admissionPolicies.clear();
         admissionPolicies.putAll(checked);
@@ -414,6 +436,57 @@ public final class HardwareTimingService
 
     public HardwareReadinessAdmissionPolicy admissionPolicyFor(HardwareWorkKind kind) {
         return admissionPolicies.get(Objects.requireNonNull(kind, "kind"));
+    }
+
+    /**
+     * Retires claims already present in the oldest surviving rewind checkpoint.
+     * Matching the memoized snapshot by identity distinguishes the same claim
+     * from discarded futures and ordinals reissued in another admission epoch.
+     * Earlier captures keep their own independent state until history evicts them.
+     */
+    public void retireClaimsAtRewindFloor(HardwareTimingSnapshot floor) {
+        if (jobs.isEmpty() || floor.jobs().isEmpty()) {
+            return;
+        }
+        Set<HardwareTimingJob.Snapshot> floorClaims =
+                Collections.newSetFromMap(new IdentityHashMap<>());
+        for (HardwareTimingJob.Snapshot snapshot : floor.jobs()) {
+            if (snapshot.claimed()) {
+                floorClaims.add(snapshot);
+            }
+        }
+        if (!floorClaims.isEmpty()) {
+            retireClaimedJobs(job -> floorClaims.contains(job.memoizedSnapshotOrNull()));
+        }
+    }
+
+    /** History was discarded or the live session is running without rewind. */
+    public void retireClaimsWithoutHistory() {
+        retireClaimedJobs(job -> true);
+    }
+
+    private void retireClaimedJobs(Predicate<HardwareTimingJob> eligible) {
+        Set<HardwareWorkHandle> proof = null;
+        for (var it = jobs.iterator(); it.hasNext();) {
+            HardwareTimingJob job = it.next();
+            if (!job.isClaimed() || !eligible.test(job)) {
+                continue;
+            }
+            if (recordedAdmissionActive && admissionPolicyFor(job.handle().kind())
+                    == HardwareReadinessAdmissionPolicy.RECORDED) {
+                if (proof == null) {
+                    proof = new LinkedHashSet<>(retiredRecordedClaims);
+                }
+                proof.add(job.handle());
+            } else {
+                wasSubmittedUnrepresented.remove(job.handle());
+            }
+            it.remove();
+            schedulerJobsByKind.remove(job.handle().kind());
+        }
+        if (proof != null) {
+            retiredRecordedClaims = Set.copyOf(proof);
+        }
     }
 
     @Override
@@ -435,7 +508,8 @@ public final class HardwareTimingService
                 recordedAdmissionActive,
                 hasSubmitted,
                 lastServicedBoundary,
-                Set.copyOf(unrepresentedSubmissions));
+                unrepresentedSubmissions,
+                retiredRecordedClaims);
     }
 
     @Override
@@ -455,15 +529,16 @@ public final class HardwareTimingService
                 unchanged.put(memo, job);
             }
         }
-        jobs.clear();
+        clearJobs();
         for (HardwareTimingJob.Snapshot jobSnapshot : snapshot.jobs()) {
             HardwareTimingJob kept = unchanged.get(jobSnapshot);
-            jobs.add(kept != null ? kept : HardwareTimingJob.restore(jobSnapshot));
+            addJob(kept != null ? kept : HardwareTimingJob.restore(jobSnapshot));
         }
         admissionPolicies.clear();
         admissionPolicies.putAll(snapshot.admissionPolicies());
         recordedAdmissionActive = snapshot.recordedAdmissionActive();
         hasSubmitted = snapshot.hasSubmitted();
+        retiredRecordedClaims = snapshot.retiredRecordedClaims();
         lastServicedBoundary = snapshot.lastServicedBoundary();
         unrepresentedSubmissions.clear();
         unrepresentedSubmissions.addAll(snapshot.unrepresentedSubmissions());
@@ -474,9 +549,10 @@ public final class HardwareTimingService
     @Override
     public void resetForMissingSnapshot() {
         nextOrdinals.clear();
-        jobs.clear();
+        clearJobs();
         unrepresentedSubmissions.clear();
         wasSubmittedUnrepresented.clear();
+        retiredRecordedClaims = Set.of();
         admissionPolicies.clear();
         admissionPolicies.putAll(liveAdmissionPolicies());
         recordedAdmissionActive = false;
@@ -692,7 +768,8 @@ public final class HardwareTimingService
                         HardwareWorkHandle expected = new HardwareWorkHandle(kind,
                                 span.firstOrdinal() + index, span.submissionFingerprints().get(index));
                         HardwareTimingJob job = find(expected);
-                        if (job == null || !job.isClaimed()) {
+                        if (!retiredRecordedClaims.contains(expected)
+                                && (job == null || !job.isClaimed())) {
                             throw new IllegalStateException(
                                     "recorded interstitial work has no matching claimed production job: "
                                             + HardwareTimingJob.describe(expected));
@@ -799,6 +876,8 @@ public final class HardwareTimingService
             admissionPolicies.clear();
             admissionPolicies.putAll(liveAdmissionPolicies());
             recordedAdmissionActive = false;
+            wasSubmittedUnrepresented.removeAll(retiredRecordedClaims);
+            retiredRecordedClaims = Set.of();
             lastServicedBoundary = null;
             if (!pending.isEmpty()) {
                 throw new PendingRecordedSubmissionsException(
@@ -808,8 +887,23 @@ public final class HardwareTimingService
         }
     }
 
+    private void addJob(HardwareTimingJob job) {
+        jobs.add(job);
+        schedulerJobsByKind.remove(job.handle().kind());
+    }
+
+    private void clearJobs() {
+        jobs.clear();
+        schedulerJobsByKind.clear();
+    }
+
     private List<HardwareTimingJob> jobsOfKind(HardwareWorkKind kind) {
-        return jobs.stream().filter(job -> job.handle().kind() == kind).toList();
+        List<HardwareTimingJob> ordered = schedulerJobsByKind.get(kind);
+        if (ordered == null) {
+            ordered = jobs.stream().filter(job -> job.handle().kind() == kind).toList();
+            schedulerJobsByKind.put(kind, ordered);
+        }
+        return ordered;
     }
 
     private void installAdmissionPolicies(

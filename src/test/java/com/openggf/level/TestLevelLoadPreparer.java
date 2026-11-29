@@ -67,6 +67,30 @@ class TestLevelLoadPreparer {
     }
 
     @Test
+    void readyOnlyTransitionFallsBackWhileWorkerStillOwnsItsRom() throws Exception {
+        LevelLoadPreparer preparer = new LevelLoadPreparer();
+        Object owner = new Object();
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        try (var caller = Executors.newSingleThreadExecutor()) {
+            preparer.prepare(owner, LevelLoadPreparer.Purpose.ACT_TRANSITION, 1, null, () -> {
+                started.countDown();
+                assertTrue(release.await(5, TimeUnit.SECONDS));
+                return mock(PreparedLevelBuild.class);
+            }, true);
+            try {
+                assertTrue(started.await(5, TimeUnit.SECONDS));
+                var take = caller.submit(() -> preparer.take(owner, 1, null));
+                assertNull(take.get(2, TimeUnit.SECONDS));
+                assertEquals(0, preparer.installedFromPreparedCount());
+            } finally {
+                release.countDown();
+                preparer.discard();
+            }
+        }
+    }
+
+    @Test
     void matchingIdentityConsumesTheBuildOnlyOnce() {
         LevelLoadPreparer preparer = new LevelLoadPreparer();
         Object owner = new Object();

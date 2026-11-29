@@ -83,6 +83,11 @@ public record LaunchProfile(
         return "s3k".equals(crossGameSource);
     }
 
+    /** The donated save screen chooses the team for cartridge launches. */
+    public boolean teamChosenOnSaveScreen(MasterTitleScreen.GameEntry entry) {
+        return entry.cartridge() && usesS3kDataSelectCharacters();
+    }
+
     public LaunchProfile withNext(Row row, MasterTitleScreen.GameEntry entry) {
         return withNext(row, entry, List.of());
     }

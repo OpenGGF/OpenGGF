@@ -41,8 +41,7 @@ SKIP_POLICY = Path(__file__).resolve().parent / 'release-skip-policy.json'
 SKIP_INPUT_PROPERTIES = {'s2_bk2': 's2.request.bk2.path',
                          's3k_observations': 's3k.request.observations',
                          'soniccd_media': 'soniccd.media.root',
-                         'soniccd_native': 'soniccd.native.root',
-                         'soniccd_stamp_ledger': 'soniccd.stamp.ownerLedger'}
+                         'soniccd_native': 'soniccd.native.root'}
 # The USA disc reaches single-disc tests as either property; the wrapper discovers the root CHD.
 DISC_INPUT_PROPERTIES = ('soniccd.disc.path', 'soniccd.media.root')
 JVM_OPTION_VARIABLES = ('JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', '_JAVA_OPTIONS', 'MAVEN_ARGS')

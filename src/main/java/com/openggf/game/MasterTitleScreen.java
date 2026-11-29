@@ -2131,7 +2131,7 @@ public class MasterTitleScreen {
                 && focusedAction() == TitleHubNavigation.Action.START;
         if (!card && !start) return List.of();
         return HubSetupChips.status(hubChips(), visibleHubChips(),
-                launchProfileStore.load(stock.game()).usesS3kDataSelectCharacters());
+                launchProfileStore.load(stock.game()).teamChosenOnSaveScreen(stock.game()));
     }
 
     /** One centred status line; runs set for this game only are amber after the legend's marker. */
@@ -2542,6 +2542,13 @@ public class MasterTitleScreen {
         errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
         launchErrorTitle = UiMessages.text("hub.ui.mod_launch_failed_caps");
         launchErrorDetail = UiMessages.text("hub.ui.disabled_for_next_launch_caps");
+        selectErrorGame(gameId);
+    }
+
+    public void showTeamArtCapacityError(String gameId) {
+        errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
+        launchErrorTitle = UiMessages.text("hub.team_art_capacity.title_caps");
+        launchErrorDetail = UiMessages.text("hub.team_art_capacity.detail");
         selectErrorGame(gameId);
     }
 

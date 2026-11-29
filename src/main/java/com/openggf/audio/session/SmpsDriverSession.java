@@ -506,8 +506,10 @@ public final class SmpsDriverSession implements AutoCloseable {
 
         @Override
         public boolean completeFadeOut() {
+            boolean stopsSonglessLocalFade = configuration.statefulCommandPolicy()
+                    .stopsAllSoundAtLocalFadeEnd() && driver.firstMusicSequencer() == null;
             if (logicalMaterialization
-                    || !fadeOutCompletesWithGlobalStop()) {
+                    || !(fadeOutCompletesWithGlobalStop() || stopsSonglessLocalFade)) {
                 return false;
             }
             applyGlobalStopNow();
@@ -1008,8 +1010,10 @@ public final class SmpsDriverSession implements AutoCloseable {
      * flag on its next pass and jumps into {@code zPlaySEGAPCM}
      * (:4265-4267). The enter block is written here so the transport's first
      * write opens the window the caller's next service closes.</p>
+     *
+     * @return whether entry cleared the music and SFX state
      */
-    public void beginSegaPcmTransport(byte[] pcm) {
+    public boolean beginSegaPcmTransport(byte[] pcm) {
         requireInstalled();
         byte[] sample = Objects.requireNonNull(pcm, "pcm").clone();
         SmpsSegaPcmTransport transport = policy.segaPcmTransport()
@@ -1018,6 +1022,16 @@ public final class SmpsDriverSession implements AutoCloseable {
                                 + " transport"));
         if (segaPcmTransport != null) {
             endSegaPcmTransport();
+        }
+        boolean clearsMailbox = policy.clearsSegaPcmMailbox();
+        if (clearsMailbox) {
+            // zPlaySegaSound (Sound/Z80 Sound Driver.asm:2703-2719) stops all
+            // sound and aborts the queue walk. The shipped fix_sndbugs=0
+            // branch leaves input for zPlaySEGAPCM (:4372-4379) to transfer.
+            // The fixed branch would clear the input and internal queue early.
+            // zUpdateEverything (:653-701) replaces those copies with fresh
+            // input before dispatch, so none of the old work can play.
+            applyGlobalStopNow();
         }
         segaPcmTransport = new SegaPcmTransport(transport, sample);
         // The ROM's loop writes its byte first and takes the djnz delay
@@ -1028,12 +1042,24 @@ public final class SmpsDriverSession implements AutoCloseable {
             applyProgram(port, transport.enter());
             return null;
         });
+        return clearsMailbox;
+    }
+
+    /** Whether incoming sound requests occupy the mailbox held by the PCM loop. */
+    public boolean segaPcmMailboxHeld() {
+        return segaPcmTransport != null && policy.clearsSegaPcmMailbox();
+    }
+
+    /** Overwrites a previously submitted stop byte before the loop can read it. */
+    public void overwriteSegaPcmMailboxMusicRequest() {
+        requireInstalled();
+        pendingGlobalCommand = SmpsPendingGlobalCommand.NONE;
     }
 
     /**
      * Presents {@code cmd_StopSEGA} to the running transport. The ROM's loop
      * compares {@code zMusicNumber} once per byte and breaks at that
-     * boundary (Sound/Z80 Sound Driver.asm:4394-4397), so the stop takes
+     * boundary (Sound/Z80 Sound Driver.asm:4396-4400), so the stop takes
      * effect at the next sample, not mid-byte.
      */
     public void requestSegaPcmTransportStop() {
@@ -1106,7 +1132,8 @@ public final class SmpsDriverSession implements AutoCloseable {
 
     /** Sends one sample byte, or leaves the loop at its ROM exit condition. */
     private void advanceSegaPcmTransport(SegaPcmTransport active) {
-        if (active.stopRequested || active.cursor >= active.pcm.length) {
+        if (active.stopRequested || active.cursor >= active.pcm.length
+                || (segaPcmMailboxHeld() && pendingGlobalCommand == SmpsPendingGlobalCommand.STOP_ALL)) {
             endSegaPcmTransport();
             return;
         }
@@ -1124,6 +1151,11 @@ public final class SmpsDriverSession implements AutoCloseable {
      * without a write; S2 restores its music DAC flag; S3K disables the DAC.
      */
     private void endSegaPcmTransport() {
+        if (segaPcmMailboxHeld()) {
+            // zPlaySEGAPCM (Sound/Z80 Sound Driver.asm:4414-4422) calls
+            // zClearSoundQueue (:2635-2643) even when the raw byte was FE.
+            pendingGlobalCommand = SmpsPendingGlobalCommand.NONE;
+        }
         segaPcmTransport = null;
         withPort(driverIdentity, port -> {
             applyProgram(port, policy.exitSegaPcmTransport(musicFmDacTrackCount));
@@ -1134,7 +1166,7 @@ public final class SmpsDriverSession implements AutoCloseable {
     /** Preserves standalone sample-owned cadence without a driver-owned device. */
     int readDirect(short[] target, int length) {
         requireInstalled();
-        return driver.readDirect(target, length, directRenderer);
+        return driver.readDirect(target, length, profile.settings().outputSampleRate(), directRenderer);
     }
 
     SmpsPhysicalDevice.Snapshot capturePhysicalSnapshotForTesting() {
@@ -1318,8 +1350,8 @@ public final class SmpsDriverSession implements AutoCloseable {
             return false;
         }
         SmpsSequencer music = driver.firstMusicSequencer();
-        return music != null && music.getConfig().isDirect68kDriver()
-                && music.localFadeOutIsTerminalNextService();
+        return music == null ? driver.songlessFadeOutIsTerminalNextService()
+                : music.getConfig().isDirect68kDriver() && music.localFadeOutIsTerminalNextService();
     }
 
     private boolean usesLocalGlobalStopFade(SmpsSequencer music) {
@@ -2082,11 +2114,17 @@ public final class SmpsDriverSession implements AutoCloseable {
 
     private void armFadeOut(int steps, int delay, boolean beforeService) {
         requireInstalled();
-        SmpsFadeOutEffects effects = configuration.statefulCommandPolicy().fadeOutEffects();
+        var commands = configuration.statefulCommandPolicy();
+        SmpsFadeOutEffects effects = commands.fadeOutEffects();
+        SmpsSequencer music = driver.firstMusicSequencer();
         if (effects.driverOwnedCounters()) {
             driver.armFadeOut(steps, delay);
+        } else if (music == null && steps > 0) {
+            int servicesPerStep = commands.songlessFadeOutServicesPerStep(delay);
+            if (servicesPerStep > 0) {
+                driver.armSonglessFadeOut(steps, servicesPerStep, beforeService);
+            }
         }
-        SmpsSequencer music = driver.firstMusicSequencer();
         withPort(driverIdentity, port -> {
             if (music != null) {
                 music.triggerFadeOut(steps, delay, beforeService && usesLocalGlobalStopFade(music));

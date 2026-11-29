@@ -77,13 +77,17 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
     }
 
     synchronized ResidentChunkPatterns residentChunkPatterns() {
+        return residentChunkPatterns(0);
+    }
+
+    private synchronized ResidentChunkPatterns residentChunkPatterns(int start) {
         int limit = Math.min(chunkCount, NATIVE_BLOCK_TABLE_BYTES / Chunk.CHUNK_SIZE_IN_ROM);
         int knownEnd = 0;
-        for (int i = 0; i < limit; i++) {
+        for (int i = start; i < limit; i++) {
             if (!(chunks[i] instanceof UnwrittenPatternChunk)) knownEnd = i + 1;
         }
         byte[][] entries = new byte[knownEnd][];
-        for (int i = 0; i < knownEnd; i++) {
+        for (int i = start; i < knownEnd; i++) {
             if (chunks[i] instanceof UnwrittenPatternChunk) continue;
             byte[] bytes = new byte[Chunk.CHUNK_SIZE_IN_ROM];
             int[] state = chunks[i].saveState();
@@ -301,19 +305,21 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
                 terrainArtSources, retainedPatterns, retainedBlocks, retainedChunks, CollisionProfile.lockedOn());
     }
 
-    /** Constructs only the native pre-terrain prefix when materialization is deferred. */
+    enum TerrainBuild { FULL, NATIVE_DEFERRED, TRANSITION_PREFIX }
+
+    /** Builds a complete level, native load prefix, or immutable seamless transition prefix. */
     Sonic3kLevel(Rom rom, int zoneIndex, LevelResourcePlan resourcePlan,
             int primaryCollisionAddr, int secondaryCollisionAddr, boolean interleavedCollision,
             int layoutAddr, int levelBoundariesAddr, int characterPaletteAddr,
             int levelPaletteAddr, Integer minXOverride, List<ObjectSpawn> objects,
             List<RingSpawn> rings, RingSpriteSheet ringSpriteSheet, boolean publishGraphicsOnLoad,
             TerrainArtSources terrainArtSources, byte[] retainedPatterns, byte[] retainedBlocks,
-            ResidentChunkPatterns retainedChunks, boolean deferTerrainMaterialization) throws IOException {
+            ResidentChunkPatterns retainedChunks, TerrainBuild terrainBuild) throws IOException {
         this(rom, zoneIndex, resourcePlan, primaryCollisionAddr, secondaryCollisionAddr,
                 interleavedCollision, layoutAddr, levelBoundariesAddr, characterPaletteAddr,
                 levelPaletteAddr, minXOverride, objects, rings, ringSpriteSheet, publishGraphicsOnLoad,
                 terrainArtSources, retainedPatterns, retainedBlocks, retainedChunks,
-                CollisionProfile.lockedOn(), deferTerrainMaterialization);
+                CollisionProfile.lockedOn(), terrainBuild);
     }
 
     private Sonic3kLevel(Rom rom, int zoneIndex, LevelResourcePlan resourcePlan,
@@ -326,7 +332,7 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
         this(rom, zoneIndex, resourcePlan, primaryCollisionAddr, secondaryCollisionAddr,
                 interleavedCollision, layoutAddr, levelBoundariesAddr, characterPaletteAddr,
                 levelPaletteAddr, minXOverride, objects, rings, ringSpriteSheet, publishGraphicsOnLoad,
-                terrainArtSources, retainedPatterns, retainedBlocks, retainedChunks, collisionProfile, false);
+                terrainArtSources, retainedPatterns, retainedBlocks, retainedChunks, collisionProfile, TerrainBuild.FULL);
     }
 
     private Sonic3kLevel(Rom rom, int zoneIndex, LevelResourcePlan resourcePlan,
@@ -336,7 +342,7 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
             List<RingSpawn> rings, RingSpriteSheet ringSpriteSheet, boolean publishGraphicsOnLoad,
             TerrainArtSources terrainArtSources, byte[] retainedPatterns, byte[] retainedBlocks,
             ResidentChunkPatterns retainedChunks, CollisionProfile collisionProfile,
-            boolean deferTerrainMaterialization) throws IOException {
+            TerrainBuild terrainBuild) throws IOException {
         super(zoneIndex);
         collisionRomPrefix = rom.readBytes(0, 0x8000);
         collisionIndexEncoding = collisionProfile.indexEncoding();
@@ -354,7 +360,7 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
         loadPalettes(rom, characterPaletteAddr, levelPaletteAddr);
         loadPatternsWithPlan(rom, resourcePlan, retainedPatterns);
         loadSolidTiles(rom, collisionProfile);
-        if (deferTerrainMaterialization) {
+        if (terrainBuild == TerrainBuild.NATIVE_DEFERRED) {
             // Retain the immutable logical cartridge, never a file-owned Rom scope.
             // Decoding (including cache lookups) remains behind the explicit resume.
             deferredTerrain = new DeferredTerrain(RomByteReader.fromRom(rom), resourcePlan,
@@ -368,8 +374,33 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
             loadTerrain(rom, resourcePlan, primaryCollisionAddr, secondaryCollisionAddr,
                     interleavedCollision, layoutAddr, retainedBlocks, retainedChunks);
             loadBoundaries(rom, levelBoundariesAddr);
-            validateResourceReferences();
+            if (terrainBuild == TerrainBuild.FULL) {
+                validateResourceReferences();
+            }
         }
+    }
+
+    /**
+     * Completes the destination banks with the predecessor's words beyond the
+     * destination writes. The predecessor can change while preparation runs.
+     */
+    void finishPreparedTransitionTerrain(Sonic3kLevel predecessor) {
+        if (predecessor != null) {
+            if (chunkCount < predecessor.chunkCount) {
+                retainUnwrittenChunkPatterns(predecessor.residentChunkPatterns(chunkCount));
+            }
+            int writtenBlocks = blockCount;
+            if (writtenBlocks < predecessor.blockCount) {
+                if (predecessor.blockCount * 128 > 0x8000) {
+                    throw new IllegalStateException("Native 128x128 resident extent exceeded");
+                }
+                ensureBlockCapacity(predecessor.blockCount);
+                for (int i = writtenBlocks; i < blockCount; i++) {
+                    blocks[i].restoreState(predecessor.blocks[i].saveState());
+                }
+            }
+        }
+        validateResourceReferences();
     }
 
     /** True until terrain was successfully decoded and validated, including a terminal failure. */
@@ -780,6 +811,10 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
     /** Attaches level-art sheets built alongside a prepared load. */
     public void attachPreparedLevelArt(Sonic3kObjectArtProvider.PreparedLevelArt art) {
         this.preparedLevelArt = art;
+    }
+
+    boolean hasPreparedLevelArt() {
+        return preparedLevelArt != null;
     }
 
     /** Removes and returns prepared level-art sheets, or {@code null} when none were attached. */

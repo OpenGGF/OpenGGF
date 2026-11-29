@@ -74,6 +74,20 @@ class TestSonic1PresentationFade {
         }
     }
 
+    @Test
+    void rollingBackTheFadeCommandRestoresTheSonglessCounters() {
+        try (SmpsDriverSession session = session()) {
+            var mutation = session.captureLiveMutation();
+            fade(session);
+            assertEquals(0x28, session.captureLogicalSnapshot().fadeOutTimeout());
+
+            session.rollbackLiveMutation(mutation);
+
+            assertEquals(0, session.captureLogicalSnapshot().fadeOutTimeout());
+            assertFalse(session.captureLogicalSnapshot().driverOwnedFade());
+        }
+    }
+
     private static void fade(SmpsDriverSession session) {
         AudioPresentationSessionCommandApplier.apply(session, new AudioVoiceRegistry(),
                 new AudioPresentationCommand.FadeMusic(0x28, 3));

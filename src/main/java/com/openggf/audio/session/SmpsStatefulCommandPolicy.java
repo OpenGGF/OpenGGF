@@ -62,7 +62,12 @@ public interface SmpsStatefulCommandPolicy {
         return SmpsFadeOutEffects.NONE;
     }
 
-    /** Whether the host stops all sound before the terminal local fade's track walk. */
+    /** Services per step of a songless local fade, or zero if it is not supported. */
+    default int songlessFadeOutServicesPerStep(int delay) {
+        return 0;
+    }
+
+    /** Whether the host stops all sound at the terminal step of its local fade. */
     default boolean stopsAllSoundAtLocalFadeEnd() {
         return false;
     }

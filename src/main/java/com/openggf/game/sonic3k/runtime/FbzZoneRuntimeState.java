@@ -71,6 +71,9 @@ public final class FbzZoneRuntimeState implements S3kZoneRuntimeState {
     public com.openggf.game.sonic3k.scroll.SwScrlFbz.CloudPosition cloudPositionAtAddressSlot(int slot) {
         return events.cloudPositionAtAddressSlot(slot);
     }
+    public void finishSeamlessBackgroundHandoff(boolean outdoor, int bob, int accumulator) {
+        events.finishSeamlessBackgroundHandoff(outdoor, bob, accumulator);
+    }
     public int hScrollAccumulator() { return events.getHScrollAccumulator(); }
     public Sonic3kFBZEvents.MagneticPolarity magneticPolarity() { return events.getMagneticPolarity(); }
     public int magneticTimerPhase() { return events.getMagneticTimerPhase(); }

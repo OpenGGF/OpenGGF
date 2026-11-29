@@ -3177,6 +3177,11 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	// Wall climb boundary checking is now integrated into updateWallClimb()
 	// using ObjectTerrainUtils for wall/floor/ceiling probing.
 
+	private void setGlideAnimation() {
+		sprite.setPushing(false);
+		publishKnucklesGlidePose(sprite, sprite.getDoubleJumpProperty());
+	}
+
 	/** ROM: RawAni_Knuckles_GlideTurn (sonic3k.asm:31624-31633) */
 	private static final int[] GLIDE_TURN_FRAMES = {
 		0xC0, 0xC1, 0xC2, 0xC3, 0xC4, 0xC3, 0xC2, 0xC1
@@ -3191,7 +3196,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	 * is still written and is what a trace's {@code player_animation_id} field
 	 * observes.
 	 */
-	private void setGlideAnimation() {
+	static void publishKnucklesGlidePose(AbstractPlayableSprite sprite, int turnAngle) {
 		// Knuckles_DoGlidingAnimation / S3K's equivalent writes anim and prev_anim
 		// together, plus the script cursor, before publishing its direct mapping.
 		// Retain the forced ID so the velocity resolver preserves that native write.
@@ -3202,18 +3207,13 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		sprite.setAnimationFrameIndex(0);
 		// Enable direct mapping frame control (bypasses animation manager)
 		sprite.setAbilityMappingFrameControl(true);
-		sprite.setPushing(false);
 
-		// ROM: bclr #Status_Facing — always face RIGHT during glide
+		// ROM: bclr #Status_Facing — start facing right
 		sprite.setDirection(Direction.RIGHT);
 
 		// Calculate frame index from double_jump_property:
 		// ROM: moveq #0,d0; move.b double_jump_property,d0; addi.b #$10,d0; lsr.w #5,d0
-		int prop = sprite.getDoubleJumpProperty() & 0xFF;
-		int index = ((prop + 0x10) & 0xFF) >> 5;
-		if (index >= GLIDE_TURN_FRAMES.length) {
-			index = 0;
-		}
+		int index = ((turnAngle + 0x10) & 0xFF) >> 5;
 
 		int frame = GLIDE_TURN_FRAMES[index];
 
