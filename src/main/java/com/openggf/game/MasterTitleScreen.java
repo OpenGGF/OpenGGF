@@ -2545,10 +2545,10 @@ public class MasterTitleScreen {
         selectErrorGame(gameId);
     }
 
-    public void showTeamArtCapacityError(String gameId, String detail) {
+    public void showTeamArtCapacityError(String gameId) {
         errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
         launchErrorTitle = UiMessages.text("hub.team_art_capacity.title_caps");
-        launchErrorDetail = detail;
+        launchErrorDetail = UiMessages.text("hub.team_art_capacity.detail");
         selectErrorGame(gameId);
     }
 
