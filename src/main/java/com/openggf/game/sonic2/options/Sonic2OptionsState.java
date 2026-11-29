@@ -88,9 +88,11 @@ public final class Sonic2OptionsState {
         if (!input.player1().startPressed() && !input.player2().startPressed()) {
             return NativeMenuScreen.Exit.NONE;
         }
-        // OptionScreen_Select (s2.asm:12106-12167). Shipped fixBugs=0 retains emeralds.
+        // OptionScreen_Select (s2.asm:12109-12135) retains Continue_count.
+        // The shipped fixBugs=0 branch also retains emeralds and the stage cursor.
         return switch (selectedRow) {
-            case 0 -> new NativeMenuScreen.Exit(NativeMenuScreen.Destination.LEVEL, launchTeam(), false);
+            case 0 -> new NativeMenuScreen.Exit(NativeMenuScreen.Destination.LEVEL, launchTeam(),
+                    NativeMenuScreen.RetainedProgress.SPECIAL_STAGES_AND_CONTINUES, 0, 0);
             // Competition owns its human participants; a campaign team cannot express that session.
             case 1 -> new NativeMenuScreen.Exit(NativeMenuScreen.Destination.COMPETITION, null, false);
             default -> new NativeMenuScreen.Exit(NativeMenuScreen.Destination.TITLE_SCREEN, null, false);

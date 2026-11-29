@@ -3,6 +3,7 @@ package com.openggf.game.sonic2.kis2;
 import com.openggf.control.InputHandler;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
+import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
@@ -90,6 +91,12 @@ public final class Kis2TitleScreen implements TitleScreenProvider,
             music = true; GameServices.audio().playMusic(Sonic2Music.TITLE.id);
         }
         if (wasComplete && confirm) {
+            // KiS2 TitleScreen_Loop clears Continue_count before the forced one-player
+            // branch (KiS2 s2.asm at lines 4798-4820).
+            var gameState = GameServices.gameStateOrNull();
+            if (gameState != null) {
+                NativeGameStateOps.restoreContinues(gameState, 0);
+            }
             exitAction = titleInput.requestsLevelSelect(input.logical().player1())
                     ? TitleScreenAction.LEVEL_SELECT : TitleScreenAction.ONE_PLAYER;
             state = State.EXITING;

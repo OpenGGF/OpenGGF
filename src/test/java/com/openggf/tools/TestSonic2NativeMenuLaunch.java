@@ -5,8 +5,10 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
+import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic2.levelselect.LevelSelectManager;
 import com.openggf.game.sonic2.options.Sonic2NativeModeProvider;
 import com.openggf.game.sonic2.titlescreen.TitleScreenManager;
 import com.openggf.graphics.RgbaImage;
@@ -14,14 +16,75 @@ import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
+import static com.openggf.control.InputActionMasks.ACTION_A;
+import static com.openggf.control.InputActionMasks.ACTION_C;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the actual title, ROM menu, runtime replacement and production draw owner. */
 @RequiresRom(SonicGame.SONIC_2)
 class TestSonic2NativeMenuLaunch {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void optionsOnePlayerStartsWithTheRetailContinueCount(boolean enterCheat) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            if (!enterCheat) {
+                NativeGameStateOps.restoreContinues(GameServices.gameState(), 9);
+            }
+            enterOptions(session);
+            assertEquals(0, GameServices.gameState().getContinues(), "title Start clears the old count");
+            if (enterCheat) {
+                press(session, INPUT_UP, false);
+                playOptionsSounds(session, 1, 1, 2, 4);
+                assertEquals(15, GameServices.gameState().getContinues(), "Options awarded the cheat");
+                press(session, INPUT_DOWN, false);
+            }
+            press(session, 0, true);
+            awaitLevel(session);
+            for (int i = 0; i < 30; i++) session.step(null);
+            assertEquals(enterCheat ? 15 : 0, GameServices.gameState().getContinues(),
+                    "continue count after level setup");
+        }
+    }
+
+    @Test
+    void nativeLevelSelectStartClearsContinues() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            enterOptions(session);
+            press(session, INPUT_UP, false);
+            playOptionsSounds(session, 1, 1, 2, 4, 0x19, 0x65, 9, 0x17);
+            assertEquals(15, GameServices.gameState().getContinues());
+            press(session, 0, true); // Sound-row Start returns through SEGA.
+            waitForTitle(session);
+            press(session, 0, ACTION_A, true);
+            assertEquals(GameMode.LEVEL_SELECT, session.loop().getCurrentGameMode());
+            assertEquals(0, GameServices.gameState().getContinues(), "title Start clears the award");
+
+            var levelSelect = (LevelSelectManager) session.loop().getLevelSelectProvider();
+            for (int i = 0; i < 60 && levelSelect.getState() != LevelSelectManager.State.ACTIVE; i++) {
+                session.step(null);
+            }
+            assertEquals(LevelSelectManager.State.ACTIVE, levelSelect.getState());
+            // Isolate LevelSelect_StartZone's clear from the earlier title clear.
+            NativeGameStateOps.restoreContinues(GameServices.gameState(), 15);
+            press(session, 0, true);
+            awaitLevel(session);
+            assertEquals(0, GameServices.gameState().getContinues());
+        }
+    }
+
     @Test
     void optionsLaunchKeepsEmeraldsAndSelectedTeamWhileTitleLaunchClearsProgress() throws Exception {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
@@ -138,8 +201,31 @@ class TestSonic2NativeMenuLaunch {
     }
 
     private static void press(GameplayCaptureSession session, int directions, boolean start) {
-        session.step(new Bk2FrameInput(0, directions, 0, start, 0, 0, false, "native-menu-test"));
+        press(session, directions, 0, start);
+    }
+
+    private static void press(GameplayCaptureSession session, int directions, int actions, boolean start) {
+        session.step(new Bk2FrameInput(0, directions, actions, start, "native-menu-test"));
         session.step(null);
+    }
+
+    private static void playOptionsSounds(GameplayCaptureSession session, int... sounds) {
+        var options = GameServices.module().getGameService(Sonic2NativeModeProvider.class).optionsState();
+        for (int sound : sounds) {
+            for (int i = 0; i < 64 && options.soundTestValue() != sound; i++) {
+                int distance = (sound - options.soundTestValue()) & 0x7F;
+                press(session, distance <= 0x40 ? INPUT_RIGHT : INPUT_LEFT, false);
+            }
+            assertEquals(sound, options.soundTestValue());
+            press(session, 0, ACTION_C, false);
+        }
+    }
+
+    private static void awaitLevel(GameplayCaptureSession session) {
+        for (int i = 0; i < 500 && session.loop().getCurrentGameMode() != GameMode.LEVEL; i++) {
+            session.step(null);
+        }
+        assertEquals(GameMode.LEVEL, session.loop().getCurrentGameMode());
     }
 
     private static void assertNonblank(RgbaImage frame) {

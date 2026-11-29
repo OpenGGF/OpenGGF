@@ -8,6 +8,7 @@ import com.openggf.control.InputHandler;
 import com.openggf.control.PlayerInputState;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.options.Sonic2NativeModeProvider;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
@@ -686,6 +687,11 @@ public class TitleScreenManager implements TitleScreenProvider,
         if (introComplete) {
             updateMenuSelection(input.logical());
             if (!skippedIntro && nativeStartPressed(input)) {
+                // TitleScreen_Loop (s2.asm:4513-4525) clears Continue_count before branching.
+                var gameState = GameServices.gameStateOrNull();
+                if (gameState != null) {
+                    NativeGameStateOps.restoreContinues(gameState, 0);
+                }
                 exitAction = switch (titleSelection) {
                     case 0 -> requestsNativeLevelSelect(input.logical().player1())
                             ? TitleScreenAction.LEVEL_SELECT : TitleScreenAction.ONE_PLAYER;
