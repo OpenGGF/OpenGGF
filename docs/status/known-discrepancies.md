@@ -315,11 +315,11 @@ disc-drive timing. The cases below describe how those limits affect play.
   (CD System Program/SPX.asm:1877-1881) starts 41 to 83 frames early in the
   engine. Native latency grows with the track's distance on the disc.
   The engine starts playback at the request without modelling the drive seek.
-- **Unmeasured special-stage stamp widths and physical timing.** `CdStampOperationRequest.cyclesPerLine`
-  estimates CD master clocks per rendered line from its width and the image
-  cursor's offset within a word. The estimate matches BizHawk 2.11 measurements
-  at widths 256 and 304. Other widths are unmeasured, and physical stamp
-  timing remains uncertified.
+- **Stamp hardware timing is outside scope.** The title clouds and special-stage
+  floor use the stamp operation's output pixels. The
+  [reimplementation boundary](../architecture/engine-map.md#reimplementation-boundary)
+  excludes hardware scheduling, Word RAM ownership, busy/IRQ ordering and
+  cycle costs.
 
 ### Other Sonic CD differences
 
@@ -3168,7 +3168,8 @@ the owning KiS2 routine in the catalogue):
 - **Presentation.** Chip-backed title animation, special-stage character/HUD,
   ring targets, results lettering, ending/continue player and CNZ Knuckles slot
   pictures are implemented. KiS2's directional title code opens level select
-  with A+Start; its Super sound-test sequence survives new-game initialization.
+  with A+Start. Its Super sound-test sequence writes the emerald count while
+  leaving the per-stage collected flags intact.
   Results headings move independently, including the all-emeralds Super message.
   Chip-backed play reads its two-entry placement list and recognizes the
   lock-on debug sound-test code. Tier one follows the stock level-select and

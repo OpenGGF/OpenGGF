@@ -118,35 +118,29 @@ public class TestMegaChopperBadnikInstance {
     }
 
     @Test
-    public void alternatingLeftRightInputReleasesCapturedPlayer() throws Exception {
-        MegaChopperBadnikInstance megaChopper = new MegaChopperBadnikInstance(
-                new ObjectSpawn(0x200, 0x180, Sonic3kObjectIds.MEGA_CHOPPER, 0, 0, false, 0));
-        megaChopper.setServices(new RecordingServices());
-
-        TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0x200, (short) 0x180);
+    @com.openggf.tests.rules.RequiresRom(SonicGame.SONIC_3K)
+    void overlapCountsThePressedDirectionEvenWhenTheOtherDirectionIsHeld() throws Exception {
+        var fixture = com.openggf.tests.HeadlessTestFixture.builder().withZoneAndAct(1, 0).build();
+        var player = fixture.sprite();
         player.setRingCount(10);
-        GameServices.camera().setFocusedSprite(player);
+        var chopper = new MegaChopperBadnikInstance(new ObjectSpawn(player.getCentreX(),
+                player.getCentreY(), Sonic3kObjectIds.MEGA_CHOPPER, 0, 0, false, 0));
+        GameServices.level().getObjectManager().addDynamicObject(chopper);
+        chopper.testReleaseOffscreenWait();
+        chopper.onTouchResponse(player, new TouchResponseResult(0x17, 0x20, 0x20, TouchCategory.SPECIAL), 0);
+        chopper.update(0, player);
+        assertTrue(player.isControlLocked(), "capture precondition");
 
-        // Obj_MegaChopper (sonic3k.asm:184325-184326) begins with its offscreen-wait call,
-        // so no routine runs until Render_Sprites has drawn the placeholder. These
-        // cases exercise post-Init behaviour directly, so release the gate here as
-        // production does once render_flags bit 7 is set.
-        megaChopper.testReleaseOffscreenWait();
-
-        megaChopper.onTouchResponse(player, new TouchResponseResult(0x17, 0x20, 0x20, TouchCategory.SPECIAL), 0);
-        megaChopper.update(0, player);
-
-        boolean[] leftInputs = {true, false, true, false, true, false};
-        boolean[] rightInputs = {false, true, false, true, false, true};
-        for (int i = 0; i < leftInputs.length; i++) {
-            player.setDirectionalInputPressed(false, false, leftInputs[i], rightInputs[i]);
-            megaChopper.update(i + 1, player);
+        // Ctrl_1 presses are R, L, none, R, none, R. Only the first three presses change direction.
+        for (int held : new int[] {8, 12, 4, 12, 4, 12}) {
+            fixture.stepFrame(false, false, (held & 4) != 0, (held & 8) != 0, false);
         }
-
-        assertFalse(player.isControlLocked());
-        assertFalse(player.isObjectControlled());
-        assertEquals("RELEASED", readState(megaChopper));
-        assertTrue(megaChopper.getCollisionFlags() != 0);
+        assertTrue(player.isControlLocked(), "releasing the overlapping R is not a new L press");
+        for (int held : new int[] {8, 4, 8, 4}) {
+            fixture.stepFrame(false, false, (held & 4) != 0, (held & 8) != 0, false);
+        }
+        assertFalse(player.isControlLocked(), "the sixth changed press releases the player");
+        assertEquals("RELEASED", readState(chopper));
     }
 
     @Test

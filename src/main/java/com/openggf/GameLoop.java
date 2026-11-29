@@ -2826,6 +2826,8 @@ public class GameLoop {
                     if (dataSelect != null) {
                         dataSelect.reset();
                     }
+                } catch (com.openggf.level.TeamArtCapacityRejection rejected) {
+                    throw rejected;
                 } catch (RuntimeException e) {
                     restoreDataSelectAfterLaunchFailure(dataSelect, pendingAction, e);
                 }
@@ -3175,7 +3177,13 @@ public class GameLoop {
     }
 
     public void requestSaveForCurrentSession(SaveReason reason) {
-        requestSessionSave(reason);
+        if (reason != SaveReason.NEW_SLOT_START || levelManager == null) {
+            requestSessionSave(reason);
+        } else {
+            // A resumed native level load can still reject the team before it finishes.
+            com.openggf.level.NativeLevelLoadAccess.afterCompletion(levelManager,
+                    () -> requestSessionSave(reason));
+        }
     }
 
     /**

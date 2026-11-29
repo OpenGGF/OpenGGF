@@ -567,7 +567,8 @@ never preserved.
 
 ## Find the owning reference
 
-
+- New contributors can follow [Make your first small change](../guide/contributing/dev-setup.md)
+  from clone to pull request.
 - Release publication/skipped jobs: `release-publishing` and
   [publishing guide](../project/release-publishing.md).
 - Architecture/services: [engine map](../architecture/engine-map.md).

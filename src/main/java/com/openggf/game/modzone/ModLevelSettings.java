@@ -11,8 +11,6 @@ public record ModLevelSettings(StockScrollSource background, Integer waterHeight
     public ModLevelSettings {
         if (waterHeight != null && (waterHeight < Short.MIN_VALUE || waterHeight > Short.MAX_VALUE))
             throw new IllegalArgumentException("Authored water height must fit a signed 16-bit Y coordinate");
-        if (team != null && team.sidekicks().size() > 16)
-            throw new IllegalArgumentException("Authored team supports at most 16 sidekicks");
     }
 
     public ModLevelSettings withBackground(StockScrollSource source) {

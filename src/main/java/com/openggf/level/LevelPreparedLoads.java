@@ -2,13 +2,14 @@ package com.openggf.level;
 
 import com.openggf.game.GameStateManager;
 import com.openggf.game.ZoneKey;
+import com.openggf.level.resources.DeferredLevelResourceTracker;
 import com.openggf.level.resources.PreparableLevelLoader;
 import com.openggf.level.resources.PreparedLevelBuild;
 
 /**
  * {@link LevelManager}'s level builds prepared ahead of their install on the shared
- * {@link LevelLoadPreparer} thread: a seamless act transition's target (started where
- * the ROM starts that target's resource work) and a committed reload of the current act
+ * {@link LevelLoadPreparer} thread: a seamless act transition's target and a
+ * committed reload of the current act
  * (started when a death respawn's fade to black begins). Preparation never moves an
  * install; the install takes a matching build or loads synchronously.
  */
@@ -27,6 +28,20 @@ final class LevelPreparedLoads {
         // Resolve gameplay configuration on the frame thread. The submitted task
         // owns its ROM and immutable load inputs, never a live feature provider.
         preparer.prepare(loader, levelIndex, mutationKey, loader.prepareLevelBuildTask(levelIndex, mutationKey));
+        return true;
+    }
+
+    boolean prepareResidentActTransition(LevelManager manager, int zone, int act,
+                                         String mutationKey, boolean omitSecondaryLevelPlc) {
+        if (!(manager.game instanceof PreparableLevelLoader loader)) {
+            return false;
+        }
+        int levelIndex = stockLevelIndex(manager, zone, act);
+        var task = levelIndex < 0 ? null : loader.prepareResidentActTransitionTask(levelIndex, omitSecondaryLevelPlc);
+        if (task == null) {
+            return false;
+        }
+        preparer.prepare(loader, LevelLoadPreparer.Purpose.ACT_TRANSITION, levelIndex, mutationKey, task, true);
         return true;
     }
 
@@ -62,8 +77,13 @@ final class LevelPreparedLoads {
                 loader::reloadInputsStillMatch);
     }
 
-    PreparedLevelBuild takeActTransition(LevelManager manager, int levelIndex, String mutationKey) {
-        return preparer.take(manager.game, levelIndex, mutationKey);
+    PreparedLevelBuild takeActTransition(LevelManager manager, int levelIndex, String mutationKey,
+                                         DeferredLevelResourceTracker deferredResources) {
+        if (!(manager.game instanceof PreparableLevelLoader loader)) {
+            return null;
+        }
+        return preparer.take(loader, LevelLoadPreparer.Purpose.ACT_TRANSITION, levelIndex, mutationKey,
+                build -> loader.transitionInputsStillMatch(build, deferredResources));
     }
 
     /**
@@ -74,7 +94,7 @@ final class LevelPreparedLoads {
      */
     void adoptTilemaps(LevelManager manager, GameStateManager gameState, PreparedLevelBuild prepared) {
         LevelTilemapManager tilemaps = manager.tilemapManager;
-        if (prepared == null || tilemaps == null || tilemaps.streamsForegroundBuild()) {
+        if (prepared == null || !prepared.hasPostMutationLayout() || tilemaps == null || tilemaps.streamsForegroundBuild()) {
             return;
         }
         // Wrapping policy belongs to the installed target and its live zone state.

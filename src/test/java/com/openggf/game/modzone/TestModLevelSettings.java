@@ -36,8 +36,8 @@ class TestModLevelSettings {
         assertThrows(IllegalArgumentException.class, () -> settings.withWaterHeight(32768));
         assertThrows(IllegalArgumentException.class, () -> settings.withWaterHeight(-32769));
         assertDoesNotThrow(() -> settings.withWaterHeight(Short.MIN_VALUE * 1));
-        assertThrows(IllegalArgumentException.class, () -> settings.withTeam(new GameplayLaunchTeam(
-                CharacterKey.SONIC, java.util.Collections.nCopies(17, CharacterKey.TAILS))));
+        var largeTeam = new GameplayLaunchTeam(CharacterKey.SONIC, java.util.Collections.nCopies(33, CharacterKey.TAILS));
+        assertEquals(largeTeam, settings.withTeam(largeTeam).team());
     }
 
     @Test void hostsAndDecoratorsExposeOnlyExplicitlySupportedSources() throws Exception {

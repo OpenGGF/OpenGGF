@@ -78,7 +78,8 @@ class TestSonic3kDeferredTerrainMaterialization {
         return new Sonic3kLevel(rom, 0, plan(blocks), 0, 0, false, 0, 0, 0, 0,
                 null, List.of(), List.of(), null, false,
                 new Sonic3kLevel.TerrainArtSources(PATTERNS, PATTERNS),
-                new byte[0], new byte[0], Sonic3kLevel.ResidentChunkPatterns.EMPTY, deferred);
+                new byte[0], new byte[0], Sonic3kLevel.ResidentChunkPatterns.EMPTY,
+                deferred ? Sonic3kLevel.TerrainBuild.NATIVE_DEFERRED : Sonic3kLevel.TerrainBuild.FULL);
     }
 
     private static LevelResourcePlan plan(int blocks) {

@@ -177,6 +177,10 @@ final class LevelLoadAttempt {
             if (aborted != deferredStepAbort) throw aborted;
             return new DeferredLevelLoadException(aborted);
         }
+        if (failure instanceof TeamArtCapacityRejection rejected) {
+            LevelManager.LOGGER.warning(rejected.getMessage());
+            throw rejected;
+        }
         Throwable cause = failure.getCause();
         if (cause instanceof IOException ioe) {
             LevelManager.LOGGER.log(SEVERE, "Failed to load level " + levelIndex, ioe);
