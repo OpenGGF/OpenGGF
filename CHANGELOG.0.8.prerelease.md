@@ -653,6 +653,8 @@ under the matching area heading; see the
   millisecond. Level tiles are still uploaded one at a time while a level loads. Each
   art upload also stopped allocating a version record and a boxed tile number,
   about 16% of Angel Island's per-frame allocation. Pixels are unchanged.
+  Atlas and tilemap uploads now reuse two staging buffers as their queued copies
+  complete, reducing storage replacement during long animated-art sequences.
 
 - **Tails' flight in Sonic 1 and Sonic 2 with Sonic 3&K donating:** a flying
   Tails was drawn as the ball he jumped in, and a Sonic he carried was not drawn

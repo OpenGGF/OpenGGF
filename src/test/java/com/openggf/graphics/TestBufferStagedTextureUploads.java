@@ -116,7 +116,7 @@ class TestBufferStagedTextureUploads {
     }
 
     @Test
-    void streamOrphansWhenFullAndGrowsForLargeUploads() {
+    void streamGrowsForLargeUploadsAndPreservesPixels() {
         try (var context = PresentationOffscreenTestContext.openConfigured(16, 16, CORE_41)) {
             int width = 1000;
             int texture = glGenTextures();
@@ -127,7 +127,7 @@ class TestBufferStagedTextureUploads {
                 glBindTexture(GL_TEXTURE_2D, texture);
                 glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, width, 1, 0, GL_RED, GL_UNSIGNED_BYTE, (ByteBuffer) null);
                 glBindTexture(GL_TEXTURE_2D, 0);
-                // 300 bytes, then 300 more (does not fit after alignment: orphan), then 1000 (grow).
+                // The second write wraps after alignment, and the third grows the store.
                 int[][] uploads = {{0, 300}, {300, 300}, {0, 1000}, {600, 400}};
                 for (int[] upload : uploads) {
                     int x = upload[0];
@@ -151,6 +151,49 @@ class TestBufferStagedTextureUploads {
             } finally {
                 MemoryUtil.memFree(staging);
                 stream.delete();
+                glDeleteTextures(texture);
+            }
+        }
+    }
+
+    @Test
+    void completedUnpackStorageIsReusedAcrossWraps() {
+        try (var context = PresentationOffscreenTestContext.openConfigured(16, 16, CORE_41)) {
+            int uploadWidth = 320;
+            int width = uploadWidth * 4;
+            int texture = glGenTextures();
+            PixelUnpackStream stream = new PixelUnpackStream(512);
+            ByteBuffer staging = MemoryUtil.memAlloc(uploadWidth);
+            byte[] expected = new byte[width];
+            int[] buffers = new int[4];
+            try {
+                glBindTexture(GL_TEXTURE_2D, texture);
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, width, 1, 0, GL_RED, GL_UNSIGNED_BYTE, (ByteBuffer) null);
+                for (int i = 0; i < buffers.length; i++) {
+                    int x = i * uploadWidth;
+                    staging.clear();
+                    for (int column = 0; column < uploadWidth; column++) {
+                        expected[x + column] = (byte) (column * 3 + i * 17);
+                        staging.put(expected[x + column]);
+                    }
+                    staging.flip();
+                    long offset = stream.stage(staging);
+                    buffers[i] = glGetInteger(GL_PIXEL_UNPACK_BUFFER_BINDING);
+                    glTexSubImage2D(GL_TEXTURE_2D, 0, x, 0, uploadWidth, 1, GL_RED, GL_UNSIGNED_BYTE, offset);
+                    PixelUnpackStream.unbind();
+                    // Make the retirement fence deterministic before the next wrap.
+                    glFinish();
+                }
+
+                assertTexture(texture, GL_RED, expected, width, 1, 1);
+                assertEquals(GL_NO_ERROR, glGetError());
+                assertNotEquals(buffers[0], buffers[1], "first wrap switches storage");
+                assertEquals(buffers[0], buffers[2], "reuse the completed first buffer");
+                assertEquals(buffers[1], buffers[3], "reuse the completed second buffer");
+            } finally {
+                PixelUnpackStream.unbind();
+                stream.delete();
+                MemoryUtil.memFree(staging);
                 glDeleteTextures(texture);
             }
         }
