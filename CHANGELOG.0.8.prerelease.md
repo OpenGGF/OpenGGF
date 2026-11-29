@@ -14,7 +14,8 @@ under the matching area heading; see the
   Creators can declare several cards with their own artwork and scene entries.
   The shelf and library use each card's play history. The library labels each
   thumbnail in the hub font, and patch mods can show artwork in Mod Manager Details.
-  Every maintained example mod ships its own preview.
+  Every maintained example mod ships its own preview. The Chaos Mode package
+  test checks that its declared preview is included in the JAR.
   Online Time Attack has one card that opens online browsing. Migrating existing
   settings drops empty hub preferences, and absent preferences use the same
   defaults. Development captures honour the

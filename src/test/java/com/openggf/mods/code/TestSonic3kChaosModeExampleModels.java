@@ -1,8 +1,11 @@
 package com.openggf.mods.code;
 
+import com.openggf.tools.modsdk.GgfModCli;
 import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.lang.reflect.InvocationTargetException;
 import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import javax.tools.ToolProvider;
@@ -63,10 +66,16 @@ class TestSonic3kChaosModeExampleModels {
     @Test void hudSkipsSetupScreensAndAnnouncesOnceAcrossRewind() throws Exception {check("ChaosControllerChecks","hudWaitsForGameplayAndAnnouncesActivationOnce");}
     @Test void activationCardLeavesPlayerAndNativeHudVisible() throws Exception {check("ChaosControllerChecks","activationCardLeavesPlayerAndNativeHudVisible");}
     @Test void creatorPackageValidatesAndRegistersDormantFamilies() throws Exception {
-        var manifest=classes.resolve("META-INF/openggf-mod.yaml");Files.createDirectories(manifest.getParent());
-        Files.copy(Path.of("examples/sonic3k-chaos-mode/src/main/resources/META-INF/openggf-mod.yaml"),manifest);
-        Path jar=temp.resolve("sonic3k-chaos-mode.jar");
-        assertEquals(0,com.openggf.tools.modsdk.GgfModCli.run(new String[]{"package","--input",classes.toString(),"--out",jar.toString(),"--warnings","error"},System.out));
+        Path project = Path.of("examples/sonic3k-chaos-mode");
+        ExampleModHarness.copyResources(project, classes);
+        Path jar = temp.resolve("sonic3k-chaos-mode.jar");
+        var diagnostics = new ByteArrayOutputStream();
+        try (var report = new PrintStream(diagnostics, true, StandardCharsets.UTF_8)) {
+            int status = GgfModCli.run(new String[] {
+                    "package", "--input", classes.toString(), "--out", jar.toString(), "--warnings", "error"
+            }, report);
+            assertEquals(0, status, () -> diagnostics.toString(StandardCharsets.UTF_8));
+        }
         try(var assets=com.openggf.io.ModAssetRoot.snapshotDirectory(classes,classes,com.openggf.io.ModInputLimits.production(),com.openggf.io.DirectoryAccess.TEST)) {
             var mod=loader.loadClass("chaos.ChaosMod").asSubclass(GgfMod.class).getConstructor().newInstance();
             var context=new ModContext("sonic3k-chaos-mode","s3k",assets,null,false,temp.resolve("storage"));mod.register(context);var plan=context.freeze();
@@ -91,8 +100,6 @@ class TestSonic3kChaosModeExampleModels {
                 }
             }
         }
-        try(var packed=new java.util.zip.ZipFile(jar.toFile())) {
-            assertTrue(packed.stream().noneMatch(e->e.getName().matches(".*\\.(gen|png|wav)$")),"Native assets must come from supplied ROMs");
-        }
+        ExampleModHarness.assertOnlyPreviewArtwork(project, jar);
     }
 }

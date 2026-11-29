@@ -21,7 +21,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import javax.tools.ToolProvider;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Builds an example mod from its source tree ({@code examples/<name>}), packages and validates
@@ -113,6 +119,21 @@ public final class ExampleModHarness implements AutoCloseable {
                     Files.copy(p, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 }
             }
+        }
+    }
+
+    static void assertOnlyPreviewArtwork(Path project, Path archive) throws IOException {
+        String preview = "art/card.png";
+        try (var jar = new ZipFile(archive.toFile())) {
+            assertEquals(List.of(preview), jar.stream()
+                    .map(ZipEntry::getName).filter(name -> name.endsWith(".png")).toList());
+            try (var image = jar.getInputStream(jar.getEntry(preview))) {
+                assertArrayEquals(
+                        Files.readAllBytes(project.resolve("src/main/resources").resolve(preview)), image.readAllBytes());
+            }
+            assertTrue(
+                    jar.stream().noneMatch(entry -> entry.getName().endsWith(".gen") || entry.getName().endsWith(".wav")),
+                    "Native gameplay assets come from the supplied ROMs");
         }
     }
 

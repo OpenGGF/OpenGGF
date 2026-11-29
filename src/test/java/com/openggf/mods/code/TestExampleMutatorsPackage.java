@@ -269,16 +269,6 @@ class TestExampleMutatorsPackage {
             assertEquals(List.of(new MutatorPolicy.BigHead(180,MutatorPolicy.Target.LEADER)),
                     head.factory().prepare(new MutatorOptions(savedHead.options())),"a saved fixed head stays fixed");
         }
-        try(var jar=new java.util.zip.ZipFile(temp.resolve("example-mutators.jar").toFile())) {
-            String preview = "art/card.png";
-            assertEquals(List.of(preview), jar.stream().map(java.util.zip.ZipEntry::getName)
-                    .filter(name -> name.endsWith(".png")).toList());
-            try (var image = jar.getInputStream(jar.getEntry(preview))) {
-                assertArrayEquals(Files.readAllBytes(project.resolve("src/main/resources").resolve(preview)),
-                        image.readAllBytes());
-            }
-            assertTrue(jar.stream().noneMatch(e -> e.getName().endsWith(".gen") || e.getName().endsWith(".wav")),
-                    "Gameplay assets come from the supplied ROMs");
-        }
+        ExampleModHarness.assertOnlyPreviewArtwork(project, temp.resolve("example-mutators.jar"));
     }
 }
