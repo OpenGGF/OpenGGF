@@ -15,9 +15,9 @@ import java.util.logging.Logger;
  *
  * <p>The build runs on a shared daemon thread and is a pure function of the
  * ROM, so it needs no rewind capture: a rewind that re-runs the transition
- * simply finds the slot empty and loads synchronously. The install side
- * always joins the build, so the frame on which a level is installed is
- * decided by the transition owner, never by host thread timing.
+ * simply finds the slot empty and loads synchronously. A ready-only transition
+ * falls back on the same frame when its worker is still running. The transition
+ * owner always determines the install frame.
  */
 final class LevelLoadPreparer {
     private static final Logger LOGGER = Logger.getLogger(LevelLoadPreparer.class.getName());
@@ -40,7 +40,7 @@ final class LevelLoadPreparer {
     }
 
     private record Pending(Object owner, Purpose purpose, int levelIndex, String mutationKey,
-                           Future<PreparedLevelBuild> future) {
+                           boolean readyOnly, Future<PreparedLevelBuild> future) {
     }
 
     private Pending pending;
@@ -58,12 +58,17 @@ final class LevelLoadPreparer {
 
     synchronized void prepare(Object owner, Purpose purpose, int levelIndex, String mutationKey,
                               Callable<PreparedLevelBuild> task) {
+        prepare(owner, purpose, levelIndex, mutationKey, task, false);
+    }
+
+    synchronized void prepare(Object owner, Purpose purpose, int levelIndex, String mutationKey,
+                              Callable<PreparedLevelBuild> task, boolean readyOnly) {
         discard();
         if (!enabled) {
             return;
         }
         pending = new Pending(Objects.requireNonNull(owner), Objects.requireNonNull(purpose),
-                levelIndex, mutationKey, EXECUTOR.submit(task));
+                levelIndex, mutationKey, readyOnly, EXECUTOR.submit(task));
     }
 
     /**
@@ -87,6 +92,10 @@ final class LevelLoadPreparer {
         if (pending.owner() != owner || pending.purpose() != purpose || pending.levelIndex() != levelIndex
                 || !Objects.equals(pending.mutationKey(), mutationKey)) {
             discard();
+            return null;
+        }
+        if (pending.readyOnly() && !pending.future().isDone()) {
+            // Keep ownership until discard so the worker can finish before ROM retirement.
             return null;
         }
         Pending taken = pending;

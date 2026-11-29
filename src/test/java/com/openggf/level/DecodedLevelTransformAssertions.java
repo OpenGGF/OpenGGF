@@ -51,6 +51,8 @@ public final class DecodedLevelTransformAssertions {
                 PreparedLevelBuild prepared=mock(PreparedLevelBuild.class);
                 when(prepared.level()).thenReturn(decoded);
                 when(loader.prepareLevelBuildTask(17,"transition")).thenReturn(() -> prepared);
+                when(loader.transitionInputsStillMatch(same(prepared), any(DeferredLevelResourceTracker.class)))
+                        .thenCallRealMethod();
                 when(loader.installPreparedLevel(prepared)).thenReturn(decoded);
                 LevelDescriptor descriptor=mock(LevelDescriptor.class);when(descriptor.levelIndex()).thenReturn(17);
                 manager.levels.add(List.of(descriptor));

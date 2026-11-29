@@ -39,6 +39,12 @@ under the matching area heading; see the
   original 320-pixel screen, and every loop of the terrain reset it to full
   static bars, in both widescreen draw modes.
 
+- **Sonic 3 & Knuckles act transitions:** prepare the next act's ROM data
+  ahead of the reload in Hydrocity, Marble Garden, Flying Battery, Launch
+  Base and Lava Reef. The live terrain handoff and visible act switch stay
+  on the original frame. Angel Island also prepares the fire transition's
+  object sprite sheets during the approach to the reload.
+
 - **Knuckles' continue icon on Sonic 3 & Knuckles special-stage results** is
   red again instead of Sonic blue. Chaos Emerald stages now apply the same
   Knuckles colours as the cartridge, as Super Emerald stages already did.
