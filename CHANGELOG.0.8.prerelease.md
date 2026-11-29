@@ -12,6 +12,7 @@ under the matching area heading; see the
 
 - Rasterize oversized background planes at screen width while preserving their parallax wrap, water effects and sprite-priority masks.
 - Reuse the engine's default stencil for native sprite coverage, avoiding per-pass stencil copies.
+- `RouteFrameBudgetProbe` can profile Sonic CD routes from a user-supplied disc, with the same frame CSV, audio and rewind options as cartridge routes.
 
 ## Gameplay and presentation
 
