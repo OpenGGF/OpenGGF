@@ -13,6 +13,9 @@ under the matching area heading; see the
   and exit state. Engine free-fly remains available in the Level debug mode
   setting.
 
+- Holding rewind as a level reveal fade ends now starts rewinding on the next
+  eligible frame and preserves the existing rewind history.
+
 - **Locked-on Sonic 3 & Knuckles level select:** the ROM's 33 choices now
   include the Lava Reef boss, Hidden Palace, the Death Egg finale, Pachinko,
   Slots and both Blue Sphere sets. C cycles the numbered teams, Start observes

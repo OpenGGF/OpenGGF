@@ -67,6 +67,7 @@ import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic3k.dataselect.S3kDataSelectProfile;
 import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.sonic3k.dataselect.S3kDataSelectManager;
 import com.openggf.graphics.FadeManager;
 import com.openggf.level.SeamlessLevelTransitionRequest;
@@ -837,6 +838,51 @@ public class TestGameLoop {
 
         verifyNoInteractions(recordingControls);
         verify(playback, never()).onLevelFrameAdvanced();
+    }
+
+    static java.util.stream.Stream<GameModule> rewindFadeGameModules() {
+        return java.util.stream.Stream.of(new Sonic1GameModule(), new Sonic2GameModule(),
+                new Sonic3kGameModule(), new SonicCdGameModule());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.MethodSource("rewindFadeGameModules")
+    void heldRewindWaitsUntilAfterTheFinalFadeVblank(GameModule module) throws Exception {
+        SessionManager.clear();
+        gameLoop.setGameplayMode(null);
+        SessionManager.openGameplaySession(module);
+        var levels = mock(com.openggf.level.LevelManager.class);
+        when(levels.getTransitions()).thenReturn(mock(com.openggf.level.LevelTransitionCoordinator.class));
+        var sprites = mock(com.openggf.sprites.managers.SpriteManager.class,
+                org.mockito.Mockito.withSettings().useConstructor());
+        var fade = mock(FadeManager.class);
+        bindMockGameplay(levels, sprites, fade);
+        setPrivateField(gameLoop, "currentGameMode", GameMode.LEVEL);
+
+        var rewind = mock(com.openggf.game.rewind.LiveRewindManager.class);
+        setPrivateField(gameLoop, "liveRewindManager", rewind);
+        var context = TestEnvironment.activeGameplayMode();
+        context.getCamera().setFocusedSprite(mock(com.openggf.sprites.playable.AbstractPlayableSprite.class));
+        var lifecycle = context.plcFrameLifecycle();
+        when(rewind.handleRealtimeRewindInput(GameMode.LEVEL, false, mockInputHandler))
+                .thenAnswer(call -> lifecycle.runReplayedLogicalIteration(() -> { }, frame -> true));
+
+        var lastFadeTick = new AtomicReference<Runnable>();
+        doAnswer(call -> { lastFadeTick.set(call.getArgument(0)); return null; })
+                .when(fade).startFadeFromBlack(any());
+        when(fade.hasPendingCompletion()).thenAnswer(call -> lastFadeTick.get() != null);
+        doAnswer(call -> {
+            Runnable completion = lastFadeTick.getAndSet(null);
+            if (completion != null) completion.run();
+            return null;
+        }).when(fade).update();
+        GameLoopPlcLifecycle.startFromBlack(context, fade, null);
+
+        gameLoop.step();
+        verify(rewind, never()).handleRealtimeRewindInput(eq(GameMode.LEVEL), anyBoolean(), same(mockInputHandler));
+
+        gameLoop.step();
+        verify(rewind).handleRealtimeRewindInput(GameMode.LEVEL, false, mockInputHandler);
     }
 
     @Test
