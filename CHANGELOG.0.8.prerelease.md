@@ -329,7 +329,9 @@ under the matching area heading; see the
   Seamless reload supports mod-wrapped event providers; projected indoor views
   retain camera-copy shake, and rewind preserves timed as well as constant shake.
   The Act 1 terrain reload carries background mode and drift into Act 2.
-  Empty cloud addresses leave the next scroll word for the next live cloud.
+  Act 2's cloud scroll cursor advances only for live addresses, matching the
+  cartridge. This has no visible effect in shipped gameplay because allocation
+  stops at the first failure and the cloud objects leave no gaps in the list.
 
 - **Sonic CD (development preview):** Sonic CD runs from the user's own USA
   disc image (a cue sheet and its tracks, or a lossless CHD made from them with
