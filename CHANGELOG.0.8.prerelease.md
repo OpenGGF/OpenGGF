@@ -11,6 +11,7 @@ under the matching area heading; see the
 ## Frame-deadline performance
 
 - Rasterize oversized background planes at screen width while preserving their parallax wrap, water effects and sprite-priority masks.
+- Reuse the engine's default stencil for native sprite coverage, avoiding per-pass stencil copies.
 
 ## Gameplay and presentation
 
