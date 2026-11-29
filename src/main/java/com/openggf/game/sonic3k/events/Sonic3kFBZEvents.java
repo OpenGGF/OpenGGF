@@ -16,6 +16,7 @@ import com.openggf.game.sonic3k.objects.FbzBossPillarInstance;
 import com.openggf.game.sonic3k.objects.FbzCloudInstance;
 import com.openggf.game.sonic3k.Sonic3kPlcLoader;
 import com.openggf.game.sonic3k.runtime.FbzZoneRuntimeState;
+import com.openggf.level.LevelReloadPreparationAccess;
 import com.openggf.level.Level;
 import com.openggf.level.Map;
 import com.openggf.level.SeamlessLevelTransitionRequest;
@@ -278,6 +279,9 @@ public final class Sonic3kFBZEvents extends Sonic3kZoneEvents {
         if (player == null) return;
         if (!act1ScreenInitialized) applyRuntimeCopies(initializeAct1Screen(player.getCentreX()));
         if (!act1BackgroundInitialized) {
+            LevelReloadPreparationAccess.prepareResidentActTransition(levelManager(),
+                    levelManager().getCurrentZone(), 1,
+                    S3kSeamlessMutationExecutor.MUTATION_FBZ1_POST_RELOAD_ACT2, true);
             initializeAct1Background(player.getCentreX());
             retainedPlaneOwned = true;
             seedAct1BackgroundPlane(backgroundOutdoor ? 0x200 : 0);

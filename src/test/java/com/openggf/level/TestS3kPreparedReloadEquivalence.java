@@ -4,6 +4,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.level.resources.DeferredLevelResourceTracker;
 import com.openggf.level.resources.PreparableLevelLoader;
 import com.openggf.level.resources.PreparedLevelBuild;
 import com.openggf.tests.HeadlessTestFixture;
@@ -128,7 +129,8 @@ class TestS3kPreparedReloadEquivalence {
         assertEquals(installs, manager.preparedLevelInstallCount());
         assertNull(manager.preparedLoads.preparer.pendingPurpose());
         assertTrue(LevelReloadPreparationAccess.prepareCurrentLevelReload(manager));
-        assertNull(manager.preparedLoads.takeActTransition(manager, levelIndex(manager), null),
+        assertNull(manager.preparedLoads.takeActTransition(manager, levelIndex(manager), null,
+                        DeferredLevelResourceTracker.none()),
                 "a reload build is not an act-transition build");
     }
 
