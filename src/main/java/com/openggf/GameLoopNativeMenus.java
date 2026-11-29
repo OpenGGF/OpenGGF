@@ -499,7 +499,9 @@ final class GameLoopNativeMenus {
         // SpecialStage (sonic3k.asm:10621-10629) stops the music, then fades the menu's last picture.
         audioManager.stopMusic();
         var special = launch.special();
-        GameLoopPlcLifecycle.startToWhite(loop.resolveGameplayModeContext(), fade, () -> {
+        // The menu updates after the fade tick. The next V-int publishes the original palette
+        // before the first colour pass of Pal_FadeToWhite (sonic3k.asm:5264-5274).
+        GameLoopPlcLifecycle.startToWhiteAfterFrameFadeTick(loop.resolveGameplayModeContext(), fade, () -> {
             var request = special.request().apply(loop.getInputHandler());
             menu.reset();
             // A menu visit has no source level or sanctuary entry. The results exit

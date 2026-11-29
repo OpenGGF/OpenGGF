@@ -14,8 +14,8 @@ under the matching area heading; see the
   include the Lava Reef boss, Hidden Palace, the Death Egg finale, Pachinko,
   Slots and both Blue Sphere sets. C cycles the numbered teams, Start observes
   their stage restrictions, and Sound Test uses the original button controls.
-  Both special-stage choices fade the menu to white and return to Angel Island
-  Act 1 in a no-save session.
+  Both special-stage choices fade the menu to white over the original 22
+  V-ints and return to Angel Island Act 1 in a no-save session.
 
 - **Sonic 2 special stage:** the checkered START flags no longer fly out over
   the black side bars when the stage begins, or when rewind plays the start
