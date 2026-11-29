@@ -522,9 +522,10 @@ under the matching area heading; see the
   and CUE-layout checks still take `-Dsoniccd.media.root`. A single-disc test
   that still skips while the disc is supplied now fails the category run. Third-party code is credited in `NOTICE.md`:
   the backup-RAM format code follows superctr/buram (MIT), and the PCM chip and
-  stamp graphics are translated from MAME (BSD-3-Clause); earlier code derived
-  from Genesis Plus GX (non-commercial licence) was replaced, and Genesis Plus
-  GX is used only as BizHawk's reference core. Most shared-engine changes are selected by
+  stamp pixel renderer are translated from MAME (BSD-3-Clause). The stamp
+  renderer computes the title clouds and special-stage floor pixels directly.
+  Genesis Plus GX serves as BizHawk's reference core. The earlier code derived
+  from it (non-commercial licence) was replaced. Most shared-engine changes are selected by
   Sonic CD alone (listed in the engine map); a few apply to every game and
   were checked against the other games' trace replays: wall-probe angle
   writes, the left headroom probe, the replay driver's lag-row pad rule and
