@@ -4,6 +4,7 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.tests.TestEnvironment;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.sonic3k.Sonic3kCheatFlags;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.sprites.playable.Sonic;
@@ -29,6 +30,34 @@ class TestAizVineHandleLogic {
     @AfterEach
     void tearDown() {
         SessionManager.clear();
+    }
+
+    @Test
+    void firstPlayerOnTheRideVineEnablesThePulleyPrerequisite() {
+        var handle = new AizVineHandleLogic.State();
+        handle.x = 0x2000;
+        handle.y = 0x0400;
+        var sonic = player("sonic", handle);
+        sonic.setRenderFlagOnScreen(true);
+        var flags = new Sonic3kCheatFlags();
+        var services = new TestObjectServices() {
+            @Override public <T> T gameService(Class<T> type) {
+                return type == Sonic3kCheatFlags.class ? type.cast(flags) : null;
+            }
+        };
+        AizVineHandleLogic.updatePlayers(handle, services, sonic, null, 0);
+        assertEquals(1, handle.p1.grabFlag);
+        for (int direction = 0; direction < 3; direction++) {
+            for (int tap = 0; tap < 3; tap++) {
+                sonic.setDirectionalInputPressed(direction == 2, false, direction == 0, direction == 1);
+                AizVineHandleLogic.updatePlayers(handle, services, sonic, null, 0);
+                sonic.setDirectionalInputPressed(false, false, false, false);
+                AizVineHandleLogic.updatePlayers(handle, services, sonic, null, 0);
+            }
+        }
+        assertTrue(flags.isLevelSelectEnabled());
+        assertTrue(flags.isSlowMotionEnabled());
+        assertFalse(flags.isDebugCheatEntered());
     }
 
     @Test

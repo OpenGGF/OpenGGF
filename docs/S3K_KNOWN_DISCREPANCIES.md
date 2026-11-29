@@ -268,7 +268,7 @@ See the [Competition swap design](architecture/designs/2026-11-07-s3k-competitio
 10. [Standalone Cartridge Qualification Boundaries](#standalone-cartridge-qualification-boundaries) — Other
 11. [Air Countdown Digits: Rebuilt Mapping Frames Instead of VRAM DMA](#air-countdown-digits-rebuilt-mapping-frames-instead-of-vram-dma) — Other
 12. [s3k_kos_direct.prepared: a sub-frame ROM bit compared against a boundary-granular model](#s3k_kos_directprepared-a-sub-frame-rom-bit-compared-against-a-boundary-granular-model) — Hardware limit
-13. [SEGA Screen: an engine addition the ROM does not have](#sega-screen-an-engine-addition-the-rom-does-not-have) — Engine feature
+13. [SEGA Chant Mailbox and Sub-Frame Timing](#sega-chant-mailbox-and-sub-frame-timing) — Hardware limit
 14. [SOZ Spring Vine: Failed Display Allocation](#soz-spring-vine-failed-display-allocation) — Other
 15. [SOZ Background Event Modes and Torch Animation](#soz-background-event-modes-and-torch-animation) — Engine feature
 16. [SSZ Act 2 Widescreen Background Columns](#ssz-act-2-widescreen-background-columns) — Engine feature
@@ -834,8 +834,9 @@ Original-cartridge [audio qualification](architecture/validation/2026-10-28-tas-
 covers NTSC ROM resources, PCM output and restore/reused-boot identity. Live PAL
 music repeats on services 6, 12 and 18 for standalone Sonic 3, and on services 6,
 11 and 16 for Sonic & Knuckles and locked-on play. Service tests also cover SFX
-repeat order and rewind across a repeat. Original S3 SEGA mailbox timing still
-differs from the shared S&K sequencer.
+repeat order and rewind across a repeat. The
+[SEGA chant timing limit](#sega-chant-mailbox-and-sub-frame-timing) applies when
+the original Sonic 3 title starts or stops PCM.
 
 ## KosM Adjacent-Memory Corruption
 
@@ -1031,48 +1032,25 @@ behaviour is cited.
 
 
 
-## SEGA Screen: an engine addition the ROM does not have
+## SEGA Chant Mailbox and Sub-Frame Timing
 
-**Kind:** Engine feature
+**Kind:** Hardware limit
 
-**What the ROM does.** Nothing. There is no SEGA screen sequence in either half of the
-locked-on cartridge.
+The title owns the three-second logo hold and the start and stop commands in
+`Wait_Sega` (s3.asm:4873-4889) and `Wait_SegaS3K` (sonic3k.asm:5517-5532).
+Original Sonic 3's `zPlaySEGAPCM` (Sound/Z80 Sound Driver.asm:4372-4422)
+copies and clears the three input slots on entry and clears them again on
+exit. The subsequent `zUpdateEverything` (Sound/Z80 Sound Driver.asm:653-701)
+either skips dispatch or replaces the copied entries with fresh input.
+Original Sonic 3 therefore drops the old requests, including a stop byte
+consumed by the chant. Sonic & Knuckles omits the two transfers.
 
-- `Sega_Screen` — game mode 0's handler — is
-  `move.b #4,(Game_mode).w` and falls straight into `Title_Screen`
-  (`docs/skdisasm/sonic3k.asm:5419-5420`); the S3 half is the same with an explicit `rts`
-  (`docs/skdisasm/s3.asm:4801-4803`).
-- `JumpToSegaScreen`, the handler for game modes `$10` and `$18`, only sets game mode 0
-  (`sonic3k.asm:470-472`), which then advances the same way.
-- A case-insensitive search for "sega" across both disassemblies returns **only** the
-  cartridge header strings, the TMSS security write, those advancing routines, and one
-  `SegaScr_VInt` reference in `s3.asm:852` that is vestigial — game mode 0 advances on its
-  first main-loop pass, so that V-int handler can run at most once.
-
-There is no hold, no timer, and no SEGA sound command anywhere in either file.
-
-**What we do.** `Sonic3kTitleScreenManager` presents a SEGA screen: it plays the SEGA sound,
-holds for `SEGA_HOLD_DURATION = 180` frames, stops the sound and moves to the palette
-transition.
-
-The chant itself is no longer a presentation addition: since 2026-09-03 the sound it plays is the
-ROM's own `zPlaySEGAPCM` transport (`Sound/Z80 Sound Driver.asm:4372-4424`), run by the driver
-through the emulated YM2612 DAC at the ROM's own loop cadence. Only the screen and its hold
-remain engine additions.
-
-**Why this is acceptable.** It is a presentation addition, not a parity gap — there is no ROM
-behaviour being approximated, so there is nothing for the 180 to be wrong against. It affects
-only the pre-title sequence and no gameplay state, and it is skippable by input like the rest of
-the intro.
-
-**Why it is written down.** Found during the 2026-08-21 timing-constant provenance sweep, where
-`SEGA_HOLD_DURATION` was the only constant of six checked with no ROM counterpart — the other
-five were ROM-exact. Without this entry the next sweep re-flags it as an uncited constant and
-someone goes looking for the ROM value that does not exist. **Whether to keep the screen at all
-is a product decision, not a parity one.**
-
-Full context:
-[docs/architecture/audits/2026-08-21-timing-constant-provenance-sweep.md](architecture/audits/2026-08-21-timing-constant-provenance-sweep.md).
+The production audio session models request survival at transport entry and
+exit. `TestSonic3kCartridgeAudio` checks natural completion, explicit stop,
+rewind, and the Sonic & Knuckles and locked-on controls. The engine accepts
+input at presentation boundaries and renders the DAC byte cadence. The exact
+ordering of a 68000 mailbox write, DAC byte, and V-INT inside a presentation
+interval remains outside the engine's timing model.
 
 ---
 

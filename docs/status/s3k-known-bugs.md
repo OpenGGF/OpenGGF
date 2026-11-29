@@ -124,24 +124,6 @@ native animation retirement, including slot release across rewind, and
 both cleanup transitions deliver the native sound-command effects with
 the ROM's queue admission and ordering.
 
-## FBZ inherited reload and sparse-cloud publication gaps — 2026-11-16
-
-Recorded during the [FBZ publication review](../architecture/audits/2026-11-15-s3k-fbz-event-publication.md),
-not introduced or repaired by PR #338:
-
-- `FBZ1BGE_Normal` (sonic3k.asm:108840-108876) reloads terrain and continues
-  `FBZ_Deform` without resetting Events_bg+$04 or HScroll+$1FC. The engine
-  replaces the FBZ event owner, forces the background indoor and starts the
-  accumulator at zero. `Load_Level` (sonic3k.asm:38787-38801) only copies the
-  layout/header region. Qualification must preserve the native background mode
-  and longword across the real seamless reload, with route and rewind evidence.
-- `loc_53202` (sonic3k.asm:109787-109805) skips an empty cloud address before
-  consuming `(a1)+`. Both Java cloud publication and scroll projection currently
-  index HScroll by address slot, so a sparse allocation table selects different
-  words for clouds after a hole. Qualification needs a real allocation-hole
-  witness and projection/rewind agreement; complete-allocation routes do not
-  certify this case. Preserve shipped `FixBugs = 0` semantics when repairing it.
-
 ## Mega Chopper shake escape counts held directions, not new presses — 2026-11-05
 
 `Check_LRControllerShake` (sonic3k.asm:179972-179993) counts a change only when
@@ -425,7 +407,7 @@ Entries should include:
 36. [S3K Sound Driver: PSG Stale-IX Writes and Mailbox Items Still Open](#s3k-sound-driver-psg-stale-ix-writes-and-mailbox-items-still-open)
 37. [SOZ Act 2 Pushable Rock Puzzle Reachability Unverified](#soz-act-2-pushable-rock-puzzle-reachability-unverified)
 38. [SOZ Recording: Presentation Certification](#soz-recording-presentation-certification)
-39. [S3K Cheat Unlock and Gameplay Consumers](#s3k-cheat-unlock-and-gameplay-consumers)
+39. [Remaining S3K Cheat Paths](#remaining-s3k-cheat-paths)
 40. [Gumball Exit: Title-Card Loop and Load Span Not Row-Matched](#gumball-exit-title-card-loop-and-load-span-not-row-matched)
 41. [S3K Mega Run Chain: Duplicate VINT_SERVICE Boundary in Segment 0](#s3k-mega-run-chain-duplicate-vint_service-boundary-in-segment-0)
 42. [Doomsday: Presentation Gaps and Unseeded Entry](#doomsday-presentation-gaps-and-unseeded-entry)
@@ -6495,14 +6477,32 @@ against `sub_32F56` (sonic3k.asm:68990-69032) and Obj_Bumper
 
 ---
 
-## S3K Cheat Unlock and Gameplay Consumers
+## Remaining S3K Cheat Paths
 
-- **Location** — `Sonic3kCheatFlags` (levelSelect, slowMotion, debugCheat; rewind adapter `s3k-cheat-flags`), `MhzPulleyLiftObjectInstance` (writer)
-- **Symptom** — The MHZ pulley-lift sequence `sub_3E598` (`sonic3k.asm:82663-82694`) writes `Debug_cheat_flag` when the level-select word is set. In ordinary play it always takes the silent branch because the AIZ1 vine cheat that writes `Level_select_flag` and `Slow_motion_flag` is missing. The title menu's level-select option, slow motion, A-held debug placement and the level-start sound-test extra at `loc_663A` are also missing. The locked-on level select reads the debug flag for its character-denial bypass and its A-held special-stage override.
-- **Suspected cause** — The cheat surface was never ported; the flag store landed first so the writers are ROM-faithful.
-- **Removal condition** — AIZ1 vine cheat writer, title-screen level select and slow-motion consumers, debug-placement start and the level-start sound-test reader implemented against the ROM, with tests.
-
----
+- **Location** — Other consumers of `Sonic3kCheatFlags` and the level debug
+  presentation.
+- **Symptom** — The locked-on AIZ vine and MHZ pulley enable level select and
+  item placement. Level select reads the debug flag for its character-denial
+  bypass and its A-held Blue Spheres override. The level-start sound-test
+  extra (`loc_663A`), the Blue Spheres override from ordinary stage entry,
+  single-player slow motion, reverse gravity and the animation debugger
+  remain unimplemented. The placement timer lacks the 10:00-to-9:00 wrap.
+  The Pachinko catalogue retains `Obj_PachinkoInvisibleUnknown` (S3KL $E9)
+  without a placement factory.
+- **ROM behavior** — `LevelSelect_CheckKnuckles` (sonic3k.asm:10210-10222)
+  reads the debug cheat word before applying character-specific entry gates.
+  `loc_85F4` (sonic3k.asm:10867-10872) reads the debug word and held A when
+  selecting the Blue Spheres stage from the sound test value.
+  `Sonic_Control` (sonic3k.asm:21983-21999) gives held C plus B to the
+  animation debugger and consumes A for reverse gravity while debug is armed.
+  `UpdateHUD` (sonic3k.asm:17708-17714) selects the alternate HUD during
+  active placement. `loc_DE46` (sonic3k.asm:17825-17844) keeps ticking,
+  bypasses Time Over, and caps the minutes digit at 9.
+  `Debug_Pachinko_Special` (sonic3k.asm:200431) includes the Pachinko row at
+  Levels/Pachinko/Debug/Main.asm:8.
+- **Removal condition** — Implement and verify those consumers and the
+  remaining debug timer, HUD and preview differences against locked-on retail.
+  Add the Pachinko slot's native factory.
 
 ## Gumball Exit: Title-Card Loop and Load Span Not Row-Matched
 

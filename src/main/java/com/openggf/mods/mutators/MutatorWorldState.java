@@ -279,9 +279,11 @@ final class MutatorWorldState implements WorldSessionPolicyState, RewindSnapshot
         return nativeArt;
     }
     private MutatorSessionState.Effective composed(MutatorSessionState.Effective base) {
+        var entries = temporary.entries();
+        if (entries.isEmpty()) return base;
         var policies=new java.util.LinkedHashMap<>(base.policies());
         var grouped=new java.util.LinkedHashMap<String,java.util.List<MutatorPolicy>>();
-        for(var entry:temporary.entries())grouped.computeIfAbsent("temporary/"+entry.activationId(),ignored -> new java.util.ArrayList<>()).add(entry.policy());
+        for(var entry:entries)grouped.computeIfAbsent("temporary/"+entry.activationId(),ignored -> new java.util.ArrayList<>()).add(entry.policy());
         policies.putAll(grouped);
         return new MutatorSessionState.Effective(base.revision(),policies);
     }

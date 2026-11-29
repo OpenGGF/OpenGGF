@@ -103,6 +103,7 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
     /** Non-level programs: the IPX flow owner and its title, stage-select and not-hosted hosts. */
     private final com.openggf.game.soniccd.program.CdSceneCoordinator scenes =
             new com.openggf.game.soniccd.program.CdSceneCoordinator(this::disc);
+    private final CdLevelDebugPlacement levelDebugPlacement = new CdLevelDebugPlacement(scenes);
     /** The campaign time owner (time-travel lane): period, warp, generator/projector, good future. */
     private final com.openggf.game.soniccd.timetravel.CdTimeTravel timeTravel =
             new com.openggf.game.soniccd.timetravel.CdTimeTravel(scenes::timeAttackMode, scenes::timeStones);
@@ -297,6 +298,9 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
 
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.internal.LevelDebugPlacementProvider.class) {
+            return type.cast(levelDebugPlacement);
+        }
         if (type == SpriteTableBuildProfile.class) return type.cast(this);
         if (type == StagePaletteWait.Source.class) return type.cast(stagePaletteWait);
         if (type == com.openggf.game.internal.LevelDemoPlayback.class) {

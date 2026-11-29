@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.sonic3k.Sonic3kCheatFlags;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.level.objects.ObjectServices;
@@ -14,6 +15,11 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN;
+
 /**
  * Shared handle/ride logic for AIZ ride-vine objects (Obj06/Obj0C).
  * Mirrors sub_220C2 and related frame/offset tables from sonic3k.asm.
@@ -23,6 +29,8 @@ final class AizVineHandleLogic {
     private static final int PLAYER_HANG_Y_OFFSET = 0x14;
     private static final int GRAB_HALF_WIDTH = 0x10;
     private static final int GRAB_HEIGHT = 0x18;
+    private static final int[] LEVEL_SELECT_CODE = {INPUT_LEFT, INPUT_LEFT, INPUT_LEFT,
+            INPUT_RIGHT, INPUT_RIGHT, INPUT_RIGHT, INPUT_UP, INPUT_UP, INPUT_UP};
 
     // byte_22248 / byte_22A4C
     private static final int[] MODE0_PLAYER_FRAMES = {
@@ -105,6 +113,8 @@ final class AizVineHandleLogic {
         int y;
         int prevX;
         int prevY;
+        int cheatProgress;
+        int previousCheatDirections;
         final PlayerState p1 = new PlayerState();
         final PlayerState p2 = new PlayerState();
         PlayableEntity p1Owner;
@@ -177,6 +187,7 @@ final class AizVineHandleLogic {
         }
         state.p1Owner = bindNativeState(state, state.p1, state.p1Owner, player1);
         state.p2Owner = bindNativeState(state, state.p2, state.p2Owner, player2);
+        readLevelSelectCode(state, services, player1);
         updatePlayer(state, state.p1, services, player1, parentAngle);
         updatePlayer(state, state.p2, services, player2, parentAngle);
         List<PlayableEntity> participants = services.playerQuery().playersFor(
@@ -195,6 +206,33 @@ final class AizVineHandleLogic {
                     && !containsIdentity(participants, entry.getKey())
                     && entry.getKey() instanceof AbstractPlayableSprite player) {
                 updatePlayer(state, entry.getValue(), services, player, parentAngle);
+            }
+        }
+    }
+
+    // AIZRideVineHandle_HoldPlayer and AIZRideVineHandle_CheckButtonSequence
+    // (sonic3k.asm:46600-46650). Only P1 on the non-swinging hold path reads it.
+    private static void readLevelSelectCode(State state, ObjectServices services, AbstractPlayableSprite player) {
+        if (player == null) return;
+        int held = (player.isLeftPressed() ? INPUT_LEFT : 0)
+                | (player.isRightPressed() ? INPUT_RIGHT : 0)
+                | (player.isUpPressed() ? INPUT_UP : 0)
+                | (player.isDownPressed() ? INPUT_DOWN : 0);
+        int pressed = held & ~state.previousCheatDirections;
+        state.previousCheatDirections = held;
+        if (state.mode != 0 || state.p1.grabFlag != 1 || player.isLogicalJumpPressActive()
+                || (player.hasRenderFlagOnScreenState() && !player.isRenderFlagOnScreen())
+                || player.isHurt() || player.getDead() || pressed == 0) return;
+        if (pressed != LEVEL_SELECT_CODE[state.cheatProgress]) {
+            state.cheatProgress = 0;
+            return;
+        }
+        if (++state.cheatProgress == LEVEL_SELECT_CODE.length) {
+            state.cheatProgress = 0;
+            var cheats = services.gameService(Sonic3kCheatFlags.class);
+            if (cheats != null) {
+                cheats.enableLevelSelectAndSlowMotion();
+                services.playSfx(Sonic3kSfx.RING_RIGHT.id);
             }
         }
     }

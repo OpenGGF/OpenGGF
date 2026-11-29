@@ -1,6 +1,6 @@
 # Sonic 3&K Object Implementation Checklist
 
-Generated: 2026-08-28 21:05:13
+Generated: 2026-11-29 13:12:21
 
 > **Coverage meaning:** "Implemented" means the object ID resolves to a
 > concrete registry/runtime owner for that zone's zone set (S3KL zones 0-6,
@@ -11,11 +11,15 @@ Generated: 2026-08-28 21:05:13
 > absent even when their registered parent is checked; use the current status
 > and known-bugs documents for route-completion claims.
 
+The scan covers the checklist's 25 zone/act entries from Angel Island through
+Doomsday. Hidden Palace's separate `$1601` payload needs a pointer-table mapping
+in `Sonic3kObjectProfile` before the discovery tool can include it.
+
 ## Summary
 
 - **Total unique objects found:** 303
-- **Implemented:** 173 (57.1%)
-- **Unimplemented:** 130 (42.9%)
+- **Implemented:** 303 (100.0%)
+- **Unimplemented:** 0 (0.0%)
 
 ## Implemented Objects
 
@@ -69,7 +73,7 @@ Generated: 2026-08-28 21:05:13
 | 0x3F | HCZConveyorSpike | 6 |  | HCZ1 |
 | 0x40 | HCZBlock | 10 |  | HCZ1, HCZ2 |
 | 0x54 | Bubbler | 10 |  | HCZ1, HCZ2 |
-| 0x6A | InvisibleHurtBlockH | 59 |  | HCZ1, HCZ2, FBZ1, FBZ2, ICZ1, DEZ2 |
+| 0x6A | InvisibleHurtBlockHorizontal | 59 |  | HCZ1, HCZ2, FBZ1, FBZ2, ICZ1, DEZ2 |
 | 0x94 | Blastoid | 7 |  | HCZ1 |
 | 0x95 | Buggernaut | 8 |  | HCZ1 |
 | 0x96 | TurboSpiker | 23 |  | HCZ1, HCZ2 |
@@ -80,7 +84,7 @@ Generated: 2026-08-28 21:05:13
 | 0x67 | HCZSnakeBlocks | 50 |  | HCZ2 |
 | 0x68 | HCZSpinningColumn | 27 |  | HCZ2 |
 | 0x69 | HCZTwistingLoop | 16 |  | HCZ2 |
-| 0x6B | InvisibleHurtBlockV | 227 |  | HCZ2, MGZ1, MGZ2, CNZ1, CNZ2, FBZ1, FBZ2, ICZ1, ICZ2, LBZ2, MHZ1, MHZ2, SOZ1, SOZ2, LRZ1, LRZ2, DEZ2 |
+| 0x6B | InvisibleHurtBlockVertical | 227 |  | HCZ2, MGZ1, MGZ2, CNZ1, CNZ2, FBZ1, FBZ2, ICZ1, ICZ2, LBZ2, MHZ1, MHZ2, SOZ1, SOZ2, LRZ1, LRZ2, DEZ2 |
 | 0x6C | TensionBridge | 19 |  | HCZ2, ICZ1, ICZ2, LRZ1 |
 | 0x6D | HCZWaterSplash | 4 |  | HCZ2 |
 | 0x6E | WaterDrop | 8 |  | HCZ2 |
@@ -102,6 +106,7 @@ Generated: 2026-08-28 21:05:13
 | 0x9C | Spiker | 23 |  | MGZ1, MGZ2 |
 | 0x9E | Tunnelbot | 3 |  | MGZ1 |
 | 0x9F | MGZMiniboss | 1 |  | MGZ1 |
+| 0x00 | Ring | 5 |  | MGZ2, FBZ2, SSZ2 |
 | 0x5A | MGZPulley | 7 |  | MGZ2 |
 | 0x9D | Mantis | 24 |  | MGZ2 |
 | 0xA2 | MGZEndBossKnux | 1 |  | MGZ2 |
@@ -126,7 +131,39 @@ Generated: 2026-08-28 21:05:13
 | 0x88 | CNZWaterLevelCorkFloor | 2 |  | CNZ2 |
 | 0x89 | CNZWaterLevelButton | 1 |  | CNZ2 |
 | 0xA7 | CNZEndBoss | 1 |  | CNZ2 |
+| 0x6F | FBZWireCage | 13 |  | FBZ1, FBZ2 |
+| 0x70 | FBZWireCageStationary | 9 |  | FBZ1 |
+| 0x71 | FBZFloatingPlatform | 22 |  | FBZ1, FBZ2 |
+| 0x72 | FBZChainLink | 20 |  | FBZ1, FBZ2 |
+| 0x73 | FBZMagneticSpikeBall | 114 |  | FBZ1, FBZ2 |
+| 0x74 | FBZMagneticPlatform | 20 |  | FBZ1, FBZ2 |
+| 0x75 | FBZSnakePlatform | 8 |  | FBZ1 |
+| 0x76 | FBZBentPipe | 32 |  | FBZ1 |
+| 0x77 | FBZRotatingPlatform | 6 |  | FBZ1 |
 | 0x78 | FBZDEZPlayerLauncher | 21 |  | FBZ1, FBZ2, DEZ1 |
+| 0x79 | FBZDisappearingPlatform | 11 |  | FBZ1, FBZ2 |
+| 0x7A | FBZScrewDoor | 22 |  | FBZ1, FBZ2 |
+| 0x7B | FBZSpinningPole | 8 |  | FBZ1 |
+| 0x7C | FBZPropeller | 11 |  | FBZ1 |
+| 0x7D | FBZPiston | 1 |  | FBZ1 |
+| 0x7E | FBZPlatformBlocks | 17 |  | FBZ1, FBZ2 |
+| 0x7F | FBZMissileLauncher | 10 |  | FBZ1 |
+| 0xA8 | Blaster | 24 |  | FBZ1, FBZ2 |
+| 0xA9 | TechnoSqueek | 39 |  | FBZ1, FBZ2 |
+| 0xAA | FBZMiniboss | 1 |  | FBZ1 |
+| 0xCF | FBZEggPrison | 7 |  | FBZ1, FBZ2 |
+| 0xD0 | FBZSpringPlunger | 5 |  | FBZ1 |
+| 0xE0 | FBZWallMissile | 2 |  | FBZ1 |
+| 0xE1 | FBZMine | 60 |  | FBZ1, FBZ2 |
+| 0xE4 | FBZFlamethrower | 20 |  | FBZ1, FBZ2 |
+| 0x3D | RetractingSpring | 1 |  | FBZ2 |
+| 0x8A | FBZExitHall | 11 |  | FBZ2 |
+| 0xAB | FBZ2Subboss | 1 |  | FBZ2 |
+| 0xCE | FBZExitDoor | 1 |  | FBZ2 |
+| 0xE2 | FBZElevator | 12 |  | FBZ2 |
+| 0xE3 | FBZTrapSpring | 7 |  | FBZ2 |
+| 0xE5 | FBZSpiderCrane | 2 |  | FBZ2 |
+| 0xFF | FBZMagneticPendulum | 6 |  | FBZ2 |
 | 0xAD | Penguinator | 44 |  | ICZ1, ICZ2 |
 | 0xAE | StarPointer | 20 |  | ICZ1, ICZ2 |
 | 0xAF | ICZCrushingColumn | 24 |  | ICZ1, ICZ2 |
@@ -172,6 +209,7 @@ Generated: 2026-08-28 21:05:13
 | 0xC6 | LBZ2RobotnikShip | 1 |  | LBZ2 |
 | 0xC8 | LBZKnuxPillar | 8 |  | LBZ2 |
 | 0xCB | LBZEndBoss | 1 |  | LBZ2 |
+| 0xCD | LBZFinalBossKnux | 1 |  | LBZ2 |
 | 0x03 | MHZTwistedVine | 11 |  | MHZ1, MHZ2 |
 | 0x06 | MHZPulleyLift | 8 |  | MHZ1, MHZ2 |
 | 0x09 | MHZCurledVine | 23 |  | MHZ1, MHZ2 |
@@ -193,142 +231,108 @@ Generated: 2026-08-28 21:05:13
 | 0x14 | Updraft | 6 |  | MHZ2, SSZ1 |
 | 0x90 | Cluckoid | 13 |  | MHZ2 |
 | 0x93 | MHZEndBoss | 1 |  | MHZ2 |
+| 0x38 | SOZQuicksand | 84 |  | SOZ1, SOZ2 |
+| 0x39 | SOZSpawningSandBlocks | 3 |  | SOZ1 |
+| 0x3A | SOZPathSwap | 18 |  | SOZ1, SOZ2 |
+| 0x3E | SOZPushableRock | 10 |  | SOZ1, SOZ2 |
+| 0x3F | SOZSpringVine | 17 |  | SOZ1, SOZ2 |
+| 0x40 | SOZRisingSandWall | 6 |  | SOZ1, SOZ2 |
+| 0x42 | SOZFloatingPillar | 96 |  | SOZ1, SOZ2 |
+| 0x43 | SOZSwingingPlatform | 33 |  | SOZ1, SOZ2 |
+| 0x44 | SOZBreakableSandRock | 30 |  | SOZ1, SOZ2 |
+| 0x48 | SOZRapelWire | 12 |  | SOZ1, SOZ2 |
+| 0x49 | SOZSolidSprites | 30 |  | SOZ1, SOZ2 |
+| 0x94 | Skorp | 35 |  | SOZ1, SOZ2 |
+| 0x95 | Sandworm | 32 |  | SOZ1, SOZ2 |
+| 0x96 | Rockn | 17 |  | SOZ1 |
+| 0x3B | SOZLoopFallthrough | 3 |  | SOZ2 |
+| 0x41 | SOZLightSwitch | 25 |  | SOZ2 |
+| 0x45 | SOZPushSwitch | 19 |  | SOZ2 |
+| 0x46 | SOZDoor | 20 |  | SOZ2 |
+| 0x47 | SOZSandCork | 4 |  | SOZ2 |
+| 0x8B | SpriteMask | 4 |  | SOZ2, LRZ1 |
+| 0x98 | SOZEndBoss | 1 |  | SOZ2 |
+| 0xAB | SOZCapsuleHyudoro | 2 |  | SOZ2 |
+| 0xAC | SOZCapsule | 1 |  | SOZ2 |
+| 0x15 | LRZCorkscrew | 1 |  | LRZ1 |
+| 0x16 | LRZWallRide | 2 |  | LRZ1, LRZ2 |
+| 0x17 | LRZSinkingRock | 11 |  | LRZ1 |
+| 0x18 | LRZFallingSpike | 15 |  | LRZ1 |
+| 0x19 | LRZDoor | 26 |  | LRZ1, LRZ2 |
+| 0x1A | LRZBigDoor | 1 |  | LRZ1 |
+| 0x1B | LRZFireballLauncher | 27 |  | LRZ1 |
+| 0x1C | LRZButtonHorizontal | 21 |  | LRZ1, LRZ2 |
+| 0x1D | LRZShootingTrigger | 2 |  | LRZ1 |
+| 0x1E | LRZDashElevator | 6 |  | LRZ1 |
+| 0x1F | LRZLavaFall | 7 |  | LRZ1 |
+| 0x20 | LRZSwingingSpikeBall | 25 |  | LRZ1, LRZ2 |
+| 0x21 | LRZSmashingSpikePlatform | 15 |  | LRZ1 |
+| 0x22 | LRZSpikeBall | 6 |  | LRZ1 |
 | 0x31 | LRZCollapsingBridge | 27 |  | LRZ1 |
+| 0x6E | InvisibleLavaBlock | 38 |  | LRZ1, LRZ2 |
+| 0x99 | Fireworm | 29 |  | LRZ1, LRZ2 |
+| 0x9A | Iwamodoki | 66 |  | LRZ1, LRZ2 |
+| 0x9B | Toxomister | 31 |  | LRZ1, LRZ2 |
+| 0x9C | LRZRockCrusher | 2 |  | LRZ1 |
+| 0x9D | LRZMiniboss | 1 |  | LRZ1 |
+| 0x25 | LRZChainedPlatforms | 3 |  | LRZ2 |
+| 0x29 | LRZFlameThrower | 52 |  | LRZ2 |
+| 0x2B | LRZOrbitingSpikeBallH | 12 |  | LRZ2 |
+| 0x2C | LRZOrbitingSpikeBallV | 40 |  | LRZ2 |
+| 0x2D | LRZSolidMovingPlatforms | 52 |  | LRZ2 |
+| 0x32 | LRZTurbineSprites | 18 |  | LRZ2 |
+| 0x37 | LRZSpikeBallLauncher | 9 |  | LRZ2 |
+| 0xAE | LRZ2CutsceneKnuckles | 1 |  | LRZ2 |
+| 0xB3 | StartNewLevel | 1 |  | LRZ2 |
+| 0x74 | SSZRetractingSpring | 5 |  | SSZ1 |
+| 0x75 | SSZSwingingCarrier | 8 |  | SSZ1 |
+| 0x76 | SSZRotatingPlatform | 7 |  | SSZ1 |
+| 0x77 | SSZCutsceneBridge | 1 |  | SSZ1 |
+| 0x79 | SSZHPZTeleporter | 11 |  | SSZ1, SSZ2 |
+| 0x7A | SSZElevatorBar | 5 |  | SSZ1 |
+| 0x7B | SSZCollapsingBridgeDiagonal | 35 |  | SSZ1 |
+| 0x7C | SSZCollapsingBridge | 8 |  | SSZ1 |
+| 0x7D | SSZBouncyCloud | 27 |  | SSZ1 |
+| 0x7E | SSZCollapsingColumn | 25 |  | SSZ1 |
+| 0x7F | SSZFloatingPlatform | 8 |  | SSZ1 |
+| 0xA0 | EggRobo | 26 |  | SSZ1 |
+| 0xAF | SSZCutsceneButton | 1 |  | SSZ1 |
+| 0xB2 | KnuxFinalBossCrane | 1 |  | SSZ2 |
+| 0x4B | DEZTiltingBridge | 4 |  | DEZ1, DEZ2 |
+| 0x4C | DEZHangCarrier | 4 |  | DEZ1, DEZ2 |
+| 0x4D | DEZTorpedoLauncher | 74 |  | DEZ1, DEZ2 |
+| 0x4E | DEZLiftPad | 7 |  | DEZ1 |
+| 0x4F | DEZStaircase | 33 |  | DEZ1, DEZ2 |
+| 0x50 | DEZConveyorBelt | 13 |  | DEZ1, DEZ2 |
+| 0x52 | DEZLightning | 142 |  | DEZ1, DEZ2 |
+| 0x53 | DEZConveyorPad | 9 |  | DEZ1, DEZ2 |
+| 0x55 | DEZEnergyBridge | 25 |  | DEZ1, DEZ2 |
+| 0x56 | DEZEnergyBridgeCurved | 1 |  | DEZ1 |
+| 0x57 | DEZTunnelLauncher | 7 |  | DEZ1, DEZ2 |
+| 0x5A | DEZGravityTube | 41 |  | DEZ1, DEZ2 |
+| 0x5E | DEZHoverMachine | 11 |  | DEZ1 |
+| 0x5F | DEZGravityRoom | 1 |  | DEZ1 |
+| 0x60 | DEZBumperWall | 10 |  | DEZ1 |
+| 0x61 | DEZGravityPuzzle | 1 |  | DEZ1 |
+| 0x6D | InvisibleShockBlock | 78 |  | DEZ1, DEZ2 |
+| 0xA4 | Spikebonker | 18 |  | DEZ1, DEZ2 |
+| 0xA5 | Chainspike | 18 |  | DEZ1, DEZ2 |
+| 0xA6 | DEZMiniboss | 1 |  | DEZ1 |
+| 0x4A | DEZFloatingPlatform | 10 |  | DEZ2 |
+| 0x58 | DEZGravitySwitch | 5 |  | DEZ2 |
+| 0x59 | DEZTeleporter | 21 |  | DEZ2 |
+| 0x5B | DEZGravitySwap | 11 |  | DEZ2 |
+| 0x5C | DEZGravityHub | 3 |  | DEZ2 |
+| 0x5D | DEZRetractingSpring | 13 |  | DEZ2 |
+| 0xA7 | DEZEndBoss | 1 |  | DEZ2 |
+| 0xB6 | DDZEndBoss | 1 |  | DDZ1 |
+| 0xB7 | DDZAsteroid | 426 |  | DDZ1 |
+| 0xB8 | DDZMissile | 50 |  | DDZ1 |
 
 ## Unimplemented Objects (By Usage)
 
 | ID | Category | Name | Total Uses | PLC | Zones |
 |----|----------|------|------------|-----|-------|
-| 0xB7 | Object | DDZAsteroid | 426 |  | DDZ1 |
-| 0x52 | Object | DEZLightning | 142 |  | DEZ1, DEZ2 |
-| 0x73 | Object | FBZMagneticSpikeBall | 114 |  | FBZ1, FBZ2 |
-| 0x42 | Object | SOZFloatingPillar | 96 |  | SOZ1, SOZ2 |
-| 0x38 | Object | SOZQuicksand | 84 |  | SOZ1, SOZ2 |
-| 0x6D | Object | InvisibleShockBlock | 78 |  | DEZ1, DEZ2 |
-| 0x4D | Object | DEZTorpedoLauncher | 74 |  | DEZ1, DEZ2 |
-| 0x9A | Badnik | Iwamodoki | 66 |  | LRZ1, LRZ2 |
-| 0xE1 | Object | FBZMine | 60 |  | FBZ1, FBZ2 |
-| 0x29 | Object | LRZFlameThrower | 52 |  | LRZ2 |
-| 0x2D | Object | LRZSolidMovingPlatforms | 52 |  | LRZ2 |
-| 0xB8 | Object | DDZMissile | 50 |  | DDZ1 |
-| 0x5A | Object | DEZGravityTube | 41 |  | DEZ1, DEZ2 |
-| 0x2C | Object | LRZOrbitingSpikeBallV | 40 |  | LRZ2 |
-| 0xA9 | Badnik | TechnoSqueek | 39 |  | FBZ1, FBZ2 |
-| 0x6E | Object | InvisibleLavaBlock | 38 |  | LRZ1, LRZ2 |
-| 0x94 | Badnik | Skorp | 35 |  | SOZ1, SOZ2 |
-| 0x7B | Object | SSZCollapsingBridgeDiagonal | 35 |  | SSZ1 |
-| 0x43 | Object | SOZSwingingPlatform | 33 |  | SOZ1, SOZ2 |
-| 0x4F | Object | DEZStaircase | 33 |  | DEZ1, DEZ2 |
-| 0x76 | Object | FBZBentPipe | 32 |  | FBZ1 |
-| 0x95 | Badnik | Sandworm | 32 |  | SOZ1, SOZ2 |
-| 0x9B | Badnik | Toxomister | 31 |  | LRZ1, LRZ2 |
-| 0x44 | Object | SOZBreakableSandRock | 30 |  | SOZ1, SOZ2 |
-| 0x49 | Object | SOZSolidSprites | 30 |  | SOZ1, SOZ2 |
-| 0x99 | Badnik | Fireworm | 29 |  | LRZ1, LRZ2 |
-| 0x1B | Object | LRZFireballLauncher | 27 |  | LRZ1 |
-| 0x7D | Object | SSZBouncyCloud | 27 |  | SSZ1 |
-| 0x19 | Object | LRZDoor | 26 |  | LRZ1, LRZ2 |
-| 0xA0 | Boss | EggRobo | 26 |  | SSZ1 |
-| 0x41 | Object | SOZLightSwitch | 25 |  | SOZ2 |
-| 0x20 | Object | LRZSwingingSpikeBall | 25 |  | LRZ1, LRZ2 |
-| 0x7E | Object | SSZCollapsingColumn | 25 |  | SSZ1 |
-| 0x55 | Object | DEZEnergyBridge | 25 |  | DEZ1, DEZ2 |
-| 0xA8 | Badnik | Blaster | 24 |  | FBZ1, FBZ2 |
-| 0x71 | Object | FBZFloatingPlatform | 22 |  | FBZ1, FBZ2 |
-| 0x7A | Object | FBZScrewDoor | 22 |  | FBZ1, FBZ2 |
-| 0x1C | Object | LRZButtonHorizontal | 21 |  | LRZ1, LRZ2 |
-| 0x59 | Object | DEZTeleporter | 21 |  | DEZ2 |
-| 0x72 | Object | FBZChainLink | 20 |  | FBZ1, FBZ2 |
-| 0x74 | Object | FBZMagneticPlatform | 20 |  | FBZ1, FBZ2 |
-| 0xE4 | Object | FBZFlamethrower | 20 |  | FBZ1, FBZ2 |
-| 0x46 | Object | SOZDoor | 20 |  | SOZ2 |
-| 0x45 | Object | SOZPushSwitch | 19 |  | SOZ2 |
-| 0x3A | Object | SOZPathSwap | 18 |  | SOZ1, SOZ2 |
-| 0x32 | Object | LRZTurbineSprites | 18 |  | LRZ2 |
-| 0xA4 | Badnik | Spikebonker | 18 |  | DEZ1, DEZ2 |
-| 0xA5 | Badnik | Chainspike | 18 |  | DEZ1, DEZ2 |
-| 0x7E | Object | FBZPlatformBlocks | 17 |  | FBZ1, FBZ2 |
-| 0x3F | Object | SOZSpringVine | 17 |  | SOZ1, SOZ2 |
-| 0x96 | Badnik | Rockn | 17 |  | SOZ1 |
-| 0x18 | Object | LRZFallingSpike | 15 |  | LRZ1 |
-| 0x21 | Object | LRZSmashingSpikePlatform | 15 |  | LRZ1 |
-| 0x6F | Object | FBZWireCage | 13 |  | FBZ1, FBZ2 |
-| 0x50 | Object | DEZConveyorBelt | 13 |  | DEZ1, DEZ2 |
-| 0x5D | Object | DEZRetractingSpring | 13 |  | DEZ2 |
-| 0xE2 | Object | FBZElevator | 12 |  | FBZ2 |
-| 0x48 | Object | SOZRapelWire | 12 |  | SOZ1, SOZ2 |
-| 0x2B | Object | LRZOrbitingSpikeBallH | 12 |  | LRZ2 |
-| 0x79 | Object | FBZDisappearingPlatform | 11 |  | FBZ1, FBZ2 |
-| 0x7C | Object | FBZPropeller | 11 |  | FBZ1 |
-| 0x8A | Object | FBZExitHall | 11 |  | FBZ2 |
-| 0x17 | Object | LRZSinkingRock | 11 |  | LRZ1 |
-| 0x79 | Object | SSZHPZTeleporter | 11 |  | SSZ1, SSZ2 |
-| 0x5E | Object | DEZHoverMachine | 11 |  | DEZ1 |
-| 0x5B | Object | DEZGravitySwap | 11 |  | DEZ2 |
-| 0x7F | Object | FBZMissileLauncher | 10 |  | FBZ1 |
-| 0x3E | Object | SOZPushableRock | 10 |  | SOZ1, SOZ2 |
-| 0x60 | Object | DEZBumperWall | 10 |  | DEZ1 |
-| 0x4A | Object | DEZFloatingPlatform | 10 |  | DEZ2 |
-| 0x70 | Object | FBZWireCageStationary | 9 |  | FBZ1 |
-| 0x37 | Object | LRZSpikeBallLauncher | 9 |  | LRZ2 |
-| 0x53 | Object | DEZConveyorPad | 9 |  | DEZ1, DEZ2 |
-| 0x75 | Object | FBZSnakePlatform | 8 |  | FBZ1 |
-| 0x7B | Object | FBZSpinningPole | 8 |  | FBZ1 |
-| 0x75 | Object | SSZSwingingCarrier | 8 |  | SSZ1 |
-| 0x7C | Object | SSZCollapsingBridge | 8 |  | SSZ1 |
-| 0x7F | Object | SSZFloatingPlatform | 8 |  | SSZ1 |
-| 0xCF | Object | FBZEggPrison | 7 |  | FBZ1, FBZ2 |
-| 0xE3 | Object | FBZTrapSpring | 7 |  | FBZ2 |
-| 0x1F | Object | LRZLavaFall | 7 |  | LRZ1 |
-| 0x76 | Object | SSZRotatingPlatform | 7 |  | SSZ1 |
-| 0x4E | Object | DEZLiftPad | 7 |  | DEZ1 |
-| 0x57 | Object | DEZTunnelLauncher | 7 |  | DEZ1, DEZ2 |
-| 0x77 | Object | FBZRotatingPlatform | 6 |  | FBZ1 |
-| 0xFF | Object | FBZMagneticPendulum | 6 |  | FBZ2 |
-| 0x40 | Object | SOZRisingSandWall | 6 |  | SOZ1, SOZ2 |
-| 0x1E | Object | LRZDashElevator | 6 |  | LRZ1 |
-| 0x22 | Object | LRZSpikeBall | 6 |  | LRZ1 |
-| 0x00 | Object | Ring | 5 |  | MGZ2, FBZ2, SSZ2 |
-| 0xD0 | Object | FBZSpringPlunger | 5 |  | FBZ1 |
-| 0x74 | Object | SSZRetractingSpring | 5 |  | SSZ1 |
-| 0x7A | Object | SSZElevatorBar | 5 |  | SSZ1 |
-| 0x58 | Object | DEZGravitySwitch | 5 |  | DEZ2 |
-| 0x47 | Object | SOZSandCork | 4 |  | SOZ2 |
-| 0x8B | Object | SpriteMask | 4 |  | SOZ2, LRZ1 |
-| 0x4B | Object | DEZTiltingBridge | 4 |  | DEZ1, DEZ2 |
-| 0x4C | Object | DEZHangCarrier | 4 |  | DEZ1, DEZ2 |
-| 0x39 | Object | SOZSpawningSandBlocks | 3 |  | SOZ1 |
-| 0x3B | Object | SOZLoopFallthrough | 3 |  | SOZ2 |
-| 0x25 | Object | LRZChainedPlatforms | 3 |  | LRZ2 |
-| 0x5C | Object | DEZGravityHub | 3 |  | DEZ2 |
-| 0xE0 | Object | FBZWallMissile | 2 |  | FBZ1 |
-| 0xE5 | Object | FBZSpiderCrane | 2 |  | FBZ2 |
-| 0xAB | Object | SOZCapsuleHyudoro | 2 |  | SOZ2 |
-| 0x16 | Object | LRZWallRide | 2 |  | LRZ1, LRZ2 |
-| 0x1D | Object | LRZShootingTrigger | 2 |  | LRZ1 |
-| 0x9C | Boss | LRZRockCrusher | 2 |  | LRZ1 |
-| 0x7D | Object | FBZPiston | 1 |  | FBZ1 |
-| 0xAA | Boss | FBZMiniboss | 1 |  | FBZ1 |
-| 0x3D | Object | RetractingSpring | 1 |  | FBZ2 |
-| 0xAB | Boss | FBZ2Subboss | 1 |  | FBZ2 |
-| 0xCE | Object | FBZExitDoor | 1 |  | FBZ2 |
-| 0xCD | Boss | LBZFinalBossKnux | 1 |  | LBZ2 |
-| 0x98 | Boss | SOZEndBoss | 1 |  | SOZ2 |
-| 0xAC | Object | SOZCapsule | 1 |  | SOZ2 |
-| 0x15 | Object | LRZCorkscrew | 1 |  | LRZ1 |
-| 0x1A | Object | LRZBigDoor | 1 |  | LRZ1 |
-| 0x9D | Boss | LRZMiniboss | 1 |  | LRZ1 |
-| 0xAE | Object | LRZ2CutsceneKnuckles | 1 |  | LRZ2 |
-| 0xB3 | Object | StartNewLevel | 1 |  | LRZ2 |
-| 0x77 | Object | SSZCutsceneBridge | 1 |  | SSZ1 |
-| 0xAF | Object | SSZCutsceneButton | 1 |  | SSZ1 |
-| 0xB2 | Object | KnuxFinalBossCrane | 1 |  | SSZ2 |
-| 0x56 | Object | DEZEnergyBridgeCurved | 1 |  | DEZ1 |
-| 0x5F | Object | DEZGravityRoom | 1 |  | DEZ1 |
-| 0x61 | Object | DEZGravityPuzzle | 1 |  | DEZ1 |
-| 0xA6 | Boss | DEZMiniboss | 1 |  | DEZ1 |
-| 0xA7 | Boss | DEZEndBoss | 1 |  | DEZ2 |
-| 0xB6 | Boss | DDZEndBoss | 1 |  | DDZ1 |
 
 ---
 
@@ -422,7 +426,6 @@ Total: 383 objects | Implemented: 30 | Unimplemented: 0
 - [x] 0x95 Buggernaut (x8) [0x00]
 - [x] 0x96 TurboSpiker (x7) [0x20, 0x30]
 - [x] 0x97 MegaChopper (x9) [0x00]
-- [x] 0x98 Poindexter (x29) [0x20]
 
 **Bosses:**
 - [x] 0x99 HCZMiniboss (x1) [0x00]
@@ -449,9 +452,10 @@ Total: 383 objects | Implemented: 30 | Unimplemented: 0
 - [x] 0x40 HCZBlock (x1) [0x00]
 - [x] 0x51 FloatingPlatform (x17) [4 subtypes]
 - [x] 0x54 Bubbler (x9) [0x80]
-- [x] 0x6A InvisibleHurtBlockH (x2) [0xF1, 0xA1]
+- [x] 0x6A InvisibleHurtBlockHorizontal (x2) [0xF1, 0xA1]
 - [x] 0x80 HiddenMonitor (x2) [0x03]
 - [x] 0x85 SSEntryRing (x2) [0x01, 0x02]
+- [x] 0x98 Poindexter (x29) [0x20]
 
 #### Act 2
 
@@ -461,7 +465,6 @@ Total: 510 objects | Implemented: 30 | Unimplemented: 0
 - [x] 0x93 Jawz (x19) [0x00]
 - [x] 0x96 TurboSpiker (x16) [0x20]
 - [x] 0x97 MegaChopper (x8) [0x00]
-- [x] 0x98 Poindexter (x11) [0x20]
 
 **Bosses:**
 - [x] 0x9A HCZEndBoss (x2) [0x00]
@@ -485,13 +488,14 @@ Total: 510 objects | Implemented: 30 | Unimplemented: 0
 - [x] 0x67 HCZSnakeBlocks (x50) [15 subtypes]
 - [x] 0x68 HCZSpinningColumn (x27) [5 subtypes]
 - [x] 0x69 HCZTwistingLoop (x16) [16 subtypes]
-- [x] 0x6A InvisibleHurtBlockH (x8) [4 subtypes]
-- [x] 0x6B InvisibleHurtBlockV (x40) [6 subtypes]
+- [x] 0x6A InvisibleHurtBlockHorizontal (x8) [4 subtypes]
+- [x] 0x6B InvisibleHurtBlockVertical (x40) [6 subtypes]
 - [x] 0x6C TensionBridge (x7) [0x08, 0x88]
 - [x] 0x6D HCZWaterSplash (x4) [0x00]
 - [x] 0x6E WaterDrop (x8) [0x40, 0x30]
 - [x] 0x82 CutsceneKnuckles (x1) [0x08]
 - [x] 0x85 SSEntryRing (x2) [0x03, 0x04]
+- [x] 0x98 Poindexter (x11) [0x20]
 
 ### Marble Garden Zone
 
@@ -529,13 +533,13 @@ Total: 455 objects | Implemented: 28 | Unimplemented: 0
 - [x] 0x59 MGZDashTrigger (x7) [7 subtypes]
 - [x] 0x5B MGZTopPlatform (x5) [0x00]
 - [x] 0x5C MGZTopLauncher (x1) [0x00]
-- [x] 0x6B InvisibleHurtBlockV (x11) [0x31, 0x51, 0x15]
+- [x] 0x6B InvisibleHurtBlockVertical (x11) [0x31, 0x51, 0x15]
 - [x] 0x80 HiddenMonitor (x3) [0x03, 0x05, 0x06]
 - [x] 0x85 SSEntryRing (x8) [8 subtypes]
 
 #### Act 2
 
-Total: 342 objects | Implemented: 28 | Unimplemented: 1
+Total: 342 objects | Implemented: 29 | Unimplemented: 0
 
 **Badniks:**
 - [x] 0x9B BubblesBadnik (x17) [0x00]
@@ -546,7 +550,7 @@ Total: 342 objects | Implemented: 28 | Unimplemented: 1
 - [x] 0xA2 MGZEndBossKnux (x1) [0x00]
 
 **Objects:**
-- [ ] 0x00 Ring (x1) [0x00]
+- [x] 0x00 Ring (x1) [0x00]
 - [x] 0x01 Monitor (x19) [7 subtypes]
 - [x] 0x02 PathSwap (x18) [6 subtypes]
 - [x] 0x07 Spring (x21) [6 subtypes]
@@ -569,7 +573,7 @@ Total: 342 objects | Implemented: 28 | Unimplemented: 1
 - [x] 0x5A MGZPulley (x7) [5 subtypes]
 - [x] 0x5B MGZTopPlatform (x5) [0x00]
 - [x] 0x5C MGZTopLauncher (x5) [0x00]
-- [x] 0x6B InvisibleHurtBlockV (x7) [0x40, 0x30]
+- [x] 0x6B InvisibleHurtBlockVertical (x7) [0x40, 0x30]
 - [x] 0x85 SSEntryRing (x3) [0x09, 0x0A, 0x0B]
 
 ### Carnival Night Zone
@@ -609,7 +613,7 @@ Total: 488 objects | Implemented: 29 | Unimplemented: 0
 - [x] 0x4C CNZSpiralTube (x2) [0x00, 0x02]
 - [x] 0x4D CNZBarberPoleSprite (x12) [0x00, 0x01]
 - [x] 0x4E CNZWireCage (x12) [4 subtypes]
-- [x] 0x6B InvisibleHurtBlockV (x13) [8 subtypes]
+- [x] 0x6B InvisibleHurtBlockVertical (x13) [8 subtypes]
 - [x] 0x80 HiddenMonitor (x3) [0x03, 0x06, 0x07]
 - [x] 0x85 SSEntryRing (x6) [6 subtypes]
 
@@ -647,7 +651,7 @@ Total: 708 objects | Implemented: 32 | Unimplemented: 0
 - [x] 0x4B CNZTriangleBumpers (x24) [6 subtypes]
 - [x] 0x4D CNZBarberPoleSprite (x23) [0x00, 0x01]
 - [x] 0x4E CNZWireCage (x3) [0x10, 0x20, 0x18]
-- [x] 0x6B InvisibleHurtBlockV (x23) [10 subtypes]
+- [x] 0x6B InvisibleHurtBlockVertical (x23) [10 subtypes]
 - [x] 0x80 HiddenMonitor (x3) [0x03]
 - [x] 0x82 CutsceneKnuckles (x2) [0x10, 0x0C]
 - [x] 0x83 CutsceneButton (x2) [0x04, 0x06]
@@ -659,14 +663,14 @@ Total: 708 objects | Implemented: 32 | Unimplemented: 0
 
 #### Act 1
 
-Total: 420 objects | Implemented: 15 | Unimplemented: 24
+Total: 420 objects | Implemented: 39 | Unimplemented: 0
 
 **Badniks:**
-- [ ] 0xA8 Blaster (x10) [0x20, 0x08]
-- [ ] 0xA9 TechnoSqueek (x13) [0x00, 0x02, 0x04]
+- [x] 0xA8 Blaster (x10) [0x20, 0x08]
+- [x] 0xA9 TechnoSqueek (x13) [0x00, 0x02, 0x04]
 
 **Bosses:**
-- [ ] 0xAA FBZMiniboss (x1) [0x00]
+- [x] 0xAA FBZMiniboss (x1) [0x00]
 
 **Objects:**
 - [x] 0x01 Monitor (x11) [5 subtypes]
@@ -679,46 +683,46 @@ Total: 420 objects | Implemented: 15 | Unimplemented: 24
 - [x] 0x2F StillSprite (x5) [0x28, 0x29, 0x2A]
 - [x] 0x33 Button (x4) [0x20, 0x21, 0x22]
 - [x] 0x34 StarPost (x5) [5 subtypes]
-- [x] 0x6A InvisibleHurtBlockH (x1) [0x71]
-- [x] 0x6B InvisibleHurtBlockV (x16) [4 subtypes]
-- [ ] 0x6F FBZWireCage (x6) [0x10]
-- [ ] 0x70 FBZWireCageStationary (x9) [0x00, 0x01, 0x02]
-- [ ] 0x71 FBZFloatingPlatform (x20) [10 subtypes]
-- [ ] 0x72 FBZChainLink (x10) [9 subtypes]
-- [ ] 0x73 FBZMagneticSpikeBall (x52) [4 subtypes]
-- [ ] 0x74 FBZMagneticPlatform (x7) [0x0F]
-- [ ] 0x75 FBZSnakePlatform (x8) [8 subtypes]
-- [ ] 0x76 FBZBentPipe (x32) [0x00, 0x01, 0x02]
-- [ ] 0x77 FBZRotatingPlatform (x6) [0x00, 0x0C]
+- [x] 0x6A InvisibleHurtBlockHorizontal (x1) [0x71]
+- [x] 0x6B InvisibleHurtBlockVertical (x16) [4 subtypes]
+- [x] 0x6F FBZWireCage (x6) [0x10]
+- [x] 0x70 FBZWireCageStationary (x9) [0x00, 0x01, 0x02]
+- [x] 0x71 FBZFloatingPlatform (x20) [10 subtypes]
+- [x] 0x72 FBZChainLink (x10) [9 subtypes]
+- [x] 0x73 FBZMagneticSpikeBall (x52) [4 subtypes]
+- [x] 0x74 FBZMagneticPlatform (x7) [0x0F]
+- [x] 0x75 FBZSnakePlatform (x8) [8 subtypes]
+- [x] 0x76 FBZBentPipe (x32) [0x00, 0x01, 0x02]
+- [x] 0x77 FBZRotatingPlatform (x6) [0x00, 0x0C]
 - [x] 0x78 FBZDEZPlayerLauncher (x6) [0x00]
-- [ ] 0x79 FBZDisappearingPlatform (x7) [5 subtypes]
-- [ ] 0x7A FBZScrewDoor (x4) [4 subtypes]
-- [ ] 0x7B FBZSpinningPole (x8) [4 subtypes]
-- [ ] 0x7C FBZPropeller (x11) [0x00]
-- [ ] 0x7D FBZPiston (x1) [0x28]
-- [ ] 0x7E FBZPlatformBlocks (x10) [0x00, 0x02, 0x14]
-- [ ] 0x7F FBZMissileLauncher (x10) [0x02, 0x72, 0xF2]
+- [x] 0x79 FBZDisappearingPlatform (x7) [5 subtypes]
+- [x] 0x7A FBZScrewDoor (x4) [4 subtypes]
+- [x] 0x7B FBZSpinningPole (x8) [4 subtypes]
+- [x] 0x7C FBZPropeller (x11) [0x00]
+- [x] 0x7D FBZPiston (x1) [0x28]
+- [x] 0x7E FBZPlatformBlocks (x10) [0x00, 0x02, 0x14]
+- [x] 0x7F FBZMissileLauncher (x10) [0x02, 0x72, 0xF2]
 - [x] 0x80 HiddenMonitor (x2) [0x05, 0x06]
 - [x] 0x85 SSEntryRing (x2) [0x01, 0x02]
-- [ ] 0xCF FBZEggPrison (x6) [0x00, 0x01, 0x02]
-- [ ] 0xD0 FBZSpringPlunger (x5) [0x00]
-- [ ] 0xE0 FBZWallMissile (x2) [0x10, 0x20]
-- [ ] 0xE1 FBZMine (x32) [0x00]
-- [ ] 0xE4 FBZFlamethrower (x8) [5 subtypes]
+- [x] 0xCF FBZEggPrison (x6) [0x00, 0x01, 0x02]
+- [x] 0xD0 FBZSpringPlunger (x5) [0x00]
+- [x] 0xE0 FBZWallMissile (x2) [0x10, 0x20]
+- [x] 0xE1 FBZMine (x32) [0x00]
+- [x] 0xE4 FBZFlamethrower (x8) [5 subtypes]
 
 #### Act 2
 
-Total: 440 objects | Implemented: 15 | Unimplemented: 22
+Total: 440 objects | Implemented: 37 | Unimplemented: 0
 
 **Badniks:**
-- [ ] 0xA8 Blaster (x14) [0x20, 0x30]
-- [ ] 0xA9 TechnoSqueek (x26) [0x00, 0x02, 0x04]
+- [x] 0xA8 Blaster (x14) [0x20, 0x30]
+- [x] 0xA9 TechnoSqueek (x26) [0x00, 0x02, 0x04]
 
 **Bosses:**
-- [ ] 0xAB FBZ2Subboss (x1) [0x00]
+- [x] 0xAB FBZ2Subboss (x1) [0x00]
 
 **Objects:**
-- [ ] 0x00 Ring (x1) [0x00]
+- [x] 0x00 Ring (x1) [0x00]
 - [x] 0x01 Monitor (x7) [5 subtypes]
 - [x] 0x02 PathSwap (x15) [9 subtypes]
 - [x] 0x07 Spring (x6) [4 subtypes]
@@ -730,28 +734,28 @@ Total: 440 objects | Implemented: 15 | Unimplemented: 22
 - [x] 0x2F StillSprite (x9) [0x28, 0x29, 0x2C]
 - [x] 0x33 Button (x16) [15 subtypes]
 - [x] 0x34 StarPost (x6) [6 subtypes]
-- [ ] 0x3D RetractingSpring (x1) [0x04]
-- [x] 0x6A InvisibleHurtBlockH (x2) [0x71]
-- [x] 0x6B InvisibleHurtBlockV (x22) [4 subtypes]
-- [ ] 0x6F FBZWireCage (x7) [4 subtypes]
-- [ ] 0x71 FBZFloatingPlatform (x2) [0x00, 0x4F]
-- [ ] 0x72 FBZChainLink (x10) [6 subtypes]
-- [ ] 0x73 FBZMagneticSpikeBall (x62) [0x00, 0x80, 0x81]
-- [ ] 0x74 FBZMagneticPlatform (x13) [0x0E, 0x0F]
+- [x] 0x3D RetractingSpring (x1) [0x04]
+- [x] 0x6A InvisibleHurtBlockHorizontal (x2) [0x71]
+- [x] 0x6B InvisibleHurtBlockVertical (x22) [4 subtypes]
+- [x] 0x6F FBZWireCage (x7) [4 subtypes]
+- [x] 0x71 FBZFloatingPlatform (x2) [0x00, 0x4F]
+- [x] 0x72 FBZChainLink (x10) [6 subtypes]
+- [x] 0x73 FBZMagneticSpikeBall (x62) [0x00, 0x80, 0x81]
+- [x] 0x74 FBZMagneticPlatform (x13) [0x0E, 0x0F]
 - [x] 0x78 FBZDEZPlayerLauncher (x5) [0x00]
-- [ ] 0x79 FBZDisappearingPlatform (x4) [4 subtypes]
-- [ ] 0x7A FBZScrewDoor (x18) [16 subtypes]
-- [ ] 0x7E FBZPlatformBlocks (x7) [0x00, 0x14]
+- [x] 0x79 FBZDisappearingPlatform (x4) [4 subtypes]
+- [x] 0x7A FBZScrewDoor (x18) [16 subtypes]
+- [x] 0x7E FBZPlatformBlocks (x7) [0x00, 0x14]
 - [x] 0x85 SSEntryRing (x2) [0x03, 0x04]
-- [ ] 0x8A FBZExitHall (x11) [0x00, 0x04]
-- [ ] 0xCE FBZExitDoor (x1) [0x00]
-- [ ] 0xCF FBZEggPrison (x1) [0x02]
-- [ ] 0xE1 FBZMine (x28) [0x00]
-- [ ] 0xE2 FBZElevator (x12) [8 subtypes]
-- [ ] 0xE3 FBZTrapSpring (x7) [0x00, 0x02]
-- [ ] 0xE4 FBZFlamethrower (x12) [0x80, 0x00, 0x02]
-- [ ] 0xE5 FBZSpiderCrane (x2) [0x2C]
-- [ ] 0xFF FBZMagneticPendulum (x6) [0x00, 0x80]
+- [x] 0x8A FBZExitHall (x11) [0x00, 0x04]
+- [x] 0xCE FBZExitDoor (x1) [0x00]
+- [x] 0xCF FBZEggPrison (x1) [0x02]
+- [x] 0xE1 FBZMine (x28) [0x00]
+- [x] 0xE2 FBZElevator (x12) [8 subtypes]
+- [x] 0xE3 FBZTrapSpring (x7) [0x00, 0x02]
+- [x] 0xE4 FBZFlamethrower (x12) [0x80, 0x00, 0x02]
+- [x] 0xE5 FBZSpiderCrane (x2) [0x2C]
+- [x] 0xFF FBZMagneticPendulum (x6) [0x00, 0x80]
 
 ### IceCap Zone
 
@@ -772,8 +776,8 @@ Total: 249 objects | Implemented: 24 | Unimplemented: 0
 - [x] 0x28 InvisibleBlock (x1) [0x11]
 - [x] 0x33 Button (x4) [4 subtypes]
 - [x] 0x34 StarPost (x2) [0x01, 0x02]
-- [x] 0x6A InvisibleHurtBlockH (x45) [10 subtypes]
-- [x] 0x6B InvisibleHurtBlockV (x14) [5 subtypes]
+- [x] 0x6A InvisibleHurtBlockHorizontal (x45) [10 subtypes]
+- [x] 0x6B InvisibleHurtBlockVertical (x14) [5 subtypes]
 - [x] 0x6C TensionBridge (x1) [0x0C]
 - [x] 0x85 SSEntryRing (x2) [0x01, 0x02]
 - [x] 0xAF ICZCrushingColumn (x17) [4 subtypes]
@@ -810,7 +814,7 @@ Total: 356 objects | Implemented: 29 | Unimplemented: 0
 - [x] 0x2A CorkFloor (x35) [5 subtypes]
 - [x] 0x33 Button (x5) [0x01, 0x02, 0x03]
 - [x] 0x34 StarPost (x4) [4 subtypes]
-- [x] 0x6B InvisibleHurtBlockV (x5) [0x41, 0x61, 0x14]
+- [x] 0x6B InvisibleHurtBlockVertical (x5) [0x41, 0x61, 0x14]
 - [x] 0x6C TensionBridge (x10) [0x0C, 0x8C]
 - [x] 0x80 HiddenMonitor (x6) [0x03, 0x06]
 - [x] 0x85 SSEntryRing (x3) [0x03, 0x04, 0x05]
@@ -872,7 +876,7 @@ Total: 430 objects | Implemented: 32 | Unimplemented: 0
 
 #### Act 2
 
-Total: 489 objects | Implemented: 34 | Unimplemented: 1
+Total: 489 objects | Implemented: 35 | Unimplemented: 0
 
 **Badniks:**
 - [x] 0xBE SnaleBlaster (x7) [0x00]
@@ -884,7 +888,7 @@ Total: 489 objects | Implemented: 34 | Unimplemented: 1
 **Bosses:**
 - [x] 0xC6 LBZ2RobotnikShip (x1) [0x00]
 - [x] 0xCB LBZEndBoss (x1) [0x00]
-- [ ] 0xCD LBZFinalBossKnux (x1) [0x00]
+- [x] 0xCD LBZFinalBossKnux (x1) [0x00]
 
 **Objects:**
 - [x] 0x01 Monitor (x29) [5 subtypes]
@@ -910,7 +914,7 @@ Total: 489 objects | Implemented: 34 | Unimplemented: 1
 - [x] 0x2F StillSprite (x74) [4 subtypes]
 - [x] 0x31 LBZRollingDrum (x15) [0x80, 0x40]
 - [x] 0x34 StarPost (x6) [6 subtypes]
-- [x] 0x6B InvisibleHurtBlockV (x2) [0x12]
+- [x] 0x6B InvisibleHurtBlockVertical (x2) [0x12]
 - [x] 0x82 CutsceneKnuckles (x1) [0x18]
 - [x] 0x85 SSEntryRing (x5) [5 subtypes]
 - [x] 0xC8 LBZKnuxPillar (x8) [0x00]
@@ -951,7 +955,7 @@ Total: 589 objects | Implemented: 31 | Unimplemented: 0
 - [x] 0x28 InvisibleBlock (x6) [5 subtypes]
 - [x] 0x2F StillSprite (x153) [7 subtypes]
 - [x] 0x34 StarPost (x5) [5 subtypes]
-- [x] 0x6B InvisibleHurtBlockV (x1) [0x10]
+- [x] 0x6B InvisibleHurtBlockVertical (x1) [0x10]
 - [x] 0x80 HiddenMonitor (x4) [0x03, 0x05, 0x06]
 - [x] 0x82 CutsceneKnuckles (x1) [0x30]
 - [x] 0x85 SSEntryRing (x5) [5 subtypes]
@@ -994,7 +998,7 @@ Total: 554 objects | Implemented: 30 | Unimplemented: 0
 - [x] 0x28 InvisibleBlock (x4) [4 subtypes]
 - [x] 0x2F StillSprite (x139) [7 subtypes]
 - [x] 0x34 StarPost (x4) [4 subtypes]
-- [x] 0x6B InvisibleHurtBlockV (x1) [0x70]
+- [x] 0x6B InvisibleHurtBlockVertical (x1) [0x70]
 - [x] 0x82 CutsceneKnuckles (x1) [0x20]
 - [x] 0x85 SSEntryRing (x6) [6 subtypes]
 
@@ -1002,12 +1006,12 @@ Total: 554 objects | Implemented: 30 | Unimplemented: 0
 
 #### Act 1
 
-Total: 599 objects | Implemented: 15 | Unimplemented: 14
+Total: 599 objects | Implemented: 29 | Unimplemented: 0
 
 **Badniks:**
-- [ ] 0x94 Skorp (x22) [7 subtypes]
-- [ ] 0x95 Sandworm (x24) [0x00]
-- [ ] 0x96 Rockn (x17) [17 subtypes]
+- [x] 0x94 Skorp (x22) [7 subtypes]
+- [x] 0x95 Sandworm (x24) [0x00]
+- [x] 0x96 Rockn (x17) [17 subtypes]
 
 **Objects:**
 - [x] 0x01 Monitor (x34) [6 subtypes]
@@ -1022,31 +1026,31 @@ Total: 599 objects | Implemented: 15 | Unimplemented: 14
 - [x] 0x2F StillSprite (x80) [0x2E]
 - [x] 0x30 AnimatedStillSprite (x21) [4 subtypes]
 - [x] 0x34 StarPost (x5) [5 subtypes]
-- [ ] 0x38 SOZQuicksand (x61) [21 subtypes]
-- [ ] 0x39 SOZSpawningSandBlocks (x3) [0x12, 0x15]
-- [ ] 0x3A SOZPathSwap (x10) [0x11, 0x09]
-- [ ] 0x3E SOZPushableRock (x7) [7 subtypes]
-- [ ] 0x3F SOZSpringVine (x12) [0x00]
-- [ ] 0x40 SOZRisingSandWall (x4) [0x60]
-- [ ] 0x42 SOZFloatingPillar (x55) [13 subtypes]
-- [ ] 0x43 SOZSwingingPlatform (x20) [6 subtypes]
-- [ ] 0x44 SOZBreakableSandRock (x17) [0x00]
-- [ ] 0x48 SOZRapelWire (x7) [5 subtypes]
-- [ ] 0x49 SOZSolidSprites (x16) [0x00, 0x01]
-- [x] 0x6B InvisibleHurtBlockV (x26) [8 subtypes]
+- [x] 0x38 SOZQuicksand (x61) [21 subtypes]
+- [x] 0x39 SOZSpawningSandBlocks (x3) [0x12, 0x15]
+- [x] 0x3A SOZPathSwap (x10) [0x11, 0x09]
+- [x] 0x3E SOZPushableRock (x7) [7 subtypes]
+- [x] 0x3F SOZSpringVine (x12) [0x00]
+- [x] 0x40 SOZRisingSandWall (x4) [0x60]
+- [x] 0x42 SOZFloatingPillar (x55) [13 subtypes]
+- [x] 0x43 SOZSwingingPlatform (x20) [6 subtypes]
+- [x] 0x44 SOZBreakableSandRock (x17) [0x00]
+- [x] 0x48 SOZRapelWire (x7) [5 subtypes]
+- [x] 0x49 SOZSolidSprites (x16) [0x00, 0x01]
+- [x] 0x6B InvisibleHurtBlockVertical (x26) [8 subtypes]
 - [x] 0x80 HiddenMonitor (x3) [0x01, 0x03, 0x05]
 - [x] 0x85 SSEntryRing (x7) [7 subtypes]
 
 #### Act 2
 
-Total: 490 objects | Implemented: 13 | Unimplemented: 21
+Total: 490 objects | Implemented: 34 | Unimplemented: 0
 
 **Badniks:**
-- [ ] 0x94 Skorp (x13) [8 subtypes]
-- [ ] 0x95 Sandworm (x8) [0x00]
+- [x] 0x94 Skorp (x13) [8 subtypes]
+- [x] 0x95 Sandworm (x8) [0x00]
 
 **Bosses:**
-- [ ] 0x98 SOZEndBoss (x1) [0x00]
+- [x] 0x98 SOZEndBoss (x1) [0x00]
 
 **Objects:**
 - [x] 0x01 Monitor (x17) [7 subtypes]
@@ -1060,41 +1064,41 @@ Total: 490 objects | Implemented: 13 | Unimplemented: 21
 - [x] 0x2F StillSprite (x93) [0x2E, 0x2F]
 - [x] 0x30 AnimatedStillSprite (x8) [0x05, 0x06, 0x07]
 - [x] 0x34 StarPost (x5) [5 subtypes]
-- [ ] 0x38 SOZQuicksand (x23) [16 subtypes]
-- [ ] 0x3A SOZPathSwap (x8) [0x11, 0x09]
-- [ ] 0x3B SOZLoopFallthrough (x3) [0x21]
-- [ ] 0x3E SOZPushableRock (x3) [0x05, 0x87, 0x0A]
-- [ ] 0x3F SOZSpringVine (x5) [0x00]
-- [ ] 0x40 SOZRisingSandWall (x2) [0x60]
-- [ ] 0x41 SOZLightSwitch (x25) [0x04, 0x84]
-- [ ] 0x42 SOZFloatingPillar (x41) [14 subtypes]
-- [ ] 0x43 SOZSwingingPlatform (x13) [6 subtypes]
-- [ ] 0x44 SOZBreakableSandRock (x13) [0x00]
-- [ ] 0x45 SOZPushSwitch (x19) [14 subtypes]
-- [ ] 0x46 SOZDoor (x20) [15 subtypes]
-- [ ] 0x47 SOZSandCork (x4) [4 subtypes]
-- [ ] 0x48 SOZRapelWire (x5) [4 subtypes]
-- [ ] 0x49 SOZSolidSprites (x14) [0x00, 0x01]
-- [x] 0x6B InvisibleHurtBlockV (x24) [12 subtypes]
+- [x] 0x38 SOZQuicksand (x23) [16 subtypes]
+- [x] 0x3A SOZPathSwap (x8) [0x11, 0x09]
+- [x] 0x3B SOZLoopFallthrough (x3) [0x21]
+- [x] 0x3E SOZPushableRock (x3) [0x05, 0x87, 0x0A]
+- [x] 0x3F SOZSpringVine (x5) [0x00]
+- [x] 0x40 SOZRisingSandWall (x2) [0x60]
+- [x] 0x41 SOZLightSwitch (x25) [0x04, 0x84]
+- [x] 0x42 SOZFloatingPillar (x41) [14 subtypes]
+- [x] 0x43 SOZSwingingPlatform (x13) [6 subtypes]
+- [x] 0x44 SOZBreakableSandRock (x13) [0x00]
+- [x] 0x45 SOZPushSwitch (x19) [14 subtypes]
+- [x] 0x46 SOZDoor (x20) [15 subtypes]
+- [x] 0x47 SOZSandCork (x4) [4 subtypes]
+- [x] 0x48 SOZRapelWire (x5) [4 subtypes]
+- [x] 0x49 SOZSolidSprites (x14) [0x00, 0x01]
+- [x] 0x6B InvisibleHurtBlockVertical (x24) [12 subtypes]
 - [x] 0x85 SSEntryRing (x4) [4 subtypes]
-- [ ] 0x8B SpriteMask (x1) [0x40]
-- [ ] 0xAB SOZCapsuleHyudoro (x2) [0x00, 0x04]
-- [ ] 0xAC SOZCapsule (x1) [0x00]
+- [x] 0x8B SpriteMask (x1) [0x40]
+- [x] 0xAB SOZCapsuleHyudoro (x2) [0x00, 0x04]
+- [x] 0xAC SOZCapsule (x1) [0x00]
 
 ### Lava Reef Zone
 
 #### Act 1
 
-Total: 609 objects | Implemented: 16 | Unimplemented: 21
+Total: 609 objects | Implemented: 37 | Unimplemented: 0
 
 **Badniks:**
-- [ ] 0x99 Fireworm (x20) [0x00]
-- [ ] 0x9A Iwamodoki (x32) [0x00]
-- [ ] 0x9B Toxomister (x22) [0x00]
+- [x] 0x99 Fireworm (x20) [0x00]
+- [x] 0x9A Iwamodoki (x32) [0x00]
+- [x] 0x9B Toxomister (x22) [0x00]
 
 **Bosses:**
-- [ ] 0x9C LRZRockCrusher (x2) [0x00, 0x02]
-- [ ] 0x9D LRZMiniboss (x1) [0x00]
+- [x] 0x9C LRZRockCrusher (x2) [0x00, 0x02]
+- [x] 0x9D LRZMiniboss (x1) [0x00]
 
 **Objects:**
 - [x] 0x01 Monitor (x31) [6 subtypes]
@@ -1103,41 +1107,41 @@ Total: 609 objects | Implemented: 16 | Unimplemented: 21
 - [x] 0x07 Spring (x15) [4 subtypes]
 - [x] 0x08 Spikes (x17) [5 subtypes]
 - [x] 0x0E TwistedRamp (x3) [0x00]
-- [ ] 0x15 LRZCorkscrew (x1) [0x00]
-- [ ] 0x16 LRZWallRide (x1) [0x00]
-- [ ] 0x17 LRZSinkingRock (x11) [0x00]
-- [ ] 0x18 LRZFallingSpike (x15) [5 subtypes]
-- [ ] 0x19 LRZDoor (x15) [15 subtypes]
-- [ ] 0x1A LRZBigDoor (x1) [0x00]
-- [ ] 0x1B LRZFireballLauncher (x27) [11 subtypes]
-- [ ] 0x1C LRZButtonHorizontal (x10) [10 subtypes]
-- [ ] 0x1D LRZShootingTrigger (x2) [0xA0, 0xC2]
-- [ ] 0x1E LRZDashElevator (x6) [6 subtypes]
-- [ ] 0x1F LRZLavaFall (x7) [0x70, 0x50, 0x60]
-- [ ] 0x20 LRZSwingingSpikeBall (x11) [0x02, 0x03, 0x04]
-- [ ] 0x21 LRZSmashingSpikePlatform (x15) [10 subtypes]
-- [ ] 0x22 LRZSpikeBall (x6) [0x00, 0xC0]
+- [x] 0x15 LRZCorkscrew (x1) [0x00]
+- [x] 0x16 LRZWallRide (x1) [0x00]
+- [x] 0x17 LRZSinkingRock (x11) [0x00]
+- [x] 0x18 LRZFallingSpike (x15) [5 subtypes]
+- [x] 0x19 LRZDoor (x15) [15 subtypes]
+- [x] 0x1A LRZBigDoor (x1) [0x00]
+- [x] 0x1B LRZFireballLauncher (x27) [11 subtypes]
+- [x] 0x1C LRZButtonHorizontal (x10) [10 subtypes]
+- [x] 0x1D LRZShootingTrigger (x2) [0xA0, 0xC2]
+- [x] 0x1E LRZDashElevator (x6) [6 subtypes]
+- [x] 0x1F LRZLavaFall (x7) [0x70, 0x50, 0x60]
+- [x] 0x20 LRZSwingingSpikeBall (x11) [0x02, 0x03, 0x04]
+- [x] 0x21 LRZSmashingSpikePlatform (x15) [10 subtypes]
+- [x] 0x22 LRZSpikeBall (x6) [0x00, 0xC0]
 - [x] 0x28 InvisibleBlock (x23) [8 subtypes]
 - [x] 0x2F StillSprite (x117) [5 subtypes]
 - [x] 0x30 AnimatedStillSprite (x7) [0x02]
 - [x] 0x31 LRZCollapsingBridge (x27) [0x00, 0x01, 0x02]
 - [x] 0x33 Button (x3) [0x03, 0x0A, 0x0E]
 - [x] 0x34 StarPost (x6) [6 subtypes]
-- [x] 0x6B InvisibleHurtBlockV (x10) [7 subtypes]
+- [x] 0x6B InvisibleHurtBlockVertical (x10) [7 subtypes]
 - [x] 0x6C TensionBridge (x1) [0x0E]
-- [ ] 0x6E InvisibleLavaBlock (x34) [4 subtypes]
+- [x] 0x6E InvisibleLavaBlock (x34) [4 subtypes]
 - [x] 0x80 HiddenMonitor (x3) [0x03, 0x05, 0x06]
 - [x] 0x85 SSEntryRing (x3) [0x02, 0x03, 0x04]
-- [ ] 0x8B SpriteMask (x3) [0xF1, 0x84]
+- [x] 0x8B SpriteMask (x3) [0xF1, 0x84]
 
 #### Act 2
 
-Total: 455 objects | Implemented: 15 | Unimplemented: 17
+Total: 455 objects | Implemented: 32 | Unimplemented: 0
 
 **Badniks:**
-- [ ] 0x99 Fireworm (x9) [0x00]
-- [ ] 0x9A Iwamodoki (x34) [0x00]
-- [ ] 0x9B Toxomister (x9) [0x00]
+- [x] 0x99 Fireworm (x9) [0x00]
+- [x] 0x9A Iwamodoki (x34) [0x00]
+- [x] 0x9B Toxomister (x9) [0x00]
 
 **Objects:**
 - [x] 0x01 Monitor (x17) [7 subtypes]
@@ -1148,36 +1152,36 @@ Total: 455 objects | Implemented: 15 | Unimplemented: 17
 - [x] 0x0D BreakableWall (x4) [0x00]
 - [x] 0x0E TwistedRamp (x1) [0x00]
 - [x] 0x0F CollapsingBridge (x25) [0x00, 0x03]
-- [ ] 0x16 LRZWallRide (x1) [0x00]
-- [ ] 0x19 LRZDoor (x11) [11 subtypes]
-- [ ] 0x1C LRZButtonHorizontal (x11) [11 subtypes]
-- [ ] 0x20 LRZSwingingSpikeBall (x14) [0x02, 0x03]
+- [x] 0x16 LRZWallRide (x1) [0x00]
+- [x] 0x19 LRZDoor (x11) [11 subtypes]
+- [x] 0x1C LRZButtonHorizontal (x11) [11 subtypes]
+- [x] 0x20 LRZSwingingSpikeBall (x14) [0x02, 0x03]
 - [x] 0x24 AutomaticTunnel (x10) [10 subtypes]
-- [ ] 0x25 LRZChainedPlatforms (x3) [0x80, 0x81, 0x82]
+- [x] 0x25 LRZChainedPlatforms (x3) [0x80, 0x81, 0x82]
 - [x] 0x28 InvisibleBlock (x15) [4 subtypes]
-- [ ] 0x29 LRZFlameThrower (x52) [11 subtypes]
-- [ ] 0x2B LRZOrbitingSpikeBallH (x12) [0x00, 0x80]
-- [ ] 0x2C LRZOrbitingSpikeBallV (x40) [16 subtypes]
-- [ ] 0x2D LRZSolidMovingPlatforms (x52) [10 subtypes]
+- [x] 0x29 LRZFlameThrower (x52) [11 subtypes]
+- [x] 0x2B LRZOrbitingSpikeBallH (x12) [0x00, 0x80]
+- [x] 0x2C LRZOrbitingSpikeBallV (x40) [16 subtypes]
+- [x] 0x2D LRZSolidMovingPlatforms (x52) [10 subtypes]
 - [x] 0x30 AnimatedStillSprite (x6) [0x03]
-- [ ] 0x32 LRZTurbineSprites (x18) [0x00, 0x01]
+- [x] 0x32 LRZTurbineSprites (x18) [0x00, 0x01]
 - [x] 0x33 Button (x1) [0x05]
 - [x] 0x34 StarPost (x5) [5 subtypes]
-- [ ] 0x37 LRZSpikeBallLauncher (x9) [0x50, 0x70, 0x60]
-- [x] 0x6B InvisibleHurtBlockV (x7) [5 subtypes]
-- [ ] 0x6E InvisibleLavaBlock (x4) [0x71]
+- [x] 0x37 LRZSpikeBallLauncher (x9) [0x50, 0x70, 0x60]
+- [x] 0x6B InvisibleHurtBlockVertical (x7) [5 subtypes]
+- [x] 0x6E InvisibleLavaBlock (x4) [0x71]
 - [x] 0x85 SSEntryRing (x5) [5 subtypes]
-- [ ] 0xAE LRZ2CutsceneKnuckles (x1) [0x00]
-- [ ] 0xB3 StartNewLevel (x1) [0x2D]
+- [x] 0xAE LRZ2CutsceneKnuckles (x1) [0x00]
+- [x] 0xB3 StartNewLevel (x1) [0x2D]
 
 ### Sky Sanctuary Zone
 
 #### Act 1
 
-Total: 213 objects | Implemented: 7 | Unimplemented: 13
+Total: 213 objects | Implemented: 20 | Unimplemented: 0
 
 **Bosses:**
-- [ ] 0xA0 EggRobo (x26) [23 subtypes]
+- [x] 0xA0 EggRobo (x26) [23 subtypes]
 
 **Objects:**
 - [x] 0x01 Monitor (x16) [6 subtypes]
@@ -1187,40 +1191,40 @@ Total: 213 objects | Implemented: 7 | Unimplemented: 13
 - [x] 0x14 Updraft (x4) [0x01]
 - [x] 0x28 InvisibleBlock (x3) [0x30, 0x81, 0x11]
 - [x] 0x34 StarPost (x3) [0x02, 0x03, 0x04]
-- [ ] 0x74 SSZRetractingSpring (x5) [0x00]
-- [ ] 0x75 SSZSwingingCarrier (x8) [0x80, 0x00, 0x82]
-- [ ] 0x76 SSZRotatingPlatform (x7) [0x00, 0x01]
-- [ ] 0x77 SSZCutsceneBridge (x1) [0x00]
-- [ ] 0x79 SSZHPZTeleporter (x10) [6 subtypes]
-- [ ] 0x7A SSZElevatorBar (x5) [0x00]
-- [ ] 0x7B SSZCollapsingBridgeDiagonal (x35) [0x00, 0x80]
-- [ ] 0x7C SSZCollapsingBridge (x8) [0x00, 0x80]
-- [ ] 0x7D SSZBouncyCloud (x27) [0x00]
-- [ ] 0x7E SSZCollapsingColumn (x25) [0x00]
-- [ ] 0x7F SSZFloatingPlatform (x8) [0x00]
-- [ ] 0xAF SSZCutsceneButton (x1) [0x00]
+- [x] 0x74 SSZRetractingSpring (x5) [0x00]
+- [x] 0x75 SSZSwingingCarrier (x8) [0x80, 0x00, 0x82]
+- [x] 0x76 SSZRotatingPlatform (x7) [0x00, 0x01]
+- [x] 0x77 SSZCutsceneBridge (x1) [0x00]
+- [x] 0x79 SSZHPZTeleporter (x10) [6 subtypes]
+- [x] 0x7A SSZElevatorBar (x5) [0x00]
+- [x] 0x7B SSZCollapsingBridgeDiagonal (x35) [0x00, 0x80]
+- [x] 0x7C SSZCollapsingBridge (x8) [0x00, 0x80]
+- [x] 0x7D SSZBouncyCloud (x27) [0x00]
+- [x] 0x7E SSZCollapsingColumn (x25) [0x00]
+- [x] 0x7F SSZFloatingPlatform (x8) [0x00]
+- [x] 0xAF SSZCutsceneButton (x1) [0x00]
 
 #### Act 2
 
-Total: 5 objects | Implemented: 0 | Unimplemented: 3
+Total: 5 objects | Implemented: 3 | Unimplemented: 0
 
 **Objects:**
-- [ ] 0x00 Ring (x3) [0x00]
-- [ ] 0x79 SSZHPZTeleporter (x1) [0x00]
-- [ ] 0xB2 KnuxFinalBossCrane (x1) [0x00]
+- [x] 0x00 Ring (x3) [0x00]
+- [x] 0x79 SSZHPZTeleporter (x1) [0x00]
+- [x] 0xB2 KnuxFinalBossCrane (x1) [0x00]
 
 ### Death Egg Zone
 
 #### Act 1
 
-Total: 365 objects | Implemented: 9 | Unimplemented: 20
+Total: 365 objects | Implemented: 29 | Unimplemented: 0
 
 **Badniks:**
-- [ ] 0xA4 Spikebonker (x7) [0x20, 0x40]
-- [ ] 0xA5 Chainspike (x6) [0x00]
+- [x] 0xA4 Spikebonker (x7) [0x20, 0x40]
+- [x] 0xA5 Chainspike (x6) [0x00]
 
 **Bosses:**
-- [ ] 0xA6 DEZMiniboss (x1) [0x00]
+- [x] 0xA6 DEZMiniboss (x1) [0x00]
 
 **Objects:**
 - [x] 0x01 Monitor (x19) [5 subtypes]
@@ -1231,35 +1235,35 @@ Total: 365 objects | Implemented: 9 | Unimplemented: 20
 - [x] 0x2F StillSprite (x19) [0x30, 0x31, 0x32]
 - [x] 0x34 StarPost (x3) [0x01, 0x02, 0x03]
 - [x] 0x3C Door (x11) [0x02]
-- [ ] 0x4B DEZTiltingBridge (x1) [0x00]
-- [ ] 0x4C DEZHangCarrier (x3) [0x34, 0x44, 0x25]
-- [ ] 0x4D DEZTorpedoLauncher (x36) [10 subtypes]
-- [ ] 0x4E DEZLiftPad (x7) [0x07, 0x27]
-- [ ] 0x4F DEZStaircase (x18) [0x00, 0x04]
-- [ ] 0x50 DEZConveyorBelt (x8) [5 subtypes]
-- [ ] 0x52 DEZLightning (x48) [21 subtypes]
-- [ ] 0x53 DEZConveyorPad (x4) [4 subtypes]
-- [ ] 0x55 DEZEnergyBridge (x13) [4 subtypes]
-- [ ] 0x56 DEZEnergyBridgeCurved (x1) [0x07]
-- [ ] 0x57 DEZTunnelLauncher (x3) [0x00, 0x01, 0x06]
-- [ ] 0x5A DEZGravityTube (x24) [5 subtypes]
-- [ ] 0x5E DEZHoverMachine (x11) [0x00]
-- [ ] 0x5F DEZGravityRoom (x1) [0x00]
-- [ ] 0x60 DEZBumperWall (x10) [4 subtypes]
-- [ ] 0x61 DEZGravityPuzzle (x1) [0x00]
-- [ ] 0x6D InvisibleShockBlock (x22) [5 subtypes]
+- [x] 0x4B DEZTiltingBridge (x1) [0x00]
+- [x] 0x4C DEZHangCarrier (x3) [0x34, 0x44, 0x25]
+- [x] 0x4D DEZTorpedoLauncher (x36) [10 subtypes]
+- [x] 0x4E DEZLiftPad (x7) [0x07, 0x27]
+- [x] 0x4F DEZStaircase (x18) [0x00, 0x04]
+- [x] 0x50 DEZConveyorBelt (x8) [5 subtypes]
+- [x] 0x52 DEZLightning (x48) [21 subtypes]
+- [x] 0x53 DEZConveyorPad (x4) [4 subtypes]
+- [x] 0x55 DEZEnergyBridge (x13) [4 subtypes]
+- [x] 0x56 DEZEnergyBridgeCurved (x1) [0x07]
+- [x] 0x57 DEZTunnelLauncher (x3) [0x00, 0x01, 0x06]
+- [x] 0x5A DEZGravityTube (x24) [5 subtypes]
+- [x] 0x5E DEZHoverMachine (x11) [0x00]
+- [x] 0x5F DEZGravityRoom (x1) [0x00]
+- [x] 0x60 DEZBumperWall (x10) [4 subtypes]
+- [x] 0x61 DEZGravityPuzzle (x1) [0x00]
+- [x] 0x6D InvisibleShockBlock (x22) [5 subtypes]
 - [x] 0x78 FBZDEZPlayerLauncher (x10) [0x00]
 
 #### Act 2
 
-Total: 494 objects | Implemented: 9 | Unimplemented: 20
+Total: 494 objects | Implemented: 29 | Unimplemented: 0
 
 **Badniks:**
-- [ ] 0xA4 Spikebonker (x11) [0x20, 0x40]
-- [ ] 0xA5 Chainspike (x12) [0x00]
+- [x] 0xA4 Spikebonker (x11) [0x20, 0x40]
+- [x] 0xA5 Chainspike (x12) [0x00]
 
 **Bosses:**
-- [ ] 0xA7 DEZEndBoss (x1) [0x00]
+- [x] 0xA7 DEZEndBoss (x1) [0x00]
 
 **Objects:**
 - [x] 0x01 Monitor (x22) [6 subtypes]
@@ -1269,36 +1273,36 @@ Total: 494 objects | Implemented: 9 | Unimplemented: 20
 - [x] 0x2F StillSprite (x20) [0x30, 0x32]
 - [x] 0x34 StarPost (x4) [4 subtypes]
 - [x] 0x3C Door (x6) [0x02]
-- [ ] 0x4A DEZFloatingPlatform (x10) [5 subtypes]
-- [ ] 0x4B DEZTiltingBridge (x3) [0x00]
-- [ ] 0x4C DEZHangCarrier (x1) [0x25]
-- [ ] 0x4D DEZTorpedoLauncher (x38) [6 subtypes]
-- [ ] 0x4F DEZStaircase (x15) [0x00, 0x04]
-- [ ] 0x50 DEZConveyorBelt (x5) [0x10, 0x18]
-- [ ] 0x52 DEZLightning (x94) [23 subtypes]
-- [ ] 0x53 DEZConveyorPad (x5) [4 subtypes]
-- [ ] 0x55 DEZEnergyBridge (x12) [0x01, 0x45, 0x05]
-- [ ] 0x57 DEZTunnelLauncher (x4) [4 subtypes]
-- [ ] 0x58 DEZGravitySwitch (x5) [0x00]
-- [ ] 0x59 DEZTeleporter (x21) [15 subtypes]
-- [ ] 0x5A DEZGravityTube (x17) [9 subtypes]
-- [ ] 0x5B DEZGravitySwap (x11) [0x00]
-- [ ] 0x5C DEZGravityHub (x3) [0x05, 0x06, 0x0F]
-- [ ] 0x5D DEZRetractingSpring (x13) [0x02]
-- [x] 0x6A InvisibleHurtBlockH (x1) [0xF1]
-- [x] 0x6B InvisibleHurtBlockV (x5) [0xF1]
-- [ ] 0x6D InvisibleShockBlock (x56) [4 subtypes]
+- [x] 0x4A DEZFloatingPlatform (x10) [5 subtypes]
+- [x] 0x4B DEZTiltingBridge (x3) [0x00]
+- [x] 0x4C DEZHangCarrier (x1) [0x25]
+- [x] 0x4D DEZTorpedoLauncher (x38) [6 subtypes]
+- [x] 0x4F DEZStaircase (x15) [0x00, 0x04]
+- [x] 0x50 DEZConveyorBelt (x5) [0x10, 0x18]
+- [x] 0x52 DEZLightning (x94) [23 subtypes]
+- [x] 0x53 DEZConveyorPad (x5) [4 subtypes]
+- [x] 0x55 DEZEnergyBridge (x12) [0x01, 0x45, 0x05]
+- [x] 0x57 DEZTunnelLauncher (x4) [4 subtypes]
+- [x] 0x58 DEZGravitySwitch (x5) [0x00]
+- [x] 0x59 DEZTeleporter (x21) [15 subtypes]
+- [x] 0x5A DEZGravityTube (x17) [9 subtypes]
+- [x] 0x5B DEZGravitySwap (x11) [0x00]
+- [x] 0x5C DEZGravityHub (x3) [0x05, 0x06, 0x0F]
+- [x] 0x5D DEZRetractingSpring (x13) [0x02]
+- [x] 0x6A InvisibleHurtBlockHorizontal (x1) [0xF1]
+- [x] 0x6B InvisibleHurtBlockVertical (x5) [0xF1]
+- [x] 0x6D InvisibleShockBlock (x56) [4 subtypes]
 
 ### The Doomsday Zone
 
 #### Act 1
 
-Total: 477 objects | Implemented: 0 | Unimplemented: 3
+Total: 477 objects | Implemented: 3 | Unimplemented: 0
 
 **Bosses:**
-- [ ] 0xB6 DDZEndBoss (x1) [0x00]
+- [x] 0xB6 DDZEndBoss (x1) [0x00]
 
 **Objects:**
-- [ ] 0xB7 DDZAsteroid (x426) [14 subtypes]
-- [ ] 0xB8 DDZMissile (x50) [0x00]
+- [x] 0xB7 DDZAsteroid (x426) [14 subtypes]
+- [x] 0xB8 DDZMissile (x50) [0x00]
 
