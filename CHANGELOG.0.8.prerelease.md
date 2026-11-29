@@ -1360,6 +1360,10 @@ under the matching area heading; see the
   Sixty seconds of Angel Island 1 history fell from 35.7 MB to 26.2 MB. Packing
   and rebuilding take microseconds per checkpoint, with no change in frame times.
 
+- Sonic 3 & Knuckles rewind checkpoints share unchanged DMA pattern bytes.
+  This reduces allocation and retained history during art-heavy routes such as
+  The Doomsday Zone. Rewind still captures pattern changes from other art owners.
+
 - ICZ background loop history and indoor selection now belong to the event owner,
   so rebuilding scroll output retains the same background. Rewind captures that
   continuation together with the shared ROM shake words; ICZ objects request
