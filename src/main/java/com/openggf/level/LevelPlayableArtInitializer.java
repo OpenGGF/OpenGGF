@@ -203,7 +203,7 @@ final class LevelPlayableArtInitializer {
             for (SpriteArtSet sidekickArt : sidekickArts) {
                 sidekickBases.add(budget.reserve(sidekickArt));
             }
-            AuxiliaryBanks auxiliaryBanks = new AuxiliaryBanks(budget);
+            AuxiliaryBanks auxiliaryBanks = new AuxiliaryBanks(budget, levelManager.activeGameModule());
             List<PreparedAuxiliaryArt> auxiliaries = new ArrayList<>(sidekicks.size() + 1);
             auxiliaries.add(auxiliaryBanks.prepare(playable, mainArt));
             for (int i = 0; i < sidekicks.size(); i++) {
@@ -297,7 +297,7 @@ final class LevelPlayableArtInitializer {
             return;
         }
         TeamArtBudget budget = new TeamArtBudget(graphicsManager.getPatternAtlas());
-        AuxiliaryBanks auxiliaryBanks = new AuxiliaryBanks(budget);
+        AuxiliaryBanks auxiliaryBanks = new AuxiliaryBanks(budget, levelManager.gameModule);
         SpriteArtSet mainArt = loadBuiltinMainArt(playable, artProvider);
         PreparedAuxiliaryArt mainAuxiliary = null;
         if (validArt(mainArt)) {
@@ -829,12 +829,11 @@ final class LevelPlayableArtInitializer {
     }
 
     private PreparedTailArt loadTailsTailArt(AbstractPlayableSprite playable,
-                                             SpriteArtSet artSet) throws IOException {
+                                             SpriteArtSet artSet, GameModule gameModule) throws IOException {
         if (!(playable instanceof Tails)) {
             return null;
         }
         CrossGameFeatureProvider crossGame = crossGameFeatures;
-        GameModule gameModule = levelManager.activeGameModule();
         if (gameModule == null) return null;
         boolean isS3k = usesDonation(playable)
                 ? crossGame.hasSeparateTailsTailArt()
@@ -923,15 +922,17 @@ final class LevelPlayableArtInitializer {
     /** Uses the loaded bank sizes both for admission and for the subsequent renderer bindings. */
     private final class AuxiliaryBanks {
         private final TeamArtBudget budget;
+        private final GameModule gameModule;
         private int dustCount;
         private int tailCount;
 
-        private AuxiliaryBanks(TeamArtBudget budget) {
+        private AuxiliaryBanks(TeamArtBudget budget, GameModule gameModule) {
             this.budget = budget;
+            this.gameModule = gameModule;
         }
 
         PreparedAuxiliaryArt prepare(AbstractPlayableSprite playable, SpriteArtSet body) throws IOException {
-            return place(playable, loadSpindashDustArt(playable), loadTailsTailArt(playable, body));
+            return place(playable, loadSpindashDustArt(playable), loadTailsTailArt(playable, body, gameModule));
         }
 
         PreparedAuxiliaryArt prepareBuiltin(AbstractPlayableSprite playable, SpriteArtSet body) {
@@ -943,7 +944,7 @@ final class LevelPlayableArtInitializer {
                 LOGGER.log(SEVERE, "Failed to load spindash dust art.", e);
             }
             try {
-                tail = loadTailsTailArt(playable, body);
+                tail = loadTailsTailArt(playable, body, gameModule);
             } catch (IOException e) {
                 LOGGER.log(SEVERE, "Failed to load cross-game tails tail art.", e);
             }
