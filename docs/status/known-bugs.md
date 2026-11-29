@@ -22,6 +22,49 @@ Entries should include:
 
 ---
 
+## Sonic 1 debug placement coverage
+
+- **Location** — The cartridge's per-zone `DebugList` and the level placement
+  provider.
+- **Symptom** — The Green Hill giant ball (`Obj19`, $19) is selectable in
+  both retail revisions. That row has no level placement factory.
+  Some other rows have incomplete cursor art, and the debug HUD and the
+  special-stage debug path are unimplemented.
+- **ROM behavior** — `DebugList` (_incObj/DebugMode.asm:371-414) includes
+  the ball. `Debug_ChgItem` (_incObj/DebugMode.asm:262-310) copies the
+  selected ID and subtype into an ordinary object slot. `Debug_Init`
+  (_incObj/DebugMode.asm:20-36) masks the background camera Y when enabling
+  placement.
+- **Related slow-motion cheat** — `Tit_ActivateCheat` (sonic.asm:2112-2128)
+  also sets `f_slomocheat` from the overseas title C count. Its title flag
+  write belongs to [PR #544](https://github.com/OpenGGF/OpenGGF/pull/544).
+  The pause loop that consumes it, `PauseGame` (_inc/PauseGame.asm:21-40),
+  belongs to the discrepancy audit's gap #8 (pause cheats).
+- **Removal condition** — Add the ball factory, use the corresponding
+  mapping and tile word for each preview and qualify the remaining
+  camera, HUD and special-stage behavior.
+
+## Sonic CD debug placement coverage
+
+- **Location** — The Sonic CD per-payload debug catalogues and stage-scoped
+  object registry.
+- **Symptom** — These selectable rows have no factory in their stage: Tidal
+  Tempest Act 1 Present (`R41A`) breakable block $50, and Stardust Speedway
+  Act 3 Good and Bad Future (`R73C`, `R73D`) hologram $27. Palmtree Panic Act 1
+  Bad Future (`R11D`) also has a count that includes a row beginning at the
+  following instruction, read as object $45 with an invalid mapping pointer.
+  Some previews use level-start art for tiles that later section cues replace.
+  The debug HUD and the spawned object's raw initial mapping frame are
+  unimplemented.
+- **ROM behavior** — `UpdateDebugMode` (Level/Debug Mode.asm:51-109)
+  reads the count, object ID, mapping, subtype bytes, frame and flips from the
+  active stage program. `DebugObjects` (r4/debug_objects_1a.asm:3-6) and
+  `DebugObjects` (r7/debug_objects_3.asm:3-11) list the block and hologram.
+- **Removal condition** — Host the missing stage factories, qualify the
+  native HUD and mapping frame, and reproduce the loaded section art in the
+  preview. Preserve the retail R11D row without dereferencing its invalid
+  mapping in the host.
+
 ## Sonic CD recordings from the hub
 
 - **Symptom** — The Sonic CD card offers Start and Game Setup. Its Playback
