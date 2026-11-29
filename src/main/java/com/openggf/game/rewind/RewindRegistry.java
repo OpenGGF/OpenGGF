@@ -1,6 +1,8 @@
 package com.openggf.game.rewind;
 
 import com.openggf.debug.SectionProfiler;
+import com.openggf.game.timing.HardwareTimingService;
+import com.openggf.game.timing.HardwareTimingSnapshot;
 
 import java.util.LinkedHashMap;
 import java.util.ArrayList;
@@ -167,6 +169,19 @@ public final class RewindRegistry {
     private void requireMutationAuthority() {
         if (mutationCallerLoader() != mutationAuthority) {
             throw new SecurityException("Session rewind registration belongs to the engine; contribute through ModContext or GameModule");
+        }
+    }
+
+    void retireHardwareClaimsAtFloor(CompositeSnapshot floor) {
+        if (entries.get(HardwareTimingService.REWIND_KEY) instanceof HardwareTimingService timing
+                && floor.get(HardwareTimingService.REWIND_KEY) instanceof HardwareTimingSnapshot snapshot) {
+            timing.retireClaimsAtRewindFloor(snapshot);
+        }
+    }
+
+    void retireHardwareClaimsWithoutHistory() {
+        if (entries.get(HardwareTimingService.REWIND_KEY) instanceof HardwareTimingService timing) {
+            timing.retireClaimsWithoutHistory();
         }
     }
 

@@ -1045,7 +1045,8 @@ public final class LevelRenderer {
     }
     private void drawPresentedSprites(SpritePresentation.Frame frame, int cameraX, int cameraY,
                                       java.util.function.Predicate<SpritePresentation.Layer> visible) {
-        int inset = CameraPresentationAccess.inset(lm.camera);
+        int inset = CameraPresentationAccess.inset(lm.camera, lm.camera.getX()
+                + com.openggf.graphics.SpriteMotionInternalAccess.cameraOffset(lm.graphicsManager).x());
         if (motionSpriteProjection == null) {
             com.openggf.level.render.SpritePresentationRenderer.drawNative(lm.graphicsManager, frame,
                     cameraX, cameraY, visible, presentationRuntime(), inset);
@@ -1281,9 +1282,11 @@ public final class LevelRenderer {
      */
     private void insetNativePresentation() {
         if (!CameraPresentationAccess.hasMargin(lm.camera) || nativeCompetitionScroll != null || cinematicDraw) return;
-        int inset = CameraPresentationAccess.inset(lm.camera);
         var base = currentScrollPresentation != null ? currentScrollPresentation
                 : LevelScrollPresentation.capture(lm, currentAdvancedRenderFrameState);
+        // The frozen or interpolated picture can precede the live camera. Framing
+        // must use that picture's camera or a held background oscillates each tick.
+        int inset = CameraPresentationAccess.inset(lm.camera, base.registers().cameraX());
         var sampled = boundsMask.sample();
         currentScrollPresentation = base.insetForPresentation(inset, CameraPresentationAccess.centredInset(lm.camera),
                 lm.camera.getWidth(), CameraPresentationAccess.width(lm.camera),

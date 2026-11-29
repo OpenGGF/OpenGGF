@@ -39,7 +39,7 @@ game while the picture is as wide as the display:
 | Key | Values | Default | Meaning |
 | --- | --- | --- | --- |
 | `WIDESCREEN_DRAW_MODE` | `EDGE`, `NATIVE` | `EDGE` | `EDGE`: today's behaviour, objects load and run to the edge of the wide screen. `NATIVE`: simulation at 320, wide picture with dormant objects. |
-| `WIDESCREEN_DORMANT_STYLE` | `GREYSCALE`, `NORMAL`, `HIDDEN` | `GREYSCALE` | How dormant objects are drawn in `NATIVE`. `HIDDEN` draws terrain only. |
+| `WIDESCREEN_DORMANT_STYLE` | `NORMAL`, `GREYSCALE`, `HIDDEN` | `NORMAL` | How dormant objects and rings are drawn in `NATIVE`. `HIDDEN` draws terrain only. |
 
 Both are ignored at `NATIVE_4_3` (no margin). Both are level-load timing settings
 (the simulation width is fixed for a loaded level).
@@ -129,11 +129,24 @@ A presentation-only layer, `DormantObjectLayer` (level/objects), owned by the
 - **Rings:** placed rings (S2/S3K stage ring list) that the native ring window has not
   loaded and that are not collected are drawn at their layout position, in the same
   style, after the live rings, on the spin frame the live placed rings use that frame,
-  so a ring turning live keeps its phase (D12, D15). S1 rings are layout objects, so they
-  get dormant poses like any other object; their pose draws through the ring manager's
-  live spin frame too.
-- **Style:** `GREYSCALE` draws through the existing ghost shader mode with alpha
-  1.0 (opaque desaturated); `NORMAL` draws plainly; `HIDDEN` skips the layer.
+  so a ring turning live keeps its phase (D12, D15). S1 ring layout objects provide
+  a detached formation of sprite draws from their expanded positions (D21). Each
+  uncollected member in the margin draws on the same live spin frame. A slotted root
+  or child suppresses the formation until the native group unloads.
+- **Style.** `NORMAL` draws dormant objects and rings in their usual palette colours
+  by default. `GREYSCALE` draws through the existing ghost shader mode with alpha
+  1.0 (opaque desaturated). `HIDDEN` skips the layer.
+
+
+Sprite-table admission and sprite replay cull against the displayed raster
+(`61012c7598`). Prepared sprite positions remain relative to the simulation
+camera. The presentation inset converts them to the displayed raster so a
+sprite with negative simulation-screen X can still appear in the left margin.
+Either stage using the simulation origin hid the GHZ3 bridge and ring even
+though the finished bake supplied both poses before their first native load.
+`TestNativeDormantMarginRendering` checks framebuffer pixels for a Sonic 1
+bridge and ring in each 32:9 margin, before the native loader reaches them
+and after it unloads them.
 
 ### 4. ROM screen checks that start or end work
 
@@ -233,3 +246,11 @@ recorded here and then folded into the section text.
 | D17 | 2026-11-26 | **Narrows D6.** When the native loader retires a live object standing at its spawn position (and not destroyed for good), its instance and render buckets become its last state, drawn instead of a frozen pose; a looping pose keeps looping. Moving objects keep the spawn pose. The cache is derived: never snapshotted, forgotten on every object rewind restore (including the bake's own), object reset and layout replacement | Last-seen positions for all objects; snapshotting the cache | The ROM reloads at the spawn position, so only an object that is there can keep its look without a jump. Recording reads getters only (`getPriorityBucket`, `isHighPriority`, render parts); no update or draw runs, which `TestDormantObjectLastState` counts, and no gameplay state is written. A restore could otherwise show a state from a later frame; the equivalence routes assert none survives a restore. |
 | D18 | 2026-11-26 | Bake placement: sliced across frame boundaries at 512 copy updates per boundary, and also run at the boundary of locked title-card iterations that do not run `LevelFrameStep.execute` | Leave the single bake at the first gameplay frame; a background thread | Measured (table above): the full bake grew from 1-4 ms to 23-118 ms, several frames. A 768-update slice still peaked at 15.0 ms on S3K AIZ1; 512 keeps the worst slice at 11.1 ms. Each slice is its own frame-boundary rewind bracket, so the probe contract is unchanged, and a 12-24-slice bake fits inside a title card while gameplay is frozen. A background thread is ruled out: copies mutate live managers, and ROM reads share one file-channel position. |
 | D19 | 2026-11-28 | **Amends D4.** A held picture (D8) resamples the background from the frozen scroll phase (`ScrollProjectionSource`) at the centred native camera; `ParallaxManager` captures the phase whenever the camera has a presentation margin. Parallax sprites (S1/S2 pylons, AIZ foreground plants, SSZ roaming clouds; FBZ clouds through the phase's sprite positions) use `pictureCameraX` when drawing. The BG tile window follows the presentation background X instead of being re-selected from the native one | Rebase only (D4), which scrolls the BG behind a still FG while the inset absorbs camera motion; re-running live handlers | User report: S1 GHZ parallax moved before the camera at 16:9. Rebasing by a varying inset moves each band at (rate - 1). Resampling performs composition only and never advances a handler, so `state.csv` is identical with and without it on all swept zones. The window re-selection wrapped the left margin onto background one period ahead: a 400-pixel picture disagreed with the matching crop of an 800-pixel one in GHZ's mountain rows on develop, and agrees exactly after. Trade-off: while held, the native window's background shows the centred camera's phase rather than the ROM camera's; it is exact again once the picture is centred. |
+| D20 | 2026-11-28 | **Amends D7.** Dormant objects and rings default to `NORMAL` in `NATIVE` draw mode. `GREYSCALE` and `HIDDEN` remain opt-ins. | Keep `GREYSCALE` as the default | User decision to show dormant objects and rings in their normal colours by default. |
+| D21 | 2026-11-28 | Layout objects with a known formation can supply detached sprite draws without an update. S1 Obj25 reuses its expanded positions and consults the current per-ring collection bits at emission. These draws use the live ring spin, priority bucket and tile-occlusion mask. Slotted children retain the root layout index and suppress the phantom while the group is live. | Capture every child created by a probe update | Obj25 uses the reserved-slot path, which bypasses the construction probe guard. The bake recorded only the root's buckets and discarded the children with the rewind restore. Capturing arbitrary children would require simulating their allocation and startup timing; some are effects or delayed gameplay objects. Obj25 already has the complete layout geometry, so only its poses take this opt-in path. Ring_Main (docs/s1disasm/_incObj/25, 37 Rings.asm:46-91) decodes the subtype and checks the anchor bit. Ring_MakeRings (docs/s1disasm/_incObj/25, 37 Rings.asm:94-101) skips collected children. Ring_NextRing (docs/s1disasm/_incObj/25, 37 Rings.asm:120-125) advances the position even for a skipped member. Ring_Animate (docs/s1disasm/_incObj/25, 37 Rings.asm:133-134) selects the shared spin frame. |
+
+Matched 900-frame route probes held the same total and looping pose counts on GHZ1
+(214 and 10), EHZ1 (135 and 13), and AIZ1 (153 and 16). The number of frames
+that supplied a dormant object emission changed from 698 to 584 in GHZ1 and
+stayed at 621 in EHZ1 and 684 in AIZ1. This counts submissions, including any
+positioned just outside the displayed raster.

@@ -19,6 +19,11 @@ public final class CameraPresentationAccess {
     /** Picture pixels left of the simulation window. */
     public static int inset(Camera camera) { return camera.getPresentationInset(); }
 
+    /** Inset for the camera position belonging to the displayed scroll generation. */
+    public static int inset(Camera camera, int displayedCameraX) {
+        return camera.getPresentationInset(displayedCameraX);
+    }
+
     /** {@link #inset} when the picture is centred on the window, before any bound holds it. */
     public static int centredInset(Camera camera) {
         return Math.max(0, camera.getPresentationWidth() - camera.getWidth()) / 2;

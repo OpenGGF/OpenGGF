@@ -288,6 +288,7 @@ See the [Competition swap design](architecture/designs/2026-11-07-s3k-competitio
 30. [Mega AIZ2 return loses source ownership at death/reload](#mega-aiz2-return-loses-source-ownership-at-deathreload) — Other
 31. [HCZ1 direct water art — bounded physical publication coverage](#hcz1-direct-water-art--bounded-physical-publication-coverage) — Other
 32. [Knuckles full-chain first-return pose — 2026-10-29](#knuckles-full-chain-first-return-pose--2026-10-29) — Other
+33. [Locked-on level-select presentation](#locked-on-level-select-presentation) — Engine feature
 
 ---
 
@@ -1980,3 +1981,15 @@ remains separate. The transition worker has composed graph rewind coverage;
 validation rejects malformed scalar layout before decode and propagates unexpected
 restore failures. Removed runtime/catch debt is retired from guard inventories.
 See the [MGZ audit](architecture/audits/2026-11-15-s3k-mgz-event-publication.md).
+
+
+## Locked-on level-select presentation
+
+**Kind:** Engine feature
+
+The list and its selection marks use the cartridge's 320-pixel geometry.
+On wider viewports the engine centres that list and repeats the ROM's
+SONICMILES background across the viewport. F9 and the startup setting can
+open the menu through host routes. The standalone cartridge tables and
+[remaining level-select behavior](status/s3k-known-bugs.md#level-select-cartridge-and-launch-boundaries)
+are tracked separately.

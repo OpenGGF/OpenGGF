@@ -144,6 +144,42 @@ class TestMasterTitleHub {
                 "chips never take focus; pointer clicks are covered by TestMasterTitleMouse");
     }
 
+    @Test void hostedDiscWithS3kDonorShowsItsConfiguredTeam() {
+        var config = SonicConfigurationService.createStandalone(directory);
+        var store = new LaunchProfileStore(config);
+        store.save(MasterTitleScreen.GameEntry.SONIC_CD, s3kDonorProfile());
+        var screen = new MasterTitleScreen(config, store, List.of(MasterTitleEntry.Hosted.of(GameId.SCD)));
+        screen.setHostedAvailabilityForTest(GameId.SCD, true, "");
+        screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
+
+        assertAll(
+                () -> assertEquals(List.of("FROM SONIC 3&K", "KNUCKLES & TAILS"),
+                        screen.visibleHubChips().stream().limit(2).map(HubSetupChips.Chip::label).toList()),
+                () -> assertTrue(screen.hubStatus().isEmpty(), "the card shows the configured team"));
+        press(screen, GLFW_KEY_DOWN);
+        assertTrue(screen.hubStatus().isEmpty(), "Start also uses the configured team");
+    }
+
+    @Test void cartridgeWithS3kSaveScreenStillHidesTheTeamChip() {
+        var game = MasterTitleScreen.GameEntry.SONIC_2;
+        var config = SonicConfigurationService.createStandalone(directory);
+        var store = new LaunchProfileStore(config);
+        store.save(game, s3kDonorProfile());
+        var screen = new MasterTitleScreen(config, store, List.of(new MasterTitleEntry.Stock(game)));
+        screen.setRomAvailableForTest(game, true);
+        screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
+
+        assertEquals("FROM SONIC 3&K", screen.visibleHubChips().getFirst().label());
+        assertTrue(screen.hubChips().stream().noneMatch(chip -> chip.row() == LaunchProfile.Row.MAIN_CHARACTER));
+        assertEquals(HubSetupChips.SAVE_SCREEN_TEAM, HubSetupChips.plain(screen.hubStatus()));
+        press(screen, GLFW_KEY_DOWN);
+        assertEquals(HubSetupChips.SAVE_SCREEN_TEAM, HubSetupChips.plain(screen.hubStatus()));
+    }
+
+    private static LaunchProfile s3kDonorProfile() {
+        return new LaunchProfile(LaunchToggle.DEFAULT, "s3k", LaunchToggle.DEFAULT, "global", "knuckles", "tails");
+    }
+
     @Test void cancelledLaunchDraftDoesNotWriteAndFailedSaveCanBeRetried() {
         var config = SonicConfigurationService.createStandalone(directory);
         var store = new LaunchProfileStore(config) {

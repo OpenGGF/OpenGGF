@@ -7,6 +7,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Locked-on Sonic 3 & Knuckles level select:** the ROM's 33 choices now
+  include the Lava Reef boss, Hidden Palace, the Death Egg finale, Pachinko,
+  Slots and both Blue Sphere sets. C cycles the numbered teams, Start observes
+  their stage restrictions, and Sound Test uses the original button controls.
+
 - **Sonic 2 special stage:** the checkered START flags no longer fly out over
   the black side bars when the stage begins, or when rewind plays the start
   back. Special-stage sprites are now cut off at the edge of the original
@@ -73,6 +78,9 @@ under the matching area heading; see the
   back to the maximum, hold for a second and hide. Pressing rewind cancels it.
   An Unlimited budget now shows a full meter with an infinity mark in place of the
   frame counter, and the plate's edge pulses slowly while the key is held.
+  When the allowance runs out, the plate shows a red stop glyph and its meter
+  stays a solid empty bar whose outline pulses red for the second the plate
+  shows, replacing the amber frame and dotted track.
   A new refill choice, **Never**, gives one allowance for the whole game: it
   starts full for a new game or loaded save, and no checkpoint, act, zone or lost
   life refills it (Refill on life loss shows as inactive). Each bonus or special
@@ -87,11 +95,19 @@ under the matching area heading; see the
   to seven frames too long. A bubble shield collected while invincible now
   starts its animation on the right frame and stays in step with the original.
 
+- Super Sonic and Super Knuckles now leave bursts of stars at high ground
+  speed in ordinary stages. Doomsday retains its continuous flight sparkles.
+
 - Sonic 1 and Sonic 3 & Knuckles special stages now award a Continue at 50
   rings and lives at 100 and 200 rings. Sonic 1's 1UP block grants a life
   and shows its four-frame sparkle. Sonic 2 and Knuckles in Sonic 2 award
   a Continue and show the mini-Sonic cue when the completed act bonus
   reaches 10,000 points. Earned Continues can be spent after game over.
+
+- **Score extra lives:** Sonic 2, Knuckles in Sonic 2 and Sonic 3 & Knuckles
+  award a life and play the 1-up jingle at each 50,000-point threshold.
+  Sonic 3 & Knuckles caps the score at 9,999,990. Rewind restores the next
+  threshold along with the score and lives.
 
 - In standalone Sonic & Knuckles, star posts cycle between Slots and Pachinko.
   A star post activated with 50 rings opens Slots. Once all seven Chaos Emeralds
@@ -103,6 +119,12 @@ under the matching area heading; see the
   Sonic 2 runs solo with its higher demo jump. Gliding and Super are disabled
   during its demos. The demo returns through SEGA on timeout or directly to
   the title on Start.
+
+- **Sonic 1 and Sonic 3 & Knuckles** now play their ROM demos after the
+  title idles. Sonic 1 cycles Green Hill, Marble, Spring Yard and its first
+  Special Stage. Locked-on Sonic 3 & Knuckles cycles Angel Island, Hydrocity,
+  Marble Garden, Flying Battery, Sandopolis and the second Super Emerald stage.
+  Start exits a demo and the next idle period continues the rotation.
 
 - Sonic 1 draws the act number over the blue oval on the results card. Drum
   samples resume when level music follows the special-stage theme. Leaving a
@@ -139,6 +161,10 @@ under the matching area heading; see the
   music fades finish with the original global stop even when no song is
   playing. The stop resets FM mode and lets new effects play again on the
   following service.
+
+- **Sonic 1 music loads** now finish with the cartridge's FM and PSG note-off
+  pass before the new song starts. The closing pass skips slots claimed by
+  active normal or special sound effects.
 
 - **Sonic 2 extra-life audio:** requests refused during the jingle or its fade-in
   clear the sound-effect priority without advancing ring panning, gloop alternation
@@ -494,23 +520,24 @@ under the matching area heading; see the
   the original 320-pixel screen and draws the extra width as scenery, so every screen
   size plays exactly the same game. That makes widescreen fair for time attack, races
   and shared replays. Objects in the extra width that the original game has not woken
-  up yet are drawn where they start, in greyscale by default
-  (`display.widescreenDormantStyle`: `GREYSCALE`, `NORMAL` or `HIDDEN`). Objects that
-  animate in place play their animation there; anything that moves is drawn still. They
-  come to life when the original screen reaches them. When it leaves them, an object
+  up yet are drawn where they start in either margin, in normal colours by default
+  (set `display.widescreenDormantStyle` to `GREYSCALE` or `HIDDEN` to change their
+  appearance). Objects that animate in place play their animation there; anything that
+  moves is drawn still. They come to life when the original screen reaches them. When it leaves them, an object
   that was standing still keeps the look it had, and one that moved goes back to where
   it starts, unless it was destroyed for good. Rings waiting in the extra width spin in
-  step with the live rings, so a ring never jumps when it wakes up, and rings you have
-  collected stay gone. Title
-  cards and results screens time their exits from the game's own screen rather than the
-  picture, and results screens and title, level select and save menus sit centred in the
-  wider picture instead of one margin's width to the right. The HUD stays fully visible when the wider picture slides to frame
+  step with the live rings, and collected rings stay gone. Sonic 1 shows every
+  uncollected ring in a dormant group at its original spacing. Title cards and
+  results screens time their exits from the game's own screen rather than the
+  picture, and results screens and title, level select and save menus sit centred
+  in the wider picture instead of one margin's width to the right. The HUD stays fully visible when the wider picture slides to frame
   a locked boss arena. Where the wider picture holds still against the level's edge (the
   start and end of an act, or a narrow arena) while the original screen moves inside it,
   the background and background-speed objects (Sonic 1 and Chemical Plant pylons, Angel
   Island foreground plants, Flying Battery and Sky Sanctuary clouds) hold still with it
   instead of scrolling behind a still foreground, and resume from the same place when the
-  picture starts to move. The background in the side margins is the right scenery: Green
+  picture starts to move. Interpolated pictures use their own camera position to frame
+  the wide margins, preventing per-frame judder when first moving right in Green Hill. The background in the side margins is the right scenery: Green
   Hill's mountains and bushes no longer swap for scenery further along the level at the
   left edge. A wider picture never delays the next act or the enemies' art.
   Flying Battery Act 1, Lava Reef Act 1 and Sonic CD's Stardust Speedway Act 1
@@ -574,6 +601,14 @@ under the matching area heading; see the
   image, prebuilt act-transition images and rewind restores; tests check each
   writer's result against a full rebuild. The Lava Reef crusher's single-cell path
   is folded into it. Pixels are unchanged.
+
+- **Wing Fortress** saves cannon-platform contact facts without formatting
+  diagnostic text on collision frames. The trace diagnostic still displays the
+  last contact when requested.
+
+- **Sonic 1 and Sonic 3 & Knuckles** prepare stock object factories during
+  level setup, removing a hitch when the first layout object spawns.
+  Launch Base alarms reuse the stock factory table for their Flybots.
 
 - **Level load frame hitches:** every death respawn, act change and new game
   built the whole level's foreground layer in the frame that finished the load
@@ -914,8 +949,10 @@ under the matching area heading; see the
   S3K retail patch packages rebuild the song bank from the active cartridge
   and display a retail-derivation warning in the Mod Manager and log.
 
-- **Sonic CD menu media:** show the native disc title on its master-title card
-  and play its title theme in an isolated optional hub audio session. The preview
+- **Sonic CD menu media:** show the native title emblem and Sonic's animation over
+  the hub backdrop, display the saved Game Setup values as chips, including the
+  team when borrowing from Sonic 3 & Knuckles, and play the title theme in an
+  isolated optional audio session. The preview
   closes its media after decoding; menu audio retains its own media until closed.
   Native editor persistence now retains a bounded disc/stage reference and validates
   it before native materialization. The flat-project collision guard remains
@@ -1288,6 +1325,10 @@ under the matching area heading; see the
   no interpolation remain the defaults.
 
 ## Maintenance and release preparation
+
+- **Long gameplay sessions release old ROM work.** The hardware timing queue
+  retires claimed jobs as rewind history moves past them. S3K results screens
+  retain the art they need to redraw after a rewind.
 
 - Sonic 3 & Knuckles live rewind history uses about 18 MB less memory. Every
   rewind checkpoint held its own roughly 52 KB copy of the physical object-RAM

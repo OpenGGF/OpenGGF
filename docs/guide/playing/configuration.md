@@ -276,7 +276,7 @@ rewind:
 
 With that enabled, hold the configured live rewind key during normal level play to rewind the live
 gameplay buffer. The on-screen live rewind HUD is hidden during ordinary play and
-shows remaining seconds and a draining bar while rewinding. At zero, rewind stops immediately; pressing again shows an amber empty frame and dashed meter for one second. When a checkpoint, act, zone or life lost refills time you had spent, the plate appears briefly and its bar and seconds fill back to the maximum. With an **Unlimited** budget the plate shows a full bar with an infinity mark instead of seconds, and its border pulses gently while you hold the key.
+shows remaining seconds and a draining bar while rewinding. At zero, rewind stops immediately; the plate turns red and its empty bar's outline pulses red for one second, and pressing again shows it again. When a checkpoint, act, zone or life lost refills time you had spent, the plate appears briefly and its bar and seconds fill back to the maximum. With an **Unlimited** budget the plate shows a full bar with an infinity mark instead of seconds, and its border pulses gently while you hold the key.
 
 Choose **Off**, **Per checkpoint**, **Per act** (default), **Per zone** or **Never** to set when the consumable allowance refills. **Off** disables rewind. **Never** (`budgetScope: never`) keeps rewind on but gives you one allowance for the whole game: it starts full when you start a new game or load a save, and no checkpoint, act, zone or lost life refills it. **Refill on life loss** has no effect under **Never**, and Settings shows it dimmed with that reason. **Rewind budget** defaults to **10 seconds**, with **Unlimited** available instead of zero. Starting a new game always starts a fresh allowance. Forward play does not refund time, and replaying the same refill boundary does not refill again. **Refill on life loss** defaults to On and refills after respawn completes.
 
@@ -383,14 +383,15 @@ little differently from a 4:3 one. To play exactly the original game at any widt
 display:
   aspect: "WIDE_16_9"
   widescreenDrawMode: "NATIVE"
-  widescreenDormantStyle: "GREYSCALE"
+  widescreenDormantStyle: "NORMAL"
 ```
 
 `NATIVE` keeps the game on the original 320-pixel screen and draws the extra width as
 scenery. Objects and rings there that the original game has not woken up yet are shown
-where they start: `GREYSCALE` (the default), `NORMAL` colours, or `HIDDEN`. Rings spin
-in step with the live rings, and objects that animate in place (without moving) play
-their animation; anything that moves is shown still. They come to life when the original
+where they start in `NORMAL` colours (the default). Choose `GREYSCALE` to desaturate
+them or `HIDDEN` to hide them. Rings spin in step with the live rings. Objects that
+animate in place play their animation, while moving objects are shown still. They come
+to life when the original
 screen reaches them. An object that stood still when the original screen left it keeps
 the look it had then; one that moved goes back to where it starts, because that is where
 the game will bring it back. None of this changes the game itself. `EDGE` (the default

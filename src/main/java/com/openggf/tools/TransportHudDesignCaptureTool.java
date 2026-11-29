@@ -18,7 +18,7 @@ import static org.lwjgl.opengl.GL11.glFinish;
 /**
  * Purpose: verify transport HUD clearance and presentation edge cases over any of the three games.
  * Inputs: {@code <ROM> <new-output-dir> [width=320|400]}; writes 3x PNGs and the gameplay state CSV.
- * Origin: 2026-10-27 menu design review round 4; rewind budget states 2026-11-02.
+ * Origin: 2026-10-27 menu design review round 4; rewind budget states 2026-11-02; empty outline pulse 2026-11-28.
  * Declared display snapshots are comparison pictures, not recording/rewind/parity evidence.
  * Requires display-free EGL and checks the boot-owned no-device audio backend.
  */
@@ -64,6 +64,8 @@ public final class TransportHudDesignCaptureTool {
                 save(session, out, width, "06-rewind-budget-mid", () -> render.invoke(null, text, GameServices.graphics(), width, 1248, mid));
                 save(session, out, width, "07-rewind-budget-low", () -> render.invoke(null, text, GameServices.graphics(), width, 1248, low));
                 save(session, out, width, "08-rewind-budget-empty", () -> render.invoke(null, text, GameServices.graphics(), width, null, empty));
+                save(session, out, width, "08-rewind-budget-empty-pulse-low", () -> render.invoke(null, text, GameServices.graphics(), width, null,
+                        new LiveRewindManager.BudgetHudState(true, false, 0, 600, true, 60, -1, -1, 15)));
                 save(session, out, width, "09-rewind-refill-filling", () -> render.invoke(null, text, GameServices.graphics(), width, null,
                         new LiveRewindManager.BudgetHudState(true, false, 600, 600, false, 60, 107, 15, -1)));
                 save(session, out, width, "10-rewind-refill-held", () -> render.invoke(null, text, GameServices.graphics(), width, null,

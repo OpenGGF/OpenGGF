@@ -2989,13 +2989,10 @@ window.
 The September 5 [live-boundary audit](../architecture/audits/audio/2026-09-05-live-parity-boundary-audit.md)
 found coverage gaps beyond the corrected native S1/S3K fade commands:
 
-- S1 production music loads run the shipped `InitMusicPlayback` FM/PSG
-  silence program through `Sonic1SmpsCompatibilityPolicy.activateMusic`
-  (`a56e126c81`, `TestSmpsPhysicalPolicy`). The burst silences physical
-  channels while preserving logical SFX tracks. The later
-  `Sound_PlayBGM` closing note-off pass still needs to walk the six FM and
-  three PSG slots and exempt channels owned by normal or special SFX. The
-  audit's comparator reports exclude production startup from their coverage.
+- The audit's comparator reports exclude S1 production startup from their
+  coverage. `TestSmpsPhysicalPolicy` and
+  `TestSonic1UnifiedAudioPresentationRomIntegration` verify the load writes
+  separately at the physical session boundary.
 - A S3K donor song on an S1 host retains existing mixed source/host fade
   semantics, including a possible PSG halt without the source driver's silence
   burst. The terminal-stop capability check preserves existing donor key-off

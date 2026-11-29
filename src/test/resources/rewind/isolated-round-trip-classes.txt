@@ -922,6 +922,7 @@ com.openggf.game.sonic3k.objects.SszSwingingCarrierBarObjectInstance
 com.openggf.game.sonic3k.objects.SszSwingingCarrierObjectInstance
 com.openggf.game.sonic3k.objects.SszTailsArrivalHelperObjectInstance
 com.openggf.game.sonic3k.objects.StillSpriteInstance
+com.openggf.game.sonic3k.objects.SuperStarsObjectInstance
 com.openggf.game.sonic3k.objects.TensionBridgeObjectInstance
 com.openggf.game.sonic3k.objects.TensionBridgeObjectInstance$BridgeFragment
 com.openggf.game.sonic3k.objects.UpdraftObjectInstance
