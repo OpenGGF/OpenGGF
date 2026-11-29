@@ -1,15 +1,56 @@
 package com.openggf.level;
 
 import com.openggf.level.resources.PreparedLevelBuild;
+import com.openggf.level.objects.AbstractObjectRegistry;
+import com.openggf.level.objects.NativeObjectWarmup;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.PlaceholderObjectInstance;
 import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class TestLevelLoadPreparer {
+    private static boolean selectedClassInitialized;
+    private static boolean unplacedClassInitialized;
+
+    @Test
+    void warmsOnlyPlacedFactoryClassesWithoutCallingConstructors() {
+        Level level = mock(Level.class);
+        var spawn = new ObjectSpawn(0, 0, 1, 0, 0, false, 0);
+        when(level.getObjects()).thenReturn(List.of(spawn, spawn));
+        var registry = new AbstractObjectRegistry() {
+            @Override
+            protected void registerDefaultFactories() {
+                registerFactory(1, nativeFactory(() -> SelectedObject.class,
+                        (placement, ignored) -> fail("warmup must not invoke a gameplay factory")));
+                registerFactory(2, nativeFactory(() -> UnplacedObject.class,
+                        (placement, ignored) -> fail("warmup must not invoke an unplaced factory")));
+            }
+
+            @Override public String getPrimaryName(int objectId) { return "test"; }
+        };
+        assertFalse(selectedClassInitialized, "fixture must start with a cold placed class");
+        NativeObjectWarmup.warm(registry, level);
+        assertTrue(selectedClassInitialized);
+        assertFalse(unplacedClassInitialized);
+    }
+
+    private static final class SelectedObject extends PlaceholderObjectInstance {
+        static { selectedClassInitialized = true; }
+        SelectedObject(ObjectSpawn spawn) { super(spawn, "selected"); }
+    }
+
+    private static final class UnplacedObject extends PlaceholderObjectInstance {
+        static { unplacedClassInitialized = true; }
+        UnplacedObject(ObjectSpawn spawn) { super(spawn, "unplaced"); }
+    }
+
     @Test
     void retirementWaitsUntilRunningBuildReleasesItsResources() throws Exception {
         assertRetirementWaits(false, false);

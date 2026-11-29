@@ -194,12 +194,15 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
     @Override
     protected void registerDefaultFactories() {
         factories.put(Sonic3kObjectIds.RING,
-                (spawn, registry) -> new Sonic3kPlacedRingObjectInstance(spawn));
+                nativeFactory(() -> Sonic3kPlacedRingObjectInstance.class,
+                        (spawn, registry) -> new Sonic3kPlacedRingObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.MONITOR,
-                (spawn, registry) -> new Sonic3kMonitorObjectInstance(spawn));
-        factories.put(Sonic3kObjectIds.PATH_SWAP, (spawn, registry) -> new Sonic3kPathSwapObjectInstance(spawn));
+                nativeFactory(() -> Sonic3kMonitorObjectInstance.class,
+                        (spawn, registry) -> new Sonic3kMonitorObjectInstance(spawn)));
+        factories.put(Sonic3kObjectIds.PATH_SWAP, nativeFactory(() -> Sonic3kPathSwapObjectInstance.class, (spawn, registry) -> new Sonic3kPathSwapObjectInstance(spawn)));
         registerStockZoneBound(Sonic3kObjectIds.AIZ_HOLLOW_TREE,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(MhzTwistedVineObjectInstance.class, AizHollowTreeObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL && currentRomZoneId() == Sonic3kZoneIds.ZONE_MHZ) {
                         return new MhzTwistedVineObjectInstance(spawn);
@@ -208,13 +211,16 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new AizHollowTreeObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.COLLAPSING_PLATFORM,
-                (spawn, registry) -> new Sonic3kCollapsingPlatformObjectInstance(spawn));
+                nativeFactory(() -> Sonic3kCollapsingPlatformObjectInstance.class,
+                        (spawn, registry) -> new Sonic3kCollapsingPlatformObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.AIZLRZ_ROCK,
-                (spawn, registry) -> new AizLrzRockObjectInstance(spawn));
+                nativeFactory(() -> AizLrzRockObjectInstance.class,
+                        (spawn, registry) -> new AizLrzRockObjectInstance(spawn)));
         registerStockZoneBound(Sonic3kObjectIds.AIZ_RIDE_VINE,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(MhzPulleyLiftObjectInstance.class, AizRideVineObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL && currentRomZoneId() == Sonic3kZoneIds.ZONE_MHZ) {
                         return new MhzPulleyLiftObjectInstance(spawn);
@@ -223,15 +229,19 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new AizRideVineObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.SPRING,
-                (spawn, registry) -> new Sonic3kSpringObjectInstance(spawn));
+                nativeFactory(() -> Sonic3kSpringObjectInstance.class,
+                        (spawn, registry) -> new Sonic3kSpringObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.RETRACTING_SPRING,
-                (spawn, registry) -> new Sonic3kRetractingSpringObjectInstance(spawn));
+                nativeFactory(() -> Sonic3kRetractingSpringObjectInstance.class,
+                        (spawn, registry) -> new Sonic3kRetractingSpringObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.SPIKES,
-                (spawn, registry) -> new Sonic3kSpikeObjectInstance(spawn));
+                nativeFactory(() -> Sonic3kSpikeObjectInstance.class,
+                        (spawn, registry) -> new Sonic3kSpikeObjectInstance(spawn)));
         registerStockZoneBound(Sonic3kObjectIds.AIZ1_TREE,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(MhzCurledVineObjectInstance.class, Aiz1TreeObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL && currentRomZoneId() == Sonic3kZoneIds.ZONE_MHZ) {
                         return new MhzCurledVineObjectInstance(spawn);
@@ -240,9 +250,10 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new Aiz1TreeObjectInstance(spawn);
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.AIZ1_ZIPLINE_PEG,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(MhzStickyVineObjectInstance.class, Aiz1ZiplinePegObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL && currentRomZoneId() == Sonic3kZoneIds.ZONE_MHZ) {
                         return new MhzStickyVineObjectInstance(spawn);
@@ -251,17 +262,19 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new Aiz1ZiplinePegObjectInstance(spawn);
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.MHZ_SWING_BAR_HORIZONTAL,
-                (spawn, registry) -> {
+                nativeFactory(() -> MhzSwingBarHorizontalObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL && currentRomZoneId() == Sonic3kZoneIds.ZONE_MHZ) {
                         return new MhzSwingBarHorizontalObjectInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.AIZ_GIANT_RIDE_VINE,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(MhzSwingBarVerticalObjectInstance.class, AizGiantRideVineObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL && currentRomZoneId() == Sonic3kZoneIds.ZONE_MHZ) {
                         return new MhzSwingBarVerticalObjectInstance(spawn);
@@ -270,9 +283,10 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new AizGiantRideVineObjectInstance(spawn);
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.LBZ_TUBE_ELEVATOR,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(MhzSwingVineObjectInstance.class, LbzTubeElevatorInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL && currentRomZoneId() == Sonic3kZoneIds.ZONE_MHZ) {
                         return new MhzSwingVineObjectInstance(spawn);
@@ -281,17 +295,22 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new LbzTubeElevatorInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.BREAKABLE_WALL,
-                (spawn, registry) -> new BreakableWallObjectInstance(spawn));
+                nativeFactory(() -> BreakableWallObjectInstance.class,
+                        (spawn, registry) -> new BreakableWallObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.TWISTED_RAMP,
-                (spawn, registry) -> new Sonic3kTwistedRampObjectInstance(spawn));
+                nativeFactory(() -> Sonic3kTwistedRampObjectInstance.class,
+                        (spawn, registry) -> new Sonic3kTwistedRampObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.FBZ_DEZ_PLAYER_LAUNCHER,
-                (spawn, registry) -> new FbzDezPlayerLauncherInstance(spawn));
+                nativeFactory(() -> FbzDezPlayerLauncherInstance.class,
+                        (spawn, registry) -> new FbzDezPlayerLauncherInstance(spawn)));
         factories.put(Sonic3kObjectIds.COLLAPSING_BRIDGE,
-                (spawn, registry) -> new CollapsingBridgeObjectInstance(spawn));
+                nativeFactory(() -> CollapsingBridgeObjectInstance.class,
+                        (spawn, registry) -> new CollapsingBridgeObjectInstance(spawn)));
         registerStockZoneBound(Sonic3kObjectIds.MHZ_MUSHROOM_PLATFORM,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(MhzMushroomPlatformObjectInstance.class, LbzMovingPlatformObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL && currentRomZoneId() == Sonic3kZoneIds.ZONE_MHZ) {
                         return new MhzMushroomPlatformObjectInstance(spawn);
@@ -300,17 +319,19 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new LbzMovingPlatformObjectInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.MHZ_MUSHROOM_PARACHUTE,
-                (spawn, registry) -> {
+                nativeFactory(() -> MhzMushroomParachuteObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL && currentRomZoneId() == Sonic3kZoneIds.ZONE_MHZ) {
                         return new MhzMushroomParachuteObjectInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.MHZ_MUSHROOM_CATAPULT,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(MhzMushroomCatapultObjectInstance.class, LbzExplodingTriggerInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL && currentRomZoneId() == Sonic3kZoneIds.ZONE_MHZ) {
                         return new MhzMushroomCatapultObjectInstance(spawn);
@@ -319,9 +340,10 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new LbzExplodingTriggerInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.UPDRAFT,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(UpdraftObjectInstance.class, LbzTriggerBridgeInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         return new UpdraftObjectInstance(spawn);
@@ -330,83 +352,94 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new LbzTriggerBridgeInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         factories.put(Sonic3kObjectIds.LBZ_PLAYER_LAUNCHER,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzPlayerLauncherInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new LbzPlayerLauncherInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.LBZ_FLAME_THROWER,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzFlameThrowerObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new LbzFlameThrowerObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.LBZ_RIDE_GRAPPLE,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzRideGrappleInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new LbzRideGrappleInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.LBZ_CUP_ELEVATOR,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzCupElevatorInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new LbzCupElevatorInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.LBZ_CUP_ELEVATOR_POLE,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzCupElevatorPoleInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new LbzCupElevatorPoleInstance(spawn);
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.LBZ_PIPE_PLUG,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzPipePlugObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.S3KL && currentRomZoneId() == Sonic3kZoneIds.ZONE_LBZ) {
                         return new LbzPipePlugObjectInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.LBZ_SPIN_LAUNCHER,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzSpinLauncherObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.S3KL && currentRomZoneId() == Sonic3kZoneIds.ZONE_LBZ) {
                         return new LbzSpinLauncherObjectInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.LBZ_LOWERING_GRAPPLE,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzLoweringGrappleObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.S3KL && currentRomZoneId() == Sonic3kZoneIds.ZONE_LBZ) {
                         return new LbzLoweringGrappleObjectInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         factories.put(Sonic3kObjectIds.AUTOMATIC_TUNNEL,
-                (spawn, registry) -> new AutomaticTunnelObjectInstance(spawn));
+                nativeFactory(() -> AutomaticTunnelObjectInstance.class,
+                        (spawn, registry) -> new AutomaticTunnelObjectInstance(spawn)));
         registerStockZoneBound(Sonic3kObjectIds.MHZ_MUSHROOM_CAP,
-                (spawn, registry) -> {
+                nativeFactory(() -> MhzMushroomCapObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL && currentRomZoneId() == Sonic3kZoneIds.ZONE_MHZ) {
                         return new MhzMushroomCapObjectInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         factories.put(Sonic3kObjectIds.LBZ_ROLLING_DRUM,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(LrzCollapsingBridgeInstance.class, LbzRollingDrumInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         // Id $31 in the SKL pointer set is Obj_LRZCollapsingBridge
@@ -417,29 +450,34 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new LbzRollingDrumInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.AUTO_SPIN,
-                (spawn, registry) -> new AutoSpinObjectInstance(spawn));
+                nativeFactory(() -> AutoSpinObjectInstance.class,
+                        (spawn, registry) -> new AutoSpinObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.CORK_FLOOR,
-                (spawn, registry) -> new CorkFloorObjectInstance(spawn));
+                nativeFactory(() -> CorkFloorObjectInstance.class,
+                        (spawn, registry) -> new CorkFloorObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.AIZ_FLIPPING_BRIDGE,
-                (spawn, registry) -> {
+                nativeFactory(() -> AizFlippingBridgeObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new AizFlippingBridgeObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.AIZ_DRAW_BRIDGE,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(LrzTurbineSpritesObjectInstance.class, AizDrawBridgeObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new LrzTurbineSpritesObjectInstance(spawn);
                     }
                     return new AizDrawBridgeObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.SINKING_MUD,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(S3kDezStaircaseObjectInstance.class, SinkingMudObjectInstance.class),
+                        (spawn, registry) -> {
                     // $4F is Obj_SinkingMud only in Sprite_Listing3 (SK Set 1);
                     // Sprite_ListingK (SK Set 2) routes the same id to Obj_DEZStaircase.
                     S3kZoneSet zoneSet = getCurrentZoneSet();
@@ -448,64 +486,74 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new SinkingMudObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.AIZ_COLLAPSING_LOG_BRIDGE,
-                (spawn, registry) -> {
+                nativeFactory(() -> AizCollapsingLogBridgeObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new AizCollapsingLogBridgeObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.AIZ_FALLING_LOG,
-                (spawn, registry) -> {
+                nativeFactory(() -> AizFallingLogObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new AizFallingLogObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.AIZ_SPIKED_LOG,
-                (spawn, registry) -> {
+                nativeFactory(() -> AizSpikedLogObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new AizSpikedLogObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.AIZ_DISAPPEARING_FLOOR,
-                (spawn, registry) -> {
+                nativeFactory(() -> AizDisappearingFloorObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new AizDisappearingFloorObjectInstance(spawn);
-                });
-        registerStockZoneBound(0x25, (spawn, registry) -> {
+                }));
+        registerStockZoneBound(0x25, nativeFactory(() -> LrzChainedPlatformObjectInstance.class, (spawn, registry) -> {
             S3kZoneSet zoneSet = getCurrentZoneSet();
             if (zoneSet == S3kZoneSet.SKL && currentRomZoneId() == Sonic3kZoneIds.ZONE_LRZ) {
                 return new LrzChainedPlatformObjectInstance(spawn);
             }
             return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-        });
+        }));
         factories.put(Sonic3kObjectIds.INVISIBLE_BLOCK,
-                (spawn, registry) -> new Sonic3kInvisibleBlockObjectInstance(spawn));
+                nativeFactory(() -> Sonic3kInvisibleBlockObjectInstance.class,
+                        (spawn, registry) -> new Sonic3kInvisibleBlockObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.INVISIBLE_HURT_BLOCK_H,
-                (spawn, registry) -> new Sonic3kInvisibleHurtBlockHObjectInstance(spawn));
+                nativeFactory(() -> Sonic3kInvisibleHurtBlockHObjectInstance.class,
+                        (spawn, registry) -> new Sonic3kInvisibleHurtBlockHObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.INVISIBLE_HURT_BLOCK_V,
-                (spawn, registry) -> new Sonic3kInvisibleHurtBlockVObjectInstance(spawn));
+                nativeFactory(() -> Sonic3kInvisibleHurtBlockVObjectInstance.class,
+                        (spawn, registry) -> new Sonic3kInvisibleHurtBlockVObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.FLOATING_PLATFORM,
-                (spawn, registry) -> new FloatingPlatformObjectInstance(spawn));
+                nativeFactory(() -> FloatingPlatformObjectInstance.class,
+                        (spawn, registry) -> new FloatingPlatformObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.MGZ_SWINGING_PLATFORM,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(S3kDezConveyorPadObjectInstance.class, MGZSwingingPlatformObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new S3kDezConveyorPadObjectInstance(spawn);
                     }
                     return new MGZSwingingPlatformObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.MGZLBZ_SMASHING_PILLAR,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(S3kDezLightningObjectInstance.class, MGZLBZSmashingPillarObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         return new S3kDezLightningObjectInstance(spawn);
@@ -514,51 +562,57 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new MGZLBZSmashingPillarObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.MGZLBZ_SMASHING_PILLAR_ALT,
-                (spawn, registry) -> {
+                nativeFactory(() -> MGZLBZSmashingPillarObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new MGZLBZSmashingPillarObjectInstance(spawn);
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.LBZ_GATE_LASER,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzGateLaserObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.S3KL && currentRomZoneId() == Sonic3kZoneIds.ZONE_LBZ) {
                         return new LbzGateLaserObjectInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         factories.put(Sonic3kObjectIds.LBZ_ALARM,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzAlarmObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new LbzAlarmObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.MGZ_TWISTING_LOOP,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(S3kDezConveyorBeltObjectInstance.class, MGZTwistingLoopObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) return new S3kDezConveyorBeltObjectInstance(spawn);
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new MGZTwistingLoopObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.MGZ_TRIGGER_PLATFORM,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(S3kDezTunnelLauncherObjectInstance.class, MGZTriggerPlatformObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) return new S3kDezTunnelLauncherObjectInstance(spawn);
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new MGZTriggerPlatformObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.MGZ_HEAD_TRIGGER,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(S3kDezEnergyBridgeObjectInstance.class, MGZHeadTriggerObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         // SKL $55 is Obj_DEZEnergyBridge (sonic3k.asm:93955); S3KL $55 is
@@ -569,18 +623,20 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new MGZHeadTriggerObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.MGZ_MOVING_SPIKE_PLATFORM,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(S3kDezCurvedEnergyBridgeObjectInstance.class, MGZMovingSpikePlatformObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) return new S3kDezCurvedEnergyBridgeObjectInstance(spawn);
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new MGZMovingSpikePlatformObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.MGZ_SWINGING_SPIKE_BALL,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(S3kDezGravitySwitchObjectInstance.class, MGZSwingingSpikeBallObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         // SKL $58 is Obj_DEZGravitySwitch (sonic3k.asm:94846); S3KL $58 is
@@ -591,9 +647,10 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new MGZSwingingSpikeBallObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.MGZ_DASH_TRIGGER,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(S3kDezTeleporterObjectInstance.class, MGZDashTriggerObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         // SKL $59 is Obj_DEZTeleporter (sonic3k.asm:94959); S3KL $59 is
@@ -604,9 +661,10 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new MGZDashTriggerObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.MGZ_PULLEY,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(S3kDezGravityTubeObjectInstance.class, MGZPulleyObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         // SKL $5A is Obj_DEZGravityTube (sonic3k.asm:95219); S3KL $5A is
@@ -617,9 +675,10 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new MGZPulleyObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.MGZ_TOP_PLATFORM,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(S3kDezGravitySwapObjectInstance.class, MGZTopPlatformObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         // SKL $5B is Obj_DEZGravitySwap (sonic3k.asm:95518); S3KL $5B is
@@ -630,9 +689,10 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new MGZTopPlatformObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.MGZ_TOP_LAUNCHER,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(S3kDezGravityHubObjectInstance.class, MGZTopLauncherObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         // SKL $5C is Obj_DEZGravityHub (sonic3k.asm:95591); S3KL $5C is
@@ -643,9 +703,10 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new MGZTopLauncherObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.DEZ_RETRACTING_SPRING,
-                (spawn, registry) -> {
+                nativeFactory(() -> S3kDezRetractingSpringObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         // SKL $5D is Obj_DEZRetractingSpring (sonic3k.asm:94144); S3KL $5D is
@@ -653,13 +714,15 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new S3kDezRetractingSpringObjectInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         factories.put(Sonic3kObjectIds.DEZ_HOVER_MACHINE,
-                (spawn, registry) -> getCurrentZoneSet() == S3kZoneSet.SKL
+                nativeFactory(() -> S3kDezHoverMachineObjectInstance.class,
+                        (spawn, registry) -> getCurrentZoneSet() == S3kZoneSet.SKL
                         ? new S3kDezHoverMachineObjectInstance(spawn)
-                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet())));
+                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet()))));
         factories.put(Sonic3kObjectIds.DEZ_GRAVITY_ROOM,
-                (spawn, registry) -> {
+                nativeFactory(() -> S3kDezGravityRoomObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         // SKL $5F is Obj_DEZGravityRoom (sonic3k.asm:95860); the S3KL table
@@ -667,9 +730,10 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new S3kDezGravityRoomObjectInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         factories.put(Sonic3kObjectIds.DEZ_BUMPER_WALL,
-                (spawn, registry) -> {
+                nativeFactory(() -> S3kDezBumperWallObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         // SKL $60 is Obj_DEZBumperWall (sonic3k.asm:96004); the S3KL table
@@ -677,9 +741,10 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new S3kDezBumperWallObjectInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         factories.put(Sonic3kObjectIds.DEZ_GRAVITY_PUZZLE,
-                (spawn, registry) -> {
+                nativeFactory(() -> S3kDezGravityPuzzleObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         // SKL $61 is Obj_DEZGravityPuzzle (sonic3k.asm:96133); S3KL $61 is
@@ -687,9 +752,10 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new S3kDezGravityPuzzleObjectInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.BUMPER,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(PachinkoBumperObjectInstance.class, S3kDezFloatingPlatformObjectInstance.class, CnzBumperObjectInstance.class),
+                        (spawn, registry) -> {
                     // The bonus-stage placement table reuses $62. Its explicit
                     // identity wins over the ordinary SKL-half fallback for DEZ.
                     if (currentRomZoneId() == Sonic3kZoneIds.ZONE_GLOWING_SPHERE) {
@@ -700,27 +766,32 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new CnzBumperObjectInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet()));
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.CNZ_TRIANGLE_BUMPER,
-                (spawn, registry) -> getCurrentZoneSet() == S3kZoneSet.SKL
+                nativeFactoryVariants(() -> List.of(S3kDezTiltingBridgeObjectInstance.class, CnzTriangleBumperObjectInstance.class),
+                        (spawn, registry) -> getCurrentZoneSet() == S3kZoneSet.SKL
                         ? new S3kDezTiltingBridgeObjectInstance(spawn)
                         : currentRomZoneId() == Sonic3kZoneIds.ZONE_CNZ
                         ? new CnzTriangleBumperObjectInstance(spawn)
-                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet())));
+                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet()))));
         factories.put(Sonic3kObjectIds.BUBBLER,
-                (spawn, registry) -> new BubblerObjectInstance(spawn));
+                nativeFactory(() -> BubblerObjectInstance.class,
+                        (spawn, registry) -> new BubblerObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.ICZ_BREAKABLE_WALL,
-                (spawn, registry) -> {
+                nativeFactory(() -> IczBreakableWallObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new IczBreakableWallObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.BUTTON,
-                (spawn, registry) -> new Sonic3kButtonObjectInstance(spawn));
+                nativeFactory(() -> Sonic3kButtonObjectInstance.class,
+                        (spawn, registry) -> new Sonic3kButtonObjectInstance(spawn)));
         registerStockZoneBound(Sonic3kObjectIds.CUTSCENE_BUTTON,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(Cnz2CutsceneButtonInstance.class, Hcz2CutsceneButtonInstance.class, S3kCutsceneButtonObjectInstance.class),
+                        (spawn, registry) -> {
                     // ROM: Obj_CutsceneButton dispatches on subtype via off_65C40
                     // (sonic3k.asm:134004): $00 -> loc_65C56, $02 -> loc_65C72,
                     // $04 -> loc_65C78 (CNZ water/geyser/flash), $06 -> loc_65CAC
@@ -736,19 +807,22 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new Hcz2CutsceneButtonInstance(spawn);
                     }
                     return new S3kCutsceneButtonObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.STAR_POST,
-                (spawn, registry) -> new Sonic3kStarPostObjectInstance(spawn));
+                nativeFactory(() -> Sonic3kStarPostObjectInstance.class,
+                        (spawn, registry) -> new Sonic3kStarPostObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.HCZ_TWISTING_LOOP,
-                (spawn, registry) -> {
+                nativeFactory(() -> HCZTwistingLoopObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new HCZTwistingLoopObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.HCZ_WATER_SPLASH,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(Sonic3kInvisibleShockBlockObjectInstance.class, HCZWaterSplashObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         return new Sonic3kInvisibleShockBlockObjectInstance(spawn);
@@ -757,9 +831,10 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new HCZWaterSplashObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.HCZ_WATER_DROP,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(Sonic3kInvisibleLavaBlockObjectInstance.class, HCZWaterDropObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         // SK Set 2 names $6E Obj_InvisibleLavaBlock.
@@ -769,374 +844,433 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new HCZWaterDropObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.TENSION_BRIDGE,
-                (spawn, registry) -> new TensionBridgeObjectInstance(spawn));
+                nativeFactory(() -> TensionBridgeObjectInstance.class,
+                        (spawn, registry) -> new TensionBridgeObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.HCZ_WATER_RUSH,
-                (spawn, registry) -> {
+                nativeFactory(() -> HCZWaterRushObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new HCZWaterRushObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.HCZ_CGZ_FAN,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozQuicksandObjectInstance.class, HCZCGZFanObjectInstance.class,
+                        HCZCGZFanObjectInstance.FanPlatformChild.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozQuicksandObjectInstance(spawn);
                     }
                     return HCZCGZFanObjectInstance.create(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.HCZ_LARGE_FAN,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozSpawningSandBlocksObjectInstance.class, HCZLargeFanObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozSpawningSandBlocksObjectInstance(spawn);
                     }
                     return new HCZLargeFanObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.HCZ_HAND_LAUNCHER,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozPathSwapObjectInstance.class, HCZHandLauncherObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozPathSwapObjectInstance(spawn);
                     }
                     return new HCZHandLauncherObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.HCZ_CONVEYOR_BELT,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozPushableRockObjectInstance.class, HCZConveyorBeltObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozPushableRockObjectInstance(spawn);
                     }
                     return new HCZConveyorBeltObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.HCZ_CONVEYOR_SPIKE,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozSpringVineObjectInstance.class, HCZConveyorSpikeObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozSpringVineObjectInstance(spawn);
                     }
                     return new HCZConveyorSpikeObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.HCZ_BLOCK,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozRisingSandWallObjectInstance.class, HCZBlockObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozRisingSandWallObjectInstance(spawn);
                     }
                     return new HCZBlockObjectInstance(spawn);
-                });
-        registerStockZoneBound(0x8B, (spawn, registry) -> getCurrentZoneSet() == S3kZoneSet.SKL
+                }));
+        registerStockZoneBound(0x8B, nativeFactory(() -> SozSpriteMaskObjectInstance.class, (spawn, registry) -> getCurrentZoneSet() == S3kZoneSet.SKL
                 ? new SozSpriteMaskObjectInstance(spawn)
-                : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet())));
+                : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet()))));
         factories.put(Sonic3kObjectIds.CNZ_BALLOON,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozLightSwitchObjectInstance.class, CnzBalloonInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozLightSwitchObjectInstance(spawn);
                     }
                     return new CnzBalloonInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.CNZ_CANNON,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozFloatingPillarObjectInstance.class, CnzCannonInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozFloatingPillarObjectInstance(spawn);
                     }
                     return new CnzCannonInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.CNZ_RISING_PLATFORM,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozSwingingPlatformObjectInstance.class, CnzRisingPlatformInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozSwingingPlatformObjectInstance(spawn);
                     }
                     return new CnzRisingPlatformInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.CNZ_TRAP_DOOR,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozBreakableSandRockObjectInstance.class, CnzTrapDoorInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozBreakableSandRockObjectInstance(spawn);
                     }
                     return new CnzTrapDoorInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.CNZ_LIGHT_BULB,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozPushSwitchObjectInstance.class, CnzLightBulbInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozPushSwitchObjectInstance(spawn);
                     }
                     return new CnzLightBulbInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.CNZ_HOVER_FAN,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozDoorObjectInstance.class, CnzHoverFanInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozDoorObjectInstance(spawn);
                     }
                     return new CnzHoverFanInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.CNZ_CYLINDER,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozSandCorkObjectInstance.class, CnzCylinderInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozSandCorkObjectInstance(spawn);
                     }
                     return new CnzCylinderInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.CNZ_VACUUM_TUBE,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozRapelWireObjectInstance.class, CnzVacuumTubeInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozRapelWireObjectInstance(spawn);
                     }
                     return new CnzVacuumTubeInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.CNZ_GIANT_WHEEL,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozSolidSpritesObjectInstance.class, CnzGiantWheelInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozSolidSpritesObjectInstance(spawn);
                     }
                     return new CnzGiantWheelInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.CNZ_SPIRAL_TUBE,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(S3kDezHangCarrierObjectInstance.class, CnzSpiralTubeInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) return new S3kDezHangCarrierObjectInstance(spawn);
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new CnzSpiralTubeInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.CNZ_BARBER_POLE,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(S3kDezTorpedoLauncherObjectInstance.class, CnzBarberPoleObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) return new S3kDezTorpedoLauncherObjectInstance(spawn);
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new CnzBarberPoleObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.CNZ_WIRE_CAGE,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(S3kDezLiftPadObjectInstance.class, CnzWireCageObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new S3kDezLiftPadObjectInstance(spawn);
                     }
                     return new CnzWireCageObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.HCZ_SPINNING_COLUMN,
-                (spawn, registry) -> {
+                nativeFactory(() -> HCZSpinningColumnObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new HCZSpinningColumnObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.HCZ_SNAKE_BLOCKS,
-                (spawn, registry) -> {
+                nativeFactory(() -> HCZSnakeBlocksObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new HCZSnakeBlocksObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.ICZ_FREEZER,
-                (spawn, registry) -> {
+                nativeFactory(() -> IczFreezerObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new IczFreezerObjectInstance(spawn);
-                });
+                }));
         registerZoneSetBound(Sonic3kObjectIds.ICZ_PATH_FOLLOW_PLATFORM, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactory(() -> IczPathFollowPlatformObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new IczPathFollowPlatformObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.ICZ_CRUSHING_COLUMN,
-                (spawn, registry) -> {
+                nativeFactory(() -> IczCrushingColumnObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new IczCrushingColumnObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.ICZ_SEGMENT_COLUMN,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(S3kStartNewLevelObjectInstance.class, IczSegmentColumnObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new S3kStartNewLevelObjectInstance(spawn);
                     }
                     return new IczSegmentColumnObjectInstance(spawn);
-                });
+                }));
         registerZoneSetBound(Sonic3kObjectIds.ICZ_SWINGING_PLATFORM, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactory(() -> IczSwingingPlatformObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new IczSwingingPlatformObjectInstance(spawn);
-                });
+                }));
         registerZoneSetBound(Sonic3kObjectIds.ICZ_STALAGTITE, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactory(() -> IczStalagtiteObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new IczStalagtiteObjectInstance(spawn);
-                });
+                }));
         registerZoneSetBound(Sonic3kObjectIds.ICZ_ICE_CUBE, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactory(() -> IczIceCubeObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new IczIceCubeObjectInstance(spawn);
-                });
+                }));
         registerZoneSetBound(Sonic3kObjectIds.ICZ_ICE_SPIKES, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactory(() -> IczIceSpikesObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new IczIceSpikesObjectInstance(spawn);
-                });
+                }));
         registerZoneSetBound(Sonic3kObjectIds.ICZ_HARMFUL_ICE, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactory(() -> IczHarmfulIceObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new IczHarmfulIceObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.ICZ_SNOW_PILE,
-                (spawn, registry) -> {
+                nativeFactory(() -> IczSnowPileObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new IczSnowPileObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.ICZ_TENSION_PLATFORM,
-                (spawn, registry) -> {
+                nativeFactory(() -> IczTensionPlatformObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new IczTensionPlatformObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.ICZ_ICE_BLOCK,
-                (spawn, registry) -> {
+                nativeFactory(() -> IczIceBlockObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new IczIceBlockObjectInstance(spawn);
-                });
+                }));
         factories.put(0x3C,
-                (spawn, registry) -> new DoorObjectInstance(spawn));
+                nativeFactory(() -> DoorObjectInstance.class,
+                        (spawn, registry) -> new DoorObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.STILL_SPRITE,
-                (spawn, registry) -> new StillSpriteInstance(spawn));
+                nativeFactory(() -> StillSpriteInstance.class,
+                        (spawn, registry) -> new StillSpriteInstance(spawn)));
         factories.put(Sonic3kObjectIds.ANIMATED_STILL_SPRITE,
-                (spawn, registry) -> new AnimatedStillSpriteInstance(spawn));
+                nativeFactory(() -> AnimatedStillSpriteInstance.class,
+                        (spawn, registry) -> new AnimatedStillSpriteInstance(spawn)));
         factories.put(Sonic3kObjectIds.HCZ_BREAKABLE_BAR,
-                (spawn, registry) -> {
+                nativeFactory(() -> HCZBreakableBarObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new HCZBreakableBarObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.HCZ_WATER_WALL,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozLoopFallthroughObjectInstance.class, HCZWaterWallObjectInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozLoopFallthroughObjectInstance(spawn);
                     }
                     return new HCZWaterWallObjectInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.AIZ_FOREGROUND_PLANT,
-                (spawn, registry) -> new AizForegroundPlantInstance(spawn));
+                nativeFactory(() -> AizForegroundPlantInstance.class,
+                        (spawn, registry) -> new AizForegroundPlantInstance(spawn)));
         factories.put(Sonic3kObjectIds.HIDDEN_MONITOR,
-                (spawn, registry) -> new S3kHiddenMonitorInstance(spawn));
+                nativeFactory(() -> S3kHiddenMonitorInstance.class,
+                        (spawn, registry) -> new S3kHiddenMonitorInstance(spawn)));
         factories.put(Sonic3kObjectIds.SS_ENTRY_RING,
-                (spawn, registry) -> new Sonic3kSSEntryRingObjectInstance(spawn));
+                nativeFactory(() -> Sonic3kSSEntryRingObjectInstance.class,
+                        (spawn, registry) -> new Sonic3kSSEntryRingObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.GUMBALL_MACHINE,
-                (spawn, registry) -> new GumballMachineObjectInstance(spawn));
+                nativeFactory(() -> GumballMachineObjectInstance.class,
+                        (spawn, registry) -> new GumballMachineObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.GUMBALL_TRIANGLE_BUMPER,
-                (spawn, registry) -> new GumballTriangleBumperObjectInstance(spawn));
+                nativeFactory(() -> GumballTriangleBumperObjectInstance.class,
+                        (spawn, registry) -> new GumballTriangleBumperObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.CNZ_WATER_LEVEL_CORK_FLOOR,
-                (spawn, registry) -> new CnzWaterLevelCorkFloorInstance(spawn));
+                nativeFactory(() -> CnzWaterLevelCorkFloorInstance.class,
+                        (spawn, registry) -> new CnzWaterLevelCorkFloorInstance(spawn)));
         factories.put(Sonic3kObjectIds.CNZ_WATER_LEVEL_BUTTON,
-                (spawn, registry) -> new CnzWaterLevelButtonInstance(spawn));
+                nativeFactory(() -> CnzWaterLevelButtonInstance.class,
+                        (spawn, registry) -> new CnzWaterLevelButtonInstance(spawn)));
         registerStockZoneBound(Sonic3kObjectIds.PACHINKO_TRIANGLE_BUMPER,
-                (spawn, registry) -> currentRomZoneId() == Sonic3kZoneIds.ZONE_GLOWING_SPHERE
+                nativeFactory(() -> PachinkoTriangleBumperObjectInstance.class,
+                        (spawn, registry) -> currentRomZoneId() == Sonic3kZoneIds.ZONE_GLOWING_SPHERE
                         ? new PachinkoTriangleBumperObjectInstance(spawn)
-                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet())));
+                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet()))));
         registerStockZoneBound(Sonic3kObjectIds.PACHINKO_FLIPPER,
-                (spawn, registry) -> currentRomZoneId() == Sonic3kZoneIds.ZONE_GLOWING_SPHERE
+                nativeFactory(() -> PachinkoFlipperObjectInstance.class,
+                        (spawn, registry) -> currentRomZoneId() == Sonic3kZoneIds.ZONE_GLOWING_SPHERE
                         ? new PachinkoFlipperObjectInstance(spawn)
-                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet())));
+                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet()))));
         registerStockZoneBound(Sonic3kObjectIds.PACHINKO_ENERGY_TRAP,
-                (spawn, registry) -> currentRomZoneId() == Sonic3kZoneIds.ZONE_GLOWING_SPHERE
+                nativeFactory(() -> PachinkoEnergyTrapObjectInstance.class,
+                        (spawn, registry) -> currentRomZoneId() == Sonic3kZoneIds.ZONE_GLOWING_SPHERE
                         ? new PachinkoEnergyTrapObjectInstance(spawn)
-                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet())));
+                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet()))));
         registerStockZoneBound(Sonic3kObjectIds.PACHINKO_PLATFORM,
-                (spawn, registry) -> currentRomZoneId() == Sonic3kZoneIds.ZONE_GLOWING_SPHERE
+                nativeFactory(() -> PachinkoPlatformObjectInstance.class,
+                        (spawn, registry) -> currentRomZoneId() == Sonic3kZoneIds.ZONE_GLOWING_SPHERE
                         ? new PachinkoPlatformObjectInstance(spawn)
-                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet())));
+                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet()))));
         registerStockZoneBound(Sonic3kObjectIds.PACHINKO_ITEM_ORB,
-                (spawn, registry) -> currentRomZoneId() == Sonic3kZoneIds.ZONE_GLOWING_SPHERE
+                nativeFactory(() -> PachinkoItemOrbObjectInstance.class,
+                        (spawn, registry) -> currentRomZoneId() == Sonic3kZoneIds.ZONE_GLOWING_SPHERE
                         ? new PachinkoItemOrbObjectInstance(spawn)
-                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet())));
+                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet()))));
         registerStockZoneBound(Sonic3kObjectIds.PACHINKO_MAGNET_ORB,
-                (spawn, registry) -> currentRomZoneId() == Sonic3kZoneIds.ZONE_GLOWING_SPHERE
+                nativeFactory(() -> PachinkoMagnetOrbObjectInstance.class,
+                        (spawn, registry) -> currentRomZoneId() == Sonic3kZoneIds.ZONE_GLOWING_SPHERE
                         ? new PachinkoMagnetOrbObjectInstance(spawn)
-                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet())));
+                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet()))));
         factories.put(Sonic3kObjectIds.GUMBALL_ITEM,
-                (spawn, registry) -> new GumballItemObjectInstance(spawn));
+                nativeFactory(() -> GumballItemObjectInstance.class,
+                        (spawn, registry) -> new GumballItemObjectInstance(spawn)));
         registerBadnikFactory(Sonic3kObjectIds.BLOOMINATOR,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(MadmoleBadnikInstance.class, BloominatorBadnikInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new MadmoleBadnikInstance(spawn);
                     }
                     return new BloominatorBadnikInstance(spawn);
-                });
+                }));
         registerBadnikFactory(Sonic3kObjectIds.RHINOBOT,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(MushmeanieBadnikInstance.class, RhinobotBadnikInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new MushmeanieBadnikInstance(spawn);
                     }
                     return new RhinobotBadnikInstance(spawn);
-                });
+                }));
         registerBadnikFactory(Sonic3kObjectIds.MONKEY_DUDE,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(DragonflyBadnikInstance.class, MonkeyDudeBadnikInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new DragonflyBadnikInstance(spawn);
                     }
                     return new MonkeyDudeBadnikInstance(spawn);
-                });
+                }));
         registerBadnikFactory(Sonic3kObjectIds.CATERKILLER_JR,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(ButterdroidBadnikInstance.class, CaterkillerJrHeadInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new ButterdroidBadnikInstance(spawn);
                     }
                     return new CaterkillerJrHeadInstance(spawn);
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.JAWZ, Role.BADNIK, Role.UNRESOLVED,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(MhzEndBossInstance.class, JawzBadnikInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         if (currentRomZoneId() == Sonic3kZoneIds.ZONE_MHZ) {
@@ -1145,90 +1279,101 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new JawzBadnikInstance(spawn);
-                });
+                }));
         registerBadnikFactory(Sonic3kObjectIds.BLASTOID,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SkorpBadnikInstance.class, BlastoidBadnikInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SkorpBadnikInstance(spawn);
                     }
                     return new BlastoidBadnikInstance(spawn);
-                });
+                }));
         registerBadnikFactory(Sonic3kObjectIds.BUGGERNAUT,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SandwormBadnikInstance.class, BuggernautBadnikInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SandwormBadnikInstance(spawn);
                     }
                     return new BuggernautBadnikInstance(spawn);
-                });
+                }));
         registerBadnikFactory(Sonic3kObjectIds.TURBO_SPIKER,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(RocknBadnikInstance.class, TurboSpikerBadnikInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new RocknBadnikInstance(spawn);
                     }
                     return new TurboSpikerBadnikInstance(spawn);
-                });
+                }));
         registerSetBadnikFactory(Sonic3kObjectIds.MEGA_CHOPPER, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozMinibossInstance.class, MegaChopperBadnikInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozMinibossInstance(spawn);
                     }
                     return new MegaChopperBadnikInstance(spawn);
-                });
+                }));
         registerSetBadnikFactory(Sonic3kObjectIds.POINDEXTER, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozEndBossInstance.class, PoindexterBadnikInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) return new SozEndBossInstance(spawn);
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new PoindexterBadnikInstance(spawn);
-                });
+                }));
         registerSetBadnikFactory(Sonic3kObjectIds.SPIKER, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactory(() -> SpikerBadnikInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new SpikerBadnikInstance(spawn);
-                });
+                }));
         registerSetBadnikFactory(Sonic3kObjectIds.BUBBLES_BADNIK, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactory(() -> BubblesBadnikInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new BubblesBadnikInstance(spawn);
-                });
+                }));
         registerSetBadnikFactory(Sonic3kObjectIds.MANTIS, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactory(() -> MantisBadnikInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new MantisBadnikInstance(spawn);
-                });
+                }));
         registerSetBadnikFactory(Sonic3kObjectIds.TUNNELBOT, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactory(() -> TunnelbotBadnikInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new TunnelbotBadnikInstance(spawn);
-                });
+                }));
         registerSetBadnikFactory(Sonic3kObjectIds.AIZ_MINIBOSS_CUTSCENE, S3kZoneSet.SKL,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(CluckoidBadnikInstance.class, AizMinibossCutsceneInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new CluckoidBadnikInstance(spawn);
                     }
                     return new AizMinibossCutsceneInstance(spawn);
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.AIZ_MINIBOSS,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(MhzMinibossTreeInstance.class, AizMinibossInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         if (currentRomZoneId() == Sonic3kZoneIds.ZONE_MHZ) {
@@ -1237,9 +1382,10 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new AizMinibossInstance(spawn);
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.AIZ_END_BOSS,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(MhzMinibossInstance.class, AizEndBossInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         if (currentRomZoneId() == Sonic3kZoneIds.ZONE_MHZ) {
@@ -1248,76 +1394,91 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new AizEndBossInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.HCZ_MINIBOSS,
-                (spawn, registry) -> {
+                nativeFactory(() -> HczMinibossInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new HczMinibossInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.HCZ_END_BOSS,
-                (spawn, registry) -> {
+                nativeFactory(() -> HczEndBossInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new HczEndBossInstance(spawn);
-                });
+                }));
         registerZoneSetBound(Sonic3kObjectIds.CNZ_MINIBOSS, S3kZoneSet.S3KL,
-                (spawn, registry) -> new CnzMinibossInstance(spawn));
+                nativeFactory(() -> CnzMinibossInstance.class,
+                        (spawn, registry) -> new CnzMinibossInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.CNZ_MINIBOSS,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_DEZ,
-                (spawn, registry) -> new DezMinibossInstance(spawn));
+                nativeFactory(() -> DezMinibossInstance.class,
+                        (spawn, registry) -> new DezMinibossInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.CNZ_END_BOSS, S3kZoneSet.S3KL,
-                (spawn, registry) -> new CnzEndBossInstance(spawn));
+                nativeFactory(() -> CnzEndBossInstance.class,
+                        (spawn, registry) -> new CnzEndBossInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.CNZ_END_BOSS,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_DEZ,
-                (spawn, registry) -> new DezEndBossInstance(spawn));
+                nativeFactory(() -> DezEndBossInstance.class,
+                        (spawn, registry) -> new DezEndBossInstance(spawn)));
         factories.put(Sonic3kObjectIds.FBZ_MINIBOSS,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozHyudoroControllerObjectInstance.class, FbzMinibossInstance.class),
+                        (spawn, registry) -> {
                     if (getCurrentZoneSet() != S3kZoneSet.S3KL) {
                         return new SozHyudoroControllerObjectInstance(spawn);
                     }
                     return new FbzMinibossInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.FBZ2_SUBBOSS,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozHyudoroArtTriggerObjectInstance.class, Fbz2SubbossInstance.class),
+                        (spawn, registry) -> {
                     if (getCurrentZoneSet() != S3kZoneSet.S3KL) {
                         return new SozHyudoroArtTriggerObjectInstance(spawn);
                     }
                     return new Fbz2SubbossInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.FBZ_END_BOSS,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SozHyudoroCapsuleObjectInstance.class, FbzEndBossInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new SozHyudoroCapsuleObjectInstance(spawn);
                     }
                     return new FbzEndBossInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.FBZ_EXIT_HALL,
-                (spawn, registry) -> new FbzExitHallInstance(spawn));
+                nativeFactory(() -> FbzExitHallInstance.class,
+                        (spawn, registry) -> new FbzExitHallInstance(spawn)));
         factories.put(Sonic3kObjectIds.FBZ_EXIT_DOOR,
-                (spawn, registry) -> getCurrentZoneSet() == S3kZoneSet.S3KL ? new FbzExitDoorInstance(spawn)
-                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet())));
+                nativeFactory(() -> FbzExitDoorInstance.class,
+                        (spawn, registry) -> getCurrentZoneSet() == S3kZoneSet.S3KL ? new FbzExitDoorInstance(spawn)
+                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet()))));
         factories.put(Sonic3kObjectIds.FBZ_EGG_PRISON,
-                (spawn, registry) -> getCurrentZoneSet() == S3kZoneSet.S3KL ? new FbzEggPrisonInstance(spawn)
-                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet())));
+                nativeFactory(() -> FbzEggPrisonInstance.class,
+                        (spawn, registry) -> getCurrentZoneSet() == S3kZoneSet.S3KL ? new FbzEggPrisonInstance(spawn)
+                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet()))));
         factories.put(Sonic3kObjectIds.FBZ_SPRING_PLUNGER,
-                (spawn, registry) -> getCurrentZoneSet() == S3kZoneSet.S3KL ? new FbzSpringPlungerInstance(spawn)
-                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet())));
+                nativeFactory(() -> FbzSpringPlungerInstance.class,
+                        (spawn, registry) -> getCurrentZoneSet() == S3kZoneSet.S3KL ? new FbzSpringPlungerInstance(spawn)
+                        : new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), getCurrentZoneSet()))));
         registerSetBadnikFactory(Sonic3kObjectIds.CLAMER, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactory(() -> ClamerObjectInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new ClamerObjectInstance(spawn);
-                });
+                }));
         registerBadnikFactory(Sonic3kObjectIds.SPARKLE,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(SpikebonkerBadnikInstance.class, SparkleBadnikInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         // SKL $A4 is Obj_Spikebonker (sonic3k.asm:199000); S3KL $A4 is
@@ -1328,9 +1489,10 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new SparkleBadnikInstance(spawn);
-                });
+                }));
         registerBadnikFactory(Sonic3kObjectIds.BATBOT,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(ChainspikeBadnikInstance.class, BatbotBadnikInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         // SKL $A5 is Obj_Chainspike (sonic3k.asm:199239); S3KL $A5 is
@@ -1341,121 +1503,136 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new BatbotBadnikInstance(spawn);
-                });
+                }));
         registerSetBadnikFactory(Sonic3kObjectIds.PENGUINATOR, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactory(() -> PenguinatorBadnikInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new PenguinatorBadnikInstance(spawn);
-                });
+                }));
         registerSetBadnikFactory(Sonic3kObjectIds.STAR_POINTER, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(LrzBoulderCutsceneObjectInstance.class, StarPointerBadnikInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new LrzBoulderCutsceneObjectInstance(spawn);
                     }
                     return new StarPointerBadnikInstance(spawn);
-                });
+                }));
         registerSetBadnikFactory(Sonic3kObjectIds.SNALE_BLASTER, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactory(() -> SnaleBlasterBadnikInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new SnaleBlasterBadnikInstance(spawn);
-                });
+                }));
         registerSetBadnikFactory(Sonic3kObjectIds.ORBINAUT, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactory(() -> OrbinautBadnikInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new OrbinautBadnikInstance(spawn);
-                });
+                }));
         registerSetBadnikFactory(Sonic3kObjectIds.RIBOT, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactory(() -> RibotBadnikInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new RibotBadnikInstance(spawn);
-                });
+                }));
         registerSetBadnikFactory(Sonic3kObjectIds.CORKEY, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactory(() -> CorkeyBadnikInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new CorkeyBadnikInstance(spawn);
-                });
+                }));
         registerSetBadnikFactory(Sonic3kObjectIds.FLYBOT_767, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactory(() -> Flybot767BadnikInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new Flybot767BadnikInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.ICZ_MINIBOSS,
-                (spawn, registry) -> {
+                nativeFactory(() -> IczMinibossInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new IczMinibossInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.ICZ_END_BOSS,
-                (spawn, registry) -> {
+                nativeFactory(() -> IczEndBossInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new IczEndBossInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.MGZ_MINIBOSS,
-                (spawn, registry) -> {
+                nativeFactory(() -> MgzMinibossInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new MgzMinibossInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.MGZ_END_BOSS,
-                (spawn, registry) -> {
+                nativeFactory(() -> MgzEndBossInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new MgzEndBossInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.MGZ_END_BOSS_KNUX,
-                (spawn, registry) -> {
+                nativeFactory(() -> MgzEndBossKnuxInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet != S3kZoneSet.S3KL) {
                         return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
                     }
                     return new MgzEndBossKnuxInstance(spawn);
-                });
+                }));
         registerSetBadnikFactory(Sonic3kObjectIds.MHZ1_CUTSCENE_KNUCKLES, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(Mhz1CutsceneKnucklesInstance.class, BlasterBadnikInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         return new Mhz1CutsceneKnucklesInstance(spawn);
                     }
                     return new BlasterBadnikInstance(spawn);
-                });
+                }));
         registerSetBadnikFactory(Sonic3kObjectIds.MHZ1_CUTSCENE_BUTTON, S3kZoneSet.S3KL,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(Mhz1CutsceneButtonInstance.class, TechnoSqueekBadnikInstance.class),
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.SKL) {
                         return new Mhz1CutsceneButtonInstance(spawn);
                     }
                     return new TechnoSqueekBadnikInstance(spawn);
-                });
+                }));
         factories.put(Sonic3kObjectIds.CUTSCENE_KNUCKLES,
-                (spawn, registry) -> {
+                nativeFactoryVariants(() -> List.of(CutsceneKnucklesHcz2Instance.class, CutsceneKnucklesCnz2AInstance.class, CutsceneKnucklesCnz2BInstance.class, CutsceneKnucklesLbz1Instance.class, CutsceneKnucklesLbz2Instance.class, CutsceneKnucklesMhz1Instance.class, CutsceneKnucklesMhz2Instance.class, CutsceneKnucklesLrz2Instance.class, CutsceneKnucklesHpzInstance.class, CutsceneKnucklesSkIntroInstance.class, CutsceneKnucklesAiz2Instance.class),
+                        (spawn, registry) -> {
                     // ROM: Obj_CutsceneKnuckles uses subtype as longword index into
                     // CutsceneKnuckles_Index: 0=AIZ1, 4=AIZ2, 8=HCZ2, 12=CNZ2A, 16=CNZ2B, etc.
                     int subtype = spawn.subtype();
@@ -1491,109 +1668,129 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                     }
                     // Default: AIZ2 variant (handles subtypes 0 and 4)
                     return new CutsceneKnucklesAiz2Instance(spawn);
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.LBZ1_ROBOTNIK,
-                (spawn, registry) -> {
+                nativeFactory(() -> Lbz1RobotnikEventController.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.S3KL && currentRomZoneId() == Sonic3kZoneIds.ZONE_LBZ) {
                         return new Lbz1RobotnikEventController(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.LBZ2_ROBOTNIK_SHIP,
-                (spawn, registry) -> {
+                nativeFactory(() -> Lbz2RobotnikShipInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.S3KL && currentRomZoneId() == Sonic3kZoneIds.ZONE_LBZ) {
                         return new Lbz2RobotnikShipInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.LBZ_KNUX_PILLAR,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzKnuxPillarInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.S3KL && currentRomZoneId() == Sonic3kZoneIds.ZONE_LBZ) {
                         return new LbzKnuxPillarInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.LBZ_MINIBOSS,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzMinibossInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.S3KL && currentRomZoneId() == Sonic3kZoneIds.ZONE_LBZ) {
                         return new LbzMinibossInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.LBZ_FINAL_BOSS_1,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzFinalBoss1Instance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.S3KL && currentRomZoneId() == Sonic3kZoneIds.ZONE_LBZ) {
                         return new LbzFinalBoss1Instance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.LBZ_END_BOSS,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzEndBossInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.S3KL && currentRomZoneId() == Sonic3kZoneIds.ZONE_LBZ) {
                         return new LbzEndBossInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.LBZ_FINAL_BOSS_2,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzFinalBoss2Instance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.S3KL && currentRomZoneId() == Sonic3kZoneIds.ZONE_LBZ) {
                         return new LbzFinalBoss2Instance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.LBZ_FINAL_BOSS_KNUX,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzFinalBoss1Instance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.S3KL && currentRomZoneId() == Sonic3kZoneIds.ZONE_LBZ) {
                         return new LbzFinalBoss1Instance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.LBZ_MINIBOSS_BOX,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzMinibossBoxInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.S3KL && currentRomZoneId() == Sonic3kZoneIds.ZONE_LBZ) {
                         return new LbzMinibossBoxInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         registerStockZoneBound(Sonic3kObjectIds.LBZ_MINIBOSS_BOX_KNUX,
-                (spawn, registry) -> {
+                nativeFactory(() -> LbzMinibossBoxKnuxInstance.class,
+                        (spawn, registry) -> {
                     S3kZoneSet zoneSet = getCurrentZoneSet();
                     if (zoneSet == S3kZoneSet.S3KL && currentRomZoneId() == Sonic3kZoneIds.ZONE_LBZ) {
                         return new LbzMinibossBoxKnuxInstance(spawn);
                     }
                     return new PlaceholderObjectInstance(spawn, getPrimaryName(spawn.objectId(), zoneSet));
-                });
+                }));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_WIRE_CAGE, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzWireCageObjectInstance(spawn));
+                nativeFactory(() -> FbzWireCageObjectInstance.class,
+                        (spawn, registry) -> new FbzWireCageObjectInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_WIRE_CAGE_STATIONARY, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzWireCageStationaryObjectInstance(spawn));
+                nativeFactory(() -> FbzWireCageStationaryObjectInstance.class,
+                        (spawn, registry) -> new FbzWireCageStationaryObjectInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_FLOATING_PLATFORM, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzFloatingPlatformObjectInstance(spawn));
+                nativeFactory(() -> FbzFloatingPlatformObjectInstance.class,
+                        (spawn, registry) -> new FbzFloatingPlatformObjectInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_CHAIN_LINK, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzChainLinkObjectInstance(spawn));
+                nativeFactory(() -> FbzChainLinkObjectInstance.class,
+                        (spawn, registry) -> new FbzChainLinkObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.FBZ_MAGNETIC_SPIKE_BALL,
                 S3kZoneSet.S3KL, Sonic3kZoneIds.ZONE_FBZ,
-                (spawn, registry) -> new FbzMagneticSpikeBallObjectInstance(spawn));
+                nativeFactory(() -> FbzMagneticSpikeBallObjectInstance.class,
+                        (spawn, registry) -> new FbzMagneticSpikeBallObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.FBZ_MAGNETIC_PLATFORM,
                 S3kZoneSet.S3KL, Sonic3kZoneIds.ZONE_FBZ,
-                (spawn, registry) -> new FbzMagneticPlatformObjectInstance(spawn));
+                nativeFactory(() -> FbzMagneticPlatformObjectInstance.class,
+                        (spawn, registry) -> new FbzMagneticPlatformObjectInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_SNAKE_PLATFORM, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzSnakePlatformObjectInstance(spawn));
+                nativeFactory(() -> FbzSnakePlatformObjectInstance.class,
+                        (spawn, registry) -> new FbzSnakePlatformObjectInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_BENT_PIPE, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzBentPipeObjectInstance(spawn));
+                nativeFactory(() -> FbzBentPipeObjectInstance.class,
+                        (spawn, registry) -> new FbzBentPipeObjectInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_ROTATING_PLATFORM, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzRotatingPlatformObjectInstance(spawn));
+                nativeFactory(() -> FbzRotatingPlatformObjectInstance.class,
+                        (spawn, registry) -> new FbzRotatingPlatformObjectInstance(spawn)));
         factories.put(Sonic3kObjectIds.FBZ_DEZ_PLAYER_LAUNCHER,
-                (spawn, registry) -> new FbzDezPlayerLauncherObjectInstance(spawn));
+                nativeFactory(() -> FbzDezPlayerLauncherObjectInstance.class,
+                        (spawn, registry) -> new FbzDezPlayerLauncherObjectInstance(spawn)));
         ObjectFactory disappearingPlatformOrHpzTeleporter = (spawn, registry) -> {
             if (getCurrentZoneSet() == S3kZoneSet.S3KL) {
                 return new FbzDisappearingPlatformObjectInstance(spawn);
@@ -1612,234 +1809,295 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
                                 || context.stockRomZoneId().orElse(-1)
                                         == Sonic3kZoneIds.ZONE_SSZ))));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_SCREW_DOOR, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzScrewDoorObjectInstance(spawn));
+                nativeFactory(() -> FbzScrewDoorObjectInstance.class,
+                        (spawn, registry) -> new FbzScrewDoorObjectInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_SPINNING_POLE, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzSpinningPoleObjectInstance(spawn));
+                nativeFactory(() -> FbzSpinningPoleObjectInstance.class,
+                        (spawn, registry) -> new FbzSpinningPoleObjectInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_PROPELLER, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzPropellerObjectInstance(spawn));
+                nativeFactory(() -> FbzPropellerObjectInstance.class,
+                        (spawn, registry) -> new FbzPropellerObjectInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_PISTON, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzPistonObjectInstance(spawn));
+                nativeFactory(() -> FbzPistonObjectInstance.class,
+                        (spawn, registry) -> new FbzPistonObjectInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_PLATFORM_BLOCKS, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzPlatformBlocksObjectInstance(spawn));
+                nativeFactory(() -> FbzPlatformBlocksObjectInstance.class,
+                        (spawn, registry) -> new FbzPlatformBlocksObjectInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_MISSILE_LAUNCHER, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzMissileLauncherObjectInstance(spawn));
+                nativeFactory(() -> FbzMissileLauncherObjectInstance.class,
+                        (spawn, registry) -> new FbzMissileLauncherObjectInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_WALL_MISSILE, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzWallMissileObjectInstance(spawn));
+                nativeFactory(() -> FbzWallMissileObjectInstance.class,
+                        (spawn, registry) -> new FbzWallMissileObjectInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_MINE, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzMineObjectInstance(spawn));
+                nativeFactory(() -> FbzMineObjectInstance.class,
+                        (spawn, registry) -> new FbzMineObjectInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_ELEVATOR, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzElevatorObjectInstance(spawn));
+                nativeFactory(() -> FbzElevatorObjectInstance.class,
+                        (spawn, registry) -> new FbzElevatorObjectInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_TRAP_SPRING, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzTrapSpringObjectInstance(spawn));
+                nativeFactory(() -> FbzTrapSpringObjectInstance.class,
+                        (spawn, registry) -> new FbzTrapSpringObjectInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_FLAMETHROWER, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzFlamethrowerObjectInstance(spawn));
+                nativeFactory(() -> FbzFlamethrowerObjectInstance.class,
+                        (spawn, registry) -> new FbzFlamethrowerObjectInstance(spawn)));
         registerZoneSetBound(Sonic3kObjectIds.FBZ_SPIDER_CRANE, S3kZoneSet.S3KL,
-                (spawn, registry) -> new FbzSpiderCraneObjectInstance(spawn));
+                nativeFactory(() -> FbzSpiderCraneObjectInstance.class,
+                        (spawn, registry) -> new FbzSpiderCraneObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.FBZ_MAGNETIC_PENDULUM,
                 S3kZoneSet.S3KL, Sonic3kZoneIds.ZONE_FBZ,
-                (spawn, registry) -> new FbzMagneticPendulumObjectInstance(spawn));
+                nativeFactory(() -> FbzMagneticPendulumObjectInstance.class,
+                        (spawn, registry) -> new FbzMagneticPendulumObjectInstance(spawn)));
         // Lava Reef's SKL object set reuses ids the S3KL set spends on Launch Base.
         // Id $1E is Obj_LRZDashElevator there (sonic3k.asm:88427).
         registerStockRomZoneBound(Sonic3kObjectIds.LBZ_SPIN_LAUNCHER,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzDashElevatorObjectInstance(spawn));
+                nativeFactory(() -> LrzDashElevatorObjectInstance.class,
+                        (spawn, registry) -> new LrzDashElevatorObjectInstance(spawn)));
         // Id $19 is Obj_LRZDoor in the SKL set (sonic3k.asm:88061); $1A, $1C and $1D are
         // Obj_LRZBigDoor, Obj_LRZButtonHorizontal and Obj_LRZShootingTrigger, which the S3KL set
         // does not spend at all.
         registerStockRomZoneBound(Sonic3kObjectIds.LBZ_CUP_ELEVATOR_POLE,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzDoorObjectInstance(spawn));
+                nativeFactory(() -> LrzDoorObjectInstance.class,
+                        (spawn, registry) -> new LrzDoorObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.LRZ_BIG_DOOR,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzBigDoorObjectInstance(spawn));
+                nativeFactory(() -> LrzBigDoorObjectInstance.class,
+                        (spawn, registry) -> new LrzBigDoorObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.LRZ_BUTTON_HORIZONTAL,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzButtonHorizontalObjectInstance(spawn));
+                nativeFactory(() -> LrzButtonHorizontalObjectInstance.class,
+                        (spawn, registry) -> new LrzButtonHorizontalObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.LRZ_SHOOTING_TRIGGER,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzShootingTriggerObjectInstance(spawn));
+                nativeFactory(() -> LrzShootingTriggerObjectInstance.class,
+                        (spawn, registry) -> new LrzShootingTriggerObjectInstance(spawn)));
         // Id $15 is Obj_LRZCorkscrew in the SKL set (sonic3k.asm:87540); the S3KL set spends it on
         // Obj_LBZPlayerLauncher.
         registerStockRomZoneBound(Sonic3kObjectIds.LBZ_PLAYER_LAUNCHER,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzCorkscrewObjectInstance(spawn));
+                nativeFactory(() -> LrzCorkscrewObjectInstance.class,
+                        (spawn, registry) -> new LrzCorkscrewObjectInstance(spawn)));
         // Id $17 is Obj_LRZSinkingRock in the SKL set (sonic3k.asm:87944); the S3KL set spends it
         // on Obj_LBZRideGrapple.
         registerStockRomZoneBound(Sonic3kObjectIds.LBZ_RIDE_GRAPPLE,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzSinkingRockObjectInstance(spawn));
+                nativeFactory(() -> LrzSinkingRockObjectInstance.class,
+                        (spawn, registry) -> new LrzSinkingRockObjectInstance(spawn)));
         // Id $16 is Obj_LRZWallRide in the SKL set (sonic3k.asm:87739); the S3KL set spends it on
         // Obj_LBZFlameThrower.
         registerStockRomZoneBound(Sonic3kObjectIds.LBZ_FLAME_THROWER,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzWallRideObjectInstance(spawn));
+                nativeFactory(() -> LrzWallRideObjectInstance.class,
+                        (spawn, registry) -> new LrzWallRideObjectInstance(spawn)));
         // Id $18 is Obj_LRZFallingSpike in the SKL set (sonic3k.asm:87992); the S3KL set spends it
         // on Obj_LBZCupElevator.
         registerStockRomZoneBound(Sonic3kObjectIds.LBZ_CUP_ELEVATOR,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzFallingSpikeObjectInstance(spawn));
+                nativeFactory(() -> LrzFallingSpikeObjectInstance.class,
+                        (spawn, registry) -> new LrzFallingSpikeObjectInstance(spawn)));
         // Id $1B is Obj_LRZFireballLauncher in the SKL set (sonic3k.asm:88197); the S3KL set
         // spends it on Obj_LBZPipePlug.
         registerStockRomZoneBound(Sonic3kObjectIds.LBZ_PIPE_PLUG,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzFireballLauncherObjectInstance(spawn));
+                nativeFactory(() -> LrzFireballLauncherObjectInstance.class,
+                        (spawn, registry) -> new LrzFireballLauncherObjectInstance(spawn)));
         // Id $1F is Obj_LRZLavaFall in the SKL set (sonic3k.asm:88816); the S3KL set spends it on
         // Obj_LBZLoweringGrapple.
         registerStockRomZoneBound(Sonic3kObjectIds.LBZ_LOWERING_GRAPPLE,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzLavaFallObjectInstance(spawn));
+                nativeFactory(() -> LrzLavaFallObjectInstance.class,
+                        (spawn, registry) -> new LrzLavaFallObjectInstance(spawn)));
         // Id $20 is Obj_LRZSwingingSpikeBall in the SKL set (sonic3k.asm:88698); the S3KL set
         // spends it on the MGZ/LBZ smashing pillar.
         registerStockRomZoneBound(Sonic3kObjectIds.MGZLBZ_SMASHING_PILLAR_ALT,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzSwingingSpikeBallObjectInstance(spawn));
+                nativeFactory(() -> LrzSwingingSpikeBallObjectInstance.class,
+                        (spawn, registry) -> new LrzSwingingSpikeBallObjectInstance(spawn)));
         // Id $21 is Obj_LRZSmashingSpikePlatform in the SKL set (sonic3k.asm:88584); the S3KL
         // set spends it on Obj_LBZGateLaser.
         registerStockRomZoneBound(Sonic3kObjectIds.LBZ_GATE_LASER,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzSmashingSpikePlatformObjectInstance(spawn));
+                nativeFactory(() -> LrzSmashingSpikePlatformObjectInstance.class,
+                        (spawn, registry) -> new LrzSmashingSpikePlatformObjectInstance(spawn)));
         // Id $99 is Obj_Fireworm in the SKL set (sonic3k.asm:196297); the S3KL set spends it on
         // Obj_HCZMiniboss, which is the name the id constant carries.
         registerStockBadnikRomZoneBound(Sonic3kObjectIds.HCZ_MINIBOSS,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new FirewormBadnikInstance(spawn));
+                nativeFactory(() -> FirewormBadnikInstance.class,
+                        (spawn, registry) -> new FirewormBadnikInstance(spawn)));
         // Id $9A is Obj_Iwamodoki in the SKL set (sonic3k.asm:188133); the S3KL set spends it on
         // Obj_HCZEndBoss, which is the name the id constant carries.
         registerStockBadnikRomZoneBound(Sonic3kObjectIds.HCZ_END_BOSS,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new IwamodokiBadnikInstance(spawn));
+                nativeFactory(() -> IwamodokiBadnikInstance.class,
+                        (spawn, registry) -> new IwamodokiBadnikInstance(spawn)));
         // Id $9B is Obj_Toxomister in the SKL set (sonic3k.asm, ROM $8FD48); the S3KL set spends
         // it on Obj_Bubbles, which is the name the id constant carries.
         registerStockBadnikRomZoneBound(Sonic3kObjectIds.BUBBLES_BADNIK,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new ToxomisterBadnikInstance(spawn));
+                nativeFactory(() -> ToxomisterBadnikInstance.class,
+                        (spawn, registry) -> new ToxomisterBadnikInstance(spawn)));
         // Id $9C is Obj_LRZRockCrusher in the SKL set (sonic3k.asm:197095); the S3KL set spends
         // it on Obj_Spiker, which is the name the id constant carries.
         registerStockRomZoneBound(Sonic3kObjectIds.SPIKER,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzRockCrusherObjectInstance(spawn));
+                nativeFactory(() -> LrzRockCrusherObjectInstance.class,
+                        (spawn, registry) -> new LrzRockCrusherObjectInstance(spawn)));
         // Id $9D is Obj_LRZMiniboss in the SKL set (sonic3k.asm:160077); the S3KL set spends it
         // on Obj_Mantis, which is the name the id constant carries. Its one placement is in
         // act 1, far past the current cold-route frontier.
         registerStockRomZoneBound(Sonic3kObjectIds.MANTIS,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new com.openggf.game.sonic3k.objects.bosses
-                        .LrzMinibossInstance(spawn));
+                nativeFactory(() -> com.openggf.game.sonic3k.objects.bosses.LrzMinibossInstance.class,
+                        (spawn, registry) -> new com.openggf.game.sonic3k.objects.bosses
+                        .LrzMinibossInstance(spawn)));
         // Ids $2B and $2C are Obj_LRZOrbitingSpikeBallHorizontal and
         // Obj_LRZOrbitingSpikeBallVertical in the SKL set (sonic3k.asm:89195, :89195); the S3KL
         // set spends them on Obj_AIZFlippingBridge and Obj_AIZCollapsingLogBridge, which are the
         // names the id constants carry. Both place only in Lava Reef act 2.
         registerStockRomZoneBound(Sonic3kObjectIds.AIZ_FLIPPING_BRIDGE,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzOrbitingSpikeBallObjectInstance(
-                        spawn, LrzOrbitingSpikeBallObjectInstance.Axis.HORIZONTAL));
+                nativeFactory(() -> LrzOrbitingSpikeBallObjectInstance.class,
+                        (spawn, registry) -> new LrzOrbitingSpikeBallObjectInstance(
+                        spawn, LrzOrbitingSpikeBallObjectInstance.Axis.HORIZONTAL)));
         registerStockRomZoneBound(Sonic3kObjectIds.AIZ_COLLAPSING_LOG_BRIDGE,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzOrbitingSpikeBallObjectInstance(
-                        spawn, LrzOrbitingSpikeBallObjectInstance.Axis.VERTICAL));
+                nativeFactory(() -> LrzOrbitingSpikeBallObjectInstance.class,
+                        (spawn, registry) -> new LrzOrbitingSpikeBallObjectInstance(
+                        spawn, LrzOrbitingSpikeBallObjectInstance.Axis.VERTICAL)));
         // Id $29 is Obj_LRZFlameThrower in the SKL set (sonic3k.asm:89273); the S3KL set spends
         // it on Obj_AIZDisappearingFloor, which is the name the id constant carries. Its own
         // subtype bit 7 picks the variant, exactly as bpl.s loc_43DC4 does (:89297).
         registerStockRomZoneBound(Sonic3kObjectIds.AIZ_DISAPPEARING_FLOOR,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzFlameThrowerObjectInstance(spawn));
+                nativeFactory(() -> LrzFlameThrowerObjectInstance.class,
+                        (spawn, registry) -> new LrzFlameThrowerObjectInstance(spawn)));
         // Id $2D is Obj_LRZSolidMovingPlatforms in the SKL set (sonic3k.asm:51052); the S3KL set
         // spends it on Obj_AIZFallingLog, which is the name the id constant carries.
         registerStockRomZoneBound(Sonic3kObjectIds.AIZ_FALLING_LOG,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzSolidMovingPlatformObjectInstance(spawn));
+                nativeFactory(() -> LrzSolidMovingPlatformObjectInstance.class,
+                        (spawn, registry) -> new LrzSolidMovingPlatformObjectInstance(spawn)));
         // Id $37 is Obj_LRZSpikeBallLauncher in the SKL set (sonic3k.asm:89894); the S3KL set
         // spends it on Obj_HCZWaterRush, which is the name the id constant carries. Its nine
         // placements are all in act 2.
         registerStockRomZoneBound(Sonic3kObjectIds.HCZ_WATER_RUSH,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzSpikeBallLauncherObjectInstance(spawn));
+                nativeFactory(() -> LrzSpikeBallLauncherObjectInstance.class,
+                        (spawn, registry) -> new LrzSpikeBallLauncherObjectInstance(spawn)));
         // Id $22 is Obj_LRZSpikeBall in the SKL set (sonic3k.asm:88884); the S3KL set spends it
         // on Obj_LBZAlarm.
         registerStockRomZoneBound(Sonic3kObjectIds.LBZ_ALARM,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ,
-                (spawn, registry) -> new LrzSpikeBallObjectInstance(spawn));
+                nativeFactory(() -> LrzSpikeBallObjectInstance.class,
+                        (spawn, registry) -> new LrzSpikeBallObjectInstance(spawn)));
         registerStockRomZoneBound(0xAD,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ,
-                (spawn, registry) -> new LrzBossPlatformObjectInstance(spawn));
+                nativeFactory(() -> LrzBossPlatformObjectInstance.class,
+                        (spawn, registry) -> new LrzBossPlatformObjectInstance(spawn)));
         registerStockRomZoneBound(0x9E,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ,
-                (spawn, registry) -> new LrzAutoscrollObjectInstance(spawn));
+                nativeFactory(() -> LrzAutoscrollObjectInstance.class,
+                        (spawn, registry) -> new LrzAutoscrollObjectInstance(spawn)));
         // SKL $B2: Obj_KnuxFinalBossCrane, placed in SSZ act 2.
         registerStockRomZoneBound(0xB2, S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_SSZ,
-                (spawn, registry) -> new SszCraneShip(spawn));
+                nativeFactory(() -> SszCraneShip.class,
+                        (spawn, registry) -> new SszCraneShip(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.HPZ_MASTER_EMERALD,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_HPZ,
-                (spawn, registry) -> new HPZMasterEmeraldObjectInstance(spawn));
+                nativeFactory(() -> HPZMasterEmeraldObjectInstance.class,
+                        (spawn, registry) -> new HPZMasterEmeraldObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.HPZ_SUPER_EMERALD,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_HPZ,
-                (spawn, registry) -> new HPZSuperEmeraldObjectInstance(spawn));
+                nativeFactory(() -> HPZSuperEmeraldObjectInstance.class,
+                        (spawn, registry) -> new HPZSuperEmeraldObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.HPZ_SS_ENTRY_CONTROL,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_HPZ,
-                (spawn, registry) -> new HPZSSEntryControlObjectInstance(spawn));
+                nativeFactory(() -> HPZSSEntryControlObjectInstance.class,
+                        (spawn, registry) -> new HPZSSEntryControlObjectInstance(spawn)));
 
         // Sky Sanctuary's SKL object set. The same numeric IDs carry S3KL names
         // (FBZ_ROTATING_PLATFORM $77, ICZ_CRUSHING_COLUMN $AF) whose factories are
         // S3KL-bound, so these are additional stock-zone entries rather than edits.
         registerStockRomZoneBound(Sonic3kObjectIds.FBZ_ROTATING_PLATFORM,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_SSZ,
-                (spawn, registry) -> new SszCutsceneBridgeObjectInstance(spawn));
+                nativeFactory(() -> SszCutsceneBridgeObjectInstance.class,
+                        (spawn, registry) -> new SszCutsceneBridgeObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.ICZ_CRUSHING_COLUMN,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_SSZ,
-                (spawn, registry) -> new SszCutsceneButtonObjectInstance(spawn));
+                nativeFactory(() -> SszCutsceneButtonObjectInstance.class,
+                        (spawn, registry) -> new SszCutsceneButtonObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.SSZ_FLOATING_PLATFORM,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_SSZ,
-                (spawn, registry) -> new SszFloatingPlatformObjectInstance(spawn));
+                nativeFactory(() -> SszFloatingPlatformObjectInstance.class,
+                        (spawn, registry) -> new SszFloatingPlatformObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.SSZ_COLLAPSING_COLUMN,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_SSZ,
-                (spawn, registry) -> new SszCollapsingColumnObjectInstance(spawn));
+                nativeFactory(() -> SszCollapsingColumnObjectInstance.class,
+                        (spawn, registry) -> new SszCollapsingColumnObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.SSZ_COLLAPSING_BRIDGE,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_SSZ,
-                (spawn, registry) -> new SszCollapsingBridgeObjectInstance(spawn));
+                nativeFactory(() -> SszCollapsingBridgeObjectInstance.class,
+                        (spawn, registry) -> new SszCollapsingBridgeObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.SSZ_COLLAPSING_BRIDGE_DIAGONAL,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_SSZ,
-                (spawn, registry) -> new SszCollapsingBridgeDiagonalObjectInstance(spawn));
+                nativeFactory(() -> SszCollapsingBridgeDiagonalObjectInstance.class,
+                        (spawn, registry) -> new SszCollapsingBridgeDiagonalObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.SSZ_BOUNCY_CLOUD,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_SSZ,
-                (spawn, registry) -> new SszBouncyCloudObjectInstance(spawn));
+                nativeFactory(() -> SszBouncyCloudObjectInstance.class,
+                        (spawn, registry) -> new SszBouncyCloudObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.SSZ_ELEVATOR_BAR,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_SSZ,
-                (spawn, registry) -> new SszElevatorBarObjectInstance(spawn));
+                nativeFactory(() -> SszElevatorBarObjectInstance.class,
+                        (spawn, registry) -> new SszElevatorBarObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.SSZ_ROTATING_PLATFORM,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_SSZ,
-                (spawn, registry) -> new SszRotatingPlatformObjectInstance(spawn));
+                nativeFactory(() -> SszRotatingPlatformObjectInstance.class,
+                        (spawn, registry) -> new SszRotatingPlatformObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.SSZ_SWINGING_CARRIER,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_SSZ,
-                (spawn, registry) -> new SszSwingingCarrierObjectInstance(spawn));
+                nativeFactory(() -> SszSwingingCarrierObjectInstance.class,
+                        (spawn, registry) -> new SszSwingingCarrierObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.SSZ_RETRACTING_SPRING,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_SSZ,
-                (spawn, registry) -> new SszRetractingSpringObjectInstance(spawn));
+                nativeFactory(() -> SszRetractingSpringObjectInstance.class,
+                        (spawn, registry) -> new SszRetractingSpringObjectInstance(spawn)));
         registerStockBadnikRomZoneBound(Sonic3kObjectIds.SSZ_EGG_ROBO,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_SSZ,
-                (spawn, registry) -> new EggRoboBadnikInstance(spawn));
+                nativeFactory(() -> EggRoboBadnikInstance.class,
+                        (spawn, registry) -> new EggRoboBadnikInstance(spawn)));
 
         // The Doomsday Zone's SKL object set.
         registerStockRomZoneBound(Sonic3kObjectIds.DDZ_END_BOSS,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_DDZ,
-                (spawn, registry) -> new DdzEndBossObjectInstance(spawn));
+                nativeFactory(() -> DdzEndBossObjectInstance.class,
+                        (spawn, registry) -> new DdzEndBossObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.DDZ_ASTEROID,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_DDZ,
-                (spawn, registry) -> new DdzAsteroidObjectInstance(spawn));
+                nativeFactory(() -> DdzAsteroidObjectInstance.class,
+                        (spawn, registry) -> new DdzAsteroidObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.DDZ_MISSILE,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_DDZ,
-                (spawn, registry) -> new DdzMissileObjectInstance(spawn));
+                nativeFactory(() -> DdzMissileObjectInstance.class,
+                        (spawn, registry) -> new DdzMissileObjectInstance(spawn)));
 
         // Obj_HPZSSEntryControl and its children belong to the $1701
         // sanctuary reached by SSEntryFlash_GoSS, as well as its engine alias.
         registerStockRomZoneBound(Sonic3kObjectIds.HPZ_MASTER_EMERALD,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA,
-                (spawn, registry) -> new HPZMasterEmeraldObjectInstance(spawn));
+                nativeFactory(() -> HPZMasterEmeraldObjectInstance.class,
+                        (spawn, registry) -> new HPZMasterEmeraldObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.HPZ_SUPER_EMERALD,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA,
-                (spawn, registry) -> new HPZSuperEmeraldObjectInstance(spawn));
+                nativeFactory(() -> HPZSuperEmeraldObjectInstance.class,
+                        (spawn, registry) -> new HPZSuperEmeraldObjectInstance(spawn)));
         registerStockRomZoneBound(Sonic3kObjectIds.HPZ_SS_ENTRY_CONTROL,
                 S3kZoneSet.SKL, Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA,
-                (spawn, registry) -> new HPZSSEntryControlObjectInstance(spawn));
+                nativeFactory(() -> HPZSSEntryControlObjectInstance.class,
+                        (spawn, registry) -> new HPZSSEntryControlObjectInstance(spawn)));
 
         registerCompetitionFactories();
         factories.forEach(this::registerSetOnly);
@@ -1868,16 +2126,19 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
             registerCompetitionArenaObject(zone, 0x62, CompetitionArenaObjectInstance.Kind.SAND_BAR);
             registerCompetitionArenaObject(zone, 0x63, CompetitionArenaObjectInstance.Kind.BUTTON);
             registerStockRomZoneBound(0x64, S3kZoneSet.S3KL, zone,
-                    (spawn, registry) -> new CompetitionItemObjectInstance(spawn));
+                    nativeFactory(() -> CompetitionItemObjectInstance.class,
+                            (spawn, registry) -> new CompetitionItemObjectInstance(spawn)));
             registerStockRomZoneBound(0x65, S3kZoneSet.S3KL, zone,
-                    (spawn, registry) -> new CompetitionGoalObjectInstance(spawn));
+                    nativeFactory(() -> CompetitionGoalObjectInstance.class,
+                            (spawn, registry) -> new CompetitionGoalObjectInstance(spawn)));
             registerCompetitionArenaObject(zone, 0x66, CompetitionArenaObjectInstance.Kind.DRIPPER);
         }
     }
 
     private void registerCompetitionArenaObject(int zone, int id, CompetitionArenaObjectInstance.Kind kind) {
         registerStockRomZoneBound(id, S3kZoneSet.S3KL, zone,
-                (spawn, registry) -> new CompetitionArenaObjectInstance(spawn, kind));
+                nativeFactory(() -> CompetitionArenaObjectInstance.class,
+                        (spawn, registry) -> new CompetitionArenaObjectInstance(spawn, kind)));
     }
 
     @Override
@@ -1907,6 +2168,25 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
         } finally {
             activeCreationContext = previous;
         }
+    }
+
+    private FactoryEntry factoryEntry(int objectId, S3kObjectCreationContext context) {
+        for (FactoryEntry candidate : stockRomZoneFactoryEntries.getOrDefault(objectId, List.of())) {
+            if (candidate.compatibility().test(context)) {
+                return candidate;
+            }
+        }
+        return factoryEntries.get(objectId);
+    }
+
+    @Override
+    protected ObjectFactory nativeFactoryFor(com.openggf.level.Level level, int objectId) {
+        if (!(LevelOrigin.original(level) instanceof Sonic3kLevel sonic3k)) {
+            return null;
+        }
+        var context = creationContext(sonic3k);
+        var entry = factoryEntry(objectId, context);
+        return entry != null && entry.compatibility().test(context) ? entry.factory() : null;
     }
 
     /** Returns whether a stock object factory is safe without a real ROM zone id. */
@@ -2038,15 +2318,18 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
     private S3kObjectCreationContext currentCreationContext() {
         com.openggf.level.Level current = currentLevel();
         if (current != null && LevelOrigin.original(current) instanceof Sonic3kLevel level) {
-            if (!level.hasStockRomZoneIdentity()) {
-                return S3kObjectCreationContext.custom(level.getObjectZoneSet());
-            }
-            return S3kObjectCreationContext.stock(level.getObjectZoneSet(), level.getZoneIndex());
+            return creationContext(level);
         }
         int romZoneId = currentRomZoneId();
         return romZoneId < 0
                 ? S3kObjectCreationContext.legacy(S3kZoneSet.S3KL)
                 : S3kObjectCreationContext.stock(S3kZoneSet.forZone(romZoneId), romZoneId);
+    }
+
+    private static S3kObjectCreationContext creationContext(Sonic3kLevel level) {
+        return level.hasStockRomZoneIdentity()
+                ? S3kObjectCreationContext.stock(level.getObjectZoneSet(), level.getZoneIndex())
+                : S3kObjectCreationContext.custom(level.getObjectZoneSet());
     }
 
     @Override

@@ -390,7 +390,7 @@ final class NativeSpriteOwnership implements AutoCloseable {
         if (error != GL_NO_ERROR) throw new IllegalStateException(operation + ": GL error 0x" + Integer.toHexString(error));
     }
 
-    private record Face(int function, int reference, int valueMask, int writeMask, int fail, int depthFail, int pass) {
+    record Face(int function, int reference, int valueMask, int writeMask, int fail, int depthFail, int pass) {
         static Face capture(boolean back) {
             return new Face(glGetInteger(back ? GL_STENCIL_BACK_FUNC : GL_STENCIL_FUNC),
                     glGetInteger(back ? GL_STENCIL_BACK_REF : GL_STENCIL_REF),

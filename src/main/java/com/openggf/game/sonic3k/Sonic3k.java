@@ -32,6 +32,7 @@ import com.openggf.level.resources.LevelResourcePlan;
 import com.openggf.level.resources.LoadOp;
 import com.openggf.game.sonic3k.events.S3kSeamlessMutationExecutor;
 import com.openggf.game.sonic3k.objects.AizIntroTerrainSwap;
+import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.game.sonic3k.resources.Sonic3kDeferredLevelResourceProfile;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 
@@ -418,6 +419,7 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
             Sonic3kLevel level = buildLevel(
                     levelIndex, DeferredLevelResourceTracker.none(), false, inputs);
             S3kSeamlessMutationExecutor.prepareLayoutForMutation(level, mutationKey);
+            new Sonic3kObjectRegistry().warmNativeObjects(level);
             int[] zoneAct = zoneAndActOf(levelIndex);
             warmKosInspections(zoneAct[0], zoneAct[1], inputs.bootstrap());
             return new PreparedSonic3kLevelBuild(levelIndex, level, inputs.frontendPatterns(), null);
@@ -439,6 +441,7 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
         }
         return () -> {
             Sonic3kLevel level = buildLevel(levelIndex, DeferredLevelResourceTracker.none(), false, inputs);
+            new Sonic3kObjectRegistry().warmNativeObjects(level);
             int[] zoneAct = zoneAndActOf(levelIndex);
             warmKosInspections(zoneAct[0], zoneAct[1], inputs.bootstrap());
             return new PreparedSonic3kLevelBuild(levelIndex, level, inputs.frontendPatterns(), inputs);

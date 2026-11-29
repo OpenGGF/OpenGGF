@@ -208,6 +208,11 @@ public final class GenericFieldCapturer {
         return List.copyOf(objectSubclassValueFields(type));
     }
 
+    /** Resolve the fallback field plan without reading an object instance. */
+    public static void warmDefaultObjectSubclassFields(Class<?> type) {
+        objectSubclassValueFields(type);
+    }
+
     public static List<Field> inspectedFieldsForAudit(Class<?> type) {
         Objects.requireNonNull(type, "type");
         return List.copyOf(capturableFields(type));

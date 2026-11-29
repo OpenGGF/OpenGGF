@@ -44,6 +44,7 @@ public class InstancedPatternRenderer {
     private boolean batchActive;
     private boolean supported;
     private boolean initialized;
+    private boolean softwareVariantsWarmed;
 
     private ShaderProgram instancedShader;
     private WaterShaderProgram instancedWaterShader;
@@ -172,6 +173,16 @@ public class InstancedPatternRenderer {
 
     public boolean isSupported() {
         return supported;
+    }
+
+    void warmSoftwareVariants() {
+        if (!initialized || softwareVariantsWarmed) return;
+        String renderer = glGetString(GL_RENDERER);
+        if (renderer != null && renderer.contains("llvmpipe")) {
+            GameplayShaderWarmup.draw(vaoId, instanceVboId, instancedShader, instancedWaterShader,
+                    instancedPriorityShader);
+        }
+        softwareVariantsWarmed = true;
     }
 
     public ShaderProgram getInstancedShaderProgram() {
@@ -416,6 +427,7 @@ public class InstancedPatternRenderer {
         waterAttribs = null;
         priorityAttribs = null;
         initialized = false;
+        softwareVariantsWarmed = false;
         supported = false;
         drainCommandPool();
     }
@@ -436,6 +448,7 @@ public class InstancedPatternRenderer {
         waterAttribs = null;
         priorityAttribs = null;
         initialized = false;
+        softwareVariantsWarmed = false;
         supported = false;
         drainCommandPool();
     }

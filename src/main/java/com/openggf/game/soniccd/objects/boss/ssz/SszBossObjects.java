@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd.objects.boss.ssz;
 
+import static com.openggf.game.soniccd.objects.CdObjectRegistration.nativeFactory;
+
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.boss.CdBossFragment;
 import com.openggf.game.soniccd.objects.boss.CdBossLevelEvents;
@@ -16,10 +18,10 @@ import java.io.IOException;
 public final class SszBossObjects implements CdBossFragment {
     @Override
     public void register(Registrar registrar) {
-        registrar.object(SszBossBlock.ID, "Race gate block", (spawn, r) -> new SszBossBlock(spawn));
-        registrar.object(SszBossEggman.ID, "Stardust Speedway boss", (spawn, r) -> new SszBossEggman(spawn));
-        registrar.object(SszBossSpikes.ID, "Race spikes", (spawn, r) -> new SszBossSpikes(spawn));
-        registrar.object(SszAmyRose.ID, "Amy Rose", (spawn, r) -> new SszAmyRose(spawn));
+        registrar.object(SszBossBlock.ID, "Race gate block", nativeFactory(() -> SszBossBlock.class, (spawn, r) -> new SszBossBlock(spawn)));
+        registrar.object(SszBossEggman.ID, "Stardust Speedway boss", nativeFactory(() -> SszBossEggman.class, (spawn, r) -> new SszBossEggman(spawn)));
+        registrar.object(SszBossSpikes.ID, "Race spikes", nativeFactory(() -> SszBossSpikes.class, (spawn, r) -> new SszBossSpikes(spawn)));
+        registrar.object(SszAmyRose.ID, "Amy Rose", nativeFactory(() -> SszAmyRose.class, (spawn, r) -> new SszAmyRose(spawn)));
     }
 
     @Override

@@ -1,5 +1,8 @@
 package com.openggf.game.soniccd.objects.boss.mmz;
 
+import static com.openggf.game.soniccd.objects.CdObjectRegistration.nativeFactory;
+import static com.openggf.game.soniccd.objects.CdObjectRegistration.nativeFactoryVariants;
+
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.boss.CdBossFragment;
 import com.openggf.game.soniccd.objects.boss.CdBossLevelEvents;
@@ -21,13 +24,13 @@ import java.io.IOException;
 public final class MmzBossObjects implements CdBossFragment {
     @Override
     public void register(Registrar registrar) {
-        registrar.object(MmzBossHotaru.ID, "Hotaru", (spawn, r) -> switch (spawn.subtype() & 0xFF) {
+        registrar.object(MmzBossHotaru.ID, "Hotaru", nativeFactoryVariants(() -> java.util.List.of(MmzBossHotaru.class, MmzBossFireflyShot.class, MmzBossFireflyTrail.class, MmzBossFirefly.class), (spawn, r) -> switch (spawn.subtype() & 0xFF) {
             case MmzBossHotaru.INTRO -> new MmzBossHotaru(spawn);
             case MmzBossHotaru.SHOT -> new MmzBossFireflyShot(spawn);
             case MmzBossHotaru.TRAIL -> new MmzBossFireflyTrail(spawn);
             default -> new MmzBossFirefly(spawn);
-        });
-        registrar.object(MmzBossDoor.ID, "Boss door", (spawn, r) -> new MmzBossDoor(spawn));
+        }));
+        registrar.object(MmzBossDoor.ID, "Boss door", nativeFactory(() -> MmzBossDoor.class, (spawn, r) -> new MmzBossDoor(spawn)));
     }
 
     @Override

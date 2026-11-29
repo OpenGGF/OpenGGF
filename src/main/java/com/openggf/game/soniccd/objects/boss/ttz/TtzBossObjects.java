@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd.objects.boss.ttz;
 
+import static com.openggf.game.soniccd.objects.CdObjectRegistration.nativeFactory;
+
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.boss.CdBossFragment;
 import com.openggf.game.soniccd.objects.boss.CdBossLevelEvents;
@@ -19,10 +21,10 @@ public final class TtzBossObjects implements CdBossFragment {
 
     @Override
     public void register(Registrar registrar) {
-        registrar.object(TtzBossDoor.ID, "Boss door", (spawn, r) -> new TtzBossDoor(spawn));
-        registrar.object(TtzChaseMobile.ID, "Tidal Tempest chase Egg Mobile", (spawn, r) -> new TtzChaseMobile(spawn));
-        registrar.object(TtzBossEggman.ID, "Tidal Tempest boss", (spawn, r) -> new TtzBossEggman(spawn));
-        registrar.object(CAPSULE_ID, "Flower capsule", (spawn, r) -> new CdCapsule(spawn));
+        registrar.object(TtzBossDoor.ID, "Boss door", nativeFactory(() -> TtzBossDoor.class, (spawn, r) -> new TtzBossDoor(spawn)));
+        registrar.object(TtzChaseMobile.ID, "Tidal Tempest chase Egg Mobile", nativeFactory(() -> TtzChaseMobile.class, (spawn, r) -> new TtzChaseMobile(spawn)));
+        registrar.object(TtzBossEggman.ID, "Tidal Tempest boss", nativeFactory(() -> TtzBossEggman.class, (spawn, r) -> new TtzBossEggman(spawn)));
+        registrar.object(CAPSULE_ID, "Flower capsule", nativeFactory(() -> CdCapsule.class, (spawn, r) -> new CdCapsule(spawn)));
     }
 
     @Override

@@ -117,7 +117,8 @@ public class Sonic1ObjectRegistry extends AbstractObjectRegistry implements com.
         // occupies a slot, spawns children via spawnChild (FindFreeObj equivalent),
         // and manages its own sparkle countdown. Rendering/collection by RingManager.
         factories.put(Sonic1ObjectIds.RING,
-                (spawn, registry) -> {
+                nativeFactory(() -> Sonic1RingInstance.class,
+                        (spawn, registry) -> {
                     List<RingSpawn> ringSpawns = currentRingSpawnMapping().get(spawn);
                     if (ringSpawns == null || ringSpawns.isEmpty()) {
                         // Fallback: single ring at spawn position
@@ -127,208 +128,302 @@ public class Sonic1ObjectRegistry extends AbstractObjectRegistry implements com.
                         ringSpawns = List.of(currentRing != null ? currentRing : new RingSpawn(spawn.x(), spawn.y()));
                     }
                     return new Sonic1RingInstance(spawn, ringSpawns);
-                });
+                }));
         factories.put(Sonic1ObjectIds.BREAKABLE_POLE,
-                (spawn, registry) -> new Sonic1PoleThatBreaksObjectInstance(spawn));
+                nativeFactory(() -> Sonic1PoleThatBreaksObjectInstance.class,
+                        (spawn, registry) -> new Sonic1PoleThatBreaksObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.FLAPPING_DOOR,
-                (spawn, registry) -> new Sonic1FlappingDoorObjectInstance(spawn));
+                nativeFactory(() -> Sonic1FlappingDoorObjectInstance.class,
+                        (spawn, registry) -> new Sonic1FlappingDoorObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SPINNING_LIGHT,
-                (spawn, registry) -> new Sonic1SpinningLightObjectInstance(spawn));
+                nativeFactory(() -> Sonic1SpinningLightObjectInstance.class,
+                        (spawn, registry) -> new Sonic1SpinningLightObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.LAMPPOST,
-                (spawn, registry) -> new Sonic1LamppostObjectInstance(spawn));
+                nativeFactory(() -> Sonic1LamppostObjectInstance.class,
+                        (spawn, registry) -> new Sonic1LamppostObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SIGNPOST,
-                (spawn, registry) -> new Sonic1SignpostObjectInstance(spawn));
+                nativeFactory(() -> Sonic1SignpostObjectInstance.class,
+                        (spawn, registry) -> new Sonic1SignpostObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.MONITOR,
-                (spawn, registry) -> new Sonic1MonitorObjectInstance(spawn));
+                nativeFactory(() -> Sonic1MonitorObjectInstance.class,
+                        (spawn, registry) -> new Sonic1MonitorObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.ANIMALS,
-                (spawn, registry) -> new Sonic1AnimalsObjectInstance(spawn));
+                nativeFactory(() -> Sonic1AnimalsObjectInstance.class,
+                        (spawn, registry) -> new Sonic1AnimalsObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.ROCK,
-                (spawn, registry) -> new Sonic1RockObjectInstance(spawn));
+                nativeFactory(() -> Sonic1RockObjectInstance.class,
+                        (spawn, registry) -> new Sonic1RockObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.BRIDGE,
-                (spawn, registry) -> new Sonic1BridgeObjectInstance(spawn));
+                nativeFactory(() -> Sonic1BridgeObjectInstance.class,
+                        (spawn, registry) -> new Sonic1BridgeObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SCENERY,
-                (spawn, registry) -> new Sonic1SceneryObjectInstance(spawn));
+                nativeFactory(() -> Sonic1SceneryObjectInstance.class,
+                        (spawn, registry) -> new Sonic1SceneryObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SPIKES,
-                (spawn, registry) -> new Sonic1SpikeObjectInstance(spawn));
+                nativeFactory(() -> Sonic1SpikeObjectInstance.class,
+                        (spawn, registry) -> new Sonic1SpikeObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SPRING,
-                (spawn, registry) -> new Sonic1SpringObjectInstance(spawn));
+                nativeFactory(() -> Sonic1SpringObjectInstance.class,
+                        (spawn, registry) -> new Sonic1SpringObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.GIANT_RING,
-                (spawn, registry) -> new Sonic1GiantRingObjectInstance(spawn));
+                nativeFactory(() -> Sonic1GiantRingObjectInstance.class,
+                        (spawn, registry) -> new Sonic1GiantRingObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.PLATFORM,
-                (spawn, registry) -> new Sonic1PlatformObjectInstance(spawn));
+                nativeFactory(() -> Sonic1PlatformObjectInstance.class,
+                        (spawn, registry) -> new Sonic1PlatformObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.COLLAPSING_LEDGE,
-                (spawn, registry) -> new Sonic1CollapsingLedgeObjectInstance(spawn));
+                nativeFactory(() -> Sonic1CollapsingLedgeObjectInstance.class,
+                        (spawn, registry) -> new Sonic1CollapsingLedgeObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.BREAKABLE_WALL,
-                (spawn, registry) -> new Sonic1BreakableWallObjectInstance(spawn));
+                nativeFactory(() -> Sonic1BreakableWallObjectInstance.class,
+                        (spawn, registry) -> new Sonic1BreakableWallObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.EDGE_WALLS,
-                (spawn, registry) -> new Sonic1EdgeWallObjectInstance(spawn));
+                nativeFactory(() -> Sonic1EdgeWallObjectInstance.class,
+                        (spawn, registry) -> new Sonic1EdgeWallObjectInstance(spawn)));
         registerBadnikFactory(Sonic1ObjectIds.CHOPPER,
-                (spawn, registry) -> new Sonic1ChopperBadnikInstance(spawn));
+                nativeFactory(() -> Sonic1ChopperBadnikInstance.class,
+                        (spawn, registry) -> new Sonic1ChopperBadnikInstance(spawn)));
         registerBadnikFactory(Sonic1ObjectIds.JAWS,
-                (spawn, registry) -> new Sonic1JawsBadnikInstance(spawn));
+                nativeFactory(() -> Sonic1JawsBadnikInstance.class,
+                        (spawn, registry) -> new Sonic1JawsBadnikInstance(spawn)));
         registerBadnikFactory(Sonic1ObjectIds.BURROBOT,
-                (spawn, registry) -> new Sonic1BurrobotBadnikInstance(spawn));
+                nativeFactory(() -> Sonic1BurrobotBadnikInstance.class,
+                        (spawn, registry) -> new Sonic1BurrobotBadnikInstance(spawn)));
         registerBadnikFactory(Sonic1ObjectIds.BUZZ_BOMBER,
-                (spawn, registry) -> new Sonic1BuzzBomberBadnikInstance(spawn));
+                nativeFactory(() -> Sonic1BuzzBomberBadnikInstance.class,
+                        (spawn, registry) -> new Sonic1BuzzBomberBadnikInstance(spawn)));
         registerBadnikFactory(Sonic1ObjectIds.CRABMEAT,
-                (spawn, registry) -> new Sonic1CrabmeatBadnikInstance(spawn));
+                nativeFactory(() -> Sonic1CrabmeatBadnikInstance.class,
+                        (spawn, registry) -> new Sonic1CrabmeatBadnikInstance(spawn)));
         registerBadnikFactory(Sonic1ObjectIds.MOTOBUG,
-                (spawn, registry) -> new Sonic1MotobugBadnikInstance(spawn));
+                nativeFactory(() -> Sonic1MotobugBadnikInstance.class,
+                        (spawn, registry) -> new Sonic1MotobugBadnikInstance(spawn)));
         registerBadnikFactory(Sonic1ObjectIds.NEWTRON,
-                (spawn, registry) -> new Sonic1NewtronBadnikInstance(spawn));
+                nativeFactory(() -> Sonic1NewtronBadnikInstance.class,
+                        (spawn, registry) -> new Sonic1NewtronBadnikInstance(spawn)));
         registerBadnikFactory(Sonic1ObjectIds.CATERKILLER,
-                (spawn, registry) -> new Sonic1CaterkillerBadnikInstance(spawn));
+                nativeFactory(() -> Sonic1CaterkillerBadnikInstance.class,
+                        (spawn, registry) -> new Sonic1CaterkillerBadnikInstance(spawn)));
         registerBadnikFactory(Sonic1ObjectIds.BATBRAIN,
-                (spawn, registry) -> new Sonic1BatbrainBadnikInstance(spawn));
+                nativeFactory(() -> Sonic1BatbrainBadnikInstance.class,
+                        (spawn, registry) -> new Sonic1BatbrainBadnikInstance(spawn)));
         registerBadnikFactory(Sonic1ObjectIds.YADRIN,
-                (spawn, registry) -> new Sonic1YadrinBadnikInstance(spawn));
+                nativeFactory(() -> Sonic1YadrinBadnikInstance.class,
+                        (spawn, registry) -> new Sonic1YadrinBadnikInstance(spawn)));
         registerBadnikFactory(Sonic1ObjectIds.ROLLER,
-                (spawn, registry) -> new Sonic1RollerBadnikInstance(spawn));
+                nativeFactory(() -> Sonic1RollerBadnikInstance.class,
+                        (spawn, registry) -> new Sonic1RollerBadnikInstance(spawn)));
         factories.put(Sonic1ObjectIds.BUMPER,
-                (spawn, registry) -> new Sonic1BumperObjectInstance(spawn));
+                nativeFactory(() -> Sonic1BumperObjectInstance.class,
+                        (spawn, registry) -> new Sonic1BumperObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.FLOATING_BLOCK,
-                (spawn, registry) -> new Sonic1FloatingBlockObjectInstance(spawn,
-                        currentRomZoneId()));
+                nativeFactory(() -> Sonic1FloatingBlockObjectInstance.class,
+                        (spawn, registry) -> new Sonic1FloatingBlockObjectInstance(spawn,
+                        currentRomZoneId())));
         factories.put(Sonic1ObjectIds.HARPOON,
-                (spawn, registry) -> new Sonic1HarpoonObjectInstance(spawn));
+                nativeFactory(() -> Sonic1HarpoonObjectInstance.class,
+                        (spawn, registry) -> new Sonic1HarpoonObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SPIKED_POLE_HELIX,
-                (spawn, registry) -> new Sonic1SpikedPoleHelixObjectInstance(spawn));
+                nativeFactory(() -> Sonic1SpikedPoleHelixObjectInstance.class,
+                        (spawn, registry) -> new Sonic1SpikedPoleHelixObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SWINGING_PLATFORM,
-                (spawn, registry) -> new Sonic1SwingingPlatformObjectInstance(spawn));
+                nativeFactory(() -> Sonic1SwingingPlatformObjectInstance.class,
+                        (spawn, registry) -> new Sonic1SwingingPlatformObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.MZ_BRICK,
-                (spawn, registry) -> new Sonic1MzBrickObjectInstance(spawn));
+                nativeFactory(() -> Sonic1MzBrickObjectInstance.class,
+                        (spawn, registry) -> new Sonic1MzBrickObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SMASH_BLOCK,
-                (spawn, registry) -> new Sonic1SmashBlockObjectInstance(spawn));
+                nativeFactory(() -> Sonic1SmashBlockObjectInstance.class,
+                        (spawn, registry) -> new Sonic1SmashBlockObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.CHAINED_STOMPER,
-                (spawn, registry) -> new Sonic1ChainedStomperObjectInstance(spawn));
+                nativeFactory(() -> Sonic1ChainedStomperObjectInstance.class,
+                        (spawn, registry) -> new Sonic1ChainedStomperObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.PUSH_BLOCK,
-                (spawn, registry) -> new Sonic1PushBlockObjectInstance(spawn));
+                nativeFactory(() -> Sonic1PushBlockObjectInstance.class,
+                        (spawn, registry) -> new Sonic1PushBlockObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.BUTTON,
-                (spawn, registry) -> new Sonic1ButtonObjectInstance(spawn));
+                nativeFactory(() -> Sonic1ButtonObjectInstance.class,
+                        (spawn, registry) -> new Sonic1ButtonObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.MZ_GLASS_BLOCK,
-                (spawn, registry) -> new Sonic1GlassBlockObjectInstance(spawn));
+                nativeFactory(() -> Sonic1GlassBlockObjectInstance.class,
+                        (spawn, registry) -> new Sonic1GlassBlockObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.LAVA_BALL_MAKER,
-                (spawn, registry) -> new Sonic1LavaBallMakerObjectInstance(spawn));
+                nativeFactory(() -> Sonic1LavaBallMakerObjectInstance.class,
+                        (spawn, registry) -> new Sonic1LavaBallMakerObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.LAVA_GEYSER_MAKER,
-                (spawn, registry) -> new Sonic1LavaGeyserMakerObjectInstance(spawn));
+                nativeFactory(() -> Sonic1LavaGeyserMakerObjectInstance.class,
+                        (spawn, registry) -> new Sonic1LavaGeyserMakerObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.LAVA_GEYSER,
-                (spawn, registry) -> new Sonic1LavaGeyserObjectInstance(spawn));
+                nativeFactory(() -> Sonic1LavaGeyserObjectInstance.class,
+                        (spawn, registry) -> new Sonic1LavaGeyserObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.LAVA_TAG,
-                (spawn, registry) -> new Sonic1LavaTagObjectInstance(spawn));
+                nativeFactory(() -> Sonic1LavaTagObjectInstance.class,
+                        (spawn, registry) -> new Sonic1LavaTagObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.LAVA_WALL,
-                (spawn, registry) -> new Sonic1LavaWallObjectInstance(spawn));
+                nativeFactory(() -> Sonic1LavaWallObjectInstance.class,
+                        (spawn, registry) -> new Sonic1LavaWallObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.MZ_LARGE_GRASSY_PLATFORM,
-                (spawn, registry) -> new Sonic1LargeGrassyPlatformObjectInstance(spawn));
+                nativeFactory(() -> Sonic1LargeGrassyPlatformObjectInstance.class,
+                        (spawn, registry) -> new Sonic1LargeGrassyPlatformObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.BURNING_GRASS,
-                (spawn, registry) -> new Sonic1GrassFireObjectInstance(
-                        spawn.x(), spawn.y(), 0, null, null, spawn.subtype() == 0));
+                nativeFactory(() -> Sonic1GrassFireObjectInstance.class,
+                        (spawn, registry) -> new Sonic1GrassFireObjectInstance(
+                        spawn.x(), spawn.y(), 0, null, null, spawn.subtype() == 0)));
         factories.put(Sonic1ObjectIds.WATERFALL_SOUND,
-                (spawn, registry) -> new Sonic1WaterfallSoundObjectInstance(spawn));
+                nativeFactory(() -> Sonic1WaterfallSoundObjectInstance.class,
+                        (spawn, registry) -> new Sonic1WaterfallSoundObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.GIANT_RING,
-                (spawn, registry) -> new Sonic1GiantRingObjectInstance(spawn));
+                nativeFactory(() -> Sonic1GiantRingObjectInstance.class,
+                        (spawn, registry) -> new Sonic1GiantRingObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.HIDDEN_BONUS,
-                (spawn, registry) -> new Sonic1HiddenBonusObjectInstance(spawn));
+                nativeFactory(() -> Sonic1HiddenBonusObjectInstance.class,
+                        (spawn, registry) -> new Sonic1HiddenBonusObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.COLLAPSING_FLOOR,
-                (spawn, registry) -> new Sonic1CollapsingFloorObjectInstance(
-                        spawn, currentRomZoneId()));
+                nativeFactory(() -> Sonic1CollapsingFloorObjectInstance.class,
+                        (spawn, registry) -> new Sonic1CollapsingFloorObjectInstance(
+                        spawn, currentRomZoneId())));
         factories.put(Sonic1ObjectIds.MOVING_BLOCK,
-                (spawn, registry) -> new Sonic1MovingBlockObjectInstance(spawn));
+                nativeFactory(() -> Sonic1MovingBlockObjectInstance.class,
+                        (spawn, registry) -> new Sonic1MovingBlockObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SPIKED_BALL_CHAIN,
-                (spawn, registry) -> new Sonic1SpikedBallChainObjectInstance(spawn,
-                        currentRomZoneId()));
+                nativeFactory(() -> Sonic1SpikedBallChainObjectInstance.class,
+                        (spawn, registry) -> new Sonic1SpikedBallChainObjectInstance(spawn,
+                        currentRomZoneId())));
         factories.put(Sonic1ObjectIds.BIG_SPIKED_BALL,
-                (spawn, registry) -> new Sonic1BigSpikedBallObjectInstance(spawn));
+                nativeFactory(() -> Sonic1BigSpikedBallObjectInstance.class,
+                        (spawn, registry) -> new Sonic1BigSpikedBallObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SLZ_ELEVATOR,
-                (spawn, registry) -> new Sonic1ElevatorObjectInstance(spawn));
+                nativeFactory(() -> Sonic1ElevatorObjectInstance.class,
+                        (spawn, registry) -> new Sonic1ElevatorObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SLZ_CIRCLING_PLATFORM,
-                (spawn, registry) -> new Sonic1CirclingPlatformObjectInstance(spawn));
+                nativeFactory(() -> Sonic1CirclingPlatformObjectInstance.class,
+                        (spawn, registry) -> new Sonic1CirclingPlatformObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SLZ_STAIRCASE,
-                (spawn, registry) -> new Sonic1StaircaseObjectInstance(spawn));
+                nativeFactory(() -> Sonic1StaircaseObjectInstance.class,
+                        (spawn, registry) -> new Sonic1StaircaseObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.LABYRINTH_BLOCK,
-                (spawn, registry) -> new Sonic1LabyrinthBlockObjectInstance(spawn));
+                nativeFactory(() -> Sonic1LabyrinthBlockObjectInstance.class,
+                        (spawn, registry) -> new Sonic1LabyrinthBlockObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.GARGOYLE,
-                (spawn, registry) -> new Sonic1GargoyleObjectInstance(spawn));
+                nativeFactory(() -> Sonic1GargoyleObjectInstance.class,
+                        (spawn, registry) -> new Sonic1GargoyleObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.LZ_CONVEYOR,
-                (spawn, registry) -> new Sonic1LZConveyorObjectInstance(spawn));
+                nativeFactory(() -> Sonic1LZConveyorObjectInstance.class,
+                        (spawn, registry) -> new Sonic1LZConveyorObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.BUBBLES,
-                (spawn, registry) -> new Sonic1BubblesObjectInstance(spawn));
+                nativeFactory(() -> Sonic1BubblesObjectInstance.class,
+                        (spawn, registry) -> new Sonic1BubblesObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.WATERFALL,
-                (spawn, registry) -> new Sonic1WaterfallObjectInstance(spawn));
+                nativeFactory(() -> Sonic1WaterfallObjectInstance.class,
+                        (spawn, registry) -> new Sonic1WaterfallObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SBZ_SMALL_DOOR,
-                (spawn, registry) -> new Sonic1SmallDoorObjectInstance(spawn));
+                nativeFactory(() -> Sonic1SmallDoorObjectInstance.class,
+                        (spawn, registry) -> new Sonic1SmallDoorObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SBZ_CONVEYOR_BELT,
-                (spawn, registry) -> new Sonic1ConveyorBeltObjectInstance(spawn));
+                nativeFactory(() -> Sonic1ConveyorBeltObjectInstance.class,
+                        (spawn, registry) -> new Sonic1ConveyorBeltObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SBZ_SPINNING_PLATFORM,
-                (spawn, registry) -> new Sonic1SpinPlatformObjectInstance(spawn));
+                nativeFactory(() -> Sonic1SpinPlatformObjectInstance.class,
+                        (spawn, registry) -> new Sonic1SpinPlatformObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SBZ_VANISHING_PLATFORM,
-                (spawn, registry) -> new Sonic1VanishingPlatformObjectInstance(spawn));
+                nativeFactory(() -> Sonic1VanishingPlatformObjectInstance.class,
+                        (spawn, registry) -> new Sonic1VanishingPlatformObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.PYLON,
-                (spawn, registry) -> new Sonic1PylonObjectInstance(spawn));
+                nativeFactory(() -> Sonic1PylonObjectInstance.class,
+                        (spawn, registry) -> new Sonic1PylonObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.FAN,
-                (spawn, registry) -> new Sonic1FanObjectInstance(spawn));
+                nativeFactory(() -> Sonic1FanObjectInstance.class,
+                        (spawn, registry) -> new Sonic1FanObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SEESAW,
-                (spawn, registry) -> new Sonic1SeesawObjectInstance(spawn));
+                nativeFactory(() -> Sonic1SeesawObjectInstance.class,
+                        (spawn, registry) -> new Sonic1SeesawObjectInstance(spawn)));
         registerBadnikFactory(Sonic1ObjectIds.BOMB,
-                (spawn, registry) -> new Sonic1BombBadnikInstance(spawn));
+                nativeFactory(() -> Sonic1BombBadnikInstance.class,
+                        (spawn, registry) -> new Sonic1BombBadnikInstance(spawn)));
         registerBadnikFactory(Sonic1ObjectIds.ORBINAUT,
-                (spawn, registry) -> new Sonic1OrbinautBadnikInstance(spawn));
+                nativeFactory(() -> Sonic1OrbinautBadnikInstance.class,
+                        (spawn, registry) -> new Sonic1OrbinautBadnikInstance(spawn)));
         factories.put(Sonic1ObjectIds.FLAMETHROWER,
-                (spawn, registry) -> new Sonic1FlamethrowerObjectInstance(spawn));
+                nativeFactory(() -> Sonic1FlamethrowerObjectInstance.class,
+                        (spawn, registry) -> new Sonic1FlamethrowerObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.ELECTROCUTER,
-                (spawn, registry) -> new Sonic1ElectrocuterObjectInstance(spawn));
+                nativeFactory(() -> Sonic1ElectrocuterObjectInstance.class,
+                        (spawn, registry) -> new Sonic1ElectrocuterObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SBZ_SPIN_CONVEYOR,
-                (spawn, registry) -> new Sonic1SpinConveyorObjectInstance(spawn));
+                nativeFactory(() -> Sonic1SpinConveyorObjectInstance.class,
+                        (spawn, registry) -> new Sonic1SpinConveyorObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.SBZ_SAW,
-                (spawn, registry) -> new Sonic1SawObjectInstance(spawn));
+                nativeFactory(() -> Sonic1SawObjectInstance.class,
+                        (spawn, registry) -> new Sonic1SawObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.GIRDER,
-                (spawn, registry) -> new Sonic1GirderBlockObjectInstance(spawn));
+                nativeFactory(() -> Sonic1GirderBlockObjectInstance.class,
+                        (spawn, registry) -> new Sonic1GirderBlockObjectInstance(spawn)));
         registerBadnikFactory(Sonic1ObjectIds.BALL_HOG,
-                (spawn, registry) -> new Sonic1BallHogBadnikInstance(spawn));
+                nativeFactory(() -> Sonic1BallHogBadnikInstance.class,
+                        (spawn, registry) -> new Sonic1BallHogBadnikInstance(spawn)));
         factories.put(Sonic1ObjectIds.SBZ_STOMPER_DOOR,
-                (spawn, registry) -> new Sonic1StomperDoorObjectInstance(spawn,
-                        currentRomZoneId()));
+                nativeFactory(() -> Sonic1StomperDoorObjectInstance.class,
+                        (spawn, registry) -> new Sonic1StomperDoorObjectInstance(spawn,
+                        currentRomZoneId())));
         factories.put(Sonic1ObjectIds.JUNCTION,
-                (spawn, registry) -> new Sonic1JunctionObjectInstance(spawn));
+                nativeFactory(() -> Sonic1JunctionObjectInstance.class,
+                        (spawn, registry) -> new Sonic1JunctionObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.RUNNING_DISC,
-                (spawn, registry) -> new Sonic1RunningDiscObjectInstance(spawn));
+                nativeFactory(() -> Sonic1RunningDiscObjectInstance.class,
+                        (spawn, registry) -> new Sonic1RunningDiscObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.INVISIBLE_BARRIER,
-                (spawn, registry) -> new Sonic1InvisibleBarrierObjectInstance(spawn));
+                nativeFactory(() -> Sonic1InvisibleBarrierObjectInstance.class,
+                        (spawn, registry) -> new Sonic1InvisibleBarrierObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.TELEPORTER,
-                (spawn, registry) -> new Sonic1TeleporterObjectInstance(spawn));
+                nativeFactory(() -> Sonic1TeleporterObjectInstance.class,
+                        (spawn, registry) -> new Sonic1TeleporterObjectInstance(spawn)));
         factories.put(Sonic1ObjectIds.GHZ_BOSS,
-                (spawn, registry) -> new Sonic1GHZBossInstance(spawn));
+                nativeFactory(() -> Sonic1GHZBossInstance.class,
+                        (spawn, registry) -> new Sonic1GHZBossInstance(spawn)));
         factories.put(Sonic1ObjectIds.MZ_BOSS,
-                (spawn, registry) -> new Sonic1MZBossInstance(spawn));
+                nativeFactory(() -> Sonic1MZBossInstance.class,
+                        (spawn, registry) -> new Sonic1MZBossInstance(spawn)));
         factories.put(Sonic1ObjectIds.SYZ_BOSS,
-                (spawn, registry) -> new Sonic1SYZBossInstance(spawn));
+                nativeFactory(() -> Sonic1SYZBossInstance.class,
+                        (spawn, registry) -> new Sonic1SYZBossInstance(spawn)));
         factories.put(Sonic1ObjectIds.LZ_BOSS,
-                (spawn, registry) -> new Sonic1LZBossInstance(spawn));
+                nativeFactory(() -> Sonic1LZBossInstance.class,
+                        (spawn, registry) -> new Sonic1LZBossInstance(spawn)));
         factories.put(Sonic1ObjectIds.SLZ_BOSS,
-                (spawn, registry) -> new Sonic1SLZBossInstance(spawn));
+                nativeFactory(() -> Sonic1SLZBossInstance.class,
+                        (spawn, registry) -> new Sonic1SLZBossInstance(spawn)));
         factories.put(Sonic1ObjectIds.SYZ_BOSS_BLOCK,
-                (spawn, registry) -> new Sonic1BossBlockInstance(spawn.subtype()));
+                nativeFactory(() -> Sonic1BossBlockInstance.class,
+                        (spawn, registry) -> new Sonic1BossBlockInstance(spawn.subtype())));
         factories.put(Sonic1ObjectIds.BOSS_FIRE,
-                (spawn, registry) -> new Sonic1BossFireInstance(spawn));
+                nativeFactory(() -> Sonic1BossFireInstance.class,
+                        (spawn, registry) -> new Sonic1BossFireInstance(spawn)));
         factories.put(Sonic1ObjectIds.FZ_BOSS,
-                (spawn, registry) -> new Sonic1FZBossInstance(spawn));
+                nativeFactory(() -> Sonic1FZBossInstance.class,
+                        (spawn, registry) -> new Sonic1FZBossInstance(spawn)));
         factories.put(Sonic1ObjectIds.END_SONIC,
-                (spawn, registry) -> new Sonic1EndingSonicObjectInstance(spawn.x(), spawn.y()));
+                nativeFactory(() -> Sonic1EndingSonicObjectInstance.class,
+                        (spawn, registry) -> new Sonic1EndingSonicObjectInstance(spawn.x(), spawn.y())));
         factories.put(Sonic1ObjectIds.END_CHAOS,
-                (spawn, registry) -> new Sonic1EndingEmeraldsObjectInstance(spawn.x(), spawn.y(), 0, 1));
+                nativeFactory(() -> Sonic1EndingEmeraldsObjectInstance.class,
+                        (spawn, registry) -> new Sonic1EndingEmeraldsObjectInstance(spawn.x(), spawn.y(), 0, 1)));
         factories.put(Sonic1ObjectIds.END_STH,
-                (spawn, registry) -> new Sonic1EndingSTHObjectInstance());
-        factories.put(Sonic1ObjectIds.EGG_PRISON, (spawn, registry) -> {
+                nativeFactory(() -> Sonic1EndingSTHObjectInstance.class,
+                        (spawn, registry) -> new Sonic1EndingSTHObjectInstance()));
+        factories.put(Sonic1ObjectIds.EGG_PRISON, nativeFactoryVariants(() -> List.of(Sonic1EggPrisonButtonObjectInstance.class, Sonic1EggPrisonObjectInstance.class), (spawn, registry) -> {
             // ROM placement has two entries: subtype 0 (body) and subtype 1 (button).
             // Pri_Main creates sub-objects from Pri_Var; our engine loads each entry separately.
             if (spawn.subtype() == 1) {
                 return new Sonic1EggPrisonButtonObjectInstance(spawn);
             }
             return new Sonic1EggPrisonObjectInstance(spawn);
-        });
+        }));
         factories.put(Sonic1ObjectIds.SCRAP_EGGMAN,
-                (spawn, registry) -> new Sonic1ScrapEggmanInstance(spawn));
+                nativeFactory(() -> Sonic1ScrapEggmanInstance.class,
+                        (spawn, registry) -> new Sonic1ScrapEggmanInstance(spawn)));
         factories.put(Sonic1ObjectIds.FALSE_FLOOR,
-                (spawn, registry) -> new Sonic1FalseFloorInstance(spawn));
+                nativeFactory(() -> Sonic1FalseFloorInstance.class,
+                        (spawn, registry) -> new Sonic1FalseFloorInstance(spawn)));
     }
 
     @Override

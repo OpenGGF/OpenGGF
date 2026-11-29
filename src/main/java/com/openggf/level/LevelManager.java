@@ -1011,8 +1011,11 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         com.openggf.level.objects.ObjectManagerInternalAccess.retireInitialDispatch(objectManager);
         lostRingSpawnCoordinator.reset();
         touchResponseTable = gameModule.createTouchResponseTable(worldSession.getDataSource());
+        var registry = gameModule.createObjectRegistry();
+        com.openggf.level.objects.NativeObjectWarmup.warm(registry, level);
+        com.openggf.graphics.GameplayShaderWarmup.duringLoad(graphicsManager);
         objectManager = new ObjectManager(nativeLoads.prefix ? java.util.List.of() : level.getObjects(),
-                gameModule.createObjectRegistry(),
+                registry,
                 gameModule.getPlaneSwitcherObjectId(),
                 gameModule.getPlaneSwitcherConfig(),
                 touchResponseTable,
@@ -4145,8 +4148,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 : 0;
 
         // Rebuild ObjectManager with the new act's object spawns
+        var registry = gameModule.createObjectRegistry();
+        com.openggf.level.objects.NativeObjectWarmup.warm(registry, level);
         objectManager = new ObjectManager(level.getObjects(),
-                gameModule.createObjectRegistry(),
+                registry,
                 gameModule.getPlaneSwitcherObjectId(),
                 gameModule.getPlaneSwitcherConfig(),
                 touchResponseTable,

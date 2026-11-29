@@ -53,6 +53,8 @@ class TestPresentationSpritePixels {
                                     SpritePresentationPolicy.Target.BADNIKS,100,120),60,100,false)));
                     // Unknown projection at emission deliberately exercises the fail-open reference path.
                     byte[] reference = renderWithEmissionProjection(graphics,frame,runtime,width,projection,false);
+                    graphics.warmGameplayShaders();
+                    assertArrayEquals(reference, readPixels(width), "warmup must draw only into scratch");
                     assertArrayEquals(reference, renderWithEmissionProjection(graphics,frame,runtime,width,projection,true));
                     assertTrue(java.util.stream.IntStream.range(0,reference.length/4).anyMatch(i -> (reference[i*4]&255)!=0));
                 }
@@ -69,7 +71,12 @@ class TestPresentationSpritePixels {
             try { SpritePresentationRenderer.draw(graphics,frame,0,0,l -> true,runtime); }
             finally { graphics.setProjectionMatrixBuffer(projection); }
         },0,0,width,224);
-        glFinish(); ByteBuffer pixels = MemoryUtil.memAlloc(width*224*4);
+        glFinish();
+        return readPixels(width);
+    }
+
+    private static byte[] readPixels(int width) {
+        ByteBuffer pixels = MemoryUtil.memAlloc(width*224*4);
         try { glReadPixels(0,0,width,224,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
             byte[] result=new byte[pixels.remaining()];pixels.get(result);return result; }
         finally { MemoryUtil.memFree(pixels); }

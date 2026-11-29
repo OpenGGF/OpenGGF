@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd.objects.boss.ppz;
 
+import static com.openggf.game.soniccd.objects.CdObjectRegistration.nativeFactory;
+
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.boss.CdBossFragment;
 import com.openggf.game.soniccd.objects.boss.CdBossLevelEvents;
@@ -18,8 +20,8 @@ public final class PpzBossObjects implements CdBossFragment {
 
     @Override
     public void register(Registrar registrar) {
-        registrar.object(PpzBossEggman.ID, "Palmtree Panic boss", (spawn, r) -> new PpzBossEggman(spawn));
-        registrar.object(CAPSULE_ID, "Flower capsule", (spawn, r) -> new CdCapsule(spawn));
+        registrar.object(PpzBossEggman.ID, "Palmtree Panic boss", nativeFactory(() -> PpzBossEggman.class, (spawn, r) -> new PpzBossEggman(spawn)));
+        registrar.object(CAPSULE_ID, "Flower capsule", nativeFactory(() -> CdCapsule.class, (spawn, r) -> new CdCapsule(spawn)));
     }
 
     @Override

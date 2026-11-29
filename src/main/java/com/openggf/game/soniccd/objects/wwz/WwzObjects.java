@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd.objects.wwz;
 
+import static com.openggf.game.soniccd.objects.CdObjectRegistration.nativeFactory;
+
 import com.openggf.game.soniccd.objects.CdObjectRegistration;
 
 /**
@@ -15,20 +17,21 @@ public final class WwzObjects implements CdObjectRegistration {
     public void register(Registrar registrar) {
         // Metal Sonic's projector (ObjProjector), in the stages whose index starts it (acts 1 and 2; the stage's own code is the test).
         registrar.object(0x2F, "Projector", com.openggf.game.soniccd.objects.projector.ProjectorObjectCatalogue::indexedIn,
-                (spawn, r) -> new com.openggf.game.soniccd.objects.projector.CdProjector(spawn));
-        registrar.object(0x04, "Launcher", (spawn, r) -> new ObjLauncher(spawn));
-        registrar.object(0x05, "Freezer", (spawn, r) -> new ObjFreezer(spawn));
-        registrar.object(0x08, "Goddess statue", (spawn, r) -> new ObjGoddessStatue(spawn));
-        registrar.object(0x20, "Piston", (spawn, r) -> new ObjPiston(spawn));
-        registrar.object(0x21, "Electric beams", (spawn, r) -> new ObjElectricBeams(spawn));
-        registrar.object(0x23, "Bouncing platform", (spawn, r) -> new ObjBouncePlatform(spawn));
-        registrar.object(0x28, "Spinning platform", (spawn, r) -> new ObjSpinPlatform(spawn));
-        registrar.object(0x29, "Animal", (spawn, r) -> new ObjWwzAnimal(spawn));
-        registrar.object(0x2A, "Snake blocks", (spawn, r) -> new ObjSnakeBlocks(spawn));
-        registrar.object(0x2B, "Eggman statue", (spawn, r) -> new ObjEggmanStatue(spawn));
-        registrar.badnik(0x30, "Bata-pyon", (spawn, r) -> new ObjBataPyon(spawn));
-        registrar.badnik(0x32, "Semi", (spawn, r) -> new ObjSemi(spawn));
-        registrar.badnik(0x33, "Minomusi", (spawn, r) -> new ObjMinomusi(spawn));
+                nativeFactory(() -> com.openggf.game.soniccd.objects.projector.CdProjector.class,
+                        (spawn, r) -> new com.openggf.game.soniccd.objects.projector.CdProjector(spawn)));
+        registrar.object(0x04, "Launcher", nativeFactory(() -> ObjLauncher.class, (spawn, r) -> new ObjLauncher(spawn)));
+        registrar.object(0x05, "Freezer", nativeFactory(() -> ObjFreezer.class, (spawn, r) -> new ObjFreezer(spawn)));
+        registrar.object(0x08, "Goddess statue", nativeFactory(() -> ObjGoddessStatue.class, (spawn, r) -> new ObjGoddessStatue(spawn)));
+        registrar.object(0x20, "Piston", nativeFactory(() -> ObjPiston.class, (spawn, r) -> new ObjPiston(spawn)));
+        registrar.object(0x21, "Electric beams", nativeFactory(() -> ObjElectricBeams.class, (spawn, r) -> new ObjElectricBeams(spawn)));
+        registrar.object(0x23, "Bouncing platform", nativeFactory(() -> ObjBouncePlatform.class, (spawn, r) -> new ObjBouncePlatform(spawn)));
+        registrar.object(0x28, "Spinning platform", nativeFactory(() -> ObjSpinPlatform.class, (spawn, r) -> new ObjSpinPlatform(spawn)));
+        registrar.object(0x29, "Animal", nativeFactory(() -> ObjWwzAnimal.class, (spawn, r) -> new ObjWwzAnimal(spawn)));
+        registrar.object(0x2A, "Snake blocks", nativeFactory(() -> ObjSnakeBlocks.class, (spawn, r) -> new ObjSnakeBlocks(spawn)));
+        registrar.object(0x2B, "Eggman statue", nativeFactory(() -> ObjEggmanStatue.class, (spawn, r) -> new ObjEggmanStatue(spawn)));
+        registrar.badnik(0x30, "Bata-pyon", nativeFactory(() -> ObjBataPyon.class, (spawn, r) -> new ObjBataPyon(spawn)));
+        registrar.badnik(0x32, "Semi", nativeFactory(() -> ObjSemi.class, (spawn, r) -> new ObjSemi(spawn)));
+        registrar.badnik(0x33, "Minomusi", nativeFactory(() -> ObjMinomusi.class, (spawn, r) -> new ObjMinomusi(spawn)));
     }
 
     @Override

@@ -1,6 +1,11 @@
 package com.openggf.game.soniccd.objects;
 
 import com.openggf.level.objects.ObjectFactory;
+import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.NativeObjectWarmup;
+
+import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * One registration fragment: the common objects, or one zone's objects. Each stage file
@@ -10,6 +15,15 @@ import com.openggf.level.objects.ObjectFactory;
  */
 public interface CdObjectRegistration {
     void register(Registrar registrar);
+
+    static ObjectFactory nativeFactory(Supplier<Class<? extends ObjectInstance>> type, ObjectFactory factory) {
+        return nativeFactoryVariants(() -> List.of(type.get()), factory);
+    }
+
+    static ObjectFactory nativeFactoryVariants(Supplier<List<Class<? extends ObjectInstance>>> types,
+                                               ObjectFactory factory) {
+        return new NativeObjectWarmup.Declaration(types, factory);
+    }
 
     /**
      * Registers this fragment's sprite sheets for the loaded stage (common fragment first, then

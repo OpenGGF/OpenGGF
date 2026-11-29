@@ -34,6 +34,16 @@ public final class RewindSchemaRegistry {
         return SCHEMAS.computeIfAbsent(type, RewindSchemaRegistry::buildSchema);
     }
 
+    /** Prepare the same field plan that the default object capture path will use. */
+    public static void warmDefaultObjectSchema(Class<?> type) {
+        if (GenericRewindEligibility.usesDefaultSubclassCapture(type)) {
+            RewindClassSchema schema = defaultObjectSubclassSchemaFor(type);
+            if (!supportsDefaultObjectSubclassScalars(schema)) {
+                GenericFieldCapturer.warmDefaultObjectSubclassFields(type);
+            }
+        }
+    }
+
     static RewindClassSchema defaultObjectSubclassSchemaFor(Class<?> type) {
         Objects.requireNonNull(type, "type");
         if (!AbstractObjectInstance.class.isAssignableFrom(type) || type == AbstractObjectInstance.class) {

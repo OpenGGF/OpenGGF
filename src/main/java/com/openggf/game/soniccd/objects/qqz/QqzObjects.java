@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd.objects.qqz;
 
+import static com.openggf.game.soniccd.objects.CdObjectRegistration.nativeFactory;
+
 import com.openggf.game.soniccd.objects.CdObjectRegistration;
 
 /**
@@ -15,21 +17,22 @@ public final class QqzObjects implements CdObjectRegistration {
     public void register(Registrar registrar) {
         // Metal Sonic's projector (ObjProjector), in the stages whose index starts it (acts 1 and 2; the stage's own code is the test).
         registrar.object(0x2C, "Projector", com.openggf.game.soniccd.objects.projector.ProjectorObjectCatalogue::indexedIn,
-                (spawn, r) -> new com.openggf.game.soniccd.objects.projector.CdProjector(spawn));
+                nativeFactory(() -> com.openggf.game.soniccd.objects.projector.CdProjector.class,
+                        (spawn, r) -> new com.openggf.game.soniccd.objects.projector.CdProjector(spawn)));
         // --- qqz ---
-        registrar.badnik(0x20, "Noro Noro", (spawn, r) -> new ObjNoroNoro(spawn));
-        registrar.badnik(0x21, "Sasori", (spawn, r) -> new ObjSasori(spawn));
-        registrar.badnik(0x22, "Kemusi", (spawn, r) -> new ObjKemusi(spawn));
-        registrar.badnik(0x23, "Kumo Kumo", (spawn, r) -> new ObjKumoKumo(spawn));
-        registrar.object(0x25, "Stalactite", (spawn, r) -> new ObjStalactite(spawn));
-        registrar.object(0x27, "Circle platform", (spawn, r) -> new ObjCirclePlatform(spawn));
+        registrar.badnik(0x20, "Noro Noro", nativeFactory(() -> ObjNoroNoro.class, (spawn, r) -> new ObjNoroNoro(spawn)));
+        registrar.badnik(0x21, "Sasori", nativeFactory(() -> ObjSasori.class, (spawn, r) -> new ObjSasori(spawn)));
+        registrar.badnik(0x22, "Kemusi", nativeFactory(() -> ObjKemusi.class, (spawn, r) -> new ObjKemusi(spawn)));
+        registrar.badnik(0x23, "Kumo Kumo", nativeFactory(() -> ObjKumoKumo.class, (spawn, r) -> new ObjKumoKumo(spawn)));
+        registrar.object(0x25, "Stalactite", nativeFactory(() -> ObjStalactite.class, (spawn, r) -> new ObjStalactite(spawn)));
+        registrar.object(0x27, "Circle platform", nativeFactory(() -> ObjCirclePlatform.class, (spawn, r) -> new ObjCirclePlatform(spawn)));
         // $2A is the swing in the act 1 and 2 index (r5/object_index_1_2.asm) and a null object in act 3.
-        registrar.object(0x2A, "Swing", p -> QqzObjectCatalogue.offset(p, "swingMappings") >= 0, (spawn, r) -> new ObjSwing(spawn));
-        registrar.object(0x29, "Sine platform", (spawn, r) -> new ObjSinePlatform(spawn));
-        registrar.object(0x2B, "Large break wall", (spawn, r) -> new ObjLargeBreakWall(spawn));
-        registrar.object(0x2F, "Bridge", (spawn, r) -> new ObjBridge(spawn));
-        registrar.object(0x31, "Conveyor switch", (spawn, r) -> new ObjConveyorSwitch(spawn));
-        registrar.object(0x32, "Break wall", (spawn, r) -> new ObjBreakWall(spawn));
+        registrar.object(0x2A, "Swing", p -> QqzObjectCatalogue.offset(p, "swingMappings") >= 0, nativeFactory(() -> ObjSwing.class, (spawn, r) -> new ObjSwing(spawn)));
+        registrar.object(0x29, "Sine platform", nativeFactory(() -> ObjSinePlatform.class, (spawn, r) -> new ObjSinePlatform(spawn)));
+        registrar.object(0x2B, "Large break wall", nativeFactory(() -> ObjLargeBreakWall.class, (spawn, r) -> new ObjLargeBreakWall(spawn)));
+        registrar.object(0x2F, "Bridge", nativeFactory(() -> ObjBridge.class, (spawn, r) -> new ObjBridge(spawn)));
+        registrar.object(0x31, "Conveyor switch", nativeFactory(() -> ObjConveyorSwitch.class, (spawn, r) -> new ObjConveyorSwitch(spawn)));
+        registrar.object(0x32, "Break wall", nativeFactory(() -> ObjBreakWall.class, (spawn, r) -> new ObjBreakWall(spawn)));
         // --- end qqz ---
     }
 

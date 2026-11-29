@@ -1246,6 +1246,12 @@ public class GraphicsManager {
 		return instancedBatchingEnabled;
 	}
 
+	void warmGameplayShaders() {
+		if (glInitialized && !headlessMode && instancedBatchingEnabled && instancedPatternRenderer != null) {
+			instancedPatternRenderer.warmSoftwareVariants();
+		}
+	}
+
 	/**
 	 * Enables vertical wrap Y adjustment for sprite/object rendering.
 	 * While enabled, Y coordinates passed to renderPattern/renderPatternWithId

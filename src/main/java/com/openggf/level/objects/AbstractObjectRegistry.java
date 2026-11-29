@@ -1,11 +1,17 @@
 package com.openggf.level.objects;
 
-import com.openggf.level.LevelManager;
 import com.openggf.game.GameServices;
+import com.openggf.game.rewind.schema.RewindSchemaRegistry;
+import com.openggf.level.Level;
+import com.openggf.level.LevelManager;
 
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 /**
@@ -16,7 +22,7 @@ import java.util.logging.Logger;
  * Subclasses implement {@link #registerDefaultFactories()} to populate the map
  * and {@link #getPrimaryName(int)} to return human-readable object names.
  */
-public abstract class AbstractObjectRegistry implements ObjectRegistry, HostObjectKeyRegistry {
+public abstract class AbstractObjectRegistry implements ObjectRegistry, HostObjectKeyRegistry, NativeObjectWarmup {
 
     @Override public boolean hasObjectKey(String key) { return hasHostObjectKey(key); }
     @Override public boolean hasHostObjectKey(String key) { return com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(key); }
@@ -29,9 +35,23 @@ public abstract class AbstractObjectRegistry implements ObjectRegistry, HostObje
     }
 
     private static final Logger LOG = Logger.getLogger(AbstractObjectRegistry.class.getName());
+    private static final ClassValue<Boolean> WARM_TYPES = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                Class.forName(type.getName(), true, type.getClassLoader());
+            } catch (ClassNotFoundException impossible) {
+                throw new AssertionError(impossible);
+            }
+            RewindSchemaRegistry.warmDefaultObjectSchema(type);
+            return true;
+        }
+    };
 
     protected final Map<Integer, ObjectFactory> factories = new HashMap<>();
     private final Map<Integer, ObjectRegistryCatalog.Role> factoryRoles = new HashMap<>();
+    private final Map<ObjectFactory, Supplier<List<Class<? extends ObjectInstance>>>> nativeTypes =
+            new IdentityHashMap<>();
     private boolean loaded;
 
     protected final ObjectFactory defaultFactory = (spawn, registry) ->
@@ -55,6 +75,48 @@ public abstract class AbstractObjectRegistry implements ObjectRegistry, HostObje
     @Override
     public void reportCoverage(List<ObjectSpawn> spawns) {
         // No-op by default; S2 overrides with coverage logging.
+    }
+
+    @Override
+    public void warmNativeObjects(Level level) {
+        List<ObjectSpawn> placements = level.getObjects();
+        if (placements.isEmpty()) {
+            return;
+        }
+        ensureLoaded();
+        Set<Integer> seenIds = new HashSet<>();
+        for (ObjectSpawn spawn : placements) {
+            if (spawn.objectKey() == null && seenIds.add(spawn.objectId())) {
+                ObjectFactory factory = nativeFactoryFor(level, spawn.objectId());
+                var types = nativeTypes.get(factory);
+                if (types != null) {
+                    for (var type : types.get()) {
+                        WARM_TYPES.get(type);
+                    }
+                }
+            }
+        }
+    }
+
+    protected ObjectFactory nativeFactoryFor(Level level, int objectId) {
+        return factories.get(objectId);
+    }
+
+    protected final ObjectFactory nativeFactory(Supplier<Class<? extends ObjectInstance>> type, ObjectFactory factory) {
+        return nativeFactoryVariants(() -> List.of(type.get()), factory);
+    }
+
+    protected final ObjectFactory nativeFactoryVariants(
+            Supplier<List<Class<? extends ObjectInstance>>> types, ObjectFactory factory) {
+        nativeTypes.put(factory, types);
+        return factory;
+    }
+
+    protected final ObjectFactory recordNativeDeclaration(ObjectFactory factory) {
+        if (factory instanceof NativeObjectWarmup.Declaration declaration) {
+            return nativeFactoryVariants(declaration.types(), declaration.factory());
+        }
+        return factory;
     }
 
     @Override

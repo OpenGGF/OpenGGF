@@ -4,6 +4,10 @@ Unreleased. Development since the [0.7.20261105](CHANGELOG.0.7.md) release. Add 
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
+## Frame-deadline performance
+
+- Warm stock placement classes and their rewind schemas during level loading, and precompile instanced sprite variants on llvmpipe using an offscreen target.
+
 
 ## Gameplay and presentation
 

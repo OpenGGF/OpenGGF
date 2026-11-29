@@ -18,6 +18,7 @@ public final class Sonic2LevelOnlyObjectRegistry extends Sonic2ObjectRegistry im
     @Override public ObjectWindowingStrategy objectWindowingStrategy() { return delegate.objectWindowingStrategy(); }
     @Override public ObjectInstance create(ObjectSpawn spawn) { return delegate.create(spawn); }
     @Override public void reportCoverage(List<ObjectSpawn> spawns) { delegate.reportCoverage(spawns); }
+    @Override public void warmNativeObjects(com.openggf.level.Level level) { NativeObjectWarmup.warm(delegate, level); }
     @Override public String getPrimaryName(int id) { return delegate.getPrimaryName(id); }
     @Override public List<String> getAliases(int id) { return delegate.getAliases(id); }
     @Override public boolean hasObjectKey(String key) { return delegate.hasObjectKey(key); }

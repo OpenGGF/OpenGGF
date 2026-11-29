@@ -97,6 +97,7 @@ public final class SonicCdObjectRegistry extends AbstractObjectRegistry {
             Map<Integer, java.util.function.Predicate<com.openggf.game.soniccd.CdStagePayload>> scopes) {
         return new CdObjectRegistration.Registrar() {
             @Override public void object(int objectId, String name, ObjectFactory factory) {
+                factory = recordNativeDeclaration(factory);
                 target.put(objectId, factory);
                 factoryNames.put(factory, name);
                 names.putIfAbsent(objectId, name);
@@ -115,10 +116,18 @@ public final class SonicCdObjectRegistry extends AbstractObjectRegistry {
             }
 
             @Override public void stageObject(String idColumn, String name, ObjectFactory factory) {
+                factory = recordNativeDeclaration(factory);
                 mapped.put(idColumn, factory);
                 factoryNames.put(factory, name);
             }
         };
+    }
+
+    @Override
+    protected ObjectFactory nativeFactoryFor(com.openggf.level.Level level, int objectId) {
+        ObjectFactory factory = level instanceof CdLevel cd
+                ? stageFactory(cd.payload(), objectId) : null;
+        return factory != null ? factory : common.get(objectId);
     }
 
     @Override

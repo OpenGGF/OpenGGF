@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd.objects.boss.wwz;
 
+import static com.openggf.game.soniccd.objects.CdObjectRegistration.nativeFactory;
+
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.boss.CdBossFragment;
 import com.openggf.game.soniccd.objects.boss.CdBossLevelEvents;
@@ -21,9 +23,9 @@ public final class WwzBossObjects implements CdBossFragment {
 
     @Override
     public void register(Registrar registrar) {
-        registrar.object(WwzBossEggman.ID, "Wacky Workbench boss", (spawn, r) -> new WwzBossEggman(spawn));
-        registrar.object(WwzConductor.ID, "Boss conductor", (spawn, r) -> new WwzConductor(spawn));
-        registrar.object(CAPSULE_ID, "Flower capsule", (spawn, r) -> new CdCapsule(spawn));
+        registrar.object(WwzBossEggman.ID, "Wacky Workbench boss", nativeFactory(() -> WwzBossEggman.class, (spawn, r) -> new WwzBossEggman(spawn)));
+        registrar.object(WwzConductor.ID, "Boss conductor", nativeFactory(() -> WwzConductor.class, (spawn, r) -> new WwzConductor(spawn)));
+        registrar.object(CAPSULE_ID, "Flower capsule", nativeFactory(() -> CdCapsule.class, (spawn, r) -> new CdCapsule(spawn)));
     }
 
     @Override

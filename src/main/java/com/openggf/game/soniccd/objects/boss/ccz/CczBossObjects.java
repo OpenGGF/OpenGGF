@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd.objects.boss.ccz;
 
+import static com.openggf.game.soniccd.objects.CdObjectRegistration.nativeFactory;
+
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.boss.CdBossFragment;
 import com.openggf.game.soniccd.objects.boss.CdBossLevelEvents;
@@ -23,9 +25,9 @@ public final class CczBossObjects implements CdBossFragment {
 
     @Override
     public void register(Registrar registrar) {
-        registrar.object(CczBossEntryBarrier.ID, "Collision Chaos boss entry barrier", (spawn, r) -> new CczBossEntryBarrier(spawn));
-        registrar.object(CczBossMachine.ID, "Collision Chaos boss", (spawn, r) -> new CczBossMachine(spawn));
-        registrar.object(CAPSULE_ID, "Flower capsule", (spawn, r) -> new CdCapsule(spawn));
+        registrar.object(CczBossEntryBarrier.ID, "Collision Chaos boss entry barrier", nativeFactory(() -> CczBossEntryBarrier.class, (spawn, r) -> new CczBossEntryBarrier(spawn)));
+        registrar.object(CczBossMachine.ID, "Collision Chaos boss", nativeFactory(() -> CczBossMachine.class, (spawn, r) -> new CczBossMachine(spawn)));
+        registrar.object(CAPSULE_ID, "Flower capsule", nativeFactory(() -> CdCapsule.class, (spawn, r) -> new CdCapsule(spawn)));
     }
 
     @Override
