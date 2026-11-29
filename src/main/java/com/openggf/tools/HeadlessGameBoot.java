@@ -426,6 +426,7 @@ public final class HeadlessGameBoot implements AutoCloseable {
         graphicsManager.setHeadlessMode(false);
         try {
             graphicsManager.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
+            com.openggf.graphics.SpriteSatInternalAccess.allowDefaultStencilReuse(graphicsManager);
         } catch (IOException e) {
             throw new RuntimeException("Failed to initialise GraphicsManager shader", e);
         }
