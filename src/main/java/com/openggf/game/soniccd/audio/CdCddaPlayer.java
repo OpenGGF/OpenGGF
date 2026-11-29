@@ -53,7 +53,8 @@ public final class CdCddaPlayer {
         public static final State IDLE = new State(0, false, false, 0, 0, RESET_VOLUME, RESET_VOLUME, RESET_VOLUME, false);
     }
 
-    private static final int CHUNK_FRAMES = 75;
+    // Bound synchronous refills to two hunks on CHDs that store eight CD frames per hunk.
+    private static final int CHUNK_FRAMES = 8;
     private static final int SAMPLES_PER_FRAME = 588;
 
     private final TrackSource source;
