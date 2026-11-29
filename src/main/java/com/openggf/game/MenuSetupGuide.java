@@ -42,20 +42,26 @@ public final class MenuSetupGuide {
     public record Outcome(Exit exit, String gameId) { }
 
     public enum OnlineRacing {
-        READY("menu.setup.mp.online_note", true),
-        DISABLED("menu.setup.mp.enable_online", true),
-        ABSENT("menu.setup.mp.unavailable", false),
-        UNAVAILABLE("menu.setup.mp.online_unavailable", false);
+        READY(true),
+        DISABLED(true),
+        ABSENT(false),
+        UNAVAILABLE(false);
 
-        private final String noteKey;
         private final boolean selectable;
 
-        OnlineRacing(String noteKey, boolean selectable) {
-            this.noteKey = noteKey;
+        OnlineRacing(boolean selectable) {
             this.selectable = selectable;
         }
 
-        String note() { return UiMessages.text(noteKey); }
+        String note() {
+            return switch (this) {
+                case READY -> UiMessages.text("menu.setup.mp.online_note");
+                case DISABLED -> UiMessages.text("menu.setup.mp.enable_online");
+                case ABSENT -> UiMessages.text("menu.setup.mp.unavailable");
+                case UNAVAILABLE -> UiMessages.text("menu.setup.mp.online_unavailable");
+            };
+        }
+
         boolean selectable() { return selectable; }
     }
 
