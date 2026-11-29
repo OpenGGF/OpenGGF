@@ -7,6 +7,15 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Angel Island's hollow tree** now uses the cartridge's Player 2 standing
+  bit selection when Player 1 changes riding pose.
+
+- **Hydrocity's Mega Chopper** counts new directional presses while attached.
+  Releasing one direction while holding the other no longer counts toward escape.
+
+- **Death Egg retracting springs** honor the collision path selected by their
+  subtype. Retail placements keep the rider's current path.
+
 - Holding rewind as a level reveal fade ends now starts rewinding on the next
   eligible frame and preserves the existing rewind history.
 

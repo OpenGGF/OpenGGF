@@ -160,16 +160,6 @@ and playable LRZ; preserve other characters, velocity-only contacts, KiS2 and
 baseline-agreeing trace rows. The precise SOZ fatal-contact ownership and broader
 route/pixel parity are not established by the measured native hit writes.
 
-## Mega Chopper shake escape counts held directions, not new presses — 2026-11-05
-
-`Check_LRControllerShake` (sonic3k.asm:179972-179993) counts a change only when
-Left or Right is newly pressed. `MegaChopperBadnikInstance.processShakeEscape`
-reads the held Left/Right state, so an overlapping pattern such as pressing Left
-while Right is still held counts differently from the ROM. Strict alternation,
-as the HCZ1 route controller uses, counts the same in both. Found while fixing
-the HCZ1 first-fan route regression for 0.7. Removal condition: count newly
-pressed directions as the ROM does, with a focused overlap-pattern test.
-
 ## LBZ final boss laser heads skip their Obj_FlickerMove flight — 2026-11-01
 
 `Child_Draw_Sprite_FlickerMove` turns a laser head whose segment detaches into
@@ -181,17 +171,6 @@ moving head in the ROM; the engine muzzle holds the head's last position. The
 retirement also frees the head's SST slot earlier than the ROM. Removal
 condition: model the head's FlickerMove flight and slot lifetime, then let the
 muzzle follow it.
-
-## AIZ hollow tree Player 2 standing-bit leak is not modelled — 2026-10-31
-
-`AIZHollowTree_CheckPlayers` (sonic3k.asm:43693-43707) ships with
-`addq.b #p2_standing_bit-p1_standing_bit,d6`. While Player 1 rides the tree, d6
-still holds whatever `Perform_Player_DPLC` left behind, so Player 2 tests an
-unrelated status bit and can grab or release the tree erratically.
-`AizHollowTreeObjectInstance` always uses Player 2's own bit, which is the
-`FixBugs` branch. Removal condition: derive the residual d6 value from the
-player DPLC routines as a semantic rule (not register emulation) and apply it
-to Player 2's ride test, or record a user-authorised exception.
 
 ## Entry snapshot picture differences — 2026-11-03
 

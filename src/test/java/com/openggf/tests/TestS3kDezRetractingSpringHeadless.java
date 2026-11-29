@@ -415,6 +415,20 @@ class TestS3kDezRetractingSpringHeadless {
         }
     }
 
+    @Test
+    void launchSelectsOnlyAnExplicitCollisionPath() {
+        var sprite = fixture().sprite();
+        var standing = new SolidContact(true, false, false, true, false);
+        for (int[] example : new int[][] {{0x0A, 12, 14}, {0x06, 14, 12},
+                {0x02, 14, 14}, {0x0E, 12, 12}}) {
+            sprite.setTopSolidBit((byte) example[1]);
+            sprite.setLrbSolidBit((byte) (example[1] + 1));
+            place(RECORD_8_FLAGS, example[0]).onSolidContact(sprite, standing, 0);
+            assertEquals(example[2], sprite.getTopSolidBit(), "loc_23020 top bit");
+            assertEquals(example[2] + 1, sprite.getLrbSolidBit(), "loc_23036 LRB bit");
+        }
+    }
+
     // --- helpers ---
 
     private int extensionAfterOneUpdateAt(int dy) {
