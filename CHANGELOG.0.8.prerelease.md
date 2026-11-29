@@ -1336,6 +1336,10 @@ under the matching area heading; see the
 
 ## Maintenance and release preparation
 
+- **Game status and object coverage:** the player guide lists the current
+  attract-demo rotations and Sonic 2 debug placement. The Sonic 3 & Knuckles
+  object checklist reflects the current registry coverage.
+
 - **Long gameplay sessions release old ROM work.** The hardware timing queue
   retires claimed jobs as rewind history moves past them. S3K results screens
   retain the art they need to redraw after a rewind. The scheduler reuses
