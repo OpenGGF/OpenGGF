@@ -150,7 +150,7 @@ final class SidekickTeamEditor {
             Row target = rows.get(index);
             if (editable(target) && index == selected && pointer.x() < arrowRight(target.slot())) {
                 // The focused row's arrows are click targets; the rest of the row opens its actions.
-                cycle(target.slot(), pointer.x() < 32 ? -1 : 1);
+                cycle(target.slot(), pointer.x() < nameLeft() - 4 ? -1 : 1);
             } else {
                 clicked = index == selected;
                 if (index != selected) MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
@@ -318,6 +318,7 @@ final class SidekickTeamEditor {
             int visible = visibleRows(top);
             int pitch = rowPitch();
             int textDy = (pitch - MenuChrome.compactLineHeight()) / 2 + MenuChrome.compactMetrics().above();
+            int nameX = nameLeft();
             if (team.isEmpty()) {
                 // An empty line is a choice, not a fault: an information row above the way to add one.
                 int y = top + (emptyAfter() + 1) * pitch;
@@ -339,12 +340,12 @@ final class SidekickTeamEditor {
                     int noteWidth = Math.min(MenuChrome.compactWidth(note), (width - 60) / 2);
                     MenuChrome.compact(font, page(note, noteWidth), width - 16 - noteWidth, y + textDy,
                             focused ? MenuChrome.MUTED : MenuChrome.DIM);
-                    String name = page(rowText(row), width - 76 - noteWidth);
-                    MenuChrome.compact(font, name, 36, y + textDy, ink);
+                    String name = page(rowText(row), width - nameX - 40 - noteWidth);
+                    MenuChrome.compact(font, name, nameX, y + textDy, ink);
                     if (focused) {
                         int arrowY = y + (pitch - 5) / 2;
-                        MenuChrome.triangle(font, 29, arrowY, 3, 'L', MenuChrome.GOLD, 1f);
-                        MenuChrome.triangle(font, 38 + MenuChrome.compactWidth(name), arrowY, 3, 'R', MenuChrome.GOLD, 1f);
+                        MenuChrome.triangle(font, nameX - 7, arrowY, 3, 'L', MenuChrome.GOLD, 1f);
+                        MenuChrome.triangle(font, nameX + 2 + MenuChrome.compactWidth(name), arrowY, 3, 'R', MenuChrome.GOLD, 1f);
                     }
                 } else {
                     MenuChrome.compact(font, page(rowText(row), width / 2 - 24), 16, y + textDy,
@@ -404,8 +405,13 @@ final class SidekickTeamEditor {
         return MenuStyle.pageText(text, Math.max(1, pixels), MenuStyle.COMPACT, ticks);
     }
 
+    private int nameLeft() {
+        int numberWidth = MenuChrome.compactWidth(Integer.toString(team.size()));
+        return Math.max(36, 26 + numberWidth);
+    }
+
     private int arrowRight(int slot) {
-        return 42 + MenuChrome.compactWidth(name(slot < 0 ? main : team.get(slot)));
+        return nameLeft() + 6 + MenuChrome.compactWidth(name(slot < 0 ? main : team.get(slot)));
     }
 
     static int rowPitch() { return Math.max(14, MenuChrome.compactLineHeight() + 6); }

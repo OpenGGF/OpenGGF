@@ -39,6 +39,19 @@ class TestSidekickTeamEditor {
         assertTrue(editor.closed());
     }
 
+    @Test
+    void longTeamKeepsSlotNumbersClearOfTheCharacterControls() {
+        String team = String.join(",", java.util.Collections.nCopies(99, "tails"));
+        var editor = SidekickTeamEditor.directLaunch("sonic", team, "tails", value -> { });
+        editor.activate(new SidekickTeamEditor.Row(SidekickTeamEditor.Kind.ADD, -1));
+        PixelFont font = mock(PixelFont.class);
+        editor.render(font, 320);
+
+        int firstClearNameX = 16 + MenuChrome.compactWidth("100") + 7;
+        verify(font).drawText(eq("Tails"), intThat(x -> x >= firstClearNameX), anyInt(), eq(MenuStyle.COMPACT),
+                eq(MenuChrome.GOLD[0]), eq(MenuChrome.GOLD[1]), eq(MenuChrome.GOLD[2]), eq(1f));
+    }
+
     private static void assertPerformanceWarning(SidekickTeamEditor editor, boolean expected) {
         PixelFont font = mock(PixelFont.class);
         editor.render(font, 320);
