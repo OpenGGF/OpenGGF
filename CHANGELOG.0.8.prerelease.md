@@ -294,6 +294,8 @@ under the matching area heading; see the
   state, including after rewind. Subbosses request shake through its flag alone.
   Seamless reload supports mod-wrapped event providers; projected indoor views
   retain camera-copy shake, and rewind preserves timed as well as constant shake.
+  The Act 1 terrain reload carries background mode and drift into Act 2.
+  Empty cloud addresses leave the next scroll word for the next live cloud.
 
 - **Sonic CD (development preview):** Sonic CD runs from the user's own USA
   disc image (a cue sheet and its tracks, or a lossless CHD made from them with
