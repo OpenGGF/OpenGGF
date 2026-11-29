@@ -567,10 +567,6 @@ under the matching area heading; see the
   `--draw-mode` and `--dormant-style`; both are pinned so
   a personal setting never changes a capture.
 
-- **Larger CPU sidekick teams:** Settings and authored teams can use more than
-  16 sidekicks. Both team editors warn above 32, and launch shows an error if
-  the selected team exceeds the available character art space.
-
 - **Walking partners jump back in where there is no floor:** a CPU partner that
   returns by walking in (a Sonic partner, or a walking mod character) used to wait
   off screen for good wherever the level had no terrain floor to walk in on, such
@@ -742,6 +738,10 @@ under the matching area heading; see the
   Sonic 3 & Knuckles logo) stays 4:3 between the bars: it is 320 pixels of art
   with nothing beside it. What the wider picture adds is described under
   [ending scenes in a wider picture](docs/S3K_KNOWN_DISCREPANCIES.md#ending-scenes-in-a-wider-picture).
+
+- **Larger CPU sidekick teams:** Settings and authored teams can use more than
+  16 sidekicks. Both team editors warn above 32, and launch shows an error if
+  the selected team exceeds the available character art space.
 
 - **Separate music and sound-effect volumes:** Settings → Audio has Music
   volume and Sound effects volume sliders (`audio.musicVolume`,
