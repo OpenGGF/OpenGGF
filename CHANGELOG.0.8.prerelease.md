@@ -25,6 +25,15 @@ under the matching area heading; see the
 - Holding rewind as a level reveal fade ends now starts rewinding on the next
   eligible frame and preserves the existing rewind history.
 
+- **Retail cheats:** Sonic 1 recognizes its regional title codes and A+Start.
+  Sonic 2's Options sound test unlocks A+Start level select. The 15-continue
+  code carries its award into gameplay when starting from Options' 1 PLAYER
+  row. Title Start and a Level Select level launch clear the count.
+  Sonic 2 and Knuckles in Sonic 2 award the emerald count when
+  their respective sound-test codes finish. The Angel Island vine unlocks
+  the locked-on Sonic 3 & Knuckles title's Sound Test choice, which opens
+  Level Select. The vine unlock also admits the Mushroom Hill pulley debug code.
+
 - **Locked-on Sonic 3 & Knuckles level select:** the ROM's 33 choices now
   include the Lava Reef boss, Hidden Palace, the Death Egg finale, Pachinko,
   Slots and both Blue Sphere sets. C cycles the numbered teams, Start observes

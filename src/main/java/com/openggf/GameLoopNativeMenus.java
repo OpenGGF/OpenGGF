@@ -11,6 +11,7 @@ import com.openggf.game.internal.TitleReturningLevelSelect;
 import com.openggf.game.internal.TitleAttractDemo;
 import com.openggf.game.nativemenu.NativeMenuController;
 import com.openggf.game.nativemenu.NativeMenuHostContext;
+import com.openggf.game.nativemenu.NativeMenuScreen.RetainedProgress;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.SessionManager;
@@ -445,12 +446,20 @@ final class GameLoopNativeMenus {
             throw new IllegalStateException("Native level launch requires a world and exact team");
         }
         var progress = exit.resetProgress() ? null : GameServices.gameState().capture();
+        var launchPublisher = publisher;
+        if (exit.retainedProgress() == RetainedProgress.SPECIAL_STAGES_AND_CONTINUES) {
+            int continues = progress.continues();
+            launchPublisher = mode -> {
+                NativeGameStateOps.restoreContinues(mode.getGameStateManager(), continues);
+                publisher.accept(mode);
+            };
+        }
         var root = world.rootGameModule();
         var module = world.getGameModule();
         nativeMenus.close();
         try {
             bootstrap.get().openNativeMenuLaunch(root, module, engineServices,
-                    loop.configService, exit.zone(), exit.act(), publisher, exit.team(), progress);
+                    loop.configService, exit.zone(), exit.act(), launchPublisher, exit.team(), progress);
         } catch (IOException failure) {
             throw new IllegalStateException("Failed to load native menu launch", failure);
         }

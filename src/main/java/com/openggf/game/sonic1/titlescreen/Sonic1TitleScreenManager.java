@@ -4,9 +4,10 @@ import com.openggf.game.presentation.TitleCharacterPresentation;
 import com.openggf.game.CharacterPresentation.Host;
 import com.openggf.game.CharacterPresentation.TitlePart;
 
+import com.openggf.audio.GameSound;
 import com.openggf.control.InputHandler;
-import com.openggf.configuration.SonicConfiguration;
-import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.control.PlayerInputState;
+import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.sonic1.audio.Sonic1Music;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.TitleAttractDemo;
@@ -26,14 +27,17 @@ import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.scroll.M68KMath;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.logging.Logger;
 
 import static org.lwjgl.opengl.GL11.glClearColor;
 
-import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPressed;
 import static com.openggf.control.InputActionMasks.ACTION_A;
 import static com.openggf.control.InputActionMasks.ACTION_C;
-import static com.openggf.sprites.playable.AbstractPlayableSprite.*;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
 
 /**
  * Manages the Sonic 1 Title Screen.
@@ -66,13 +70,6 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
     private static final Logger LOGGER = Logger.getLogger(Sonic1TitleScreenManager.class.getName());
 
     private static Sonic1TitleScreenManager instance;
-
-    private final SonicConfigurationService configService;
-    private static final int[] TITLE_CODE = {INPUT_UP, INPUT_DOWN, INPUT_LEFT, INPUT_RIGHT, 0};
-    private int titleCodeIndex;
-    private int titleCPresses;
-    private boolean levelSelectUnlocked;
-    private boolean startsLevelSelect;
 
     private final Sonic1TitleScreenDataLoader dataLoader = new Sonic1TitleScreenDataLoader();
     private final PatternDesc reusableDesc = new PatternDesc();
@@ -258,17 +255,33 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
 
     private BackgroundOverride backgroundOverride;
 
+    // LevSelCode_J and LevSelCode_US (sonic.asm:2345-2354). The zero is sampled
+    // on the first direction-neutral frame after the final press.
+    private static final int[] SHORT_CHEAT = {INPUT_UP, INPUT_DOWN, INPUT_LEFT, INPUT_RIGHT, 0};
+    private static final int[] DOMESTIC_REV01_CHEAT = {
+            INPUT_UP, INPUT_DOWN, INPUT_DOWN, INPUT_DOWN, INPUT_LEFT, INPUT_RIGHT, 0
+    };
+    private static final int DIRECTION_MASK = INPUT_UP | INPUT_DOWN | INPUT_LEFT | INPUT_RIGHT;
+    private final boolean overseasConsole;
+    private final BooleanSupplier rev00;
+    private int matchedDirections;
+    private int cPresses;
+    private boolean levelSelectUnlocked;
+    private boolean slowMotionUnlocked;
+    private TitleScreenAction exitAction = TitleScreenAction.ONE_PLAYER;
+
     /** Installs (or, with null, removes) a replacement for the title's Plane B. */
     public void setBackgroundOverride(BackgroundOverride override) {
         this.backgroundOverride = override;
     }
 
     public Sonic1TitleScreenManager() {
-        this(null);
+        this(true, () -> false);
     }
 
-    Sonic1TitleScreenManager(SonicConfigurationService configService) {
-        this.configService = configService;
+    public Sonic1TitleScreenManager(boolean overseasConsole, BooleanSupplier rev00) {
+        this.overseasConsole = overseasConsole;
+        this.rev00 = rev00;
     }
 
     public static Sonic1TitleScreenManager getInstance() {
@@ -276,10 +289,6 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
             instance = new Sonic1TitleScreenManager();
         }
         return instance;
-    }
-
-    private SonicConfigurationService configuration() {
-        return configService != null ? configService : GameServices.configuration();
     }
 
     /**
@@ -306,9 +315,9 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
     public int attractTitleTicks() { return attractTitleTicks; }
 
     private void initialize(boolean fromSega) {
-        titleCodeIndex = 0;
-        titleCPresses = 0;
-        startsLevelSelect = false;
+        matchedDirections = 0;
+        cPresses = 0;
+        exitAction = TitleScreenAction.ONE_PLAYER;
         titleCharactersResolved = false; titleLead = null; titleSidekick = null;
         LOGGER.info("Initializing Sonic 1 Title Screen");
 
@@ -393,8 +402,6 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
 
         frameCounter++;
 
-        int startKey = configuration().getInt(SonicConfiguration.JUMP);
-
         switch (state) {
             case SEGA_LOGO:
                 updateSegaLogo(input);
@@ -434,7 +441,7 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
                 break;
 
             case ACTIVE:
-                updateActiveTitle(input, startKey);
+                updateActiveTitle(input);
                 break;
 
             case EXITING:
@@ -446,45 +453,60 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
         }
     }
 
-    private void updateActiveTitle(InputHandler input, int startKey) {
-        // Tit_ChkStartOrDemo and Tit_ChkLevSel (sonic.asm:2159-2169)
-        // check expiry first. GotoDemo_ChkLoop (sonic.asm:2384-2388)
-        // gives Start priority during the following 30 waits.
+    private void updateActiveTitle(InputHandler input) {
+        // Tit_ChkStartOrDemo (sonic.asm:2159-2163) checks expiry before Start.
+        // GotoDemo_ChkLoop (sonic.asm:2384-2388) gives Start priority during
+        // the following 30 waits.
         boolean preDelay = attractEnabled && attractTitleTicks >= Sonic1AttractProgram.TITLE_WAITS;
         boolean expires = attractEnabled && attractTitleTicks + 1 == Sonic1AttractProgram.TITLE_WAITS;
         updateMainScreen(preDelay);
-        var pad = input.logical().player1();
-        if (!preDelay) readTitleCheat(pad);
-        boolean start = pad.startPressed() || (!preDelay && nativeMenuKeyPressed(input, startKey));
-        if (!expires && start) {
-            startsLevelSelect = levelSelectUnlocked && (pad.actionHeldMask() & ACTION_A) != 0;
+        PlayerInputState player = input.logical().player1();
+        if (!preDelay) {
+            checkTitleCheat(player);
+        }
+        if (!expires && player.startPressed()) {
+            // Tit_ChkLevSel (sonic.asm:2165-2169) tests held A after the Start edge.
+            exitAction = levelSelectUnlocked && (player.actionHeldMask() & ACTION_A) != 0
+                    ? TitleScreenAction.LEVEL_SELECT : TitleScreenAction.ONE_PLAYER;
             state = State.EXITING;
             return;
         }
         attractTitleTicks++;
     }
 
-    private void readTitleCheat(com.openggf.control.PlayerInputState pad) {
-        // Tit_EnterCheat and Tit_ActivateCheat (sonic.asm:2097-2136), overseas code.
-        // FixBugs=0 leaves the completed sequence at its terminator until a direction resets it.
-        int directions = pad.pressedMask() & (INPUT_UP | INPUT_DOWN | INPUT_LEFT | INPUT_RIGHT);
-        if (titleCodeIndex < TITLE_CODE.length && TITLE_CODE[titleCodeIndex] == directions) {
-            titleCodeIndex++;
-            if (directions == 0) {
-                int cPairs = (titleCPresses >> 1) & 3;
-                if (cPairs == 0) {
+    /** Tit_EnterCheat through Tit_CountC (sonic.asm:2097-2156), shipped FixBugs=0. */
+    private void checkTitleCheat(PlayerInputState player) {
+        int[] code = overseasConsole || rev00.getAsBoolean() ? SHORT_CHEAT : DOMESTIC_REV01_CHEAT;
+        int direction = player.pressedMask() & DIRECTION_MASK;
+        if (matchedDirections < code.length && code[matchedDirections] == direction) {
+            matchedDirections++;
+            if (direction == 0) {
+                int cheat = (cPresses >>> 1) & 3;
+                if (cheat == 0) {
                     levelSelectUnlocked = true;
-                } else {
-                    var state = GameServices.gameStateOrNull();
-                    if (state != null) com.openggf.game.LevelDebugPlacement.of(state).unlockCheat();
+                } else if (overseasConsole) {
+                    slowMotionUnlocked = true;
+                    LevelDebugPlacement.of(GameServices.gameState()).unlockCheat();
+                } else if (cheat == 1) {
+                    slowMotionUnlocked = true;
+                } else if (cheat == 2) {
+                    LevelDebugPlacement.of(GameServices.gameState()).unlockCheat();
                 }
-                GameServices.audio().playSfx(com.openggf.game.sonic1.audio.Sonic1Sfx.RING.id);
+                GameServices.audio().playSfx(GameSound.RING);
             }
-        } else if (directions != 0) {
-            titleCodeIndex = 0;
+        } else if (direction != 0) {
+            // FixBugs=1 retries a mismatched Up immediately and clears the
+            // counter at completion. Retail waits for a fresh direction.
+            matchedDirections = 0;
         }
-        // Tit_CountC (sonic.asm:2152-2156) samples C after checking the code.
-        if ((pad.actionPressedMask() & ACTION_C) != 0) titleCPresses++;
+        if ((player.actionPressedMask() & ACTION_C) != 0) {
+            cPresses++;
+        }
+    }
+
+    /** Pause+B consumes this flag in the ROM's PauseGame routine. */
+    public boolean isSlowMotionUnlocked() {
+        return slowMotionUnlocked;
     }
 
     private void updateSegaLogo(InputHandler input) {
@@ -1267,7 +1289,7 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
 
     @Override
     public TitleScreenAction consumeExitAction() {
-        return startsLevelSelect ? TitleScreenAction.LEVEL_SELECT : TitleScreenAction.ONE_PLAYER;
+        return exitAction;
     }
 
     @Override

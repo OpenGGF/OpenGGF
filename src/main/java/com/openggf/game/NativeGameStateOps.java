@@ -45,8 +45,18 @@ public final class NativeGameStateOps {
         state.restoreLives((state.getLives() + 1) & 0xFF);
     }
 
+    /** Writes the native Continue_count byte without changing other progress. */
+    public static void restoreContinues(GameStateManager state, int value) {
+        state.restoreContinues(value);
+    }
+
     public static void capContinues(GameStateManager state, int maximum) {
         state.capContinues(maximum);
+    }
+
+    /** Writes the native emerald count independently of per-stage collection flags. */
+    public static void restoreEmeraldCount(GameStateManager state, int value) {
+        state.restoreEmeraldCount(value);
     }
 
     public static void restoreSpecialStageSaveProgress(GameStateManager state, int rings, int stageIndex) {
