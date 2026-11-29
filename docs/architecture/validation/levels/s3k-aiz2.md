@@ -1556,8 +1556,8 @@ The wave lead owns frontier-log updates and combined delivery qualification.
 ## Ordinary boss glide rebound — 2026-11-07
 
 PR #549 delivers the native rebound for active Knuckles on ordinary and finishing
-hits. The AIZ2 tests exercise the real boss touch path with a positioned player and check the flag,
-falling pose, facing and standing radii after velocity reflection. The focused
+hits. The AIZ2 tests position the player on the boss touch path and check the
+flag, falling pose, facing and standing radii after velocity reflection. The focused
 selection on `f5e4054a2e` passed 543 cases, including Sonic and Tails controls,
 KiS2 and the six maintained SOZ battle routes, with zero skips. The separate
 Sonic + Tails AIZ replay passed 17/17.
@@ -1565,9 +1565,10 @@ Sonic + Tails AIZ replay passed 17/17.
 The solo native-movement Knuckles SOZ route at 800px uses an engine-authored
 controller that reads the live boss and player positions. Its original approach
 died at tick 4845 after four hits with the corrected glide. The fatal contact
-was the side of the X-flipped `$6B` invisible block, whose `loc_1F66C`
-(sonic3k.asm:43552-43569) and `sub_1F734` (sonic3k.asm:43634-43641) call
-`Kill_Character` directly. With that contact state the ROM also kills.
+was the side of the X-flipped `$6B` invisible block. The ROM's
+`loc_1F66C` (sonic3k.asm:43552-43569) calls
+`sub_1F734` (sonic3k.asm:43634-43641), which calls `Kill_Character` directly.
+The ROM also kills in that contact state.
 The delivery moves the controller target eight pixels closer to the boss,
 from −48 to −40. It retains the jump rhythm and the eight-hit, capsule,
 results, redraw, graph replay and playable LRZ assertions.

@@ -125451,3 +125451,7 @@ level iteration and the vine phase at return.
   The fixture and assertions are unchanged. See the
   [AIZ2 rebound evidence](../architecture/validation/levels/s3k-aiz2.md#ordinary-boss-glide-rebound--2026-11-07)
   for the ROM tail and SOZ route coverage.
+- After merging develop to resolve the reported conflict, the same sequential
+  replay on parent `560e8b11b3` and head `c6a9de4e99` reproduced the row and
+  mismatch streams for both revisions, including the two source-closure
+  failures. Both runs found all ROM inputs and had zero skips.
