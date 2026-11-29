@@ -2827,6 +2827,7 @@ public class GameLoop {
                         dataSelect.reset();
                     }
                 } catch (RuntimeException e) {
+                    if (e instanceof com.openggf.level.TeamArtCapacityRejection rejected) throw rejected;
                     restoreDataSelectAfterLaunchFailure(dataSelect, pendingAction, e);
                 }
                 GameLoopPlcLifecycle.revealDataSelectLaunch(resolveFadeManager(), currentGameMode

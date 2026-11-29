@@ -53,8 +53,6 @@ final class LevelPlayableArtInitializer {
     private final CrossGameFeatureProvider crossGameFeatures;
 
     private int sidekickPatternBankCursor;
-    private int legacyDustBankCount;
-    private int legacyTailsTailBankCount;
     private final Map<String, DynamicArtDecisionOwner> playerArtDplcOwners = new HashMap<>();
 
     LevelPlayableArtInitializer(LevelManager levelManager,
@@ -198,45 +196,20 @@ final class LevelPlayableArtInitializer {
                         + (validArt(mainArt) ? "a sidekick" : "the main character") + " is missing or unusable.");
                 return;
             }
-            int cursor = 0;
-            Integer mainShiftedBase = null;
-            if (!playable.characterKey().isBuiltin()) {
-                mainShiftedBase = LevelManager.SIDEKICK_PATTERN_BASE;
-                cursor = checkedBankEnd(cursor, mainArt.bankSize());
-            }
+            TeamArtBudget budget = new TeamArtBudget(graphicsManager.getPatternAtlas());
+            Integer mainShiftedBase = playable.characterKey().isBuiltin() ? null : budget.reserve(mainArt);
+            if (mainShiftedBase == null) budget.includeFixed(mainArt);
             List<Integer> sidekickBases = new ArrayList<>(sidekickArts.size());
             for (SpriteArtSet sidekickArt : sidekickArts) {
-                sidekickBases.add(LevelManager.SIDEKICK_PATTERN_BASE + cursor);
-                cursor = checkedBankEnd(cursor, sidekickArt.bankSize());
+                sidekickBases.add(budget.reserve(sidekickArt));
             }
-            List<AbstractPlayableSprite> allPlayables = new ArrayList<>(sidekicks.size() + 1);
-            allPlayables.add(playable);
-            allPlayables.addAll(sidekicks);
-            List<SpriteArtSet> allPlayableArt = new ArrayList<>(sidekickArts.size() + 1);
-            allPlayableArt.add(mainArt);
-            allPlayableArt.addAll(sidekickArts);
-            List<PreparedAuxiliaryArt> auxiliaries = new ArrayList<>(allPlayables.size());
-            int dustCount = 0;
-            int tailCount = 0;
-            for (int i = 0; i < allPlayables.size(); i++) {
-                SpriteArtSet dust = loadSpindashDustArt(allPlayables.get(i));
-                Integer dustBase = null;
-                if (validArt(dust) && dustCount++ > 0) {
-                    dustBase = LevelManager.SIDEKICK_PATTERN_BASE + cursor;
-                    cursor = checkedBankEnd(cursor, dust.bankSize());
-                }
-                PreparedTailArt tail = loadTailsTailArt(allPlayables.get(i), allPlayableArt.get(i));
-                Integer tailBase = null;
-                if (tail != null && validArt(tail.art())
-                        && (tailCount++ > 0 || requiresDonorTailBank(allPlayables.get(i), tail.separate()))) {
-                    tailBase = LevelManager.SIDEKICK_PATTERN_BASE + cursor;
-                    cursor = checkedBankEnd(cursor, tail.art().bankSize());
-                }
-                auxiliaries.add(new PreparedAuxiliaryArt(dust, dustBase, tail, tailBase));
+            AuxiliaryBanks auxiliaryBanks = new AuxiliaryBanks(budget);
+            List<PreparedAuxiliaryArt> auxiliaries = new ArrayList<>(sidekicks.size() + 1);
+            auxiliaries.add(auxiliaryBanks.prepare(playable, mainArt));
+            for (int i = 0; i < sidekicks.size(); i++) {
+                auxiliaries.add(auxiliaryBanks.prepare(sidekicks.get(i), sidekickArts.get(i)));
             }
-
-            RenderContext.clearSidekickContexts();
-            sidekickPatternBankCursor = cursor;
+            admitTeamArt(budget);
 
             SpriteArtSet publishedMainArt = mainShiftedBase == null
                     ? mainArt : shiftToBank(mainArt, mainShiftedBase);
@@ -304,15 +277,10 @@ final class LevelPlayableArtInitializer {
     }
 
     /**
-     * Preserves the established built-in initialization sequence exactly. Art providers may
-     * retain decode state, and playable setup order is observable by trace replay bootstrap.
+     * Retains the built-in team's bank layout and renderer publication order. Load the art
+     * first so the entire team can be admitted before the first bank is published.
      */
     private void initializeBuiltinTeamLegacy() {
-        RenderContext.clearSidekickContexts();
-        legacyDustBankCount = 0;
-        legacyTailsTailBankCount = 0;
-        sidekickPatternBankCursor = 0;
-
         CrossGameFeatureProvider crossGame = crossGameFeatures;
         PlayerSpriteArtProvider artProvider;
         Game game = levelManager.game;
@@ -328,9 +296,24 @@ final class LevelPlayableArtInitializer {
         if (!(player instanceof AbstractPlayableSprite playable)) {
             return;
         }
-        initializeMainPlayableLegacy(playable, artProvider, crossGame);
-        initializeSidekicksLegacy(artProvider, crossGame,
-                loadNativeDonorWater(playable, playable.characterKey().persisted()));
+        TeamArtBudget budget = new TeamArtBudget(graphicsManager.getPatternAtlas());
+        AuxiliaryBanks auxiliaryBanks = new AuxiliaryBanks(budget);
+        SpriteArtSet mainArt = loadBuiltinMainArt(playable, artProvider);
+        PreparedAuxiliaryArt mainAuxiliary = null;
+        if (validArt(mainArt)) {
+            budget.includeFixed(mainArt);
+            mainAuxiliary = auxiliaryBanks.prepareBuiltin(playable, mainArt);
+        }
+
+        List<PreparedBuiltinSidekick> sidekicks = prepareBuiltinSidekicks(artProvider, budget, auxiliaryBanks);
+        admitTeamArt(budget);
+
+        initializeMainPlayableLegacy(playable, mainArt, crossGame, mainAuxiliary);
+        Palette mainWaterPalette = loadNativeDonorWater(playable, playable.characterKey().persisted());
+        String mainName = resolveMainCharacterCode();
+        for (PreparedBuiltinSidekick sidekick : sidekicks) {
+            initializeSidekickLegacy(sidekick, mainName, artProvider, crossGame, mainWaterPalette);
+        }
         uploadTeamPalettes(playable);
     }
 
@@ -416,34 +399,37 @@ final class LevelPlayableArtInitializer {
         return offsets;
     }
 
-    private void initializeMainPlayableLegacy(AbstractPlayableSprite playable,
-                                               PlayerSpriteArtProvider artProvider,
-                                               CrossGameFeatureProvider crossGame) {
+    private SpriteArtSet loadBuiltinMainArt(AbstractPlayableSprite playable, PlayerSpriteArtProvider artProvider) {
         try {
-            SpriteArtSet artSet = artProvider.loadPlayerSpriteArt(playable.getCode());
-            if (!validArt(artSet)) {
-                playable.setSpriteRenderer(null);
-                return;
-            }
-            PlayerSpriteRenderer renderer = new PlayerSpriteRenderer(artSet);
-            if (usesDonation(playable)) {
-                renderer.setRenderContext(crossGame.getDonorRenderContext());
-            }
-            cachePlayableBank(playable, renderer, com.openggf.sprites.render.PlayerResidentBanks.Role.BODY);
-            applyPlayableArt(playable, renderer, artSet);
-            initSpindashDustLegacy(playable);
-            initTailsTailsLegacy(playable, artSet);
-            initSuperState(playable);
+            SpriteArtSet art = artProvider.loadPlayerSpriteArt(playable.getCode());
+            return art == null ? SpriteArtSet.EMPTY : art;
         } catch (IOException e) {
             LOGGER.log(SEVERE, "Failed to load player sprite art.", e);
+            return null;
         }
     }
 
-    private void initializeSidekicksLegacy(PlayerSpriteArtProvider artProvider,
-                                           CrossGameFeatureProvider crossGame,
-                                           Palette mainWaterPalette) {
+    private void initializeMainPlayableLegacy(AbstractPlayableSprite playable, SpriteArtSet artSet,
+                                              CrossGameFeatureProvider crossGame, PreparedAuxiliaryArt auxiliary) {
+        if (artSet == null) return;
+        if (!validArt(artSet)) {
+            playable.setSpriteRenderer(null);
+            return;
+        }
+        PlayerSpriteRenderer renderer = new PlayerSpriteRenderer(artSet);
+        if (usesDonation(playable)) {
+            renderer.setRenderContext(crossGame.getDonorRenderContext());
+        }
+        cachePlayableBank(playable, renderer, com.openggf.sprites.render.PlayerResidentBanks.Role.BODY);
+        applyPlayableArt(playable, renderer, artSet);
+        initSpindashDust(playable, auxiliary);
+        initTailsTails(playable, auxiliary);
+        initSuperState(playable);
+    }
+
+    private List<PreparedBuiltinSidekick> prepareBuiltinSidekicks(PlayerSpriteArtProvider artProvider,
+                                                                 TeamArtBudget budget, AuxiliaryBanks auxiliaryBanks) {
         List<AbstractPlayableSprite> sidekicks = spriteManager.getSidekicks();
-        String mainCharName = resolveMainCharacterCode();
         List<String> sidekickCharNames = new ArrayList<>(sidekicks.size());
         for (AbstractPlayableSprite sidekick : sidekicks) {
             String name = spriteManager.getSidekickCharacterName(sidekick);
@@ -474,6 +460,7 @@ final class LevelPlayableArtInitializer {
             sidekickSourceArts.add(validArt(sourceArt) ? sourceArt : null);
         }
 
+        List<PreparedBuiltinSidekick> prepared = new ArrayList<>(sidekicks.size());
         for (int i = 0; i < sidekicks.size(); i++) {
             AbstractPlayableSprite sidekick = sidekicks.get(i);
             String sidekickCharName = sidekickCharNames.get(i);
@@ -483,44 +470,37 @@ final class LevelPlayableArtInitializer {
                         + " (" + sidekickCharName + "): art unavailable or empty.");
                 continue;
             }
-            initializeSidekickLegacy(sidekick, sidekickCharName, mainCharName,
-                    sourceArt, sidekickProviders.get(i), artProvider, crossGame, mainWaterPalette, i);
+            int shiftedBase = budget.reserve(sourceArt);
+            prepared.add(new PreparedBuiltinSidekick(sidekick, sidekickCharName, sidekickProviders.get(i),
+                    sourceArt, shiftedBase, auxiliaryBanks.prepareBuiltin(sidekick, sourceArt)));
         }
+        return prepared;
     }
 
-    private void initializeSidekickLegacy(AbstractPlayableSprite sidekick,
-                                           String sidekickCharName,
-                                           String mainCharName,
-                                           SpriteArtSet sourceArt,
-                                           PlayerSpriteArtProvider artProvider,
+    private void initializeSidekickLegacy(PreparedBuiltinSidekick prepared, String mainCharName,
                                            PlayerSpriteArtProvider mainArtProvider,
-                                           CrossGameFeatureProvider crossGame,
-                                           Palette mainWaterPalette,
-                                           int index) {
-        try {
-            int shiftedBase = reserveSidekickPatternBank(sourceArt.bankSize());
-            SpriteArtSet sidekickArt = shiftToBank(sourceArt, shiftedBase);
-            PlayerSpriteRenderer sidekickRenderer = new PlayerSpriteRenderer(sidekickArt);
-            Palette sidekickWaterPalette = loadNativeDonorWater(sidekick, sidekickCharName);
-            RenderContext sidekickPaletteCtx = createSidekickPaletteContextLegacy(
-                    artProvider, mainArtProvider, sidekickCharName, mainCharName,
-                    usesDonation(sidekick) ? mainWaterPalette : null, sidekickWaterPalette);
-            if (sidekickPaletteCtx != null) {
-                sidekickRenderer.setRenderContext(sidekickPaletteCtx);
-            } else if (usesDonation(sidekick)) {
-                sidekickRenderer.setRenderContext(crossGame.getDonorRenderContext());
-            }
-            cachePlayableBank(sidekick, sidekickRenderer, com.openggf.sprites.render.PlayerResidentBanks.Role.BODY);
-            applyPlayableArt(sidekick, sidekickRenderer, sidekickArt);
-            initSpindashDustLegacy(sidekick);
-            initTailsTailsLegacy(sidekick, sidekickArt);
-            if (sidekickPaletteCtx != null) {
-                propagateSidekickPaletteContext(sidekick, sidekickPaletteCtx);
-            }
-            initSuperState(sidekick);
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to load sidekick sprite art for index " + index, e);
+                                           CrossGameFeatureProvider crossGame, Palette mainWaterPalette) {
+        AbstractPlayableSprite sidekick = prepared.sprite();
+        String sidekickCharName = prepared.character();
+        SpriteArtSet sidekickArt = shiftToBank(prepared.art(), prepared.shiftedBase());
+        PlayerSpriteRenderer sidekickRenderer = new PlayerSpriteRenderer(sidekickArt);
+        Palette sidekickWaterPalette = loadNativeDonorWater(sidekick, sidekickCharName);
+        RenderContext sidekickPaletteCtx = createSidekickPaletteContextLegacy(
+                prepared.provider(), mainArtProvider, sidekickCharName, mainCharName,
+                usesDonation(sidekick) ? mainWaterPalette : null, sidekickWaterPalette);
+        if (sidekickPaletteCtx != null) {
+            sidekickRenderer.setRenderContext(sidekickPaletteCtx);
+        } else if (usesDonation(sidekick)) {
+            sidekickRenderer.setRenderContext(crossGame.getDonorRenderContext());
         }
+        cachePlayableBank(sidekick, sidekickRenderer, com.openggf.sprites.render.PlayerResidentBanks.Role.BODY);
+        applyPlayableArt(sidekick, sidekickRenderer, sidekickArt);
+        initSpindashDust(sidekick, prepared.auxiliary());
+        initTailsTails(sidekick, prepared.auxiliary());
+        if (sidekickPaletteCtx != null) {
+            propagateSidekickPaletteContext(sidekick, sidekickPaletteCtx);
+        }
+        initSuperState(sidekick);
     }
 
     private RenderContext createSidekickPaletteContextLegacy(
@@ -775,46 +755,6 @@ final class LevelPlayableArtInitializer {
         }
     }
 
-    private void initSpindashDustLegacy(AbstractPlayableSprite playable) {
-        CrossGameFeatureProvider crossGame = crossGameFeatures;
-        SpindashDustArtProvider dustProv;
-        Game game = levelManager.game;
-        if (usesDonation(playable)) {
-            dustProv = crossGame;
-        } else if (game instanceof SpindashDustArtProvider d) {
-            dustProv = d;
-        } else {
-            playable.setSpindashDustController(null);
-            return;
-        }
-        try {
-            String characterCode = !playable.characterKey().isBuiltin() ? "sonic"
-                    : SpriteManagerInternalAccess.usesNativeScriptedArt(spriteManager, playable)
-                    ? playable.characterKey().persisted() : playable.getCode().endsWith("_p2")
-                    ? playable.getCode().substring(0, playable.getCode().length() - 3)
-                    : playable.getCode();
-            SpriteArtSet dustArt = dustProv.loadSpindashDustArt(characterCode);
-            if (!validArt(dustArt)) {
-                playable.setSpindashDustController(null);
-                return;
-            }
-            if (legacyDustBankCount > 0) {
-                dustArt = shiftToBank(dustArt, reserveSidekickPatternBank(dustArt.bankSize()));
-            }
-            legacyDustBankCount++;
-            PlayerSpriteRenderer dustRenderer = new PlayerSpriteRenderer(dustArt);
-            if (usesDonation(playable)) {
-                dustRenderer.setRenderContext(crossGame.getDonorRenderContext());
-            }
-            cachePlayableBank(playable, dustRenderer, com.openggf.sprites.render.PlayerResidentBanks.Role.ATTACHED_EFFECT);
-            playable.setSpindashDustController(new SpindashDustController(
-                    playable, dustRenderer, fixedDustSlotFor(playable)));
-        } catch (IOException e) {
-            LOGGER.log(SEVERE, "Failed to load spindash dust art.", e);
-            playable.setSpindashDustController(null);
-        }
-    }
-
     private boolean requiresDonorTailBank(AbstractPlayableSprite playable, boolean separateTailArt) {
         return usesDonation(playable) && !separateTailArt;
     }
@@ -825,52 +765,6 @@ final class LevelPlayableArtInitializer {
         // only until both initialization paths reserve an independent virtual bank.
         return usesDonation(playable)
                 ? artSet.basePatternIndex() : host.getTailsTailVramBase();
-    }
-
-    private void initTailsTailsLegacy(AbstractPlayableSprite playable, SpriteArtSet artSet) {
-        if (!(playable instanceof Tails)) {
-            playable.setTailsTailsController(null);
-            return;
-        }
-        CrossGameFeatureProvider crossGame = crossGameFeatures;
-        GameModule gameModule = levelManager.gameModule;
-        boolean isS3k = usesDonation(playable)
-                ? crossGame.hasSeparateTailsTailArt()
-                : gameModule.hasSeparateTailsTailArt();
-        SpriteArtSet tailsArt;
-        if (isS3k) {
-            if (usesDonation(playable)) {
-                try {
-                    tailsArt = crossGame.loadTailsTailArt();
-                } catch (IOException e) {
-                    LOGGER.log(SEVERE, "Failed to load cross-game tails tail art.", e);
-                    tailsArt = null;
-                }
-            } else {
-                tailsArt = gameModule.loadTailsTailArt();
-            }
-            if (tailsArt == null || tailsArt.isEmpty()) {
-                playable.setTailsTailsController(null);
-                return;
-            }
-        } else {
-            tailsArt = new SpriteArtSet(
-                    artSet.artTiles(), artSet.mappingFrames(), artSet.dplcFrames(),
-                    artSet.paletteIndex(), sharedTailSourceBase(playable, artSet, gameModule), artSet.frameDelay(),
-                    artSet.bankSize(), null, null);
-        }
-        if (legacyTailsTailBankCount > 0 || requiresDonorTailBank(playable, isS3k)) {
-            tailsArt = shiftToBank(tailsArt, reserveSidekickPatternBank(tailsArt.bankSize()));
-        }
-        legacyTailsTailBankCount++;
-        PlayerSpriteRenderer tailsRenderer = new PlayerSpriteRenderer(tailsArt);
-        if (usesDonation(playable)) {
-            tailsRenderer.setRenderContext(crossGame.getDonorRenderContext());
-        }
-        cachePlayableBank(playable, tailsRenderer, com.openggf.sprites.render.PlayerResidentBanks.Role.APPENDAGE);
-        playable.setTailsTailsController(new TailsTailsController(
-                playable, tailsRenderer, isS3k,
-                createDynamicArtOwner("tails-tails", tailsRenderer)));
     }
 
     private SpriteArtSet loadSpindashDustArt(AbstractPlayableSprite playable) throws IOException {
@@ -1020,6 +914,60 @@ final class LevelPlayableArtInitializer {
         return end;
     }
 
+    private void admitTeamArt(TeamArtBudget budget) {
+        budget.checkAtlas(levelManager.getCurrentLevel());
+        RenderContext.clearSidekickContexts();
+        sidekickPatternBankCursor = budget.reserved();
+    }
+
+    /** Uses the loaded bank sizes both for admission and for the subsequent renderer bindings. */
+    private final class AuxiliaryBanks {
+        private final TeamArtBudget budget;
+        private int dustCount;
+        private int tailCount;
+
+        private AuxiliaryBanks(TeamArtBudget budget) {
+            this.budget = budget;
+        }
+
+        PreparedAuxiliaryArt prepare(AbstractPlayableSprite playable, SpriteArtSet body) throws IOException {
+            return place(playable, loadSpindashDustArt(playable), loadTailsTailArt(playable, body));
+        }
+
+        PreparedAuxiliaryArt prepareBuiltin(AbstractPlayableSprite playable, SpriteArtSet body) {
+            SpriteArtSet dust = null;
+            PreparedTailArt tail = null;
+            try {
+                dust = loadSpindashDustArt(playable);
+            } catch (IOException e) {
+                LOGGER.log(SEVERE, "Failed to load spindash dust art.", e);
+            }
+            try {
+                tail = loadTailsTailArt(playable, body);
+            } catch (IOException e) {
+                LOGGER.log(SEVERE, "Failed to load cross-game tails tail art.", e);
+            }
+            return place(playable, dust, tail);
+        }
+
+        private PreparedAuxiliaryArt place(AbstractPlayableSprite playable, SpriteArtSet dust, PreparedTailArt tail) {
+            Integer dustBase = validArt(dust) ? place(dust, dustCount++ > 0) : null;
+            Integer tailBase = tail != null && validArt(tail.art())
+                    ? place(tail.art(), tailCount++ > 0 || requiresDonorTailBank(playable, tail.separate()))
+                    : null;
+            return new PreparedAuxiliaryArt(dust, dustBase, tail, tailBase);
+        }
+
+        private Integer place(SpriteArtSet art, boolean shifted) {
+            if (shifted) return budget.reserve(art);
+            budget.includeFixed(art);
+            return null;
+        }
+    }
+
+    private record PreparedBuiltinSidekick(AbstractPlayableSprite sprite, String character,
+                                           PlayerSpriteArtProvider provider, SpriteArtSet art,
+                                           int shiftedBase, PreparedAuxiliaryArt auxiliary) { }
     private record PreparedTailArt(SpriteArtSet art, boolean separate) { }
     private record PreparedAuxiliaryArt(SpriteArtSet dustArt, Integer dustShiftedBase,
                                         PreparedTailArt tailArt, Integer tailShiftedBase) { }

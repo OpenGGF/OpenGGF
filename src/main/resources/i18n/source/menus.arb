@@ -1329,6 +1329,14 @@
   "@hub.ui.back_caps": {
     "description": "OpenGGF host UI: hub.ui.back_caps. Translate the complete message; preserve named arguments."
   },
+  "hub.team_art_capacity.title_caps": "TEAM ART LIMIT",
+  "@hub.team_art_capacity.title_caps": {
+    "description": "Headline when the selected team exceeds the space for character art."
+  },
+  "hub.team_art_capacity.detail": "This team needs more space for character art. Choose fewer sidekicks and try again.",
+  "@hub.team_art_capacity.detail": {
+    "description": "Launch error when the selected team's art exceeds the available pattern space."
+  },
   "hub.ui.unable_to_start_caps": "UNABLE TO START",
   "@hub.ui.unable_to_start_caps": {
     "description": "OpenGGF host UI: hub.ui.unable_to_start_caps. Translate the complete message; preserve named arguments."

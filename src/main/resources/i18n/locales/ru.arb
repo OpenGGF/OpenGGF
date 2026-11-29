@@ -23181,7 +23181,6 @@
   "settings.sidekicks.done": "Готово",
   "settings.sidekicks.empty": "Помощников нет: персонаж играет один",
   "settings.sidekicks.slot_help": "Помощник {number} следует за {leader}.",
-  "settings.sidekicks.add_help": "Добавляет помощника в конец очереди, до {max}.",
   "settings.sidekicks.default_help": "Восстанавливает стандартный порядок: {team}.",
   "settings.sidekicks.done_help": "Сохраняет этот порядок. Чтобы записать его, сохраните изменения на странице настроек.",
   "settings.sidekicks.slot_title": "Помощник {number}: {name}",
@@ -23260,13 +23259,6 @@
     "x-openggf": {
       "origin": "claude-haiku-5-5",
       "sourceHash": "1123f786b93791f5d4a6752532139abf957f4acdb78b052d47d502ba3062257b",
-      "reviewed": false
-    }
-  },
-  "@settings.sidekicks.add_help": {
-    "x-openggf": {
-      "origin": "claude-haiku-5-5",
-      "sourceHash": "e5323906314132125a89a5fd39cef690ebc39f181a706dcd18d540f73e1419a9",
       "reviewed": false
     }
   },

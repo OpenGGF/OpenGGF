@@ -624,6 +624,10 @@ Allowed launch profile enums:
 | `SIDEKICK_CHARACTER_CODE` | `characters.sidekick` | string | `"tails"` | CPU-controlled sidekicks spawned alongside the main character, comma-separated in follow order (`"tails,knuckles"`: Tails follows the player, Knuckles follows Tails). Defaults to `"tails"` (Tails AI enabled). Set to `"sonic"` to clone the player, or `""` (empty) to disable sidekicks. Settings > Advanced edits the line as an ordered list. |
 | `DATA_SELECT_EXTRA_PLAYER_COMBOS` | `characters.dataSelectExtraCombos` | string | `""` | Extra team combinations shown on the S3K Data Select screen. Format is `main,sidekick1,sidekick2;main2,sidekick1`. The first character in each group is the main character; remaining entries are sidekicks. Example: `"sonic,knuckles;sonic,tails,tails;knuckles,tails"`. This only affects Data Select team choices; normal gameplay and Level Select still use `MAIN_CHARACTER_CODE` and `SIDEKICK_CHARACTER_CODE`. Settings > Advanced > Extra character teams edits the list as teams: add, edit, reorder or remove them, choosing each team's player and sidekicks. |
 
+The direct-launch and extra-team editors warn when a team has more than 32 CPU
+sidekicks. At launch, the selected team's sprite banks must fit the available
+character art space for that scene.
+
 ---
 
 ## Audio

@@ -26,8 +26,7 @@ import java.util.function.Consumer;
 final class SidekickTeamEditor {
     /** Built-in playable codes; an unlisted stored code (a mod character) is kept until changed. */
     static final List<String> CHARACTERS = List.of("sonic", "tails", "knuckles");
-    /** Matches the authored-team bound in {@code ModLevelSettings}. */
-    static final int MAX_SIDEKICKS = 16;
+    private static final int PERFORMANCE_WARNING_THRESHOLD = 32;
     private static final int TOP = 33;
 
     enum Kind { MAIN, SLOT, ADD, DEFAULT, DONE }
@@ -105,7 +104,7 @@ final class SidekickTeamEditor {
         List<Row> rows = new ArrayList<>();
         if (mainEditable) rows.add(new Row(Kind.MAIN, -1));
         for (int i = 0; i < team.size(); i++) rows.add(new Row(Kind.SLOT, i));
-        if (team.size() < MAX_SIDEKICKS) rows.add(new Row(Kind.ADD, -1));
+        rows.add(new Row(Kind.ADD, -1));
         if (defaults != null) rows.add(new Row(Kind.DEFAULT, -1));
         rows.add(new Row(Kind.DONE, -1));
         return rows;
@@ -142,8 +141,10 @@ final class SidekickTeamEditor {
         }
         boolean clicked = false;
         int pitch = rowPitch();
-        for (int i = 0; i < visibleRows() && scroll + i < rows.size(); i++) {
-            int y = rowY(i);
+        int top = listTop(warningLines());
+        int visible = visibleRows(top);
+        for (int i = 0; i < visible && scroll + i < rows.size(); i++) {
+            int y = rowY(top, i);
             if (!pointer.leftPressed() || !pointer.over(9, y, width - 18, pitch)) continue;
             int index = scroll + i;
             Row target = rows.get(index);
@@ -253,11 +254,29 @@ final class SidekickTeamEditor {
             case MAIN -> UiMessages.text("settings.teams.main_help");
             case SLOT -> UiMessages.text("settings.sidekicks.slot_help",
                     Map.of("number", row.slot() + 1, "leader", follows(row.slot())));
-            case ADD -> UiMessages.text("settings.sidekicks.add_help",
-                    Map.of("max", MAX_SIDEKICKS));
+            case ADD -> UiMessages.text("settings.sidekicks.add_help");
             case DEFAULT -> UiMessages.text("settings.sidekicks.default_help", Map.of("team", teamText(defaults)));
             case DONE -> UiMessages.text(mainEditable ? "settings.teams.keep_help" : "settings.sidekicks.done_help");
         };
+    }
+
+    private String performanceWarning() {
+        return team.size() > PERFORMANCE_WARNING_THRESHOLD
+                ? UiMessages.text("settings.sidekicks.performance_warning")
+                : null;
+    }
+
+    private List<String> warningLines() {
+        String warning = performanceWarning();
+        return warning == null ? List.of() : MenuStyle.wrap(warning, width - 36, MenuStyle.COMPACT);
+    }
+
+    private int warningPitch() {
+        return Math.max(MenuChrome.DESCRIPTION_PITCH, MenuChrome.compactLineHeight());
+    }
+
+    private int listTop(List<String> warning) {
+        return firstRowTop() + (warning.isEmpty() ? 0 : warning.size() * warningPitch() + 4);
     }
 
     private static String teamText(List<String> codes) {
@@ -285,19 +304,30 @@ final class SidekickTeamEditor {
             String caption = mainEditable ? UiMessages.text("settings.teams.team_caption")
                     : UiMessages.text("settings.sidekicks.player", Map.of("name", name(main)));
             MenuChrome.compact(font, page(caption, width - 24), 12, TOP + MenuChrome.compactMetrics().above(), MenuChrome.MUTED);
+            List<String> warning = warningLines();
+            if (!warning.isEmpty()) {
+                int y = firstRowTop();
+                MenuChrome.icon(font, MenuChrome.Icon.WARNING, 12, y, MenuChrome.AMBER);
+                for (String line : warning) {
+                    MenuChrome.compact(font, line, 24, y + MenuChrome.compactMetrics().above(), MenuChrome.AMBER);
+                    y += warningPitch();
+                }
+            }
             List<Row> rows = rows();
+            int top = listTop(warning);
+            int visible = visibleRows(top);
             int pitch = rowPitch();
             int textDy = (pitch - MenuChrome.compactLineHeight()) / 2 + MenuChrome.compactMetrics().above();
             if (team.isEmpty()) {
                 // An empty line is a choice, not a fault: an information row above the way to add one.
-                int y = firstRowTop() + (emptyAfter() + 1) * pitch;
+                int y = top + (emptyAfter() + 1) * pitch;
                 MenuChrome.icon(font, MenuChrome.Icon.INFO, 16, y + (pitch - MenuChrome.ICON_SIZE) / 2, MenuChrome.CYAN);
                 MenuChrome.compact(font, page(UiMessages.text("settings.sidekicks.empty"), width - 44), 28, y + textDy, MenuChrome.TEXT);
             }
-            for (int i = 0; i < visibleRows() && scroll + i < rows.size(); i++) {
+            for (int i = 0; i < visible && scroll + i < rows.size(); i++) {
                 int index = scroll + i;
                 Row row = rows.get(index);
-                int y = rowY(i);
+                int y = rowY(top, i);
                 boolean focused = index == selected;
                 if (focused) MenuChrome.focus(font, 9, y, width - 18, pitch - 1, ticks);
                 float[] ink = focused ? MenuChrome.GOLD : MenuChrome.TEXT;
@@ -321,8 +351,8 @@ final class SidekickTeamEditor {
                             row.kind() == Kind.DONE && !focused ? MenuChrome.CYAN : ink);
                 }
             }
-            if (rows.size() > visibleRows()) {
-                MenuChrome.scrollbar(font, width - 8, firstRowTop(), visibleRows() * pitch, scroll, visibleRows(), rows.size());
+            if (rows.size() > visible) {
+                MenuChrome.scrollbar(font, width - 8, top, visible * pitch, scroll, visible, rows.size());
             }
             MenuChrome.descriptionBox(font, 9, boxTop(), width - 18, boxHeight(),
                     List.of(help(rows.get(selected))), List.of(MenuChrome.MUTED), ticks);
@@ -385,18 +415,21 @@ final class SidekickTeamEditor {
     private int emptyAfter() { return mainEditable ? 0 : -1; }
     private boolean emptyGap() { return team.isEmpty() && actionSlot < 0; }
     /** Top of visible row {@code i}; an empty line gives a row's space to the information row. */
-    private int rowY(int i) {
-        return firstRowTop() + i * rowPitch() + (emptyGap() && scroll + i > emptyAfter() ? rowPitch() : 0);
+    private int rowY(int top, int i) {
+        return top + i * rowPitch() + (emptyGap() && scroll + i > emptyAfter() ? rowPitch() : 0);
     }
     static int boxHeight() { return 2 * Math.max(MenuChrome.DESCRIPTION_PITCH, MenuChrome.compactLineHeight()) + 6; }
     static int boxTop() { return MenuChrome.FOOTER_Y - 4 - boxHeight(); }
-    private int visibleRows() { return Math.max(1, (boxTop() - 4 - firstRowTop()) / rowPitch() - (emptyGap() ? 1 : 0)); }
+    private int visibleRows(int top) {
+        return Math.max(1, (boxTop() - 4 - top) / rowPitch() - (emptyGap() ? 1 : 0));
+    }
 
     private void keepVisible() {
         int count = rows().size();
+        int visible = visibleRows(listTop(warningLines()));
         selected = Math.clamp(selected, 0, count - 1);
         if (selected < scroll) scroll = selected;
-        if (selected >= scroll + visibleRows()) scroll = selected - visibleRows() + 1;
-        scroll = Math.clamp(scroll, 0, Math.max(0, count - visibleRows()));
+        if (selected >= scroll + visible) scroll = selected - visible + 1;
+        scroll = Math.clamp(scroll, 0, Math.max(0, count - visible));
     }
 }

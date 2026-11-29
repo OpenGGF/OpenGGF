@@ -23181,7 +23181,6 @@
   "settings.sidekicks.done": "완료",
   "settings.sidekicks.empty": "사이드킥 없음: 메인 캐릭터 혼자 플레이",
   "settings.sidekicks.slot_help": "사이드킥 {number}번은 {leader} 뒤를 따릅니다.",
-  "settings.sidekicks.add_help": "줄 맨 끝에 사이드킥을 추가합니다. 최대 {max}명.",
   "settings.sidekicks.default_help": "기본 순서로 되돌립니다: {team}.",
   "settings.sidekicks.done_help": "이 순서를 유지합니다. 영구 저장하려면 설정 페이지에서 변경 사항을 저장하세요.",
   "settings.sidekicks.slot_title": "사이드킥 {number}: {name}",
@@ -23260,13 +23259,6 @@
     "x-openggf": {
       "origin": "claude-haiku-5-5",
       "sourceHash": "1123f786b93791f5d4a6752532139abf957f4acdb78b052d47d502ba3062257b",
-      "reviewed": false
-    }
-  },
-  "@settings.sidekicks.add_help": {
-    "x-openggf": {
-      "origin": "claude-haiku-5-5",
-      "sourceHash": "e5323906314132125a89a5fd39cef690ebc39f181a706dcd18d540f73e1419a9",
       "reviewed": false
     }
   },

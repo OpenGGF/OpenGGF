@@ -23181,7 +23181,6 @@
   "settings.sidekicks.done": "تم",
   "settings.sidekicks.empty": "لا يوجد مرافقون: الشخصية تلعب وحدها",
   "settings.sidekicks.slot_help": "المرافق {number} يتبع {leader}.",
-  "settings.sidekicks.add_help": "يضيف مرافقًا إلى نهاية الترتيب، حتى {max}.",
   "settings.sidekicks.default_help": "يستعيد الترتيب الافتراضي: {team}.",
   "settings.sidekicks.done_help": "يُبقي هذا الترتيب. احفظ التغييرات في صفحة الإعدادات لتخزينه.",
   "settings.sidekicks.slot_title": "المرافق {number}: {name}",
@@ -23260,13 +23259,6 @@
     "x-openggf": {
       "origin": "claude-haiku-5-5",
       "sourceHash": "1123f786b93791f5d4a6752532139abf957f4acdb78b052d47d502ba3062257b",
-      "reviewed": false
-    }
-  },
-  "@settings.sidekicks.add_help": {
-    "x-openggf": {
-      "origin": "claude-haiku-5-5",
-      "sourceHash": "e5323906314132125a89a5fd39cef690ebc39f181a706dcd18d540f73e1419a9",
       "reviewed": false
     }
   },

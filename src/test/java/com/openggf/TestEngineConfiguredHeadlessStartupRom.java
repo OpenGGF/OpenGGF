@@ -110,6 +110,25 @@ class TestEngineConfiguredHeadlessStartupRom {
         assertRealConfiguredStartupRetainsOwner(false);
     }
 
+    @Test
+    void directLaunchRefusesAnOversizeTeamAndReturnsToTheHub() throws Exception {
+        var config = services.configuration();
+        config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
+        config.setConfigValue(SonicConfiguration.TITLE_SCREEN_ON_STARTUP, false);
+        config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE,
+                String.join(",", java.util.Collections.nCopies(1024, "tails")));
+        engine = new Engine(services);
+
+        engine.initializeConfiguredHeadlessSession(new InputHandler(), new NullAudioBackend());
+
+        assertEquals(GameMode.MASTER_TITLE_SCREEN, engine.getCurrentGameMode());
+        assertNull(SessionManager.getCurrentWorldSession());
+        var detail = com.openggf.game.MasterTitleScreen.class.getDeclaredField("launchErrorDetail");
+        detail.setAccessible(true);
+        assertEquals("This team needs more space for character art. Choose fewer sidekicks and try again.",
+                detail.get(engine.getMasterTitleScreen()));
+    }
+
     private void assertRealConfiguredStartupRetainsOwner(boolean synthesisEnabled) {
         services.configuration().setConfigValue(SonicConfiguration.AUDIO_ENABLED, synthesisEnabled);
         AudioBackend inherited = spy(new NullAudioBackend());
