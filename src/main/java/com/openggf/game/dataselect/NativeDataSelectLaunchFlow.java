@@ -66,7 +66,8 @@ public final class NativeDataSelectLaunchFlow {
         com.openggf.game.internal.FrontendPatternHandoffAccess.installed(gameplay);
         restoreProgress(gameplay, payload);
         loop.setGameMode(GameMode.LEVEL);
-        saveReason(action.type()).ifPresent(loop::requestSaveForCurrentSession);
+        com.openggf.level.NativeLevelLoadAccess.afterCompletion(gameplay.getLevelManager(),
+                () -> saveReason(action.type()).ifPresent(loop::requestSaveForCurrentSession));
     }
 
     public static GameplayModeContext openSession(SaveSessionContext save, List<String> available,
