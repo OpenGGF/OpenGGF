@@ -28,7 +28,7 @@ Carry authorised work through verification and delivery. User instructions overr
 ## Build and verification
 
 Use the ordinary wrapper command for focused tests. See the
-[testing guide](tools/testing/README.md#queued-maven-execution) for lean lane
+[testing guide](tools/testing/README.md#build-only-maven-execution-and-queued-tests) for lean lane
 selection, heap limits, OOM recovery and registry qualification.
 
 ```bash
