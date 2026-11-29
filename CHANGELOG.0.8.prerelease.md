@@ -269,6 +269,9 @@ under the matching area heading; see the
   mailbox at entry or written while the chant plays no longer start after it.
   A stop that ends the chant is cleared with the other pending requests.
 
+- **Sonic & Knuckles and locked-on SEGA chant:** starting the chant stops
+  music and sound effects that are already playing, as on the cartridge.
+
 - **The Doomsday Zone:** the second boss phase preserves the ship's fractional
   vertical position, Hyper Sonic's after-image uses the original history slots,
   and his palette keeps cycling through the white exit fade.
