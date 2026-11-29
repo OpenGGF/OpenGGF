@@ -176,7 +176,9 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
 
     @Override
     public SmpsPhysicalPolicy smpsPhysicalPolicy() {
-        return Sonic3kSmpsPhysicalPolicy.INSTANCE;
+        return resources == Sonic3kAudioResourceProfile.SONIC_3
+                ? Sonic3kSmpsPhysicalPolicy.ORIGINAL_S3
+                : Sonic3kSmpsPhysicalPolicy.INSTANCE;
     }
 
     @Override

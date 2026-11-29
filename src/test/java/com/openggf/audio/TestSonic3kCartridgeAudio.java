@@ -13,6 +13,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.audio.Sonic3kSmpsConstants;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
@@ -214,6 +215,124 @@ class TestSonic3kCartridgeAudio {
         fail("the ROM-backed song did not reach two PAL repeats");
     }
 
+    @Test
+    void originalS3ChantCompletionAndRewindDiscardMailboxRequests() {
+        startChantWithRequests(SONIC_3);
+        AudioLogicalSnapshot duringChant = audio.captureLogicalSnapshot();
+        int frames = presentThroughChantExit();
+        short[] reference = drain(131_072);
+        assertSounds(reference, "original S3 SEGA chant");
+        var afterChant = audio.captureLogicalSnapshot();
+        var afterService = afterChant.presentation().smpsLogical().sequencers();
+
+        audio.restoreLogicalSnapshot(duringChant);
+        assertEquals(frames, presentThroughChantExit());
+        assertArrayEquals(reference, drain(131_072));
+        assertEquals(afterService.stream().map(entry -> entry.source().id()).toList(),
+                audio.shadowSmpsDriverSnapshotForTesting().sequencers().stream()
+                        .map(entry -> entry.source().id()).toList());
+
+        assertNull(afterChant.presentation().activeMusic(), "neither music request survives the chant");
+        assertTrue(afterService.isEmpty(), "neither SFX request survives the chant");
+        assertFreshRequestsPlay(SONIC_3);
+    }
+
+    @Test
+    void originalS3ChantExitClearsTheRawStopButSkRetainsIt() {
+        for (var resources : List.of(SONIC_KNUCKLES, LOCKED_ON, SONIC_3)) {
+            startChantWithRequests(resources);
+            audio.playMusic(Sonic3kSmpsConstants.CMD_STOP_SEGA);
+            present(1);
+            var afterStop = audio.captureLogicalSnapshot().presentation();
+            assertNull(afterStop.smpsSession().segaPcmTransport(), "FE exits the chant");
+            if (resources == SONIC_3) {
+                // Fresh input reaches the first service. The FE byte has been cleared.
+                assertAll(
+                        () -> assertNull(afterStop.activeMusic(), "neither music request survives FE"),
+                        () -> assertTrue(afterStop.smpsLogical().sequencers().isEmpty(), "FE discards the SFX slots"),
+                        () -> assertFreshRequestsPlay(resources));
+                startChantWithRequests(resources);
+                audio.playMusic(Sonic3kSmpsConstants.CMD_STOP_SEGA);
+                audio.playMusic(resources.musicId(0x04));
+                present(1);
+                assertNotNull(audio.captureLogicalSnapshot().presentation().smpsSession().segaPcmTransport(),
+                        "a newer write can replace FE before the next presentation step");
+            } else {
+                present(1);
+                assertNull(audio.captureLogicalSnapshot().presentation().activeMusic(),
+                        "the retained FE dispatches a global stop on the first unmasked service");
+            }
+        }
+    }
+
+    @Test
+    void originalS3EntryTransferDiffersFromSkCompletion() {
+        for (var resources : List.of(SONIC_KNUCKLES, LOCKED_ON, SONIC_3)) {
+            install(resources);
+            int musicId = resources.musicId(resources == SONIC_KNUCKLES ? 0x0F : 0x02);
+            if (resources == SONIC_3) {
+                audio.playMusic(musicId);
+                audio.playSfx(Sonic3kSfx.JUMP.id);
+            }
+            audio.playMusic(Sonic3kSmpsConstants.CMD_SEGA);
+            present(1);
+            if (resources != SONIC_3) {
+                audio.playMusic(musicId);
+                audio.playSfx(Sonic3kSfx.JUMP.id);
+            }
+            presentThroughChantExit();
+            var afterService = audio.captureLogicalSnapshot().presentation();
+            if (resources == SONIC_3) {
+                assertNull(afterService.activeMusic(), "SEGA entry transfer consumes the incoming music");
+                assertTrue(afterService.smpsLogical().sequencers().isEmpty(),
+                        "the copied SFX slot is never dispatched");
+            } else {
+                assertNotNull(afterService.activeMusic(), "the control's original song reaches service");
+                assertEquals(musicId, afterService.activeMusic().musicId());
+                assertTrue(afterService.smpsLogical().sequencers().stream()
+                        .anyMatch(entry -> entry.sfx() && entry.source().id() == Sonic3kSfx.JUMP.id));
+            }
+        }
+    }
+
+    private void startChantWithRequests(Sonic3kAudioResourceProfile resources) {
+        install(resources);
+        audio.playMusic(resources.musicId(resources == SONIC_KNUCKLES ? 0x0F : 0x02));
+        assertTrue(audio.playSfx(Sonic3kSfx.JUMP.id));
+        audio.playMusic(Sonic3kSmpsConstants.CMD_SEGA);
+        present(1);
+        assertNotNull(audio.captureLogicalSnapshot().presentation().smpsSession().segaPcmTransport());
+        audio.playMusic(resources.musicId(resources == SONIC_KNUCKLES ? 0x10 : 0x03));
+        assertTrue(audio.playSfx(Sonic3kSfx.SPRING.id));
+        present(1);
+        drain();
+    }
+
+    /** Includes the first V-INT service with the transport released. */
+    private int presentThroughChantExit() {
+        for (int frames = 1; frames <= 120; frames++) {
+            present(1);
+            if (audio.captureLogicalSnapshot().presentation().smpsSession().segaPcmTransport() == null) {
+                present(1);
+                return frames + 1;
+            }
+        }
+        return fail("the ROM-backed SEGA transport did not finish");
+    }
+
+    private void assertFreshRequestsPlay(Sonic3kAudioResourceProfile resources) {
+        int musicId = resources.musicId(0x04);
+        audio.playMusic(musicId);
+        audio.playSfx(Sonic3kSfx.SKID.id);
+        present(1);
+        var activeMusic = audio.captureLogicalSnapshot().presentation().activeMusic();
+        assertNotNull(activeMusic, "a new song reaches the first service after the chant");
+        assertEquals(musicId, activeMusic.musicId());
+        assertTrue(audio.shadowSmpsDriverSnapshotForTesting().sequencers().stream()
+                .anyMatch(entry -> entry.sfx() && entry.source().id() == Sonic3kSfx.SKID.id),
+                "a new SFX request reaches the first service after the chant");
+    }
+
     private void installPalSynthesis() {
         var config = GameServices.configuration();
         config.setSessionOverride(SonicConfiguration.REGION, "PAL");
@@ -234,7 +353,11 @@ class TestSonic3kCartridgeAudio {
     }
 
     private short[] drain() {
-        short[] buffer = new short[2 * 65_536];
+        return drain(65_536);
+    }
+
+    private short[] drain(int capacity) {
+        short[] buffer = new short[2 * capacity];
         int frames = audio.drainNativeCompatiblePcm(buffer, 0, buffer.length / 2);
         assertTrue(frames < buffer.length / 2, "the bounded buffer drained the entire produced window");
         assertTrue(frames > 0, "the no-device path really rendered PCM");
