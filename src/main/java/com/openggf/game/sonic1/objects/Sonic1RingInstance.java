@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic1.Sonic1RingPlacement;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.DormantObjectFormation;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -20,6 +21,7 @@ import com.openggf.level.objects.TouchShieldDeflectCapability;
 import com.openggf.level.objects.TouchResponseListener;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseResult;
+import com.openggf.level.rings.RingDrawInternalAccess;
 import com.openggf.level.rings.RingManager;
 import com.openggf.level.rings.RingSpawn;
 
@@ -40,7 +42,8 @@ import java.util.List;
  * </ul>
  */
 public class Sonic1RingInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, TouchResponseListener, RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements TouchResponseProvider, TouchResponseListener, RewindRecreatable,
+        ObjectVisualFacing.NonDirectional, DormantObjectFormation {
 
 // Ring roots/children rotate and sparkle; no ring has a logical horizontal facing.
 
@@ -85,7 +88,7 @@ public class Sonic1RingInstance extends AbstractObjectInstance
     private int displayPriority = 2;
     // Admitted once per ring manager (in update) instead of one engine-caller stack walk per draw.
     @com.openggf.game.rewind.RewindTransient(reason = "engine draw admission handle; reacquired for the live ring manager")
-    private com.openggf.level.rings.RingDrawInternalAccess.Engine ringDraw;
+    private RingDrawInternalAccess.Engine ringDraw;
 
     /**
      * Creates a parent ring instance from a layout entry.
@@ -166,7 +169,7 @@ public class Sonic1RingInstance extends AbstractObjectInstance
         // Admit the draw handle here, not on the draw path, which must not write object fields.
         RingManager drawManager = services().ringManager();
         if (drawManager != null && (ringDraw == null || !ringDraw.boundTo(drawManager))) {
-            ringDraw = com.openggf.level.rings.RingDrawInternalAccess.engine(drawManager);
+            ringDraw = RingDrawInternalAccess.engine(drawManager);
         }
         switch (state) {
             case INIT -> {
@@ -383,11 +386,37 @@ public class Sonic1RingInstance extends AbstractObjectInstance
     public void appendRenderCommands(List<GLCommand> commands) {
         RingManager manager = services().ringManager();
         if (manager == null || state == State.INIT) return;
-        var level = services().levelManager();
-        int frame = level != null ? level.getFrameCounter() : 0;
+        int frame = ringDrawFrame();
         var draw = ringDraw;
         if (draw != null && draw.boundTo(manager)) draw.drawPlacedObject(ringSpawn.getFirst(), frame);
-        else com.openggf.level.rings.RingDrawInternalAccess.drawPlacedObject(manager, ringSpawn.getFirst(), frame);
+        else RingDrawInternalAccess.drawPlacedObject(manager, ringSpawn.getFirst(), frame);
+    }
+
+    @Override
+    public List<Part> dormantParts() {
+        RingManager manager = services().ringManager();
+        if (manager == null) return List.of();
+
+        // Ring_Main, Ring_MakeRings and Ring_NextRing (docs/s1disasm/_incObj/25, 37 Rings.asm:46-125):
+        // the layout positions are already expanded, and each member has its own
+        // collection bit. Read those bits when drawing so rewind/pickup needs no rebake.
+        var draw = RingDrawInternalAccess.engine(manager);
+        List<Part> parts = new ArrayList<>(1 + childRingSpawns.size());
+        parts.add(dormantPart(ringSpawn.getFirst(), manager, draw));
+        for (RingSpawn ring : childRingSpawns) {
+            parts.add(dormantPart(ring, manager, draw));
+        }
+        return parts;
+    }
+
+    private Part dormantPart(RingSpawn ring, RingManager manager, RingDrawInternalAccess.Engine draw) {
+        return new Part(ring.x(), ring.y(), getPriorityBucket(), getTileOcclusionPaletteMask(),
+                () -> !manager.isCollected(ring), () -> draw.drawPlacedObject(ring, ringDrawFrame()));
+    }
+
+    private int ringDrawFrame() {
+        var level = services().levelManager();
+        return level != null ? level.getFrameCounter() : 0;
     }
 
     @Override

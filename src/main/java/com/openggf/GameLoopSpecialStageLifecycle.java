@@ -6,6 +6,11 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.debug.playback.PlaybackDebugManager;
 import com.openggf.game.*;
+import com.openggf.game.internal.AttractDemoPlayback;
+import com.openggf.game.internal.NativeSpecialStageInput;
+import com.openggf.game.internal.SpecialStageEntryWhiteOut;
+import com.openggf.game.internal.NativeSpecialStageResultsClock;
+import com.openggf.game.internal.SpecialStageStartInput;
 import com.openggf.game.rewind.LiveRewindManager;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame;
 import com.openggf.game.resources.PlcLifecyclePhase;
@@ -13,11 +18,13 @@ import com.openggf.game.save.SaveReason;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.graphics.FadeManager;
+import com.openggf.graphics.FadeManagerInternalAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.io.IOException;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 /** Loop-lifetime authority for special entry, retained identity, results and return completion. */
@@ -25,6 +32,7 @@ final class GameLoopSpecialStageLifecycle {
     private static final Logger LOGGER = Logger.getLogger(GameLoopSpecialStageLifecycle.class.getName());
     private final Host host;
     private final AudioManager audioManager;
+    private final Supplier<AttractDemoPlayback> attractPlayback;
     private SpecialStageProvider activeSpecialStageProvider = NoOpSpecialStageProvider.INSTANCE;
     private GameLoop.SpecialStageObservationPacing specialStageObservationPacing;
     private ResultsScreen resultsScreen;
@@ -43,8 +51,13 @@ final class GameLoopSpecialStageLifecycle {
     private int resultsExitPreLevelFadeFramesRemaining = -1;
 
     GameLoopSpecialStageLifecycle(Host host, AudioManager audioManager) {
+        this(host, audioManager, () -> null);
+    }
+
+    GameLoopSpecialStageLifecycle(Host host, AudioManager audioManager, Supplier<AttractDemoPlayback> attractPlayback) {
         this.host = host;
         this.audioManager = audioManager;
+        this.attractPlayback = attractPlayback;
     }
 
     interface Host {
@@ -64,10 +77,24 @@ final class GameLoopSpecialStageLifecycle {
 
     void setObservationPacing(GameLoop.SpecialStageObservationPacing pacing) { specialStageObservationPacing = pacing; }
     ResultsScreen resultsScreen() { return resultsScreen; }
+
+    boolean ownsStartInput() {
+        return switch (host.currentMode()) {
+            case SPECIAL_STAGE -> activeSpecialStageProvider instanceof SpecialStageStartInput input
+                    && input.ownsStartInput();
+            case SPECIAL_STAGE_RESULTS -> resultsScreen instanceof SpecialStageStartInput input
+                    && input.ownsStartInput();
+            default -> false;
+        };
+    }
     EmeraldRewardKind rewardKind() { return activeSpecialStageRewardKind; }
     boolean transitionPending() { return specialStageTransitionPending; }
     boolean returningFromSpecialStage() { return returningFromSpecialStage; }
     void clearEntryPresentation() { specialStageEntryPresentation.clear(); }
+
+    void clearEntryPresentationAfter(GameMode oldMode) {
+        if (oldMode == GameMode.SPECIAL_STAGE) clearEntryPresentation();
+    }
     void retireForSessionReset() {
         activeSpecialStageProvider.reset();
         activeSpecialStageProvider = NoOpSpecialStageProvider.INSTANCE;
@@ -106,15 +133,17 @@ final class GameLoopSpecialStageLifecycle {
      * matching the original dispatcher.
      */
     void updateSpecialStageMode() {
+        AttractDemoPlayback demo = attractPlayback.get();
         SpecialStageProvider ssProvider = host.activeProvider();
         SpecialStageFrameExecution.updateCapturedFrame(ssProvider, host.config(),
-                host::debugKeyPressed,
+                demo == null ? host::debugKeyPressed : key -> false,
                 host.debugCompletionCallback(), host.debugFailureCallback(),
                 host.input(), host.boundGameplayContext(), host.plcFrame(),
-                specialStageObservationPacing, this::updateSpecialStageInput,
+                demo == null ? specialStageObservationPacing : null,
+                demo == null ? this::updateSpecialStageInput : () -> NativeSpecialStageInput.dispatch(ssProvider, host.input()),
                 specialStageEntryPresentation, host.fade(),
-                () -> revealSpecialStage(ssProvider), host::rewindable,
-                host.rewind(), host.currentMode(), this::enterResultsScreen);
+                () -> SpecialStageTransitionSupport.revealSpecialStage(host.camera(), audioManager, ssProvider), host::rewindable,
+                host.rewind(), host.currentMode(), this::enterResultsScreen, demo);
     }
 
     void updateSpecialStageResultsMode() {
@@ -131,7 +160,7 @@ final class GameLoopSpecialStageLifecycle {
             // The resource loop has VBlank and queue tails, but no results sprite yet.
             LevelFrameStep.executeHardwareTimedObjectScan(
                     LevelFrameContext.from(host.boundGameplayContext()), host.plcFrame(),
-                    PlcLifecyclePhase.SPECIAL_STAGE_RESULTS, () -> { });
+                    PlcLifecyclePhase.SPECIAL_STAGE_RESULTS, ownsResultsWait(), () -> { });
             preparation.finishResultsPreparationIteration();
             return;
         }
@@ -143,14 +172,27 @@ final class GameLoopSpecialStageLifecycle {
         // arm was never submitted as hardware work.
         LevelFrameStep.executeHardwareTimedObjectScan(
                 LevelFrameContext.from(host.boundGameplayContext()), host.plcFrame(),
-                PlcLifecyclePhase.SPECIAL_STAGE_RESULTS,
+                PlcLifecyclePhase.SPECIAL_STAGE_RESULTS, ownsResultsWait(),
                 this::runSpecialStageResultsIteration);
     }
 
+    private boolean ownsResultsWait() {
+        // SS_NormalExit (sonic.asm:3403-3413) spends one wait before the scan.
+        // The represented PaletteFadeOut waits in GM_Level also tick while
+        // the destination load is held, up to its straight-line continuation.
+        return activeSpecialStageProvider instanceof NativeSpecialStageResultsClock
+                && (!resultsExitReady || resultsExitPreLevelFadeFramesRemaining != 0);
+    }
+
     boolean holdsNativeResultsExitFade() {
+        // PaletteWhiteOut (_inc/Palette Fading.asm:313-322) owns the waits
+        // after the last SS_NormalExit scan, including its completion row.
         return host.currentMode() == GameMode.SPECIAL_STAGE_RESULTS
                 && resultsScreen != null && resultsScreen.isComplete()
-                && continuesResultsLoadAfterFadeWait() && host.fade().hasPendingCompletion();
+                && host.fade().hasPendingCompletion()
+                && (continuesResultsLoadAfterFadeWait()
+                        || activeSpecialStageProvider instanceof NativeSpecialStageResultsClock
+                                && !FadeManagerInternalAccess.isNextUpdateDeferred(host.fade()));
     }
 
     private boolean continuesResultsLoadAfterFadeWait() {
@@ -201,7 +243,7 @@ final class GameLoopSpecialStageLifecycle {
             // Update results screen
             resultsFrameCounter++;
             if (resultsScreen != null) {
-                resultsScreen.update(resultsFrameCounter, null);
+                resultsScreen.update(resultsFrameCounter, host.input());
                 if (resultsScreen.isComplete()) {
                     exitResultsScreen();
                 }
@@ -288,7 +330,7 @@ final class GameLoopSpecialStageLifecycle {
         }
 
         if (shouldPlaySpecialStageEntrySfx(transitionSfxAlreadyPlayed)) {
-            playSpecialStageTransitionSfx(ssProvider);
+            SpecialStageTransitionSupport.playSpecialStageTransitionSfx(audioManager, ssProvider);
         }
 
         if (ssProvider.fadesMusicOnEntry()) {
@@ -328,6 +370,23 @@ final class GameLoopSpecialStageLifecycle {
                                      boolean fadeFromBlack,
                                      SpecialStageStartupPolicy startupPolicy,
                                      EmeraldRewardKind rewardKind) {
+        doEnterSpecialStage(ssProvider, stageIndex, fadeFromBlack, startupPolicy, rewardKind, null);
+    }
+
+    /** The launching menu already ran Pal_FadeToWhite over its last image. */
+    void enterLevelSelectSpecialStage(SpecialStageEntryRequest request) {
+        SpecialStageProvider provider = getCurrentModuleSpecialStageProvider();
+        if (!(provider instanceof SpecialStageEntryWhiteOut whiteOut)) {
+            throw new IllegalStateException("The level-select special stage must support a completed white-out");
+        }
+        int stage = SpecialStageTransitionSupport.resolveStageIndex(request, provider, host.gameState());
+        doEnterSpecialStage(provider, stage, false, defaultSpecialStageStartupPolicy(),
+                request.rewardKind(), whiteOut);
+    }
+
+    private void doEnterSpecialStage(SpecialStageProvider ssProvider, int stageIndex, boolean fadeFromBlack,
+            SpecialStageStartupPolicy startupPolicy, EmeraldRewardKind rewardKind,
+            SpecialStageEntryWhiteOut completedWhiteOut) {
         // Clear the transition freeze flag (now we're in special stage mode)
         specialStageTransitionPending = false;
         activeSpecialStageRewardKind = rewardKind;
@@ -340,6 +399,10 @@ final class GameLoopSpecialStageLifecycle {
             } else {
                 ssProvider.initializeStage(stageIndex, startupPolicy, activeSpecialStageRewardKind);
             }
+            if (completedWhiteOut != null) {
+                NativeSpecialStageInput.dispatch(ssProvider, host.input());
+                completedWhiteOut.completeEntryWhiteOut();
+            }
             activeSpecialStageProvider = ssProvider;
             GameplayModeContext context = host.resolvedGameplayContext();
             if (context != null) {
@@ -349,7 +412,7 @@ final class GameLoopSpecialStageLifecycle {
             // The level camera survives the ROM's entry fade-to-white, which
             // still shows the level's last frame; revealSpecialStage origins it.
             specialStageEntryPresentation.begin(ssProvider, fadeFromBlack, host.fade(),
-                    () -> revealSpecialStage(ssProvider),
+                    () -> SpecialStageTransitionSupport.revealSpecialStage(host.camera(), audioManager, ssProvider),
                     host.boundGameplayContext().plcFrameLifecycle());
 
             GameMode oldMode = host.changeMode(GameMode.SPECIAL_STAGE);
@@ -505,7 +568,7 @@ final class GameLoopSpecialStageLifecycle {
             resultsScreen = NoOpResultsScreen.INSTANCE;
         }
 
-        playSpecialStageResultsMusic(ssProvider);
+        SpecialStageTransitionSupport.playSpecialStageResultsMusic(audioManager, ssProvider);
 
         // Notify listener of mode change
         host.notifyModeChanged(oldMode);
@@ -571,7 +634,7 @@ final class GameLoopSpecialStageLifecycle {
         // iteration after that frame's V-int sample.
         resultsExitToWhite = host.activeProvider().resultsExitFadesToWhite();
         if (resultsExitToWhite) {
-            playSpecialStageTransitionSfx(host.activeProvider());
+            SpecialStageTransitionSupport.playSpecialStageTransitionSfx(audioManager, host.activeProvider());
             GameLoopPlcLifecycle.startToWhite(host.resolvedGameplayContext(), fadeManager,
                     () -> resultsExitFadeCompleted = true);
         } else {
@@ -834,35 +897,6 @@ final class GameLoopSpecialStageLifecycle {
 
     static boolean shouldPlaySpecialStageEntrySfx(boolean transitionSfxAlreadyPlayed) {
         return !transitionSfxAlreadyPlayed;
-    }
-
-    private void playSpecialStageTransitionSfx(SpecialStageProvider ssProvider) {
-        int sfxId = ssProvider.getTransitionSfxId();
-        if (sfxId >= 0) {
-            audioManager.playSfx(sfxId);
-        }
-    }
-
-    private void revealSpecialStage(SpecialStageProvider ssProvider) {
-        host.camera().setX((short) 0);
-        host.camera().setY((short) 0);
-        // Special-stage entry clears gameplay power-ups. Clear both audio
-        // speed mechanisms at the same boundary, immediately before the new
-        // song is constructed, so it cannot inherit the outgoing level's
-        // speed-shoes tempo. S3K's stage-local acceleration starts from here.
-        audioManager.setSpeedShoes(false);
-        audioManager.setSpeedMultiplier(1);
-        int musicId = ssProvider.getStageMusicId();
-        if (!audioManager.playMusic(ssProvider.getStageMusic()) && musicId >= 0) {
-            audioManager.playMusic(musicId);
-        }
-    }
-
-    private void playSpecialStageResultsMusic(SpecialStageProvider ssProvider) {
-        int musicId = ssProvider.getResultsMusicId();
-        if (!audioManager.playMusic(ssProvider.getResultsMusic()) && musicId >= 0) {
-            audioManager.playMusic(musicId);
-        }
     }
 
     void updateSpecialStageInput() {

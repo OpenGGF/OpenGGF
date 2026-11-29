@@ -1,8 +1,10 @@
 package com.openggf.game.soniccd.audio;
 
 import com.openggf.audio.AbstractAudioProfile;
+import com.openggf.audio.AudioManager;
 import com.openggf.audio.GameMusic;
 import com.openggf.audio.GameSound;
+import com.openggf.audio.RingExtraLifeRequestOwner;
 import com.openggf.audio.RomlessSmpsSource;
 import com.openggf.audio.presentation.AudioRequestService;
 import com.openggf.audio.smps.SmpsCoordFlagHandlerOwner;
@@ -34,7 +36,7 @@ import java.util.function.Supplier;
  *       tracks through {@link CdCddaPlayer}, mixed into the shared producer.</li>
  * </ul>
  */
-public final class SonicCdAudioProfile extends AbstractAudioProfile implements RomlessSmpsSource {
+public final class SonicCdAudioProfile extends AbstractAudioProfile implements RomlessSmpsSource, com.openggf.audio.ExternalMusicCommands, RingExtraLifeRequestOwner {
     public static final String PRESENTATION_GAME_ID = "soniccd";
     /** {@code SCMD_INVINCMUS} (_Include/System.inc:253); command values come from subcpu-audio-commands.tsv. */
     public static final int INVINCIBILITY_COMMAND = 0x6D;
@@ -79,8 +81,54 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
         this.subCpu = new CdSubCpuAudio(this::trackSource, this::readDiscFile);
     }
 
+
+    private static final class SoundInventory {
+        static final com.openggf.game.audio.RomSoundCatalog.Catalog CATALOG = buildNativeSounds();
+    }
+    public static com.openggf.game.audio.RomSoundCatalog.Catalog nativeSounds() { return SoundInventory.CATALOG; }
+    private static com.openggf.game.audio.RomSoundCatalog.Catalog buildNativeSounds() {
+        var music = new java.util.ArrayList<com.openggf.game.audio.RomSoundCatalog.Entry>();
+        for (int id = 0; id < 256; id++) {
+            var command = CdSubCpuAudio.command(id);
+            if (command != null && (command.action() == CdSubCpuAudio.Action.CDDA_REPEAT
+                    || command.action() == CdSubCpuAudio.Action.CDDA_ONCE
+                    || command.name().contains("MUS"))) {
+                music.add(new com.openggf.game.audio.RomSoundCatalog.Entry(command.name(), command.name(), id, id));
+            }
+        }
+        var sfx = new java.util.ArrayList<com.openggf.game.audio.RomSoundCatalog.Entry>();
+        for (int id = CdFmSmpsLoader.FIRST_SFX; id <= CdFmSmpsLoader.LAST_SFX; id++)
+            sfx.add(new com.openggf.game.audio.RomSoundCatalog.Entry("FM_%02X".formatted(id), "FM %02X".formatted(id), id, id));
+        return new com.openggf.game.audio.RomSoundCatalog.Catalog(music, sfx);
+    }
+
+    @Override public boolean routeMusicRequest(int id, com.openggf.audio.StreamedMusicPort streamed) {
+        var command = CdSubCpuAudio.command(id);
+        if (command == null) return false;
+        if (nativeSounds().music().stream().anyMatch(e -> e.soundId() == id)) {
+            boolean replacement = streamed.hasStockOverride(id);
+            subCpu.suppressMusic(replacement);
+            if (!replacement) streamed.stop();
+            return replacement;
+        }
+        if (subCpu.musicSuppressed()) {
+            switch (command.action()) {
+                case CDDA_STOP -> { streamed.stop(); subCpu.suppressMusic(false); }
+                case CDDA_FADE -> streamed.fadeOut(96, 1);
+                case CDDA_PAUSE -> streamed.pause(com.openggf.audio.StreamedMusicPort.PAUSE_APP);
+                case CDDA_UNPAUSE -> streamed.resume(com.openggf.audio.StreamedMusicPort.PAUSE_APP);
+                default -> { }
+            }
+        }
+        return false;
+    }
+
     public static Map<GameSound, Integer> soundMap() {
         return SOUND_MAP;
+    }
+
+    void releaseHeldFmEffects() {
+        fmDriver.setJumpCondition(true);
     }
 
     public CdSubCpuAudio subCpuAudio() {
@@ -156,6 +204,13 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
     @Override public int getSpeedShoesOffCommandId() { return -1; }
     @Override public int getInvincibilityMusicId() { return INVINCIBILITY_COMMAND; }
     @Override public int getExtraLifeMusicId() { return -1; }
+
+    /** CollectRing .GainLife requests SCMD_YESSFX at 100 and 200 rings (Level/_Objects/Ring/Main.asm:290-307). */
+    @Override
+    public void playRingExtraLife(AudioManager audio) {
+        audio.playMusic(CdSoundRequests.YES_VOICE);
+    }
+
     @Override public int getDrowningMusicId() { return -1; }
 
     private synchronized CdFmSoundAssets assets() {

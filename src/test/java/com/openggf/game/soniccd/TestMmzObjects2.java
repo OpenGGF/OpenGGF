@@ -171,6 +171,37 @@ class TestMmzObjects2 {
     }
 
     @Test
+    void twinWalkerUsesTopSolidOnEachPlatformDuringTheControllerTurn() throws Exception {
+        boot(CdStagePayload.R82A);
+        var manager = GameServices.level().getObjectManager();
+        var camera = GameServices.camera();
+        int x = camera.getX() + 0x90;
+        int y = camera.getY() + 0x50;
+        var walker = add(new MmzTwinWalker(new ObjectSpawn(x, y, 0x26, 0, 0, false, 0)));
+        runner.stepIdleFrames(2);
+
+        // One pixel of side overlap on the left must pass through TopSolidObject (common/solid_object.asm:240-244).
+        int edgeX = walker.getX() - 0x21;
+        sonic.setCentreX((short) edgeX);
+        sonic.setCentreY((short) (walker.getY() - 0x35));
+        sonic.setAir(true);
+        sonic.setXSpeed((short) 0x600);
+        sonic.setYSpeed((short) 0x5B0);
+        manager.update(camera.getX(), sonic, List.of(), 0, false, true, true);
+        assertEquals(edgeX, sonic.getCentreX());
+        assertEquals(0x600, sonic.getXSpeed());
+        assertTrue(sonic.getAir());
+
+        // The right pivot is a separate solid even though its own slot only tests the controller's lifetime.
+        var right = walker.rightPlatform();
+        sonic.setCentreX((short) right.getX());
+        sonic.setCentreY((short) (right.getY() - 0x29 - sonic.getYRadius() + 1));
+        manager.update(camera.getX(), sonic, List.of(), 0, false, true, true);
+        assertTrue(manager.isRidingObject(sonic, right));
+        assertFalse(manager.isRidingObject(sonic, walker));
+    }
+
+    @Test
     void bigbomBodyFallsThenPatrolsAndLightsItsFuseNearAPlayer() throws Exception {
         boot(CdStagePayload.R82A);
         sonic.setInvincibleFrames(4000);                 // loc_20696C: the hurt types skip an invincible player
@@ -226,5 +257,22 @@ class TestMmzObjects2 {
         assertEquals(-1, beetle.pauseTimer(), "the 61st call is the last that walks");
         runner.stepIdleFrames(29);
         assertEquals(60, beetle.pauseTimer(), "oVar34 reaches -30 on the 90th call and reloads 60 (:376-383)");
+    }
+
+    @Test
+    void scarabEnemyTouchHurtsSonicAcrossLayers() throws Exception {
+        boot(CdStagePayload.R81B);
+        add(new MmzScarab(at(0x50, -0x20, 0x2F, 0x80)));
+        runner.stepIdleFrames(2);
+        MmzScarabBody beetle = live(0x2F).stream().filter(MmzScarabBody.class::isInstance)
+                .map(MmzScarabBody.class::cast).findFirst().orElseThrow();
+
+        // loc_206CD8 (r8/player_object_collide.asm:456-463): the right side of this $F0 beetle uses enemy touch.
+        if (signals().stageLayer() == 0) signals().flipStageLayer();
+        sonic.setRingCount(1);
+        sonic.setCentreX((short) (beetle.getX() + 6));
+        sonic.setCentreY((short) beetle.getY());
+        GameServices.level().getObjectManager().runTouchResponsesForPlayer(sonic, 3);
+        assertTrue(sonic.isHurt());
     }
 }

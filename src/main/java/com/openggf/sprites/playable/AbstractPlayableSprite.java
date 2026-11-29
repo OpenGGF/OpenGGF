@@ -561,7 +561,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         private PhysicsProfile physicsProfile;
         private GameModule runtimeBoundStateModule;
         private PhysicsModifiers physicsModifiers;
-        private GameRules gameRules;
+        GameRules gameRules; // package access: NativePlayableRoutine reads the bound rules
 
         /**
          * Canonical "reset" profile — the base used for water/shoes modifier math.
@@ -1700,6 +1700,9 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 if (durationFrames < 1 || durationFrames > 3600) {
                         throw new IllegalArgumentException("Invincibility duration must be 1..3600 native frames");
                 }
+                // The timer counts in the game's units: S3K stores (20*60)/8 and decrements every 8th level frame.
+                int cadence = PlayableNativeActorState.invincibilityTimerDecimation(this);
+                durationFrames = (durationFrames + cadence - 1) / cadence;
                 if (nativeSecondaryInvincibility() != null) {
                         // invincible_monitor (s2.asm:25977-26000): raw status, literal time, recipient's fixed ID/parent.
                         writeNativeSecondaryInvincibility(true);
@@ -1979,10 +1982,9 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
 
         public void setAnimationId(AnimationId animationId) {
                 var donation = currentCrossGameFeatures();
-                int family = donation != null && donation.isActive() && CharacterKey.SONIC.equals(characterKey())
-                        && animationId.toCanonical() != null ? donation.resolveDonatedAnimation(animationId.toCanonical()) : -1;
-                setAnimationId(family >= 0 && getAnimationSet() != null && getAnimationSet().getScript(family) != null
-                        ? family : animationId.id());
+                int resolved = donation != null && donation.isActive() && animationId.toCanonical() != null
+                        ? resolveAnimationId(animationId.toCanonical()) : -1;
+                setAnimationId(resolved >= 0 ? resolved : animationId.id());
         }
 
         public int getForcedAnimationId() {
@@ -2889,7 +2891,9 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         void restoreLevelMusicAfterInvincibility() {
                 // Music belongs to the host mode, not the player's donated physics profile.
                 GameModule module = currentGameModule();
-                GameRules rules = module != null ? module.getRules() : getGameRules();
+                var modulePolicies = module != null ? module.getPolicies() : null;
+                GameRules rules = module != null
+                        ? (modulePolicies != null ? modulePolicies.rules() : null) : getGameRules();
                 if (rules != null && rules.powerUp() != null
                         && !rules.powerUp().restoreLevelMusicAfterInvincibility()) {
                         return;
@@ -3144,7 +3148,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         private boolean applyDeath(DamageCause cause) {
-                if (dead) {
+                if (dead || com.openggf.game.LevelDebugPlacement.isActiveFor(this)) {
                         return false;
                 }
                 setDead(true);
@@ -4070,7 +4074,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                                 applyProfileToFields(profile);
                         }
                         this.physicsModifiers = provider.getModifiers();
-                        this.gameRules = provider.getRules();
+                        var modulePolicies = module.getPolicies();
+                        this.gameRules = modulePolicies != null ? modulePolicies.rules() : null;
 
                         // S1 (UNIFIED collision) uses d5=$D for ALL terrain probes.
                         // After Sonic1Level.convertS1BlockData() maps S1→S2 chunk format,
@@ -4104,7 +4109,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 }
                 // Cross-game donation: override only typed rules with donated capabilities.
                 if (runtimeServices == null && CrossGameFeatureProvider.isActive()) {
-                        this.gameRules = currentCrossGameFeatures().getHybridRules();
+                        var hybridPolicies = currentCrossGameFeatures().getHybridPolicies();
+                        this.gameRules = hybridPolicies != null ? hybridPolicies.rules() : null;
                 }
                 ensurePersistentInstaShieldObject();
                 bubbleAnimId = module != null ? module.resolveAnimationId(CanonicalAnimation.BUBBLE) : -1;

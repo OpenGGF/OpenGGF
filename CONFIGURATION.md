@@ -136,6 +136,7 @@ ui:
 | `DISPLAY_SHADER_PICKER_KEY` | `display.shaderPickerKey` | key | `BACKSLASH` | Runtime key used to open the searchable display shader picker. |
 | `DISPLAY_SHADER_DEFAULT_PHASE` | `display.shaderDefaultPhase` | enum | `"PRESENTATION"` | Fallback render phase for standalone display shaders. Accepted values: `"SCENE"`, `"PRESENTATION"`, `"FINAL"`. |
 | `WIDESCREEN_DEADZONE_MODE` | `display.deadzoneMode` | string | `"PROPORTIONAL"` | Camera horizontal deadzone behaviour on wide screens: `"CENTER_SCALED"` keeps the native 16px deadzone band; `"PROPORTIONAL"` scales the band width with the screen width. **EXPERIMENTAL** — takes effect only when a widescreen preset is active. |
+| `WIDESCREEN_DORMANT_STYLE` | `display.widescreenDormantStyle` | string | `"NORMAL"` | Appearance of dormant objects and rings in the extra width when using `display.widescreenDrawMode: "NATIVE"`. Use `"GREYSCALE"` for opaque desaturation or `"HIDDEN"` to hide them. Takes effect at the next level load. |
 | `DISPLAY_HUD_ANCHOR` | `display.hudAnchor` | string | `"DEFAULT"` | Horizontal position of the score/time/rings/lives HUD on widescreen profiles: `"DEFAULT"` keeps the centered native-frame position; `"LEFT_EDGE"` anchors it to the screen's left edge. Both settings produce the same position at native 4:3. |
 | `DISPLAY_HUD_TIME_HUNDREDTHS` | `display.hudTimeHundredths` | bool | `false` | Show hundredths of a second in the HUD's TIME (`0:00.00`), as Sonic CD does, in each game's own HUD digits (the point is the lower dot of the game's colon). The original three games show whole seconds. Read when a level starts. Mods can also ask for it during a run (`RunHandle.setHudTimeHundredths`). |
 | `DISPLAY_SPRITE_SCANLINE_LIMIT` | `display.spriteScanlineLimit` | bool | `false` | Settings → Display → Picture: Sprite scanline limit. Enforce the original per-scanline sprite-piece and declared-pixel-width budgets (H40: 20 pieces / 320 pixels; H32: 16 / 256). Turn off to remove both per-line budgets, overflow carry and total sprite-table capacity. Explicit sprite masks still apply. Normal play defaults to off. TraceCaptureTool temporarily enables native budgets for ROM image comparisons and restores the caller preference on completion or failure. Other visual parity probes must explicitly enable it. Applies when preparing the next sprite table after saving; does not change gameplay or trace comparison state. |
@@ -246,7 +247,10 @@ costs a few header reads at startup.
 | `SONIC_1_ROM` | `roms.sonic1` | string | `"s1.gen"` | Explicit image for Sonic 1. May name any image that contains it, including an S&K + Sonic 1 lock-on dump. Blank, or the default name when that file is absent, means the catalogue scan applies; any other missing file is an error. |
 | `SONIC_2_ROM` | `roms.sonic2` | string | `"s2.gen"` | Explicit image for Sonic 2. May name any image that contains it, including an S&K + Sonic 2 lock-on dump. Blank, or the default name when that file is absent, means the catalogue scan applies; any other missing file is an error. |
 | `SONIC_3K_ROM` | `roms.sonic3k` | string | `"s3k.gen"` | Explicit image for Sonic 3 & Knuckles: a 4 MiB lock-on dump. Blank, or the default name when that file is absent, means the catalogue scan applies (including the Sonic 3 + Sonic & Knuckles composite); any other missing file is an error. |
-| `SONIC_CD_DISC` | `roms.soniccd` | string | `""` | Path of the Sonic CD (USA) disc image, relative to the working directory: its `.cue` sheet with the 35 track files beside it, or a lossless `.chd` made from them with MAME's chdman (CHD v5, codecs `cdzl`, `cdlz`, `cdfl`, `cdzs` or none). Blank means the disc is found by its header in `roms.directory` and two sub-folders below. A path that is not the USA disc is refused, not replaced by the search. |
+| `SONIC_CD_DISC` | `roms.soniccd` | string | `""` | Path of the Sonic CD (USA) disc image, relative to the working directory: its `.cue` sheet with the 35 track files beside it, or a lossless `.chd` made from them with MAME's chdman (CHD v5, codecs `cdzl`, `cdlz`, `cdfl`, `cdzs` or none). Blank means the disc is found by its CHD raw-data digest or its data-track header in `roms.directory` and two sub-folders below. A path that is not the USA disc is refused, not replaced by the search. |
+| `SONIC_3_ROM` | `roms.sonic3` | string | `""` | Path to the Sonic 3 half of a split pair. Blank or unrecognized images leave normal catalogue discovery in effect. |
+| `SONIC_KNUCKLES_ROM` | `roms.sonicKnuckles` | string | `""` | Path to the Sonic & Knuckles half of a split pair. Blank or unrecognized images leave normal catalogue discovery in effect. |
+| `KNUCKLES_IN_SONIC_2_ROM` | `roms.knucklesInSonic2` | string | `""` | Path to the optional Knuckles in Sonic 2 lock-on dump. Blank or unrecognized images leave normal catalogue discovery in effect. |
 | `ROMS_DIRECTORY` | `roms.directory` | string | `"."` | Directory scanned for images (`*.gen`, `*.bin`, `*.md`), relative to the working directory. A Sonic CD disc image (`*.cue` with its tracks, or `*.chd`) is found here or up to two sub-folders down. |
 | `ROMS_PREFER_COMPOSITE` | `roms.preferComposite` | bool | `false` | When true, a Sonic 3 & Knuckles assembled from separate Sonic 3 and Sonic & Knuckles images is preferred over a single lock-on dump. |
 
@@ -284,9 +288,16 @@ playability is tracked by the KiS2 patch design, not by this table.
 
 ### Sonic CD disc and native captures
 
+The hub's **Scan a folder** recognizes cartridge ROMs, split Sonic 3 and
+Sonic & Knuckles, the optional Knuckles in Sonic 2 lock-on dump, and Sonic CD
+(USA) disc images. It records the selected paths and leaves the files in place.
+A split pair can be in different subfolders. Onboarding saves both component
+paths and clears `roms.sonic3k` so the catalogue can assemble them.
+
 A player's Sonic CD disc is resolved in this order, first match wins:
 
-1. the `soniccd.media.root` system property below (tests and tools);
+1. the `soniccd.media.root` system property below (tests and tools), else the
+   `soniccd.disc.path` system property;
 2. `roms.soniccd` (`SONIC_CD_DISC`), the path of the disc's `.cue` sheet or `.chd`;
 3. when that key is blank, the ROM folder (`roms.directory`, default the working
    directory) and up to two sub-folders below it: the `.cue` sheet or `.chd` whose data track
@@ -304,20 +315,22 @@ native recordings the tests compare with, by JVM system properties
 | Property | Read by | Meaning |
 |----------|---------|---------|
 | `soniccd.media.root` | Sonic CD tests; `GameplayCaptureTool --game scd`, `TraceCaptureTool` for a Sonic CD trace directory, `SonicCdEndingCaptureTool`; the launcher | Directory holding `USA/<disc>.cue` (the first `.cue` there, with its track files). When set, it wins over `roms.soniccd` and the ROM-folder search. Unset: the launcher and tools search the ROM folder; the tests skip. |
-| `soniccd.native.root` | Sonic CD tests | Root of the user-local BizHawk recordings (traces, movies, screenshots, RAM probes). Default `<soniccd.media.root>/../native`. Absent files skip the test. |
+| `soniccd.disc.path` | Sonic CD tests; the same tools and the launcher | The USA disc's `.cue` sheet or `.chd` itself. Used when `soniccd.media.root` is unset; like it, wins over `roms.soniccd` and the ROM-folder search, and a disc that is not the USA one is refused. The queued test wrappers set it from a USA CHD in the worktree, `--rom-directory` or the main checkout, identified by the CHD v5 header's raw-data SHA-1. Tests that need the regional folders or a CUE sheet still need `soniccd.media.root`. |
+| `soniccd.native.root` | Sonic CD tests | Root of the user-local BizHawk recordings (traces, movies, screenshots, RAM probes). Default `<soniccd.media.root>/../native` when a media root is set, else none (the tests skip). Absent files skip the test. |
 | `soniccd.fixtures.root` | `TestSonicCdFixtureFrontier`, `TestObj3Probe` | Fixture set to replay. Default `<native root>/rehost-fixtures` (14-second stage fixtures); `<native root>/rehost-long` holds the full-act routes. |
 | `soniccd.fixture.payloads` | `TestSonicCdFixtureFrontier` | Comma-separated stage programs (`R11A,R31B`); default all 70. |
 | `soniccd.frontier.out` | `TestSonicCdFixtureFrontier` | Also write the per-stage frontier table (Markdown) to this file. |
 | `soniccd.frontier.continue` | `TestSonicCdFixtureFrontier` | `true` reports a second-divergence view after each stage's first divergence. |
 | `soniccd.trace.frontier`, `soniccd.trace.dumpFrom`, `soniccd.trace.dumpTo` | `TestSonicCdR11aTraceReplay` | Expected first-error row, and a row range to print. |
-| `soniccd.special.native.root` | special stage native tests | Special stage recordings. Default `<soniccd.media.root>/../native/rehost-special`. |
+| `soniccd.special.native.root` | special stage native tests | Special stage recordings. Default `<native root>/rehost-special`. |
 | `soniccd.pcm.fixtures`, `soniccd.pcm.musicFixtures` | `TestCdPcmNativeContinuations`, `TestCdPcmNativeMusic` | Native PCM chip captures. Unset: skipped. |
 | `soniccd.stamp.fixtures`, `soniccd.stamp.ownerLedger` | `TestCdStampNativeContinuations`, `TestCdStampOwnerLedgerSourceModel` | Native stamp renderer captures and owner ledger. Unset: skipped. |
 | `obj3.probe`, `obj3.warp`, `obj3.census`, `obj3.idle` and their modifiers (`obj3.dump`, `obj3.slots`, `obj3.poke`, `obj3.warp.from`, `obj3.census.ids`, `obj6.floor`, `obj6.water`) | `TestObj3Probe` | Explicit diagnostics that print engine state beside a fixture's rows; each method skips unless its property is set. |
 | `boss1.diagRow`, `qqzboss.diagRow`, `ttzboss.arenaX`, `ttzboss.chaseRewindRow`, `ttzboss.timelineFrames` | boss native, rewind and timeline tests | Diagnostic rows and timeline overrides for one boss check. |
 
 In a category run, test JVMs see these properties only through `MAVEN_ARGS`
-or a JVM option variable. The runner declares the disc, the native root and the
+or a JVM option variable; the runner itself adds only a discovered
+`soniccd.disc.path`. The runner declares the media root, the native root and the
 stamp ledger present when `soniccd.media.root`, `soniccd.native.root` or
 `soniccd.stamp.ownerLedger` is set, and classifies skips with
 `tools/testing/release-skip-policy.json`.
@@ -342,7 +355,7 @@ stamp ledger present when `soniccd.media.root`, `soniccd.native.root` or
 | Key | YAML path | Type | Default | Description |
 |-----|-----------|------|---------|-------------|
 | `CROSS_GAME_FEATURES_ENABLED` | `crossGame.enabled` | bool | `false` | Enable cross-game feature donation. When `false`, each game uses only its own native frontend and gameplay assets. |
-| `CROSS_GAME_SOURCE` | `crossGame.source` | string | `"s2"` | Donor game for cross-game features. Currently supports `"s2"` and `"s3k"`. |
+| `CROSS_GAME_SOURCE` | `crossGame.source` | string | `"s2"` | Donor game for cross-game features. Supports `"s1"`, `"s2"` and `"s3k"`; CD can host these cartridge donors. |
 | `CROSS_GAME_S1_DATA_SELECT_IMAGE_GEN_OVERRIDE` | `debug.crossGame.s1DataSelectImageGenOverride` | bool | `false` | Force regeneration of the runtime Sonic 1 donated Data Select screenshot cache on the next eligible boot. |
 | `CROSS_GAME_S2_DATA_SELECT_IMAGE_GEN_OVERRIDE` | `debug.crossGame.s2DataSelectImageGenOverride` | bool | `false` | Force regeneration of the runtime Sonic 2 donated Data Select screenshot cache on the next eligible boot. |
 
@@ -357,7 +370,7 @@ stamp ledger present when `soniccd.media.root`, `soniccd.native.root` or
 ## Launch Profiles
 
 The master title stores per-game launch defaults under `launch.s1`, `launch.s2`,
-and `launch.s3k`, edited from **Game Setup** on the hub.
+`launch.s3k` and `launch.cd`, edited from **Game Setup** on the hub.
 
 ### The hub
 
@@ -567,6 +580,12 @@ Stock defaults:
 
 | Key | YAML path | Type | Default | Description |
 |-----|-----------|------|---------|-------------|
+| `LAUNCH_CD_REWIND` | `launch.cd.rewind` | enum | `"global"` | CD live rewind follows the global preference unless on/off is selected. |
+| `LAUNCH_CD_CROSS_GAME_SOURCE` | `launch.cd.crossGameSource` | enum | `"off"` | Cartridge donor: off, s1, s2 or s3k. |
+| `LAUNCH_CD_DEBUG_TOOLS` | `launch.cd.debugTools` | enum | `"global"` | CD debug tools follow the global preference unless on/off is selected. |
+| `LAUNCH_CD_ASPECT` | `launch.cd.aspect` | enum | `"global"` | CD display aspect follows the global preference by default. |
+| `LAUNCH_CD_MAIN_CHARACTER` | `launch.cd.mainCharacter` | enum | `"sonic"` | Character supplied by the selected donor; native CD supports Sonic. |
+| `LAUNCH_CD_SIDEKICK` | `launch.cd.sidekick` | enum | `"none"` | Sidekick supplied by the donor; none disables spawning. |
 | `LAUNCH_S1_REWIND` | `launch.s1.rewind` | enum | `"global"` | Live rewind for manual Sonic 1 launches: `"global"` follows `rewind.liveEnabled`; `"on"`/`"off"` override it. |
 | `LAUNCH_S1_CROSS_GAME_SOURCE` | `launch.s1.crossGameSource` | enum | `"off"` | Cross-game donor for manual Sonic 1 launches: `"off"`, `"s2"`, or `"s3k"`. |
 | `LAUNCH_S1_DEBUG_TOOLS` | `launch.s1.debugTools` | enum | `"global"` | Debug tools for manual Sonic 1 launches: `"global"` follows `debug.flags.debugView`; `"on"`/`"off"` override it. |
@@ -1006,12 +1025,13 @@ The allowance and stage/life-loss controls are in Settings → Gameplay and are 
 
 | Key | YAML path | Type | Default | Description |
 |-----|-----------|------|---------|-------------|
+| `LEVEL_DEBUG_MODE` | `debug.flags.levelDebugMode` | enum | `"rom"` | Use cartridge item placement in Sonic 2 and Knuckles in Sonic 2. Use `"engine"` for the debug movement shortcut. |
 | `DEBUG_VIEW_ENABLED` | `debug.flags.debugView` | bool | `false` | Eagerly initialise the debug overlay subsystem. Enables gameplay debug shortcuts and most overlay controls. The visible debug HUD starts hidden until toggled; performance overlay, screenshot and recording controls have their own gates. |
 | `EDITOR_ENABLED` | `debug.flags.editor` | bool | `false` | Allow gameplay entry into the experimental level editor with `Shift+Tab`; project authoring is also available from Advanced → Editor projects at the hub. |
 | `LIVE_REWIND_ENABLED` | `rewind.liveEnabled` | bool | `true` | Enable held-key rewind during ordinary live level play. Uses gameplay rewind snapshots, records live input while enabled, and presents reverse audio/fade state while held. |
-| `REWIND_BUDGET_SCOPE` | `rewind.budgetScope` | enum | `"act"` | Rewind refill scope: `off`, `checkpoint`, `act`, `zone`. Gameplay shows Off / Per checkpoint / Per act / Per zone. |
+| `REWIND_BUDGET_SCOPE` | `rewind.budgetScope` | enum | `"act"` | Rewind refill scope: `off`, `checkpoint`, `act`, `zone`, `never`. Gameplay shows Off / Per checkpoint / Per act / Per zone / Never. `off` disables rewind; `never` keeps it on and never refills the main allowance after it starts full (bonus/special-stage visits keep their own fresh pools). |
 | `REWIND_BUDGET_SECONDS` | `rewind.budgetSeconds` | enum | `"10"` | Shared allowance: `5`, `10`, `15`, `20`, `30`, `60` seconds, or `unlimited`; there is no zero option. Actual game frames rewound consume it, including speed modifiers and coast. |
-| `REWIND_REFILL_ON_LIFE_LOSS` | `rewind.refillOnLifeLoss` | bool | `true` | Refill after completed life-loss respawn, never merely entering the death animation. |
+| `REWIND_REFILL_ON_LIFE_LOSS` | `rewind.refillOnLifeLoss` | bool | `true` | Refill after completed life-loss respawn, never merely entering the death animation. No effect while `budgetScope` is `never`. |
 | `REWIND_BONUS_STAGES` | `rewind.bonusStages` | bool | `true` | Enable supported bonus-stage rewind, with an independent fresh allowance each visit. |
 | `REWIND_SPECIAL_STAGES` | `rewind.specialStages` | bool | `true` | Enable supported special-stage rewind, with an independent fresh allowance each visit. |
 | `LIVE_REWIND_DETERMINISM_AUDIT` | `debug.rewind.determinismAudit` | bool | `false` | Audit live-rewind determinism: re-simulates each completed rewind keyframe segment during live play and logs the first state divergence, pinpointing state that is missing from rewind capture. Disarms after the first divergence because replayed out-of-snapshot state cannot be rolled back. |
@@ -1303,7 +1323,7 @@ Square/Cross/Circle respectively.
 | `P1_A` | `input.player1.a` | `32` | Space | Player 1 action button A / jump. |
 | `P1_B` | `input.player1.b` | `-1` | unbound | Player 1 action button B. |
 | `P1_C` | `input.player1.c` | `-1` | unbound | Player 1 action button C. |
-| `START` | `input.player1.start` | `257` | Enter | Player 1 Start. During live gameplay, keyboard and gamepad Start toggle the same visible pause as `PAUSE_KEY`, including audio. Menus retain Start semantics; recorded input retains ROM-native pause for replay accuracy. |
+| `START` | `input.player1.start` | `257` | Enter | Player 1 Start. During live gameplay, keyboard and gamepad Start toggle the same visible pause as `PAUSE_KEY`, including audio. In Sonic CD, Start finishes the special-stage results tally and exits the sound-test stage or a special-stage demo. Menus retain Start semantics. Recorded input retains ROM-native pause for replay accuracy. |
 | `P2_UP` | `input.player2.up` | `73` | I | Player 2 look up. |
 | `P2_DOWN` | `input.player2.down` | `75` | K | Player 2 crouch / roll. |
 | `P2_LEFT` | `input.player2.left` | `74` | J | Player 2 move left. |
@@ -1319,7 +1339,7 @@ Square/Cross/Circle respectively.
 
 The gamepad Back/Select/View button on the primary connected pad is a hardcoded (not remappable, no config key) stand-in for the keyboard `Tab` key on the main-menu game-select screen (`MasterTitleScreen`) and its per-game options panel (`LaunchConfigPanel`): it opens the options panel for the selected game and closes it again, mirroring `Tab`'s role in that specific flow only. It has no effect on `Tab`'s other keyboard uses elsewhere (level editor toggle, Special Stage entry, art viewer), which are unrelated screens/modes.
 
-| `PAUSE_KEY` | `input.pause` | `257` | Enter | Pause / unpause the game (`userPaused`): shows the top-right `PAUSE` plate and halts audio. Live Player 1 Start, from keyboard or the primary gamepad, toggles this same pause. |
+| `PAUSE_KEY` | `input.pause` | `257` | Enter | Pause / unpause the game (`userPaused`): shows the top-right `PAUSE` plate and halts audio. Live Player 1 Start can also toggle this pause. See the special-stage actions under `START`. |
 | `FRAME_STEP_KEY` | `debug.keys.frameStep` | `81` | Q | Advance one frame while paused. The gamepad right bumper (RB/R1) on the primary connected pad also steps a frame, unconditionally (not remappable). |
 | `RECORDING_RECORD_KEY` | `debug.recording.recordKey` | `298` | F9 | `Shift+Record` starts/opens user recording flows; plain Record stops active recording. |
 | `TRACE_REWIND_KEY` | `debug.traceRewind.key` | `82` | R | Hold during visual Trace Test Mode replay to rewind deterministic engine state in real time, including reverse audio presentation and restored fade snapshots. |
@@ -1516,7 +1536,50 @@ paused-game card to resume an exact live session. The former `hub.continueS1*`,
 `hub.continueS2*` and `hub.continueS3k*` values are retained for configuration
 compatibility but are ignored; the hub no longer records or restarts reached acts.
 
-With no games found, **Add your games** offers **Locate a game** and
+### Setup guide
+
+The first time an eligible build reaches the hub, the **setup guide** opens once:
+it adds games (Sonic 1, Sonic 2, Sonic 3 & Knuckles and Sonic CD), asks **How do
+you want to play?** and offers **Play**. It is eligible while `hub.setupGuide` is
+blank, never in test mode, and never twice in one run, however often the hub is
+rebuilt. **Extras › Setup guide** opens it at any time; Extras is then always shown.
+
+- **Games** are found by content, as with Add your games. A scan or a chosen file
+  only adds games that do not already work; a different file for a working game
+  asks **Keep current file** (default) or **Use the new file**. The ROM folder
+  (`roms.directory`) is set only while no game works. A Sonic CD disc (the USA
+  release's `.cue` with its 35 track files, or a lossless `.chd`) is written to
+  `roms.soniccd` when added. It shows **Found**, not Ready: discovery reads only its
+  header and layout, and the whole disc is checked when the game starts. Problem
+  discs show their kind (Incomplete, Wrong release, Can't be read) with the exact
+  diagnostic and a fix; the other games never need Sonic CD.
+- **Play styles** write only these all-games keys, and only values that differ:
+  **Stock** `display.aspect: NATIVE_4_3`, `rewind.budgetScope: off`,
+  `display.interpolation: false`, `display.spriteScanlineLimit: true`,
+  `audio.fmCore: accurate`, `gameplay.loadTimeSimulation: PROFILED`;
+  **Balanced** (recommended) `display.aspect: WIDE_16_9` and
+  `display.widescreenDrawMode: NATIVE`; **Enhanced** Balanced's two plus
+  `display.interpolation: true` and rewind on (the default `act` scope only when
+  rewind was off). **Just here for multiplayer** writes nothing and opens **Play
+  together** (Extras › Time Attack, or Sonic 2 for its own 2 PLAYER mode).
+  Native widescreen is verified frame for frame against 4:3 for Sonic 1, 2 and
+  3 & Knuckles only, and the guide says so for Sonic CD. Per-game Game Setup
+  values (`launch.*`) are never changed.
+- **Upgrades** (a `config.yaml` that existed before the run) and visits from
+  Extras add **Keep my settings**, first and recommended; any other style lists
+  its before ▸ after changes and applies only after **Apply changes**.
+- **Finishing** writes the chosen style and `hub.setupGuide: done` in one save.
+  **Skip for now** writes `hub.setupGuide: skipped`. Closing the window mid-guide
+  saves only games already added, so the guide opens again next time. Clear
+  `hub.setupGuide` to see it at the next start. Design and evidence:
+  [first-run setup guide](docs/architecture/designs/2026-11-27-first-run-setup-guide.md).
+
+| Key | YAML path | Type | Default | Description |
+|-----|-----------|------|---------|-------------|
+| `SETUP_GUIDE` | `hub.setupGuide` | string | `""` | Setup guide state, owned by the hub: blank (opens once at the next start), `done` or `skipped`. |
+
+When the setup guide is finished or skipped and no game is found, or for hubs
+built by tools without the guide, **Add your games** offers **Locate a game** and
 **Scan a folder**. Discovery recognizes supported images by their contents,
 including all supported games found in the selected folder. Original files stay
 in place. The browser offers Home, Downloads and Last folder shortcuts and puts

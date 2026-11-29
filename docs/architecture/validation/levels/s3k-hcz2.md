@@ -1,5 +1,55 @@
 # S3K Hydrocity Act 2 coverage matrix
 
+## Temporal scroll matching (2026-11-16)
+
+`TestHczMotionContinuity` adds 12 bounded ROM-backed checks across both acts:
+vertical band crossings, exact horizontal/scalar vertical amounts, frozen and
+held publications, wall-plane discrete shake, completion deformation and an
+expected wall-to-normal snap. Negative controls reject unaligned rows and frozen
+backgrounds. HCZ's background vertical line/column arrays are null; no such array
+bug is claimed. Tests supply typed publications to production handlers/phases;
+they do not certify event-driven publication lifecycle, held/resumed history,
+rewind/load transitions or rendered pixels. Existing route, viewport and team
+gaps remain. See the [review follow-up](../../designs/2026-10-31-presentation-interpolation-design.md#review-follow-up-after-pr-345-2026-11-16).
+
+## Retained HCZ screen publication — 2026-11-10
+
+`Sonic3kHCZEvents` owns HCZ2 progression, completed foreground/background words,
+collision differences and all three shared shake words. The event manager passes
+registered P1 and the already-incremented level frame counter once after object
+execution and camera movement. P1, Tails and the wall object consume the preceding
+completed publication. The wall latches its pose in its own slot; scroll, rebuild
+and viewport projection read the publication without advancing it.
+
+Fresh `HCZ2_BackgroundInit` belongs to level assembly before initial placements;
+the seamless handoff first publishes the completing HCZ1 deformation, then reaches
+ordinary background state 0. Fresh initialization uses native LF=0 and does not
+run shake setup or enable collision. The primary geyser queues art and writes ST
+in its first dispatch, followed by the signed $5F wait. The end pulse is
+consumed once, retains a positive shake flag and holds the background for sixteen
+software-row dispatches including the end dispatch, then refreshes eight row pairs.
+These are software continuation counts from the owning ROM branches.
+
+`HczZoneRuntimeState` is a noncapturing adapter. HCZ's versioned internal payload
+captures the scalar publication and three shake words together; malformed framed
+HCZ payloads are rejected before manager base/event mutation. The format is a
+same-build snapshot contract and rejects the prior scalar-only HCZ payload.
+
+Use `TestS3kHczScreenEventConsumerPublication` for actual P1/Tails reads and the
+before-first ordinary-frame restore, `TestS3kHczMovingWallShakeRewind` for moving and
+stationary full-world suffix replay, and the focused event, scroll, composed-state
+and native-routine tests for branch semantics. The consumer witness also captures
+actual held/refresh worlds and compares two ordinary suffix replays, including
+every registry key and every horizontal scroll word. Exact source-specific
+execution and domain dispositions are recorded in the cleanup audit.
+
+The retained native observation discriminates changing X reads in its window;
+Y timing remains unproven by value changes. Cold route, run-chain, native pixels,
+other viewports/donors/teams and the unobserved native dead/timed branches retain
+their separate obligations. Earlier qualifications below keep their dated sources.
+
+## Earlier dated qualifications
+
 Contributor cleanup (2026-11-07): `Sonic3kHCZEvents` retains the next shake
 locally and publishes the preceding value once; post-physics end signalling
 cannot repeat wall movement or the timer decrement. `TestSonic3kHCZEvents`
@@ -16,7 +66,7 @@ The route, viewport, donor, team and audiovisual gaps below remain inherited;
 this cleanup does not certify the act.
 
 Screen-shake maintenance (2026-11-03):
-`TestSonic3kHCZEvents.wallShakePublishesPreviousSetupAndRestoresPendingPhase`
+`TestSonic3kHCZEvents.wallShakePublishesPreviousSetupAndRestoresThePreparedOffset`
 checks the HCZ2 screen-event/setup ordering and restored pending phase; the existing
 `TestS3kHczMovingWallShakeRewind` remains the whole-world forward-replay witness.
 The Sonic+Tails zone-slice trace separately grades the resulting CPU visibility
@@ -1260,3 +1310,27 @@ cylinder state/execution). No trace comparator, bootstrap, timing authority or
 fixture was changed. This is bounded native Sonic+Tails cross-act route evidence;
 configuration breadth, full-level certification and the pending-main-init
 restore spot remain unqualified.
+
+
+## End-boss platform allocation and rolling Tails landing
+
+`HCZEndBossFan_SpawnPlatform` (sonic3k.asm:141121-141125) invokes
+`CreateChild1_Normal` (sonic3k.asm:177015-177025) from the turbine's slot.
+A lower free slot between the boss and turbine made the old platform miss its
+first object pass. The turbine now allocates its own child, so the platform
+initializes on the birth pass and enters rise on the original schedule.
+
+The real object-manager regression starts with that lower slot free. It checks
+the platform's second rise position, rolling P2's native floor reset, both the
+Y fraction and standing radius, and one continued ride dispatch. It fails
+on develop at `$05DA/$05DB` and passes on the correction. The boss graph
+rewind tests pass. Alternate viewport, donor, roster and whole-act coverage
+remain inherited gaps.
+
+On the original continuous Sonic+Tails segment 15, native P2 enters the solid
+check at `$07BB.EC00` with radius 14. The native column sees `$07D6` after
+`HCZEndBossPlatform_Rise` (sonic3k.asm:141199-141211). The engine previously
+saw `$07D7`. `loc_1E45A` (sonic3k.asm:42038-42063) applies the incoming-radius
+snap, and `Tails_TouchFloor` (sonic3k.asm:29173-29210) adds the radius delta of
+`-1` while retaining `$EC00`. The corrected final Y is `$07BA`. The independent
+HCZ slice keeps its strict result. [Replay commands and residuals](../../../status/trace-frontier-log.md#2026-11-22--hcz-end-boss-platform-landing).

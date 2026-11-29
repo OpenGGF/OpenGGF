@@ -261,6 +261,8 @@ final class LevelPlayableArtInitializer {
 
     private boolean usesDonation(AbstractPlayableSprite playable) {
         return CrossGameFeatureProvider.isActive()
+                && (!playable.characterKey().isBuiltin() || com.openggf.game.CrossGameFeatureInternalAccess
+                        .suppliesCharacter(crossGameFeatures, playable.characterKey()))
                 && !SpriteManagerInternalAccess.usesNativeScriptedArt(spriteManager, playable);
     }
 
@@ -284,7 +286,8 @@ final class LevelPlayableArtInitializer {
 
     private PlayerSpriteArtProvider artProviderFor(AbstractPlayableSprite playable,
                                                   PlayerSpriteArtProvider configuredProvider) {
-        if (SpriteManagerInternalAccess.usesNativeScriptedArt(spriteManager, playable)) {
+        if (SpriteManagerInternalAccess.usesNativeScriptedArt(spriteManager, playable)
+                || (configuredProvider == crossGameFeatures && !usesDonation(playable))) {
             return levelManager.game instanceof PlayerSpriteArtProvider provider ? provider : null;
         }
         return configuredProvider;
@@ -995,13 +998,13 @@ final class LevelPlayableArtInitializer {
         DynamicArtLifecycleService lifecycle =
                 GameServices.dynamicArtLifecycleOrNull();
         if (module == null || lifecycle == null || owner == null
-                || module.getRules() == null) {
+                || module.getPolicies() == null) {
             return null;
         }
         String normalizedOwner = owner.toLowerCase(java.util.Locale.ROOT);
         var plan = module.getGameService(com.openggf.game.resources.PlayerArtTransferPlan.class);
         boolean supportedOwner = plan != null && plan.bank(normalizedOwner) != null;
-        if (!supportedOwner || !module.getRules().dynamicArtDmaService()
+        if (!supportedOwner || !module.getPolicies().rules().dynamicArtDmaService()
                 .supportsPlayerDynamicArtAudit()) {
             return null;
         }
@@ -1079,7 +1082,8 @@ final class LevelPlayableArtInitializer {
     }
 
     private static PowerUpRules powerUpRulesFor(GameModule module) {
-        GameRules rules = module != null ? module.getRules() : null;
+        var modulePolicies = module != null ? module.getPolicies() : null;
+        GameRules rules = modulePolicies != null ? modulePolicies.rules() : null;
         return rules != null ? rules.powerUp() : null;
     }
 }

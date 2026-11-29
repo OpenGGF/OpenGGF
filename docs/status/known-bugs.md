@@ -7,7 +7,12 @@
 
 This document tracks **bugs**, incomplete implementations, and known parity gaps that we intend to fix but haven't addressed yet. Entries here are *not* intentional — they're acknowledged problems with a plan (or hope) of eventual resolution.
 
-For **intentional** deviations from the original ROMs (architectural choices, feature extensions, deliberate bug-fixes of ROM data), see [known-discrepancies.md](known-discrepancies.md).
+OpenGGF has no deliberate engine-wide differences. [Known discrepancies](known-discrepancies.md)
+must be limited to hardware OpenGGF does not emulate, such as CPU lag. The Sonic CD
+entries have been audited against this rule and identify engine features
+explicitly as features. The Sonic 1, Sonic 2, Knuckles in Sonic 2 and
+[S3K entries](../S3K_KNOWN_DISCREPANCIES.md) predate the rule and still need
+the same audit.
 
 Entries should include:
 - **Location** — the file(s) where the bug lives, if known
@@ -16,6 +21,209 @@ Entries should include:
 - **Removal condition** — what needs to be true for this entry to be deleted
 
 ---
+
+## Sonic CD recordings from the hub
+
+- **Symptom** — The Sonic CD card offers Start and Game Setup. Its Playback
+  action is pending hosted playback support.
+- **Blocker** — The hub's `tryOpenUserRecordingMenuForSelectedGame` requires a
+  Stock entry. `GameplayTeamBootstrapContext.restartRecording` opens a
+  cartridge through `RomManager`, whose legacy game lookup maps `scd` to
+  Sonic 2. The visual trace path filters for cartridge codes in `TraceCatalog`
+  and launches through the Stock-only `MasterTitleScreen.selectEntry`.
+  `CdHostedMedia.levelOfTrace` and `declareRunPastTrace` serve the offline
+  `HostedTraceCapture` path.
+- **Removal condition** — The shared browser can discover a Sonic CD recording
+  and start playback with the verified disc and the recorded stage program.
+
+## S2 debug placement object and gate coverage
+
+- **Location** — Sonic 2 placement catalogue and runtime object factories.
+- **Symptom** — The OOZ Ball ($46), Rotating Rings ($73) and Bomb Prize ($D3)
+  remain selectable, but C cannot admit them into the live object table.
+  Some rows have no preview from the resident object sheets. The retail
+  two-player host does not dispatch native placement. The runtime prepares
+  the cursor on the `Obj01_Control` B edge (s2.asm:36223-36230), one object
+  dispatch before `Debug_Init` (s2.asm:88592-88611), and does not explicitly
+  mask the background camera Y in that routine. Obj7D's end-point bonus
+  initializer and its placement gate have no production owner
+  (`Obj7D_Init`, s2.asm:44986-45004).
+- **ROM behavior** — `Debug_SpawnObject` (s2.asm:88759-88786) admits these IDs
+  through the ordinary slot allocator. Obj46 (s2.asm:50647-50848) owns a ball
+  and pressure spring. Obj73 (s2.asm:55464-55625) claims a rotating chain of
+  solid pieces. ObjD3 (s2.asm:58832-58886) normally depends on parent-owned
+  prize state, which raw debug allocation omits. The game also reads
+  `Debug_placement_mode` from individual object, results and scroll routines.
+- **Removal condition** — Provide bounded lifetimes and previews for these
+  rows, exercise each active-placement gate and qualify the cases with native
+  input, including allocation exhaustion and two-player entry.
+
+## S2 and KiS2 debug cheat HUD
+
+- **Location** — The single-player level HUD while the debug cheat is armed,
+  including normal movement before B and after leaving placement.
+- **Symptom** — ROM mode still shows the standard score and time. The
+  engine free-fly coordinate view groups X/Y per actor and keeps regular
+  time, so it cannot represent the cartridge's readout as-is.
+- **ROM behavior** — `HudUpdate` (s2.asm:87867-87874) tests
+  `Debug_mode_flag`; `loc_40E9A` (s2.asm:87961-87980) calls `HudDb_XY` and
+  draws `Sprite_count` in the seconds field. `HudDb_XY` and `HudDb_XY2`
+  (s2.asm:88237-88266) interleave the player's and camera's hexadecimal
+  nibbles, with X on the first line and Y on the second. KiS2's chip
+  revision `c336fede` reaches the same HUD branch from its debug flag.
+- **Removal condition** — Select the native HUD from the armed flag and
+  take the sprite count from the native sprite-table submission. Verify
+  digit order and the counter with placement active and inactive.
+
+## Sonic 2 preloaded object art outside native PLC slot views
+
+- **Location** — `Sonic2ObjectArtProvider` builds independent object sheets
+  for the signpost, capsule, and several boss composites at level load.
+- **Symptom** — these sheets can be sampled while the corresponding native
+  cue is still pending. Their renderer patterns also do not track writes
+  into the same slots through another cue.
+- **ROM behavior** — `LoadPLC` and `LoadPLC2` (s2.asm:2047-2124) submit or
+  replace descriptors. `ProcessDPLC` and `ProcessDPLC2` (s2.asm:2202-2250)
+  write the serviced tiles and leave all other tiles readable at their
+  preceding values.
+- **Removal condition** — audit each sheet's consumers and native tile
+  ranges. For any observable overlap or early reader, project the serviced
+  range into its mapping and check before, during and after service.
+
+## S2 and KiS2 special-stage results rewind
+
+- **Location** — `GameLoopSpecialStageLifecycle` and `Sonic2SpecialStageResultsScreen`.
+- **Symptom** — rewind can replay the live half-pipe, while the results card
+  and its tally have no results-mode rewind owner.
+- **Scope** — the live-stage snapshot retains the ring words and admitted ring
+  total used to select Obj6F's ordinary or perfect path
+  (`SpecialStage`, s2.asm:6740-6746; `Obj6F_TallyScore`, s2.asm:28395-28414).
+  KiS2's split-name message snapshots cover only the message state.
+- **Removal condition** — rewind across results frames restores score,
+  countdowns, routine, message state and the phase of the V-int sound gate,
+  including a repeatable return to the level.
+
+## S2 and KiS2 special-stage results timing before and after the tally
+
+- **Location** — `Sonic2SpecialStageProvider` and `Sonic2SpecialStageResultsScreen`.
+- **Symptom** — Obj6F's results scans advance the inherited object V-int clock.
+  The preceding half-pipe loop does not yet count every admitted wait into
+  that inherited phase. Ordinary and stock Super-message results publish
+  completion on the timer-expiry pass.
+- **ROM behavior** — `VintRet` (s2.asm:507-510) advances the same longword
+  through the `SpecialStage` wait (s2.asm:6695-6703) and Obj6F results loop
+  (s2.asm:6797-6805). `Obj6F_TimedDisplay` (s2.asm:28367-28373) selects
+  `Obj6F_DisplayOnly` (s2.asm:28427-28429), which sets the level-inactive
+  flag on the following object pass.
+- **Removal condition** — the carry into results accounts for the represented
+  half-pipe waits, and ordinary and Super-message exits match the separate
+  display-only pass.
+
+## S2 game-over host fade stops music before the destination owns audio
+
+- **Location** — `GameLoopGameOverExit.startToBlack`.
+- **Symptom** — the shared host fade issues a plain music stop before opening
+  the destination. Under a compressed load, this stop can precede an older
+  mailbox play when the queues resume.
+- **ROM behavior** — `Obj39_Dismiss` (s2.asm:27737-27748) selects Continue or
+  SEGA. `ContinueScreen` (s2.asm:10319-10329) begins its fade without issuing
+  a stop. `SegaScreen` (s2.asm:4095-4099) submits `MusID_Stop` through
+  `PlayMusic` before its own fade.
+- **Removal condition** — the destination owns the game-over handoff's fade
+  and audio entry. Continue adds no stop and the SEGA fade services only the
+  destination's native mailbox stop.
+
+## S2 compressed music loads suspend the V-int mailbox transfer
+
+- **Location** — `AudioPresentationProducer` gates the whole
+  `Sonic2SoundRequestService` on `SmpsDriverSession.blocksForwardRequestConsumption()`.
+- **Symptom** — the producer holds the 68K-side transfer while Saxman is
+  pending. A stop submitted to `Music0` stays there until release, so another
+  `PlayMusic` write can go to `Music1` even after a service boundary. Transfers
+  from `SFX0` and `SFX1` to free Z80 queue slots are also held.
+- **ROM behavior** — `zPlaySoundByIndex` (s2.sounddriver.asm:1555-1567) sets
+  `QueueToPlay` to `$80`. `zBGMLoad` (s2.sounddriver.asm:1738-1739,1780-1804)
+  calls `zInitMusicPlayback` (s2.sounddriver.asm:2624-2629), which restores
+  `$80` before Saxman. V-int still calls `sndDriverInput`, including via
+  `Do_ControllerPal` (s2.asm:1153-1173). It can clear `Music0` and place
+  `$FD` in `QueueToPlay` during the load, and transfer SFX into free slots
+  (`sndDriverInput`, s2.asm:1270-1332). The driver dispatches the stop after
+  the synchronous song load returns.
+- **Removal condition** — V-int transfers run during a pending compressed load
+  using the native destination-slot checks, while driver dispatch still waits
+  for load completion. A ROM-backed check covers both transfer and dispatch.
+
+## S2 song loads leave the mailbox voice-table pointer clear
+
+- **Location** — `Sonic2SoundRequestPipeline.onMusicPlaybackInitialized` clears
+  `voiceTablePointer`. The mailbox can write it through the slot-3 alias, but
+  the engine never installs the pointer from the song header.
+- **Symptom** — after a song load, a request still in `Music1` can be consumed
+  by the fourth SFX transfer even when the shipped song would protect it with
+  a nonzero pointer low byte.
+- **ROM behavior** — `zBGMLoad` (s2.sounddriver.asm:1804-1810) copies the
+  first two header bytes to `VoiceTblPtr` for compressed and uncompressed
+  songs. Shipped `sndDriverInput` (s2.asm:1306-1329) with `fixBugs = 0`
+  transfers `Music1` through the slot-3 alias only if that low byte is zero
+  (`SoundQueue`, s2.constants.asm:1879-1885).
+- **Removal condition** — song initialization installs the native pointer
+  in the mailbox model, and a ROM-backed check verifies both retention with a
+  nonzero low byte and the shipped alias transfer with a clear low byte.
+
+## Sonic 1 does not enforce SFX request priority
+
+- **Location** — `Sonic1AudioProfile`, `AudioPresentationSourceFactory.evaluateAdmission`.
+- **Symptom** — lower-priority effects can play in OpenGGF when the cartridge
+  refuses them.
+- **Cause** — `Sonic1AudioProfile` inherits
+  `SmpsRequestAdmissionPolicy.PERMISSIVE`. The live presentation path admits
+  every SFX at the priority check and has no global `v_sndprio` latch.
+  `CycleSoundQueue` (s1.sounddriver.asm:636-670) rejects requests below the
+  latched priority. `Sound_PlaySFX` (s1.sounddriver.asm:977-983) branches to
+  `.clear_sndprio` (s1.sounddriver.asm:1085-1086) when it refuses a request
+  during the extra-life jingle, fade-out, or fade-in. `cfStopTrack`
+  (s1.sounddriver.asm:2502-2506) clears the latch when an SFX track stops.
+- **Removal condition** — ROM-backed tests confirm that live Sonic 1 audio
+  matches the cartridge's priority updates, lower-priority rejection, and
+  latch clears on refusal and SFX track stop.
+
+## Sonic 1 extra-life music clears special SFX ownership
+
+- **Location** — `AudioPresentationCommandResolver` issues `StopAllSfx`
+  before the extra-life override. `SmpsDriver` clears both normal and
+  special SFX tracks.
+- **Symptom** — Starting a 1-up jingle while the waterfall effect owns FM4
+  emits an extra closing note-off (YM2612 `28=04`). The same ownership
+  loss would emit PSG `DF` for an active special PSG3 track.
+- **ROM behavior** — `Sound_PlayBGM` (s1.sounddriver.asm:754-786) clears
+  only the six normal SFX tracks in the 1-up branch's `.cleartrackplayloop`.
+  The special-track checks in `Sound_PlayBGM` (s1.sounddriver.asm:935-942)
+  mark FM4 and PSG3 as overridden if their special tracks are still playing.
+  `FMNoteOff` (s1.sounddriver.asm:1684-1697) and
+  `PSGNoteOff` (s1.sounddriver.asm:1997-2016) skip the marked slots.
+- **Removal condition** — The live 1-up transition stops the normal SFX
+  tracks and preserves active special SFX ownership. A chip-write test
+  verifies that the closing pass skips the claimed FM4 and PSG3 slots.
+
+## S1/S2 recording driver omits locked title-card V-int ticks
+
+- **Location** — `RecordingFrameDriver.stepNormalTitleCard`, used by headless
+  trace replay and capture tools.
+- **Symptom** — the driver advances the title provider without advancing the
+  level-object V-int counter on serviced S1/S2 title waits. S1 waits in
+  `Level_TtlCardLoop` (sonic.asm:2814-2819) and counts in `VBlank_Exit`
+  (sonic.asm:684-685). S2 waits in `Level_TtlCard` (s2.asm:4914-4927) and
+  `LoadZoneTiles` (s2.asm:6517-6523) and counts in `VintRet` (s2.asm:507-509).
+  The driver also skips S2's locked leave-loop object and player passes
+  (s2.asm:5060-5066).
+- **Cause** — the recording driver uses the LAG service path for these rows.
+  Production uses `NativeTitleOnlyVBlankWait` for title-only waits and takes
+  the last S2 upload row's tick from the leading `RunObjects` pass
+  (s2.asm:5007). The recording driver also bypasses that object pass,
+  so using the wait predicate alone would still miss that row.
+- **Removal condition** — ROM-backed recording tests confirm one tick per
+  serviced locked wait, including the S2 upload-to-object-pass handoff, with
+  no extra tick from S1's release prelude (`Level_LoadObj`, sonic.asm:2895-2898).
 
 ## Solid on-screen gate: render-pass approximations — 2026-11-02
 
@@ -61,24 +269,6 @@ Three parts of that pass are still approximated.
   for this act-2 load. Not yet instrumented past the offset.
 - **Removal condition** — the engine clock equals the ROM's
   `gameplay_frame_counter` column through the chain's ARZ2 segment.
-
-## Bottom kill plane runs the FixBugs branch — 2026-10-31
-
-- **Location:** `PlayableSpriteMovement.doLevelBoundary` and
-  `applyHurtStopBottomKill`, which compute `max(camera maxY, maxY target)`.
-- **Symptom:** shipped S2 `Sonic_Boundary_CheckBottom` (s2.asm:37254-37270) and
-  S3K `Player_Boundary_CheckBottom` (sonic3k.asm:23223-23231) read the live
-  `Camera_Max_Y_pos` alone. Taking the target as well is the S2 `if fixBugs`
-  block, so a player who outruns a lowering boundary survives where the
-  shipped game kills them. The S1 hurt-stop test also differs: it should read
-  only the target (`v_limitbtm2`).
-- **Suspected cause:** removing the expression regresses
-  `TestS2SczLevelSelectTraceReplay`. That suggests the engine's eased
-  `Camera_Max_Y_pos` lags or leads the ROM's somewhere on that route, and the
-  fixed branch hides it. Not yet measured.
-- **Removal condition:** the shipped branch is restored at both kill planes
-  together, with the SCZ trace green because the camera easing that feeds it
-  matches the ROM.
 
 ## TAS pause clock does not advance during native Start pause — 2026-10-26
 
@@ -189,6 +379,7 @@ native presentation obligations remain in the [coverage backlog](level-test-cove
 4. [S3K AIZ Items Carried From The 2026-03-25 Working List](#s3k-aiz-items-carried-from-the-2026-03-25-working-list)
 5. [S2 EHZ Boss Animation Tables Contain Three Extra Frames](#s2-ehz-boss-animation-tables-contain-three-extra-frames)
 6. [S2 Sideways Platform Allocation and Strict Rewind Gap](#s2-sideways-platform-allocation-and-strict-rewind-gap)
+7. [Sonic 1 extra-life music clears special SFX ownership](#sonic-1-extra-life-music-clears-special-sfx-ownership)
 
 ---
 
@@ -272,6 +463,10 @@ six-case `TestTitleNewGameSpecialStageProgress` covers these boundaries.
 
 Remaining gaps:
 
+- The Sonic 1 level HUD saturates lives at 99 for presentation. The ROM's
+  `Hud_Lives` (`_inc/HUD Update.asm:537-600`) uses the live byte for two tile
+  lookups. With a byte above 99, the native tens lookup can fetch beyond the
+  digit art. Remove this gap when a ROM-backed test verifies the overflow tiles.
 - S2's shipped `fixBugs = 0` Continue path does not clear stale HTZ DMA, so the
   ROM can corrupt Tails' Continue art with a queued cloud upload. The standalone
   Continue art bank does not reproduce this VRAM alias. The retained Super flag
@@ -402,4 +597,15 @@ shown to match the ROM. Remove the entry when no bullet remains.
 
 ## Music-transition audit follow-up — 2026-11-02
 
-S1 Japanese REV01 score-threshold jingles and S2 competition-results music ownership remain open. Frontend timing and audible equivalence are not certified. See the [cross-game audit](../architecture/audits/2026-11-02-music-transitions.md) for corrected owners, source revisions and remaining obligations.
+Sonic 1's standard launch selects overseas console behavior. The verified REV01
+ROM supports both territories. `CheckSumOk` (sonic.asm:395-404) reads the
+console's territory bit, and `AddPoints` (sub AddPoints.asm:46-57) advances
+the threshold in both territories but grants the life and jingle only on
+Japanese hardware. The scoring policy accepts domestic territory from the
+module constructor. Remove this item when an ordinary launch can supply
+domestic territory and the resulting HUD and jingle are verified.
+
+S2 competition-results music ownership remains open. Frontend timing and
+audible equivalence are not certified. See the
+[cross-game audit](../architecture/audits/2026-11-02-music-transitions.md)
+for source revisions and remaining obligations.

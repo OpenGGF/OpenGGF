@@ -48,6 +48,9 @@ public final class TtzObjectArt {
             HMOVE1 = "hmove1", HMOVE2 = "hmove2", HMOVE3 = "hmove3", HMOVE4 = "hmove4", HMOVE5 = "hmove5", HMOVE6 = "hmove6",
             TAGA1 = "taga1", TAGA2 = "taga2", TAGA_MISSILE = "tagamissile", ANIMAL1 = "animal1", ANIMAL2 = "animal2",
             SPIKES = "spikes", WOOD_BLOCK = "woodblock", PRIZE_SWITCH = "prizeswitch", RING_PRIZE = "ringprize", POINTS_PRIZE = "pointsprize";
+    public static final String SWING = "swing", SWITCH_ELEVATOR = "switchelevator", ELEVATOR_SWITCH = "elevatorswitch";
+    public static final String BREAK_POLE = "breakpole";
+    public static final String STATIONARY_SPIKE_BALL = "stationaryspikeball";
 
     /** The tile words the routines load (cited on each class): move.w #tile,obj.sprite_tile. */
     public static final int MOVE_WALL_TILE = 0x446A,      // objects/r4/move_wall.asm:27
@@ -78,6 +81,9 @@ public final class TtzObjectArt {
 
     private static final List<Spec> SPECS = List.of(
             new Spec(MOVE_WALL, "moveWallMappings", new int[] {MOVE_WALL_TILE}),
+            new Spec(SWING, "swingMappings", new int[] {ObjTtzSwing.LINK_TILE, ObjTtzSwing.SEAT_TILE}),
+            new Spec(SWITCH_ELEVATOR, "switchElevatorMappings", new int[] {ObjSwitchElevator.TILE}),
+            new Spec(ELEVATOR_SWITCH, "elevatorSwitchMappings", new int[] {ObjElevatorSwitch.TILE}),
             new Spec(DOOR, "doorMappings", new int[] {TtzDoor.TILE}),
             new Spec(SWITCH, "switchMappings", new int[] {TtzSwitch.TILE}),
             new Spec(ROTATE_BLOCK, "rotateBlockMappings", new int[] {ROTATE_BLOCK_TILE}),
@@ -94,6 +100,7 @@ public final class TtzObjectArt {
             new Spec(TONBO1, "tonboMappings1", new int[] {TONBO_TILE}),
             new Spec(TONBO2, "tonboMappings2", new int[] {TONBO_TILE}),
             new Spec(CIRCLE_SPIKE, "circleSpikeMappings", new int[] {CIRCLE_SPIKE_TILE}),
+            new Spec(STATIONARY_SPIKE_BALL, "stationarySpikeBallMappings", new int[] {ObjStationarySpikeBall.TILE}),
             new Spec(FAN_AB1, "fanABMappings1", new int[] {FAN_TILE}),
             new Spec(FAN_CD1, "fanCDMappings1", new int[] {FAN_TILE}),
             new Spec(FAN2, "fanMappings2", new int[] {FAN_TILE}),
@@ -118,6 +125,7 @@ public final class TtzObjectArt {
             new Spec(TAGA_MISSILE, "tagaMissileMappings", new int[] {TAGA_TILE}),
             new Spec(SPIKES, "spikesMappings", new int[] {ObjSpikes.TILE}),
             new Spec(WOOD_BLOCK, "woodBlockMappings", new int[] {ObjWoodBlock.TILE}),
+            new Spec(BREAK_POLE, "breakPoleMappings", new int[] {ObjBreakPole.TILE}),
             new Spec(PRIZE_SWITCH, "prizeSwitchMappings", new int[] {ObjPrizeSwitch.TILE}),
             new Spec(RING_PRIZE, "ringPrizeMappings", new int[] {ObjRingPrize.TILE}),
             new Spec(POINTS_PRIZE, "pointsPrizeMappings", new int[] {ObjPointsPrize.TILE}),
@@ -179,6 +187,9 @@ public final class TtzObjectArt {
             CdStageVram vram = CdObjectArtProvider.loadVram(stage, loaded);
             vram.loadPlc(stage, stageEntry.plcLists(), TITLE_CARD_PLC);
             sectionVram.add(vram);
+        }
+        for (var shape : ObjVerticalMoveBlock.Shape.values()) {
+            add(art, shape.sheet, TtzObjectCatalogue.offset(loaded, shape.mappingColumn), ObjVerticalMoveBlock.TILE);
         }
         for (Spec spec : SPECS) {
             for (int tile : spec.tileWords()) add(art, spec.kind(), TtzObjectCatalogue.offset(loaded, spec.mappingsColumn()), tile);

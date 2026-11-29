@@ -648,6 +648,11 @@ public class SonicConfigurationService {
 		throw new IllegalStateException("Could not find unique backup name for " + preferred);
 	}
 
+	/** Whether configuration was read from an existing file when this service was created. */
+	boolean loadedFromExistingFile() {
+		return loadedFromExistingFile;
+	}
+
 	public void ensureConfigFileExists() {
 		File target = resolveConfigFile();
 		if (!target.exists()) {
@@ -747,7 +752,7 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.DISPLAY_ASPECT, "NATIVE_4_3");
 		putDefault(SonicConfiguration.WIDESCREEN_DEADZONE_MODE, "PROPORTIONAL");
 		putDefault(SonicConfiguration.WIDESCREEN_DRAW_MODE, "EDGE");
-		putDefault(SonicConfiguration.WIDESCREEN_DORMANT_STYLE, "GREYSCALE");
+		putDefault(SonicConfiguration.WIDESCREEN_DORMANT_STYLE, "NORMAL");
 		putDefault(SonicConfiguration.DISPLAY_HUD_ANCHOR, "DEFAULT");
 		putDefault(SonicConfiguration.DISPLAY_HUD_TIME_HUNDREDTHS, false);
 		putDefault(SonicConfiguration.DISPLAY_SPRITE_SCANLINE_LIMIT, false);
@@ -771,6 +776,7 @@ public class SonicConfigurationService {
         putDefault(SonicConfiguration.MULTIPLAYER_CHAT_DISABLED, false);
         putDefault(SonicConfiguration.HUB_LAST_GAME, "s2");
         putDefault(SonicConfiguration.HUB_DISMISSED_NOTICES, "");
+        putDefault(SonicConfiguration.SETUP_GUIDE, "");
         putDefault(SonicConfiguration.HUB_CONTINUE_S1_CHARACTER, "");
         putDefault(SonicConfiguration.HUB_CONTINUE_S1_ZONE, -1);
         putDefault(SonicConfiguration.HUB_CONTINUE_S1_ACT, 0);
@@ -807,6 +813,7 @@ public class SonicConfigurationService {
 		putDefaultKey(SonicConfiguration.NEXT_ACT, GLFW_KEY_PAGE_UP);
 		putDefaultKey(SonicConfiguration.NEXT_ZONE, GLFW_KEY_PAGE_DOWN);
 		putDefaultKey(SonicConfiguration.DEBUG_MODE_KEY, GLFW_KEY_D);
+		putDefault(SonicConfiguration.LEVEL_DEBUG_MODE, "rom");
 		putDefault(SonicConfiguration.FPS, "AUTO");
 		putDefault(SonicConfiguration.DISPLAY_PACING, "AUTO");
 		putDefault(SonicConfiguration.DISPLAY_INTERPOLATION, false);
@@ -880,6 +887,9 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.SONIC_2_ROM, "s2.gen");
 		putDefault(SonicConfiguration.SONIC_3K_ROM, "s3k.gen");
 		putDefault(SonicConfiguration.SONIC_CD_DISC, "");
+        putDefault(SonicConfiguration.SONIC_3_ROM, "");
+        putDefault(SonicConfiguration.SONIC_KNUCKLES_ROM, "");
+        putDefault(SonicConfiguration.KNUCKLES_IN_SONIC_2_ROM, "");
 		putDefault(SonicConfiguration.ROMS_DIRECTORY, ".");
 		putDefault(SonicConfiguration.ROMS_PREFER_COMPOSITE, false);
 		// Migrate renamed config key: S3K_SKIP_AIZ1_INTRO → S3K_SKIP_INTROS
@@ -904,6 +914,12 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.CROSS_GAME_S2_DATA_SELECT_IMAGE_GEN_OVERRIDE, false);
 		putDefaultKey(SonicConfiguration.CROSS_GAME_S1_DATA_SELECT_IMAGE_COORD_LOG_KEY, GLFW_KEY_APOSTROPHE);
 		putDefault(SonicConfiguration.CROSS_GAME_SOURCE, "s2");
+		putDefault(SonicConfiguration.LAUNCH_CD_REWIND, "global");
+		putDefault(SonicConfiguration.LAUNCH_CD_CROSS_GAME_SOURCE, "off");
+		putDefault(SonicConfiguration.LAUNCH_CD_DEBUG_TOOLS, "global");
+		putDefault(SonicConfiguration.LAUNCH_CD_ASPECT, "global");
+		putDefault(SonicConfiguration.LAUNCH_CD_MAIN_CHARACTER, "sonic");
+		putDefault(SonicConfiguration.LAUNCH_CD_SIDEKICK, "none");
 		putDefault(SonicConfiguration.LAUNCH_S1_REWIND, "global");
 		putDefault(SonicConfiguration.LAUNCH_S1_CROSS_GAME_SOURCE, "off");
 		putDefault(SonicConfiguration.LAUNCH_S1_DEBUG_TOOLS, "global");

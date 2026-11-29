@@ -86,12 +86,93 @@ class TestLiveRewindHudOverlay {
     }
 
     @Test
-    void unlimitedOrHiddenBudgetKeepsTheFrameCounterWithoutAMeter() {
+    void unlimitedBudgetShowsAFullMeterWithTheInfinityMarkInsteadOfACounter() {
         var unlimited = LiveRewindHudOverlay.message(12,
-                new LiveRewindManager.BudgetHudState(true, true, 0, 0, false));
-        assertEquals("F:12", unlimited.value());
-        assertEquals(-1, unlimited.progressPercent());
+                new LiveRewindManager.BudgetHudState(true, true, -1, -1, false));
+        assertEquals(TransportHud.Status.REWIND, unlimited.status());
+        assertEquals("", unlimited.value(), "no counter to read");
+        assertEquals(TransportHud.ValueMark.INFINITY, unlimited.valueMark());
+        assertEquals(100, unlimited.progressPercent(), "the meter is full");
+        assertEquals(0, unlimited.edgeGlowPercent(), "no pulse without a held key");
         assertNull(LiveRewindHudOverlay.message(null, new LiveRewindManager.BudgetHudState(false, false, 0, 600, true)));
+        assertEquals("F:12", LiveRewindHudOverlay.message(12,
+                new LiveRewindManager.BudgetHudState(false, true, -1, -1, false)).value(),
+                "a hidden budget (scripted rewind) keeps the frame counter");
+    }
+
+    @Test
+    void heldUnlimitedPulseIsASlowLowContrastCycleOfOneSecond() {
+        int peak = LiveRewindHudOverlay.PULSE_PEAK_PERCENT;
+        assertTrue(peak > 0 && peak <= 50, "low contrast");
+        assertEquals(0, pulse(0, 60), "starts at the resting edge");
+        assertTrue(Math.abs(peak / 2 - pulse(15, 60)) <= 1, "a quarter cycle is half way");
+        assertEquals(peak, pulse(30, 60), "peaks half way through the second");
+        assertEquals(pulse(10, 60), pulse(50, 60), "eases back symmetrically");
+        assertEquals(0, pulse(60, 60), "one cycle per second");
+        assertEquals(peak, pulse(25, 50), "PAL keeps a one-second cycle");
+        for (int frame = 1; frame < 60; frame++) {
+            assertTrue(Math.abs(pulse(frame, 60) - pulse(frame - 1, 60)) <= 3, "no hard blink at " + frame);
+        }
+        assertEquals(0, LiveRewindHudOverlay.pulsePercent(-1, 60), "released");
+    }
+
+    @Test
+    void drainedMeterKeepsItsTrackAndPulsesARedOutlineTwiceInItsSecond() {
+        int floor = LiveRewindHudOverlay.EMPTY_OUTLINE_FLOOR_PERCENT;
+        assertTrue(floor > LiveRewindHudOverlay.PULSE_PEAK_PERCENT && floor < 100,
+                "always clearly red, deeper than the unlimited edge pulse");
+        assertEquals(100, emptyOutline(0, 60), "fully red at the stop");
+        assertEquals(floor, emptyOutline(15, 60), "eases to the floor");
+        assertEquals(100, emptyOutline(30, 60), "back to full in half a second");
+        assertEquals(floor, emptyOutline(45, 60), "a second breath before the plate hides");
+        assertEquals(floor, emptyOutline(12, 50), "PAL keeps two breaths per second");
+        assertEquals(100, emptyOutline(-1, 60), "a drained plate without a notice frame reads as the stop");
+        for (int frame = 1; frame < 60; frame++) {
+            assertTrue(Math.abs(emptyOutline(frame, 60) - emptyOutline(frame - 1, 60)) <= 6, "no hard blink at " + frame);
+        }
+        var drained = LiveRewindHudOverlay.message(null, budget(0, 600, true));
+        assertEquals(0, drained.edgeGlowPercent(), "the plate edge is not the empty signal");
+        assertEquals(0, LiveRewindHudOverlay.message(9, budget(150, 600, false)).meterOutlinePercent(), "low has no outline");
+        assertEquals(0, LiveRewindHudOverlay.message(9, budget(384, 600, false)).meterOutlinePercent());
+        assertEquals(0, LiveRewindHudOverlay.message(12, new LiveRewindManager.BudgetHudState(
+                true, true, -1, -1, false, 60, -1, -1, 30)).meterOutlinePercent(), "unlimited pulses its edge instead");
+        assertEquals(0, LiveRewindHudOverlay.message(null, new LiveRewindManager.BudgetHudState(
+                true, false, 600, 600, false, 60, 0, 10, -1)).meterOutlinePercent(), "a refill has no outline");
+    }
+
+    private static int emptyOutline(int frame, int framesPerSecond) {
+        return LiveRewindHudOverlay.message(null, new LiveRewindManager.BudgetHudState(
+                true, false, 0, 600, true, framesPerSecond, -1, -1, frame)).meterOutlinePercent();
+    }
+
+    private static int pulse(int frame, int framesPerSecond) {
+        return LiveRewindHudOverlay.message(null, new LiveRewindManager.BudgetHudState(
+                true, true, -1, -1, false, framesPerSecond, -1, -1, frame)).edgeGlowPercent();
+    }
+
+    @Test
+    void refillCountsUpOnTheNormalStatusThenHoldsFull() {
+        int fill = LiveRewindHudOverlay.refillFillFrames(60);
+        assertEquals(30, fill, "half a second to fill");
+        assertEquals(90, LiveRewindHudOverlay.refillAnimationFrames(60), "then a second held full");
+        assertEquals(25, LiveRewindHudOverlay.refillFillFrames(50));
+        var start = refill(60, 0);
+        assertEquals(TransportHud.Status.REWIND, start.status(), "a low pre-refill amount does not read amber");
+        assertEquals("1.0s", start.value());
+        assertEquals(10, start.progressPercent());
+        assertEquals("10.0s", start.valueReserve());
+        var half = refill(60, fill / 2);
+        assertEquals("5.5s", half.value());
+        assertEquals(TransportHud.Status.REWIND, refill(0, 0).status(), "not the drained plate either");
+        for (int frame = fill; frame < 90; frame++) {
+            assertEquals("10.0s", refill(60, frame).value());
+            assertEquals(100, refill(60, frame).progressPercent());
+        }
+    }
+
+    private static TransportHud.Message refill(int from, int frame) {
+        return LiveRewindHudOverlay.message(null, new LiveRewindManager.BudgetHudState(
+                true, false, 600, 600, false, 60, from, frame, -1));
     }
 
     @Test

@@ -13,6 +13,9 @@ import com.openggf.game.GameModule;
 import com.openggf.game.ObjectArtProvider;
 import com.openggf.game.PhysicsProvider;
 import com.openggf.game.WaterDataProvider;
+import com.openggf.game.internal.GlideLandingDustPolicy;
+import com.openggf.game.internal.LevelDebugPlacementProvider;
+import com.openggf.game.sonic2.debug.Sonic2LevelDebugPlacement;
 import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.patch.LogicalRom;
 import com.openggf.game.patch.PatchContext;
@@ -44,6 +47,10 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
 
     private static final Logger LOGGER = Logger.getLogger(Kis2GameModule.class.getName());
 
+    // loc_315780 (docs/kis2disasm/s2.asm:38234-38246) arms Sonic_Dust when air_left >= 12.
+    // Obj08_SkidDust (docs/kis2disasm/s2.asm:45930-45957) allocates even underwater.
+    private static final GlideLandingDustPolicy GLIDE_LANDING_DUST = new GlideLandingDustPolicy(true);
+
     /** Which lock-on windows the module reads. */
     enum Fidelity {
         /** S&amp;K half and S2 cart only. */
@@ -53,6 +60,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     }
 
     private final PatchContext context;
+    private LevelDebugPlacementProvider levelDebugPlacement;
     private PhysicsProvider physicsProvider;
     private ObjectArtProvider objectArtProvider;
     private RomByteReader sk;
@@ -64,6 +72,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     private Kis2ChipArt chipArt;
     private Kis2SpecialStageProvider specialStageProvider;
     private Kis2TitleScreen titleScreen;
+    private com.openggf.game.sonic2.attract.Sonic2AttractProgram attractProgram;
     private Kis2LevelSelect levelSelect;
     private com.openggf.level.objects.ObjectRegistry objectRegistry;
     private com.openggf.game.ScrollHandlerProvider scrollHandlerProvider;
@@ -80,10 +89,9 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
         // Run the base module's side effects (PLC service, active ROM) and
         // replace only the game data object.
         base().createGame(rom);
-        chipPlcService = kis2Image().map(image ->
+        chipPlcService = lockOnPlcRom().map(image ->
                 new com.openggf.game.sonic2.resources.Sonic2PlcService(
-                        Rom.fromReader(image, "KiS2 lock-on PLC address space"),
-                        Kis2Constants.ART_LOAD_CUES)).orElse(null);
+                        image, Kis2Constants.ART_LOAD_CUES)).orElse(null);
         game = new Kis2Game(rom, skReader(), skKnucklesArt(), kis2Image().orElse(null), chipArt().orElse(null));
         return game;
     }
@@ -97,7 +105,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     @Override
     public PhysicsProvider getPhysicsProvider() {
         if (physicsProvider == null) {
-            physicsProvider = new Kis2PhysicsProvider();
+            physicsProvider = new Kis2PhysicsProvider(() -> attractProgram != null && attractProgram.demoMode());
         }
         return physicsProvider;
     }
@@ -105,14 +113,24 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     @Override
     public ObjectArtProvider getObjectArtProvider() {
         if (objectArtProvider == null) {
-            objectArtProvider = new Sonic2ObjectArtProvider(artOverlays());
+            var overlays = artOverlays();
+            objectArtProvider = lockOnPlcRom().map(image ->
+                    new Sonic2ObjectArtProvider(overlays, image, Kis2Constants.S2_WINDOW_START))
+                    .orElseGet(() -> new Sonic2ObjectArtProvider(overlays));
         }
         return objectArtProvider;
     }
 
+    private Optional<Rom> lockOnPlcRom() {
+        return kis2Image().map(image -> Rom.fromReader(image, "KiS2 lock-on PLC address space"));
+    }
+
+    private static final com.openggf.game.rules.GamePolicies POLICIES =
+            new com.openggf.game.rules.GamePolicies(Kis2Rules.RULES);
+
     @Override
-    public com.openggf.game.rules.GameRules getRules() {
-        return Kis2Rules.RULES;
+    public com.openggf.game.rules.GamePolicies getPolicies() {
+        return POLICIES;
     }
 
     @Override
@@ -199,10 +217,31 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     public void resetModuleScopedState() {
         super.resetModuleScopedState();
         chipPlcService = null;
+        attractProgram = null;
     }
 
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == LevelDebugPlacementProvider.class && kis2Image().isPresent()) {
+            if (levelDebugPlacement == null) {
+                levelDebugPlacement = new Sonic2LevelDebugPlacement(kis2Image().orElseThrow());
+            }
+            return type.cast(levelDebugPlacement);
+        }
+        if (type == com.openggf.game.internal.TitleAttractDemo.class) {
+            // Tier one lacks the chip program and its input streams.
+            if (kis2Image().isEmpty()) return null;
+            if (attractProgram == null) {
+                try {
+                    attractProgram = com.openggf.game.sonic2.attract.Sonic2AttractProgram.forLockOn(
+                            kis2Image().orElseThrow());
+                } catch (java.io.IOException failure) {
+                    throw new java.io.UncheckedIOException("Cannot read the lock-on title demo", failure);
+                }
+            }
+            return type.cast(attractProgram);
+        }
+        if (type == GlideLandingDustPolicy.class) return type.cast(GLIDE_LANDING_DUST);
         // This inherited scalar rule must not probe the optional chip or initialize special stages.
         if (type == com.openggf.game.internal.BadnikChainPolicy.class) return base().getGameService(type);
         if (type == com.openggf.game.resources.PlayerArtTransferPlan.class) {
@@ -217,11 +256,14 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
         if (type == com.openggf.game.internal.StandingInputPolicy.class)
             return type.cast(com.openggf.game.internal.StandingInputPolicy.UP_FIRST);
         // Lock-on code owns its own shipped behavior. Its attached S2 cart's
-        // address/data revision must not select stock monitor, score or ring fixes.
+        // address/data revision must not select stock monitor or ring fixes.
         if (type == com.openggf.game.sonic2.Sonic2RevisionProfile.class)
             return type.cast(com.openggf.game.sonic2.Sonic2RevisionProfile.COMPATIBLE);
-        if (type == com.openggf.game.internal.RingCollectionPolicy.class
-                || type == com.openggf.game.internal.ScoreAdditionPolicy.class) return null;
+        if (type == com.openggf.game.internal.RingCollectionPolicy.class) return null;
+        // The chip's AddPoints at $339470 (KiS2 c336fede, lines 91119-91137)
+        // retains the stock threshold, HUD updates and music operand.
+        if (type == com.openggf.game.internal.ScoreAdditionPolicy.class)
+            return type.cast(com.openggf.game.internal.RetailScoreAdditionPolicy.SCORE_LIVES);
         if (type == com.openggf.data.RetailRomRevision.class) return base().getGameService(type);
         if (chipPlcService != null
                 && (type == com.openggf.game.sonic2.resources.Sonic2PlcService.class

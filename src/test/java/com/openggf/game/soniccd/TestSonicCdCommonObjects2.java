@@ -18,9 +18,11 @@ import com.openggf.game.soniccd.objects.common.CdFlower;
 import com.openggf.game.soniccd.objects.common.CdGameOver;
 import com.openggf.game.soniccd.objects.common.CdGoalPost;
 import com.openggf.game.soniccd.objects.common.CdPlcQueue;
+import com.openggf.game.soniccd.objects.common.CdResults;
 import com.openggf.game.soniccd.objects.common.CdRobotGenerator;
 import com.openggf.game.soniccd.objects.common.CdSignpost;
 import com.openggf.game.soniccd.objects.common.CdTestBadnik;
+import com.openggf.level.Pattern;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
@@ -34,8 +36,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -169,7 +173,89 @@ class TestSonicCdCommonObjects2 {
         runner.stepIdleFrames(1);
         assertEquals(y + 2, flower.getY(), "ObjFlower_Seed .Fall (Flower/Main.asm:88-89)");
         runner.stepIdleFrames(60);
-        assertEquals(1, flower.anim(), ".TouchDown: seed planted animation (Flower/Main.asm:82-86)");
+        // The planted script ends with $FC, then the growing script does too.
+        runner.stepIdleFrames(40);
+        assertEquals(3, flower.anim(), "AnimateObject advances planted -> growing -> fully grown");
+        runner.stepIdleFrames(40);
+        assertEquals(3, flower.anim(), "the grown flower loops");
+    }
+
+    @Test
+    void monitorItemsDrawOneStaticPieceAndYellowDiagonalSpringSelectsItsTiles() throws Exception {
+        boot(CdStagePayload.R11A);
+        var provider = (CdObjectArtProvider) GameServices.level().getObjectRenderManager().getArtProvider();
+        var sheet = provider.getSheet(CdObjectArtProvider.MONITOR_ITEM);
+        int table = provider.entry().monitorMappings();
+        for (int item = 0; item < 8; item++) {
+            var frame = sheet.getFrame(item);
+            assertEquals(1, frame.pieces().size(), "sprite flag bit 5 draws a single piece");
+            int piece = table + (short) provider.image().u16(table + item * 2) + 1;
+            assertEquals(provider.image().u16(piece + 2) & 0x7FF, frame.pieces().getFirst().tileIndex());
+            assertEquals((byte) provider.image().u8(piece + 4), frame.pieces().getFirst().xOffset());
+        }
+        var spring = add(new com.openggf.game.soniccd.objects.common.CdSpring(at(0x40, -0x20, 0x0A, 0x0A)));
+        runner.stepIdleFrames(1);
+        var tileField = com.openggf.game.soniccd.objects.common.CdObject.class.getDeclaredField("tileWord");
+        tileField.setAccessible(true);
+        int tile = tileField.getInt(spring);
+        assertEquals(provider.objectTileId(CdObjectArtProvider.TILE_ID_DIAGONAL_SPRING, 0) | 0x2000, tile);
+        assertNotNull(provider.getSheet(CdObjectArtProvider.diagonalSpringKey(tile & ~0x2000)));
+    }
+
+    @Test
+    void palmtreeRobotGeneratorUsesTheLastSectionsArtAndStageName() throws Exception {
+        boot(CdStagePayload.R11A);
+        var provider = (CdObjectArtProvider) GameServices.level().getObjectRenderManager().getArtProvider();
+        int tile = com.openggf.game.soniccd.objects.common.CommonObjectArt.robotGeneratorTile(provider.image(),
+                CdStagePayload.R11A, provider.entry().offset("robotGeneratorBaseTiles"));
+        String key = com.openggf.game.soniccd.objects.ppz.PpzObjectArt.key(provider,
+                com.openggf.game.soniccd.objects.ppz.PpzObjectArt.PPZ_GENERATOR, tile, 0x2000);
+        assertNotNull(key);
+        var expected = provider.vram().copy();
+        // SectionInitPLCs entry 4 = PLC 7; PLC_Cam5_Full includes Art_RobotGenWithered.
+        expected.loadPlc(provider.image(), com.openggf.game.soniccd.level.CdStageCatalogue.entry(
+                CdStagePayload.R11A).plcLists(), 7);
+        byte[] wanted = new byte[64], actual = new byte[64];
+        var patterns = provider.getSheet(key).getPatterns();
+        boolean nonblank = false;
+        for (int i = 0; i < patterns.length; i++) {
+            expected.tile((tile & 0x7FF) + i).copyInto(wanted, 0);
+            patterns[i].copyInto(actual, 0);
+            org.junit.jupiter.api.Assertions.assertArrayEquals(wanted, actual);
+            for (byte pixel : actual) nonblank |= pixel != 0;
+        }
+        assertTrue(nonblank);
+        assertEquals("Robot generator", new com.openggf.game.soniccd.objects.SonicCdObjectRegistry().getPrimaryName(0x2D));
+    }
+
+    @Test
+    void resultsUploadDecimalBonusesAndScoreIntoTheirOwnSheets() throws Exception {
+        boot(CdStagePayload.R11A);
+        var results = add(new com.openggf.game.soniccd.objects.common.CdResults(1, 50000, 1200));
+        // Hold the native wait condition without moving the camera.
+        sonic.setX((short) (GameServices.camera().getX() + 400));
+        for (int i = 0; i < 100; i++) results.update(i, sonic);
+        for (var object : live(0x3A)) {
+            for (int i = 0; i < 12; i++) object.update(i, sonic);
+            object.appendRenderCommands(new java.util.ArrayList<>());
+        }
+        var provider = (CdObjectArtProvider) GameServices.level().getObjectRenderManager().getArtProvider();
+        var tiles = provider.getSheet(com.openggf.game.soniccd.objects.common.CommonObjectArt.RESULTS_BAD).getPatterns();
+        // Last score digit remains zero; the least significant bonus digit is also always zero.
+        byte[] expected = new byte[128];
+        var bytes = provider.image().slice(provider.entry().hudNumbersArt(), 64);
+        var pattern = new com.openggf.level.Pattern();
+        pattern.fromSegaFormat(java.util.Arrays.copyOfRange(bytes, 0, 32));
+        pattern.copyInto(expected, 0);
+        pattern.fromSegaFormat(java.util.Arrays.copyOfRange(bytes, 32, 64));
+        pattern.copyInto(expected, 64);
+        for (int cell : new int[]{0xB060 / 32 - 0x3C4 + 12, 0x8780 / 32 - 0x3C4 + 8,
+                0x88C0 / 32 - 0x3C4 + 8}) {
+            byte[] actual = new byte[128];
+            tiles[cell].copyInto(actual, 0);
+            tiles[cell + 1].copyInto(actual, 64);
+            org.junit.jupiter.api.Assertions.assertArrayEquals(expected, actual);
+        }
     }
 
     @Test
@@ -217,7 +303,7 @@ class TestSonicCdCommonObjects2 {
         var s = timeTravel.capture();
         timeTravel.restore(new com.openggf.game.soniccd.timetravel.CdTimeTravel.Snapshot(s.timeZone(), s.warping(),
                 s.warpDirection(), s.warpTimer(), true, s.pendingWarp(), s.warpReady(), s.goodFuture(),
-                s.goodFutureFlags(), s.goodFutures(), s.projectorDestroyed(), s.timeStones(), s.loadedPayload(),
+                s.goodFutureFlags(), s.goodFutures(), s.projectorDestroyed(), s.loadedPayload(),
                 s.nextEntry()));
         // tst.b timeWarp beside tst.b invincible in Player_TouchEnemy and Player_TouchHazard
         // (Player Object Collision.asm:130-134, 211-216).
@@ -234,6 +320,55 @@ class TestSonicCdCommonObjects2 {
         assertTrue(badnik.isDestroyed());
         var explosion = (AbstractObjectInstance) live(0x18).getFirst();
         assertEquals(slot, explosion.getSlotIndex(), ".KillEnemy rewrites the slot (Player Object Collision.asm:174-178)");
+    }
+
+    @Test
+    void firstBadnikDisplaysOneHundredOnTheHud() throws Exception {
+        boot(CdStagePayload.R11A);
+        CdTestBadnik badnik = add(new CdTestBadnik(at(0x60, -0x20, 0x06, 0)));
+        runner.stepIdleFrames(1);
+        badnik.onPlayerAttack(sonic, null);
+        runner.stepIdleFrames(1);
+
+        assertEquals(100, GameServices.gameState().getScore());
+        var provider = (CdObjectArtProvider) GameServices.level().getObjectRenderManager().getArtProvider();
+        var tiles = provider.getSheet(CdObjectArtProvider.HUD).getPatterns();
+        int firstCell = 0xB060 / 32 - (CdObjectArtProvider.HUD_TILE & 0x7FF);
+        int[] digits = {-1, -1, -1, -1, 1, 0, 0};
+        for (int cell = 0; cell < digits.length; cell++) {
+            int digit = digits[cell];
+            byte[] art = digit < 0 ? new byte[64]
+                    : provider.image().slice(provider.entry().hudNumbersArt() + digit * 64, 64);
+            for (int half = 0; half < 2; half++) {
+                var pattern = new Pattern();
+                pattern.fromSegaFormat(Arrays.copyOfRange(art, half * 32, (half + 1) * 32));
+                byte[] expected = new byte[64];
+                byte[] actual = new byte[64];
+                pattern.copyInto(expected, 0);
+                tiles[firstCell + cell * 2 + half].copyInto(actual, 0);
+                assertArrayEquals(expected, actual, "SCORE cell " + cell + ", tile " + half);
+            }
+        }
+    }
+
+    @Test
+    void levelScoreAwardsOneUpAtFiftyThousandPoints() throws Exception {
+        boot(CdStagePayload.R11A);
+        var game = GameServices.gameState();
+        int startingLives = game.getLives();
+        game.addScore(49_990);
+        assertEquals(startingLives, game.getLives());
+        game.addScore(10);
+        assertEquals(startingLives + 1, game.getLives());
+    }
+
+    @Test
+    void actResultsTallyAddsBothBonusesInPoints() throws Exception {
+        boot(CdStagePayload.R11A);
+        var results = add(new CdResults(1, 100, 100));
+        sonic.setX((short) (GameServices.camera().getX() + 400));
+        for (int frame = 0; frame < 100; frame++) results.update(frame, sonic);
+        assertEquals(200, GameServices.gameState().getScore());
     }
 
     @Test
@@ -279,6 +414,7 @@ class TestSonicCdCommonObjects2 {
         assertEquals(1, live(0x3A).size(), "results spawned with FindObjSlot");
         assertFalse(post.isDestroyed());
         assertFalse(sign.isDestroyed());
+        assertTrue(GameServices.gameState().isActCompletionSignalActive(), "hosted runs observe the native goal crossing");
     }
 
     @Test

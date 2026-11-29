@@ -2,12 +2,19 @@ package com.openggf.game.soniccd.level;
 
 import com.openggf.data.compression.NemesisReader;
 import com.openggf.game.GameServices;
+import com.openggf.game.internal.ObjectTerrainProbeLayout;
 import com.openggf.game.soniccd.CdPeriod;
+import com.openggf.game.soniccd.CdStageDemo;
 import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.CdZone;
+import com.openggf.game.soniccd.objects.ssz.SszStageLayer;
+import com.openggf.game.soniccd.zones.ssz.SszPlayerProfile;
+import com.openggf.game.soniccd.zones.wwz.WwzPlayerProfile;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.AbstractLevel;
 import com.openggf.level.Block;
 import com.openggf.level.Chunk;
+import com.openggf.level.ChunkDesc;
 import com.openggf.level.Map;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
@@ -44,9 +51,11 @@ import java.util.List;
 public final class CdLevel extends AbstractLevel implements com.openggf.game.internal.PlayerLoopChunks,
         com.openggf.level.objects.RingObjectPlacementMapping,
         com.openggf.game.internal.CollisionLayoutRowWindow,
-        com.openggf.game.internal.CollisionLayoutColumnWindow,
+        com.openggf.game.internal.CollisionLayoutColumnWindow, ObjectTerrainProbeLayout,
         com.openggf.game.internal.CollisionChunkOriginReadsBlank,
-        com.openggf.game.internal.VerticalScrollWrapAtTop {
+        com.openggf.game.internal.VerticalScrollWrapAtTop,
+        com.openggf.game.internal.BackgroundRowLayout,
+        com.openggf.game.internal.NativeProjectLevel {
     private static final int SONIC_PALETTE_ID = 3;   // LevelStart: moveq #3,d0; bsr LoadPalette (scddisasm/src/Level/Main.asm:240-243)
     private static final int CHUNK_BYTES = 0x200;     // GetBlockData: subq.b #1; ror.w #7 (Block Draw.asm:217-219)
     private static final int CHUNK_GRID = 16;
@@ -69,8 +78,15 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
     }
 
     private final CdStagePayload payload;
+    private final CdStageDemo demo;
+    private final com.openggf.game.internal.NativeProjectSource projectSource;
+
+    @Override public com.openggf.game.internal.NativeProjectSource nativeProjectSource() { return projectSource; }
+    @Override public int[] nativeProjectStart() { return new int[]{startX, startY}; }
     // --- common2 ---
     private com.openggf.game.soniccd.objects.common.CdLevelFlags flags;
+
+    public CdStageDemo demo() { return demo; }
 
     /** The common objects' level flags; goodFuture starts set for a Good Future stage. */
     public com.openggf.game.soniccd.objects.common.CdLevelFlags flags() {
@@ -82,17 +98,24 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
     private final int startX;
     private final int cameraYCentre;
     private final int startY;
-    private final List<CdPlacement> placements;
+    private List<CdPlacement> placements;
     private java.util.Map<ObjectSpawn, List<com.openggf.level.rings.RingSpawn>> ringPlacementMapping = java.util.Map.of();
     private boolean[] fgLoopFlags;
+    private boolean[][] bgLoopFlags;
     private int fgMapWidth;
     private int fgMapHeight;
     private int bgMapWidth;
+    private final com.openggf.game.internal.BackgroundRowLayout backgroundRows;
 
     CdLevel(CdStagePayload payload, CdStageImage image, CdStageCatalogue.Entry entry, int zoneIndex,
-            boolean publishGraphics) throws IOException {
+            boolean publishGraphics, String mediaIdentity, CdStageImage objectImage, CdStageDemo demo)
+            throws IOException {
         super(zoneIndex);
         this.payload = payload;
+        this.demo = demo;
+        this.projectSource = new com.openggf.game.internal.NativeProjectSource(mediaIdentity, payload.name(),
+                payload.stage().zone().nativeRound(), payload.stage().actNumber(), payload.stage().period().name(),
+                payload.file().isoName(), CHUNK_GRID);
         int index = entry.levelDataIndex();
         GraphicsManager graphics = publishGraphics ? GameServices.graphics() : null;
 
@@ -102,6 +125,25 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         loadBlockMappings(image, image.offsetOf(image.u32(index + 4)), entry.levelCollision());
         loadChunks(image, image.offsetOf(image.u32(index + 8)));
         loadLayouts(image, entry.levelLayouts());
+        // The shared object catalogue uses retail offsets. USA disc comparison
+        // found identical ring deltas, mapping frames and all 14 tiles loaded by
+        // PLC 1 in each of the three DEMO/retail pairs. The 128 PPZ background
+        // row entries also match between DEMO11A and R11A.
+        // ObjRing_Deltas (scddisasm/src/Level/_Objects/Ring/Main.asm:20-35),
+        // ObjRing_Init (scddisasm/src/Level/_Objects/Ring/Main.asm:156-157),
+        // LevelStart (scddisasm/src/Level/Main.asm:156-165),
+        // BGCameraSectIDs (scddisasm/src/Level/Palmtree Panic/Scroll (Act 1 Present).asm:1123-1156).
+        if (payload.stage().zone() == com.openggf.game.soniccd.CdZone.PALMTREE_PANIC) {
+            backgroundRows = com.openggf.game.soniccd.zones.ppz.PpzBackgroundRows.read(objectImage)::layoutX;
+        } else if (payload.stage().zone() == com.openggf.game.soniccd.CdZone.COLLISION_CHAOS) {
+            // loc_2033AC (r3/stage_draw_1b.asm:542-553) skips the offscreen selector.
+            // sub_203418 (r3/stage_draw_1b.asm:617-638) streams moving rows from their layer X.
+            backgroundRows = staticBackgroundRows(CdCczDataLayout.readBackgroundRows(payload, image));
+        } else if (payload.stage().zone() == com.openggf.game.soniccd.CdZone.WACKY_WORKBENCH) {
+            backgroundRows = readWwzBackgroundRows(payload, image);
+        } else {
+            backgroundRows = null;
+        }
 
         // CamBounds: unused word, left, right, top, bottom, Y centre (LevelSizeLoad,
         // Scroll (Act 1 Present).asm:19-33).
@@ -124,7 +166,7 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
             ObjectSpawn spawn = toSpawn(placement);
             spawns.add(spawn);
             if (spawn.objectId() == RING_OBJECT_ID) {
-                List<com.openggf.level.rings.RingSpawn> group = expandRings(image, payload, spawn, ringSpawns.size());
+                List<com.openggf.level.rings.RingSpawn> group = expandRings(objectImage, payload, spawn, ringSpawns.size());
                 ringSpawns.addAll(group);
                 ringGroups.put(spawn, group);
             }
@@ -132,8 +174,8 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         objects = List.copyOf(spawns);
         rings = List.copyOf(ringSpawns);
         ringPlacementMapping = java.util.Collections.unmodifiableMap(ringGroups);
-        ringSpriteSheet = com.openggf.game.soniccd.objects.art.CdObjectArtProvider.ringSheet(image, payload,
-                com.openggf.game.soniccd.objects.art.CdObjectArtProvider.loadVram(image, payload));
+        ringSpriteSheet = com.openggf.game.soniccd.objects.art.CdObjectArtProvider.ringSheet(objectImage, payload,
+                com.openggf.game.soniccd.objects.art.CdObjectArtProvider.loadVram(objectImage, payload));
     }
 
     /**
@@ -172,6 +214,31 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
     @Override
     public int collisionLayoutYMask() {
         return payload.stage().zone() == com.openggf.game.soniccd.CdZone.TIDAL_TEMPEST ? 0x07FF : 0x0FFF;
+    }
+
+    @Override
+    public int backgroundLayoutX(int sourceX, int sourceY) {
+        return backgroundRows == null ? sourceX : backgroundRows.backgroundLayoutX(sourceX, sourceY);
+    }
+
+    private static com.openggf.game.internal.BackgroundRowLayout readWwzBackgroundRows(
+            CdStagePayload payload, CdStageImage image) {
+        // DrawLevelBG1 (Level/Wacky Workbench/Scroll (Act 1 Present).asm:731-772) and
+        // R6StageDrawUpdateBackgroundRow (r6/stage_draw_3d.asm:93-111) select static or streamed rows.
+        // Skip the offscreen top row. Static rows draw all 32 blocks from layout X=0;
+        // streamed rows use the layout X of their selected layer.
+        var programme = CdR6DataLayout.Programme.valueOf(payload.name());
+        var table = programme.range(payload == CdStagePayload.R61A ? "BGCameraSectIDs" : "R6StageDrawScrollLayerTable");
+        return staticBackgroundRows(image.slice(table.fileOffset(), table.length()));
+    }
+
+    private static com.openggf.game.internal.BackgroundRowLayout staticBackgroundRows(byte[] selectors) {
+        // Selector zero fills the whole 32-block row from layout X=0.
+        return (sourceX, sourceY) -> {
+            int row = Math.floorDiv(sourceY, 16) + 1;
+            return row > 0 && row < selectors.length && selectors[row] == 0
+                    ? Math.floorMod(sourceX, 512) : sourceX;
+        };
     }
 
     /**
@@ -215,9 +282,111 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
      * 0 for a spawn that is not a layout entry.
      */
     public int subtype2(ObjectSpawn spawn) {
-        int index = spawn.layoutIndex();
-        return index >= 0 && index < placements.size() && placements.get(index).x() == spawn.x()
-                ? placements.get(index).subtype2() : 0;
+        return placements.stream().filter(p -> p.layoutIndex() == spawn.layoutIndex())
+                .mapToInt(CdPlacement::subtype2).findFirst().orElse(0);
+    }
+
+    @Override
+    public void validateProjectDimensions(int width, int height) throws IOException {
+        int columns = LAYOUT_ROW_BYTES / 2;
+        int rows = (collisionLayoutYMask() + 1) / getBlockPixelSize();
+        if (width < 1 || width > columns || height < 1 || height > rows) {
+            throw new IOException("The stage layout must be 1 to " + columns
+                    + " columns and 1 to " + rows + " rows");
+        }
+    }
+
+    /**
+     * Apply a detached editor view to this freshly decoded stage. The native
+     * payload, collision masks and presentation owners remain here.
+     * Existing slots retain both unrepresented placement bytes even after moves;
+     * new slots use secondary subtype zero and this payload's active time bit.
+     */
+    public void applyProject(com.openggf.level.Level authored) throws IOException {
+        Map authoredMap = authored.getMap();
+        if (authored.getChunksPerBlockSide() != CHUNK_GRID
+                || authoredMap.getLayerCount() != map.getLayerCount())
+            throw new IOException("Native project replay requires the source layout layers and grid");
+        validateProjectDimensions(authoredMap.getWidth(), authoredMap.getHeight());
+        var copy = com.openggf.level.MutableLevel.snapshot(authored);
+        var oldById = new java.util.HashMap<Integer, CdPlacement>();
+        placements.forEach(p -> oldById.put(p.layoutIndex(), p));
+        var replacement = new java.util.LinkedHashMap<Integer, CdPlacement>();
+        // Preserve other periods' placements, which the authoring view never exposed.
+        int timeZone = nativeTimeZone(payload.stage().period());
+        placements.stream().filter(p -> !p.spawnsIn(timeZone)).forEach(p -> replacement.put(p.layoutIndex(), p));
+        var ids = new java.util.HashSet<Integer>();
+        for (ObjectSpawn spawn : copy.getObjects()) {
+            if (spawn.layoutIndex() < 0 || !ids.add(spawn.layoutIndex()))
+                throw new IOException("Native project objects require unique nonnegative placement ids");
+            CdPlacement original = oldById.get(spawn.layoutIndex());
+            if (original != null && !original.spawnsIn(timeZone))
+                throw new IOException("Authored placement id collides with an unexposed native period");
+            replacement.put(spawn.layoutIndex(), new CdPlacement(spawn.layoutIndex(), spawn.x(), spawn.rawYWord(),
+                    spawn.objectId() | (spawn.respawnTracked() ? 0x80 : 0), spawn.subtype(),
+                    original == null ? 1 << (timeZone + 5) : original.timeZones(),
+                    original == null ? 0 : original.subtype2()));
+        }
+        // The editor omits invalid unused trailing definitions from its palette.
+        // Retain those native definitions unless an authored definition replaces them.
+        Block[] nextBlocks = new Block[copy.getBlockCount()];
+        for (int i = 0; i < nextBlocks.length; i++) {
+            Block candidate = copy.getBlock(i);
+            boolean empty = java.util.Arrays.stream(candidate.saveState()).allMatch(word -> word == 0);
+            boolean unavailable = i < blockCount && java.util.Arrays.stream(blocks[i].saveState())
+                    .anyMatch(word -> (word & 0x3FF) >= chunkCount);
+            nextBlocks[i] = empty && unavailable ? blocks[i] : candidate;
+        }
+        patterns = new Pattern[copy.getPatternCount()];
+        for (int i = 0; i < patterns.length; i++) patterns[i] = copy.getPattern(i);
+        patternCount = patterns.length;
+        chunks = new Chunk[copy.getChunkCount()];
+        for (int i = 0; i < chunks.length; i++) chunks[i] = copy.getChunk(i);
+        chunkCount = chunks.length;
+        blocks = nextBlocks; blockCount = blocks.length;
+        solidTiles = new SolidTile[copy.getSolidTileCount()];
+        for (int i = 0; i < solidTiles.length; i++) solidTiles[i] = copy.getSolidTile(i);
+        solidTileCount = solidTiles.length;
+        for (int i = 0; i < PALETTE_COUNT; i++) palettes[i] = copy.getPalette(i);
+        applyProjectLayout(copy.getMap());
+        objects = List.copyOf(copy.getObjects()); rings = List.copyOf(copy.getRings());
+        ringPlacementMapping = java.util.Map.copyOf(copy.ringObjectPlacementMapping());
+        placements = List.copyOf(replacement.values());
+        minX = copy.getMinX(); maxX = copy.getMaxX(); minY = copy.getMinY(); maxY = copy.getMaxY();
+    }
+
+    private void applyProjectLayout(Map authored) {
+        int retainedWidth = Math.min(fgMapWidth, authored.getWidth());
+        int retainedHeight = Math.min(fgMapHeight, authored.getHeight());
+        int collisionWidth = retainedWidth;
+        // The editor canvas can include columns that were blank in the source
+        // foreground. Admit authored terrain in those columns to collision too.
+        for (int y = 0; y < authored.getHeight(); y++) {
+            for (int x = collisionWidth; x < authored.getWidth(); x++) {
+                if (authored.getValue(0, x, y) != 0) collisionWidth = x + 1;
+            }
+        }
+        boolean[] loops = new boolean[collisionWidth * retainedHeight];
+        for (int y = 0; y < retainedHeight; y++) {
+            for (int x = 0; x < retainedWidth; x++) {
+                loops[y * collisionWidth + x] = fgLoopFlags[y * fgMapWidth + x]
+                        && authored.getValue(0, x, y) == map.getValue(0, x, y);
+            }
+        }
+        fgLoopFlags = loops;
+        fgMapWidth = collisionWidth;
+        fgMapHeight = retainedHeight;
+        int backgroundWidth = Math.min(bgMapWidth, authored.getWidth());
+        int backgroundHeight = Math.min(bgLoopFlags.length, authored.getHeight());
+        boolean[][] backgroundLoops = new boolean[backgroundHeight][backgroundWidth];
+        for (int y = 0; y < backgroundHeight; y++) {
+            for (int x = 0; x < backgroundWidth; x++) {
+                backgroundLoops[y][x] = bgLoopFlags[y][x] && authored.getValue(1, x, y) == map.getValue(1, x, y);
+            }
+        }
+        bgLoopFlags = backgroundLoops;
+        bgMapWidth = backgroundWidth;
+        map = authored;
     }
 
     /** Every entry of the stage's object layout, before the time-zone filter. */
@@ -246,6 +415,56 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
             return false;
         }
         return fgLoopFlags[mapY * fgMapWidth + mapX];
+    }
+
+    @Override
+    public ChunkDesc readObjectProbeBlock(int x, int y, SpriteState sprite) {
+        int column = collisionLayoutColumn(x);
+        int row = (y & collisionLayoutYMask()) >> 8;
+        if (column < 0 || row >= map.getHeight()) return ChunkDesc.EMPTY;
+
+        boolean background = (column & BACKGROUND_HALF) != 0;
+        int mapX = column & ~BACKGROUND_HALF;
+        int chunk = map.getValue(background ? 1 : 0, mapX, row) & MAX_CHUNK_ID;
+        boolean loop = background ? row < bgLoopFlags.length && bgLoopFlags[row][mapX] : hasLoopFlag(mapX, row);
+        if (chunk == 0 && !loop) return ChunkDesc.EMPTY;
+
+        int resolved = resolveObjectProbeChunk(chunk, loop, sprite);
+        int cellX = (x >> 4) & 0xF;
+        int cellY = (y >> 4) & 0xF;
+        // FindLevelFloor/FindLevelFloor2 and FindLevelWall/FindLevelWall2 treat the base pointer as blank.
+        if (resolved == ALIASED_CHUNK && cellX == 0 && cellY == 0) return ChunkDesc.EMPTY;
+        Block block = resolved < blockCount ? blocks[resolved] : null;
+        return block == null ? ChunkDesc.EMPTY : block.getChunkDesc(cellX, cellY);
+    }
+
+    private int resolveObjectProbeChunk(int chunk, boolean loop, SpriteState sprite) {
+        CdZone zone = payload.stage().zone();
+        if (!loop) {
+            // GetLevelBlock (Level/Collision Floor.asm:481-498) writes before checking solidity.
+            switch (zone) {
+                case STARDUST_SPEEDWAY, METALLIC_MADNESS -> sprite.setTerrainProbePriority(false);
+                case WACKY_WORKBENCH -> sprite.setTerrainProbeLoopPath(false);
+                default -> { }
+            }
+            return chunk;
+        }
+        return switch (zone) {
+            case WACKY_WORKBENCH -> WwzPlayerProfile.resolveLoopChunk(chunk, sprite.terrainProbeLoopPath(), () -> {
+                sprite.setTerrainProbeLoopPath(true);
+                sprite.setTerrainProbePriority(false);
+            });
+            case STARDUST_SPEEDWAY -> {
+                // GetBlockZone5AnimatedTiles (common/block_collide.asm:107-127) and
+                // GetBlockZone5TileVariants (common/block_collide.asm:132-135).
+                boolean layer = SszStageLayer.of(this).isSet();
+                sprite.setTerrainProbePriority(chunk != 4 && chunk != 6 && !layer);
+                yield SszPlayerProfile.loopChunk(chunk, sprite.terrainProbeLoopPath(), layer);
+            }
+            // GetBlockZone6AnimatedTiles (common/block_collide.asm:143-150) skips non-player objects.
+            case METALLIC_MADNESS -> chunk;
+            default -> PlayerLoopChunkRule.STANDARD.chunk(chunk, sprite.terrainProbeLoopPath());
+        };
     }
 
     /**
@@ -439,6 +658,7 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         fgMapHeight = fgHeight;
         bgMapWidth = bgWidth;
         fgLoopFlags = new boolean[fgWidth * fgHeight];
+        bgLoopFlags = new boolean[bgHeight][bgWidth];
         int width = Math.max(fgWidth, bgWidth);
         int height = Math.max(NATIVE_DRAW_ROWS, Math.max(fgHeight, bgHeight));
         byte[] buffer = new byte[2 * width * height];
@@ -453,7 +673,9 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         // background is repeated horizontally for the shared wide-plane renderer, as Sonic 1's is.
         for (int y = 0; y < bgHeight; y++) {
             for (int x = 0; x < width; x++) {
-                buffer[y * width * 2 + width + x] = (byte) (bgData[y * bgWidth + x % bgWidth] & 0x7F);
+                int value = bgData[y * bgWidth + x % bgWidth] & 0xFF;
+                if (x < bgWidth) bgLoopFlags[y][x] = (value & 0x80) != 0;
+                buffer[y * width * 2 + width + x] = (byte) (value & MAX_CHUNK_ID);
             }
         }
         map = new Map(2, width, height, buffer);

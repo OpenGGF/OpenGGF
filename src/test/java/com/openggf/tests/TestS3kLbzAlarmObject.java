@@ -1,10 +1,12 @@
 package com.openggf.tests;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.LbzAlarmObjectInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
+import com.openggf.game.sonic3k.objects.badniks.Flybot767BadnikInstance;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
@@ -69,6 +71,7 @@ class TestS3kLbzAlarmObject {
         assertEquals(1, services.children.size());
         ObjectSpawn flybot = services.children.get(0).getSpawn();
         assertEquals(Sonic3kObjectIds.FLYBOT_767, flybot.objectId());
+        assertInstanceOf(Flybot767BadnikInstance.class, services.children.get(0));
         assertEquals(0x10C0, flybot.x());
         assertEquals(0x04A0, flybot.y());
         assertEquals(0, alarm.getCollisionFlags(), "ROM omits Add_SpriteToCollisionResponseList while timer is active");
@@ -123,6 +126,7 @@ class TestS3kLbzAlarmObject {
     }
 
     private static final class RecordingServices extends StubObjectServices {
+        private final Sonic3kGameModule gameModule = new Sonic3kGameModule();
         private final ObjectManager objectManager;
         private final List<AbstractObjectInstance> children = new ArrayList<>();
         private final List<Integer> playedSfx = new ArrayList<>();
@@ -133,6 +137,11 @@ class TestS3kLbzAlarmObject {
                 children.add(invocation.getArgument(0));
                 return null;
             }).when(objectManager).addDynamicObjectAfterCurrent(any(AbstractObjectInstance.class));
+        }
+
+        @Override
+        public Sonic3kGameModule gameModule() {
+            return gameModule;
         }
 
         @Override

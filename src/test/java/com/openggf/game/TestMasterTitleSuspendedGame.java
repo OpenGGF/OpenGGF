@@ -5,6 +5,7 @@ import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.launch.GameSupportNotices;
+import com.openggf.game.launch.LaunchProfile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -39,6 +40,60 @@ class TestMasterTitleSuspendedGame {
         screen.setSuspendedGame(SONIC_2_EHZ, 2, 2, new byte[16]);
         screen.setSuspendedGameEndHandler(ended::incrementAndGet);
         return screen;
+    }
+
+    @Test void hostedDiscCardOpensItsOwnSetup() {
+        var config = SonicConfigurationService.createStandalone(directory);
+        config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, "NATIVE_4_3");
+        config.setConfigValue(SonicConfiguration.LIVE_REWIND_ENABLED, true);
+        config.setConfigValue(SonicConfiguration.DEBUG_VIEW_ENABLED, false);
+        var screen = new MasterTitleScreen(config);
+        screen.replaceEntries(List.of(MasterTitleEntry.Hosted.of(GameId.SCD)));
+        screen.setHostedAvailabilityForTest(GameId.SCD, true, "");
+        screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
+        assertEquals(List.of(TitleHubNavigation.Action.START, TitleHubNavigation.Action.SETUP),
+                screen.hubActionsForTest());
+        assertEquals(List.of(LaunchProfile.Row.MAIN_CHARACTER, LaunchProfile.Row.WIDESCREEN, LaunchProfile.Row.REWIND),
+                screen.hubChips().stream().map(HubSetupChips.Chip::row).toList());
+        assertEquals(List.of("SONIC", "4:3", "REWIND ON"),
+                screen.hubChips().stream().map(HubSetupChips.Chip::label).toList());
+        press(screen, GLFW_KEY_TAB);
+        assertTrue(screen.isLaunchConfigPanelOpenForTest());
+        assertEquals("sonic", screen.currentLaunchProfileForTest().mainCharacter());
+        assertEquals("none", screen.currentLaunchProfileForTest().sidekick());
+    }
+
+    @Test void hostedPausedCardResumesAndOffersItsOwnSetup() {
+        var screen = screenWithSuspendedGame();
+        var hosted = MasterTitleEntry.Hosted.of(GameId.SCD);
+        screen.replaceEntries(List.of(hosted));
+        screen.setSuspendedGame(new MasterTitleEntry.Suspended(hosted, "Palmtree Panic, Act 3", true), 0, 0, null);
+        assertEquals("scd", screen.getSelectedGameId());
+        assertEquals(List.of(TitleHubNavigation.Action.RESUME, TitleHubNavigation.Action.SETUP, TitleHubNavigation.Action.END),
+                screen.hubActionsForTest());
+        assertTrue(screen.hubChips().isEmpty());
+        press(screen, GLFW_KEY_ENTER);
+        assertTrue(screen.consumeResumeRequest());
+        assertFalse(screen.isGameSelected());
+        assertEquals(0, ended.get());
+    }
+
+    @Test void endingHostedPausedCardSelectsItsHostedGame() {
+        var screen = screenWithSuspendedGame();
+        var hosted = MasterTitleEntry.Hosted.of(GameId.SCD);
+        screen.replaceEntries(List.of(hosted));
+        screen.setSuspendedGame(new MasterTitleEntry.Suspended(hosted, "Palmtree Panic, Act 3", true), 0, 0, null);
+        press(screen, GLFW_KEY_DOWN);
+        press(screen, GLFW_KEY_RIGHT); // Resume, Setup
+        press(screen, GLFW_KEY_RIGHT); // End
+        press(screen, GLFW_KEY_ENTER);
+        assertTrue(screen.isEndPromptOpenForTest());
+        press(screen, GLFW_KEY_DOWN);
+        press(screen, GLFW_KEY_ENTER);
+        assertEquals(1, ended.get());
+        assertFalse(screen.hasSuspendedGame());
+        assertEquals(hosted, screen.entriesForTest().get(indexOfSelected(screen)));
+        assertFalse(screen.isGameSelected());
     }
 
     @Test void zoomStartsAtTheGameFrameAndBlocksInputUntilItReachesTheCard() {

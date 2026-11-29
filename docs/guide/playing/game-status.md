@@ -161,17 +161,26 @@ campaign behavior. See [ROM discovery](../../../CONFIGURATION.md#rom-files).
 
 ## Sonic CD (development preview)
 
-**Status: on the `next` development line. It is on the master title shelf when
+Stageplay's development preview can open supplied CD media, select a native
+stage including its period, and prepare a native Sonic scene or cold-level
+route tape. Native/frozen/baked object pictures preserve foreground occlusion
+in a disc-backed Palmtree Panic Past canopy regression. Poser body and accessory
+lookups use the selected stage program. Disc-backed scene cues exercise CDDA
+and the Past-stage PCM driver through offline production audio. This is not authoring
+certification; see the
+[bounded validation record](../../architecture/validation/2026-11-16-sonic-cd-stageplay-editor.md).
+
+**Status: on the `develop` (0.8) development line. It is on the master title shelf when
 your USA disc image is in the ROM folder; it also runs in tests, trace replay
 and the capture tools.**
 
 Sonic CD runs from your own copy of the **USA** Mega-CD release. Nothing from
 the disc is in the repository. The engine reads the disc image directly: the
-data track's program files and the CD audio tracks. No BIOS image is needed;
-the backup RAM format the BIOS writes is reimplemented. The Japanese and
-European releases are not supported: the sound and backup RAM loaders refuse
-a disc whose header is not the USA release. A header check does not certify a
-dump.
+data track's program files and the CD audio tracks. The engine implements the
+backup RAM format the BIOS writes, so it needs no BIOS image. Tests can also
+verify and play FM effects from the Japanese and European discs. See the
+[regional media validation](../../architecture/validation/2026-11-18-sonic-cd-regional-media.md)
+for the remaining startup and gameplay dependencies.
 
 ### Disc setup
 
@@ -186,7 +195,9 @@ in either of two ways:
   engine looks there and up to two sub-folders down, and recognises the disc by
   its data track's header, not by file names.
 
-Sonic CD then appears on the master title shelf; with the master title turned
+Sonic CD then appears on the master title shelf with its disc-backed native title
+preview and optional hub theme. Menu playback owns its own disc/audio session,
+so it does not replace suspended gameplay audio. With the master title turned
 off, `roms.default: scd` starts it directly. A `roms.soniccd` path that is not
 the USA disc is refused, not replaced by the folder search.
 
@@ -203,7 +214,11 @@ Start shows where the engine looked.
 
 For tests and the capture tools, the JVM property
 `-Dsoniccd.media.root=<parent>` names a folder whose `USA` sub-folder holds
-the `.cue` (or, with no `.cue` there, a `.chd`); when set, it is used instead of `roms.soniccd` and the ROM folder. See
+the `.cue` (or, with no `.cue` there, a `.chd`); otherwise
+`-Dsoniccd.disc.path=<file>` names the `.cue` or `.chd` itself. Either one, when
+set, is used instead of `roms.soniccd` and the ROM folder, and the media root wins
+over the disc path. The queued test wrapper sets `-Dsoniccd.disc.path` from a USA
+CHD in the project folder. See
 [configuration](../../../CONFIGURATION.md#sonic-cd-disc-and-native-captures).
 For example, `GameplayCaptureTool --game scd --zone R11A` films Palmtree Panic
 act 1 Present; `--zone ppz --act N` counts a zone's stages 1 to 10 (act 1
@@ -221,8 +236,26 @@ Future). `SonicCdEndingCaptureTool --ending good|bad` films an ending.
   idle timer: left alone long enough, Sonic gives up: he jumps, falls and dies.
 - Time travel: time posts, the warp and its cutscene, good and bad futures.
 - Special stages (floor, UFOs, timer and presentation), the title screen, the
-  stage-select secret, Time Attack, the sound test and its secrets, best
-  staff times, the opening video and both endings with credits.
+  stage-select secret, Time Attack, Special Stage 8 from the sound test,
+  the sound-test pictures, best staff times, the opening video, both
+  special-stage attract demos and both endings with credits.
+- Clearing Special Stage 8 opens an OpenGGF acknowledgement with the disc's
+  ending music. Choose **Back to title** to dismiss it. The visit preserves
+  your saves and Time Stones.
+- The title's unlockable **Visual Mode** opens an OpenGGF browser for the
+  opening video, both endings and the silent **Pencil Test** from the
+  verified USA disc. **Back** stops the current video and returns to the
+  selected row. Pencil Test also returns there when the clip ends.
+  When the good ending completes, Visual Mode opens a static **Thank You**
+  contact sheet of disc tiles. **Back** returns to the Good ending row.
+- The stage-select **Comin' Soon** row opens an OpenGGF contact sheet of tiles
+  from the verified USA disc. **Back** returns to the title.
+- The unlockable **D.A. Garden** opens an OpenGGF browser for music tracks
+  from the disc. Choose a track to play it, or choose the playing track
+  again to stop it. **Planet** (F1 or the controller's Details button)
+  opens a still view of Little Planet in the Present. Music continues
+  while the art is open. Back returns to your selected track, and Back
+  from the track list returns to the title.
 - Saves: the backup RAM, in the format the BIOS writes, is kept in
   `saves/soniccd/slot0.json` beside the other games' saves (`openggf.saveRoot`
   moves the folder). It is written whenever the game writes its backup RAM:
@@ -230,24 +263,53 @@ Future). `SonicCdEndingCaptureTool --ending good|bad` films an ending.
   the title's unlocks. CONTINUE, Time Attack times and unlocked menu entries
   survive a restart. A missing file starts like a console with new backup
   RAM; a damaged file is kept as `slot0.json.corrupt` and the game starts on
-  fresh backup RAM. The RAM DATA screen is not hosted, so the in-game way to
-  erase a save is missing: delete `saves/soniccd/slot0.json` to start over.
+  fresh backup RAM. **RAM DATA** opens an OpenGGF prompt. Choose
+  **Reset Sonic CD save** to restore disc defaults for campaign progress,
+  Time Stones, unlocks, and Time Attack records. The default choice keeps the save.
+  Other backup RAM files are preserved.
 - FM sound effects, CD audio tracks, and PCM music and sound.
+- Pause holds a regular special stage. The stage fades to white on exit,
+  and the results show the ring and time bonuses. Press Start to finish the
+  tally and return through a second white fade.
+- Held-key live rewind in stages and special stages. Stage rewind restores the
+  zones' rings, switches, lamps, bosses and Sonic's idle timer, as well as the
+  CD audio and backup RAM state; special-stage rewind restores the floor
+  pipeline, UFOs, effects and Time Stone.
 
 ### Known gaps
 
-- Not hosted: Visual Mode, D.A. Garden, the pencil test, Thank You, Comin'
-  Soon, the attract demos (the opening video plays; the stage and special
-  stage demos do not), the backup RAM manager (RAM DATA), Special Stage 8
-  from the sound test. Each is a recorded "not
-  hosted" step: choosing RAM DATA, D.A. Garden or Visual Mode on the title
-  menu (the last two appear once unlocked) fades out and returns to the
-  title, and an attract demo is skipped.
-- The master title has no Setup page for Sonic CD: it always starts with
-  Sonic alone, under the all-games display and rewind settings.
-- Special stage results graphics, pause and exit fade are not drawn.
-- Robotnik's projector in the Past can be destroyed, but the animals in its
-  hologram are not drawn.
+- The Pencil Test clip uses OpenGGF's playback view. The native border fades
+  and closing effects remain open.
+- The Thank You preview covers a static tile sample. The original screen's
+  composition, animations, fades, and exit sequence remain open.
+- The Comin' Soon preview shows the screen's 150 tiles as a static contact
+  sheet. The original screen's composition and fades remain open.
+- Ordinary-stage attract demos, the
+  D.A. Garden planet animation, and the original Special Stage 8 credits presentation
+  remain unhosted. The attract cycle skips ordinary-stage demos.
+- CD patch mods, `any` registrations, scenes and Sonic gameplay runs use the disc
+  pipeline. Authored zones support flat scrolling, one collision path, fixed-height water,
+  owned objects, collectible rings, fixed vertical and horizontal springs, and ten-ring monitors.
+  Other stock placements and native ring group edits need their stage context.
+  Cartridge donation supports
+  S1 Sonic, S2 Sonic/Tails and S3K Sonic/Tails/Knuckles; route coverage remains
+  bounded to the donor-host validation record. Editor projects keep a bounded
+  disc/stage source reference: native edit replay retains the loaded game owners,
+  source layout semantics and object secondary bytes, project creation selects a
+  zone, act and time period, and source-backed playtests reload the native owners.
+  Projects can resize within the stage's collision limits. Native editor exports
+  share edits in folders or ZIPs. The importer reloads the referenced stage from
+  the matching disc. See the [CD mod contracts](../../modding/ggfmod.md#sonic-cd-runtime-mods).
+- Sonic CD Game Setup saves Borrow from and character choices. Without donation
+  it defaults to Sonic alone. CD itself cannot donate player art.
+  Each donor's supported roster can also be paired as leader/follower, including
+  duplicates (14 pairs tested). S1 Tails/Knuckles and S2 Knuckles are refused for
+  either role with the missing donor character named. S3K elemental shields are
+  exercised on the disc host. Donated life icons use their own object-art tiles,
+  preserving transparent foreground cells and the native HUD.
+- Robotnik's projector in the Past can be destroyed. Its flying and ground
+  hologram animals animate in both Palmtree Panic Past acts, with native picture
+  checks on act 1. Animal animation coverage varies elsewhere.
 - Native frames dropped while the CPU is busy (lag frames) are not modelled;
   the engine reimplements the game, not the console's CPU timing. How long a
   stage load and the opening video's disc wait take follows timings measured on
@@ -255,10 +317,24 @@ Future). `SonicCdEndingCaptureTool --ending good|bad` films an ending.
   `PROFILED`); `NONE` uses no measured timing. Other disc loads are not
   paced. See
   [known discrepancies](../../status/known-discrepancies.md#sonic-cd-hardware-timings-not-modelled).
-- Whether the music keeps playing while paused has not been checked against a
-  console.
-- Wider views draw full pictures, but no native reference exists to check
-  them.
+- OpenGGF pauses music with gameplay. The USA disc's level program explicitly
+  pauses CD audio or Past-stage PCM, and the special-stage program pauses CD
+  audio through the BIOS. This is verified in the disc program instructions
+  (`PauseMusic`, scddisasm/src/Level/Main.asm:620-643; `MainLoop`,
+  scddisasm/src/Special Stage/Sub.asm:255-274). Physical-console audio timing
+  remains unmeasured.
+- Wider stage views extend object visibility, touch eligibility, load/unload
+  windows and boss arena centring. Static Palmtree Panic background bands
+  retain their 512-pixel repeat beside moving bands; the time tunnel fills
+  the selected width. Title cards, results and game-over text centre in the native
+  frame, independently of the HUD preference, as in the cartridge games. All HUD
+  pieces (including period and time-warp icons) follow the centred or left-edge
+  HUD setting in EDGE and NATIVE modes; time posts remain world-positioned.
+  At 320 these presentation offsets are zero. These are engine extensions without a native wide
+  reference. In special stages, widescreen extends the scenery and floor
+  beside the original playfield. The HUD, sprites and gameplay stay centred.
+  Results and other fixed-width programs retain their original dimensions.
+  Level walls and scripted world coordinates retain their native positions.
 - Accuracy is measured against native recordings; how far each stage is
   certified is in the [Sonic CD stage matrix](../../architecture/validation/levels/scd-stages.md).
 

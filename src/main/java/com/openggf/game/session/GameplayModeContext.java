@@ -271,7 +271,8 @@ public final class GameplayModeContext implements ModeContext {
             acquiredDynamicArt = dynamicArtLifecycle;
             var worldPlc = WorldPlcLifecycleAccess.owned(worldSession);
             if (worldPlc != null) {
-                var rules = worldSession.getGameModule().getRules();
+                var modulePolicies = worldSession.getGameModule().getPolicies();
+                var rules = modulePolicies != null ? modulePolicies.rules() : null;
                 this.plcFrameLifecycle = new PlcFrameLifecycleCoordinator(worldPlc, dynamicArtLifecycle,
                         rules != null ? rules.dynamicArtDmaService()
                                 : com.openggf.game.rules.DynamicArtDmaServiceModel.EVERY_CLAIM);
@@ -410,6 +411,8 @@ public final class GameplayModeContext implements ModeContext {
         this.rewindRegistry.register(directedPlayerLease);
         this.rewindRegistry.registerPostRestoreCallback(directedPlayerLease.key(), directedPlayerLease::afterRestore);
         this.rewindRegistry.register(gameStateManager);
+        com.openggf.game.NativeGameStateOps.registerScoreLifeRewind(this.rewindRegistry, gameStateManager);
+        this.rewindRegistry.register(com.openggf.game.LevelDebugPlacement.of(gameStateManager));
         com.openggf.game.internal.NativePauseRewindAccess.register(this.rewindRegistry, gameStateManager);
         this.rewindRegistry.register(rng);
         // Power-on V_int_run_count carrier: the ObjectManager snapshot restores the

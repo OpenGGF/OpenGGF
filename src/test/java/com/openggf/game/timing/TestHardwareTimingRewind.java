@@ -1,8 +1,15 @@
 package com.openggf.game.timing;
 
+import com.openggf.LevelFrameResult;
+import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.game.rewind.InMemoryKeyframeStore;
+import com.openggf.game.rewind.InputSource;
+import com.openggf.game.rewind.RewindController;
+import com.openggf.game.rewind.RewindRegistry;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Map;
 
 import static com.openggf.game.timing.HardwareServiceBoundary.POST_OBJECTS;
@@ -15,6 +22,148 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 class TestHardwareTimingRewind {
+
+    @Test
+    void longRunBoundsClaimedLedgerByTheOldestRetainedCheckpoint() {
+        HardwareTimingService service = new HardwareTimingService();
+        RewindController rewind = rewindController(service);
+        int historyFrames = 20;
+        int totalFrames = 1_000;
+        for (int frame = 1; frame <= totalFrames; frame++) {
+            HardwareWorkHandle handle = service.submit(submission(1, 11));
+            assertEquals(frame - 1, handle.ordinal());
+            service.service(POST_OBJECTS);
+            service.claim(handle);
+            rewind.recordExternalStep();
+            rewind.pruneHistoryToRetainFrames(historyFrames);
+            assertTrue(service.capture().jobs().size() < historyFrames + 5,
+                    "the live ledger follows the retained frame range even on a long run");
+        }
+        assertEquals(totalFrames - historyFrames, rewind.earliestAvailableFrame());
+    }
+
+    @Test
+    void evictionKeepsTheFloorAndReplaysAnUnclaimedJobFromIt() {
+        HardwareTimingService service = new HardwareTimingService();
+        RewindController rewind = rewindController(service);
+        HardwareWorkHandle spent = service.submit(submission(1, 11));
+        HardwareWorkHandle pending = service.submit(submission(2, 12));
+        service.service(POST_OBJECTS);
+        service.claim(spent);
+        for (int frame = 1; frame <= 5; frame++) {
+            rewind.recordExternalStep();
+        }
+        service.service(POST_OBJECTS);
+        service.service(POST_OBJECTS);
+        assertArrayEquals(new byte[] {12}, service.claim(pending));
+        for (int frame = 6; frame <= 10; frame++) {
+            rewind.recordExternalStep();
+        }
+        assertEquals(5, rewind.pruneHistoryToRetainFrames(5));
+        assertEquals(List.of(pending), service.capture().jobs().stream()
+                .map(HardwareTimingJob.Snapshot::handle).toList());
+        assertEquals(5, rewind.earliestAvailableFrame());
+
+        // A seek past discarded history lands on the retained floor. Its
+        // pending job keeps the same ordinal, fingerprint, payload and progress.
+        rewind.seekTo(0);
+        assertEquals(5, rewind.currentFrame());
+        assertEquals(List.of(pending), service.pendingHandles());
+        service.service(POST_OBJECTS);
+        assertFalse(service.isReady(pending));
+        service.service(POST_OBJECTS);
+        assertArrayEquals(new byte[] {12}, service.claim(pending));
+        assertEquals(2, service.submit(submission(1, 13)).ordinal());
+    }
+
+    @Test
+    void rerootingHistoryDiscardsClaimsAndPreservesUnclaimedJobs() {
+        HardwareTimingService service = new HardwareTimingService();
+        RewindController rewind = rewindController(service);
+        HardwareWorkHandle spent = service.submit(submission(1, 11));
+        HardwareWorkHandle pending = service.submit(submission(1, 12));
+        service.service(POST_OBJECTS);
+        service.claim(spent);
+        rewind.recordExternalStep();
+
+        rewind.resetBufferAtCurrentFrame();
+
+        assertEquals(1, rewind.earliestAvailableFrame());
+        assertEquals(List.of(pending), service.capture().jobs().stream()
+                .map(HardwareTimingJob.Snapshot::handle).toList());
+        service.service(POST_OBJECTS);
+        assertArrayEquals(new byte[] {12}, service.claim(pending));
+        assertEquals(2, service.submit(submission(1, 13)).ordinal());
+    }
+
+    @Test
+    void evictedRecordedClaimStillProvesItsFingerprintOnRestore() {
+        HardwareTimingService service = new HardwareTimingService();
+        RecordedCompletionAuthority authority = service.beginRecordedAdmission();
+        RewindController rewind = rewindController(service);
+        HardwareWorkHandle handle = service.submit(submission(1, 11));
+        service.service(POST_OBJECTS);
+        authority.admitRecordedCompletion(POST_OBJECTS,
+                handle.kind(), handle.ordinal(), handle.submissionFingerprint());
+        service.claim(handle);
+        for (int frame = 1; frame <= 10; frame++) {
+            rewind.recordExternalStep();
+        }
+        rewind.pruneHistoryToRetainFrames(5);
+        HardwareTimingSnapshot afterEviction = service.capture();
+        assertTrue(afterEviction.jobs().isEmpty(), "proof needs no decoder or payload");
+        service.resetForMissingSnapshot();
+        service.restore(afterEviction);
+        assertThrows(IllegalStateException.class, () -> authority.advanceOrdinalCursorAcrossRecordedSpan(
+                Map.of(handle.kind(), new RecordedOrdinalSpan(0, 0, List.of("wrong")))));
+        authority.advanceOrdinalCursorAcrossRecordedSpan(
+                Map.of(handle.kind(), new RecordedOrdinalSpan(0, 0, List.of(handle.submissionFingerprint()))));
+        assertEquals(1, service.submit(submission(1, 12)).ordinal());
+    }
+
+    @Test
+    void oldFloorCannotRetireAnIdenticalHandleReissuedInANewEpoch() {
+        HardwareTimingService service = new HardwareTimingService();
+        RewindController rewind = rewindController(service);
+        HardwareWorkHandle old = service.submit(submission(1, 11));
+        service.service(POST_OBJECTS);
+        service.claim(old);
+        for (int frame = 1; frame <= 5; frame++) {
+            rewind.recordExternalStep();
+        }
+
+        RecordedCompletionAuthority authority = service.beginRecordedAdmissionAfterLiveEpoch();
+        HardwareWorkHandle reissued = service.submit(submission(1, 11));
+        assertEquals(old, reissued);
+        service.service(POST_OBJECTS);
+        authority.admitRecordedCompletion(POST_OBJECTS,
+                reissued.kind(), reissued.ordinal(), reissued.submissionFingerprint());
+        service.claim(reissued);
+        for (int frame = 6; frame <= 10; frame++) {
+            rewind.recordExternalStep();
+        }
+
+        assertEquals(5, rewind.pruneHistoryToRetainFrames(5));
+        assertArrayEquals(new byte[] {11}, service.claimedPayload(reissued.kind(), reissued.ordinal()));
+    }
+
+    private static RewindController rewindController(HardwareTimingService service) {
+        RewindRegistry registry = new RewindRegistry();
+        registry.register(service);
+        InputSource inputs = new InputSource() {
+            @Override
+            public int frameCount() {
+                return Integer.MAX_VALUE;
+            }
+
+            @Override
+            public Bk2FrameInput read(int frame) {
+                throw new AssertionError("test seeks directly to a retained checkpoint");
+            }
+        };
+        return new RewindController(registry, new InMemoryKeyframeStore(), inputs,
+                input -> LevelFrameResult.GAMEPLAY_FRAME, 5);
+    }
 
     @Test
     void returnedSnapshotCannotExposeOrAdvanceTheLivePreparation() throws Exception {

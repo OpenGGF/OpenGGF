@@ -25,6 +25,28 @@ public final class AudioPresentationSessionCommandApplier {
         Objects.requireNonNull(registry, "registry");
         Objects.requireNonNull(command, "command");
 
+        if (session.segaPcmMailboxHeld()) {
+            switch (command) {
+                case AudioPresentationCommand.ReplaceMusic _,
+                     AudioPresentationCommand.PushMusicOverride _,
+                     AudioPresentationCommand.FadeMusic _,
+                     AudioPresentationCommand.RestoreMusicOverride _,
+                     AudioPresentationCommand.ReplaceRawPcm _,
+                     AudioPresentationCommand.RetainGlobalStop _ -> {
+                    // Only the raw SEGA stop is read by the loop. Other music
+                    // requests overwrite that byte and are discarded on exit.
+                    session.overwriteSegaPcmMailboxMusicRequest();
+                    return;
+                }
+                case AudioPresentationCommand.StopSmpsSfx _,
+                     AudioPresentationCommand.SilencePsg _,
+                     AudioPresentationCommand.ResetRingAlternation _ -> {
+                    return;
+                }
+                default -> { }
+            }
+        }
+
         if (command instanceof AudioPresentationCommand.NativePause pause) {
             session.applyCommand(new SmpsSessionCommand.NativePause(pause.paused()));
             // This mutates only native driver state. The voice registry owns
@@ -68,8 +90,9 @@ public final class AudioPresentationSessionCommandApplier {
             }
         } else if (command
                 instanceof AudioPresentationCommand.RestoreMusicOverride) {
-            session.applyCommand(
-                    new SmpsSessionCommand.RestoreOverride());
+            session.applyCommand(new SmpsSessionCommand.RestoreOverride(
+                    registry.musicOverrideRestorePending()
+                            && registry.activeMusicMetadataUsesSession()));
         } else if (command
                 instanceof AudioPresentationCommand.EndMusicOverride end) {
             if (registry.activeMusicMetadataId() == end.musicId()) {

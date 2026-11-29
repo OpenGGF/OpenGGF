@@ -22,7 +22,8 @@ public record PlayablePlacementProfile(Offset leftFoot, Offset rightFoot, Offset
         // The shared registry contains all stock bodies; native donor availability is narrower.
         // A constructible S1 Tails body, for example, is not an S1-supported performer.
         var capabilities = donor.getDonorCapabilities();
-        if (!key.isBuiltin() || capabilities == null || !capabilities.getPlayableCharacters().contains(definition.behavesLike()))
+        if (!key.isBuiltin() || !donor.getStockRunCharacters().contains(character)
+                && (capabilities == null || !capabilities.getPlayableCharacters().contains(definition.behavesLike())))
             throw new IllegalArgumentException("Native donor does not provide character " + character);
         var services = EngineServices.current();
         var audio = AudioManager.createSilent();
@@ -39,7 +40,7 @@ public record PlayablePlacementProfile(Offset leftFoot, Offset rightFoot, Offset
             var feet = actor.getGroundSensors(); var head = actor.getCeilingSensors();
             return new PlayablePlacementProfile(offset(feet[0]),offset(feet[1]),offset(head[0]),offset(head[1]),
                     actor.getXRadius(),actor.getYRadius(),actor.getTopSolidBit(),actor.getLrbSolidBit(),
-                    donor.getRules().collision().defaultCollisionLayoutYMask());
+                    donor.getPolicies().rules().collision().defaultCollisionLayoutYMask());
         } finally { audio.destroy(); }
     }
     private static Offset offset(Sensor sensor) { return new Offset(sensor.getX(),sensor.getY()); }

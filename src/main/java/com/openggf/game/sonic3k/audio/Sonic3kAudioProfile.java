@@ -169,12 +169,16 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
 
     @Override
     public SmpsSequencerConfig getSequencerConfig() {
-        return Sonic3kSmpsSequencerConfig.CONFIG;
+        return resources == Sonic3kAudioResourceProfile.SONIC_3
+                ? Sonic3kSmpsSequencerConfig.ORIGINAL_S3_CONFIG
+                : Sonic3kSmpsSequencerConfig.CONFIG;
     }
 
     @Override
     public SmpsPhysicalPolicy smpsPhysicalPolicy() {
-        return Sonic3kSmpsPhysicalPolicy.INSTANCE;
+        return resources == Sonic3kAudioResourceProfile.SONIC_3
+                ? Sonic3kSmpsPhysicalPolicy.ORIGINAL_S3
+                : Sonic3kSmpsPhysicalPolicy.INSTANCE;
     }
 
     @Override

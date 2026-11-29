@@ -200,7 +200,7 @@ abstract class SszBossPiece extends CdBossPart {
      * common/block_collide.asm:238-243,332-337): Sonic CD's object floor rule.
      */
     final int floorDistance(int dy) {
-        return com.openggf.physics.ObjectTerrainUtils.checkFloorDist(x, (y + dy) & 0xFFFF, (byte) yRadius).distance();
+        return checkFloor(x, (y + dy) & 0xFFFF, (byte) yRadius).distance();
     }
 
     /** The player object ({@code player_object}), or null. */
@@ -217,9 +217,7 @@ abstract class SszBossPiece extends CdBossPart {
      */
     final boolean despawnOutOfRange(int cameraX) {
         if (renderFlagOnScreen()) return false;
-        int chunk = x & 0xFF80;
-        int cameraChunk = (cameraX - 0x80) & 0xFF80;
-        return ((chunk - cameraChunk) & 0xFFFF) > 0x80 + (320 + 0x40) + 0x80;
+        return outsideDespawnRange(x, cameraX, false);
     }
 
     // ---- drawing ---------------------------------------------------------------------------------------------

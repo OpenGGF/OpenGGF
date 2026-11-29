@@ -480,6 +480,14 @@
   "@settings.key.hub_dismissed_notices.help": {
     "description": "Settings help for stable configuration key HUB_DISMISSED_NOTICES. Technical YAML documentation remains separate."
   },
+  "settings.key.setup_guide.label": "Setup guide",
+  "@settings.key.setup_guide.label": {
+    "description": "Settings label for stable configuration key SETUP_GUIDE (hub.setupGuide)."
+  },
+  "settings.key.setup_guide.help": "Whether the setup guide has finished. Clear it to see the guide at the next start; Extras always opens it.",
+  "@settings.key.setup_guide.help": {
+    "description": "Settings help for stable configuration key SETUP_GUIDE. Technical YAML documentation remains separate."
+  },
   "settings.key.hub_continue_s1_character.label": "Continue s1 character",
   "@settings.key.hub_continue_s1_character.label": {
     "description": "Settings label for stable configuration key HUB_CONTINUE_S1_CHARACTER (hub.continueS1Character)."
@@ -607,6 +615,30 @@
   "settings.key.sonic_cd_disc.help": "Path of the Sonic CD (USA) disc's .cue sheet or lossless .chd; blank finds the disc in the ROM folder",
   "@settings.key.sonic_cd_disc.help": {
     "description": "Settings help for stable configuration key SONIC_CD_DISC. Technical YAML documentation remains separate."
+  },
+  "settings.key.sonic_3_rom.label": "Sonic 3 cartridge",
+  "@settings.key.sonic_3_rom.label": {
+    "description": "Settings label for stable configuration key SONIC_3_ROM (roms.sonic3)."
+  },
+  "settings.key.sonic_3_rom.help": "Path to the Sonic 3 half of a split pair",
+  "@settings.key.sonic_3_rom.help": {
+    "description": "Settings help for stable configuration key SONIC_3_ROM. Technical YAML documentation remains separate."
+  },
+  "settings.key.sonic_knuckles_rom.label": "Sonic & Knuckles cartridge",
+  "@settings.key.sonic_knuckles_rom.label": {
+    "description": "Settings label for stable configuration key SONIC_KNUCKLES_ROM (roms.sonicKnuckles)."
+  },
+  "settings.key.sonic_knuckles_rom.help": "Path to the Sonic & Knuckles half of a split pair",
+  "@settings.key.sonic_knuckles_rom.help": {
+    "description": "Settings help for stable configuration key SONIC_KNUCKLES_ROM. Technical YAML documentation remains separate."
+  },
+  "settings.key.knuckles_in_sonic_2_rom.label": "Knuckles in Sonic 2 lock-on",
+  "@settings.key.knuckles_in_sonic_2_rom.label": {
+    "description": "Settings label for stable configuration key KNUCKLES_IN_SONIC_2_ROM (roms.knucklesInSonic2)."
+  },
+  "settings.key.knuckles_in_sonic_2_rom.help": "Path to the optional Knuckles in Sonic 2 lock-on dump",
+  "@settings.key.knuckles_in_sonic_2_rom.help": {
+    "description": "Settings help for stable configuration key KNUCKLES_IN_SONIC_2_ROM. Technical YAML documentation remains separate."
   },
   "settings.key.roms_directory.label": "ROM folder",
   "@settings.key.roms_directory.label": {
@@ -1063,6 +1095,22 @@
   "settings.key.capture_toggle_key.help": "Start or stop a video recording of play.",
   "@settings.key.capture_toggle_key.help": {
     "description": "Settings help for stable configuration key CAPTURE_TOGGLE_KEY. Technical YAML documentation remains separate."
+  },
+  "settings.key.level_debug_mode.label": "Level debug mode",
+  "@settings.key.level_debug_mode.label": {
+    "description": "Settings label for LEVEL_DEBUG_MODE (debug.flags.levelDebugMode)."
+  },
+  "settings.key.level_debug_mode.help": "Use the cartridge cheat and placement controls where supported, or select engine free-fly for the debug movement shortcut.",
+  "@settings.key.level_debug_mode.help": {
+    "description": "Settings help for LEVEL_DEBUG_MODE."
+  },
+  "settings.value.engine": "Engine free-fly",
+  "@settings.value.engine": {
+    "description": "Level debug mode setting for the engine movement shortcut."
+  },
+  "settings.value.rom": "ROM placement",
+  "@settings.value.rom": {
+    "description": "Level debug mode setting for the cartridge item placement controls."
   },
   "settings.key.debug_view_enabled.label": "Debug tools",
   "@settings.key.debug_view_enabled.label": {
@@ -2472,7 +2520,7 @@
   "@settings.key.rewind_budget_scope.label": {
     "description": "Rewind budget label."
   },
-  "settings.key.rewind_budget_scope.help": "Choose when your rewind allowance refills. Replaying the same boundary never refills it again.",
+  "settings.key.rewind_budget_scope.help": "Choose when your rewind allowance refills, or Never to spend it once. Replaying the same boundary never refills it again.",
   "@settings.key.rewind_budget_scope.help": {
     "description": "Rewind budget help."
   },
@@ -2524,6 +2572,14 @@
   "@settings.rewind.scope.zone": {
     "description": "Rewind budget setting text."
   },
+  "settings.rewind.scope.never": "Never",
+  "@settings.rewind.scope.never": {
+    "description": "Rewind budget setting text: the allowance is spent once and never refills."
+  },
+  "settings.rewind.never_refills_help": "Not used while Rewind is Never.",
+  "@settings.rewind.never_refills_help": {
+    "description": "Rewind budget setting text: why Refill on life loss is inactive under the Never scope."
+  },
   "settings.rewind.unlimited": "Unlimited",
   "@settings.rewind.unlimited": {
     "description": "Rewind budget setting text."
@@ -2553,6 +2609,10 @@
   "@settings.value.zone": {
     "description": "Rewind setting enum display value."
   },
+  "settings.value.never": "Never",
+  "@settings.value.never": {
+    "description": "Rewind setting enum display value."
+  },
   "settings.value.unlimited": "Unlimited",
   "@settings.value.unlimited": {
     "description": "Rewind setting enum display value."
@@ -2580,5 +2640,53 @@
   "settings.value.60": "60 s",
   "@settings.value.60": {
     "description": "Rewind setting enum display value."
+  },
+  "settings.key.launch_cd_rewind.label": "Sonic CD: Rewind",
+  "@settings.key.launch_cd_rewind.label": {
+    "description": "Settings label for stable configuration key LAUNCH_CD_REWIND."
+  },
+  "settings.key.launch_cd_rewind.help": "Use the global rewind setting, or turn rewind on or off for Sonic CD.",
+  "@settings.key.launch_cd_rewind.help": {
+    "description": "Settings help for stable configuration key LAUNCH_CD_REWIND."
+  },
+  "settings.key.launch_cd_cross_game_source.label": "Sonic CD: Borrow from",
+  "@settings.key.launch_cd_cross_game_source.label": {
+    "description": "Settings label for stable configuration key LAUNCH_CD_CROSS_GAME_SOURCE."
+  },
+  "settings.key.launch_cd_cross_game_source.help": "Choose the cartridge game supplying characters and abilities for Sonic CD.",
+  "@settings.key.launch_cd_cross_game_source.help": {
+    "description": "Settings help for stable configuration key LAUNCH_CD_CROSS_GAME_SOURCE."
+  },
+  "settings.key.launch_cd_debug_tools.label": "Sonic CD: Debug tools",
+  "@settings.key.launch_cd_debug_tools.label": {
+    "description": "Settings label for stable configuration key LAUNCH_CD_DEBUG_TOOLS."
+  },
+  "settings.key.launch_cd_debug_tools.help": "Use the global debug setting, or turn debug tools on or off for Sonic CD.",
+  "@settings.key.launch_cd_debug_tools.help": {
+    "description": "Settings help for stable configuration key LAUNCH_CD_DEBUG_TOOLS."
+  },
+  "settings.key.launch_cd_aspect.label": "Sonic CD: Screen shape",
+  "@settings.key.launch_cd_aspect.label": {
+    "description": "Settings label for stable configuration key LAUNCH_CD_ASPECT."
+  },
+  "settings.key.launch_cd_aspect.help": "Use the global screen shape, or choose a screen shape for Sonic CD.",
+  "@settings.key.launch_cd_aspect.help": {
+    "description": "Settings help for stable configuration key LAUNCH_CD_ASPECT."
+  },
+  "settings.key.launch_cd_main_character.label": "Sonic CD: Main character",
+  "@settings.key.launch_cd_main_character.label": {
+    "description": "Settings label for stable configuration key LAUNCH_CD_MAIN_CHARACTER."
+  },
+  "settings.key.launch_cd_main_character.help": "Choose the main character from the selected donor game.",
+  "@settings.key.launch_cd_main_character.help": {
+    "description": "Settings help for stable configuration key LAUNCH_CD_MAIN_CHARACTER."
+  },
+  "settings.key.launch_cd_sidekick.label": "Sonic CD: Sidekick",
+  "@settings.key.launch_cd_sidekick.label": {
+    "description": "Settings label for stable configuration key LAUNCH_CD_SIDEKICK."
+  },
+  "settings.key.launch_cd_sidekick.help": "Choose a sidekick from the selected donor game, or play alone.",
+  "@settings.key.launch_cd_sidekick.help": {
+    "description": "Settings help for stable configuration key LAUNCH_CD_SIDEKICK."
   }
 }

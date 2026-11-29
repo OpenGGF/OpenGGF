@@ -22,7 +22,8 @@ public sealed interface MasterTitleEntry
     /**
      * A stock game hosted from media other than a cartridge ROM ({@link GameModuleRegistry.MediaKind#HOSTED_MEDIA}):
      * its module finds and opens the media ({@link com.openggf.game.internal.HostedGameMedia}). It has no
-     * launch profile, ROM preview or ROM locator; Start boots it with the stock team.
+     * cartridge preview or ROM locator; its media service supplies preview/music and its Setup profile
+     * supplies the launch team and donor.
      */
     record Hosted(GameId game, String displayName, String menuLabel) implements MasterTitleEntry {
         public Hosted {
@@ -53,13 +54,16 @@ public sealed interface MasterTitleEntry
     }
 
     /**
-     * A stock game left with a held Escape and kept in memory. Its card sits first on the shelf
+     * A cartridge or hosted game left with a held Escape and kept in memory. Its card sits first on the shelf
      * and resumes the game; it is never launched, so it has no {@link Launch}. {@code inLevel}
      * says it was paused in a level, where a new aspect can take effect on resume.
      */
-    record Suspended(Stock game, String location, boolean inLevel) implements MasterTitleEntry {
+    record Suspended(MasterTitleEntry game, String location, boolean inLevel) implements MasterTitleEntry {
         public Suspended {
             Objects.requireNonNull(game, "game");
+            if (!(game instanceof Stock) && !(game instanceof Hosted)) {
+                throw new IllegalArgumentException("Only cartridge or hosted games can be suspended");
+            }
             location = location == null ? "" : location;
         }
         @Override public String displayName() { return game.displayName(); }

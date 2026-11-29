@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.program;
 
 import com.openggf.game.GameStateManager;
+import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.internal.ScoreAdditionPolicy;
 
 import java.util.function.IntConsumer;
@@ -30,8 +31,31 @@ public final class CdScorePolicy implements ScoreAdditionPolicy {
     public void scoreAdded(GameStateManager state, int score) {
         if (score < nextLifeScore) return;                   // cmp.l nextLifeScore,d0; bcs.s .End
         nextLifeScore += LIFE_STEP;
-        state.addLife();
+        awardLevelLife(state);
         subCpuCommand.accept(com.openggf.game.soniccd.audio.CdSoundRequests.YES_VOICE);
+    }
+
+    /** The uncapped byte increment in {@code AddPoints} (HUD and Points/Main.asm:173-174). */
+    public static void awardLevelLife(GameStateManager state) {
+        NativeGameStateOps.restoreLives(state, (state.getLives() + 1) & 0xFF);
+    }
+
+    /**
+     * Wraps an incremented life count to a byte, then caps it as in
+     * {@code AddScore} (Special Stage/Main.asm:437-446).
+     */
+    public static int capSpecialStageLives(int incrementedLives) {
+        return Math.min(incrementedLives & 0xFF, 249);
+    }
+
+    /**
+     * Carries back the special stage's completed tally ({@code AddScore}, Special Stage/Main.asm:433-455).
+     * The score and next threshold arrive in engine points.
+     */
+    public void commitSpecialStageResults(GameStateManager state, int score, int nextLifeScore, int lives) {
+        NativeGameStateOps.restoreScore(state, Math.min(MAXIMUM, score + state.getScore() % 10));
+        NativeGameStateOps.restoreLives(state, lives);
+        this.nextLifeScore = nextLifeScore;
     }
 
     /** {@code LevelStart}'s first load. */
