@@ -598,6 +598,14 @@ under the matching area heading; see the
   writer's result against a full rebuild. The Lava Reef crusher's single-cell path
   is folded into it. Pixels are unchanged.
 
+- **Wing Fortress** saves cannon-platform contact facts without formatting
+  diagnostic text on collision frames. The trace diagnostic still displays the
+  last contact when requested.
+
+- **Sonic 1 and Sonic 3 & Knuckles** prepare stock object factories during
+  level setup, removing a hitch when the first layout object spawns.
+  Launch Base alarms reuse the stock factory table for their Flybots.
+
 - **Level load frame hitches:** every death respawn, act change and new game
   built the whole level's foreground layer in the frame that finished the load
   (9-16 ms, about 50 ms for Icecap 1), on top of the reload itself. A load now
