@@ -6457,6 +6457,16 @@ against `sub_32F56` (sonic3k.asm:68990-69032) and Obj_Bumper
 
 ---
 
+## MGZ2 background lift and dynamic slot admission
+
+`loc_518C0` (sonic3k.asm:107062-107065) and `loc_51AA4`
+(sonic3k.asm:107267-107272) allocate the MGZ2 background movers in a dynamic
+slot after selecting the terrain routine. If the object table is full, the
+ROM keeps the selected terrain routine but has no mover. The engine dispatches
+both movers through the existing zone-event phase after player movement,
+without checking capacity. Close this gap when both movers respect native
+slot admission and the terrain routine survives an exhausted table.
+
 ## MGZ Swinging Platform Endpoint: Fractional Input Ownership
 
 - **Location** — `MGZSwingingPlatformObjectInstance.hasLaterSlotRiderCosineResidue` (fitted angle/slot table, about lines 202-208); ROM `sub_34074` (`sonic3k.asm:70572-70575`), `GetSineCosine` (`:3025`), `Process_Sprites` (`:35983-35988`)

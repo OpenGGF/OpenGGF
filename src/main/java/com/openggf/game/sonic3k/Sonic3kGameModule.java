@@ -173,6 +173,8 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     private final Sonic3kGlobalAnimationState globalAnimationState =
             new Sonic3kGlobalAnimationState();
     private final Sonic3kLevelEventManager levelEventManager = new Sonic3kLevelEventManager();
+    private final com.openggf.game.internal.WallGrabSuppression wallGrabSuppression =
+            levelEventManager::isKnucklesBgRiseWallGrabSuppressed;
     private final Sonic3kTitleCardManager titleCardManager = new Sonic3kTitleCardManager();
     private final Sonic3kZoneRegistry zoneRegistry = new Sonic3kZoneRegistry();
     private final Sonic3kTitleScreenManager titleScreenProvider = new Sonic3kTitleScreenManager();
@@ -639,6 +641,8 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             return type.cast(com.openggf.game.internal.RetailScoreAdditionPolicy.SCORE_LIVES);
         if (type == com.openggf.game.internal.GlideLandingDustPolicy.class)
             return type.cast(GLIDE_LANDING_DUST);
+        if (type == com.openggf.game.internal.WallGrabSuppression.class)
+            return type.cast(wallGrabSuppression);
         if (type == com.openggf.game.sonic3k.objects.IczSnowboardArtLoader.CustomArt.class)
             return type.cast(levelEventManager.snowboardCustomArt());
         if (type == com.openggf.game.internal.ProfileSuperHostRules.class)

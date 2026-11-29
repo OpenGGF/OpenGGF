@@ -1,5 +1,11 @@
 # Level test coverage backlog
 
+S3K character events have focused ROM-backed checks for the
+[MGZ2 upper lift](../architecture/validation/levels/s3k-mgz-act2.md#obligations),
+[ICZ1 Tails intro](../architecture/validation/levels/s3k-icz-act1.md#obligations),
+and [LBZ1 camera adjustment](../architecture/validation/levels/s3k-lbz-act1.md).
+The act matrices retain their route, viewport and configuration obligations.
+
 S2 native debug placement uses focused EHZ1 controller, cursor acceleration,
 rewind and sidekick collision checks, a CPZ1 tube entry control, SCZ1 camera
 bound restoration and the chip-backed EHZ1 sound-test launch for Knuckles.

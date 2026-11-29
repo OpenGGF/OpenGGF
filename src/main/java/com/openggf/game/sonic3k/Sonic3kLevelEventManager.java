@@ -859,6 +859,9 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
 
     @Override
     public void updateAfterCameraBoundaryEasing() {
+        if (currentZone == Sonic3kZoneIds.ZONE_LBZ && currentAct == 0 && lbzEvents != null) {
+            lbzEvents.retainKnucklesAct1MinYAfterEasing();
+        }
         ZoneRuntimeRegistry registry = GameServices.zoneRuntimeRegistryOrNull();
         LbzZoneRuntimeState state = registry != null
                 ? S3kRuntimeStates.currentLbz(registry).orElse(null)
@@ -895,6 +898,11 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         if (cnzPublishPending || fbzPublishPending || boundsMovedPastSidekickMirror) {
             syncSidekickBoundsToCamera();
         }
+    }
+
+    public boolean isKnucklesBgRiseWallGrabSuppressed() {
+        return currentZone == Sonic3kZoneIds.ZONE_MGZ && currentAct == 1
+                && mgzEvents != null && mgzEvents.isKnucklesBgRiseWallGrabSuppressed();
     }
 
     /**
@@ -1111,15 +1119,16 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
                 && !skipSimpleFallingIntroForLoad) {
             applySimpleFallingIntro("LRZ1");
         }
-        if (currentZone == Sonic3kZoneIds.ZONE_ICZ && currentAct == 0
-                && iczEvents != null && iczEvents.hasSonicSnowboardIntroPlayerMode()) {
+        if (currentZone == Sonic3kZoneIds.ZONE_ICZ && currentAct == 0 && iczEvents != null) {
             // ROM SpawnLevelMainSprites tests Last_star_post_hit before reaching
-            // loc_690A, so checkpoint respawns never create Obj_LevelIntroICZ1.
-            // This must happen here, after RestoreCheckpoint, rather than from
-            // Sonic3kICZEvents.init() while the new checkpoint owner is empty.
-            iczEvents.spawnSonicSnowboardIntro();
-            IczSnowboardIntroInstance.applyInitialPlayerLock(GameServices.camera().getFocusedSprite());
-            applyIczIntroSidekickDormantMarkersAfterSpawn();
+            // loc_690A (sonic3k.asm:8237-8248), the Sonic/Tails intro dispatch.
+            if (iczEvents.hasSonicSnowboardIntroPlayerMode()) {
+                iczEvents.spawnSonicSnowboardIntro();
+                IczSnowboardIntroInstance.applyInitialPlayerLock(GameServices.camera().getFocusedSprite());
+                applyIczIntroSidekickDormantMarkersAfterSpawn();
+            } else if (getPlayerCharacter() == PlayerCharacter.TAILS_ALONE) {
+                iczEvents.spawnTailsIntro();
+            }
         }
         if (currentZone == Sonic3kZoneIds.ZONE_LBZ && currentAct == 0) {
             spawnLbz1GroundLaunchIntro(false);
@@ -1320,7 +1329,13 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             aizEvents.restoreIntroObjectAfterPreludeReset();
         }
         if (currentZone == Sonic3kZoneIds.ZONE_ICZ && currentAct == 0 && iczEvents != null) {
-            iczEvents.restoreSnowboardIntroPostPreludeReset(GameServices.camera().getFocusedSprite());
+            if (getPlayerCharacter() == PlayerCharacter.TAILS_ALONE) {
+                if (!hasSavedPlayerReturnState()) {
+                    iczEvents.restoreTailsIntroAfterPlacementReset();
+                }
+            } else {
+                iczEvents.restoreSnowboardIntroPostPreludeReset(GameServices.camera().getFocusedSprite());
+            }
         }
         if (currentZone == Sonic3kZoneIds.ZONE_LBZ && currentAct == 0) {
             spawnLbz1GroundLaunchIntroForSetupPrelude();

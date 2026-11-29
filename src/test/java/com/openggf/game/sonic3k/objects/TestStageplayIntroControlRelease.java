@@ -8,6 +8,7 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 import org.junit.jupiter.api.AfterEach;
@@ -25,7 +26,7 @@ import static org.mockito.Mockito.*;
 class TestStageplayIntroControlRelease {
     @AfterEach void resetIntroStatics() { AizPlaneIntroInstance.resetIntroPhaseState(); }
 
-    @ParameterizedTest @ValueSource(strings = {"aiz", "icz", "arrival", "tails", "launch"})
+    @ParameterizedTest @ValueSource(strings = {"aiz", "icz", "icz-tails", "arrival", "tails", "launch"})
     void idleControllerDoesNotResetAnotherOwnersPlayer(String kind) {
         var unrelated = mock(AbstractPlayableSprite.class);
         var services = servicesFor(unrelated);
@@ -38,14 +39,21 @@ class TestStageplayIntroControlRelease {
         verify(services, never()).playSfx(anyInt());
     }
 
-    @ParameterizedTest @ValueSource(strings = {"aiz", "icz", "arrival", "tails", "launch"})
+    @ParameterizedTest @ValueSource(strings = {"aiz", "icz", "icz-tails", "arrival", "tails", "launch"})
     void ownedParticipantReleaseSurvivesRewindAndIgnoresTheNewFocusedPlayer(String kind) throws Exception {
         var owner = mock(AbstractPlayableSprite.class);
         var unrelated = mock(AbstractPlayableSprite.class);
         var services = servicesFor(unrelated);
         var object = object(kind);
         object.setServices(services);
-        acquire(object, owner, kind);
+        if (kind.equals("icz-tails")) {
+            var sprites = mock(SpriteManager.class);
+            when(sprites.getMainPlayable()).thenReturn(owner, unrelated);
+            when(services.spriteManager()).thenReturn(sprites);
+            object.update(0, owner);
+        } else {
+            acquire(object, owner, kind);
+        }
         var identities = new RewindIdentityTable();
         identities.registerPlayer(owner, PlayerRefId.mainPlayer());
         identities.registerPlayer(unrelated, PlayerRefId.sidekick(0));
@@ -98,10 +106,11 @@ class TestStageplayIntroControlRelease {
             ObjectServices services, String kind) {
         verify(owner).applyObjectControlState(ObjectControlState.NONE);
         verify(owner).setObjectMappingFrameControl(false);
-        if (kind.equals("aiz") || kind.equals("icz")) {
+        if (kind.equals("aiz") || kind.equals("icz") || kind.equals("icz-tails")) {
             verify(owner).setControlLocked(false);
-            verify(owner).setHidden(false);
         }
+        if (kind.equals("aiz") || kind.equals("icz")) verify(owner).setHidden(false);
+        if (kind.equals("icz-tails")) verify(services, never()).spriteManager();
         if (kind.equals("launch") || kind.equals("icz")) {
             verify(owner).clearForcedInputMask();
             verify(owner).clearQueuedControlState();
@@ -129,6 +138,7 @@ class TestStageplayIntroControlRelease {
         return switch (kind) {
             case "aiz" -> new AizPlaneIntroInstance(spawn());
             case "icz" -> new IczSnowboardIntroInstance(spawn());
+            case "icz-tails" -> new IczTailsIntroInstance(spawn());
             case "arrival" -> new SszArrivalControllerObjectInstance(spawn());
             case "tails" -> new SszTailsArrivalHelperObjectInstance(spawn());
             default -> new SszLaunchControllerObjectInstance(spawn());
