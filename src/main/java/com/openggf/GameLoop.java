@@ -1592,7 +1592,7 @@ public class GameLoop {
         LevelSelectProvider menu = getLevelSelectProviderLazy();
         menuScreenModeController.updateLevelSelect(menu, inputHandler,
                 () -> nativeMenuFlow.exitLevelSelect(menu, continueScreen::returnToTitleScreen,
-                        liveRewindManager::startNewRun, specialStageLifecycle::enterSpecialStage, bonusSession));
+                        liveRewindManager::startNewRun, specialStageLifecycle, bonusSession));
     }
 
     /**

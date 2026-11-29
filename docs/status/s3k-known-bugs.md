@@ -21,20 +21,16 @@ For general (cross-game) bugs, see [known-bugs.md](known-bugs.md).
 - **Direct mini-game lifecycle.** The locked-on menu can load both bonus
   interiors and both special-stage banks. Its direct bonus restart rebuilds
   the interior without carrying the exit ring and shield state that
-  `loc_4A024` (`sonic3k.asm:96716-96732`) and
-  `loc_4BC6A` (`sonic3k.asm:99035-99049`) save. Its special-stage launch rebuilds the return
-  level under the host fade before the special stage initializes. The
-  cartridge dispatches directly to Special Stage, which fades the menu's last
-  image (`LevelSelect_SpecialStage` (`sonic3k.asm:10145-10160`)
-  and `SpecialStage` (`sonic3k.asm:10621-10629`)).
+  `loc_4A024` (`sonic3k.asm:96716-96733`) and
+  `loc_4BC6A` (`sonic3k.asm:99035-99049`) save.
 - **Sound-test audio.** `zPlaySoundByIndex` (Sound/Z80 Sound Driver.asm:1641-1655)
   accepts unused SFX slots `$DD–$DF`. The engine's SFX loader does not load
   those slots.
 - **Removal condition.** Qualify each standalone table and its dispatch
   against its own cartridge, carry the direct bonus restart state, and
-  verify the special-stage entry presentation and return across the
-  level-select boundary. Verify the three unused sound IDs against the ROM
-  before adding their audio content.
+  verify the three unused sound IDs against the ROM before adding their audio
+  content.
+
 ## S3K sidekick death checks can read a cached boundary
 
 `Tails_Check_Screen_Boundaries` (sonic3k.asm:28447-28483) and the hurt-stop

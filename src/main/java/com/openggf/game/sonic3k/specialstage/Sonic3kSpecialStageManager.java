@@ -719,6 +719,11 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
      * {@code initializeStage}; a BK2-driven (TRACE_ACCURATE) caller drives the
      * 22 real frames itself and must not have them skipped.
      */
+    void completeEntryWhiteOut() {
+        advanceThroughEntryFade();
+        entryInputLatch = new EntryInput(heldButtons, pressedButtons, p2HeldButtons);
+    }
+
     public void advanceThroughEntryFade() {
         preBootFadeHoldFrames = 0;
     }

@@ -458,7 +458,7 @@ final class GameLoopNativeMenus {
         GameLoopPlcLifecycle.startFromBlack(loop.resolveGameplayModeContext(), loop.fadeManager, null);
     }
     void exitLevelSelect(LevelSelectProvider menu, Runnable returnToTitle, Runnable startNewRun,
-                         Consumer<SpecialStageEntryRequest> enterSpecial, GameLoopBonusStageSession bonus) {
+                         GameLoopSpecialStageLifecycle stages, GameLoopBonusStageSession bonus) {
         FadeManager fade = loop.resolveFadeManager();
         if (fade.isActive()) {
             return;
@@ -468,12 +468,16 @@ final class GameLoopNativeMenus {
         if (TitleReturningLevelSelect.exitToTitle(menu)) {
             GameLoopPlcLifecycle.startToBlack(loop.resolveGameplayModeContext(), fade, returnToTitle);
         } else if (launch != null) {
-            startNativeLevelSelectLaunch(menu, launch, fade, startNewRun, enterSpecial, bonus);
+            if (launch.special() != null) {
+                startLevelSelectSpecialStage(menu, launch, fade, startNewRun, stages);
+            } else {
+                startNativeLevelSelectLaunch(menu, launch, fade, startNewRun, bonus);
+            }
         } else if (menu.isSpecialStageSelected()) {
             menu.reset();
             loop.setGameMode(GameMode.LEVEL);
             menu.onGameplayStart();
-            enterSpecial.accept(SpecialStageEntryRequest.ordinary());
+            stages.enterSpecialStage(SpecialStageEntryRequest.ordinary());
         } else if (menu.isSoundTestSelected()) {
             menu.reset();
         } else {
@@ -489,34 +493,51 @@ final class GameLoopNativeMenus {
         }
     }
 
+    private void startLevelSelectSpecialStage(LevelSelectProvider menu, NativeLevelSelectLaunch.Launch launch,
+            FadeManager fade, Runnable startNewRun, GameLoopSpecialStageLifecycle stages) {
+        // LevelSelect_SpecialStage (sonic3k.asm:10145-10160) dispatches directly.
+        // SpecialStage (sonic3k.asm:10621-10629) stops the music, then fades the menu's last picture.
+        audioManager.stopMusic();
+        var special = launch.special();
+        GameLoopPlcLifecycle.startToWhite(loop.resolveGameplayModeContext(), fade, () -> {
+            var request = special.request().apply(loop.getInputHandler());
+            menu.reset();
+            // A menu visit has no source level or sanctuary entry. The results exit
+            // loads the starting level once, after the stage.
+            openLevelSelectLaunch(launch, special.returnZone(), special.returnAct(), () -> { });
+            startNewRun.run();
+            stages.enterLevelSelectSpecialStage(request);
+        });
+    }
+
     private void startNativeLevelSelectLaunch(LevelSelectProvider menu, NativeLevelSelectLaunch.Launch launch,
-            FadeManager fade, Runnable startNewRun, Consumer<SpecialStageEntryRequest> enterSpecial,
-            GameLoopBonusStageSession bonus) {
-        var world = SessionManager.getCurrentWorldSession();
-        var root = world.rootGameModule();
-        var module = world.getGameModule();
-        var progress = loop.gameState.capture();
-        // A direct special-stage entry inherits the current level as its return destination.
-        int zone = launch.special() == null ? menu.getSelectedZone() : loop.levelManager.getCurrentZone();
-        int act = launch.special() == null ? menu.getSelectedAct() : loop.levelManager.getCurrentAct();
+            FadeManager fade, Runnable startNewRun, GameLoopBonusStageSession bonus) {
+        int zone = menu.getSelectedZone();
+        int act = menu.getSelectedAct();
         menu.reset();
         audioManager.fadeOutMusic();
         GameLoopPlcLifecycle.startToBlack(loop.resolveGameplayModeContext(), fade, () -> {
             loop.setGameMode(GameMode.LEVEL);
-            try {
-                bootstrap.get().openNativeMenuLaunch(root, module, engineServices, loop.configService,
-                        zone, act, publisher, launch.team(), progress, launch.bonus() == null ? null
-                                : () -> bonus.doEnterBonusStage(module.getBonusStageProvider(), launch.bonus(), null));
-            } catch (IOException failure) {
-                throw new IllegalStateException("Failed to load native level-select launch", failure);
-            }
+            openLevelSelectLaunch(launch, zone, act, launch.bonus() == null ? null
+                    : () -> bonus.doEnterBonusStage(GameServices.module().getBonusStageProvider(), launch.bonus(), null));
             startNewRun.run();
-            if (launch.special() != null) {
-                enterSpecial.accept(launch.special());
-            } else if (launch.bonus() == null) {
+            if (launch.bonus() == null) {
                 GameLoopPlcLifecycle.startFromBlack(loop.resolveGameplayModeContext(), loop.fadeManager, null);
             }
         });
+    }
+
+    private void openLevelSelectLaunch(NativeLevelSelectLaunch.Launch launch, int zone, int act,
+            GameplayTeamBootstrapContext.IoAction alternativeLoad) {
+        var world = SessionManager.getCurrentWorldSession();
+        var module = world.getGameModule();
+        var progress = loop.gameState.capture();
+        try {
+            bootstrap.get().openNativeMenuLaunch(world.rootGameModule(), module, engineServices, loop.configService,
+                    zone, act, publisher, launch.team(), progress, alternativeLoad);
+        } catch (IOException failure) {
+            throw new IllegalStateException("Failed to load native level-select launch", failure);
+        }
     }
 
     private void loadLegacyLevelSelectZone(int zone, int act) {
