@@ -8,6 +8,16 @@ deliberate bug-fixes of ROM data), see
 
 For general (cross-game) bugs, see [known-bugs.md](known-bugs.md).
 
+## Hidden Palace is missing from S3K object discovery
+
+`Sonic3kObjectProfile.LEVELS` includes Hidden Palace, but `LEVEL_ZONE_ACT` has
+no entry for its `$1601` payload. The stock `ObjectDiscoveryTool` iterates
+every configured level, and `loadObjects` dereferences the missing mapping
+when the scan reaches Hidden Palace. The 25-level checklist excludes it.
+
+Remove this entry once the stock discovery tool scans all configured levels
+and the regenerated checklist includes Hidden Palace's object placements.
+
 ## S3K PAL songless fades omit the extra driver service
 
 `zVInt` (Sound/Z80 Sound Driver.asm:470-499) uses the global PAL divider to
