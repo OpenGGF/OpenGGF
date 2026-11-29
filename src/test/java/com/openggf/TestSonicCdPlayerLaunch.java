@@ -18,10 +18,13 @@ import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdFixtureReplayAccess;
 import com.openggf.game.soniccd.CdNativeProgram;
+import com.openggf.game.soniccd.CdStageDemo;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.backupram.CdSaveVariables;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.program.CdNotHostedScreen;
 import com.openggf.game.soniccd.program.CdSceneCoordinator;
+import com.openggf.game.soniccd.special.CdSpecialStageProvider;
 import com.openggf.game.soniccd.title.CdTitleScreen;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.tests.TestEnvironment;
@@ -298,24 +301,27 @@ class TestSonicCdPlayerLaunch {
     }
 
     @Test
-    void programsThisBuildDoesNotHostReturnToTheTitle() {
+    void unlockedProgramsAndAttractPlaybackReturnToTheTitle() {
         // Unlocks as a finished campaign leaves them: RAM DATA, D.A. Garden and Visual Mode on the menu
         // (titleFlags bits 4, 3, 2; Menu/Main.asm:69-117), CONTINUE first (bit 6).
         bootWithTitleFlags(0x7C);
         // Menu order from CONTINUE: TIME ATTACK, RAM DATA, D.A. GARDEN, VISUAL MODE.
         record Option(int rights, CdNativeProgram program) { }
+        var save = scenes().flow().backupRam().readSave();
         for (Option option : List.of(new Option(2, CdNativeProgram.BURAMMGR), new Option(3, CdNativeProgram.DAGARDEN),
                 new Option(4, CdNativeProgram.VISMODE))) {
-            int before = scenes().notHosted().size();
             chooseTitleOption(option.rights());
-            until(() -> scenes().notHosted().size() > before, 600, option.program() + " requested");
+            until(() -> engine.getCurrentGameMode() == GameMode.OPTIONS, 600, option.program() + " opens");
             assertEquals(option.program(), scenes().notHosted().get(scenes().notHosted().size() - 1).program());
+            assertNotNull(scenes().lastProgramScreen());
+            assertFalse(scenes().lastProgramScreen() instanceof CdNotHostedScreen);
+            idle(60);
+            tap(0, 4);                                          // C is Back in OpenGGF menus.
             until(() -> engine.getCurrentGameMode() == GameMode.TITLE_SCREEN && title().program() != null,
                     600, option.program() + " returns to the title");
+            assertEquals(save, scenes().flow().backupRam().readSave());
         }
-        // Attract mode: the title times out (ObjMenu_TimeOut) into IPX Demo: the opening video (hosted;
-        // Start stops it, CheckFMVStop), then the Palmtree Panic demo and the special-stage demo (not hosted).
-        int before = scenes().notHosted().size();
+        // IPX Demo cycles through the opening, Palmtree Panic, and the first special stage.
         until(() -> engine.getCurrentGameMode() == GameMode.OPTIONS, 2500, "the title's time-out into the opening video");
         assertEquals(CdNativeProgram.OPENING, scenes().notHosted().get(scenes().notHosted().size() - 1).program());
         idle(120);
@@ -325,15 +331,16 @@ class TestSonicCdPlayerLaunch {
         for (int i = 0; i < 20; i++) press(0, true);
         until(() -> engine.getCurrentGameMode() == GameMode.TITLE_SCREEN && title().program() != null, 600,
                 "the opening video returns to the title");
-        for (CdNativeProgram demo : List.of(CdNativeProgram.R11ADEMO, CdNativeProgram.SPECSTAGE)) {
-            until(() -> requestedSince(before).contains(demo), 2500, demo + " requested");
-            until(() -> engine.getCurrentGameMode() == GameMode.TITLE_SCREEN && title().program() != null, 600,
-                    demo + " returns to the title");
-        }
-    }
-
-    private List<CdNativeProgram> requestedSince(int before) {
-        var steps = scenes().notHosted();
-        return steps.subList(Math.min(before, steps.size()), steps.size()).stream().map(s -> s.program()).toList();
+        until(() -> engine.getCurrentGameMode() == GameMode.LEVEL && level() != null
+                && level().demo() == CdStageDemo.R11A, 2500, "Palmtree Panic demo starts");
+        until(() -> engine.getCurrentGameMode() == GameMode.TITLE_SCREEN && title().program() != null, 2200,
+                "the Palmtree Panic demo returns to the title");
+        until(() -> engine.getCurrentGameMode() == GameMode.SPECIAL_STAGE, 3500, "the Stage 1 attract demo");
+        var provider = assertInstanceOf(CdSpecialStageProvider.class, engine.getGameLoop().getActiveSpecialStageProvider());
+        assertEquals(0, provider.getCurrentStage());
+        assertTrue(provider.session().stage().flags().demoInput());
+        until(() -> engine.getCurrentGameMode() == GameMode.TITLE_SCREEN && title().program() != null, 3000,
+                "the special-stage demo returns to the title");
+        assertEquals(save, scenes().flow().backupRam().readSave());
     }
 }

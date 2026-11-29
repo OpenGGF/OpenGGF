@@ -30,7 +30,7 @@ import java.util.Optional;
  * Each stage awards one of seven Chaos Emeralds upon successful completion.
  */
 public class Sonic3kSpecialStageProvider implements SpecialStageProvider, com.openggf.game.internal.NativeSpecialStagePacing, SpecialStageResultsEntry, S3kSpecialStageWorldAccess.ContextualResults,
-        com.openggf.game.nativemenu.NativeMenuSpecialStage {
+        com.openggf.game.nativemenu.NativeMenuSpecialStage, com.openggf.game.internal.SpecialStageEntryWhiteOut {
     private final Sonic3kSpecialStageManager manager;
 
     /** Receives a Blue Spheres stage's outcome: cleared, and {@code Special_stage_rings_left}. */
@@ -200,6 +200,11 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, com.op
     }
 
     @Override
+    public void completeEntryWhiteOut() {
+        manager.completeEntryWhiteOut();
+    }
+
+    @Override
     public boolean isEntryPresentationReady() {
         return manager.isEntryPresentationReady();
     }
@@ -208,6 +213,12 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, com.op
     public boolean isEntryFadeToWhiteActive() {
         return manager.isEntryFadeToWhiteActive();
     }
+
+    private boolean titleDemoPending;
+
+    public void armTitleDemo() { titleDemoPending = true; }
+
+    public boolean titleDemoMainLoopReady() { return manager.titleDemoMainLoopReady(); }
 
     @Override
     public void initializeStage(int stageIndex,
@@ -221,7 +232,10 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, com.op
             manager.initializeBlueSpheres(blueSpheres.stage(), blueSpheres.character());
             return;
         }
-        manager.initialize(stageIndex, rewardKind);
+        boolean titleDemo = titleDemoPending;
+        titleDemoPending = false;
+        manager.initialize(stageIndex, rewardKind,
+                titleDemo ? com.openggf.game.PlayerCharacter.SONIC_AND_TAILS : null);
     }
 
     @Override
@@ -349,6 +363,12 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, com.op
         try {
             var rom = world.getDataSource().rom().orElseThrow(
                     () -> new IOException("Special-stage results world ROM is unavailable"));
+            // loc_2DF8C calls SaveGame_SpecialStage before results setup
+            // (sonic3k.asm:63072-63093). Only an active slot caps Continue_count
+            // (SaveGame_SpecialStage / loc_C524, sonic3k.asm:15966-15999).
+            if (com.openggf.game.sonic3k.S3kFullSaveGame.hasNativeSaveSlot(world)) {
+                com.openggf.game.NativeGameStateOps.capContinues(context.getGameStateManager(), 99);
+            }
             return new S3kSpecialStageResultsPreparation(rom, character,
                     S3kRuntimeArtCoordinator.from(context.runtimeArtCoordinator()).moduleQueue(),
                     com.openggf.game.session.WorldPlcLifecycleAccess.require(world,

@@ -1,5 +1,190 @@
 {
   "@@locale": "en",
+  "menu.soniccd.stage8.cleared": "Special Stage 8 cleared",
+  "@menu.soniccd.stage8.cleared": {
+    "description": "Heading on the acknowledgement after clearing the secret Special Stage 8 in Sonic CD."
+  },
+  "menu.soniccd.stage8.back_to_title": "Back to title",
+  "@menu.soniccd.stage8.back_to_title": {
+    "description": "Button on the Special Stage 8 clear acknowledgement that returns to the Sonic CD title."
+  },
+  "menu.soniccd.garden.title": "D.A. Garden",
+  "@menu.soniccd.garden.title": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.select": "Choose an audio track from the disc.",
+  "@menu.soniccd.garden.select": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.playing_track": "Playing track {track}",
+  "@menu.soniccd.garden.playing_track": {
+    "description": "D.A. Garden disc music browser. Translate the complete message.",
+    "placeholders": {
+      "track": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.soniccd.garden.play_stop": "PLAY / STOP",
+  "@menu.soniccd.garden.play_stop": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.planet": "PLANET",
+  "@menu.soniccd.garden.planet": {
+    "description": "Footer action that opens the Present planet art view."
+  },
+  "menu.soniccd.garden.planet_title": "Present planet",
+  "@menu.soniccd.garden.planet_title": {
+    "description": "Page title for the still artwork of Little Planet in the Present time period."
+  },
+  "menu.soniccd.garden.tracks": "TRACKS",
+  "@menu.soniccd.garden.tracks": {
+    "description": "Footer action that returns from the planet art to the music tracks."
+  },
+  "menu.soniccd.garden.planet_unavailable": "Planet art unavailable",
+  "@menu.soniccd.garden.planet_unavailable": {
+    "description": "Shown when D.A. Garden cannot load the Present planet art."
+  },
+  "menu.soniccd.garden.present": "Present",
+  "@menu.soniccd.garden.present": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.good_future": "Good future",
+  "@menu.soniccd.garden.good_future": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.bad_future": "Bad future",
+  "@menu.soniccd.garden.bad_future": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.zone_track": "{zone} ({period})",
+  "@menu.soniccd.garden.zone_track": {
+    "description": "D.A. Garden disc music browser. Translate the complete message.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.soniccd.garden.boss": "Boss",
+  "@menu.soniccd.garden.boss": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.final_boss": "Final boss",
+  "@menu.soniccd.garden.final_boss": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.title_screen": "Title screen",
+  "@menu.soniccd.garden.title_screen": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.time_attack": "Time Attack",
+  "@menu.soniccd.garden.time_attack": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.results": "Results",
+  "@menu.soniccd.garden.results": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.speed_shoes": "Speed shoes",
+  "@menu.soniccd.garden.speed_shoes": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.invincibility": "Invincibility",
+  "@menu.soniccd.garden.invincibility": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.game_over": "Game over",
+  "@menu.soniccd.garden.game_over": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.special_stage": "Special stage",
+  "@menu.soniccd.garden.special_stage": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.ending": "Ending music",
+  "@menu.soniccd.garden.ending": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.unknown_track": "Disc audio",
+  "@menu.soniccd.garden.unknown_track": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.visual_mode.title": "Visual mode",
+  "@menu.soniccd.visual_mode.title": {
+    "description": "Sonic CD Visual Mode browser. Translate the complete message."
+  },
+  "menu.soniccd.visual_mode.opening": "Opening video",
+  "@menu.soniccd.visual_mode.opening": {
+    "description": "Sonic CD Visual Mode browser. Translate the complete message."
+  },
+  "menu.soniccd.visual_mode.good_ending": "Good ending",
+  "@menu.soniccd.visual_mode.good_ending": {
+    "description": "Sonic CD Visual Mode browser. Translate the complete message."
+  },
+  "menu.soniccd.visual_mode.bad_ending": "Bad ending",
+  "@menu.soniccd.visual_mode.bad_ending": {
+    "description": "Sonic CD Visual Mode browser. Translate the complete message."
+  },
+  "menu.soniccd.visual_mode.pencil_test": "Pencil Test",
+  "@menu.soniccd.visual_mode.pencil_test": {
+    "description": "Visual Mode row for the silent Sonic CD Pencil Test video."
+  },
+  "menu.soniccd.visual_mode.back_to_title": "Back to title",
+  "@menu.soniccd.visual_mode.back_to_title": {
+    "description": "Sonic CD Visual Mode browser. Translate the complete message."
+  },
+  "menu.soniccd.visual_mode.help": "Use Back to stop a video and return here.",
+  "@menu.soniccd.visual_mode.help": {
+    "description": "Sonic CD Visual Mode browser. Translate the complete message."
+  },
+  "menu.soniccd.thank_you.title": "Thank You",
+  "@menu.soniccd.thank_you.title": {
+    "description": "Title of the Sonic CD disc-media preview after the good ending."
+  },
+  "menu.soniccd.thank_you.description": "Disc tile samples",
+  "@menu.soniccd.thank_you.description": {
+    "description": "Caption for a contact sheet of graphic tiles loaded from the Sonic CD disc."
+  },
+  "menu.soniccd.comin_soon.title": "Comin' Soon",
+  "@menu.soniccd.comin_soon.title": {
+    "description": "Stage-select row name and title of the OpenGGF disc-art preview."
+  },
+  "menu.soniccd.comin_soon.description": "Disc art preview",
+  "@menu.soniccd.comin_soon.description": {
+    "description": "Subtitle identifying the OpenGGF preview of art tiles from the disc."
+  },
+  "menu.soniccd.save_manager.title": "Sonic CD save data",
+  "@menu.soniccd.save_manager.title": {
+    "description": "Sonic CD save reset screen. Translate the complete message."
+  },
+  "menu.soniccd.save_manager.description": "Resetting the save clears campaign progress, Time Stones, unlocks, and Time Attack records.",
+  "@menu.soniccd.save_manager.description": {
+    "description": "Sonic CD save reset screen. Translate the complete message."
+  },
+  "menu.soniccd.save_manager.error": "The save could not be reset. You can retry or keep the current save.",
+  "@menu.soniccd.save_manager.error": {
+    "description": "Sonic CD save reset screen. Translate the complete message."
+  },
+  "menu.soniccd.save_manager.keep": "Keep current save",
+  "@menu.soniccd.save_manager.keep": {
+    "description": "Sonic CD save reset screen. Translate the complete message."
+  },
+  "menu.soniccd.save_manager.reset": "Reset Sonic CD save",
+  "@menu.soniccd.save_manager.reset": {
+    "description": "Sonic CD save reset screen. Translate the complete message."
+  },
+  "menu.soniccd.save_manager.move": "Move",
+  "@menu.soniccd.save_manager.move": {
+    "description": "Sonic CD save reset screen. Translate the complete message."
+  },
+  "menu.soniccd.save_manager.choose": "Choose",
+  "@menu.soniccd.save_manager.choose": {
+    "description": "Sonic CD save reset screen. Translate the complete message."
+  },
   "menu.text.value_details": "Value:\n{value}",
   "@menu.text.value_details": {
     "description": "OpenGGF host UI: menu.text.value_details. Translate the complete message; preserve named arguments.",
@@ -264,6 +449,18 @@
   "@menu.path.back_caps": {
     "description": "OpenGGF host UI: menu.path.back_caps. Translate the complete message; preserve named arguments."
   },
+  "menu.onboarding.split_s3_and_sk_pair": "Split S3 + S&K pair",
+  "@menu.onboarding.split_s3_and_sk_pair": {
+    "description": "OpenGGF host UI: menu.onboarding.split_s3_and_sk_pair. Translate the complete message; preserve named arguments."
+  },
+  "menu.onboarding.kis2_lock_on": "Knuckles in Sonic 2 lock-on",
+  "@menu.onboarding.kis2_lock_on": {
+    "description": "OpenGGF host UI: menu.onboarding.kis2_lock_on. Translate the complete message; preserve named arguments."
+  },
+  "menu.onboarding.sonic_cd": "Sonic CD",
+  "@menu.onboarding.sonic_cd": {
+    "description": "OpenGGF host UI: menu.onboarding.sonic_cd. Translate the complete message; preserve named arguments."
+  },
   "menu.onboarding.games_added": "{count, plural, one {# game added} other {# games added}}",
   "@menu.onboarding.games_added": {
     "description": "OpenGGF host UI: menu.onboarding.games_added. Translate the complete message; preserve named arguments.",
@@ -309,7 +506,7 @@
   "@menu.onboarding.locate_game_caps": {
     "description": "OpenGGF host UI: menu.onboarding.locate_game_caps. Translate the complete message; preserve named arguments."
   },
-  "menu.onboarding.choose_a_rom_file_any_filename": "Choose a ROM file (any filename)",
+  "menu.onboarding.choose_a_rom_file_any_filename": "Choose a cartridge or disc image",
   "@menu.onboarding.choose_a_rom_file_any_filename": {
     "description": "OpenGGF host UI: menu.onboarding.choose_a_rom_file_any_filename. Translate the complete message; preserve named arguments."
   },
@@ -329,7 +526,7 @@
   "@menu.onboarding.choose_a_folder": {
     "description": "OpenGGF host UI: menu.onboarding.choose_a_folder. Translate the complete message; preserve named arguments."
   },
-  "menu.onboarding.choose_a_rom_file": "Choose a ROM file",
+  "menu.onboarding.choose_a_rom_file": "Choose a game file",
   "@menu.onboarding.choose_a_rom_file": {
     "description": "OpenGGF host UI: menu.onboarding.choose_a_rom_file. Translate the complete message; preserve named arguments."
   },
@@ -353,11 +550,11 @@
   "@menu.onboarding.continue": {
     "description": "OpenGGF host UI: menu.onboarding.continue. Translate the complete message; preserve named arguments."
   },
-  "menu.onboarding.play_sonic_1_sonic_2_and_sonic_3_knuckles": "Play Sonic 1, Sonic 2 and Sonic 3 & Knuckles.",
+  "menu.onboarding.play_sonic_1_sonic_2_and_sonic_3_knuckles": "Play Sonic 1, Sonic 2, Sonic 3 & Knuckles and Sonic CD.",
   "@menu.onboarding.play_sonic_1_sonic_2_and_sonic_3_knuckles": {
     "description": "OpenGGF host UI: menu.onboarding.play_sonic_1_sonic_2_and_sonic_3_knuckles. Translate the complete message; preserve named arguments."
   },
-  "menu.onboarding.choose_your_own_mega_drive_genesis_roms": "Choose your own Mega Drive / Genesis ROMs.",
+  "menu.onboarding.choose_your_own_mega_drive_genesis_roms": "Choose your own cartridge or disc images.",
   "@menu.onboarding.choose_your_own_mega_drive_genesis_roms": {
     "description": "OpenGGF host UI: menu.onboarding.choose_your_own_mega_drive_genesis_roms. Translate the complete message; preserve named arguments."
   },
@@ -388,6 +585,298 @@
   "menu.onboarding.back_caps": "BACK",
   "@menu.onboarding.back_caps": {
     "description": "OpenGGF host UI: menu.onboarding.back_caps. Translate the complete message; preserve named arguments."
+  },
+  "menu.setup.games.title_caps": "YOUR GAMES",
+  "@menu.setup.games.title_caps": {
+    "description": "First-run setup guide: Setup guide step 1 page title, capitals."
+  },
+  "menu.setup.style.title_caps": "HOW DO YOU WANT TO PLAY?",
+  "@menu.setup.style.title_caps": {
+    "description": "First-run setup guide: Setup guide step 2 page title: the play-style question, capitals."
+  },
+  "menu.setup.ready.title_caps": "READY TO PLAY",
+  "@menu.setup.ready.title_caps": {
+    "description": "First-run setup guide: Setup guide final page title, capitals."
+  },
+  "menu.setup.mp.title_caps": "PLAY TOGETHER",
+  "@menu.setup.mp.title_caps": {
+    "description": "First-run setup guide: Setup guide multiplayer page title, capitals."
+  },
+  "menu.setup.upgrade.title_caps": "WELCOME TO OPENGGF {version}",
+  "@menu.setup.upgrade.title_caps": {
+    "description": "First-run setup guide: Setup guide step 1 title for players upgrading from an earlier release. {version} is a release line such as 0.8.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.setup.games.ready_count": "{count, plural, one {# game ready} other {# games ready}}",
+  "@menu.setup.games.ready_count": {
+    "description": "First-run setup guide: Heading above the game list: how many games can start now (Sonic CD counts only after its disc check).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.setup.games.ready": "Ready",
+  "@menu.setup.games.ready": {
+    "description": "First-run setup guide: Status of a cartridge game that can start."
+  },
+  "menu.setup.games.found": "Found",
+  "@menu.setup.games.found": {
+    "description": "First-run setup guide: Status of Sonic CD when its disc was identified by its header; the whole disc is checked when it starts."
+  },
+  "menu.setup.games.missing": "Not found",
+  "@menu.setup.games.missing": {
+    "description": "First-run setup guide: Status of a game with no image found."
+  },
+  "menu.setup.games.kept": "Already set up",
+  "@menu.setup.games.kept": {
+    "description": "First-run setup guide: Status for an upgrading player's game that was already set up and is kept unchanged."
+  },
+  "menu.setup.games.incomplete": "Incomplete",
+  "@menu.setup.games.incomplete": {
+    "description": "First-run setup guide: Status of a Sonic CD disc image with track files missing."
+  },
+  "menu.setup.games.wrong_release": "Wrong release",
+  "@menu.setup.games.wrong_release": {
+    "description": "First-run setup guide: Status of a Sonic CD disc that is not the USA release."
+  },
+  "menu.setup.games.cd_check_note": "Sonic CD: the whole disc is checked when you start it.",
+  "@menu.setup.games.cd_check_note": {
+    "description": "First-run setup guide: Explains that a found Sonic CD disc is only identified now and verified when the game starts."
+  },
+  "menu.setup.games.cd_hint": "Sonic CD needs the USA disc: its .cue with all 35 track files, or a .chd made from them.",
+  "@menu.setup.games.cd_hint": {
+    "description": "First-run setup guide: The Sonic CD formats OpenGGF accepts: the USA disc's .cue sheet with all 35 track files, or a .chd made from them. Keep .cue and .chd unchanged."
+  },
+  "menu.setup.games.optional": "Not needed to play the other games.",
+  "@menu.setup.games.optional": {
+    "description": "First-run setup guide: Under a Sonic CD problem: the other games do not need Sonic CD."
+  },
+  "menu.setup.games.locate_note": "One ROM file, or a Sonic CD .cue or .chd",
+  "@menu.setup.games.locate_note": {
+    "description": "First-run setup guide: Second line of Locate a game and the file picker's instruction. Keep .cue and .chd unchanged."
+  },
+  "menu.setup.games.empty_title": "No games found yet",
+  "@menu.setup.games.empty_title": {
+    "description": "First-run setup guide: Title of the empty library state."
+  },
+  "menu.setup.games.empty_hint": "Scan the folder that holds your games, or locate one file.",
+  "@menu.setup.games.empty_hint": {
+    "description": "First-run setup guide: Next step in the empty library state."
+  },
+  "menu.setup.games.cd_unusable_title": "This Sonic CD disc can't be used yet",
+  "@menu.setup.games.cd_unusable_title": {
+    "description": "First-run setup guide: Headline over an exact Sonic CD diagnostic."
+  },
+  "menu.setup.games.cd_fix_tracks": "Keep all 35 track files beside the .cue, or choose a .chd made from them.",
+  "@menu.setup.games.cd_fix_tracks": {
+    "description": "First-run setup guide: Fix for a .cue sheet whose track files are missing."
+  },
+  "menu.setup.games.cd_fix_chd": "Convert it with chdman, then choose the new .chd.",
+  "@menu.setup.games.cd_fix_chd": {
+    "description": "First-run setup guide: Fix for a CHD that OpenGGF cannot read (for example an older CHD version). chdman is a program name."
+  },
+  "menu.setup.games.scan_details_caps": "WHAT THE SCAN FOUND",
+  "@menu.setup.games.scan_details_caps": {
+    "description": "First-run setup guide: Title of the details page listing what the scan found, capitals."
+  },
+  "menu.setup.games.conflict": "{game} is already set up. Use the new file instead?",
+  "@menu.setup.games.conflict": {
+    "description": "First-run setup guide: Prompt when a scan finds a different file for a game that already works. {game} is a short game name.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.setup.games.keep_current": "Keep current file",
+  "@menu.setup.games.keep_current": {
+    "description": "First-run setup guide: Safe default choice in the conflict prompt."
+  },
+  "menu.setup.games.use_new": "Use the new file",
+  "@menu.setup.games.use_new": {
+    "description": "First-run setup guide: Consequential choice in the conflict prompt."
+  },
+  "menu.setup.later": "Set up later",
+  "@menu.setup.later": {
+    "description": "First-run setup guide: Button that leaves the setup guide without adding games."
+  },
+  "menu.setup.later_note": "Add games from the hub whenever you like.",
+  "@menu.setup.later_note": {
+    "description": "First-run setup guide: Reassurance that games can be added later from the hub."
+  },
+  "menu.setup.style.stock": "Stock",
+  "@menu.setup.style.stock": {
+    "description": "First-run setup guide: Play style name: the original 4:3 games, closest to the originals."
+  },
+  "menu.setup.style.stock_note": "Original 4:3 picture, no rewind",
+  "@menu.setup.style.stock_note": {
+    "description": "First-run setup guide: One-line summary of the Stock play style."
+  },
+  "menu.setup.style.balanced": "Balanced",
+  "@menu.setup.style.balanced": {
+    "description": "First-run setup guide: Play style name: recommended balance of original gameplay and modern screens."
+  },
+  "menu.setup.style.balanced_note": "16:9 picture, original gameplay",
+  "@menu.setup.style.balanced_note": {
+    "description": "First-run setup guide: One-line summary of Balanced: a 16:9 picture whose gameplay stays the original."
+  },
+  "menu.setup.style.enhanced": "Enhanced",
+  "@menu.setup.style.enhanced": {
+    "description": "First-run setup guide: Play style name: Balanced plus smooth motion and rewind."
+  },
+  "menu.setup.style.enhanced_note": "16:9, original gameplay, smooth motion, rewind",
+  "@menu.setup.style.enhanced_note": {
+    "description": "First-run setup guide: One-line summary of the Enhanced play style."
+  },
+  "menu.setup.style.multiplayer": "Just here for multiplayer",
+  "@menu.setup.style.multiplayer": {
+    "description": "First-run setup guide: Play style row for players who only want multiplayer; it is a shortcut, not a settings preset."
+  },
+  "menu.setup.style.multiplayer_note": "Go straight to playing with friends",
+  "@menu.setup.style.multiplayer_note": {
+    "description": "First-run setup guide: One-line summary of the multiplayer shortcut."
+  },
+  "menu.setup.style.keep": "Keep my settings",
+  "@menu.setup.style.keep": {
+    "description": "First-run setup guide: Upgrade-only row that keeps every current setting."
+  },
+  "menu.setup.style.keep_note": "Change nothing",
+  "@menu.setup.style.keep_note": {
+    "description": "First-run setup guide: One-line summary of Keep my settings."
+  },
+  "menu.setup.style.recommended_caps": "RECOMMENDED",
+  "@menu.setup.style.recommended_caps": {
+    "description": "First-run setup guide: Tag on the recommended play style, capitals."
+  },
+  "menu.setup.style.sets_caps": "THIS SETS",
+  "@menu.setup.style.sets_caps": {
+    "description": "First-run setup guide: Caption above the settings a play style writes, capitals."
+  },
+  "menu.setup.style.stock_caveat": "Closest to the original games. OpenGGF is not an emulator; some hardware effects differ.",
+  "@menu.setup.style.stock_caveat": {
+    "description": "First-run setup guide: Honest caveat for Stock: OpenGGF reimplements the games and is not an emulator."
+  },
+  "menu.setup.style.smooth_caveat": "Smooth motion needs a display faster than 60 Hz.",
+  "@menu.setup.style.smooth_caveat": {
+    "description": "First-run setup guide: Caveat for smooth motion (render interpolation)."
+  },
+  "menu.setup.style.multiplayer_sets": "Changes no settings; opens Play together.",
+  "@menu.setup.style.multiplayer_sets": {
+    "description": "First-run setup guide: Says the multiplayer shortcut changes no settings."
+  },
+  "menu.setup.style.keep_sets": "Your current settings stay exactly as they are.",
+  "@menu.setup.style.keep_sets": {
+    "description": "First-run setup guide: Says Keep my settings changes nothing."
+  },
+  "menu.setup.mp.online": "Race online",
+  "@menu.setup.mp.online": {
+    "description": "First-run setup guide: Multiplayer route: online Time Attack rooms."
+  },
+  "menu.setup.mp.online_note": "Time Attack rooms: browse, host or join",
+  "@menu.setup.mp.online_note": {
+    "description": "First-run setup guide: Second line of Race online. Time Attack is the bundled mode's name."
+  },
+  "menu.setup.mp.local": "Two players, one screen",
+  "@menu.setup.mp.local": {
+    "description": "First-run setup guide: Multiplayer route: Sonic 2's own two-player mode on one screen."
+  },
+  "menu.setup.mp.local_note": "Sonic 2: choose 2 PLAYER on its title",
+  "@menu.setup.mp.local_note": {
+    "description": "First-run setup guide: How to reach Sonic 2's two-player mode. Keep 2 PLAYER as the game's own menu text."
+  },
+  "menu.setup.mp.rom_note": "Everyone in a room needs the same game as the host.",
+  "@menu.setup.mp.rom_note": {
+    "description": "First-run setup guide: Rooms admit only players with the host's game."
+  },
+  "menu.setup.mp.unavailable": "Time Attack is turned off. Turn it on in Mods.",
+  "@menu.setup.mp.unavailable": {
+    "description": "First-run setup guide: Shown when the bundled Time Attack mode is disabled."
+  },
+  "menu.setup.ready.play": "Play {game}",
+  "@menu.setup.ready.play": {
+    "description": "First-run setup guide: Primary button that starts a game. {game} is a short game name.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.setup.ready.hub": "Go to all games",
+  "@menu.setup.ready.hub": {
+    "description": "First-run setup guide: Button that finishes the guide and shows the game shelf."
+  },
+  "menu.setup.ready.rerun": "Run this guide again any time from Extras.",
+  "@menu.setup.ready.rerun": {
+    "description": "First-run setup guide: Where to open the guide again."
+  },
+  "menu.setup.ready.no_games": "Add a game from the hub to start playing.",
+  "@menu.setup.ready.no_games": {
+    "description": "First-run setup guide: Final page message when no game was added."
+  },
+  "menu.setup.apply.title_caps": "APPLY PLAY STYLE?",
+  "@menu.setup.apply.title_caps": {
+    "description": "First-run setup guide: Title of the prompt that lists the settings a play style would change for an existing install, capitals."
+  },
+  "menu.setup.apply.note": "Game Setup choices for each game are kept.",
+  "@menu.setup.apply.note": {
+    "description": "First-run setup guide: Per-game Game Setup choices are never changed by the guide."
+  },
+  "menu.setup.apply.confirm": "Apply changes",
+  "@menu.setup.apply.confirm": {
+    "description": "First-run setup guide: Consequential choice that applies the listed setting changes."
+  },
+  "menu.setup.leave.title_caps": "LEAVE SETUP?",
+  "@menu.setup.leave.title_caps": {
+    "description": "First-run setup guide: Title of the prompt shown when leaving the guide, capitals."
+  },
+  "menu.setup.leave.detail": "Games you added stay added. Nothing else changes.",
+  "@menu.setup.leave.detail": {
+    "description": "First-run setup guide: What leaving keeps."
+  },
+  "menu.setup.leave.stay": "Keep setting up",
+  "@menu.setup.leave.stay": {
+    "description": "First-run setup guide: Safe default choice: continue the guide."
+  },
+  "menu.setup.leave.skip": "Skip for now",
+  "@menu.setup.leave.skip": {
+    "description": "First-run setup guide: Consequential choice: skip the guide; it then opens only from Extras."
+  },
+  "menu.setup.skip_caps": "SKIP",
+  "@menu.setup.skip_caps": {
+    "description": "First-run setup guide: Footer label for leaving the guide, capitals."
+  },
+  "menu.setup.extras.entry": "Setup guide",
+  "@menu.setup.extras.entry": {
+    "description": "First-run setup guide: Extras menu entry that opens the setup guide again."
+  },
+  "menu.setup.upgrade.kept": "Your games and settings came with you.",
+  "@menu.setup.upgrade.kept": {
+    "description": "First-run setup guide: Heading for upgrading players whose games and settings carried over."
+  },
+  "menu.setup.mp.games_note": "Rooms race Sonic 1, Sonic 2 and Sonic 3 & Knuckles.",
+  "@menu.setup.mp.games_note": {
+    "description": "First-run setup guide: Which games Time Attack rooms race."
+  },
+  "menu.setup.games.new_label": "New",
+  "@menu.setup.games.new_label": {
+    "description": "First-run setup guide: Label before the newly found file's path in the conflict prompt."
+  },
+  "menu.setup.style.native_scope": "Sonic CD: wide picture only; same play as 4:3 not yet verified.",
+  "@menu.setup.style.native_scope": {
+    "description": "First-run setup guide: Native widescreen is verified to play exactly like 4:3 only for the cartridge games; Sonic CD gets the wide picture, unverified."
+  },
+  "menu.setup.style.others_kept": "Other settings keep their current values.",
+  "@menu.setup.style.others_kept": {
+    "description": "First-run setup guide: Says settings not listed keep their current values."
+  },
+  "menu.setup.games.unreadable": "Can't be read",
+  "@menu.setup.games.unreadable": {
+    "description": "First-run setup guide: status of a Sonic CD image that could not be read or uses an unsupported container (for example an older CHD)."
   },
   "menu.rom.locate_game": "LOCATE {game}",
   "@menu.rom.locate_game": {
@@ -591,6 +1080,14 @@
         "type": "String"
       }
     }
+  },
+  "hub.notice.kis2_tier_one.tag_caps": "TIER ONE",
+  "@hub.notice.kis2_tier_one.tag_caps": {
+    "description": "Short amber status tag for the limited Knuckles in Sonic 2 launch."
+  },
+  "hub.notice.kis2_tier_one.body": "Knuckles in Sonic 2 uses Sonic 2's title screen, level select, special stages and ending in tier one, without Super Knuckles or the chip's artwork, palettes and Casino Night layouts.\nFor tier two, put your Sonic & Knuckles + Sonic 2 lock-on image in your ROM folder.",
+  "@hub.notice.kis2_tier_one.body": {
+    "description": "Shown before starting Knuckles in Sonic 2 when the optional lock-on image is missing. The newline starts a second paragraph."
   },
   "hub.notice.dont_show_again": "Don't show again",
   "@hub.notice.dont_show_again": {
@@ -1692,7 +2189,7 @@
       }
     }
   },
-  "import.help": "Drop one file or folder anywhere on the import screen, or choose Browse files. The path field supports normal typing, a controller keyboard, and Up to browse paths.\n\nEditable projects: .ogfproject\nLevels: a level folder, level.json, or a ZIP containing one level\nMods and mutators: mod JARs, or a ZIP containing one JAR\n\nReview the name, type and action before confirming. Projects and levels open in the editor. Mods install disabled; use Mods at the title screen to review, enable, trust code if required, and apply. Inspection does not run creator code. Canceling keeps the current project and mod choices.",
+  "import.help": "Drop one file or folder anywhere on the import screen, or choose Browse files. The path field supports normal typing, a controller keyboard, and Up to browse paths.\n\nEditable projects: .ogfproject, or a native project folder or ZIP\nLevels: a level folder, level.json, or a ZIP containing one level\nMods and mutators: mod JARs, or a ZIP containing one JAR\n\nReview the name, type and action before confirming. Projects and levels open in the editor. Mods install disabled; use Mods at the title screen to review, enable, trust code if required, and apply. Inspection does not run creator code. Canceling keeps the current project and mod choices.",
   "@import.help": {
     "description": "OpenGGF host UI: import.help. Translate the complete message; preserve named arguments."
   },
@@ -3433,7 +3930,7 @@
   "@menu.menugameonboarding.scan_cancelled": {
     "description": "Host menu presentation. Scan cancelled Preserve the complete message."
   },
-  "menu.menugameonboarding.choose_one_rom_file": "Choose one ROM file",
+  "menu.menugameonboarding.choose_one_rom_file": "Choose one cartridge or disc image",
   "@menu.menugameonboarding.choose_one_rom_file": {
     "description": "Host menu presentation. Choose one ROM file Preserve the complete message."
   },
@@ -4484,5 +4981,9 @@
   "crash.details.build": "Version and system",
   "@crash.details.build": {
     "description": "OpenGGF host UI: crash.details.build. Translate the complete message; preserve named arguments."
+  },
+  "import.ui.native_project_disc_required": "Requires the matching disc to open in the editor",
+  "@import.ui.native_project_disc_required": {
+    "description": "Content import notice for a source-backed editor export"
   }
 }

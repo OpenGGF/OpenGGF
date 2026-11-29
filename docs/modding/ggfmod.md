@@ -129,6 +129,64 @@ For complete Mod API 0.7 examples, see [Content mods](content-mods.md),
 [Playable characters](characters.md), and [Standalone games](standalone-games.md).
 
 
+## Sonic CD runtime mods
+
+`baseGame: scd` selects the supplied USA disc. `any` content and explicit `scd`
+patches also participate in CD sessions through the same owned `ModContext`
+transaction and callback fault boundaries. The engine remains on the unpublished
+candidate API `0.7.0`; rebuild the engine, SDK and testkit together.
+
+Data reskins may target the common CD provider keys (`cd.monitor`, `cd.ring`,
+`cd.monitor.item`, `cd.spring.up`, `cd.spring.side`, `cd.explosion`, `cd.points`,
+`cd.hud`, `cd.titlecard`). Stage-specific native sheets remain expert overrides.
+CD authored zones have no stock campaign insertion anchors, like S1/S3K.
+
+CD stage indices use the zone registry: seven zones, with act indices 0–3 for
+act 1 Present/Past/Good Future/Bad Future, 4–7 for act 2, and 8–9 for act 3.
+Scenes can launch these stages and hosted gameplay runs with Sonic alone.
+
+`SceneArt.program("scd", "R11A__.MMD;1")` reads that ISO file through the disc
+pipeline. Its addresses are **file offsets**, not main-CPU addresses. The default
+CD scene art view is PP1 Present. `registerProgramObjectArt(key, nativeFile,
+request)` stages owned object sheets from named disc files with direct byte-count
+mappings; DPLC requests are rejected. Cartridge `registerRomObjectArt` retains
+its named S1/S2 source semantics even on a CD host. No disc bytes are bundled.
+
+Authored CD zones support flat scrolling over 16x16 blocks, one collision path, owned object keys,
+and collectible `rings` entries. Ring graphics come from the supplied disc
+and use the authored palette's line 1. Coordinates use the CD placement range
+(X 0–65534, Y 0–4095).
+Set `settings.waterHeight` to add still water at a fixed height. The host reads
+the underwater palette from Tidal Tempest act 1 Present on the supplied disc.
+Use `stockObjectId: 10` for a fixed vertical or horizontal spring. The spring
+uses the disc's common art and the authored level's palette. Keep subtype bit 3
+clear. Use `stockObjectId: 25` with `subtype: 1` for a ten-ring monitor. The
+monitor, rising item and break explosion use the disc's common art and the
+authored palette's line 0. Diagonal springs, time posts, other monitor subtypes,
+other stock placements and native ring group edits require a native
+decoded-level patch. Authored stock deformation remains
+unavailable. CD hosts cartridge-donated S1 Sonic, S2 Sonic/Tails,
+and S3K Sonic/Tails/Knuckles through the same donor provider as cartridge hosts.
+The host supplies stage-owned animation scripts; all donated drawings and name
+lettering come from the donor ROM. Unsupported donor characters fail explicitly.
+The same donor roster applies to leaders and followers, including duplicate
+characters; all 14 roster pairs have disc-backed boot/CPU/art tests in
+`TestCdDonorTeams`. S1 Tails/Knuckles and S2 Knuckles refuse at admission with an
+explicit donor/character reason. Host-native followers elsewhere retain host art
+when the donor lacks that character. `TestCdDonorHosting` also exercises all three
+S3K elemental shield grants while retaining the CD movement policy. Donated life
+icons participate in the object provider's governed allocation; they never use
+CD's transparent foreground pattern zero.
+
+CD is unavailable as a donor: it has no cartridge-backed donor provider.
+Ordinary CD objects, scenes and content do not require a cartridge.
+
+Stageplay, route tapes, editor projects and content import remain separate work.
+They should carry `GameDataSource` and explicit program identity through their
+asset preparation and lifetime owners, use `MediaSceneArt` for detached disc
+views, and preserve zone/act/period identity. Do not call cartridge detectors for
+CD, or infer a cartridge ROM from `GameDataSource.rom()` being empty.
+
 ## Data-only editor campaigns
 
 The editor's **Export playable campaign** emits a normal mod JAR with optional
@@ -150,3 +208,19 @@ assets and registers the existing multi-act contribution in the owner's transact
 no code trust or generated Java is needed. Completion ends at credits. Built-in
 host gizmos and bounded Stageplay dependencies are included; external creator
 object/track dependencies still require a separately authored package.
+
+The Sonic CD master-title card decodes its native title from the verified USA disc.
+Optional hub music opens a separate disc/audio source; suspending a game does
+not transfer its audio owner to the menu. Native CD editor projects save a bounded
+verified-disc/stage reference plus authored edits in `.ogfproject`. Importing that
+file through the content importer and saving it again preserves the reference;
+reopening/playtesting still requires the matching USA disc. The reference contains no media path or payload. Saved authoring snapshots can
+contain ROM-derived pixels; their original redistribution rights still apply. Zone, act and period selection creates a native stage copy.
+
+Use [Export native project](../guide/creating/level-editor.md#sonic-cd-native-projects)
+to share source-backed edits in a folder or ZIP. The recipient opens the package in
+the content importer and supplies the matching disc. Packages carry `native-project.json`
+and load as editor projects. Separately authored CD zones use the flat mod level
+format with owned object keys. Source-backed projects can resize within their
+stage's collision limits. Existing placement IDs retain secondary subtype and
+time-mask data. Newly added IDs select the active period.

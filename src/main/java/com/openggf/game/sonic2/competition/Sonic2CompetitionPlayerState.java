@@ -2,6 +2,8 @@ package com.openggf.game.sonic2.competition;
 
 import com.openggf.game.GameStateManager;
 import com.openggf.game.LevelState;
+import com.openggf.game.NativeGameStateOps;
+import com.openggf.game.internal.ScoreAdditionPolicy;
 import com.openggf.game.rewind.snapshot.GameStateSnapshot;
 import com.openggf.game.sonic2.Sonic2RevisionProfile;
 
@@ -39,7 +41,8 @@ public final class Sonic2CompetitionPlayerState implements LevelState {
             // Shared callers supply displayed points; AddPoints stores units of ten.
             // Keep the native threshold bank in ROM units and award at most one life per call.
             if (amount <= 0) return;
-            super.addScore(Math.min(amount, 9999990 - getScore()));
+            NativeGameStateOps.restoreScore(this,
+                    (int) Math.min(ScoreAdditionPolicy.RETAIL_MAXIMUM, (long) getScore() + amount));
             if (getScore() / 10 >= nextExtraLifeScore) {
                 nextExtraLifeScore += 5000;
                 addLife();

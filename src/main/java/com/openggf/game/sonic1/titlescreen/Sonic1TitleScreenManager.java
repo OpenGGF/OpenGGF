@@ -9,6 +9,8 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.sonic1.audio.Sonic1Music;
 import com.openggf.game.GameServices;
+import com.openggf.game.internal.TitleAttractDemo;
+import com.openggf.game.sonic1.attract.Sonic1AttractProgram;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.game.sonic1.resources.Sonic1PlcService;
@@ -47,7 +49,7 @@ import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPresse
  *   <li>Ani_PSBTM: duration=$1F, frames 0,1 (visible/blank), loops</li>
  * </ul>
  */
-public class Sonic1TitleScreenManager implements TitleScreenProvider {
+public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttractDemo.TitleClock {
     private TitleCharacterPresentation titleLead;
     private TitleCharacterPresentation titleSidekick;
     private boolean titleCharactersResolved;
@@ -67,6 +69,8 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
     private final PatternDesc reusableDesc = new PatternDesc();
 
     private State state = State.INACTIVE;
+    private boolean attractEnabled;
+    private int attractTitleTicks;
 
     // Frame counter for overall timing
     private int frameCounter = 0;
@@ -279,6 +283,20 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
 
     @Override
     public void initialize() {
+        initialize(true);
+    }
+
+    @Override
+    public void initializeDirectTitle() {
+        // Sega_GotoTitle and GM_Title (sonic.asm:1882-1942).
+        GameServices.audio().playMusic(com.openggf.game.sonic1.audio.Sonic1SmpsConstants.CMD_STOP_ALL);
+        initialize(false);
+    }
+
+    @Override
+    public int attractTitleTicks() { return attractTitleTicks; }
+
+    private void initialize(boolean fromSega) {
         titleCharactersResolved = false; titleLead = null; titleSidekick = null;
         LOGGER.info("Initializing Sonic 1 Title Screen");
 
@@ -295,6 +313,8 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
 
         // Reset all state
         frameCounter = 0;
+        attractTitleTicks = 0;
+        attractEnabled = GameServices.module().getGameService(TitleAttractDemo.class) != null;
         fadeTimer = 0;
         introTextTimer = 0;
         segaLogoTimer = 0;
@@ -321,11 +341,12 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
         psbAnimFrame = 0;
         psbAnimTimer = 0;
 
+        dataLoader.restoreTitlePalette();
         // Reset data loader cache so patterns get re-uploaded
         dataLoader.resetCache();
         dataLoader.resetSegaLogoPaletteCycle();
 
-        state = State.SEGA_LOGO;
+        state = fromSega ? State.SEGA_LOGO : State.INTRO_TEXT_FADE_IN;
 
         // Apply title palette
         applyTitlePalette();
@@ -401,10 +422,7 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
                 break;
 
             case ACTIVE:
-                updateMainScreen();
-                if (confirmPressed(input, startKey)) {
-                    state = State.EXITING;
-                }
+                updateActiveTitle(input, startKey);
                 break;
 
             case EXITING:
@@ -414,6 +432,21 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
             default:
                 break;
         }
+    }
+
+    private void updateActiveTitle(InputHandler input, int startKey) {
+        // Tit_ChkStartOrDemo (sonic.asm:2159-2163) checks expiry before Start.
+        // GotoDemo_ChkLoop (sonic.asm:2384-2388) gives Start priority during
+        // the following 30 waits.
+        boolean preDelay = attractEnabled && attractTitleTicks >= Sonic1AttractProgram.TITLE_WAITS;
+        boolean expires = attractEnabled && attractTitleTicks + 1 == Sonic1AttractProgram.TITLE_WAITS;
+        updateMainScreen(preDelay);
+        boolean start = preDelay ? input.logical().player1().startPressed() : confirmPressed(input, startKey);
+        if (!expires && start) {
+            state = State.EXITING;
+            return;
+        }
+        attractTitleTicks++;
     }
 
     /**
@@ -509,7 +542,7 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
     /**
      * Updates the main title screen objects (Sonic animation, BG scroll, palette cycling).
      */
-    private void updateMainScreen() {
+    private void updateMainScreen(boolean preDelay) {
         // Scroll background right at 2 pixels/frame (from disassembly: addq.w #2,obX)
         bgCameraX += 2;
 
@@ -521,10 +554,10 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
         }
 
         // Update palette cycling (water animation)
-        updatePaletteCycle();
+        updatePaletteCycle(preDelay ? dataLoader.getGhzPaletteCycleData() : dataLoader.getPaletteCycleData());
 
-        // Update TitleSonic (Obj0E state machine)
-        updateTitleSonic();
+        // GotoDemo_PreDelayLoop omits ExecuteObjects.
+        if (!preDelay) updateTitleSonic();
 
         // Note: PSB ("PRESS START BUTTON") flash is disabled - that text is from the
         // Sonic 1 beta and not present in the final game. Mappings are kept in
@@ -677,10 +710,9 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
     /**
      * Updates the water palette cycling animation.
      * Every PAL_CYCLE_SPEED frames, advances to the next palette cycle frame.
-     * Writes 4 colors from Pal_TitleCyc into palette line 2 starting at color index 2.
+     * Writes four colors into palette line 2 starting at color index 8.
      */
-    private void updatePaletteCycle() {
-        byte[] cycleData = dataLoader.getPaletteCycleData();
+    private void updatePaletteCycle(byte[] cycleData) {
         if (cycleData == null || cycleData.length == 0) {
             return;
         }
@@ -1159,6 +1191,7 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
         GameServices.audio().stopSegaPcm();
         pendingTitlePlcOperation = null;
         state = State.INACTIVE;
+        attractTitleTicks = 0;
         frameCounter = 0;
         fadeTimer = 0;
         introTextTimer = 0;

@@ -16,6 +16,9 @@ public sealed interface CdProgramRequest {
     /** Run the stage-select secret program STSEL_.MMD ({@code StageSelect}, IPX.asm:710-728). */
     record StageSelect() implements CdProgramRequest { }
 
+    /** Stage select's SCMD_COMINSOON row opens OpenGGF's disc-art preview, then a fresh title. */
+    record CominSoonPreview() implements CdProgramRequest { }
+
     /** Run one stage program. */
     record Stage(CdStagePayload payload, Route route) implements CdProgramRequest {
         public Stage {
@@ -69,6 +72,8 @@ public sealed interface CdProgramRequest {
         /** {@code StageSelect}: one {@code RunMMD}, then back to the title. */
         STAGE_SELECT,
         /** {@code TimeAttack} (IPX.asm:1214-1238): one {@code RunMMD} with {@code timeAttackMode} set, then the menu again. */
-        TIME_ATTACK
+        TIME_ATTACK,
+        /** The title selected an ordinary attract stage. */
+        ATTRACT_DEMO
     }
 }

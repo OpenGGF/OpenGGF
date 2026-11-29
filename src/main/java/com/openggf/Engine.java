@@ -39,6 +39,7 @@ import com.openggf.configuration.FrameRateResolver;
 import com.openggf.configuration.KeyChord;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameId;
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.configuration.WidescreenAspect;
@@ -543,6 +544,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						.map(descriptor -> descriptor.manifest().id()).collect(java.util.stream.Collectors.toSet())),
 				new ContentImportScreen.Host() {
 					public void openProject(EditorProjectDocument candidate) { editorProjects.openProject(candidate); }
+					@Override public void openNativeProject(com.openggf.editor.project.NativeEditorProjectPackage candidate) {
+						editorProjects.openNativeProject(candidate);
+					}
 					public void importLevel(com.openggf.mods.code.ModLevelDefinition level, GameId game) {
 						editorProjects.importLevel(level, game);
 					}
@@ -600,9 +604,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	/** Whole configured ROM images the isolated route worker may verify against a route's launch hash. */
 	private Map<String, Path> routeTapeRoms() {
 		var roms = new java.util.HashMap<String, Path>();
-		for (var identity : java.util.List.of(com.openggf.data.RomIdentity.S1, com.openggf.data.RomIdentity.S2, com.openggf.data.RomIdentity.S3K))
-			romManager.resolveLogicalRom(identity).flatMap(com.openggf.data.RomImageCatalogue.Resolution::wholeImagePath)
-					.ifPresent(path -> roms.put(identity == com.openggf.data.RomIdentity.S1 ? "s1" : identity == com.openggf.data.RomIdentity.S2 ? "s2" : "s3k", path));
+		for (String game : StockGameCatalog.cartridgeCodes()) {
+			romManager.resolveLogicalRom(GameId.fromCode(game).romGame().identity())
+					.flatMap(com.openggf.data.RomImageCatalogue.Resolution::wholeImagePath)
+					.ifPresent(path -> roms.put(game, path));
+		}
+		com.openggf.tools.EngineRouteHosts.addConfiguredMedia(roms);
 		return roms;
 	}
 
@@ -1820,7 +1827,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		@Override public SuspendedGame.CameraPosition captureCameraPosition() { return SuspendedGame.CameraPosition.of(camera); }
 		@Override public void resumeSettings(com.openggf.game.launch.SuspendedSettings settings,
-				MasterTitleScreen.GameEntry entry, boolean inLevel) { settings.resume(configService, entry, inLevel); }
+				com.openggf.game.MasterTitleEntry entry, boolean inLevel) { settings.resume(configService, entry, inLevel); }
 		@Override public void restoreCamera(SuspendedGame.CameraPosition position) { position.restore(camera); }
 		@Override public void restoreAudio(com.openggf.audio.rewind.AudioLogicalSnapshot snapshot) { audioManager.restoreLogicalSnapshot(snapshot); }
 	}
@@ -2056,10 +2063,17 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			editorProjectDataSource = currentWorld.getDataSource();
 		} else {
 			// Read and identify the selected ROM before retiring an open project's runtime.
-			Rom candidateRom = romManager.getSecondaryRom(game.code());
-			var detected = romDetectionService.detectAndCreateModule(candidateRom);
-			if (detected.isEmpty() || detected.orElseThrow().getGameId() != game)
-				throw new IOException("Configure a supported " + game.code() + " ROM before creating this project");
+            var hosted = com.openggf.game.launch.HostedMediaLaunch.hostedGame(game.code());
+            if (hosted.isPresent()) {
+                try (var verification = new com.openggf.game.launch.HostedMediaLaunch()) {
+                    verification.open(game, configService, com.openggf.game.save.SavePaths.root());
+                }
+            } else {
+                Rom candidateRom = romManager.getSecondaryRom(game.code());
+                var detected = romDetectionService.detectAndCreateModule(candidateRom);
+                if (detected.isEmpty() || detected.orElseThrow().getGameId() != game)
+                    throw new IOException("Configure a supported " + game.code() + " ROM before creating this project");
+            }
 			if (masterTitleScreen != null) { masterTitleScreen.cleanup(); masterTitleScreen = null; }
 			refreshLaunchSessionCachedConfig();
 			configService.setConfigValue(SonicConfiguration.DEFAULT_ROM, game.code());
@@ -2153,7 +2167,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		var gameplay = SessionManager.openGameplaySession(editorProjectRootModule, module, editorProjectDataSource, module.launchContext());
 		initializeGameplayRuntime(gameplay, false);
 		levelManager.setEditorSaveManager(null);
-		loadEditorHostedPlaytest(gameplay, 0, 0, true, reason -> {
+		loadEditorHostedPlaytest(gameplay, module.launchZone(), module.launchAct(), true, reason -> {
 				try { showEditorProject(document); levelEditorController.setStatus("Playtest finished: " + reason); }
 				catch (IOException | RuntimeException failure) { reportEditorProjectFailure(failure); }
 			});
@@ -2241,7 +2255,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				() -> Path.of("mods").toAbsolutePath().normalize(),
 				ModInputLimits.production(), StockMusicDomains::containsSupported,
 				ModSubsystem.SessionAudioBoundary.audioManager(audioManager),
-				com.openggf.mods.BundledModSource.Locator.production()));
+				com.openggf.mods.BundledModSource.Locator.production(), romManager::loadedRom));
 		try {
 			var effectiveMods = ModSubsystem.current().processCatalog().effective();
 			ModSubsystem.current().transferDevelopmentSourceOwnership();
@@ -2258,7 +2272,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		ModSubsystem candidate = ModSubsystem.normalBootLoader(
 				() -> Path.of("mods").toAbsolutePath().normalize(),
 				ModInputLimits.production(), StockMusicDomains::containsSupported,
-				ModSubsystem.SessionAudioBoundary.audioManager(audioManager)).get();
+				ModSubsystem.SessionAudioBoundary.audioManager(audioManager),
+				com.openggf.mods.BundledModSource.Locator.NONE, romManager::loadedRom).get();
 		ModRuntime replacement;
 		try {
 			replacement = new ModClassLoaderFactory(Engine.class.getClassLoader())
@@ -2299,7 +2314,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				?ExternalContentMode.STARTUP_DETERMINISTIC:ExternalContentMode.NORMAL;
 	}
 
+	/** The bundled mod whose Extras entry the setup guide's Race online opens (Time Attack rooms). */
+	private static final String MULTIPLAYER_MOD_ID = "time-attack";
+	/** One per run, so the setup guide opens on its own at most once however often the hub is rebuilt. */
+	private com.openggf.game.SetupGuideSession setupGuideSession;
+
 	private MasterTitleScreen createMasterTitleScreen() {
+		if (setupGuideSession == null)
+			setupGuideSession = com.openggf.game.SetupGuideSession.forConfiguration(configService);
 		ensureMasterTitleAudioBackend();
 		ModuleResolutionService.LaunchPolicy policy =
 				configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)
@@ -2339,6 +2361,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						() -> openTitleEntryScene(titleEntries.get(index - extras.size()), games));
 			});
 		}
+		int multiplayerEntry = -1;
+		for (int i = 0; i < titleEntries.size(); i++)
+			if (MULTIPLAYER_MOD_ID.equals(titleEntries.get(i).ownerModId())) multiplayerEntry = extras.size() + i;
+		screen.setSetupGuideSession(setupGuideSession, multiplayerEntry);
 		return screen;
 	}
 
@@ -2386,6 +2412,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		com.openggf.game.save.SessionSaveRequests.flushPendingSaves();
 		List<com.openggf.game.MasterTitleEntry> entries = new ArrayList<>();
 		for (MasterTitleScreen.GameEntry game : MasterTitleScreen.GameEntry.values()) {
+			if (!game.cartridge()) continue;
 			entries.add(new com.openggf.game.MasterTitleEntry.Stock(game));
 		}
 		for (GameId hosted : GameModuleRegistry.hostedMediaGames()) {
@@ -2584,8 +2611,19 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 		GameModule rootModule;
 		GameDataSource dataSource;
-		try {
-			Rom rom = romManager.getRom();
+        var hosted = com.openggf.game.launch.HostedMediaLaunch.hostedGame(spec.gameId());
+        if (hosted.isPresent()) {
+            try {
+                var opened = hostedMediaLaunch.open(hosted.get(), configService,
+                        com.openggf.game.save.SavePaths.root());
+                rootModule = opened.module();
+                dataSource = opened.source();
+            } catch (IOException e) {
+                romError.accept("Failed to load media for run launch: " + e.getMessage());
+                return false;
+            }
+        } else try {
+            Rom rom = romManager.getRom();
 			var detectedModule = romDetectionService.detectAndCreateModule(rom);
 			if (detectedModule.isEmpty()) {
 				romError.accept("ROM not recognized or corrupt for run: " + spec.gameId());
@@ -3005,6 +3043,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					graphicsManager.runPendingRenderThreadTasks();
 					long started = System.nanoTime();
 					measuringRegionWork = true;
+					prepareLiveMotion(interpolationActive);
 					try { liveFrame = advanceFrame(); }
 					finally {
 						measuringRegionWork = false;
@@ -3166,6 +3205,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		suspension.betweenFrames(suspensionEffects);
 		liveFrame = advanceFrame();
 		renderScheduledFrame(new LivePictureRequest.CaptureLatest());
+	}
+
+	/** Install live capture intent before native service dispatch. */
+	private void prepareLiveMotion(boolean interpolationActive) {
+		LevelMotionAccess.prepareService(levelManager, interpolationActive);
 	}
 
 	/** The live window's only interpolation-history writer; offline drivers never retain history. */
@@ -3903,11 +3947,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
             resetCameraForScreenSpace();
             var screen = gameLoop.getNativeMenuScreen();
             if (screen != null) screen.draw();
+            graphicsManager.flushScreenSpace();
         }
 		@Override public void continueScreen() {
 			resetCameraForScreenSpace();
 			var provider = gameLoop.getContinueScreenProvider();
 			if (provider != null) provider.draw();
+			graphicsManager.flushScreenSpace();
 		}
 		@Override public void levelSelect() { drawLevelSelect(); }
 		@Override public void dataSelect() { drawDataSelect(); }
@@ -4511,6 +4557,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		return viewport;
 	}
 
+	// Front-end screens centre their own 320 composition in the projection width, so they flush
+	// with the screen-space camera: the end-of-scene flush adds the NATIVE widescreen picture
+	// inset (CameraPresentationAccess.leftWithShake), which would shift them right a second time.
 	private void drawTitleScreen() {
 		resetCameraForScreenSpace();
 		TitleScreenProvider titleScreen = gameLoop.getTitleScreenProvider();
@@ -4519,6 +4568,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			titleScreen.drawOverlay(new com.openggf.mods.ui.LevelOverlayCanvas(graphicsManager,
 					graphicsManager.getProjectionWidth(), graphicsManager.getConfiguredScreenHeightPx()));
 		}
+		graphicsManager.flushScreenSpace();
 	}
 
 	private void drawLevelSelect() {
@@ -4528,6 +4578,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			applyViewportWidth(levelSelect, (int) projectionWidth);
 			levelSelect.draw();
 		}
+		graphicsManager.flushScreenSpace();
 	}
 
 	private void drawDataSelect() {
@@ -4537,6 +4588,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			applyViewportWidth(dataSelect, (int) projectionWidth);
 			dataSelect.draw();
 		}
+		graphicsManager.flushScreenSpace();
 	}
 
 	private void drawEndingCutscene() {

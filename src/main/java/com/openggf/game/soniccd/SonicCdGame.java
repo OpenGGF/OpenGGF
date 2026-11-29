@@ -28,11 +28,20 @@ public final class SonicCdGame extends Game implements PlayerSpriteArtProvider, 
     private final CdDiscDataSource disc;
     private final CdStageLoader loader;
     private CdLevel current;
+    private int[] projectStart;
     private CdStageImage currentImage;
+    private CdStageDemo currentDemo;
+    private CdStageImage demoImage;
+    private int demoEntryInputReads;
+    private java.util.function.Supplier<CdStageDemo> demoSelection = () -> null;
 
     public SonicCdGame(CdDiscDataSource disc) {
         this.disc = Objects.requireNonNull(disc, "disc");
         this.loader = new CdStageLoader(disc);
+    }
+
+    void bindDemoSelection(java.util.function.Supplier<CdStageDemo> selection) {
+        demoSelection = selection;
     }
 
     public CdDiscDataSource disc() { return disc; }
@@ -47,10 +56,32 @@ public final class SonicCdGame extends Game implements PlayerSpriteArtProvider, 
 
     @Override
     public Level loadLevel(int levelIdx) throws IOException {
+        projectStart = null;
         CdStagePayload payload = CdStagePayload.values()[levelIdx];
         currentImage = loader.readStage(payload);
-        current = loader.load(payload, currentImage, SonicCdZoneRegistry.zoneIndex(payload), true);
+        CdStageDemo demo = demoSelection.get();
+        currentDemo = demo != null && demo.payload() == payload ? demo : null;
+        demoImage = currentDemo == null ? null : loader.readDemo(currentDemo);
+        demoEntryInputReads = demoImage == null ? 0 : currentDemo.entryInputReads(demoImage);
+        int zone = SonicCdZoneRegistry.zoneIndex(payload);
+        current = currentDemo == null ? loader.load(payload, currentImage, zone, true)
+                : loader.loadDemo(currentDemo, demoImage, currentImage, zone);
         return current;
+    }
+
+    /** Reload through the gameplay owner before applying detached authored state. */
+    public CdLevel loadProject(com.openggf.game.internal.NativeProjectSource source, Level authored) throws IOException {
+        CdStagePayload payload = loader.validate(source);
+        CdLevel level = (CdLevel) loadLevel(payload.ordinal());
+        level.applyProject(authored);
+        return level;
+    }
+
+    public CdLevel loadProject(com.openggf.game.internal.NativeProjectSource source, Level authored,
+            int x, int y) throws IOException {
+        CdLevel level = loadProject(source, authored);
+        projectStart = new int[]{x, y};
+        return level;
     }
 
     /** The stage zone's fragment owns its palette cycle; zones without one return null. */
@@ -75,24 +106,48 @@ public final class SonicCdGame extends Game implements PlayerSpriteArtProvider, 
         return new com.openggf.game.soniccd.objects.common.CdGlobalAnimations(zoneTiles);
     }
 
+    /** An authored act does not retain the native stage or its art. */
+    void retireNativeStage() {
+        current = null;
+        currentImage = null;
+        currentDemo = null;
+        demoImage = null;
+        demoEntryInputReads = 0;
+        projectStart = null;
+    }
+
     public CdLevel currentLevel() { return current; }
 
-    /** The loaded stage file, or {@code null} before the first load. */
+    CdStageDemo currentDemo() { return currentDemo; }
+
+    int nextDemoSample(int completedIterations) {
+        return demoEntryInputReads + completedIterations;
+    }
+
+    int demoWord(int index) {
+        return demoImage.u16(CdStageCatalogue.entry(currentDemo).demoInput() + index * 2);
+    }
+
+    /** Source of the catalogued stage object and presentation tables, or null before the first load. */
     public CdStageImage currentImage() { return currentImage; }
 
     @Override
     public int[] getStartPosition(int zoneIndex, int actIndex) {
         CdStagePayload payload = SonicCdZoneRegistry.payload(zoneIndex, actIndex);
-        return current != null && current.payload() == payload ? new int[] {current.startX(), current.startY()} : null;
+        return current != null && current.payload() == payload
+                ? (projectStart == null ? new int[]{current.startX(), current.startY()} : projectStart.clone()) : null;
     }
 
     @Override
     public SpriteArtSet loadPlayerSpriteArt(String characterCode) throws IOException {
-        if (characterCode == null || !"sonic".equals(characterCode.trim().toLowerCase(Locale.ROOT))
-                || currentImage == null) {
+        if (characterCode == null || !"sonic".equals(characterCode.trim().toLowerCase(Locale.ROOT))) {
             return null;
         }
-        return CdPlayerArt.load(currentImage, CdStageCatalogue.entry(current.payload()));
+        // Authored terrain has no native stage load; read Sonic's art from the supplied disc.
+        if (currentDemo != null) return CdPlayerArt.load(demoImage, CdStageCatalogue.entry(currentDemo));
+        return currentImage == null
+                ? CdPlayerArt.load(loader.readStage(CdStagePayload.R11A), CdStageCatalogue.entry(CdStagePayload.R11A))
+                : CdPlayerArt.load(currentImage, CdStageCatalogue.entry(current.payload()));
     }
 
     @Override public int getMusicId(int levelIdx) {

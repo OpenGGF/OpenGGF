@@ -239,7 +239,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     /** Collision model metadata only; frame scheduling may still use inline checkpoints. */
     private boolean isUnifiedCollisionModel() {
-        GameRules rules = activeGameModule().getRules();
+        var modulePolicies = activeGameModule().getPolicies();
+        GameRules rules = modulePolicies != null ? modulePolicies.rules() : null;
         return rules != null
                 && rules.collision() != null
                 && rules.collision().collisionModel() == com.openggf.game.CollisionModel.UNIFIED;
@@ -1031,7 +1032,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         // to the same object. The ROM doesn't have this issue because ObjPosLoad
         // never unloads objects — they persist until their own code deletes them.
         // S1 counter-based respawn tracking.
-        GameRules gameRules = gameModule.getRules();
+        var modulePolicies = gameModule.getPolicies();
+        GameRules gameRules = modulePolicies != null ? modulePolicies.rules() : null;
         if (gameRules != null
                 && gameRules.collision() != null
                 && gameRules.collision().collisionModel() == com.openggf.game.CollisionModel.UNIFIED) {
@@ -1123,7 +1125,9 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         // Without this, stale endOfLevelFlag=true persists across full zone transitions
         // (e.g. AIZ2 results → HCZ1 load), causing the next zone's act transition to
         // fire immediately when the BG event handler first checks the flag.
-        GameServices.gameState().resetForLevel();
+        var gameState = GameServices.gameState();
+        gameState.resetForLevel();
+        com.openggf.game.LevelDebugPlacement.activateOnLevelLoad(this, gameState, spriteManager);
         gameModule.onLevelLoad();
     }
 
@@ -1340,11 +1344,11 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     public boolean advanceWaterLevelBeforePlayerPhysics() {
         GameModule activeModule = activeGameModule();
         if (activeModule == null
-                || activeModule.getRules() == null
-                || activeModule.getRules().collision() == null) {
+                || activeModule.getPolicies() == null
+                || activeModule.getPolicies().rules().collision() == null) {
             return false;
         }
-        return activeModule.getRules().collision().advanceWaterLevelBeforePlayerPhysics();
+        return activeModule.getPolicies().rules().collision().advanceWaterLevelBeforePlayerPhysics();
     }
 
     /**
@@ -1382,9 +1386,9 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     private boolean touchResponseUsesPreviousCollisionResponseList() {
         GameModule activeModule = activeGameModule();
         return activeModule != null
-                && activeModule.getRules() != null
-                && activeModule.getRules().objectInteraction() != null
-                && activeModule.getRules().objectInteraction().touchResponseUsesPreviousCollisionResponseList();
+                && activeModule.getPolicies() != null
+                && activeModule.getPolicies().rules().objectInteraction() != null
+                && activeModule.getPolicies().rules().objectInteraction().touchResponseUsesPreviousCollisionResponseList();
     }
 
     /**
@@ -1403,12 +1407,21 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      * that row along with the rest of the loop tail.
      */
     public void updateObjectPositionsWithoutTouches(boolean advanceOscillation) {
+        updateObjectPositionsWithoutTouches(advanceOscillation, true);
+    }
+
+    void updateObjectPositionsWithoutTouches(boolean advanceOscillation, boolean advanceVblankClock) {
         if (objectManager != null) {
             Sprite player = spriteManager.getSprite(resolveMainCharacterCode());
             AbstractPlayableSprite playable = player instanceof AbstractPlayableSprite ? (AbstractPlayableSprite) player : null;
 
             List<AbstractPlayableSprite> sidekicks = spriteManager.getSidekicks();
-            objectManager.update(camera.getX(), playable, sidekicks, frameCounter, false);
+            if (advanceVblankClock) {
+                objectManager.update(camera.getX(), playable, sidekicks, frameCounter, false);
+            } else {
+                com.openggf.level.objects.ObjectManagerInternalAccess.runTitleReleaseObjectPass(
+                        objectManager, camera.getX(), playable, sidekicks, frameCounter);
+            }
         }
 
         // ROM parity: OscillateNumDo runs AFTER ExecuteObjects in both S1
@@ -1456,7 +1469,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     /**
-     * Advances the native VBlank clock while S3K dispatches title-card SSTs.
+     * Advances the native VBlank clock during a title-only wait.
      * The engine renders those SSTs outside {@link ObjectManager}, so this must
      * not execute already-loaded level objects or advance level-frame state.
      */
@@ -1671,7 +1684,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     public void applyPlaneSwitchers(AbstractPlayableSprite player) {
-        if (player == null) {
+        if (player == null || com.openggf.game.LevelDebugPlacement.isActiveFor(player)) {
             return;
         }
         if (objectManager != null) {
@@ -1821,7 +1834,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 graphicsManager.getUiRenderPipeline().setHudRenderManager(hudRenderManager);
             }
 
-            LevelHudArtPatterns.cache(provider, graphicsManager, hudRenderManager, HUD_PATTERN_BASE);
+            LevelHudArtPatterns.cache(provider, graphicsManager, hudRenderManager, HUD_PATTERN_BASE, level);
             }
 
         } catch (IOException e) {
@@ -2110,13 +2123,24 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
 
     void ensureBackgroundTilemapData() {
+        ensureBackgroundTilemapData(parallaxManager != null ? parallaxManager.getBgCameraX() : Integer.MIN_VALUE);
+    }
+
+    /**
+     * {@code windowBgCameraX} selects the wrapped static window. The renderer passes its
+     * displayed scroll generation's value, which in NATIVE widescreen starts at the picture's
+     * left margin rather than the native window; reselecting from the native value here would
+     * wrap that margin onto background a period further along. The persistent 64x32 ring
+     * still follows the native background camera.
+     */
+    void ensureBackgroundTilemapData(int windowBgCameraX) {
         if (tilemapManager != null) {
             int bgCameraX = parallaxManager != null ? parallaxManager.getBgCameraX() : Integer.MIN_VALUE;
             int bgCameraY = parallaxManager != null ? parallaxManager.getVscrollFactorBG() : 0;
             BgTilemapUpdateMode updateMode = parallaxManager != null
                     ? parallaxManager.getBgTilemapUpdateMode()
                     : BgTilemapUpdateMode.STATIC_WINDOW;
-            applyBackgroundTilemapWindowSelection(bgCameraX);
+            applyBackgroundTilemapWindowSelection(windowBgCameraX);
             if (updateMode == BgTilemapUpdateMode.PERSISTENT_NAMETABLE_64X32) {
                 tilemapManager.ensureBackgroundTilemapData(this::getBlockAtPosition,
                         zoneFeatureProvider, currentZone, parallaxManager,
@@ -3021,7 +3045,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         // The semantic rule keeps the KiS2 saved bank through a death reload;
         // stock games retain their zero-ring start.
         boolean restoreCheckpointRings = ctx.hasCheckpoint()
-                && activeGameModule().getRules().ring().checkpointRestoresSavedRings();
+                && activeGameModule().getPolicies().rules().ring().checkpointRestoresSavedRings();
         playable.setRingCount(restoreCheckpointRings ? ctx.getCheckpointRings() : 0);
         if (levelGamestate != null) {
             levelGamestate.setRingExtraLifeFlags(
@@ -3124,7 +3148,12 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                             getFeatureZoneId(), getFeatureActId(), savedEntry);
                 }
             }
-            if (!nativeLoads.prefix && objectManager != null
+            if (!initializeLoadRegisters && !nativeLoads.prefix && objectManager != null
+                    && camera.getX() != preSnapCameraX && activeGameModule()
+                            .getGameService(com.openggf.game.internal.SpawnerBeforeObjectPass.class) != null) {
+                com.openggf.level.objects.ObjectManagerInternalAccess
+                        .refreshPlacementAfterRelocation(objectManager);
+            } else if (!nativeLoads.prefix && objectManager != null
                     && (objectManager.usesTwoAxisCursorPlacement()
                             || (camera.getX() != preSnapCameraX
                                     && (!objectManager.usesCounterBasedRespawn()
@@ -3188,7 +3217,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             return null;
         }
         try {
-            GameRules rules = module.getRules();
+            var modulePolicies = module.getPolicies();
+            GameRules rules = modulePolicies != null ? modulePolicies.rules() : null;
             if (rules != null) {
                 return rules;
             }
@@ -3235,8 +3265,9 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             return;
         }
         if (initializeLeaderHistory && player instanceof AbstractPlayableSprite leaderInit) {
-            // ROM Obj01_Init_Continued (s2.asm:36201-36217) / Sonic_Init_Continued
-            // -> Reset_Player_Position_Array (sonic3k.asm:21967-21977, 22202-22214):
+            // ROM Obj01_Init_Continued (s2.asm:36201-36217) and Sonic_Init_Continued
+            // (sonic3k.asm:21967-21977) call Reset_Player_Position_Array
+            // (sonic3k.asm:22202-22214):
             // the leader's own init offsets its position by (-$20, +4), zeroes
             // Sonic_Pos_Record_Index, then runs Sonic_RecordPos 64 times while
             // re-zeroing each Stat_table entry it writes. Neither buffer sits in a
@@ -3327,8 +3358,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      * (docs/s2disasm/s2.asm:14695-14706), on <em>every</em> entry to the
      * {@code Level:} routine — including the special-stage return, which
      * re-runs the whole level routine. Those words are what
-     * {@code Obj02_CheckGameOver} reads before branching to
-     * {@code TailsCPU_Despawn} (s2.asm:41146-41155) and what
+     * {@code Obj02_CheckGameOver} (s2.asm:41142-41154) reads before calling
+     * {@code TailsCPU_Despawn}, and what
      * {@code Tails_LevelBound} clamps against, so leaving them unset disables
      * the sidekick kill plane entirely.
      *
@@ -3629,7 +3660,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             // the rebuild so slot-phased object gates (e.g. Batbrain) retain
             // their native timing.
             // A session's first object clock continues the power-on V_int_run_count
-            // (CrossResetRAM, never cleared by Level: sonic3k.asm:558-559).
+            // (VInt_Done, sonic3k.asm:558-559), which the Level load leaves intact.
             // A game whose stage load clears its V-int count starts each stage's clock from zero.
             int inheritedVblaCounter = com.openggf.game.internal.StageLoadClearsStageRam.appliesTo(activeGameModule())
                     ? 0 : objectManager != null ? objectManager.getVblaCounter()
@@ -4124,7 +4155,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 buildObjectServices());
         objectManager.setRewindClassResolver(rewindClassResolver);
         objectManager.inheritRingFloorCheckCounterPhase(ringFloorCheckCounterPhase);
-        GameRules gameRules = gameModule.getRules();
+        var modulePolicies = gameModule.getPolicies();
+        GameRules gameRules = modulePolicies != null ? modulePolicies.rules() : null;
         if (gameRules != null
                 && gameRules.collision() != null
                 && gameRules.collision().collisionModel() == com.openggf.game.CollisionModel.UNIFIED) {
@@ -4335,9 +4367,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     /**
      * Ends the level's dynamic-art comparison window on the ROM iteration that
-     * writes the special-stage game mode. {@code Obj79_Star} performs
-     * {@code move.b #GameModeID_SpecialStage,(Game_Mode).w} from inside
-     * {@code RunObjects} (docs/s2disasm/s2.asm:44877), and S3K's
+     * writes the special-stage game mode. {@code Obj79_Star} (s2.asm:44872-44880) writes
+     * {@code GameModeID_SpecialStage} from inside {@code RunObjects}, and S3K's
      * {@code SSEntryFlash_GoSS} does the same from its object tick, so the rest
      * of that iteration -- {@code BuildSprites} and its DPLC queueing at
      * docs/s2disasm/s2.asm:5108-5110 -- already runs with the level's game mode

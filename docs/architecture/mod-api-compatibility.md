@@ -60,6 +60,17 @@ is appended to preserve existing enum ordinals. The mutable `0.7` signature pin
 candidate description include it; descriptor candidate `0.7.0` and the empty
 published-baseline set are unchanged.
 
+The appended `SonicConfiguration.LEVEL_DEBUG_MODE` key sets
+`debug.flags.levelDebugMode`. The `rom` default selects cartridge item
+placement when the game module supplies it. The `engine` value selects free-fly.
+This addition retains candidate 0.7.0 and existing enum ordinals.
+
+`SonicConfiguration.SETUP_GUIDE` adds the saved key `hub.setupGuide`: the hub-owned state of
+the first-run setup guide (blank, `done` or `skipped`). It is appended to preserve existing
+enum ordinals. The mutable `0.7` signature pin (regenerated with
+`ModApiSignatureSurface --snapshot`) and the `ModApiVersion` candidate description include
+it; descriptor candidate `0.7.0` and the empty published-baseline set are unchanged.
+
 Stageplay uses the engine's unpublished 0.7.0 candidate. Canonical documents
 (version seven) and screenplays (version six) accept only their current shape;
 there is no published Stageplay format to migrate. Every set uses the same native
@@ -294,6 +305,12 @@ still occurs normally. The canonical record constructor gains this boolean, so
 rebuild compiled mods using that constructor. Candidate `0.7.0` remains unpublished;
 the runtime candidate description and normalized pin are updated together. The
 release descriptor retains its existing candidate version and publication state.
+
+`PowerUpRules.invincibilityTimerDecimation` gives the level frames per decrement of
+the invincibility timer: 1 for Sonic 1 and Sonic 2, 8 for Sonic 3&K, whose byte timer
+counts `(20*60)/8` down only when `Level_frame_counter & 7` is zero. The canonical
+record constructor gains this int, so rebuild compiled mods using that constructor.
+Candidate `0.7.0` remains unpublished.
 
 The bundled-mod lane adds bounded binary owner storage: `ModStorage.readBytes`,
 `ModStorage.writeBytes`, and the `MAX_TEXT_BYTES` (1 MiB) and `MAX_BINARY_BYTES` (4 MiB)
@@ -645,42 +662,65 @@ configured donor selection, registered mod suppliers, palette refresh/order,
 Tails banks, aliases and restoration retain their existing implementations.
 No factory, registry, callback, facade or model replacement is introduced.
 
+## Game policy ownership candidate migration
+
+The reviewed unpublished 0.7 candidate moves game-wide behavioural rules from the
+physics provider to the module ([design](designs/2026-11-15-game-policies.md),
+0.8 roadmap Milestone 1). `GameModule.getPolicies()` is a new abstract method
+returning the immutable `com.openggf.game.rules.GamePolicies` record, whose only
+component in this slice is `GameRules rules`. `GameModule.getRules()`,
+`DelegatingGameModule.getRules()` and the abstract `PhysicsProvider.getRules()` are
+removed, `PhysicsProvider.fixed` drops its `GameRules` parameter, and
+`StandaloneGameSpec` gains `policies()` and `Builder.policies(GamePolicies)`
+(default `new GamePolicies(GameRules.SONIC_2)`, the previous `fixed(...)` default).
+`CrossGameFeatureProvider.getHybridRules()` becomes `getHybridPolicies()`.
+`GameRules` and its narrow records are unchanged.
+
+Creators move rule edits from physics wrappers to `getPolicies()`; patches built on
+`DelegatingGameModule` inherit the base value. Rebuild compiled mods: the removed
+methods and changed `fixed` descriptor are binary-incompatible, and an unchanged
+`>=0.7.0 <0.8.0` manifest cannot distinguish the old contract. The maintained
+standalone samples, the `infinite-sonic` and `sonic-survivors` examples and the
+creator guides change in the same commit.
+
+This is an intentional incompatible candidate-pin rewrite: 5 rows removed and 16
+added (the new record's type, annotation, constructor, component and accessors, and
+the replacement module/spec/provider methods). `ModApiVersion.CURRENT` remains
+`0.7.0`; the release descriptor stays byte-identical with candidate status and no
+published baseline. The donation composer `CrossGamePolicyComposer` is
+engine-owned and outside the creator surface.
+
 ## 0.7 reset inventory
 
 The reset removed provisional compatibility shims before establishing the first
-baseline. `TestNoProvisionalModApiShims` is the executable evidence that these
-members remain absent.
+baseline. The signature pin tracks the current creator API. This is the
+historical inventory of removed members.
 
-| Removed member or family | Evidence marker |
-| --- | --- |
-| Legacy `CheckpointState.RewindState` constructor | canonical-record constructor assertion |
-| Legacy `CameraSnapshot` constructor | canonical-record constructor assertion |
-| Legacy `GameStateSnapshot` constructor | canonical-record constructor assertion |
-| Legacy `WaterSystemSnapshot.DynamicWaterEntry` constructor | canonical-record constructor assertion |
-| Legacy `CollisionRules` constructor families | exact canonical-plus-`AirCollisionRules` constructor set |
-| Legacy `ObjectInteractionRules` constructor | canonical-record constructor assertion |
-| Legacy `PlayerAnimationRules` constructor | canonical-record constructor assertion |
-| Legacy `PlayerCapabilityRules` constructor | canonical-record constructor assertion |
-| Legacy `RingRules` constructor families | canonical-record constructor assertion |
-| Legacy `SidekickCpuRules` constructor | canonical-record constructor assertion |
-| Legacy `PerObjectRewindSnapshot.SidekickCpuRewindExtra` constructor | canonical-record constructor assertion |
-| Legacy `PerObjectRewindSnapshot.PlayerRewindExtra` constructor | canonical-record constructor assertion |
-| Legacy `ModZoneContribution` constructor | canonical-record constructor assertion |
-| Legacy `PlayableSpriteMovement.RewindState` constructor | canonical-record constructor assertion |
-| Legacy `PlayableSpriteController.RewindState` constructor | canonical-record constructor assertion |
-| Legacy `TraceMetadata` constructor | canonical-record constructor assertion |
-| `SpriteManager.drawUnifiedBucketWithPriority(int, GraphicsManager, Runnable, Runnable)` | reflected method-absence assertion |
-| `ObjectManager.snapshotPersistentDynamicObjectsForTransition()` | reflected method-absence assertion |
-| `AbstractPlayableSprite.mgzTopPlatformCarrySolidContactObject` | reflected field-absence assertion |
-| `AbstractPlayableSprite.mgzTopPlatformSpringHandoffPending` | reflected field-absence assertion |
-| `AbstractPlayableSprite.mgzTopPlatformSpringHandoffXVel` | reflected field-absence assertion |
-| `AbstractPlayableSprite.mgzTopPlatformSpringHandoffYVel` | reflected field-absence assertion |
-| Provisional compatibility comments and marker phrases in production Java | exact empty marker allowlist |
+- Legacy `CheckpointState.RewindState` constructor
+- Legacy `CameraSnapshot` constructor
+- Legacy `GameStateSnapshot` constructor
+- Legacy `WaterSystemSnapshot.DynamicWaterEntry` constructor
+- Legacy `CollisionRules` constructor families
+- Legacy `ObjectInteractionRules` constructor
+- Legacy `PlayerAnimationRules` constructor
+- Legacy `PlayerCapabilityRules` constructor
+- Legacy `RingRules` constructor families
+- Legacy `SidekickCpuRules` constructor
+- Legacy `PerObjectRewindSnapshot.SidekickCpuRewindExtra` constructor
+- Legacy `PerObjectRewindSnapshot.PlayerRewindExtra` constructor
+- Legacy `ModZoneContribution` constructor
+- Legacy `PlayableSpriteMovement.RewindState` constructor
+- Legacy `PlayableSpriteController.RewindState` constructor
+- Legacy `TraceMetadata` constructor
+- `SpriteManager.drawUnifiedBucketWithPriority(int, GraphicsManager, Runnable, Runnable)`
+- `ObjectManager.snapshotPersistentDynamicObjectsForTransition()`
+- `AbstractPlayableSprite.mgzTopPlatformCarrySolidContactObject`
+- `AbstractPlayableSprite.mgzTopPlatformSpringHandoffPending`
+- `AbstractPlayableSprite.mgzTopPlatformSpringHandoffXVel`
+- `AbstractPlayableSprite.mgzTopPlatformSpringHandoffYVel`
 
-The underlying current behaviors remain available through their canonical 0.7
-owners; this inventory records deleted shims, not removed product capabilities.
 Zone declarations use named `ModZoneContribution.singleAct(...)` and
-`multiAct(...)` factories; the record retains only its canonical constructor.
+`multiAct(...)` factories.
 
 ## Historical development corpus
 
@@ -1022,6 +1062,17 @@ unannotated `RingManagerInternalAccess`, so `RingManager`'s creator surface is
 unchanged. This regenerates the mutable `0.7` pin with three additive entries
 (constructor, accessor, record component) and no removals; `0.7.0` stays unpublished.
 
+Starting-state and ring hunger mutators add five capabilities: `STARTING_RINGS`,
+`STARTING_TIME` and `RING_HUNGER` at LIVE scope, and `STARTING_SCORE` and
+`STARTING_LIVES` at LAUNCH scope, so score and lives can only change when a new
+game session launches. The sealed `StartingStatePolicy` (records `Rings`, `Time`,
+`Score`, `Lives`, with bound constants) and the record `RingHungerPolicy` join
+`MutatorPolicy`'s permitted types. Their consumers are engine-owned
+(`StartingStateRuntime`, `RingHungerRuntime`) and write through the native counter
+owners. Capture hosts use the unannotated `MutatorLaunchRequests`, which is not
+creator surface. This regenerates the mutable `0.7` pin with additive entries only
+and no removals; `0.7.0` stays unpublished.
+
 ## Bounded ROM-part cue candidate
 
 Sitar Hero's fumble follow-up adds `SceneMusicPlayer.PLAYHEAD` and the default
@@ -1338,3 +1389,13 @@ characters substitute their archetype wheel slot without supplying miniature
 physics. This additive change updates the mutable 0.7 signatures and runtime
 description under the release descriptor's unchanged unpublished candidate
 0.7.0 policy. No published baseline changes.
+
+## Sonic CD media capabilities
+
+The mutable `0.7` pin adds file-addressed scene art, program object-art intake,
+placement-addition ordering and native run/host capabilities. Descriptor and
+`ModApiVersion.CURRENT` remain candidate `0.7.0`; no baseline is published and
+branch topology is unchanged. Shared orchestration consumes module/media
+capabilities. A missing cartridge capability never means standalone assets can
+supply stock CD bytes. See [CD mod contracts](../modding/ggfmod.md#sonic-cd-runtime-mods)
+for supported formats and explicit refusals.

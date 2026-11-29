@@ -4,6 +4,7 @@ import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.objects.common.CdSpikes;
 import com.openggf.game.soniccd.objects.mmz.MmzLaser;
 import com.openggf.level.objects.ObjectFactory;
+import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +20,43 @@ class TestCdObjectRegistryStageScope {
 
     private Object created(ObjectFactory factory, int id) {
         return factory == null ? null : factory.create(new ObjectSpawn(0x100, 0x100, id, 0, 0, false, 0), registry);
+    }
+
+    @Test
+    void palmtreeBouldersKeepTheirSolidRoutineAndHaveAName() {
+        for (CdStagePayload payload : CdStagePayload.values()) {
+            if (!payload.name().startsWith("R1")) continue;
+            assertInstanceOf(com.openggf.game.soniccd.objects.ppz.PpzBoulder.class,
+                    created(registry.stageFactory(payload, 0x1B), 0x1B), payload.name());
+        }
+        assertEquals("Boulder", registry.getPrimaryName(0x1B));
+    }
+
+    @Test
+    void tidalTempestBreakPoleIsScopedToActsOneAndTwo() {
+        for (CdStagePayload payload : CdStagePayload.values()) {
+            var factory = registry.zoneFactory(payload, 0x05);
+            if (payload.name().startsWith("R4") && payload.stage().actNumber() < 3) {
+                assertNotNull(factory, payload.name());
+                assertEquals("Break pole", ((ObjectInstance) created(factory, 0x05)).getName(), payload.name());
+            } else if (payload.name().startsWith("R4")) {
+                assertNull(factory, payload.name());
+            }
+        }
+    }
+
+    @Test
+    void stationarySpikeBallIsScopedToTheLiveTidalTempestDispatches() {
+        for (CdStagePayload payload : CdStagePayload.values()) {
+            var factory = registry.zoneFactory(payload, 0x37);
+            switch (payload) {
+                case R42A, R42C, R42D ->
+                        assertEquals("Stationary spike ball", ((ObjectInstance) created(factory, 0x37)).getName());
+                default -> {
+                    if (payload.name().startsWith("R4")) assertNull(factory, payload.name());
+                }
+            }
+        }
     }
 
     @Test

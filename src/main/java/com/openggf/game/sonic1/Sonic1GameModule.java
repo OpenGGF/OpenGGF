@@ -6,6 +6,8 @@ import com.openggf.audio.GameAudioProfile;
 import com.openggf.game.Game;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
+import com.openggf.game.internal.TitleAttractDemo;
+import com.openggf.game.sonic1.attract.Sonic1AttractProgram;
 import com.openggf.game.GameOverFlowProvider;
 import com.openggf.game.sonic1.audio.Sonic1AudioProfile;
 import com.openggf.game.sonic1.events.Sonic1LevelEventManager;
@@ -82,6 +84,8 @@ import static java.security.MessageDigest.getInstance;
  * GameModule implementation for Sonic the Hedgehog 1 (Mega Drive/Genesis).
  */
 public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAware, GameModule, com.openggf.game.internal.SpriteTableBuildProfile {
+    @Override public java.util.List<String> getStockRunCharacters() { return java.util.List.of("sonic"); }
+
     @Override
     public PlacedRings placedRingEmission() {
         return PlacedRings.OBJECT_SLOTS;
@@ -92,6 +96,18 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     private static final Sonic1ObjectPlacementEncoding OBJECT_PLACEMENT_ENCODING =
             new Sonic1ObjectPlacementEncoding();
+    private final boolean overseasConsole;
+
+    public Sonic1GameModule() {
+        this(true);
+    }
+
+    /** Uses the host's console territory. Both verified ROM revisions support multiple territories. */
+    @com.openggf.game.EngineOnly
+    public Sonic1GameModule(boolean overseasConsole) {
+        this.overseasConsole = overseasConsole;
+    }
+
     private final Sonic1AudioProfile audioProfile = new Sonic1AudioProfile();
     private final SpecialStageProvider specialStageProvider = new Sonic1SpecialStageProvider();
     private final Sonic1LevelEventManager levelEventManager = new Sonic1LevelEventManager();
@@ -174,6 +190,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     private com.openggf.data.RetailRomRevision retailRomRevision = com.openggf.data.RetailRomRevision.UNKNOWN;
 
     private RomByteReader boundRetailReader;
+    private Sonic1AttractProgram attractProgram;
 
     @Override
     public void bindRetailRom(Rom rom) {
@@ -186,6 +203,9 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
             boundRetailReader = reader;
             retailRomRevision = com.openggf.data.RetailRomRevision.detect(rom);
             audioProfile.bindRetailRom(retailRomRevision);
+            if (retailRomRevision.belongsTo(com.openggf.data.RomIdentity.S1)) {
+                attractProgram = new Sonic1AttractProgram(reader, retailRomRevision);
+            }
         } catch (java.io.IOException error) {
             throw new IllegalStateException("Cannot identify the Sonic 1 ROM", error);
         }
@@ -390,6 +410,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == TitleAttractDemo.class) return type.cast(attractProgram);
         if (type == com.openggf.game.internal.ProfileSuperHostRules.class)
             return type.cast(new com.openggf.game.internal.ProfileSuperHostRules(false, true, 0, com.openggf.game.GameId.S1));
         if (type == com.openggf.game.internal.StandingInputPolicy.class)
@@ -410,8 +431,16 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
                             index == 0x20 ? 4 : defaultOffset : null;
         }
         if (type == com.openggf.game.internal.ScoreAdditionPolicy.class) {
-            return getClass() == Sonic1GameModule.class && retailRomRevision.belongsTo(com.openggf.data.RomIdentity.S1)
-                    ? (T) com.openggf.game.internal.ScoreAdditionPolicy.RETAIL_CAPPED : null;
+            if (getClass() != Sonic1GameModule.class
+                    || !retailRomRevision.belongsTo(com.openggf.data.RomIdentity.S1)) return null;
+            // AddPoints (sub AddPoints.asm:18-58) caps both revisions. Only REV01
+            // advances v_scorelife and only the domestic console awards a life.
+            // Cont_GotoLevel (sonic.asm:3535-3545) leaves v_scorelife intact.
+            return type.cast(retailRomRevision.isRev00()
+                    ? com.openggf.game.internal.ScoreAdditionPolicy.RETAIL_CAPPED
+                    : overseasConsole
+                            ? com.openggf.game.internal.RetailScoreAdditionPolicy.THRESHOLD_ONLY
+                            : com.openggf.game.internal.RetailScoreAdditionPolicy.SCORE_LIVES_RETAINED_ON_CONTINUE);
         }
         if (type == com.openggf.game.resources.PlayerArtTransferPlan.class) {
             int artBase = retailRomRevision == com.openggf.data.RetailRomRevision.S1_REV00
@@ -513,6 +542,14 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
             physicsProvider = new Sonic1PhysicsProvider();
         }
         return physicsProvider;
+    }
+
+    private static final com.openggf.game.rules.GamePolicies POLICIES =
+            new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_1);
+
+    @Override
+    public com.openggf.game.rules.GamePolicies getPolicies() {
+        return POLICIES;
     }
 
     @Override
@@ -737,7 +774,11 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         }
     }
 
-    private static final class Sonic1CrossGameDonorProvider implements CrossGameDonorProvider {
+    private static final class Sonic1CrossGameDonorProvider implements CrossGameDonorProvider, com.openggf.game.internal.DonorLifeArt {
+        @Override public java.util.Map<Character, com.openggf.game.CharacterPresentation.Image> nameFont(com.openggf.data.Rom rom)
+                throws java.io.IOException { return Sonic1CharacterFont.title(rom); }
+        @Override public int lifeArtAddress(String character) { return com.openggf.game.sonic1.constants.Sonic1Constants.ART_NEM_LIFE_ICON_ADDR; }
+
         @Override
         public DonorCapabilities getDonorCapabilities() {
             return Sonic1DonorCapabilities.INSTANCE;

@@ -12,6 +12,7 @@ import com.openggf.game.timing.HardwareTimingJob;
 import com.openggf.game.timing.HardwareTimingSnapshot;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
+import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Field;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -109,7 +111,7 @@ class TestS3kResultsKosQueueRewind {
     }
 
     @Test
-    void postClaimRewindRebuildsRenderOwnerFromClaimedLedgerPayloads() throws Exception {
+    void postClaimRewindRebuildsRenderOwnerAfterTimingPayloadEviction() throws Exception {
         ObjectServices services = TestEnvironment.objectServices();
         var timing = services.hardwareTiming();
         S3kResultsScreenObjectInstance results = ObjectConstructionContext.construct(
@@ -135,8 +137,9 @@ class TestS3kResultsKosQueueRewind {
         PerObjectRewindSnapshot claimedObjectSnapshot =
                 results.captureRewindState(rewindContext);
 
-        timing.restore(claimedTimingSnapshot);
+        timing.retireClaimsAtRewindFloor(claimedTimingSnapshot);
         HardwareTimingSnapshot ledgerBeforeRestore = timing.capture();
+        assertTrue(ledgerBeforeRestore.jobs().isEmpty());
         S3kResultsScreenObjectInstance restored =
                 recreateWithCapturedRewindState(
                         results, claimedObjectSnapshot, services, rewindContext);
@@ -144,7 +147,16 @@ class TestS3kResultsKosQueueRewind {
 
         assertTrue((boolean) field(restored, "artLoaded"));
         assertFalse((boolean) field(restored, "resultsChildrenCreated"));
-        assertNotNull(field(restored, "combinedPatterns"));
+        Pattern[] expectedPatterns = (Pattern[]) field(results, "combinedPatterns");
+        Pattern[] restoredPatterns = (Pattern[]) field(restored, "combinedPatterns");
+        assertEquals(expectedPatterns.length, restoredPatterns.length);
+        byte[] expectedPixels = new byte[Pattern.PATTERN_SIZE_IN_MEM];
+        byte[] restoredPixels = new byte[Pattern.PATTERN_SIZE_IN_MEM];
+        for (int index = 0; index < expectedPatterns.length; index++) {
+            expectedPatterns[index].copyInto(expectedPixels, 0);
+            restoredPatterns[index].copyInto(restoredPixels, 0);
+            assertArrayEquals(expectedPixels, restoredPixels, "restored results tile " + index);
+        }
         assertNotNull(field(restored, "spriteSheet"));
         assertNotNull(field(restored, "renderer"),
                 "post-claim rewind must reconstruct the transient render owner");

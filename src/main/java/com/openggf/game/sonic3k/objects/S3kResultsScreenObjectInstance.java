@@ -30,6 +30,7 @@ import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpriteSheet;
+import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -128,6 +129,7 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
     private boolean initialResultsArtLoadDispatchDeferred;
     private boolean resultsArtLoadDispatchDeferred;
     private Sonic3kObjectArt.QueuedResultsArt queuedResultsArt;
+    private Sonic3kObjectArt.ClaimedResultsArt claimedResultsArt;
     private long resultsGeneralArtOrdinal = -1;
     private long resultsNumberArtOrdinal = -1;
     private long resultsCharacterArtOrdinal = -1;
@@ -269,12 +271,36 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
     }
 
     @Override
+    public PerObjectRewindSnapshot captureRewindState(RewindCaptureContext context) {
+        return super.captureRewindState(context).withObjectSubclassExtra(
+                claimedResultsArt == null ? null : new ClaimedArtSnapshot(claimedResultsArt));
+    }
+
+    @Override
+    public void restoreRewindState(PerObjectRewindSnapshot snapshot, RewindCaptureContext context) {
+        var restoredArt = snapshot.objectSubclassExtra() instanceof ClaimedArtSnapshot art
+                ? art.claimedResultsArt() : null;
+        if (claimedResultsArt != restoredArt) {
+            renderer = null;
+            spriteSheet = null;
+            combinedPatterns = null;
+            mappingFrames = null;
+        }
+        claimedResultsArt = restoredArt;
+        super.restoreRewindState(snapshot, context);
+    }
+
+    private record ClaimedArtSnapshot(Sonic3kObjectArt.ClaimedResultsArt claimedResultsArt)
+            implements PerObjectRewindSnapshot.ObjectSubclassRewindExtra { }
+
+    @Override
     protected void afterGenericRewindStateRestored(RewindCaptureContext context) {
         if (mappingFrames == null) {
             loadDerivedMappingsFromRom();
         }
         if (artLoaded && renderer == null) {
-            restoreClaimedArtRenderOwner();
+            combinedPatterns = claimedResultsArt.assemblePatterns();
+            rebuildArtRenderOwner();
         }
     }
 
@@ -543,10 +569,6 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         // Create advances to Obj_LevelResultsWait and returns; the first wait
         // decrement belongs to the next dispatch, so this pass stops here.
         return false;
-    }
-
-    static boolean romResultsCreateGateReady(int framesAfterDecrement) {
-        return framesAfterDecrement <= 0;
     }
 
     /**
@@ -1466,25 +1488,9 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
     }
 
     private void finishQueuedArt() {
-        combinedPatterns = queuedResultsArt.claim();
+        claimedResultsArt = queuedResultsArt.claim();
         queuedResultsArt = null;
-        rebuildArtRenderOwner();
-    }
-
-    private void restoreClaimedArtRenderOwner() {
-        var timing = services().hardwareTiming();
-        combinedPatterns = Sonic3kObjectArt.assembleClaimedResultsArt(
-                List.of(
-                        timing.claimedPayload(
-                                HardwareWorkKind.KOS_MODULE_QUEUE,
-                                resultsGeneralArtOrdinal),
-                        timing.claimedPayload(
-                                HardwareWorkKind.KOS_MODULE_QUEUE,
-                                resultsNumberArtOrdinal),
-                        timing.claimedPayload(
-                                HardwareWorkKind.KOS_MODULE_QUEUE,
-                                resultsCharacterArtOrdinal)),
-                act);
+        combinedPatterns = claimedResultsArt.assemblePatterns();
         rebuildArtRenderOwner();
     }
 
@@ -1647,7 +1653,7 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         if (camera == null) return;
 
         // xOffset() is (viewportWidth - 320) / 2; 0 at native 320 (byte-identical).
-        int baseX = camera.getX() + xOffset();
+        int baseX = pictureLeftWorldX(camera) + xOffset();
         int baseY = camera.getY();
 
         int worldX = baseX + element.currentScreenX();
@@ -1673,7 +1679,7 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         var pieces = spriteSheet.getFrame(frameIndex).pieces();
         for (int i = 0; i < pieces.size(); i++) {
             var piece = pieces.get(i);
-            int screenX = worldX - camera.getX() + piece.xOffset();
+            int screenX = worldX - pictureLeftWorldX(camera) + piece.xOffset();
             int screenY = worldY - camera.getY() + piece.yOffset();
             if (screenX > -32 && screenX < width && screenY > -32 && screenY < 224) {
                 renderer.drawFramePieceByIndex(frameIndex, i, worldX, worldY, false, false);

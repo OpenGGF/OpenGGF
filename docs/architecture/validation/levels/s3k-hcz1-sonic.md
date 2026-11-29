@@ -1,5 +1,29 @@
 # S3K HCZ act 1 — Sonic route coverage
 
+## Badnik score popup dispatch (2026-11-22)
+
+`TestDestructionEffects` checks first-free allocation with the freed animal
+both before and after the explosion in the slot scan. It checks the score
+mapping, first three-pixel rise, failed animal allocation and restore to a
+freshly recreated animal between passes. The original-input HCZ slice
+independently observes a clear slot 17 on row 417 and the popup at
+`$021C/$05BE` on row 418, with zero differences on 29,285 retained comparator
+rows. The existing [slot-occupancy discrepancy](../../../status/known-discrepancies.md#object-slot-occupancy-is-not-compared-and-diverges-from-rom-in-all-three-games)
+covers other placement and allocation differences. The viewport, donor and
+team matrix and full-world rewind at the HCZ encounter remain open.
+
+## Temporal scroll matching (2026-11-16)
+
+`TestHczMotionContinuity` adds 12 bounded ROM-backed checks across both acts:
+vertical band crossings, exact horizontal/scalar vertical amounts, frozen and
+held publications, wall-plane discrete shake, completion deformation and an
+expected wall-to-normal snap. Negative controls reject unaligned rows and frozen
+backgrounds. HCZ's background vertical line/column arrays are null; no such array
+bug is claimed. Tests supply typed publications to production handlers/phases;
+they do not certify event-driven publication lifecycle, held/resumed history,
+rewind/load transitions or rendered pixels. Existing route, viewport and team
+gaps remain. See the [review follow-up](../../designs/2026-10-31-presentation-interpolation-design.md#review-follow-up-after-pr-345-2026-11-16).
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and
@@ -28,7 +52,7 @@ bounded configuration/route evidence, not full level certification or trace pari
 | LOAD / fresh live handoff | `TestGameLoopFreshLevelHandoff`, ROM-backed focused lane | Real fade callback retains PALETTE_FADE and defers four title archives to the next iteration; recording and live drivers restore destination slots before the no-VInt initial sprite pass and ordinary gameplay. Pause and two consecutive loads are covered. Pending fresh transitions exclude rewind; broader viewport/donor/team handoff coverage remains open. |
 | LOAD / timeline boundary | `TestS3kHcz1ReloadRewind` | Actual act-2 reload replaces object ownership and clamps live rewind history to the new root; 30 new-act frames restore/replay twice. Checkpoint/death-restart remains open. |
 | Configuration entry and reset | `TestS3kHcz1EntryMatrix`,30 production cases plus6 legacy geometry cases | Five production presets × off/S1/S2: actual movement admission, two entire-world30-frame replay cycles and two repeated production resets. Actual donor-supported CPU art/chain, main/camera focus and configured/resolved width are checked after restore/replay/load. Separate512/640 rows preserve the original custom geometry/reset assertions. Exact scoped qualification below; additional supported main/team and death/checkpoint products remain open. |
-| Full-route configuration axes | `TestS3kHcz1CompatibilityRoutes`, 15 cases | All five historical raw widths × off/S1/S2 complete with ordinary pad inputs, no P1 death/drowning, CPU lifecycle checks, six-hit defeat and actual reload. Other main characters/teams remain open. |
+| Full-route configuration axes | `TestS3kHcz1CompatibilityRoutes`, 14 cases, plus the native 320/off route pilot | Covers five historical raw widths × off/S1/S2 with ordinary pad inputs, no P1 death/drowning, CPU lifecycle checks, six-hit defeat and actual reload. Three inherited S1 donor watchdog failures are recorded in the [test pruning audit](../../audits/testing/2026-11-18-test-pruning-audit.md#validation). Other main characters/teams remain open. |
 | REWIND / horizontal arena admission | `TestS3kHcz1RouteRewind`, five independent width cases | Capture before the horizontal lock; 30 saved-input frames must cross it, then immediate restore and forward replay twice must match all registered owners. Native ROM min/max X bounds remain `3680`. This late checkpoint uses donor off; donor entry replay is covered separately. |
 | Arena trigger boundaries | `TestHczMinibossRomParity` | Initial camera window and horizontal admission checked on both sides at all five widths, retaining vertical-gate independence and native world-bound writes. |
 | PRESENT / ORACLE | Separate trace/native lanes | No pixels/audio or trace comparison is claimed. |
@@ -614,3 +638,22 @@ multi-sidekick tests cover extension-owner relinking and cleanup.
 These are local release/rewind obligations. The HCZ slice and sibling traces
 remain the route checks; inherited segment-start state differences, broader
 character/donor/viewport coverage and the matrix's other gaps remain open.
+
+## Water-wall lifetime and spray admission
+
+`TestHCZWaterWallObjectInstance` dispatches both Hydrocity wall subtypes
+through the S3K object manager. It covers the inclusive coarse-X fringe,
+draw-tail deletion, placement readmission, the previous render bit, the
+cleanup underflow and enemy-art submission, and forward spray slots and RNG
+through object recreation. `Sprite_OnScreen_Test` and
+`Delete_Sprite_If_Not_In_Range` clear the placement bit before deletion
+(sonic3k.asm:37302-37318,37341-37357). The vertical fall callback can also
+clear it while its cleanup slot stays live (sonic3k.asm:65327-65351).
+
+The dispatch fixture uses Sonic. It checks the unsigned coarse boundary at
+320 px and the horizontal wall's survival at 528 px, including admission of
+the first HCZ1 placement at X=$0A00 when the camera reaches X=$0780. Other
+viewport, donor and team combinations and whole-route native pixel parity
+remain outside this coverage. The
+[child lifetime and audio audit](../../../status/s3k-known-bugs.md#hcz-geyser-child-lifetimes-and-cleanup-sound-commands)
+tracks the remaining object parity gaps.

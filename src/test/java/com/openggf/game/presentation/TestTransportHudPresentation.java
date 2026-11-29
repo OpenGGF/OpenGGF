@@ -53,34 +53,57 @@ class TestTransportHudPresentation {
     }
 
     @Test
-    void drainedRewindIsToldByFrameDashesAndGlyphShapeNotOnlyColour() throws Exception {
+    void drainedRewindKeepsASolidTrackAndCarriesARedMeterOutlineAndStopGlyph() throws Exception {
         for (int width : new int[] {320, 400}) {
-            var drained = new TransportHud.Message(TransportHud.Status.REWIND_EMPTY, "REW", "0.0s", "", 0, "10.0s");
+            var drained = new TransportHud.Message(TransportHud.Status.REWIND_EMPTY, "REW", "0.0s", "", 0, "10.0s",
+                    TransportHud.ValueMark.NONE, 0, 100);
+            var trough = new TransportHud.Message(TransportHud.Status.REWIND_EMPTY, "REW", "0.0s", "", 0, "10.0s",
+                    TransportHud.ValueMark.NONE, 0, 50);
             var counting = new TransportHud.Message(TransportHud.Status.REWIND, "REW", "6.4s", "", 64, "10.0s");
             var text = PixelFontTextRenderer.compactMenu();
             var empty = TransportHud.layout(text, width, TransportHud.Placement.ABOVE_LIVES, drained);
             var full = TransportHud.layout(text, width, TransportHud.Placement.ABOVE_LIVES, counting);
             assertEquals(full.width(), empty.width(), "the reserved value keeps the plate and meter still");
+            assertEquals(full.height(), empty.height(), "the outline fits the meter's free rows");
             RgbaImage drainedPixels = render(width, 0, 0, 0, TransportHud.Placement.ABOVE_LIVES, drained);
+            RgbaImage troughPixels = render(width, 0, 0, 0, TransportHud.Placement.ABOVE_LIVES, trough);
             RgbaImage countingPixels = render(width, 0, 0, 0, TransportHud.Placement.ABOVE_LIVES, counting);
             int frameX = empty.x() + empty.width() / 2, frameY = empty.y();
-            assertTrue(amber(drainedPixels.argb(frameX, frameY)), "drained frame carries the status colour");
-            assertFalse(amber(countingPixels.argb(frameX, frameY)), "a counting frame keeps the shared edge");
+            assertEquals(countingPixels.argb(frameX, frameY), drainedPixels.argb(frameX, frameY),
+                    "the plate frame keeps the shared edge; the meter carries the empty state");
             int trackY = empty.y() + empty.height() - 4, trackX = empty.x() + 4;
-            assertTrue(amber(drainedPixels.argb(trackX, trackY)) && amber(drainedPixels.argb(trackX + 1, trackY)));
-            assertFalse(amber(drainedPixels.argb(trackX + 2, trackY)) || amber(drainedPixels.argb(trackX + 3, trackY)),
-                    "the empty track breaks into dashes");
+            int trackWidth = empty.width() - 8;
+            int track = drainedPixels.argb(trackX, trackY);
+            assertFalse(red(track), "the empty track is the shared track colour, not red");
+            for (int x = trackX; x < trackX + trackWidth; x++) {
+                for (int y = trackY; y < trackY + 2; y++) {
+                    assertEquals(track, drainedPixels.argb(x, y), "solid empty track, no dashes, at " + x + "," + y);
+                }
+            }
+            assertEquals(countingPixels.argb(trackX + trackWidth - 1, trackY), track,
+                    "the same unlit track as a counting meter");
+            for (int x = trackX - 1; x <= trackX + trackWidth; x++) {
+                assertTrue(red(drainedPixels.argb(x, trackY - 1)) && red(drainedPixels.argb(x, trackY + 2)),
+                        "outline above and below at " + x);
+            }
+            assertTrue(red(drainedPixels.argb(trackX - 1, trackY)) && red(drainedPixels.argb(trackX + trackWidth, trackY + 1)),
+                    "outline sides");
+            assertFalse(red(countingPixels.argb(trackX, trackY - 1)), "a counting meter has no outline");
+            int peakRed = (drainedPixels.argb(trackX, trackY - 1) >>> 16) & 255;
+            int troughRed = (troughPixels.argb(trackX, trackY - 1) >>> 16) & 255;
+            assertTrue(troughRed < peakRed && troughRed > ((countingPixels.argb(trackX, trackY - 1) >>> 16) & 255),
+                    "the pulse's trough is a softer red, still distinct from no outline");
             // Skip-to-start: the glyph's first column is a full stop bar; the rewind arrows taper there.
             int glyphX = empty.x() + 4, glyphY = empty.y() + 4;
-            assertTrue(amber(drainedPixels.argb(glyphX, glyphY)) && amber(drainedPixels.argb(glyphX, glyphY + 6)));
+            assertTrue(red(drainedPixels.argb(glyphX, glyphY)) && red(drainedPixels.argb(glyphX, glyphY + 6)));
             int cyanTop = countingPixels.argb(glyphX, glyphY);
             assertTrue((cyanTop & 255) < 100, "the rewind glyph has no stop bar");
         }
     }
 
-    private static boolean amber(int argb) {
+    private static boolean red(int argb) {
         int r = (argb >>> 16) & 255, g = (argb >>> 8) & 255, b = argb & 255;
-        return r > 180 && g > 100 && b < 90;
+        return r > 150 && r > g + 60 && r > b + 60;
     }
 
     private static RgbaImage render(int width, float r, float g, float b) throws Exception {
