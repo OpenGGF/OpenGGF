@@ -6,18 +6,13 @@ under the matching area heading; see the
 
 ## Frame-deadline performance
 
-- Sonic CD reads CD-DA in smaller batches, spreading CHD decompression across playback frames.
-
-## Frame-deadline performance
-
 - Rasterize oversized background planes at screen width while preserving their parallax wrap, water effects and sprite-priority masks.
 - Reuse the engine's default stencil for native sprite coverage, avoiding per-pass stencil copies.
-- `RouteFrameBudgetProbe` can profile Sonic CD routes from a user-supplied disc, with the same frame CSV, audio and rewind options as cartridge routes.
+- Split the object execution loops into smaller phases, so loading a new object type no longer forces a long recompile of the whole loop.
 - Skip palette sampling for tile priority masks and colour transforms for sprites with default hue and tint.
-
-## Frame-deadline performance
-
 - Reduced temporary allocations during sprite preparation, SAT replay, and hardware timing service.
+- Sonic CD reads CD-DA in smaller batches, spreading CHD decompression across playback frames.
+- `RouteFrameBudgetProbe` can profile Sonic CD routes from a user-supplied disc, with the same frame CSV, audio and rewind options as cartridge routes.
 
 ## Gameplay and presentation
 
