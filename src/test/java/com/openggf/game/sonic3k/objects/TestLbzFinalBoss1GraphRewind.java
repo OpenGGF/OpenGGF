@@ -105,7 +105,7 @@ class TestLbzFinalBoss1GraphRewind {
         assertEquals(3, retiredIds.size());
         CompositeSnapshot beforeDetach = h.registry.capture();
         h.hitTop(boss);
-        List<CompositeSnapshot> expected = h.advance(2, 24);
+        List<CompositeSnapshot> expected = h.advance(2, 96);
         h.assertAbsent(retiredIds);
         h.destructiveRestore(beforeDetach, boss);
         h.hitTop((LbzFinalBoss1Instance) h.byId(bossId));
@@ -115,11 +115,46 @@ class TestLbzFinalBoss1GraphRewind {
 
         CompositeSnapshot afterRetirement = assertDoesNotThrow(h.registry::capture);
         List<Link> remaining = h.links();
-        List<CompositeSnapshot> later = h.advance(26, 12);
+        List<CompositeSnapshot> later = h.advance(98, 12);
         h.destructiveRestore(afterRetirement, h.byId(bossId));
         assertEquals(remaining, h.links());
         h.assertAbsent(retiredIds);
-        h.assertReplay(later, 26);
+        h.assertReplay(later, 98);
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void detachedLaserHeadKeepsItsSlotAndMovesWithIndexedVelocity() throws Exception {
+        Harness h = new Harness();
+        var boss = h.allocateBoss();
+        boss.setRenderXFlipForTest(false);
+        h.advance(1, 1);
+        var top = h.manager.activeObjectsOfType(LbzFinalBoss1Instance.TurretSegmentChild.class)
+                .stream().min(Comparator.comparingInt(LbzFinalBoss1Instance.TurretSegmentChild::getDyForTest))
+                .orElseThrow();
+        LbzFinalBoss1Instance.LaserHeadChild head = null;
+        for (var candidate : h.manager.activeObjectsOfType(LbzFinalBoss1Instance.LaserHeadChild.class)) {
+            if (field(candidate, "segment") == top) {
+                head = candidate;
+                break;
+            }
+        }
+        assertNotNull(head);
+        var id = h.id(head);
+        head.forceArcStepForTest(9); // Unflipped step uses the velocity word unmodified.
+        h.hitTop(boss);
+        h.advance(2, 1);
+        assertTrue(h.manager.getActiveObjects().contains(head),
+                "loc_849D8 switches routines without retiring the head");
+        assertSame(head, h.byId(id), "the detached head keeps the same slot identity");
+        int x = head.getX();
+        int y = head.getY();
+        CompositeSnapshot detached = h.registry.capture();
+        var forward = h.advance(3, 1);
+        assertEquals(x + 1, head.getX(), "Obj_VelocityIndex byte offset 4 supplies +$100 X");
+        assertEquals(y - 1, head.getY(), "MoveSprite applies -$100 before gravity");
+        h.destructiveRestore(detached, boss);
+        h.assertReplay(forward, 3);
     }
 
     @ParameterizedTest
@@ -158,9 +193,8 @@ class TestLbzFinalBoss1GraphRewind {
 
     /**
      * loc_7321A's muzzle names its head through parent3. A detached top segment turns
-     * that head into Obj_FlickerMove (Child_Draw_Sprite_FlickerMove), which the engine
-     * retires; the muzzle must not keep a rewind reference to the retired head in any
-     * of its stages.
+     * that head into Obj_FlickerMove (Child_Draw_Sprite_FlickerMove). Once the
+     * flight is culled, the muzzle must release its rewind reference.
      */
     @ParameterizedTest
     @ValueSource(strings = {"countdown", "blink", "fired"})
@@ -198,7 +232,7 @@ class TestLbzFinalBoss1GraphRewind {
             assertFalse(muzzle.isDestroyed());
         }
         h.hitTop(boss);
-        for (int index = 0; index < 40; index++) {
+        for (int index = 0; index < 96; index++) {
             h.advance(frame++, 1);
             assertDoesNotThrow(h.manager::validateRewindReferenceClosure, stage + " frame " + frame);
         }

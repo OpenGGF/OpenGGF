@@ -1647,10 +1647,18 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         private int step;
         private int stepTimer;
         private int flickerPhase;
+        private boolean detached;
+        private boolean deletePending;
+        private int flightX;
+        private int flightY;
+        private int flightXVelocity;
+        private int flightYVelocity;
+        private int velocitySelector;
 
         public LaserHeadChild(LbzFinalBoss1Instance boss, TurretSegmentChild segment, int subtype) {
             super(boss, "LBZFinalBoss1LaserHead", 0, 0);
             this.segment = segment;
+            this.velocitySelector = subtype;
             this.step = subtype == 0 ? 0 : 8;
             applyStep();
             // loc_731CE falls directly through loc_731F4 with $2E still zero,
@@ -1660,6 +1668,10 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
         @Override
         public void update(int vIntRunCount, PlayableEntity player) {
+            if (detached) {
+                moveDetachedHead();
+                return;
+            }
             if (boss.isDestroyed() || (boss.statusBits & STATUS_DEFEATED) != 0
                     || segment == null) {
                 ObjectLifetimeOps.expireDynamic(this);
@@ -1677,15 +1689,58 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             }
             x = (segment.getX() + X_OFFSETS[step]) & 0xFFFF;
             y = (segment.getY() - 8) & 0xFFFF;
-            // ROM Child_Draw_Sprite_FlickerMove: drawn every other frame.
+            // Keep the attached arc's presentation until the handoff to Obj_FlickerMove.
             flickerPhase ^= 1;
             visible = flickerPhase == 0 && FRAMES[step] != 0x2D;
             updateDynamicSpawn(getX(), getY());
             if (detachedSegment) {
                 // ROM loc_731F4 runs sub_733FC before Child_Draw_Sprite_FlickerMove
                 // sees the detached parent and turns this child into debris.
-                ObjectLifetimeOps.expireDynamic(this);
+                beginDetachedFlight();
             }
+        }
+
+        private void beginDetachedFlight() {
+            // loc_731F4 (sonic3k.asm:152751-152754) supplies index 4.
+            // Set_IndexedVelocity / Obj_VelocityIndex (sonic3k.asm:179254-179275)
+            // add subtype * 2 and reverse the horizontal word for an X-flipped head.
+            int xVelocity = velocitySelector == 0 ? 0x100 : -0x200;
+            flightXVelocity = hFlip ? -xVelocity : xVelocity;
+            flightYVelocity = velocitySelector == 0 ? -0x100 : -0x200;
+            flightX = x << 16;
+            flightY = y << 16;
+            detached = true;
+            flickerPhase = 0;
+            visible = true;
+            segment = null;
+            boss = null;
+        }
+
+        private void moveDetachedHead() {
+            if (deletePending) {
+                ObjectLifetimeOps.expireDynamic(this);
+                return;
+            }
+            // Obj_FlickerMove (sonic3k.asm:179086-179100) applies the old
+            // velocity before gravity, culls in world space, then flickers.
+            flightX += flightXVelocity << 8;
+            flightY += flightYVelocity << 8;
+            flightYVelocity = (short) (flightYVelocity + 0x38);
+            x = (flightX >>> 16) & 0xFFFF;
+            y = (flightY >>> 16) & 0xFFFF;
+            updateDynamicSpawn(x, y);
+            var svc = tryServices();
+            var camera = svc == null ? null : svc.camera();
+            if (camera != null && (isCoarseXOutOfRange(x, camera.getX(), coarseXCullRange())
+                    || ((y - camera.getY() + 0x80) & 0xFFFF) > 0x200)) {
+                // Go_Delete_Sprite_3 (sonic3k.asm:179245-179249) defers release
+                // until the next dispatch of this slot.
+                deletePending = true;
+                visible = false;
+                return;
+            }
+            flickerPhase ^= 1;
+            visible = flickerPhase == 0;
         }
 
         private void advanceStep() {
@@ -1737,8 +1792,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         private static final int[] CHARGE_FRAMES = {0x17, 0x17, 0x18, 0x19, 0x1A, 0x1B};
 
         /**
-         * parent3 until loc_732BA: the fired bolt never reads it again. Dropped earlier
-         * when the head retires, so no stage keeps a reference to a retired object.
+         * parent3 until loc_732BA or until the head leaves the allocation table.
          */
         private LaserHeadChild head;
         /** The parent3 position Refresh_ChildPositionAdjusted last read from the head. */
@@ -1793,17 +1847,15 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         }
 
         private void updateCharging() {
+            if (head != null && (head.detached || head.isDestroyed()) && chargeIndex < 0 && !blinking) {
+                // loc_73232 (sonic3k.asm:152775-152784) tests the head's status bit 7
+                // during the countdown, as soon as it changes to Obj_FlickerMove.
+                ObjectLifetimeOps.expireDynamic(this);
+                return;
+            }
             if (head != null && head.isDestroyed()) {
-                if (chargeIndex < 0 && !blinking) {
-                    // loc_73232: btst #7,status(parent3) / bne loc_7326A deletes the
-                    // counting-down muzzle. The engine retires the head where
-                    // Child_Draw_Sprite_FlickerMove sets that bit on a detached segment.
-                    ObjectLifetimeOps.expireDynamic(this);
-                    return;
-                }
-                // loc_73270 / loc_732A8 keep reading parent3 without that test. The
-                // ROM head is now Obj_FlickerMove debris, which the engine does not
-                // model; the muzzle holds the head's last position instead.
+                // Blink/charge continue to refresh the last position while the
+                // native head exists (loc_73270 / loc_732A8).
                 head = null;
             }
             if (head != null) {
