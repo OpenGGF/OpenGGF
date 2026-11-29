@@ -513,7 +513,9 @@ public final class LiveRewindManager {
         RewindContext context = rewindContextForPublicEntry(mode);
         if (!context.supported() || nonRewindableTransitionPending || input == null
                 || !enabled(scriptedRewind(context))) {
-            clear();
+            if (clear() && executedOwner.getRewindController() == null) {
+                executedOwner.hardwareTiming().retireClaimsWithoutHistory();
+            }
             return;
         }
         if (rewinding) {

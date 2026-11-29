@@ -30,7 +30,7 @@ import java.util.Optional;
  * Each stage awards one of seven Chaos Emeralds upon successful completion.
  */
 public class Sonic3kSpecialStageProvider implements SpecialStageProvider, com.openggf.game.internal.NativeSpecialStagePacing, SpecialStageResultsEntry, S3kSpecialStageWorldAccess.ContextualResults,
-        com.openggf.game.nativemenu.NativeMenuSpecialStage {
+        com.openggf.game.nativemenu.NativeMenuSpecialStage, com.openggf.game.internal.SpecialStageEntryWhiteOut {
     private final Sonic3kSpecialStageManager manager;
 
     /** Receives a Blue Spheres stage's outcome: cleared, and {@code Special_stage_rings_left}. */
@@ -197,6 +197,11 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, com.op
         int ringsLeft = manager.getRingsLeft();
         disarmBlueSpheres();
         return entry.onReturn().finished(cleared, ringsLeft);
+    }
+
+    @Override
+    public void completeEntryWhiteOut() {
+        manager.completeEntryWhiteOut();
     }
 
     @Override

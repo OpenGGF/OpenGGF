@@ -409,7 +409,7 @@ final class GameLoopBonusStageSession {
     }
 
     private void resumeWithoutBonusCheckpoint(BonusStageProvider provider, BonusStageType directType) {
-        // loc_4A024 (sonic3k.asm:96716-96732) and loc_4BC6A (sonic3k.asm:99035-99049)
+        // loc_4A024 (sonic3k.asm:96716-96733) and loc_4BC6A (sonic3k.asm:99035-99049)
         // reload the saved word, which a direct menu launch set to the bonus act itself.
         if (directType != null && directType != BonusStageType.NONE) {
             doEnterBonusStage(provider, directType, null);

@@ -2997,14 +2997,8 @@ found coverage gaps beyond the corrected native S1/S3K fade commands:
   semantics, including a possible PSG halt without the source driver's silence
   burst. The terminal-stop capability check preserves existing donor key-off
   behavior; it does not certify donor fade parity.
-- The legacy direct-read adapter has no driver-level sample-clock service for
-  a songless fade. Forward presentation and service-based capture advance its
-  counters, but direct-read compatibility calls advance sequencers only.
 
-These are open implementation/coverage limitations, not permission to omit
-differences from an oracle. Closing the two fade issues requires host/source
-command semantics and a shared cadence model for songless direct reads; no
-comparison-state hydration or fitted timing is permitted.
+These are open implementation/coverage limitations, not permission to omit differences from an oracle. Closing the donor fade issue requires host/source command semantics; no comparison-state hydration or fitted timing is permitted.
 
 ---
 

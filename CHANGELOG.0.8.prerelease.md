@@ -7,6 +7,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Holding rewind as a level reveal fade ends now starts rewinding on the next
+  eligible frame and preserves the existing rewind history.
+
 - **Retail cheats:** Sonic 1 recognizes its regional title codes and A+Start.
   Sonic 2's Options sound test unlocks A+Start level select and awards 15
   continues. Sonic 2 and Knuckles in Sonic 2 award the emerald count when
@@ -18,6 +21,8 @@ under the matching area heading; see the
   include the Lava Reef boss, Hidden Palace, the Death Egg finale, Pachinko,
   Slots and both Blue Sphere sets. C cycles the numbered teams, Start observes
   their stage restrictions, and Sound Test uses the original button controls.
+  Both special-stage choices fade the menu to white and return to Angel Island
+  Act 1 in a no-save session.
 
 - **Sonic 2 special stage:** the checkered START flags no longer fly out over
   the black side bars when the stage begins, or when rewind plays the start
@@ -103,7 +108,8 @@ under the matching area heading; see the
   starts its animation on the right frame and stays in step with the original.
 
 - Super Sonic and Super Knuckles now leave bursts of stars at high ground
-  speed in ordinary stages. Doomsday retains its continuous flight sparkles.
+  speed in ordinary stages, including during Knuckles' fast glide slide.
+  Doomsday retains its continuous flight sparkles.
 
 - Sonic 1 and Sonic 3 & Knuckles special stages now award a Continue at 50
   rings and lives at 100 and 200 rings. Sonic 1's 1UP block grants a life
@@ -165,8 +171,9 @@ under the matching area heading; see the
 
 - **Sonic 1 and 2 extra-life audio:** a jingle that plays over silence now
   keeps sound effects blocked for the cartridge's full fade-in hold. Sonic 1
-  music fades finish with the original global stop, which resets FM mode and
-  lets new effects play again on the following service.
+  music fades finish with the original global stop even when no song is
+  playing. The stop resets FM mode and lets new effects play again on the
+  following service.
 
 - **Sonic 1 music loads** now finish with the cartridge's FM and PSG note-off
   pass before the new song starts. The closing pass skips slots claimed by
@@ -185,6 +192,9 @@ under the matching area heading; see the
   the music and sound-effect update on services 6, 12 and 18, then every six.
   Sonic & Knuckles and locked-on Sonic 3 & Knuckles repeat on services 6, 11
   and 16, then every five.
+
+- **Sonic 3 & Knuckles audio tools** now reach the global stop on schedule
+  when reading samples directly during a fade with no song playing.
 
 - **Knuckles' glide-slide dust:** Sonic 3 & Knuckles and Knuckles in Sonic 2 now
   emit dust when Knuckles slides out of a glide. In Angel Island, the dust slots
@@ -604,6 +614,14 @@ under the matching area heading; see the
   image, prebuilt act-transition images and rewind restores; tests check each
   writer's result against a full rebuild. The Lava Reef crusher's single-cell path
   is folded into it. Pixels are unchanged.
+
+- **Wing Fortress** saves cannon-platform contact facts without formatting
+  diagnostic text on collision frames. The trace diagnostic still displays the
+  last contact when requested.
+
+- **Sonic 1 and Sonic 3 & Knuckles** prepare stock object factories during
+  level setup, removing a hitch when the first layout object spawns.
+  Launch Base alarms reuse the stock factory table for their Flybots.
 
 - **Level load frame hitches:** every death respawn, act change and new game
   built the whole level's foreground layer in the frame that finished the load
@@ -1320,6 +1338,10 @@ under the matching area heading; see the
   no interpolation remain the defaults.
 
 ## Maintenance and release preparation
+
+- **Long gameplay sessions release old ROM work.** The hardware timing queue
+  retires claimed jobs as rewind history moves past them. S3K results screens
+  retain the art they need to redraw after a rewind.
 
 - Sonic 3 & Knuckles live rewind history uses about 18 MB less memory. Every
   rewind checkpoint held its own roughly 52 KB copy of the physical object-RAM

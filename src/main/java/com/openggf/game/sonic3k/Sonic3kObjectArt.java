@@ -1224,19 +1224,6 @@ public class Sonic3kObjectArt {
                 resultsArtDestinations(charDestVram));
     }
 
-    /**
-     * Reassembles transient results-screen patterns from payloads retained by
-     * already-claimed hardware jobs after rewind.
-     */
-    public static Pattern[] assembleClaimedResultsArt(
-            List<byte[]> payloads, int act) {
-        int charDestVram = act == 0
-                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1
-                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2;
-        return assembleResultsPatterns(
-                payloads, resultsArtDestinations(charDestVram));
-    }
-
     private static int[] resultsArtDestinations(int charDestVram) {
         return new int[] {
                 0,
@@ -1319,15 +1306,54 @@ public class Sonic3kObjectArt {
             return handles.stream().allMatch(queue::isReady);
         }
 
-        public Pattern[] claim() {
+        public ClaimedResultsArt claim() {
             if (!isReady()) {
                 throw new IllegalStateException("results KosM art is not ready");
             }
-            return assembleResultsPatterns(
-                    handles.stream().map(queue::claim).toList(),
-                    destinations);
+            return new ClaimedResultsArt(handles.stream().map(queue::claim).toList(), destinations);
+        }
+    }
+
+    /** Immutable results-owner payload. The queue gives each claim its own bytes. */
+    public static final class ClaimedResultsArt {
+        private final List<byte[]> payloads;
+        private final int[] destinations;
+
+        private ClaimedResultsArt(List<byte[]> payloads, int[] destinations) {
+            this.payloads = payloads;
+            this.destinations = destinations;
         }
 
+        public Pattern[] assemblePatterns() {
+            return assembleResultsPatterns(payloads, destinations);
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) {
+                return true;
+            }
+            if (!(other instanceof ClaimedResultsArt art)
+                    || !Arrays.equals(destinations, art.destinations)
+                    || payloads.size() != art.payloads.size()) {
+                return false;
+            }
+            for (int index = 0; index < payloads.size(); index++) {
+                if (!Arrays.equals(payloads.get(index), art.payloads.get(index))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @Override
+        public int hashCode() {
+            int result = Arrays.hashCode(destinations);
+            for (byte[] payload : payloads) {
+                result = 31 * result + Arrays.hashCode(payload);
+            }
+            return result;
+        }
     }
 
     /**

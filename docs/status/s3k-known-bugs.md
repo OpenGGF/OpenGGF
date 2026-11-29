@@ -8,6 +8,17 @@ deliberate bug-fixes of ROM data), see
 
 For general (cross-game) bugs, see [known-bugs.md](known-bugs.md).
 
+## S3K PAL songless fades omit the extra driver service
+
+`zVInt` (Sound/Z80 Sound Driver.asm:470-499) uses the global PAL divider to
+repeat `zUpdateEverything`. The extra update also runs `zDoMusicFadeOut`
+(Sound/Z80 Sound Driver.asm:2331-2355) while music slots are empty. OpenGGF
+selects the PAL repeat rule from a loaded song, so songless fades take one
+step of the delay per V-blank in both forward and direct-read presentation.
+
+Remove this entry once the PAL host services the divider without a loaded song
+and tests verify the terminal stop on the correct V-blank.
+
 ## Level select cartridge and launch boundaries
 
 - **Standalone tables (0.9).** Standalone Sonic 3 still uses the engine's
@@ -21,20 +32,16 @@ For general (cross-game) bugs, see [known-bugs.md](known-bugs.md).
 - **Direct mini-game lifecycle.** The locked-on menu can load both bonus
   interiors and both special-stage banks. Its direct bonus restart rebuilds
   the interior without carrying the exit ring and shield state that
-  `loc_4A024` (`sonic3k.asm:96716-96732`) and
-  `loc_4BC6A` (`sonic3k.asm:99035-99049`) save. Its special-stage launch rebuilds the return
-  level under the host fade before the special stage initializes. The
-  cartridge dispatches directly to Special Stage, which fades the menu's last
-  image (`LevelSelect_SpecialStage` (`sonic3k.asm:10145-10160`)
-  and `SpecialStage` (`sonic3k.asm:10621-10629`)).
+  `loc_4A024` (`sonic3k.asm:96716-96733`) and
+  `loc_4BC6A` (`sonic3k.asm:99035-99049`) save.
 - **Sound-test audio.** `zPlaySoundByIndex` (Sound/Z80 Sound Driver.asm:1641-1655)
   accepts unused SFX slots `$DD–$DF`. The engine's SFX loader does not load
   those slots.
 - **Removal condition.** Qualify each standalone table and its dispatch
   against its own cartridge, carry the direct bonus restart state, and
-  verify the special-stage entry presentation and return across the
-  level-select boundary. Verify the three unused sound IDs against the ROM
-  before adding their audio content.
+  verify the three unused sound IDs against the ROM before adding their audio
+  content.
+
 ## S3K sidekick death checks can read a cached boundary
 
 `Tails_Check_Screen_Boundaries` (sonic3k.asm:28447-28483) and the hurt-stop

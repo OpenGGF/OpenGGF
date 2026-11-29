@@ -1,11 +1,21 @@
 package com.openggf.game.sonic3k.levelselect;
 
 import com.openggf.GameLoop;
+import com.openggf.GameLoopTestStep;
 import com.openggf.audio.AudioRequestObserver;
 import com.openggf.control.InputHandler;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PlayerInputState;
 import com.openggf.game.BonusStageType;
+import com.openggf.game.CheckpointState;
+import com.openggf.game.save.SaveSessionContext;
+import com.openggf.game.save.SelectedTeam;
+import com.openggf.game.session.EngineServices;
+import com.openggf.game.session.GameplaySessionFactory;
+import com.openggf.game.session.GameplayTeamBootstrap;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic3k.Sonic3kCheatFlags;
+import com.openggf.graphics.FadeManager.FadeState;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelSelectProvider;
@@ -45,9 +55,12 @@ class TestS3kLevelSelect {
         var fixture = HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
         loop = new GameLoop(input);
         loop.setGameplayMode(fixture.gameplayMode());
-        loop.setGameMode(GameMode.LEVEL_SELECT);
+        activateMenu();
+    }
+
+    private void activateMenu() {
+        loop.initializeLevelSelectMode();
         menu = (Sonic3kLevelSelectManager) loop.getLevelSelectProvider();
-        menu.initialize();
         for (int frame = 0; frame < 32; frame++) menu.update(input);
         assertEquals(LevelSelectProvider.State.ACTIVE, menu.getState());
     }
@@ -138,6 +151,87 @@ class TestS3kLevelSelect {
         launch(row);
         advanceUntil(() -> loop.getCurrentGameMode() == GameMode.SPECIAL_STAGE);
         assertEquals(stage, GameServices.module().getSpecialStageProvider().getCurrentStage());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"30", "31"})
+    void selectionFadesTheMenuToWhiteBeforeRevealingTheStage(int row) {
+        var menuWorld = SessionManager.getCurrentWorldSession();
+        launch(row);
+        assertEquals(GameMode.LEVEL_SELECT, loop.getCurrentGameMode());
+        assertEquals(FadeState.FADING_TO_WHITE, GameServices.fade().getState());
+        assertSame(menuWorld, SessionManager.getCurrentWorldSession());
+        for (int frame = 0; frame < 60 && loop.getCurrentGameMode() == GameMode.LEVEL_SELECT; frame++) {
+            var fade = GameServices.fade().getState();
+            assertTrue(fade == FadeState.FADING_TO_WHITE || fade == FadeState.HOLD_WHITE);
+            loop.step();
+        }
+        assertEquals(GameMode.SPECIAL_STAGE, loop.getCurrentGameMode());
+        assertEquals(FadeState.FADING_FROM_WHITE, GameServices.fade().getState());
+    }
+
+    @Test
+    void debugStageNumberSamplesAHeldWhenTheWhiteOutFinishes() {
+        var flags = GameServices.module().getGameService(Sonic3kCheatFlags.class);
+        var previousFlags = flags.captureRewindState();
+        flags.enableDebugCheat();
+        try {
+            press(INPUT_UP, 0, false);
+            assertTrue(menu.isSoundTestSelected());
+            for (int i = 0; i < 3; i++) press(INPUT_RIGHT, 0, false);
+            assertEquals(3, menu.getSoundTestValue());
+            press(INPUT_DOWN, 0, false);
+            launch(30);
+            setInput(0, ACTION_A, false);
+            advanceUntil(() -> loop.getCurrentGameMode() == GameMode.SPECIAL_STAGE);
+            assertEquals(3, loop.getActiveSpecialStageProvider().getCurrentStage());
+        } finally {
+            flags.restoreRewindState(previousFlags);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"30", "31"})
+    void resultsReturnToAizWithoutTheLoadedLevelCheckpointOrSaveSlot(int row) throws Exception {
+        var module = GameServices.module();
+        var savedVisit = SaveSessionContext.forSlot(
+                module.getGameId().code(), 2, new SelectedTeam("sonic", List.of("tails")), 1, 1);
+        var gameplay = SessionManager.openGameplaySession(module, savedVisit);
+        var services = EngineServices.current();
+        GameplaySessionFactory.attachManagers(gameplay, services);
+        loop.setGameplayMode(gameplay);
+        var team = GameplayTeamBootstrap.registerActiveTeam(module, GameServices.sprites(), services.configuration());
+        GameServices.camera().setFocusedSprite(team.mainSprite());
+        GameServices.level().loadZoneAndAct(1, 1);
+        assertEquals(1, GameServices.level().getCurrentZone());
+        assertEquals(1, GameServices.level().getCurrentAct());
+        var checkpoint = assertInstanceOf(CheckpointState.class, GameServices.level().getCheckpointState());
+        checkpoint.restoreFromSaved(0x500, 0x500, 0x400, 0x400, 3);
+        assertTrue(checkpoint.isActive());
+        assertSame(savedVisit, SessionManager.getCurrentWorldSession().getSaveSessionContext());
+        activateMenu();
+        launch(row);
+        advanceUntil(() -> loop.getCurrentGameMode() == GameMode.SPECIAL_STAGE && !GameServices.fade().isActive());
+
+        var noSave = SessionManager.getCurrentWorldSession().getSaveSessionContext();
+        assertTrue(noSave.activeSlot().isEmpty());
+        assertEquals("tails", noSave.selectedTeam().mainCharacter());
+        var entryLevel = GameServices.level().getCurrentLevel();
+        loop.debugCompleteSpecialStageWithEmerald();
+        advanceUntil(() -> loop.getCurrentGameMode() == GameMode.SPECIAL_STAGE_RESULTS);
+        // Run the results exit owner directly so the test can verify the actual reload
+        // independently of the emerald reveal ceremony and its art readiness.
+        GameLoopTestStep.invoke(loop, "doExitResultsScreen", new Class<?>[0]);
+        advanceUntil(() -> GameServices.level().getCurrentLevel() != null);
+        assertEquals(0, GameServices.level().getCurrentZone());
+        assertEquals(0, GameServices.level().getCurrentAct());
+        assertFalse(GameServices.level().getCheckpointState().isActive());
+        assertTrue(GameServices.level().getCheckpointState().getStarPostActivationMark() <= 0);
+        assertSame(noSave, SessionManager.getCurrentWorldSession().getSaveSessionContext());
+        assertEquals(0, noSave.startZone());
+        assertEquals(0, noSave.startAct());
+        assertEquals(2, savedVisit.activeSlot().orElseThrow());
+        assertNull(entryLevel, "a direct visit has no loaded level to resume");
     }
 
     @Test
