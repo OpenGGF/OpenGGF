@@ -2998,6 +2998,8 @@ found coverage gaps beyond the corrected native S1/S3K fade commands:
   burst. The terminal-stop capability check preserves existing donor key-off
   behavior; it does not certify donor fade parity.
 
+These are open implementation/coverage limitations, not permission to omit differences from an oracle. Closing the donor fade issue requires host/source command semantics; no comparison-state hydration or fitted timing is permitted.
+
 ---
 
 ## PSG Tone-2-Linked Noise at Period 0/1 Follows the Reference Cores
