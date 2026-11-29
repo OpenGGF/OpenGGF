@@ -1,6 +1,7 @@
 package com.openggf.game.save;
 
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.session.WorldSavePaths;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -28,7 +29,7 @@ public final class SessionSaveRequests {
             var runtime = RuntimeSaveContext.forGameplayMode(
                     SessionManager.getCurrentGameplayMode(), context);
             var snapshots = worldSession.getGameModule().getSaveSnapshotProvider();
-            SaveManager manager = currentSaveManager();
+            SaveManager manager = currentSaveManager(WorldSavePaths.root(worldSession));
             switch (reason) {
                 case NEW_SLOT_START, EXISTING_SLOT_LOAD, CLEAR_RESTART_COMMIT -> {
                     // A menu launch commits its slot before returning. Older
@@ -52,8 +53,8 @@ public final class SessionSaveRequests {
         }
     }
 
-    private static synchronized SaveManager currentSaveManager() {
-        Path root = SavePaths.root().toAbsolutePath().normalize();
+    private static synchronized SaveManager currentSaveManager(Path worldRoot) {
+        Path root = worldRoot.toAbsolutePath().normalize();
         if (!root.equals(saveRoot)) {
             // Keep async writes attached to their owner, including when a test
             // or embedded host changes the process save-root policy.

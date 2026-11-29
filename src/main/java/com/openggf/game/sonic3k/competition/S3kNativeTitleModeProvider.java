@@ -35,8 +35,9 @@ public final class S3kNativeTitleModeProvider implements NativeTitleModeProvider
         try {
             var rom = context.engine().roms().getRom();
             var resources = S3kCompetitionResources.identify(rom);
-            var saves = new SaveManager(SavePaths.root());
-            String key = resources == S3kCompetitionResources.ORIGINAL_S3 ? "s3-competition" : "s3k-competition";
+            var saves = new SaveManager(context.saveRoot());
+            String key = resources == S3kCompetitionResources.ORIGINAL_S3
+                    ? SavePaths.S3_COMPETITION : SavePaths.S3K_COMPETITION;
             var saved = saves.readSlotSummary(key, 0);
             byte[] block = rom.readBytes(resources.defaultRecords(), S3kCompetitionRecords.BYTE_COUNT);
             if (saved.isLoadable()) {

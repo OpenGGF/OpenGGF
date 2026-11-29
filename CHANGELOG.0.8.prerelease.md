@@ -21,6 +21,9 @@ under the matching area heading; see the
   defaults. Development captures honour the
   manifest’s startup-scene rules. The mod catalogue supplies the same owner
   selection to the hub and to game launches, including standalone presentation.
+  Native saves, Competition records, and Sonic CD backup RAM are separate for each
+  active mod set. Mods Off opens the existing unmodded saves, and turning mods
+  back on restores access to that mod set’s saves.
 
 - **Mutators are configured in Game Setup.** The row shows how many mutators
   are on and opens the same catalogue used from Pause. Starting a game keeps

@@ -49,14 +49,23 @@ class TestGameplayCaptureToolArgs {
         String previous = System.getProperty(com.openggf.game.save.SavePaths.ROOT_PROPERTY);
         try {
             System.clearProperty(com.openggf.game.save.SavePaths.ROOT_PROPERTY);
-            assertThrows(IllegalArgumentException.class, () -> GameplayCaptureTool.seedSaveSlots(seeds, "s3k"));
+            assertThrows(IllegalArgumentException.class, () -> GameplayCaptureTool.seedSaveSlots(seeds, "s3k", com.openggf.game.save.SavePaths.root()));
             Path root = temp.resolve("saves");
             System.setProperty(com.openggf.game.save.SavePaths.ROOT_PROPERTY, root.toString());
-            GameplayCaptureTool.seedSaveSlots(seeds, "s3k");
+            GameplayCaptureTool.seedSaveSlots(seeds, "s3k", com.openggf.game.save.SavePaths.root());
             var summary = new com.openggf.game.save.SaveManager(root).readSlotSummary("s3k", 2);
             assertEquals(com.openggf.game.save.SaveSlotState.VALID, summary.state());
             assertEquals("knuckles", summary.payload().get("mainCharacter"));
             assertEquals(java.util.List.of("tails"), summary.payload().get("sidekicks"));
+
+            var modRoot = com.openggf.game.save.SavePaths.forMods(root, Set.of("alpha"));
+            java.nio.file.Files.writeString(seeds, """
+                    {"2": {"zone": 0, "act": 0, "mainCharacter": "sonic", "sidekicks": []}}
+                    """);
+            GameplayCaptureTool.seedSaveSlots(seeds, "s3k", modRoot);
+            assertEquals("sonic", new com.openggf.game.save.SaveManager(modRoot)
+                    .readSlotSummary("s3k", 2).payload().get("mainCharacter"));
+            assertEquals(summary, new com.openggf.game.save.SaveManager(root).readSlotSummary("s3k", 2));
         } finally {
             if (previous == null) System.clearProperty(com.openggf.game.save.SavePaths.ROOT_PROPERTY);
             else System.setProperty(com.openggf.game.save.SavePaths.ROOT_PROPERTY, previous);

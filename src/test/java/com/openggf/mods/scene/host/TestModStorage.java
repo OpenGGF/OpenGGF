@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import com.openggf.game.GameId;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -173,6 +174,20 @@ class TestModStorage {
         assertTrue(storage.write("slot1.json","mod-owned"));
         assertEquals("stock-slot",Files.readString(stock));
         assertEquals("mod-owned",Files.readString(root.resolve("mods/"+game.code()+"/slot1.json")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"soniccd", "s3-competition", "s3k-competition", "modded"})
+    void ownerNamedLikeAnotherNativeDirectoryCannotReadOrDeleteTheLegacySlot(String owner) throws Exception {
+        Path slot = root.resolve(owner).resolve("slot0.json");
+        Files.createDirectories(slot.getParent());
+        Files.writeString(slot, "native-slot");
+
+        var storage = ModStorageFactory.forOwner(root, owner);
+        assertTrue(storage.list().isEmpty());
+        assertTrue(storage.read("slot0.json").isEmpty());
+        assertFalse(storage.delete("slot0.json"));
+        assertEquals("native-slot", Files.readString(slot));
     }
 
     @Test void creatorClassloaderCannotInvokeEngineOwnerAdmissionBridge() throws Exception {

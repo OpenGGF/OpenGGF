@@ -101,6 +101,8 @@ public final class DevelopmentPatchLoader {
         /** Exact accepted development owner and loader, valid only until this capture closes. */
         public com.openggf.level.objects.RewindClassResolver rewindClassResolver() { return rewindResolver; }
 
+        public String ownerId() { return manifest.id(); }
+
         @Override public GameModule apply(GameModule base) {
             return apply(base, GameplayLaunchRequest.fromConfig(GameServices.configuration(), base.getGameId().code()));
         }

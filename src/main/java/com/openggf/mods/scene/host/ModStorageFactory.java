@@ -1,6 +1,7 @@
 package com.openggf.mods.scene.host;
 
 import com.openggf.game.ModKeySyntax;
+import com.openggf.game.save.SavePaths;
 import com.openggf.mods.scene.SceneStorage;
 import java.nio.file.Path;
 import java.util.Objects;
@@ -17,11 +18,8 @@ public final class ModStorageFactory {
         }
         String owner = ModKeySyntax.requireManifestId(verifiedOwner);
         Path root = Objects.requireNonNull(saveRoot, "saveRoot");
-        // Legacy mod settings used root/<owner>; built-in game codes own that path
-        // for engine save slots and cannot supply a creator migration source.
-        boolean builtInSaveNamespace = java.util.Arrays.stream(com.openggf.game.GameId.values())
-                .anyMatch(game -> game.code().equals(owner));
+        // Legacy mod settings used root/<owner>. Native save directories are reserved.
         return new FileSceneStorage(root, root.resolve("mods").resolve(owner),
-                builtInSaveNamespace ? null : root.resolve(owner));
+                SavePaths.isNativeDirectory(owner) ? null : root.resolve(owner));
     }
 }

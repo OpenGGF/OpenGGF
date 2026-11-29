@@ -273,7 +273,7 @@ final class GameLoopNativeMenus {
             throw new IllegalStateException("Native menu visit requires an attached root world");
         }
         return new NativeMenuHostContext(engineServices, world.rootGameModule(),
-                input.get(), publisher);
+                input.get(), publisher, com.openggf.game.session.WorldSavePaths.root(world));
     }
 
     private com.openggf.game.nativemenu.NativeExtra pendingExtra;

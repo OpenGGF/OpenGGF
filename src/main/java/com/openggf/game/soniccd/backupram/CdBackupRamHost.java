@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.backupram;
 
 import com.openggf.game.save.SaveManager;
+import com.openggf.game.save.SavePaths;
 import com.openggf.game.save.SaveSlotSummary;
 
 import java.io.IOException;
@@ -57,7 +58,7 @@ public interface CdBackupRamHost {
 
     /** The durable host; {@code slotFile} is null when the caller supplied only the save owner. */
     final class Durable implements CdBackupRamHost {
-        private static final String GAME = "soniccd";
+        private static final String GAME = SavePaths.CD_BACKUP_RAM;
         private static final int SLOT = 0;
         private static final String FORMAT = "soniccd-backup-ram-1";
         private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger(Durable.class.getName());

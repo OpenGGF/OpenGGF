@@ -200,15 +200,28 @@ public final class HeadlessGameBoot implements AutoCloseable {
         entryProvenance = java.util.Objects.requireNonNull(provenance, "provenance");
     }
 
+    private java.util.Set<String> developmentModIds = java.util.Set.of();
+
+    Path nativeSaveRoot() {
+        return com.openggf.game.save.SavePaths.forMods(com.openggf.game.save.SavePaths.root(), developmentModIds);
+    }
+
+    void setLaunchModuleDecorator(String modId,
+            java.util.function.BiFunction<GameModule, GameplayLaunchRequest, GameModule> decorator) {
+        setLaunchModuleDecorator(decorator);
+        developmentModIds = java.util.Set.of(modId);
+    }
+
     public void setModuleDecorator(java.util.function.UnaryOperator<GameModule> decorator) {
         java.util.Objects.requireNonNull(decorator, "decorator");
-        this.moduleDecorator = (module, request) -> decorator.apply(module);
+        setLaunchModuleDecorator((module, request) -> decorator.apply(module));
     }
 
     /** Fresh creator registration is selected against this launch's native team. */
     public void setLaunchModuleDecorator(
             java.util.function.BiFunction<GameModule, GameplayLaunchRequest, GameModule> decorator) {
         moduleDecorator = java.util.Objects.requireNonNull(decorator, "decorator");
+        developmentModIds = java.util.Set.of();
     }
 
     /** Selects and installs this boot's no-device audio before level playback. */
@@ -570,7 +583,8 @@ public final class HeadlessGameBoot implements AutoCloseable {
         var request = GameplayLaunchRequest.fromConfig(services.configuration(), rootModule.getGameId().code());
         GameModule resolved = services.moduleResolutionService().resolveForLaunch(
                 moduleDecorator.apply(rootModule, request), request, ModuleResolutionService.LaunchPolicy.DETERMINISTIC);
-        GameplayModeContext mode = SessionManager.openGameplaySession(rootModule, resolved, source, null);
+        GameplayModeContext mode = SessionManager.openScopedGameplaySession(
+                rootModule, resolved, source, null, nativeSaveRoot());
         GameModule module = mode.getWorldSession().resolvedGameModule();
         GameplaySessionFactory.attachManagers(mode, services, createGameplayCamera(services));
         if (!mode.isGameplayRuntimeReady()) {
@@ -734,11 +748,13 @@ public final class HeadlessGameBoot implements AutoCloseable {
         java.util.Objects.requireNonNull(policy, "policy");
         java.util.Objects.requireNonNull(dataSource, "dataSource");
         ModuleResolutionService moduleResolutionService = services.moduleResolutionService();
-        GameModule module = moduleResolutionService.resolveForLaunch(rootModule,
-                GameplayLaunchRequest.fromConfig(
-                        services.configuration(), rootModule.getGameId().code()),
-                policy);
-        return SessionManager.openGameplaySession(rootModule, module, dataSource, null);
+        String game = rootModule.getGameId().code();
+        var launch = moduleResolutionService.prepareLaunch(policy);
+        GameModule module = moduleResolutionService.resolveForLaunch(launch, rootModule,
+                GameplayLaunchRequest.fromConfig(services.configuration(), game));
+        var saveRoot = com.openggf.game.save.SavePaths.forMods(com.openggf.game.save.SavePaths.root(),
+                com.openggf.game.patch.LaunchScope.activeModIds(launch, game, ignored -> false));
+        return SessionManager.openScopedGameplaySession(rootModule, module, dataSource, null, saveRoot);
     }
 
     /** Detection-free no-ROM join point for an already owner-wrapped standalone module. */
@@ -752,6 +768,15 @@ public final class HeadlessGameBoot implements AutoCloseable {
             EngineContext services, GameModule module,
             com.openggf.game.GameDataSource dataSource,
             com.openggf.game.save.SaveSessionContext saveContext) {
+        var saveRoot = com.openggf.game.save.SavePaths.forMods(com.openggf.game.save.SavePaths.root(),
+                java.util.Set.of(module.getGameCode()));
+        return openStandaloneSessionForBoot(services, module, dataSource, saveContext, saveRoot);
+    }
+
+    public static GameplayModeContext openStandaloneSessionForBoot(
+            EngineContext services, GameModule module,
+            com.openggf.game.GameDataSource dataSource,
+            com.openggf.game.save.SaveSessionContext saveContext, Path saveRoot) {
         java.util.Objects.requireNonNull(services, "services");
         java.util.Objects.requireNonNull(module, "module");
         java.util.Objects.requireNonNull(dataSource, "dataSource");
@@ -761,7 +786,7 @@ public final class HeadlessGameBoot implements AutoCloseable {
                 || saveContext != null && !module.getGameCode().equals(saveContext.gameCode())) {
             throw new IllegalArgumentException("Invalid standalone module/data source join");
         }
-        return SessionManager.openGameplaySession(module, module, dataSource, saveContext);
+        return SessionManager.openScopedGameplaySession(module, module, dataSource, saveContext, saveRoot);
     }
 
     static void disableExternalContentForDeterminism() {

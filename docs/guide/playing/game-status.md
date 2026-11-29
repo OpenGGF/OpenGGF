@@ -256,9 +256,10 @@ Future). `SonicCdEndingCaptureTool --ending good|bad` films an ending.
   opens a still view of Little Planet in the Present. Music continues
   while the art is open. Back returns to your selected track, and Back
   from the track list returns to the title.
-- Saves: the backup RAM, in the format the BIOS writes, is kept in
+- Saves: a plain launch keeps the BIOS-format backup RAM in
   `saves/soniccd/slot0.json` beside the other games' saves (`openggf.saveRoot`
-  moves the folder). It is written whenever the game writes its backup RAM:
+  moves the folder). Modded launches keep backup RAM with that mod set's
+  saves. The file is updated whenever the game writes its backup RAM:
   New Game, the save after each zone, Time Attack records and initials, and
   the title's unlocks. CONTINUE, Time Attack times and unlocked menu entries
   survive a restart. A missing file starts like a console with new backup

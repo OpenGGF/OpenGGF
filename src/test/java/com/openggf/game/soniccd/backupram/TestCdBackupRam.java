@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.backupram;
 
 import com.openggf.game.save.SaveManager;
+import com.openggf.game.save.SavePaths;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -69,6 +70,25 @@ class TestCdBackupRam {
         // Two entries fill the first directory block, so the next one stays reserved (buram.c buram_update_counters).
         assertEquals(125 - 4 - 1, v.freeBlocks());
         assertFalse(v.write(CdBackupRamFile.name("DDDDDDDDDDD"), 0, 200, new byte[0]), "a file that does not fit is refused");
+    }
+
+    @Test
+    void durableBackupRamReadsAndWritesOnlyItsLaunchRoot(@TempDir Path root) {
+        Path modded = SavePaths.forMods(root, java.util.Set.of("alpha"));
+        var plainHost = CdBackupRamHost.durable(root);
+        var moddedHost = CdBackupRamHost.durable(modded);
+        var moddedRam = CdBackupRam.open(initial(), moddedHost, 0);
+        moddedRam.initialize();
+        moddedRam.writeVariables(new CdSaveVariables(0x0200, 0, 0x70, 6, 0, 0, 0));
+        assertTrue(plainHost.load().isEmpty());
+
+        var plainRam = CdBackupRam.open(initial(), plainHost, 0);
+        plainRam.initialize();
+        assertTrue(plainHost.load().isPresent());
+        assertEquals(0, plainRam.readSave().variables().savedLevel());
+        var reopened = CdBackupRam.open(initial(), moddedHost, 0);
+        assertEquals(CdBackupRam.Init.READY, reopened.initialize());
+        assertEquals(0x0206, reopened.readVariables().savedLevel());
     }
 
     @Test

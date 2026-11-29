@@ -10,6 +10,7 @@ import com.openggf.game.GameServices;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.timing.LoadTimeSimulationMode;
 
+import java.nio.file.Path;
 import java.util.Objects;
 
 @com.openggf.game.ModApi
@@ -21,6 +22,7 @@ public final class WorldSession {
     // separately publishes its reserved rewind projection.
     final com.openggf.game.internal.NativePhysicalWorldData worldPhysicalData;
     private final SaveSessionContext saveSessionContext;
+    final Path nativeSaveRoot;
     private final GameDataSource dataSource;
     private final PlayableCharacterRegistry playableCharacterRegistry;
     private LoadTimeSimulationMode loadTimeSimulationMode;
@@ -72,6 +74,12 @@ public final class WorldSession {
 
     public WorldSession(GameModule rootGameModule, GameModule resolvedGameModule,
             GameDataSource dataSource, SaveSessionContext saveSessionContext) {
+        this(rootGameModule, resolvedGameModule, dataSource, saveSessionContext, null);
+    }
+
+    WorldSession(GameModule rootGameModule, GameModule resolvedGameModule,
+            GameDataSource dataSource, SaveSessionContext saveSessionContext, Path nativeSaveRoot) {
+        this.nativeSaveRoot = nativeSaveRoot;
         this.rootGameModule = Objects.requireNonNull(rootGameModule, "rootGameModule");
         this.gameModule = Objects.requireNonNull(resolvedGameModule, "resolvedGameModule");
         this.dataSource = Objects.requireNonNull(dataSource, "dataSource");

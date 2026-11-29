@@ -7,6 +7,7 @@ import com.openggf.game.StockGameDataSources;
 import com.openggf.game.save.SaveSessionContext;
 import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
 
+import java.nio.file.Path;
 import java.util.Objects;
 
 @CompositionRoot
@@ -85,6 +86,19 @@ public final class SessionManager {
             GameModule resolvedModule, GameDataSource dataSource,
             SaveSessionContext saveSessionContext,
             HardwareReadinessAdmissionPolicy admissionPolicy) {
+        return openGameplaySession(rootModule, resolvedModule, dataSource, saveSessionContext, admissionPolicy, null);
+    }
+
+    public static synchronized GameplayModeContext openScopedGameplaySession(GameModule rootModule,
+            GameModule resolvedModule, GameDataSource dataSource,
+            SaveSessionContext saveSessionContext, Path saveRoot) {
+        return openGameplaySession(rootModule, resolvedModule, dataSource, saveSessionContext,
+                consumeNextGameplayAdmissionPolicy(), saveRoot);
+    }
+
+    static synchronized GameplayModeContext openGameplaySession(GameModule rootModule,
+            GameModule resolvedModule, GameDataSource dataSource,
+            SaveSessionContext saveSessionContext, HardwareReadinessAdmissionPolicy admissionPolicy, Path saveRoot) {
         Objects.requireNonNull(rootModule, "rootModule");
         Objects.requireNonNull(resolvedModule, "resolvedModule");
         Objects.requireNonNull(dataSource, "dataSource");
@@ -93,7 +107,7 @@ public final class SessionManager {
         destroyCurrentMode();
         retireCurrentWorld();
         currentWorldSession =
-                new WorldSession(rootModule, resolvedModule, dataSource, saveSessionContext);
+                new WorldSession(rootModule, resolvedModule, dataSource, saveSessionContext, saveRoot);
         currentGameplayMode = new GameplayModeContext(currentWorldSession, admissionPolicy);
         return currentGameplayMode;
     }

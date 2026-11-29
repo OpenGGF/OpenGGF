@@ -232,8 +232,9 @@ class TestPhase3StandaloneSampleIntegration {
     private void exerciseMasterTitleNewCompleteAndContinue(Fixture fixture, GameModule module,
                                                             NullAudioBackend backend) throws Exception {
         previousSaveRoot = System.getProperty("openggf.saveRoot");
-        Path saveRoot = temp.resolve("saves");
-        System.setProperty("openggf.saveRoot", saveRoot.toString());
+        Path baseRoot = temp.resolve("saves");
+        Path saveRoot = com.openggf.game.save.SavePaths.forMods(baseRoot, java.util.Set.of(OWNER));
+        System.setProperty("openggf.saveRoot", baseRoot.toString());
         EngineContext previous = EngineServices.current();
         previousEngineContext = previous;
         SonicConfigurationService config = SonicConfigurationService.createStandalone(temp.resolve("config"));
