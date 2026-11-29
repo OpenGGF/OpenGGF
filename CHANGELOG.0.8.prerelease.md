@@ -10,8 +10,8 @@ under the matching area heading; see the
 - **ROM item placement in Sonic 1, Sonic 3 & Knuckles and Sonic CD.** Unlock
   each game's original debug cheat to move the cursor, cycle the current
   stage's catalogue and place objects. Each game uses its own cursor motion
-  and exit state. Engine free-fly remains available in the Level debug mode
-  setting.
+  and exit state. Sonic 1 and Sonic CD freeze the level timer while the cheat
+  is armed. Engine free-fly remains available in the Level debug mode setting.
 
 - Holding rewind as a level reveal fade ends now starts rewinding on the next
   eligible frame and preserves the existing rewind history.

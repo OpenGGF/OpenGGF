@@ -27,7 +27,7 @@ Entries should include:
 - **Location** — The cartridge's per-zone `DebugList` and the level placement
   provider.
 - **Symptom** — The Green Hill giant ball (`Obj19`, $19) is selectable in
-  both retail revisions. C has no level placement factory for that row.
+  both retail revisions. That row has no level placement factory.
   Some other rows have incomplete cursor art, and the debug HUD and the
   special-stage debug path are unimplemented.
 - **ROM behavior** — `DebugList` (_incObj/DebugMode.asm:371-414) includes
@@ -35,6 +35,11 @@ Entries should include:
   selected ID and subtype into an ordinary object slot. `Debug_Init`
   (_incObj/DebugMode.asm:20-36) masks the background camera Y when enabling
   placement.
+- **Related slow-motion cheat** — `Tit_ActivateCheat` (sonic.asm:2112-2128)
+  also sets `f_slomocheat` from the overseas title C count. Its title flag
+  write belongs to [PR #544](https://github.com/OpenGGF/OpenGGF/pull/544).
+  The pause loop that consumes it, `PauseGame` (_inc/PauseGame.asm:21-40),
+  belongs to the discrepancy audit's gap #8 (pause cheats).
 - **Removal condition** — Add the ball factory, use the corresponding
   mapping and tile word for each preview and qualify the remaining
   camera, HUD and special-stage behavior.

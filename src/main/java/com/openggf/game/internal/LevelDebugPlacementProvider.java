@@ -70,6 +70,9 @@ public interface LevelDebugPlacementProvider {
 
     default void onLevelLoad(LevelDebugPlacement placement, PlayerInputState input) { }
 
+    /** Whether the armed cheat skips the level timer update. */
+    default boolean freezesLevelTimer() { return false; }
+
     default boolean preventsTimeOver() { return false; }
 
     default void initializeCursor(LevelManager level, AbstractPlayableSprite player) { }

@@ -114,6 +114,12 @@ public final class LevelDebugPlacement implements RewindSnapshottable<LevelDebug
         return services != null && isActive(services.gameState());
     }
 
+    public static boolean freezesLevelTimer(LevelManager level, GameStateManager state) {
+        if (state == null || !of(state).cheatEnabled) return false;
+        var provider = provider(level);
+        return provider != null && provider.freezesLevelTimer();
+    }
+
     public static boolean preventsTimeOver(AbstractPlayableSprite player) {
         if (player == null) return false;
         var state = player.currentGameStateOrNull();

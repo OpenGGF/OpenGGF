@@ -39,8 +39,9 @@ public final class Sonic1LevelDebugPlacement implements LevelDebugPlacementProvi
     @Override public CursorMotion cursorMotion() { return MOTION; }
     @Override public int cursorTop(Camera camera) { return 0; }
     @Override public int cursorBottom(Camera camera) { return 0x7FF; }
-    // HUD_Update (_inc/HUD Update.asm:6-8) skips the timer while armed.
-    @Override public boolean preventsTimeOver() { return true; }
+    // HUD_Update (_inc/HUD Update.asm:6-8) takes HudDebug (119-162) while
+    // f_debugmode is set, skipping the entire timer path even outside placement.
+    @Override public boolean freezesLevelTimer() { return true; }
 
     @Override
     public void onLevelLoad(LevelDebugPlacement placement, PlayerInputState input) {

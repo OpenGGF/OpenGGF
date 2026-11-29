@@ -6515,18 +6515,22 @@ against `sub_32F56` (sonic3k.asm:68990-69032) and Obj_Bumper
   bypass and its A-held Blue Spheres override. The level-start sound-test
   extra (`loc_663A`), the Blue Spheres override from ordinary stage entry,
   single-player slow motion, reverse gravity and the animation debugger
-  remain unimplemented. The Pachinko catalogue
-  retains `Obj_PachinkoInvisibleUnknown` (S3KL $E9) without a placement factory.
+  remain unimplemented. The placement timer lacks the 10:00-to-9:00 wrap.
+  The Pachinko catalogue retains `Obj_PachinkoInvisibleUnknown` (S3KL $E9)
+  without a placement factory.
 - **ROM behavior** — `LevelSelect_CheckKnuckles` (sonic3k.asm:10210-10222)
   reads the debug cheat word before applying character-specific entry gates.
   `loc_85F4` (sonic3k.asm:10867-10872) reads the debug word and held A when
   selecting the Blue Spheres stage from the sound test value.
   `Sonic_Control` (sonic3k.asm:21983-21999) gives held C plus B to the
   animation debugger and consumes A for reverse gravity while debug is armed.
+  `UpdateHUD` (sonic3k.asm:17708-17714) selects the alternate HUD during
+  active placement. `loc_DE46` (sonic3k.asm:17825-17844) keeps ticking,
+  bypasses Time Over, and caps the minutes digit at 9.
   `Debug_Pachinko_Special` (sonic3k.asm:200431) includes the Pachinko row at
   Levels/Pachinko/Debug/Main.asm:8.
 - **Removal condition** — Implement and verify those consumers and the
-  remaining debug HUD and preview differences against locked-on retail.
+  remaining debug timer, HUD and preview differences against locked-on retail.
   Add the Pachinko slot's native factory.
 
 ## Gumball Exit: Title-Card Loop and Load Span Not Row-Matched

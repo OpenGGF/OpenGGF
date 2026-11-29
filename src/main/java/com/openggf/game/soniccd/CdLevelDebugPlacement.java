@@ -34,8 +34,10 @@ final class CdLevelDebugPlacement implements LevelDebugPlacementProvider {
     @Override public int cursorTop(Camera camera) { return Short.MIN_VALUE; }
     @Override public int cursorBottom(Camera camera) { return Short.MAX_VALUE; }
 
-    // UpdateHUD (Level/_Objects/HUD and Points/Main.asm:252-263).
-    @Override public boolean preventsTimeOver() { return true; }
+    // UpdateHUD (Level/_Objects/HUD and Points/Main.asm:252-256) skips the timer
+    // on debugCheat alone, before checking whether the timer would otherwise run.
+    // loc_209902 (objects/hud_points.asm:210-214) does the same.
+    @Override public boolean freezesLevelTimer() { return true; }
 
     @Override
     public void onLevelLoad(LevelDebugPlacement placement, PlayerInputState input) {

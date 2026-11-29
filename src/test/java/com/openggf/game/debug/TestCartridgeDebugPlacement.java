@@ -25,6 +25,25 @@ class TestCartridgeDebugPlacement {
     @RequiresRom(SonicGame.SONIC_1)
     void greenHillTitleCheatArmsPlacementOnHeldA() throws Exception {
         HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
+        activateWithA(unlockGreenHillTitleCheat());
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_1)
+    void greenHillTimerFreezesWhileCheatIsArmedWithoutEnteringPlacement() throws Exception {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
+        var levelState = GameServices.level().getLevelGamestate();
+        levelState.setTimerFrames(120);
+        fixture.stepIdleFrames(65);
+        assertEquals(185, levelState.getTimerFrames(), "timer advances with the cheat off");
+
+        activateWithA(unlockGreenHillTitleCheat());
+        assertFalse(placement().isActive());
+        fixture.stepIdleFrames(65);
+        assertEquals(185, levelState.getTimerFrames(), "armed cheat skips the HUD timer");
+    }
+
+    private static InputHandler unlockGreenHillTitleCheat() {
         var input = new InputHandler();
         var title = GameServices.level().getGameModule().getTitleScreenProvider();
         title.initialize();
@@ -43,7 +62,7 @@ class TestCartridgeDebugPlacement {
         }
         assertTrue(placement().isCheatUnlocked());
         assertFalse(title.isExiting(), "C at the title counts toward the cheat");
-        activateWithA(input);
+        return input;
     }
 
     @Test

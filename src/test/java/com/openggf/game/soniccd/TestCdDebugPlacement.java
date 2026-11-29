@@ -11,6 +11,8 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.EngineServices;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.TestEnvironment;
+import com.openggf.tests.HeadlessTestRunner;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.api.io.TempDir;
@@ -98,6 +100,33 @@ class TestCdDebugPlacement {
                     assertEquals(0, player.getMappingFrame());
                 }
             }
+        } finally {
+            SessionManager.clear();
+            EngineServices.configure(previous);
+            TestEnvironment.resetAll();
+        }
+    }
+
+    @Test
+    void palmtreePanicTimerFreezesWhileSoundTestCheatIsArmedWithoutEnteringPlacement() throws Exception {
+        TestEnvironment.resetAll();
+        var previous = EngineServices.current();
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue())) {
+            var player = CdFixtureReplay.boot(configDir, disc, CdStagePayload.R11A);
+            var runner = new HeadlessTestRunner(player);
+            CdFixtureReplay.releaseTitleCard(runner);
+            var level = GameServices.level();
+            var levelState = level.getLevelGamestate();
+            levelState.setTimerFrames(120);
+            runner.stepIdleFrames(65);
+            assertEquals(185, levelState.getTimerFrames(), "timer advances with the cheat off");
+
+            unlockFromSoundTest(level.getGameModule().getGameService(CdSceneCoordinator.class));
+            var placement = LevelDebugPlacement.of(GameServices.gameState());
+            assertTrue(placement.capture().cheatEnabled());
+            assertFalse(placement.isActive());
+            runner.stepIdleFrames(65);
+            assertEquals(185, levelState.getTimerFrames(), "armed cheat skips the HUD timer");
         } finally {
             SessionManager.clear();
             EngineServices.configure(previous);
