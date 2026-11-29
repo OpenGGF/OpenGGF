@@ -551,6 +551,7 @@ public class MasterTitleScreen {
                 return;
             }
             if (modManagerScreen == menu && menu.consumeCloseRequested()) {
+                menu.close();
                 modManagerScreen = null;
                 if (entrySource != null) replaceEntries(entrySource.get());
                 childInputPending = true;
@@ -2160,6 +2161,8 @@ public class MasterTitleScreen {
 
     private void drawCard(MasterTitleEntry entry, Rect r, boolean selected, float distance, boolean cardFocus) {
         boolean available = isEntryAvailable(entry);
+        var caption = libraryOpen ? MenuStyle.wrap(entry.menuLabel(), r.w() - 6, MenuStyle.COMPACT) : List.<String>of();
+        int captionHeight = caption.isEmpty() ? 0 : Math.min(caption.size(), 2) * MenuChrome.compactLineHeight() + 2;
         // Card body with a one-pixel drop shadow.
         font.beginMegaBatch();
         box(r.x() + 2, r.y() + 2, r.w(), r.h(), 0f, 0.01f, 0.06f, 0.55f);
@@ -2171,19 +2174,15 @@ public class MasterTitleScreen {
         if (modCard) {
             RomPreviewState art = custom != null ? custom : subduedCardPreview(entry);
             if (art != null) {
-                PreviewLayout layout = cardLogoLayout(art.width, art.height, r.x() + 4, r.y() + 4, r.w() - 8, r.h() - 8);
                 float opacity = custom == null ? 0.42f : 1f;
                 if (!available) opacity *= custom == null ? 0.65f : 0.20f;
-                renderer.drawTexture(art.textureId, layout.x(), layout.y(), layout.width(), layout.height(),
-                        1, 1, 1, opacity);
+                drawCardImage(art, r, opacity, captionHeight);
             }
         }
         if (preview != null && preview.textureId != 0 && preview.sequence != null && available) {
             if (selected) updateSelectedRomPreviewTexture();
             // Keep the original ROM texture: the final viewport samples its texels directly.
-            PreviewLayout layout = cardLogoLayout(preview.width, preview.height, r.x() + 4, r.y() + 4, r.w() - 8, r.h() - 8);
-            renderer.drawTexture(preview.textureId, layout.x(), layout.y(), layout.width(), layout.height(),
-                    1, 1, 1, 1);
+            drawCardImage(preview, r, 1f, captionHeight);
         }
         if (entry instanceof MasterTitleEntry.Suspended && suspendedImage != null) {
             if (suspendedTextureId == 0) suspendedTextureId = MasterTitleRomPreview.uploadTexture(suspendedImage);
@@ -2192,7 +2191,9 @@ public class MasterTitleScreen {
             renderer.drawTexture(suspendedTextureId, layout.x(), layout.y(), layout.width(), layout.height());
         }
         font.beginMegaBatch();
-        if (modCard || entry instanceof MasterTitleEntry.Library) {
+        if (libraryOpen) {
+            drawLibraryCardTitle(caption, r, available);
+        } else if (modCard || entry instanceof MasterTitleEntry.Library) {
             if (custom == null || !available) drawCardTitle(entry.displayName(), r);
         } else if (r.h() < MISSING_BLOCK_H && entry instanceof MasterTitleEntry.Hosted && (!available || preview == null)) {
             if (!available) {
@@ -2266,6 +2267,46 @@ public class MasterTitleScreen {
             outlineBox(r.x(), r.y(), r.w(), r.h(), MenuChrome.EDGE, 1);
         }
         font.endMegaBatch();
+    }
+
+    private void drawCardImage(RomPreviewState art, Rect card, float opacity, int captionHeight) {
+        if (!libraryOpen) {
+            PreviewLayout layout = cardLogoLayout(art.width, art.height, card.x() + 4, card.y() + 4,
+                    card.w() - 8, card.h() - 8);
+            renderer.drawTexture(art.textureId, layout.x(), layout.y(), layout.width(), layout.height(),
+                    1, 1, 1, opacity);
+            return;
+        }
+        int room = Math.max(1, card.h() - captionHeight - 1);
+        // Mod artwork puts the scene below its logo. Crop from the top so the grid
+        // keeps the scene at a readable integer scale beside its live caption.
+        int divisor = Math.ceilDiv(art.width, card.w() - 4);
+        if (art.sequence != null) divisor = Math.max(divisor, Math.ceilDiv(art.height, room));
+        int width = art.width / divisor;
+        int sourceHeight = art.sequence == null ? art.height / 2 : art.height;
+        int height = Math.min(room, sourceHeight / divisor);
+        if (width == 0 || height == 0) return;
+        renderer.drawTextureRegion(art.textureId, card.x() + (card.w() - width) / 2,
+                SCREEN_H - card.y() - height - 1 - (room - height) / 2, width, height, 0, 0,
+                (float) (width * divisor) / art.width, (float) (height * divisor) / art.height,
+                1, 1, 1, opacity);
+    }
+
+    private void drawLibraryCardTitle(List<String> lines, Rect card, boolean available) {
+        int pitch = MenuChrome.compactLineHeight();
+        int count = Math.min(lines.size(), 2);
+        int top = card.y() + card.h() - count * pitch - 2;
+        MenuChrome.fill(font, card.x() + 1, top, card.w() - 2, count * pitch + 1, MenuChrome.NAVY, .96f);
+        if (lines.size() > count) {
+            lines = java.util.List.of(lines.getFirst(),
+                    MenuStyle.fit(String.join(" ", lines.subList(1, lines.size())), card.w() - 6));
+        }
+        for (int i = 0; i < count; i++) {
+            String line = lines.get(i);
+            MenuChrome.compact(font, line, card.x() + (card.w() - MenuChrome.compactWidth(line)) / 2,
+                    top + 1 + i * pitch,
+                    available ? MenuChrome.TEXT : MenuChrome.AMBER);
+        }
     }
 
     /** Rows from the missing-ROM card's icon to the hint's descender. */
@@ -3434,6 +3475,7 @@ public class MasterTitleScreen {
         settingsScreen = null;
         toolsOpen = false;
         helpOpen = false;
+        if (modManagerScreen != null) modManagerScreen.close();
         modManagerScreen = null;
         state = State.INACTIVE;
         LOGGER.info("Master title screen cleaned up");
@@ -3460,6 +3502,7 @@ public class MasterTitleScreen {
     }
 
     public interface ModManagerView {
+        default void close() { }
         default void setGameFilter(String gameId) { }
         void update(InputHandler input);
         void render();

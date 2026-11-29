@@ -11,7 +11,3 @@ entrypoint: example.phase3standalone.Phase3StandaloneMod
 dependencies: []
 audioOverrides: {}
 artOverrides: {}
-cards:
-  - id: play
-    title: "Sample game"
-    subtitle: "No-ROM creator sample"

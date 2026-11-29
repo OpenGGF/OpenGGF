@@ -1,3 +1,5 @@
-# Hub card art
+# Preview artwork
 
-Uses the hub's subdued host art and display typography. Tails, pillars and title-card imagery come from the player's ROM.
+ZoneArt.java reads foreground strips for the pillars; this preview uses simple gates in the hub palette.
+
+Regenerate from the checkout with `python3 tools/modding/render_example_cards.py examples/flappy-tails`. The composition uses the hub display lettering and original mod assets or authored menu geometry.

@@ -17,3 +17,4 @@ cards:
   - id: play
     title: "Flappy Tails: First scene"
     subtitle: "Creator tutorial, part 2"
+    art: art/card.png

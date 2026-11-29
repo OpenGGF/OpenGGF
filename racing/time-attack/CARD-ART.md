@@ -1,3 +1,3 @@
-# Hub card art
+# Preview artwork
 
-The original composition is kept in `src/main/resources/art/card.png`. Centre the racing lettering above the alternating finish squares on a navy field, with the cyan stripe and gold accent from the source composition. No ROM art is used.
+The original flag and split timing bar sit below the wordmark so the library can show them at integer scale. Regenerate with `python3 tools/modding/render_example_cards.py racing/time-attack`.

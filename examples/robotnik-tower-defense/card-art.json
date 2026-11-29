@@ -1,42 +1,50 @@
 {
-  "source": "towerdefense/ui/BattleView.java: title panel and Industrial Action stripe",
+  "sources": [
+    "BattleView.java: purpose-built gantries, barricade and heavy door geometry; enemies and tower bodies come from the user's ROM."
+  ],
   "output": "art/card.png",
-  "top": 21,
+  "top": 7,
+  "palette": {"background": "#101e2e", "shadow": "#070d23", "light": "#eef5ff", "gold": "#ffd66b", "cyan": "#c2d1d7", "blue": "#576879", "navy": "#162430", "green": "#65aa87", "dark": "#223544", "red": "#aa434e"},
   "wordmark": [
-    [
-      "ROBOTNIK",
-      1,
-      "gold"
-    ],
-    [
-      "TOWER DEFENCE",
-      1,
-      "white"
-    ]
+    ["ROBOTNIK", 1, "gold"],
+    ["TOWER DEFENCE", 1, "light"]
   ],
-  "palette": {
-    "background": "#172634",
-    "white": "#eeeeee",
-    "gold": "#ffda24",
-    "shadow": "#000000",
-    "panel": "#121b2b",
-    "red": "#ad3b3e"
-  },
   "rectangles": [
-    [
-      8,
-      13,
-      115,
-      60,
-      "panel"
-    ],
-    [
-      8,
-      52,
-      115,
-      59,
-      "red"
-    ]
+    [0, 38, 123, 75, "navy"],
+    [0, 66, 123, 75, "blue"],
+    [91, 31, 120, 70, "dark"],
+    [93, 34, 116, 66, "blue"],
+    [96, 39, 113, 65, "navy"],
+    [97, 42, 112, 43, "blue"],
+    [97, 46, 112, 47, "blue"],
+    [97, 50, 112, 51, "blue"],
+    [97, 54, 112, 55, "blue"],
+    [97, 58, 112, 59, "blue"],
+    [97, 62, 112, 63, "blue"],
+    [104, 34, 107, 36, "red"],
+    [9, 50, 26, 63, "dark"],
+    [11, 49, 23, 53, "blue"],
+    [8, 58, 25, 59, "cyan"],
+    [20, 53, 26, 54, "red"],
+    [37, 41, 54, 54, "dark"],
+    [39, 40, 51, 44, "blue"],
+    [36, 49, 53, 50, "cyan"],
+    [48, 44, 54, 45, "red"],
+    [61, 50, 78, 63, "dark"],
+    [63, 49, 75, 53, "blue"],
+    [60, 58, 77, 59, "cyan"],
+    [72, 53, 78, 54, "red"],
+    [1, 66, 88, 69, "blue"],
+    [5, 66, 10, 67, "cyan"],
+    [16, 66, 21, 67, "cyan"],
+    [27, 66, 32, 67, "cyan"],
+    [38, 66, 43, 67, "cyan"],
+    [49, 66, 54, 67, "cyan"],
+    [60, 66, 65, 67, "cyan"],
+    [71, 66, 76, 67, "cyan"],
+    [82, 66, 87, 67, "cyan"]
   ],
-  "polygons": []
+  "lines": [
+    [[2, 55], [13, 55], [26, 52], [40, 52], "red", 1]
+  ]
 }

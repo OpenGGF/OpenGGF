@@ -1,0 +1,16 @@
+{
+  "sources": [
+    "The crop is rendered from tools/generate_clover_valley.py, the same ROM-free pixel source as the packaged Clover Valley terrain."
+  ],
+  "output": "art/card.png",
+  "top": 5,
+  "palette": {"background": "#17372c", "shadow": "#070d23", "light": "#eef5ff", "gold": "#ffc881", "cyan": "#74d8f4", "blue": "#345784", "navy": "#1e3156", "green": "#65aa87", "dark": "#203d46"},
+  "wordmark": [
+    ["EMERALD", 1, "gold"],
+    ["REMIX", 1, "light"]
+  ],
+  "clover_valley": [
+    410,
+    548
+  ]
+}

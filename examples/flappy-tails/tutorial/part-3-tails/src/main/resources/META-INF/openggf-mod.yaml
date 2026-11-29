@@ -17,3 +17,4 @@ cards:
   - id: play
     title: "Flappy Tails: Add Tails"
     subtitle: "Creator tutorial, part 3"
+    art: art/card.png

@@ -33,6 +33,8 @@ native object, a gameplay frame controller, or ROM behavior research.
 Game and standalone mods can declare up to 16 `cards` with stable IDs, a title,
 an optional subtitle and ROM-free 124 x 76 artwork. Omit `entry` for the
 default game launch or bind a named hub scene with `ModContext.registerCardEntry`.
+Patch mods can ship a ROM-free `art` PNG at the same aspect for Mod Manager
+Details. Use the mod's own original artwork and retain its source composition.
 See the [manifest contract](../../../docs/modding/formats/manifest.md). For music,
 reskins or other creator tasks outside the table, use the
 [handbook's existing quickstarts](../../../docs/modding/index.md).

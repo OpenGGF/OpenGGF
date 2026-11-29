@@ -1,6 +1,7 @@
 # Infinite Sonic — endless Sonic 1 challenge
 
-A code mod for OpenGGF's JVM build. Start Sonic 1 as **Sonic, solo**. The title
+A game mod for OpenGGF's JVM build. Enable and trust it in the Mod Manager,
+then open **Infinite Sonic** in the game library. It starts Sonic 1 as **Sonic, solo**. The title
 screen's zone picker chooses **Green Hill, Marble, Spring Yard, Labyrinth, Star Light
 or Scrap Brain**, and that zone becomes one endless course built from its first act's
 ROM terrain, art, background and music. Each zone is a single level: the stock level

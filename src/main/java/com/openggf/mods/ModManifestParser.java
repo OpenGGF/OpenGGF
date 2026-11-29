@@ -42,7 +42,7 @@ public final class ModManifestParser {
     private static final Set<String> ROOT_FIELDS = Set.of(
             "formatVersion", "id", "name", "version", "authors", "description",
             "engineApiRange", "type", "baseGame", "entrypoint", "dependencies",
-            "audioOverrides", "artOverrides", "insertAfter", "patternWindows", "composition", "campaign", "cards");
+            "audioOverrides", "artOverrides", "insertAfter", "patternWindows", "composition", "campaign", "cards", "art");
     private static final Set<String> DEPENDENCY_FIELDS = Set.of("id", "versionRange");
     private static final Pattern CANONICAL_NONNEGATIVE_INT = Pattern.compile("0|[1-9][0-9]*");
     private static final Pattern NUMERIC_TOKEN = Pattern.compile(
@@ -158,7 +158,7 @@ public final class ModManifestParser {
         return new ModManifest(formatVersion, id, name, version, authors, description,
                 engineApiRange, type, baseGame, entrypoint, dependencies, audioOverrides,
                 artOverrides, insertAfter, patternWindows, parseComposition(root.get("composition")), optionalText(root, "campaign"),
-                parseCards(root.get("cards"), type));
+                parseCards(root.get("cards"), type), optionalText(root, "art"));
     }
 
     private List<ModCard> parseCards(JsonNode node, ModType type) throws ModManifestException {

@@ -70,7 +70,7 @@ public final class MasterTitleCaptureTool {
 
     private record Scene(String name, List<Integer> keys, int settleFrames) { }
 
-    private static List<MasterTitleEntry> exampleCards() throws Exception {
+    static List<Path> exampleManifests() throws java.io.IOException {
         String manifestName = "src/main/resources/META-INF/openggf-mod.yaml";
         var manifests = new java.util.ArrayList<Path>();
         try (var files = Files.find(Path.of("examples"), 10,
@@ -78,10 +78,12 @@ public final class MasterTitleCaptureTool {
                         && !path.toString().contains("/target/"))) {
             manifests.addAll(files.sorted().toList());
         }
-        manifests.add(Path.of("racing/time-attack").resolve(manifestName));
-        for (String sample : List.of("sample-standalone-src", "sample-platformer-src")) {
-            manifests.add(Path.of("src/test/resources/mods", sample, "project").resolve(manifestName));
-        }
+        return manifests;
+    }
+
+    private static List<MasterTitleEntry> exampleCards() throws Exception {
+        var manifests = exampleManifests();
+        manifests.add(Path.of("racing/time-attack/src/main/resources/META-INF/openggf-mod.yaml"));
         var result = new java.util.ArrayList<MasterTitleEntry>();
         var playableManifest = java.util.regex.Pattern.compile("(?m)^type: (game|standalone)\\s*$");
         for (Path path : manifests) {

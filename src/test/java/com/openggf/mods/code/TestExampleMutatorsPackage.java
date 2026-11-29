@@ -213,8 +213,7 @@ class TestExampleMutatorsPackage {
         var args=new ArrayList<String>(List.of("--release","25","-classpath",System.getProperty("java.class.path"),"-d",classes.toString()));
         try(var sources=Files.walk(project.resolve("src/main/java"))) { sources.filter(p->p.toString().endsWith(".java")).sorted().map(Path::toString).forEach(args::add); }
         assertEquals(0,ToolProvider.getSystemJavaCompiler().run(null,null,null,args.toArray(String[]::new)));
-        var manifest=classes.resolve("META-INF/openggf-mod.yaml");Files.createDirectories(manifest.getParent());
-        Files.copy(project.resolve("src/main/resources/META-INF/openggf-mod.yaml"),manifest);
+        ExampleModHarness.copyResources(project, classes);
         assertEquals(0,GgfModCli.run(new String[]{"package","--input",classes.toString(),"--out",temp.resolve("example-mutators.jar").toString(),"--warnings","error"},System.out));
         try(var loader=new URLClassLoader(new java.net.URL[]{classes.toUri().toURL()},getClass().getClassLoader());
             var assets=ModAssetRoot.snapshotDirectory(classes,classes,ModInputLimits.production(),DirectoryAccess.TEST)) {
@@ -271,7 +270,15 @@ class TestExampleMutatorsPackage {
                     head.factory().prepare(new MutatorOptions(savedHead.options())),"a saved fixed head stays fixed");
         }
         try(var jar=new java.util.zip.ZipFile(temp.resolve("example-mutators.jar").toFile())) {
-            assertTrue(jar.stream().noneMatch(e->e.getName().endsWith(".gen")||e.getName().endsWith(".png")||e.getName().endsWith(".wav")),"gameplay assets come only from supplied ROMs");
+            String preview = "art/card.png";
+            assertEquals(List.of(preview), jar.stream().map(java.util.zip.ZipEntry::getName)
+                    .filter(name -> name.endsWith(".png")).toList());
+            try (var image = jar.getInputStream(jar.getEntry(preview))) {
+                assertArrayEquals(Files.readAllBytes(project.resolve("src/main/resources").resolve(preview)),
+                        image.readAllBytes());
+            }
+            assertTrue(jar.stream().noneMatch(e -> e.getName().endsWith(".gen") || e.getName().endsWith(".wav")),
+                    "Gameplay assets come from the supplied ROMs");
         }
     }
 }

@@ -4,3 +4,4 @@ version: 0.2.0
 engineApiRange: ">=0.7.0 <0.8.0"
 type: patch
 baseGame: any
+art: art/card.png

@@ -7,6 +7,7 @@ description: The original-character tutorial's first playable MICA checkpoint.
 engineApiRange: ">=0.7.0 <0.8.0"
 type: patch
 baseGame: any
+art: art/card.png
 entrypoint: micaandtalon.MicaMod
 dependencies: []
 audioOverrides: {}

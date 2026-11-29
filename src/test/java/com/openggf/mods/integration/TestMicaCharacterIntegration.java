@@ -2475,9 +2475,7 @@ class TestMicaCharacterIntegration {
             sources.filter(p->p.toString().endsWith(".java")).sorted().map(Path::toString).forEach(args::add);
         }
         assertEquals(0,javax.tools.ToolProvider.getSystemJavaCompiler().run(null,null,null,args.toArray(String[]::new)));
-        Files.createDirectories(classes.resolve("META-INF"));
-        Files.copy(project.resolve("src/main/resources/META-INF/openggf-mod.yaml"),
-                classes.resolve("META-INF/openggf-mod.yaml"));
+        com.openggf.mods.code.ExampleModHarness.copyResources(project, classes);
         // Exercise the same generated sheets and surface tree as the example build.
         Path generated = com.openggf.tests.ExampleCharacterArt.assemble(temp.resolve("generated"));
         for (String name : List.of("mica", "talon", "mica_powered_s2", "mica_powered_s3k", "talon_powered_s2", "talon_powered_s3k")) {

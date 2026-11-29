@@ -1,0 +1,34 @@
+{
+  "sources": [
+    "ActPracticeMod.java: checkpoint and split comparison."
+  ],
+  "output": "art/card.png",
+  "top": 4,
+  "palette": {"background": "#05123b", "shadow": "#02081c", "light": "#e8edff", "gold": "#ffd64d", "cyan": "#80e8ff", "blue": "#2b4f9e", "navy": "#1a2b5e", "green": "#73eb94", "dark": "#0a245c"},
+  "wordmark": [
+    ["ACT", 1, "gold"],
+    ["PRACTICE", 1, "light"]
+  ],
+  "rectangles": [
+    [0, 38, 123, 75, "navy"],
+    [0, 60, 123, 75, "blue"],
+    [13, 48, 19, 49, "cyan"],
+    [20, 48, 26, 49, "cyan"],
+    [48, 48, 54, 49, "cyan"],
+    [78, 48, 84, 49, "cyan"],
+    [107, 48, 113, 49, "cyan"],
+    [14, 62, 20, 63, "cyan"],
+    [37, 62, 43, 63, "cyan"],
+    [50, 62, 56, 63, "cyan"],
+    [63, 62, 69, 63, "cyan"],
+    [94, 62, 100, 63, "cyan"],
+    [111, 62, 117, 63, "cyan"],
+    [30, 45, 30, 70, "light"],
+    [69, 45, 69, 70, "light"],
+    [106, 45, 106, 70, "light"]
+  ],
+  "lines": [
+    [[13, 63], [32, 54], [50, 55], [71, 47], [93, 46], [112, 49], "cyan", 2],
+    [[13, 66], [32, 62], [50, 58], [71, 57], [93, 52], [112, 48], "gold", 2]
+  ]
+}

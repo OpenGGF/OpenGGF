@@ -65,7 +65,7 @@ public final class ExampleModHarness implements AutoCloseable {
         if (ToolProvider.getSystemJavaCompiler().run(null, null, null, args.toArray(String[]::new)) != 0) {
             throw new IllegalStateException(manifest.id() + " failed to compile");
         }
-        copyTree(project.resolve("src/main/resources"), classes);
+        copyResources(project, classes);
         generateResources(project, classes);
         Path jar = work.resolve(manifest.id() + ".jar");
         if (GgfModCli.run(new String[] {"package", "--input", classes.toString(), "--out", jar.toString()},
@@ -98,7 +98,8 @@ public final class ExampleModHarness implements AutoCloseable {
         if (process.waitFor() != 0) throw new IllegalStateException("Resource generation failed: " + project);
     }
 
-    private static void copyTree(Path from, Path to) throws IOException {
+    public static void copyResources(Path project, Path to) throws IOException {
+        Path from = project.resolve("src/main/resources");
         if (!Files.isDirectory(from)) {
             return;
         }

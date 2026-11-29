@@ -20,7 +20,7 @@ public record ModManifest(int formatVersion, String id, String name,
                           String baseGame, String entrypoint, List<ModDependency> dependencies,
                           Map<Integer, String> audioOverrides, Map<String, String> artOverrides,
                           String insertAfter, OptionalInt patternWindows, ModCompositionMetadata composition,
-                          String campaign, List<ModCard> cards) {
+                          String campaign, List<ModCard> cards, String art) {
     static final int CURRENT_FORMAT_VERSION = 1;
     private static final Pattern ENTRYPOINT = Pattern.compile(
             "[A-Za-z_$][A-Za-z0-9_$]*(?:\\.[A-Za-z_$][A-Za-z0-9_$]*)+");
@@ -48,6 +48,11 @@ public record ModManifest(int formatVersion, String id, String name,
         requireBaseGame(type, baseGame);
         entrypoint = requireEntrypoint(entrypoint);
         cards = List.copyOf(cards);
+        if (art != null) {
+            if (type != ModType.PATCH)
+                throw new IllegalArgumentException("Only patch mods may declare top-level art; use cards.art for games");
+            art = ModCard.requirePngPath(art, "art");
+        }
         if (type == ModType.PATCH && !cards.isEmpty())
             throw new IllegalArgumentException("Only game and standalone mods may declare cards");
         if (cards.size() > 16) throw new IllegalArgumentException("cards must contain at most 16 entries");
@@ -106,7 +111,7 @@ public record ModManifest(int formatVersion, String id, String name,
             String campaign) {
         this(formatVersion, id, name, version, authors, description, engineApiRange, type,
                 baseGame, entrypoint, dependencies, audioOverrides, artOverrides, insertAfter,
-                patternWindows, composition, campaign, List.of());
+                patternWindows, composition, campaign, List.of(), null);
     }
 
     public ModManifest(int formatVersion, String id, String name, SemanticVersion version,

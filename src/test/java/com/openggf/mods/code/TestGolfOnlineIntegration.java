@@ -270,8 +270,7 @@ class TestGolfOnlineIntegration {
             files.filter(path -> path.toString().endsWith(".java")).sorted().forEach(path -> arguments.add(path.toString()));
         }
         assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null, arguments.toArray(String[]::new)), "actual external source must compile");
-        Files.createDirectories(classes.resolve("META-INF"));
-        Files.copy(project.resolve("src/main/resources/META-INF/openggf-mod.yaml"), classes.resolve("META-INF/openggf-mod.yaml"));
+        ExampleModHarness.copyResources(project, classes);
         Path jar = temp.resolve("validated-paradise.jar");
         assertEquals(0, GgfModCli.run(new String[]{"package", "--input", classes.toString(), "--out", jar.toString()}, System.out), "normal SDK validation is required");
         return jar;

@@ -50,9 +50,7 @@ class TestSonicSurvivors {
             files.filter(p -> p.toString().endsWith(".java")).sorted().forEach(p -> args.add(p.toString()));
         }
         assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null, args.toArray(String[]::new)));
-        Files.createDirectories(classes.resolve("META-INF"));
-        Files.copy(project.resolve("src/main/resources/META-INF/openggf-mod.yaml"),
-                classes.resolve("META-INF/openggf-mod.yaml"));
+        ExampleModHarness.copyResources(project, classes);
         jar = temp.resolve("sonic-survivors.jar");
         assertEquals(0, GgfModCli.run(new String[]{"package", "--input", classes.toString(),
                 "--out", jar.toString()}, System.out), "ggfmod package validates the mod");
@@ -133,10 +131,12 @@ class TestSonicSurvivors {
         }
         // Compare the complete face at each scale within a viewport wide enough
         // to contain it; production overlay drawing clips to the logical viewport.
-        var fontViewport = com.openggf.configuration.SonicConfigurationService.createStandalone();
+        var fontViewport = com.openggf.configuration.SonicConfigurationService.createStandalone(temp.resolve("font-viewport"));
         // Pixel width is derived from DISPLAY_ASPECT; a persisted value cannot
         // replace that overlay. This synthetic font viewport needs an explicit session override.
         int fontWidth = chars.length() * 18 + 20;
+        fontViewport.setSessionOverride(com.openggf.configuration.SonicConfiguration.WIDESCREEN_DRAW_MODE,
+                com.openggf.configuration.WidescreenDrawMode.EDGE.name());
         fontViewport.setSessionOverride(com.openggf.configuration.SonicConfiguration.SCREEN_WIDTH_PIXELS, fontWidth);
         fontViewport.setConfigValue(com.openggf.configuration.SonicConfiguration.SCREEN_HEIGHT_PIXELS, 224);
         var camera = services.camera();

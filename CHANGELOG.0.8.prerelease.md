@@ -12,7 +12,9 @@ under the matching area heading; see the
   favourites on the shelf. Individual Sonic games can start with external mods
   off from Game Setup. Time Attack opens directly to online room browsing.
   Creators can declare several cards with their own artwork and scene entries.
-  The shelf and library use each card's play history.
+  The shelf and library use each card's play history. The library labels each
+  thumbnail in the hub font, and patch mods can show artwork in Mod Manager Details.
+  Every maintained example mod ships its own preview.
   Online Time Attack has one card that opens online browsing. Migrating existing
   settings drops empty hub preferences, and absent preferences use the same
   defaults. Development captures honour the

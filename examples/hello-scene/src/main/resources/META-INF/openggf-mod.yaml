@@ -16,3 +16,4 @@ cards:
   - id: play
     title: "Hello Scene"
     subtitle: "Creator tutorial"
+    art: art/card.png

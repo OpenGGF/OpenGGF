@@ -31,6 +31,18 @@ class TestModManifestParser {
     }
 
     @Test
+    void patchArtworkIsOptionalPackageRelativeData() throws Exception {
+        assertNull(parser().parse(bytes(canonicalPatch())).art());
+        String yaml = canonicalPatch() + "art: art/preview.png\n";
+        var patch = parser().parse(bytes(yaml));
+        assertEquals("art/preview.png", patch.art());
+        assertTrue(patch.cards().isEmpty());
+        rejects(yaml.replace("art/preview.png", "../preview.png"));
+        rejects(yaml.replace("art/preview.png", "preview.jpg"));
+        rejects(yaml.replace("type: patch", "type: game"));
+    }
+
+    @Test
     void cardsAreOrderedUniqueGameOrStandaloneDataWithPackageRelativeArt() throws Exception {
         String yaml = canonicalPatch().replace("type: patch", "type: game") + """
                 cards:

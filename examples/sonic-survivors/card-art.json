@@ -1,57 +1,34 @@
 {
-  "source": "survivors/SurvivorsTitle.java: original title plate and gold-to-red palette",
+  "sources": [
+    "Draw.java and Upgrades.java define orbiting weapons, beams and experience pickups; native badnik sprites are ROM art."
+  ],
   "output": "art/card.png",
-  "top": 20,
+  "top": 5,
+  "palette": {"background": "#16152b", "shadow": "#070d23", "light": "#eef5ff", "gold": "#ffe080", "cyan": "#82e7e9", "blue": "#41345f", "navy": "#1e3156", "green": "#65aa87", "dark": "#203d46", "red": "#ff695f"},
   "wordmark": [
-    [
-      "SONIC",
-      2,
-      "white"
-    ],
-    [
-      "SURVIVORS",
-      1,
-      "gold"
-    ]
+    ["SONIC", 1, "gold"],
+    ["SURVIVORS", 1, "light"]
   ],
-  "palette": {
-    "background": "#0a1440",
-    "white": "#fff080",
-    "gold": "#ffc020",
-    "shadow": "#000000",
-    "panel": "#101848",
-    "red": "#d02010",
-    "orange": "#ff7010"
-  },
   "rectangles": [
-    [
-      9,
-      12,
-      114,
-      60,
-      "panel"
-    ],
-    [
-      9,
-      11,
-      114,
-      12,
-      "red"
-    ],
-    [
-      9,
-      58,
-      114,
-      60,
-      "red"
-    ],
-    [
-      27,
-      58,
-      96,
-      58,
-      "orange"
-    ]
+    [0, 38, 123, 75, "navy"],
+    [0, 65, 123, 75, "blue"]
   ],
-  "polygons": []
+  "polygons": [
+    [[62, 47], [70, 58], [62, 69], [54, 58], "cyan"],
+    [[62, 49], [65, 56], [60, 58], "light"]
+  ],
+  "ellipses": [
+    [32, 44, 92, 72, "blue"],
+    [34, 45, 90, 70, "navy"],
+    [31, 53, 35, 57, "gold"],
+    [48, 41, 52, 45, "gold"],
+    [77, 44, 81, 48, "gold"],
+    [88, 56, 92, 60, "gold"],
+    [68, 68, 72, 72, "gold"],
+    [43, 66, 47, 70, "gold"]
+  ],
+  "lines": [
+    [[62, 58], [83, 54], [96, 57], [115, 54], "red", 2],
+    [[62, 58], [43, 54], [22, 60], [8, 57], "cyan", 1]
+  ]
 }

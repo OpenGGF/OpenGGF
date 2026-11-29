@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Render an example's original card composition (Python 3 + Pillow).
 
-Each recipe lives next to its mod and names the shipped source for its palette
-and visual elements. The two existing illustrated cards retain their source PNG.
+Each recipe lives next to its mod and names its own source material for the
+palette and scene. Sprites keep their exact pixels at integer scale.
 """
 import argparse
 import json
 import re
+import runpy
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -19,14 +20,14 @@ HUB_COLUMNS = [0, 1, 3, 5, 6]
 
 def load_face():
     """Read the hub's authored capitals and expand them as MenuGlyphs.fullRow does."""
-    masks = re.findall(r"glyph\('([A-Z. ])', \"([0-9A-F]+)\"\);", FONT_SOURCE.read_text())
+    masks = re.findall(r"""glyph\('([A-Z0-9.& ]|\\')', "([0-9A-F]+)"\);""", FONT_SOURCE.read_text())
     face = {}
     for character, mask in masks:
         points = {(x + stroke, y) for y, bits in enumerate(bytes.fromhex(mask))
                   for i, x in enumerate(HUB_COLUMNS) if bits & (16 >> i) for stroke in (0, 1)}
         if points:
             left = min(x for x, _ in points)
-            face[character] = (max(x for x, _ in points) - left + 2,
+            face[character[-1]] = (max(x for x, _ in points) - left + 2,
                                sorted((x - left, y) for x, y in points))
     face[" "] = (4, [])
     return face
@@ -50,9 +51,45 @@ def wordmark(draw, face, lines, palette, top):
         top += 7 * scale + 5
 
 
+def text_sprite(path, name):
+    """Read the mod's shipped TextArt palette and sprite rows."""
+    colors = {}
+    rows = []
+    mode = ""
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line == "palette" or line.startswith("sprite "):
+            if rows:
+                break
+            mode = line
+        elif mode == "palette":
+            key, rgb, *opacity = line.split()
+            colors[key] = tuple(bytes.fromhex(rgb)) + (int(opacity[0]) if opacity else 255,)
+        elif mode == "sprite " + name:
+            rows.append(line)
+    if not rows:
+        raise ValueError(f"{name} not found in {path}")
+    image = Image.new("RGBA", (max(map(len, rows)), len(rows)))
+    for y, row in enumerate(rows):
+        for x, symbol in enumerate(row):
+            image.putpixel((x, y), colors[symbol])
+    return image
+
+
 def composition(mod, spec):
     palette = spec["palette"]
     im = Image.new("RGB", (WIDTH, HEIGHT), palette["background"])
+    if crop := spec.get("clover_valley"):
+        terrain = runpy.run_path(str(mod / "tools/generate_clover_valley.py"))
+        fg, bg = terrain["render"](*terrain["build_cells"]())
+        x, y = crop
+        for row in range(32, HEIGHT):
+            for col in range(WIDTH):
+                ink = fg[y + row - 32][x + col]
+                word = terrain["LINE2"][ink] if ink else terrain["LINE3"][bg[y + row - 32][x + col]]
+                im.putpixel((col, row), terrain["rgb"](word))
     draw = ImageDraw.Draw(im)
     for rect in spec.get("rectangles", []):
         *bounds, key = rect
@@ -60,6 +97,24 @@ def composition(mod, spec):
     for polygon in spec.get("polygons", []):
         *points, key = polygon
         draw.polygon([tuple(point) for point in points], palette[key])
+    for ellipse in spec.get("ellipses", []):
+        *bounds, key = ellipse
+        draw.ellipse(bounds, palette[key])
+    for line in spec.get("lines", []):
+        *points, key, width = line
+        draw.line([tuple(point) for point in points], fill=palette[key], width=width)
+    for sprite in spec.get("images", []):
+        source = mod / sprite["source"]
+        if "name" in sprite:
+            image = text_sprite(source, sprite["name"])
+        else:
+            with Image.open(source) as png:
+                image = png.convert("RGBA")
+            image = image.crop(image.getbbox())
+        scale = sprite.get("scale", 1)
+        if scale != 1:
+            image = image.resize((image.width * scale, image.height * scale), Image.Resampling.NEAREST)
+        im.paste(image, tuple(sprite["at"]), image)
     if sprite := spec.get("sprite"):
         source = (mod / sprite["source"]).read_text()
         pixels = re.findall(r'"([.kwYFf]{16})"', source)

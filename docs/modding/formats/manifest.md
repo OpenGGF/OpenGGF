@@ -42,6 +42,12 @@ omitted, the hub describes the base game or standalone game. `art` is optional
 and names a package-relative ROM-free PNG with the 124 × 76 aspect ratio, a
 maximum size of 256 × 160 pixels and a 128 KiB byte limit. The catalogue reads
 this metadata and validates the image before code trust.
+The library draws the title at its native text size and crops the lower half of
+the image at integer scale. Put the scene or motif there to keep it visible.
+
+A patch may supply top-level `art: art/preview.png` for its Mod Manager Details
+page. It uses the same package-relative PNG, dimensions and byte limit as card art.
+The manager shows it before code trust. A patch preview never adds a game card.
 
 `entry` selects a scene bound with `ModContext.registerCardEntry`. Cards can
 share an entry. A card without an entry follows its mod's default launch, and

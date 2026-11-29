@@ -19,3 +19,4 @@ cards:
   - id: play
     title: "Flappy Tails"
     subtitle: "Fly through the gaps"
+    art: art/card.png

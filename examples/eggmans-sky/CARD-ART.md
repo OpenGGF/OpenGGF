@@ -1,3 +1,5 @@
-# Hub card art
+# Preview artwork
 
-The original composition is kept in `src/main/resources/art/card.png`. Its sources are the title lettering in `eggsky/ui/TitleMode.java` and the star field and palette in `eggsky/art/PixelArt.java`. Centre the gold title above the violet skyline on navy. No ROM art is used.
+SpaceRenderer.java: procedural stars and illuminated planet; WarpMode.java: original ring-warp accents.
+
+Regenerate from the checkout with `python3 tools/modding/render_example_cards.py examples/eggmans-sky`. The composition uses the hub display lettering and original mod assets or authored menu geometry.
