@@ -30,10 +30,13 @@ class TestSetupGuideLocaleCompleteness {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Pattern ID = Pattern.compile("\"((?:menu|hub|settings|launch|crash|editor)\\.[A-Za-z0-9_.]+)\"");
 
-    // New source-only copy uses the catalog's English fallback until drafts are available.
+    // New and revised copy uses the catalog's English fallback until drafts are available.
     private static final Set<String> SOURCE_ONLY = Set.of(
             "menu.setup.games.unverified", "menu.setup.games.unverified_help",
-            "menu.onboarding.compressed_archive", "menu.onboarding.interleaved_smd");
+            "menu.onboarding.compressed_archive", "menu.onboarding.interleaved_smd",
+            "menu.setup.mp.enable_online", "menu.setup.mp.enable_and_open", "menu.setup.mp.unavailable",
+            "menu.setup.mp.online_unavailable", "menu.setup.mp.enable_failed",
+            "menu.setup.mp.local_unavailable", "menu.setup.mp.back_to_styles");
 
     static TreeSet<String> guideMessageIds() throws Exception {
         TreeSet<String> ids = new TreeSet<>();
@@ -98,6 +101,8 @@ class TestSetupGuideLocaleCompleteness {
                     view.text("menu.setup.games.unverified_help", release), language.tag());
             assertTrue(view.text("menu.onboarding.compressed_archive").contains(".gen"), language.tag());
             assertTrue(view.text("menu.onboarding.interleaved_smd").contains(".bin"), language.tag());
+            assertEquals("Online racing isn't included in this build",
+                    view.text("menu.setup.mp.unavailable"), language.tag());
         }
     }
 

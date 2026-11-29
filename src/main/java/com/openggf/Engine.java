@@ -2319,6 +2319,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/** Rebuilds the catalog and code owners while the title owns no gameplay session. */
 	private void reloadExternalContentAtTitle() {
+		try {
+			reloadTitleModRuntime();
+		} catch (IOException failure) {
+			throw new IllegalStateException("Unable to prepare mods", failure);
+		}
+	}
+
+	private void reloadTitleModRuntime() throws IOException {
 		suspension.discardSuspendedGame(suspensionEffects);
 		ModSubsystem candidate = ModSubsystem.normalBootLoader(
 				() -> Path.of("mods").toAbsolutePath().normalize(),
@@ -2331,7 +2339,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					.create(candidate.processCatalog().effective(), candidate.trustedCodeOwners());
 		} catch (IOException | RuntimeException failure) {
 			candidate.close();
-			throw new IllegalStateException("Unable to prepare mods", failure);
+			throw failure;
 		}
 		ModSubsystem.installProcess(candidate);
 		installModRuntime(candidate, replacement);
@@ -2428,8 +2436,25 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		for (int i = 0; i < extrasEntries.size(); i++)
 			if (MULTIPLAYER_MOD_ID.equals(extrasEntries.get(i).ownerModId())) multiplayerEntry = extras.size() + i;
 		screen.setSetupGuideSession(setupGuideSession, multiplayerEntry);
-		screen.setOnlineGameCard(MULTIPLAYER_MOD_ID + ":online");
+		screen.setOnlineGameCard(MULTIPLAYER_MOD_ID + ":online",
+				() -> ModSubsystem.current().canEnableTitleMod(MULTIPLAYER_MOD_ID), this::enableOnlineRacingAtTitle);
 		return screen;
+	}
+
+	private boolean enableOnlineRacingAtTitle() {
+		if (ModSubsystem.current().enableTitleMod(MULTIPLAYER_MOD_ID)
+				instanceof com.openggf.mods.ModStateSaveResult.Failed failed) {
+			LOGGER.warning("Could not enable Time Attack: " + failed.message());
+			return false;
+		}
+		try {
+			reloadTitleModRuntime();
+		} catch (IOException failure) {
+			LOGGER.log(java.util.logging.Level.WARNING, "Could not load Time Attack", failure);
+			return false;
+		}
+		masterTitleScreen.openEnabledOnlineCard();
+		return true;
 	}
 
 	private Map<MasterTitleScreen.GameEntry, List<String>> enabledTitleModsByGame() {

@@ -802,9 +802,33 @@
   "@menu.setup.mp.rom_note": {
     "description": "First-run setup guide: Rooms admit only players with the host's game."
   },
-  "menu.setup.mp.unavailable": "Time Attack is turned off. Turn it on in Mods.",
+  "menu.setup.mp.enable_online": "Turn on Time Attack and browse online rooms",
+  "@menu.setup.mp.enable_online": {
+    "description": "Setup guide and game library: What choosing online racing will do when the installed Time Attack mode is switched off."
+  },
+  "menu.setup.mp.enable_and_open": "Turn on and open",
+  "@menu.setup.mp.enable_and_open": {
+    "description": "Game library button for an installed Time Attack mode that can be turned on and opened in one action."
+  },
+  "menu.setup.mp.unavailable": "Online racing isn't included in this build",
   "@menu.setup.mp.unavailable": {
-    "description": "First-run setup guide: Shown when the bundled Time Attack mode is disabled."
+    "description": "Setup guide: Race online is unavailable because Time Attack is missing."
+  },
+  "menu.setup.mp.online_unavailable": "Time Attack can't open right now",
+  "@menu.setup.mp.online_unavailable": {
+    "description": "Setup guide: Time Attack is present but cannot be opened or turned on here."
+  },
+  "menu.setup.mp.enable_failed": "Couldn't turn on Time Attack. Try again or choose another way to play.",
+  "@menu.setup.mp.enable_failed": {
+    "description": "Game library and setup guide: Failure to enable Time Attack."
+  },
+  "menu.setup.mp.local_unavailable": "Add Sonic 2 to play together on one screen",
+  "@menu.setup.mp.local_unavailable": {
+    "description": "Setup guide: The local two-player route is unavailable without Sonic 2."
+  },
+  "menu.setup.mp.back_to_styles": "Choose another play style",
+  "@menu.setup.mp.back_to_styles": {
+    "description": "Setup guide: Goes back to the play style page when neither multiplayer option is available."
   },
   "menu.setup.ready.play": "Play {game}",
   "@menu.setup.ready.play": {

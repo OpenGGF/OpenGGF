@@ -41,10 +41,29 @@ public final class MenuSetupGuide {
     /** The guide's result: the exit and, for {@link Exit#PLAY}, the game to start. */
     public record Outcome(Exit exit, String gameId) { }
 
+    public enum OnlineRacing {
+        READY("menu.setup.mp.online_note", true),
+        DISABLED("menu.setup.mp.enable_online", true),
+        ABSENT("menu.setup.mp.unavailable", false),
+        UNAVAILABLE("menu.setup.mp.online_unavailable", false);
+
+        private final String noteKey;
+        private final boolean selectable;
+
+        OnlineRacing(String noteKey, boolean selectable) {
+            this.noteKey = noteKey;
+            this.selectable = selectable;
+        }
+
+        String note() { return UiMessages.text(noteKey); }
+        boolean selectable() { return selectable; }
+    }
+
+    record TogetherRow(MenuChrome.Icon icon, String label, String note, boolean selectable) { }
+
     /** What the hosting hub supplies. */
     public interface Host {
-        /** Whether Race online can open (the bundled Time Attack mode is enabled). */
-        boolean onlineAvailable();
+        OnlineRacing onlineRacing();
         /** Called after the guide wrote games, so the hub refreshes its shelf. */
         void libraryChanged();
     }
@@ -101,6 +120,7 @@ public final class MenuSetupGuide {
             step = Step.values()[kept.step()];
             style = kept.style();
             focus = kept.focus();
+            if (step == Step.TOGETHER) keepTogetherFocus(togetherRows());
         } else {
             focus = anyAvailable() ? continueIndex() : 0;
         }
@@ -204,7 +224,7 @@ public final class MenuSetupGuide {
         return switch (step) {
             case GAMES -> 3;
             case STYLE -> styles().size();
-            case TOGETHER -> 2;
+            case TOGETHER -> togetherRows().size();
             case READY -> anyAvailable() ? 2 : 1;
         };
     }
@@ -243,19 +263,56 @@ public final class MenuSetupGuide {
         MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
         style = styles().get(Math.min(focus, styles().size() - 1));
         styleAccepted = false;
-        if (style == SetupGuidePreset.MULTIPLAYER) { go(Step.TOGETHER, 0); return; }
+        if (style == SetupGuidePreset.MULTIPLAYER) {
+            go(Step.TOGETHER, 0);
+            keepTogetherFocus(togetherRows());
+            return;
+        }
         if (offersKeep() && !style.changes(config).isEmpty()) { prompt = Prompt.APPLY; promptChoice = 0; return; }
         styleAccepted = true;
         go(Step.READY, 0);
     }
 
+    List<TogetherRow> togetherRows() {
+        OnlineRacing online = host.onlineRacing();
+        boolean local = twoPlayerAvailable();
+        var onlineRow = new TogetherRow(MenuChrome.Icon.GLOBE, UiMessages.text("menu.setup.mp.online"),
+                online.note(), online.selectable());
+        var localRow = new TogetherRow(MenuChrome.Icon.PLAYERS, UiMessages.text("menu.setup.mp.local"),
+                UiMessages.text(local ? "menu.setup.mp.local_note" : "menu.setup.mp.local_unavailable"), local);
+        if (online.selectable() || local) return List.of(onlineRow, localRow);
+        return List.of(onlineRow, localRow, new TogetherRow(MenuChrome.Icon.BALANCE,
+                UiMessages.text("menu.setup.mp.back_to_styles"), "", true));
+    }
+
+    private void keepTogetherFocus(List<TogetherRow> rows) {
+        if (focus >= 0 && focus < rows.size() && rows.get(focus).selectable()) return;
+        focus = 0;
+        while (!rows.get(focus).selectable()) focus++;
+    }
+
     private void updateTogether(boolean back, boolean accept, boolean previous, boolean next) {
-        move(previous, next);
-        if (back) { go(Step.STYLE, styles().indexOf(SetupGuidePreset.MULTIPLAYER)); MenuFeedback.emit(MenuFeedback.Cue.CANCEL); return; }
-        if (!accept) return;
-        if (focus == 0 && !host.onlineAvailable() || focus == 1 && !twoPlayerAvailable()) { MenuFeedback.emit(MenuFeedback.Cue.ERROR); return; }
-        MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
-        finish(SetupGuidePreset.MULTIPLAYER, new Outcome(focus == 0 ? Exit.ONLINE : Exit.LOCAL_TWO_PLAYER, focus == 1 ? "s2" : null));
+        var rows = togetherRows();
+        keepTogetherFocus(rows);
+        int direction = (next ? 1 : 0) - (previous ? 1 : 0);
+        if (direction != 0) {
+            int destination = focus + direction;
+            while (destination >= 0 && destination < rows.size() && !rows.get(destination).selectable())
+                destination += direction;
+            if (destination >= 0 && destination < rows.size()) {
+                focus = destination;
+                MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
+            }
+        }
+        if (back || accept && focus == 2) {
+            go(Step.STYLE, styles().indexOf(SetupGuidePreset.MULTIPLAYER));
+            MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
+        } else if (accept) {
+            Outcome result = focus == 0 ? new Outcome(Exit.ONLINE, null) : new Outcome(Exit.LOCAL_TWO_PLAYER, "s2");
+            // The hub supplies the launch cue, including when it has to enable Time Attack first.
+            if (focus == 1) MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
+            finish(SetupGuidePreset.MULTIPLAYER, result);
+        }
     }
 
     boolean twoPlayerAvailable() {
@@ -645,7 +702,7 @@ public final class MenuSetupGuide {
             String verb = step == Step.GAMES && focus == continueIndex() && (anyAvailable() || hasUsableHosted())
                     ? UiMessages.text("menu.onboarding.continue_caps")
                     : step == Step.READY && focus == 0 && playGame() != null ? UiMessages.text("hub.ui.start_caps")
-                    : step == Step.TOGETHER ? UiMessages.text("hub.ui.open_caps")
+                    : step == Step.TOGETHER && focus != 2 ? UiMessages.text("hub.ui.open_caps")
                     : UiMessages.text("menu.onboarding.choose_caps");
             hints.add(MenuChrome.hint(confirm, verb));
             hints.add(MenuChrome.hint(back, step == Step.GAMES ? UiMessages.text("menu.setup.skip_caps")
@@ -975,17 +1032,34 @@ public final class MenuSetupGuide {
     }
 
     private void renderTogether(PixelFont font) {
-        int rw = Math.min(width - 48, 300), x = (width - rw) / 2, rh = MenuChrome.actionRowHeight();
+        int rw = Math.min(width - 48, 300), x = (width - rw) / 2;
         int y = MenuChrome.HEADER_H + 11;
-        boolean online = host.onlineAvailable(), local = twoPlayerAvailable();
-        actionRow(font, x, y, rw, MenuChrome.Icon.GLOBE, UiMessages.text("menu.setup.mp.online"),
-                online ? UiMessages.text("menu.setup.mp.online_note") : UiMessages.text("menu.setup.mp.unavailable"), focus == 0);
-        target(0, x, y, rw, rh);
-        y += rh + 5;
-        actionRow(font, x, y, rw, MenuChrome.Icon.PLAYERS, UiMessages.text("menu.setup.mp.local"),
-                UiMessages.text("menu.setup.mp.local_note"), focus == 1);
-        target(1, x, y, rw, rh);
-        y += rh + 10;
+        var rows = togetherRows();
+        int tx = x + 10 + MenuChrome.ACTION_TEXT_DX, room = x + rw - 8 - tx;
+        for (int i = 0; i < rows.size(); i++) {
+            TogetherRow row = rows.get(i);
+            boolean focused = row.selectable() && focus == i;
+            String label = MenuStyle.pageText(row.label(), room, MenuStyle.COMPACT, frame);
+            int noteHeight = row.note().isEmpty() ? 0 : paragraphHeight(row.note(), room);
+            int noteY = y + MenuChrome.ACTION_LABEL_DY + Math.max(10, line());
+            int rh = row.note().isEmpty() ? Math.max(20, line() + 10)
+                    : noteY - y + noteHeight - pitch() + line() + 3;
+            if (focused) MenuChrome.focus(font, x, y, rw, rh, frame);
+            else MenuChrome.panel(font, x, y, rw, rh);
+            MenuChrome.icon(font, row.icon(), x + 10, y + (rh - MenuChrome.ICON_SIZE + 1) / 2,
+                    focused ? MenuChrome.GOLD : row.selectable() ? MenuChrome.CYAN : MenuChrome.DIM);
+            paragraph(font, label, tx, y + MenuChrome.ACTION_LABEL_DY, room,
+                    focused ? MenuChrome.WHITE : row.selectable() ? MenuChrome.TEXT : MenuChrome.DIM, false);
+            if (noteHeight > 0) paragraph(font, row.note(), tx, noteY, room,
+                    focused ? MenuChrome.MUTED : MenuChrome.DIM, false);
+            if (row.selectable()) target(i, x, y, rw, rh);
+            y += rh + 5;
+        }
+        if (!rows.getFirst().selectable()) {
+            if (message != null) paragraph(font, message, x, y + 2, rw, MenuChrome.AMBER, true);
+            return;
+        }
+        y += 5;
         y = paragraph(font, UiMessages.text("menu.setup.mp.rom_note"), x, y, rw, MenuChrome.MUTED, true) + 5;
         List<SetupGuideLibrary.Game> cartridges = games.stream().filter(g -> !g.hosted()).toList();
         int badge = 0;

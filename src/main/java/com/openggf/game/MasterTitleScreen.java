@@ -214,6 +214,8 @@ public class MasterTitleScreen {
     private final HubProgressStore hubProgress;
     private final TitleGameLibrary library;
     private boolean libraryOpen;
+    private java.util.function.BooleanSupplier canEnableOnlineCard = () -> false;
+    private java.util.function.BooleanSupplier enableOnlineCard = () -> false;
     private String onlineGameCard = "";
     private java.util.function.Consumer<MasterTitleEntry.ModGame> modGameOpener = card -> { };
     private com.openggf.game.launch.GameSupportNotices supportNotices;
@@ -259,6 +261,7 @@ public class MasterTitleScreen {
     private ModManagerScreenFactory modManagerScreenFactory;
     private Runnable modManagerApplyHandler = () -> { };
     private boolean modApplyPending;
+    private boolean onlineCardEnablePending;
     private ModManagerView modManagerScreen;
 
     /**
@@ -770,15 +773,44 @@ public class MasterTitleScreen {
         modGameOpener = Objects.requireNonNull(opener);
     }
 
-    public void setOnlineGameCard(String owner) { onlineGameCard = Objects.requireNonNull(owner); }
+    public void setOnlineGameCard(String id) {
+        setOnlineGameCard(id, () -> false, () -> false);
+    }
+
+    public void setOnlineGameCard(String id, java.util.function.BooleanSupplier canEnable,
+                                  java.util.function.BooleanSupplier enable) {
+        onlineGameCard = Objects.requireNonNull(id);
+        canEnableOnlineCard = Objects.requireNonNull(canEnable);
+        enableOnlineCard = Objects.requireNonNull(enable);
+    }
 
     private MasterTitleEntry.ModGame onlineCard() {
         return library.find(onlineGameCard) instanceof MasterTitleEntry.ModGame card ? card : null;
     }
 
+    private boolean hasMultiplayerExtra() {
+        return multiplayerEntry >= 0 && multiplayerEntry < titleEntries.size();
+    }
+
+    private MenuSetupGuide.OnlineRacing onlineRacing() {
+        var card = onlineCard();
+        if (card == null) return hasMultiplayerExtra()
+                ? MenuSetupGuide.OnlineRacing.READY : MenuSetupGuide.OnlineRacing.ABSENT;
+        if (card.ready()) return MenuSetupGuide.OnlineRacing.READY;
+        return canEnableOnlineCard(card)
+                ? MenuSetupGuide.OnlineRacing.DISABLED : MenuSetupGuide.OnlineRacing.UNAVAILABLE;
+    }
+
+    /** Launches the named card after the title has been rebuilt with the mod enabled. */
+    public void openEnabledOnlineCard() {
+        var card = onlineCard();
+        if (card != null && card.ready()) startEntry(card);
+        else showUnavailableAction(MenuSetupGuide.OnlineRacing.UNAVAILABLE.note());
+    }
+
     private void openSetupGuide(boolean reentry) {
         setupGuide = new MenuSetupGuide(configService, setupGuideSession, new MenuSetupGuide.Host() {
-            @Override public boolean onlineAvailable() { return onlineCard() != null || multiplayerEntry >= 0 && multiplayerEntry < titleEntries.size(); }
+            @Override public MenuSetupGuide.OnlineRacing onlineRacing() { return MasterTitleScreen.this.onlineRacing(); }
             @Override public void libraryChanged() { refreshStockAvailability(); }
         }, reentry);
         childInputPending = true;
@@ -804,8 +836,9 @@ public class MasterTitleScreen {
                 }
             }
             case ONLINE -> {
-                if (onlineCard() != null) startEntry(onlineCard());
-                else if (multiplayerEntry >= 0 && multiplayerEntry < titleEntries.size()) openTitleEntry(multiplayerEntry);
+                var card = onlineCard();
+                if (card != null) startEntry(card);
+                else if (hasMultiplayerExtra()) openTitleEntry(multiplayerEntry);
             }
             default -> { }
         }
@@ -1303,7 +1336,10 @@ public class MasterTitleScreen {
         if (entry instanceof MasterTitleEntry.Library) { openGameLibrary(); return; }
         if (entry instanceof MasterTitleEntry.Suspended) { requestResume(); return; }
         if (entry instanceof MasterTitleEntry.ModCard card && !card.ready()) {
-            openModManager();
+            if (canEnableOnlineCard(card)) {
+                if (!askToEndSuspended(UiMessages.text("hub.ui.changing_mods_ends_it"), () -> startEntry(card)))
+                    onlineCardEnablePending = true;
+            } else openModManager();
             return;
         }
         // The notice comes before ending a suspended game, so backing out of it loses nothing.
@@ -1741,11 +1777,16 @@ public class MasterTitleScreen {
         return label;
     }
 
+    private boolean canEnableOnlineCard(MasterTitleEntry.ModCard card) {
+        return card.gameId().equals(onlineGameCard) && canEnableOnlineCard.getAsBoolean();
+    }
+
     private String actionLabel(TitleHubNavigation.Action action) {
         if (action == TitleHubNavigation.Action.START && selectedEntry() instanceof MasterTitleEntry.Library)
             return UiMessages.text("hub.library.open");
         if (action == TitleHubNavigation.Action.START && selectedEntry() instanceof MasterTitleEntry.ModCard card
-                && !card.ready()) return UiMessages.text("hub.library.manage");
+                && !card.ready()) return UiMessages.text(canEnableOnlineCard(card)
+                        ? "menu.setup.mp.enable_and_open" : "hub.library.manage");
         if (action == TitleHubNavigation.Action.START && selectedEntry() instanceof MasterTitleEntry.ModGame card
                 && !isEntryAvailable(card)) return findForCard(card);
         if (action == TitleHubNavigation.Action.START && selectedEntry() instanceof MasterTitleEntry.Stock stock
@@ -2086,7 +2127,8 @@ public class MasterTitleScreen {
     }
 
     private String modCardSubtitle(MasterTitleEntry.ModCard entry) {
-        if (!entry.ready()) return UiMessages.text("hub.library.manage_to_play");
+        if (!entry.ready()) return canEnableOnlineCard(entry) ? MenuSetupGuide.OnlineRacing.DISABLED.note()
+                : UiMessages.text("hub.library.manage_to_play");
         if (entry instanceof MasterTitleEntry.Standalone standalone) {
             if (standalone.subtitle() != null) return standalone.subtitle();
             return UiMessages.text(standalone.continueAvailable() ? "hub.ui.a_saved_game_is_ready_to_continue"
@@ -3336,6 +3378,11 @@ public class MasterTitleScreen {
 
     /** Called after GameLoop finishes using this title instance for the frame. */
     public void finishPendingModApply() {
+        if (onlineCardEnablePending) {
+            onlineCardEnablePending = false;
+            if (!enableOnlineCard.getAsBoolean())
+                showUnavailableAction(UiMessages.text("menu.setup.mp.enable_failed"));
+        }
         if (!modApplyPending) return;
         modApplyPending = false;
         try {

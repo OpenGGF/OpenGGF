@@ -5,7 +5,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static com.openggf.game.TestMasterTitleHub.press;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -80,5 +85,62 @@ class TestMasterTitleSetupGuide {
         hub.openExtrasRowForTest(1);
         assertNotNull(hub.setupGuideForTest(), "Extras opens the guide whatever its saved state");
         assertTrue(hub.setupGuideForTest().offersKeep(), "a re-entry offers Keep my settings");
+    }
+
+    @Test void raceOnlineEnablesTheInstalledCardAndOpensBrowseInOnePress() {
+        var config = SonicConfigurationService.createStandalone(dir);
+        var stock = new MasterTitleEntry.Stock(MasterTitleScreen.GameEntry.SONIC_2);
+        var disabled = onlineCard(false);
+        var enabled = onlineCard(true);
+        var cues = new ArrayList<MasterTitleScreen.AudioCue>();
+        var hub = new MasterTitleScreen(config, new com.openggf.game.launch.LaunchProfileStore(config),
+                List.of(stock, disabled), cues::add);
+        hub.setStateForTest(MasterTitleScreen.State.ACTIVE);
+        var enabledCount = new AtomicInteger();
+        var opened = new ArrayList<MasterTitleEntry.ModGame>();
+        hub.setModGameOpener(opened::add);
+        hub.setOnlineGameCard(disabled.gameId(), () -> true, () -> {
+            enabledCount.incrementAndGet();
+            hub.replaceEntries(List.of(stock, enabled));
+            hub.setRomAvailableForTest(stock.game(), true);
+            hub.openEnabledOnlineCard();
+            return true;
+        });
+        var session = new SetupGuideSession(false);
+        session.keep(new SetupGuideSession.Progress(MenuSetupGuide.Step.TOGETHER.ordinal(),
+                SetupGuidePreset.MULTIPLAYER, 0));
+        hub.setSetupGuideSession(session, -1);
+        hub.openStartupChildForTest();
+        var guide = hub.setupGuideForTest();
+        assertEquals(0, guide.focus());
+        var row = guide.togetherRows().getFirst();
+        assertTrue(row.selectable());
+        assertEquals("Turn on Time Attack and browse online rooms", row.note());
+
+        hub.update(new com.openggf.control.InputHandler());
+        press(hub, GLFW_KEY_ENTER);
+        hub.finishPendingModApply();
+        assertNull(hub.setupGuideForTest());
+        assertFalse(hub.isModManagerOpenForTest());
+        assertEquals(1, enabledCount.get());
+        assertEquals(List.of(enabled), opened, "the named online entry opens Browse");
+        assertEquals(List.of(MasterTitleScreen.AudioCue.CONFIRM), cues);
+    }
+
+    @Test void aBuildWithoutTimeAttackHasNoOnlineCardEvenIfPreviouslyKept() {
+        var config = SonicConfigurationService.createStandalone(dir);
+        var card = onlineCard(true);
+        TestMasterTitleHub.keepOnShelf(config, card.gameId());
+        var hub = hub(config, new SetupGuideSession(false), true);
+        hub.setOnlineGameCard(card.gameId());
+        var opened = new ArrayList<MasterTitleEntry.ModGame>();
+        hub.setModGameOpener(opened::add);
+        assertFalse(hub.launchDevelopmentModGame(card.owner()));
+        assertTrue(opened.isEmpty());
+    }
+
+    private static MasterTitleEntry.ModGame onlineCard(boolean ready) {
+        return new MasterTitleEntry.ModGame("time-attack", "online", "Online Time Attack",
+                "Race other players", "any", "online", ready, null);
     }
 }
