@@ -68,11 +68,10 @@ final class ObjectRewindLifecycle {
     }
 
     private List<PerSlotEntry> capturePlacedActors(RewindCaptureContext rewindContext) {
-        // Capture per-active-slot state
-        List<PerSlotEntry> slots = new ArrayList<>();
-        for (Map.Entry<ObjectSpawn, ObjectInstance> entry : population.placed.entrySet()) {
-            ObjectSpawn spawn = entry.getKey();
-            ObjectInstance inst = entry.getValue();
+        List<PerSlotEntry> slots = new ArrayList<>(population.placed.size());
+        // IdentityHashMap.forEach visits its backing table directly, without
+        // allocating a Map.Entry for every placed actor at each checkpoint.
+        population.placed.forEach((spawn, inst) -> {
             if (inst instanceof AbstractObjectInstance aoi) {
                 slots.add(new PerSlotEntry(
                         callbacks.call(inst, aoi::getSlotIndex),
@@ -82,7 +81,7 @@ final class ObjectRewindLifecycle {
                         population.identities.get(inst)
                 ));
             }
-        }
+        });
         // Memoized sort keys: a plain extractor would rebuild the
         // spawn-key string per comparison (O(n log n) string builds
         // per capture). Keys are computed once per entry; the sorted

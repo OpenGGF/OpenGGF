@@ -95,6 +95,8 @@ public final class CdPcmDevice {
     private static final int LOOP_MARKER = 0xFF;
 
     private final byte[] wave = new byte[WAVE_RAM_BYTES];
+    // This image owns a copy; every live RAM write invalidates it.
+    private CdPcmState.WaveRamImage capturedWave;
     // MAME pcm_channel: env, pan, start, addr (unsigned 32-bit, 11 fraction bits), step, loopst.
     private final int[] env = new int[CHANNEL_COUNT];
     private final int[] pan = new int[CHANNEL_COUNT];
@@ -123,6 +125,7 @@ public final class CdPcmDevice {
     /** Power-on state: wave RAM, registers and progress clear, chip silent, PAN {@code FF}. */
     public void reset() {
         Arrays.fill(wave, (byte) 0);
+        capturedWave = null;
         Arrays.fill(env, 0);
         Arrays.fill(pan, RESET_PAN);
         Arrays.fill(start, 0);
@@ -147,7 +150,12 @@ public final class CdPcmDevice {
         checkChipAddress(chipByteAddress);
         CdPcmState.requireUnsigned(unsignedByte, 0xFF, "PCM data");
         if (chipByteAddress >= BANK_BYTES) {
-            wave[waveOffset(chipByteAddress - BANK_BYTES)] = (byte) unsignedByte;
+            int offset = waveOffset(chipByteAddress - BANK_BYTES);
+            byte value = (byte) unsignedByte;
+            if (wave[offset] != value) {
+                wave[offset] = value;
+                capturedWave = null;
+            }
             return;
         }
         int ch = registerChannel;
@@ -202,7 +210,10 @@ public final class CdPcmDevice {
     public void writeBankedRamAtBoundary(int bankOffset, byte[] bytes) {
         Objects.requireNonNull(bytes, "bytes");
         checkBankSlice(bankOffset, bytes.length);
-        System.arraycopy(bytes, 0, wave, (waveBank << 12) + bankOffset, bytes.length);
+        if (bytes.length > 0) {
+            System.arraycopy(bytes, 0, wave, (waveBank << 12) + bankOffset, bytes.length);
+            capturedWave = null;
+        }
     }
 
     /** A copy of {@code length} bytes of the selected wave bank from {@code bankOffset}. */
@@ -217,6 +228,7 @@ public final class CdPcmDevice {
         CdPcmState.requireUnsigned(bank, 15, "PCM bank");
         CdPcmState.requireUnsigned(unsignedByte, 0xFF, "PCM data");
         Arrays.fill(wave, bank << 12, (bank + 1) << 12, (byte) unsignedByte);
+        capturedWave = null;
     }
 
     /**
@@ -273,7 +285,10 @@ public final class CdPcmDevice {
             channels.add(new CdPcmState.Channel(Integer.toUnsignedLong(addr[c]), start[c], loopStart[c],
                     step[c], env[c], pan[c]));
         }
-        return new CdPcmState(channels, keyedOn, registerChannel, waveBank, sounding, lastLeft, lastRight, wave);
+        if (capturedWave == null) {
+            capturedWave = new CdPcmState.WaveRamImage(wave);
+        }
+        return new CdPcmState(capturedWave, channels, keyedOn, registerChannel, waveBank, sounding, lastLeft, lastRight);
     }
 
     public void restoreState(CdPcmState state) {
@@ -293,7 +308,8 @@ public final class CdPcmDevice {
         sounding = state.chipEnabled();
         lastLeft = state.leftOutput();
         lastRight = state.rightOutput();
-        System.arraycopy(state.waveRam(), 0, wave, 0, WAVE_RAM_BYTES);
+        capturedWave = state.waveRamImage();
+        capturedWave.copyTo(wave);
     }
 
     /**

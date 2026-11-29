@@ -3,6 +3,7 @@ package com.openggf.game.soniccd.device.pcm;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -78,6 +79,36 @@ class TestCdPcmState {
         restored.writeAtBoundary(0x1100, 0);
         assertEquals(0x81, snapshot.waveRam()[0x100] & 255);
         assertNotEquals(original, restored.captureState());
+    }
+
+    @Test
+    void checkpointsShareWaveRamUntilEachKindOfWriteAndReuseItAfterRestore() {
+        var device = new CdPcmDevice();
+        var initial = device.captureState();
+        device.writeRegisterAtBoundary(ENVELOPE, 7);
+        var registerWrite = device.captureState();
+        assertNotEquals(initial, registerWrite);
+        assertSame(initial.waveRamImage(), registerWrite.waveRamImage());
+
+        device.writeAtBoundary(0x1000, 11);
+        var byteWrite = device.captureState();
+        assertEquals(11, byteWrite.waveRam()[0]);
+        device.writeBankedRamAtBoundary(1, new byte[] { 22, 33 });
+        var bulkWrite = device.captureState();
+        assertArrayEquals(new byte[] { 11, 22, 33 }, Arrays.copyOf(bulkWrite.waveRam(), 3));
+        device.fillBankAtBoundary(15, 44);
+        var fill = device.captureState();
+        assertEquals(44, fill.waveRam()[0xffff]);
+        device.reset();
+        assertArrayEquals(initial.waveRam(), device.captureState().waveRam());
+
+        device.restoreState(bulkWrite);
+        assertSame(bulkWrite.waveRamImage(), device.captureState().waveRamImage());
+        device.fillBankAtBoundary(0, 0);
+        assertArrayEquals(new byte[] { 11, 22, 33 }, Arrays.copyOf(bulkWrite.waveRam(), 3));
+        assertEquals(0, byteWrite.waveRam()[1]);
+        assertEquals(0, bulkWrite.waveRam()[0xffff]);
+        assertEquals(0, initial.waveRam()[0]);
     }
 
     @Test

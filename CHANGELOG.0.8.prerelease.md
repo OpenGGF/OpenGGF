@@ -1613,3 +1613,7 @@ under the matching area heading; see the
   not establish player dispatch.
   Special-stage entry honors the recorded team and production lock-on module;
   the single entry-state import consumes S2-family manifest destination rings.
+
+## Frame-deadline performance
+
+- Live rewind allocates fewer temporary actor snapshots and shares unchanged Sonic CD PCM wave RAM across checkpoints.

@@ -14,14 +14,26 @@ import java.util.Objects;
  * {@code rf5c68_device::rf5c68_w}) plus the internal sample address. Construction rejects values
  * the chip cannot hold.
  */
-public record CdPcmState(List<Channel> channels, int enabledChannelMask, int selectedChannel,
-                         int selectedBank, boolean chipEnabled, int leftOutput, int rightOutput, byte[] waveRam) {
+public final class CdPcmState {
+    private final List<Channel> channels;
+    private final int enabledChannelMask;
+    private final int selectedChannel;
+    private final int selectedBank;
+    private final boolean chipEnabled;
+    private final int leftOutput;
+    private final int rightOutput;
+    private final WaveRamImage waveRam;
 
-    public CdPcmState {
-        Objects.requireNonNull(channels, "channels");
-        Objects.requireNonNull(waveRam, "waveRam");
-        channels = List.copyOf(channels);
-        if (channels.size() != CdPcmDevice.CHANNEL_COUNT) {
+    public CdPcmState(List<Channel> channels, int enabledChannelMask, int selectedChannel,
+                      int selectedBank, boolean chipEnabled, int leftOutput, int rightOutput, byte[] waveRam) {
+        this(new WaveRamImage(waveRam), channels, enabledChannelMask, selectedChannel,
+                selectedBank, chipEnabled, leftOutput, rightOutput);
+    }
+
+    CdPcmState(WaveRamImage waveRam, List<Channel> channels, int enabledChannelMask, int selectedChannel,
+               int selectedBank, boolean chipEnabled, int leftOutput, int rightOutput) {
+        this.channels = List.copyOf(channels);
+        if (this.channels.size() != CdPcmDevice.CHANNEL_COUNT) {
             throw new IllegalArgumentException("PCM state needs " + CdPcmDevice.CHANNEL_COUNT + " channels");
         }
         requireUnsigned(enabledChannelMask, 0xFF, "channel mask");
@@ -29,16 +41,49 @@ public record CdPcmState(List<Channel> channels, int enabledChannelMask, int sel
         requireUnsigned(selectedBank, 15, "selected bank");
         requireOutput(leftOutput);
         requireOutput(rightOutput);
-        if (waveRam.length != CdPcmDevice.WAVE_RAM_BYTES) {
-            throw new IllegalArgumentException("PCM wave RAM must be 64 KiB");
-        }
-        waveRam = waveRam.clone();
+        this.enabledChannelMask = enabledChannelMask;
+        this.selectedChannel = selectedChannel;
+        this.selectedBank = selectedBank;
+        this.chipEnabled = chipEnabled;
+        this.leftOutput = leftOutput;
+        this.rightOutput = rightOutput;
+        this.waveRam = Objects.requireNonNull(waveRam, "waveRam");
     }
 
+    public List<Channel> channels() { return channels; }
+
+    public int enabledChannelMask() { return enabledChannelMask; }
+
+    public int selectedChannel() { return selectedChannel; }
+
+    public int selectedBank() { return selectedBank; }
+
+    public boolean chipEnabled() { return chipEnabled; }
+
+    public int leftOutput() { return leftOutput; }
+
+    public int rightOutput() { return rightOutput; }
+
     /** A copy of the wave RAM; the snapshot's own bytes cannot be changed through it. */
-    @Override
-    public byte[] waveRam() {
-        return waveRam.clone();
+    public byte[] waveRam() { return waveRam.bytes.clone(); }
+
+    WaveRamImage waveRamImage() { return waveRam; }
+
+    /** A private copy of one wave RAM generation, shared by any snapshots that capture it. */
+    static final class WaveRamImage {
+        private final byte[] bytes;
+
+        WaveRamImage(byte[] ram) {
+            Objects.requireNonNull(ram, "waveRam");
+            if (ram.length != CdPcmDevice.WAVE_RAM_BYTES) {
+                throw new IllegalArgumentException("PCM wave RAM must be 64 KiB");
+            }
+            bytes = ram.clone();
+        }
+
+        void copyTo(byte[] ram) {
+            System.arraycopy(bytes, 0, ram, 0, bytes.length);
+        }
     }
 
     @Override
@@ -51,14 +96,14 @@ public record CdPcmState(List<Channel> channels, int enabledChannelMask, int sel
                 && leftOutput == that.leftOutput
                 && rightOutput == that.rightOutput
                 && channels.equals(that.channels)
-                && Arrays.equals(waveRam, that.waveRam);
+                && Arrays.equals(waveRam.bytes, that.waveRam.bytes);
     }
 
     @Override
     public int hashCode() {
         int hash = Objects.hash(channels, enabledChannelMask, selectedChannel, selectedBank, chipEnabled,
                 leftOutput, rightOutput);
-        return 31 * hash + Arrays.hashCode(waveRam);
+        return 31 * hash + Arrays.hashCode(waveRam.bytes);
     }
 
     @Override

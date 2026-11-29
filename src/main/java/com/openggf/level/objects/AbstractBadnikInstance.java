@@ -3,7 +3,6 @@ package com.openggf.level.objects;
 import com.openggf.debug.DebugRenderContext;
 import com.openggf.debug.DebugColor;
 
-import com.openggf.game.rewind.GenericFieldCapturer;
 import com.openggf.game.rewind.GenericRewindEligibility;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.level.objects.DestructionEffects.DestructionConfig;
@@ -266,49 +265,11 @@ public abstract class AbstractBadnikInstance extends AbstractObjectInstance
 
     @Override
     public PerObjectRewindSnapshot captureRewindState(RewindCaptureContext context) {
-        PerObjectRewindSnapshot base = super.captureRewindState(context);
-        PerObjectRewindSnapshot.BadnikRewindExtra badnikExtra =
-                new PerObjectRewindSnapshot.BadnikRewindExtra(
-                        currentX, currentY, xVelocity, yVelocity,
-                        animTimer, animFrame, facingLeft);
-        if (GenericRewindEligibility.usesDefaultBadnikSubclassCapture(getClass())
-                && base.genericState() == null
-                && base.compactGenericState() == null) {
-            if (GenericRewindEligibility.usesCompactDefaultSubclassCapture(getClass())) {
-                var compactState = GenericFieldCapturer
-                        .captureObjectSubclassScalarsCompact(this, context).orElseThrow();
-                base = base.withCompactGenericState(compactState);
-            } else {
-                var genericState = GenericFieldCapturer.captureObjectSubclassScalars(this);
-                if (!genericState.keys().isEmpty()) {
-                    base = base.withGenericState(genericState);
-                }
-            }
-        }
-        // The record constructor with badnikExtra parameter; playerExtra is null for badniks
-        return new PerObjectRewindSnapshot(
-                base.destroyed(),
-                base.destroyedRespawnable(),
-                base.hasDynamicSpawn(),
-                base.dynamicSpawnX(),
-                base.dynamicSpawnY(),
-                base.preUpdateX(),
-                base.preUpdateY(),
-                base.preUpdateValid(),
-                base.preUpdateCollisionFlags(),
-                base.skipTouchThisFrame(),
-                base.solidContactFirstFrame(),
-                base.slotIndex(),
-                base.respawnStateIndex(),
-                badnikExtra,
-                base.badnikSubclassExtra(),
-                base.objectSubclassExtra(),
-                base.playerExtra(),
-                base.genericState(),
-                base.compactGenericState(),
-                base.renderFlagPassSeen(),
-                base.renderFlagOnScreen()
-        );
+        var badnikExtra = new PerObjectRewindSnapshot.BadnikRewindExtra(
+                currentX, currentY, xVelocity, yVelocity, animTimer, animFrame, facingLeft);
+        return captureStandardRewindState(context, badnikExtra,
+                GenericRewindEligibility.usesDefaultBadnikSubclassCapture(getClass())
+                        || GenericRewindEligibility.usesDefaultObjectSubclassCapture(getClass()));
     }
 
     /**

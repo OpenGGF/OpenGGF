@@ -13,8 +13,10 @@ import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.ObjectInteractionRules;
 import com.openggf.game.rewind.GenericFieldCapturer;
 import com.openggf.game.rewind.GenericRewindEligibility;
+import com.openggf.game.rewind.schema.CompactFieldCapturer;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.game.rewind.schema.RewindObjectStateBlob;
+import com.openggf.game.rewind.snapshot.GenericObjectSnapshot;
 import com.openggf.level.LevelManager;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.game.PlayableEntity;
@@ -1522,7 +1524,26 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
     }
 
     public PerObjectRewindSnapshot captureRewindState(RewindCaptureContext context) {
-        PerObjectRewindSnapshot snapshot = new PerObjectRewindSnapshot(
+        return captureStandardRewindState(context, null,
+                GenericRewindEligibility.usesDefaultObjectSubclassCapture(getClass()));
+    }
+
+    final PerObjectRewindSnapshot captureStandardRewindState(
+            RewindCaptureContext context, PerObjectRewindSnapshot.BadnikRewindExtra badnikExtra,
+            boolean captureSubclass) {
+        GenericObjectSnapshot genericState = null;
+        RewindObjectStateBlob compactState = null;
+        if (captureSubclass) {
+            if (GenericRewindEligibility.usesCompactDefaultSubclassCapture(getClass())) {
+                compactState = CompactFieldCapturer.captureDefaultObjectSubclassScalars(this, context);
+            } else {
+                var captured = GenericFieldCapturer.captureObjectSubclassScalars(this);
+                if (!captured.keys().isEmpty()) {
+                    genericState = captured;
+                }
+            }
+        }
+        return new PerObjectRewindSnapshot(
                 destroyed,
                 destroyedRespawnable,
                 dynamicSpawn != null,
@@ -1536,23 +1557,15 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
                 solidContactFirstFrame,
                 slotIndex,
                 respawnStateIndex,
-                null,  // Base class does not capture badnik extra; subclass overrides if needed
-                null,  // Base class does not capture badnik subclass extra
-                null   // Base class does not capture player extra; subclass overrides if needed
-        ).withRenderFlagOnScreen(renderFlagPassSeen, renderFlagOnScreen);
-        if (GenericRewindEligibility.usesDefaultObjectSubclassCapture(getClass())) {
-            if (GenericRewindEligibility.usesCompactDefaultSubclassCapture(getClass())) {
-                RewindObjectStateBlob compactState =
-                        GenericFieldCapturer.captureObjectSubclassScalarsCompact(this, context).orElseThrow();
-                snapshot = snapshot.withCompactGenericState(compactState);
-            } else {
-                var genericState = GenericFieldCapturer.captureObjectSubclassScalars(this);
-                if (!genericState.keys().isEmpty()) {
-                    snapshot = snapshot.withGenericState(genericState);
-                }
-            }
-        }
-        return snapshot;
+                badnikExtra,
+                null,
+                null,
+                null,
+                genericState,
+                compactState,
+                renderFlagPassSeen,
+                renderFlagOnScreen
+        );
     }
 
     /**
