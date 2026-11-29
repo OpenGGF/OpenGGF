@@ -1359,7 +1359,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		} else {
 			graphicsManager.runPendingRenderThreadTasks();
 		}
-		enterConfiguredStartupMode();
+		try {
+			enterConfiguredStartupMode();
+		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
+			showTeamArtCapacityError();
+		}
 	}
 
 	/** Detection-free boot for one effective standalone descriptor. */
@@ -1384,6 +1388,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			if (action == com.openggf.game.MasterTitleEntry.Action.NEW_GAME) {
 				gameLoop.requestSaveForCurrentSession(com.openggf.game.save.SaveReason.NEW_SLOT_START);
 			}
+		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
+			showTeamArtCapacityError();
 		} catch (com.openggf.mods.code.ModFaultBoundary.CallbackAborted aborted) {
 			LOGGER.log(java.util.logging.Level.SEVERE,
 					"Standalone mod callback aborted launch", aborted);
@@ -1604,6 +1610,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	void showStandaloneLaunchError(String owner) {
 		SessionManager.closeGameplaySession();
 		showModLaunchError(owner);
+	}
+
+	private void showTeamArtCapacityError() {
+		String gameId = configService.getString(SonicConfiguration.DEFAULT_ROM);
+		gameLoop.returnToMasterTitle();
+		masterTitleScreen.showTeamArtCapacityError(gameId);
 	}
 
 	private void showStartupRomError(String message) {
@@ -1903,7 +1915,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		refreshLaunchSessionCachedConfig();
 		applyResolvedDisplayDimensions();
 		masterTitleScreen = createMasterTitleScreen();
-		masterTitleScreen.initialize();
+		if (graphicsManager.isGlInitialized()) {
+			masterTitleScreen.initialize();
+		}
 		gameLoop.setGameMode(GameMode.MASTER_TITLE_SCREEN);
 		// Counter the teardown's fade-to-black. Without this the screen
 		// stays fully black and the new master title never becomes
@@ -4255,7 +4269,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * Updates the game state by one frame.
 	 */
 	public void update() {
-		gameLoop.stepPresentationFrame();
+		try {
+			gameLoop.stepPresentationFrame();
+		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
+			showTeamArtCapacityError();
+		}
 		String stageplayExportStatus = stageplaySession.pollExport();
 		if (stageplayExportStatus != null) stageplay.setStatus(stageplayExportStatus);
 		if (quitAfterContentInstall && !contentImportScreen.installing()) requestApplicationExit();

@@ -23181,7 +23181,6 @@
   "settings.sidekicks.done": "Listo",
   "settings.sidekicks.empty": "Sin compañeros: el personaje juega solo",
   "settings.sidekicks.slot_help": "El compañero {number} sigue a {leader}.",
-  "settings.sidekicks.add_help": "Añade un compañero al final de la fila, hasta {max}.",
   "settings.sidekicks.default_help": "Restaura la fila original: {team}.",
   "settings.sidekicks.done_help": "Mantiene esta fila. Guarda los cambios en la página de Ajustes para guardarla.",
   "settings.sidekicks.slot_title": "Compañero {number}: {name}",
@@ -23260,13 +23259,6 @@
     "x-openggf": {
       "origin": "claude-haiku-5-5",
       "sourceHash": "1123f786b93791f5d4a6752532139abf957f4acdb78b052d47d502ba3062257b",
-      "reviewed": false
-    }
-  },
-  "@settings.sidekicks.add_help": {
-    "x-openggf": {
-      "origin": "claude-haiku-5-5",
-      "sourceHash": "e5323906314132125a89a5fd39cef690ebc39f181a706dcd18d540f73e1419a9",
       "reviewed": false
     }
   },

@@ -22,6 +22,49 @@ Entries should include:
 
 ---
 
+## Sonic 1 debug placement coverage
+
+- **Location** — The cartridge's per-zone `DebugList` and the level placement
+  provider.
+- **Symptom** — The Green Hill giant ball (`Obj19`, $19) is selectable in
+  both retail revisions. That row has no level placement factory.
+  Some other rows have incomplete cursor art, and the debug HUD and the
+  special-stage debug path are unimplemented.
+- **ROM behavior** — `DebugList` (_incObj/DebugMode.asm:371-414) includes
+  the ball. `Debug_ChgItem` (_incObj/DebugMode.asm:262-310) copies the
+  selected ID and subtype into an ordinary object slot. `Debug_Init`
+  (_incObj/DebugMode.asm:20-36) masks the background camera Y when enabling
+  placement.
+- **Related slow-motion cheat** — `Tit_ActivateCheat` (sonic.asm:2112-2128)
+  also sets `f_slomocheat` from the overseas title C count. Its title flag
+  write belongs to [PR #544](https://github.com/OpenGGF/OpenGGF/pull/544).
+  The pause loop that consumes it, `PauseGame` (_inc/PauseGame.asm:21-40),
+  belongs to the discrepancy audit's gap #8 (pause cheats).
+- **Removal condition** — Add the ball factory, use the corresponding
+  mapping and tile word for each preview and qualify the remaining
+  camera, HUD and special-stage behavior.
+
+## Sonic CD debug placement coverage
+
+- **Location** — The Sonic CD per-payload debug catalogues and stage-scoped
+  object registry.
+- **Symptom** — These selectable rows have no factory in their stage: Tidal
+  Tempest Act 1 Present (`R41A`) breakable block $50, and Stardust Speedway
+  Act 3 Good and Bad Future (`R73C`, `R73D`) hologram $27. Palmtree Panic Act 1
+  Bad Future (`R11D`) also has a count that includes a row beginning at the
+  following instruction, read as object $45 with an invalid mapping pointer.
+  Some previews use level-start art for tiles that later section cues replace.
+  The debug HUD and the spawned object's raw initial mapping frame are
+  unimplemented.
+- **ROM behavior** — `UpdateDebugMode` (Level/Debug Mode.asm:51-109)
+  reads the count, object ID, mapping, subtype bytes, frame and flips from the
+  active stage program. `DebugObjects` (r4/debug_objects_1a.asm:3-6) and
+  `DebugObjects` (r7/debug_objects_3.asm:3-11) list the block and hologram.
+- **Removal condition** — Host the missing stage factories, qualify the
+  native HUD and mapping frame, and reproduce the loaded section art in the
+  preview. Preserve the retail R11D row without dereferencing its invalid
+  mapping in the host.
+
 ## Sonic CD recordings from the hub
 
 - **Symptom** — The Sonic CD card offers Start and Game Setup. Its Playback
@@ -352,12 +395,9 @@ Round 3 is privately composed at `84f0c20f11` against published `d740b7a0`;
 275 focused cases pass with no failures/errors/skips. Combined canonical verification completes17/4/0/0, preserving the qualified
 frontiers below. Ordinary and fresh-guard qualification remain pending.
 
-- S1: native death/floor reset closes all 192 MZ1 differences. The next early
-  frontier remains MZ2_3 row101's three PLC prepared-state comparisons; a fresh
-  native timing capture closes them locally but fails later matching/closure,
-  so it is withheld. Segment33 remains an incomplete inherited premature-death
-  route; the radius correction changes its propagation to 3203 errors and
-  cursor210396, with exact attribution in the S1 audit.
+- S1: the [chain integration checks](../architecture/audits/2026-11-06-s1-chain-plc-timing.md#approved-integration-and-post-integration-checks)
+  cover the native ending and credits delivery. They record a passing original
+  emerald-run chain and a 71-case S1 profile on the integration revision.
 - S2: native seventh-emerald leave/return/wait handling clears the SS7 results
   walk and reaches ARZ1/ARZ2. ARZ1 first differs at row4213 mapping frame
   `61/65`; ARZ2 first differs at row2175 X fraction `8800/5800`, then loses
@@ -380,6 +420,7 @@ native presentation obligations remain in the [coverage backlog](level-test-cove
 5. [S2 EHZ Boss Animation Tables Contain Three Extra Frames](#s2-ehz-boss-animation-tables-contain-three-extra-frames)
 6. [S2 Sideways Platform Allocation and Strict Rewind Gap](#s2-sideways-platform-allocation-and-strict-rewind-gap)
 7. [Sonic 1 extra-life music clears special SFX ownership](#sonic-1-extra-life-music-clears-special-sfx-ownership)
+8. [Frame-0 trace bootstrap snapshot coverage debt](#frame-0-trace-bootstrap-snapshot-coverage-debt)
 
 ---
 
@@ -471,15 +512,14 @@ Remaining gaps:
   ROM can corrupt Tails' Continue art with a queued cloud upload. The standalone
   Continue art bank does not reproduce this VRAM alias. The retained Super flag
   and its animation-table selection are preserved separately.
-- S3K `Obj_GameOver` holds on `tst.l (Nem_decomp_queue).w` until `Load_PLC_2 #3` has decompressed `ArtNem_GameOver`
-  (`docs/skdisasm/sonic3k.asm:62061-62063`). The engine has no per-frame S3K Nemesis drain (the same gap
-  `Sonic3kTitleCardManager` notes), so the S3K card starts sliding on its first frame rather than a few frames later.
-- S3K `loc_2D638` zeroes `Collision_response_list` on every wait frame (`:62065`); the engine's per-frame list is
-  rebuilt by later slots anyway and the clear is not modelled.
+- S3K `loc_2D638` zeroes `Collision_response_list` on every wait frame.
+  `S3kGameOverCardObjectInstance` uses the shared card wait loop, which
+  leaves the level's per-frame collision list rebuild in charge. Verify
+  equivalent collision behaviour during the wait or model the clear.
 
 ### Removal Condition
 
-Remove this entry when the remaining art-queue, stale-DMA and wait-loop gaps are
+Remove this entry when the remaining HUD, stale-DMA and wait-loop gaps are
 resolved or explicitly accepted as intentional discrepancies.
 
 ---
@@ -533,13 +573,11 @@ production. Committed per-zone suites and continuous-run chains measure
 different obligations; their current results belong in
 `docs/status/trace-frontier-log.md`.
 
-Current stock verification (2026-10-08 continued swarm, canonical composition at
-`45a9414233553b0fed9dd0b764c06e3dadafd44f` plus the shared-input correction):
-canonical request 71207 completes 16 cases with three continuous-chain assertion
-failures, zero errors/skips and all thirteen other cases passing. S1 now reaches
-segment 33 instead of stopping at the MZ2 segment-12 giant ring; its earliest
-remaining movement difference is MZ1 segment 7 row 3261. S2 ARZ and following
-SS7 art differences close, but gap clocks and the SS7 results walk remain red.
+Stock verification at `45a9414233553b0fed9dd0b764c06e3dadafd44f` plus the
+shared-input correction recorded 16 canonical cases with three continuous-chain
+assertion failures, zero errors/skips and thirteen passing cases. For the later
+S1 result, see [stock parity frontiers](#current-stock-parity-frontiers--2026-10-08).
+S2 ARZ and following SS7 art differences close, but gap clocks and the SS7 results walk remain red.
 S3K HCZ closes its remaining 488 differences and reaches the giant-ring handoff
 at segment 11; AIZ differences remain unchanged. The shared-input focus passes
 82 cases with zero failures/errors/skips. These are local focused/canonical
@@ -605,7 +643,16 @@ Japanese hardware. The scoring policy accepts domestic territory from the
 module constructor. Remove this item when an ordinary launch can supply
 domestic territory and the resulting HUD and jingle are verified.
 
-S2 competition-results music ownership remains open. Frontend timing and
-audible equivalence are not certified. See the
-[cross-game audit](../architecture/audits/2026-11-02-music-transitions.md)
-for source revisions and remaining obligations.
+See the [cross-game audit](../architecture/audits/2026-11-02-music-transitions.md)
+for the source revisions and remaining audio validation obligations.
+
+## Frame-0 trace bootstrap snapshot coverage debt
+
+[`TraceReplayEngineSnapshot.capture`](../../src/main/java/com/openggf/trace/replay/TraceReplayEngineSnapshot.java)
+captures player history and the first sidekick's CPU fields when a controller
+is present. It supplies an empty per-slot snapshot map. When a recorded slot
+has no engine snapshot, `TraceBinder.compareObjectSnapshots` skips it.
+Frame-0 comparison therefore leaves those object fields unverified.
+
+Remove this entry when replay captures per-slot engine views and the comparator
+flags missing required slots in recorded bootstrap snapshots.

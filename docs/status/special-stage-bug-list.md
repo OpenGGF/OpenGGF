@@ -1,6 +1,11 @@
 # Bug List
 
-Last updated: 2026-08-09
+Last updated: 2026-11-29
+
+`Sonic2SpecialStageManager` supports solo Tails and Sonic with Tails,
+including team input delay, position swapping and separate ring counts. The
+[S2 special-stage renderer](../../src/main/java/com/openggf/game/sonic2/specialstage/Sonic2SpecialStageRenderer.java)
+draws the character-specific HUD.
 
 ## Open Bugs
 
@@ -11,8 +16,6 @@ Last updated: 2026-08-09
 - [ ] Sonic does not animate during start of Special Stage. He should be animated from the start.
 - [ ] It's easier to run up the right side of the half pipe than the left.
 - [ ] Not having enough rings for the emerald should have a proper exit routine. Instead sonic rapidly gets ejected from the stage.
-- [ ] Support Tails
-- [ ] Support Sonic & Tails (GUI changes, Sonic/Tails swapping, delayed movement for Tails, distinct ring count per character, etc.)
 
 ## Resolved Bugs
 

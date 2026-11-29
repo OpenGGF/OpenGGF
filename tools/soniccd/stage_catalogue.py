@@ -68,6 +68,8 @@ ANCHORS = [
      " (Level/Palmtree Panic/Player Object Collision.asm:41-45)"),
     ("playerArt", "EB8A 43F9 AAAAAAAA D3C2",
      "LoadSonicDynPLC .PieceLoop: lea Art_Sonic,a1 (Level/_Objects/Sonic/Main.asm:3087-3089)"),
+    ("debugItems", "45F9 AAAAAAAA 0838 0006",
+     "UpdateDebugMode: lea DebugItemIndex,a2; btst #6,p1CtrlTap (Level/Debug Mode.asm:51-52)"),
 ]
 # LoadLevelCollision: lsl.w #2,d0; move.l LevelColIndex(pc,d0.w),collisionPtr.w; rts,
 # then eight identical dc.l LevelCollision (Level/Main.asm:490-507).

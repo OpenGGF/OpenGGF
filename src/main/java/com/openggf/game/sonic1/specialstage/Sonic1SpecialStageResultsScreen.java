@@ -340,9 +340,9 @@ public final class Sonic1SpecialStageResultsScreen implements ResultsScreen {
 
     /**
      * {@code SSR_Continue}, which owns a frame of its own before the six-second
-     * wait it arms. The continue itself was already awarded inside the stage
-     * ("_incObj/09 Sonic in Special Stage.asm":638), so this owns only the
-     * jingle, the mini-Sonic element, and that frame.
+     * wait it arms. {@link Sonic1SpecialStageManager} increments the continue
+     * count on the 50th ring through the stage's ring-award latch. Here the
+     * results screen plays the jingle and activates the mini-Sonic animation.
      */
     private void updateContinueJingle() {
         if (stateTimer < CONTINUE_JINGLE_FRAMES) {

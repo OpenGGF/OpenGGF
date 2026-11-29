@@ -1,6 +1,11 @@
 package com.openggf.game.sonic3k.titlescreen;
 
 import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
+import com.openggf.game.sonic3k.S3kSpriteDataLoader;
+import com.openggf.game.sonic3k.Sonic3kCartridgePolicy;
+import com.openggf.level.render.SpriteMappingFrame;
+import com.openggf.level.render.SpriteMappingPiece;
 import com.openggf.data.RomManager;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.S3kFrontendPaletteUploader;
@@ -86,6 +91,7 @@ public class Sonic3kTitleScreenDataLoader {
 
     /** Combined sprite pattern array: index = (VRAM tile - 0x400). */
     private Pattern[] spritePatterns;
+    private SpriteMappingFrame levelSelectMapping;
 
     // ---- Raw palette data ----
 
@@ -163,6 +169,8 @@ public class Sonic3kTitleScreenDataLoader {
             return false;
         }
 
+        levelSelectMapping = Sonic3kCartridgePolicy.isStandaloneS3(rom) ? null : readLevelSelectMapping(rom);
+
         try {
             profile = Sonic3kTitleResourceProfile.fromRom(rom);
             // Load animation frame data (art, mappings, palettes)
@@ -185,6 +193,25 @@ public class Sonic3kTitleScreenDataLoader {
         } catch (RuntimeException e) {
             LOGGER.log(Level.WARNING, "Failed to load S3K title screen data", e);
             return false;
+        }
+    }
+
+    SpriteMappingFrame levelSelectMapping() {
+        return levelSelectMapping;
+    }
+
+    private static SpriteMappingFrame readLevelSelectMapping(Rom rom) {
+        try {
+            // Map_TitleScreenText_ (General/Title/Map - S3 Screen Text.asm:1-5).
+            // Obj_TitleSelection uses the menu tile base, palette 2 and high priority.
+            var frame = S3kSpriteDataLoader.loadMappingFrames(RomByteReader.fromRom(rom), 0x4C9C, 3).get(2);
+            int menuBase = Sonic3kConstants.VRAM_TITLE_MENU - 0x400;
+            return new SpriteMappingFrame(frame.pieces().stream().map(piece -> new SpriteMappingPiece(
+                    piece.xOffset(), piece.yOffset(), piece.widthTiles(), piece.heightTiles(),
+                    menuBase + piece.tileIndex(), piece.hFlip(), piece.vFlip(),
+                    (2 + piece.paletteIndex()) & 3, true)).toList());
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException("Cannot read the locked-on title menu mappings", e);
         }
     }
 

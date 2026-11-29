@@ -7,7 +7,6 @@ import com.openggf.control.PlayerInputState;
 import com.openggf.game.internal.LevelDebugPlacementProvider;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.level.LevelManager;
-import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.managers.SpriteManager;
@@ -115,6 +114,12 @@ public final class LevelDebugPlacement implements RewindSnapshottable<LevelDebug
         return services != null && isActive(services.gameState());
     }
 
+    public static boolean freezesLevelTimer(LevelManager level, GameStateManager state) {
+        if (state == null || !of(state).cheatEnabled) return false;
+        var provider = provider(level);
+        return provider != null && provider.freezesLevelTimer();
+    }
+
     public static boolean preventsTimeOver(AbstractPlayableSprite player) {
         if (player == null) return false;
         var state = player.currentGameStateOrNull();
@@ -137,7 +142,7 @@ public final class LevelDebugPlacement implements RewindSnapshottable<LevelDebug
             savedBounds = Bounds.save(camera);
             var motion = provider.cursorMotion();
             moveDelay = motion.holdDelay();
-            moveSpeed = motion.entrySpeed();
+            if (motion.holdDelay() != 0 || moveSpeed == 0) moveSpeed = motion.entrySpeed();
             camera.setFrozen(false);
             provider.initializeCursor(level, player);
             return true;
@@ -150,14 +155,16 @@ public final class LevelDebugPlacement implements RewindSnapshottable<LevelDebug
         moveCursor(provider, player, camera, input);
         List<LevelDebugPlacementProvider.Entry> entries = provider.entries(level);
         int pressed = input.actionPressedMask();
-        if ((input.actionHeldMask() & ACTION_A) != 0 && (pressed & ACTION_C) != 0) {
+        if (provider.independentPlacementButtons()) {
+            if ((pressed & ACTION_A) != 0) selected = (selected + 1) % entries.size();
+            if (input.startPressed()) selected = Math.floorMod(selected - 1, entries.size());
+            if ((pressed & ACTION_C) != 0) provider.place(level, selected, entries.get(selected), player);
+            if ((pressed & ACTION_B) != 0) exit(provider, player, camera);
+        } else if ((input.actionHeldMask() & ACTION_A) != 0 && (pressed & ACTION_C) != 0) {
             selected = Math.floorMod(selected - 1, entries.size());
         } else if ((pressed & ACTION_A) != 0) {
             selected = (selected + 1) % entries.size();
-        } else if ((pressed & ACTION_C) != 0 && ObjectManagerInternalAccess.placeDebugObject(
-                level.getObjectManager(), entries.get(selected).at(
-                        player.getCentreX(), player.getCentreY(),
-                        (player.getRenderHFlip() ? 1 : 0) | (player.getRenderVFlip() ? 2 : 0)))) {
+        } else if ((pressed & ACTION_C) != 0 && provider.place(level, selected, entries.get(selected), player)) {
             return true;
         } else if ((pressed & ACTION_B) != 0) {
             exit(provider, player, camera);
@@ -169,34 +176,39 @@ public final class LevelDebugPlacement implements RewindSnapshottable<LevelDebug
                             Camera camera, PlayerInputState input) {
         var motion = provider.cursorMotion();
         int directions = input.heldMask() & DIRECTIONS;
-        if ((input.pressedMask() & DIRECTIONS) == 0) {
-            if (directions == 0) {
-                moveDelay = motion.holdDelay();
-                moveSpeed = motion.idleSpeed();
-                return;
-            }
+        boolean directionalPress = (input.pressedMask() & DIRECTIONS) != 0;
+        boolean continuous = motion.holdDelay() == 0;
+        if (directions == 0 && (continuous || !directionalPress)) {
+            moveDelay = motion.holdDelay();
+            moveSpeed = motion.idleSpeed();
+            return;
+        }
+        if (continuous) {
+            moveSpeed = Math.min(moveSpeed + motion.acceleration(), motion.maxSpeed());
+        } else if (!directionalPress) {
             if (--moveDelay != 0) return;
             moveDelay = 1;
             moveSpeed = Math.min(moveSpeed + motion.acceleration(), motion.maxSpeed());
         }
         int delta = ((moveSpeed + 1) << 16) >> motion.speedShift();
+        boolean clamps = provider.clampsCursor();
         if ((directions & INPUT_UP) != 0) {
             int top = provider.cursorTop(camera);
             NativePositionOps.addYPos16_16(player, -delta);
-            if (player.getCentreY() < top) {
+            if (clamps && player.getCentreY() < top) {
                 NativePositionOps.writeYPosResetSubpixel(player, top);
             }
         }
         if ((directions & INPUT_DOWN) != 0) {
             int bottom = provider.cursorBottom(camera);
             NativePositionOps.addYPos16_16(player, delta);
-            if (player.getCentreY() >= bottom) {
+            if (clamps && player.getCentreY() >= bottom) {
                 NativePositionOps.writeYPosResetSubpixel(player, bottom);
             }
         }
         if ((directions & INPUT_LEFT) != 0) {
             int x = (player.getCentreX() << 16) | player.getXSubpixelRaw();
-            NativePositionOps.addXPos16_16(player, Integer.compareUnsigned(x, delta) < 0 ? -x : -delta);
+            NativePositionOps.addXPos16_16(player, clamps && Integer.compareUnsigned(x, delta) < 0 ? -x : -delta);
         }
         if ((directions & INPUT_RIGHT) != 0) {
             NativePositionOps.addXPos16_16(player, delta);
@@ -205,7 +217,7 @@ public final class LevelDebugPlacement implements RewindSnapshottable<LevelDebug
 
     private void exit(LevelDebugPlacementProvider provider, AbstractPlayableSprite player, Camera camera) {
         provider.resetPlayer(player);
-        savedBounds.apply(camera);
+        if (provider.restoresVerticalBounds()) savedBounds.apply(camera);
         savedBounds = null;
     }
 

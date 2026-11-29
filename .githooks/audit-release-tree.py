@@ -14,6 +14,11 @@ import sys
 sys.dont_write_bytecode = True
 from authored_fixture_policy import approved_fixture_blob
 
+# Keep in sync with validate-policy.sh and validate-policy.ps1.
+MEDIA_EXTENSIONS = ('.gen', '.smd', '.bin', '.sms', '.gg', '.32x', '.chd', '.iso', '.cue',
+                    '.zip', '.7z', '.tar', '.tar.gz', '.tgz', '.tar.xz', '.tar.bz2', '.tar.zst',
+                    '.rar', '.appimage', '.exe', '.msi', '.dmg', '.deb', '.rpm')
+
 
 def git(*args):
     return subprocess.check_output(['git', *args], stderr=subprocess.PIPE)
@@ -38,10 +43,10 @@ def audit(tip):
             errors.append(f'{path!r}: unsupported tree entry {mode}:{kind}')
             continue
         lower = path.lower()
-        if (lower.endswith(('.gen', '.smd', '.bin', '.sms', '.gg', '.32x'))
+        if (lower.endswith(MEDIA_EXTENSIONS)
                 and not approved_fixture_blob(path, mode, int(size) if kind == 'blob' else -1,
                                               lambda: git('cat-file', 'blob', oid))):
-            errors.append(f'{path!r}: ROM/binary asset must remain untracked')
+            errors.append(f'{path!r}: ROM/binary assets, disc images and downloaded archives/installers must remain untracked')
         if '/' not in path and (fnmatch.fnmatchcase(path, 'MERGE-STATUS*.md')
                                 or fnmatch.fnmatchcase(path, 'HANDOVER*.md')):
             errors.append(f'{path!r}: root-level merge/handover scratch artifact')

@@ -1,8 +1,7 @@
 package com.openggf.level;
 
 /**
- * Internal host-loop entry for decoding a committed reload during its fade
- * (engine only; not part of the compiled-mod API).
+ * Internal access to host-side preparation for level reloads and act transitions.
  */
 public final class LevelReloadPreparationAccess {
     private LevelReloadPreparationAccess() { }
@@ -15,4 +14,10 @@ public final class LevelReloadPreparationAccess {
     public static boolean prepareCurrentLevelReload(LevelManager level) {
         return level != null && level.prepareCurrentLevelReload();
     }
+    /** Prepares destination ROM data before its seamless act install. */
+    public static boolean prepareResidentActTransition(
+            LevelManager level, int zone, int act, String mutationKey, boolean omitSecondaryLevelPlc) {
+        return level.prepareResidentActTransitionLevelLoad(zone, act, mutationKey, omitSecondaryLevelPlc);
+    }
+
 }
