@@ -106,6 +106,12 @@ public class Sonic1ObjectRegistry extends AbstractObjectRegistry implements com.
     }
 
     @Override
+    public void reportCoverage(List<ObjectSpawn> spawns) {
+        // ObjectManager calls this during level setup, before materializing placements.
+        ensureLoaded();
+    }
+
+    @Override
     protected void registerDefaultFactories() {
         // ROM parity: each ring layout entry becomes a real ring object that
         // occupies a slot, spawns children via spawnChild (FindFreeObj equivalent),

@@ -980,6 +980,14 @@ A restored replay must reproduce output side effects and accept the same future
 completion edge exactly once. Tests cover snapshots immediately before, on,
 and after completion in ordinary and recorded modes.
 
+Once the oldest retained gameplay checkpoint already contains a claim, the
+live timing ledger can retire it. Existing checkpoints still own their saved
+state until eviction, and an output consumer that needs the claimed bytes
+afterward captures them with its own rewind state. Recorded admission retains
+compact claimed handles for interstitial fingerprint comparisons for the
+duration of the recorded epoch. Those handles carry no decoder state, payload,
+or readiness authority.
+
 ## Failure semantics
 
 Synchronization must expose structural disagreement rather than conceal it.

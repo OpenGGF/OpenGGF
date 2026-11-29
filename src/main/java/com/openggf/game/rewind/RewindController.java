@@ -39,6 +39,7 @@ public final class RewindController {
     private RewindDeterminismAuditor determinismAuditor;
     private java.util.function.BooleanSupplier replayAdmission = () -> true;
     private int historyOperationDepth;
+    private CompositeSnapshot hardwareClaimFloor;
 
     /** Optional lifetime admission for an installed live history. Generic history edits remain independent. */
     public void setReplayAdmission(java.util.function.BooleanSupplier admission) {
@@ -159,6 +160,8 @@ public final class RewindController {
         dropDeferredAudioRestore();
         segmentCache.invalidate();
         keyframes.clear();
+        hardwareClaimFloor = null;
+        registry.retireHardwareClaimsWithoutHistory();
         keyframes.put(currentFrame, registry.capture());
         if (audioKeyframes != null) {
             audioKeyframes.clear();
@@ -179,6 +182,8 @@ public final class RewindController {
         dropDeferredAudioRestore();
         segmentCache.invalidate();
         keyframes.clear();
+        hardwareClaimFloor = null;
+        registry.retireHardwareClaimsWithoutHistory();
         currentFrame = 0;
         keyframes.put(0, registry.capture());
         if (audioKeyframes != null) {
@@ -292,7 +297,7 @@ public final class RewindController {
             try (AudioReplayScope ignored = beginAudioReplay(
                     currentFrame, currentFrame, AudioReplayReason.SEEK)) {
                 try {
-                    registry.restore(prev.snapshot());
+                    restoreRetainedSnapshot(prev.snapshot());
                     primeStepperAtFrame(prev.frame());
                     int pos = prev.frame();
                     while (pos < currentFrame) {
@@ -302,7 +307,7 @@ public final class RewindController {
                     diverged = determinismAuditor.report(
                             prev.frame(), currentFrame, live, registry.capture());
                 } finally {
-                    registry.restore(live);
+                    restoreRetainedSnapshot(live);
                     primeStepperAtFrame(currentFrame);
                     restoreAudioLogicalState(currentFrame);
                     beginAudioFrame(currentFrame);
@@ -344,6 +349,8 @@ public final class RewindController {
         }
         int retainedKeyframe = retainedFloor.get().frame();
         keyframes.discardBefore(retainedKeyframe);
+        hardwareClaimFloor = retainedFloor.get().snapshot();
+        registry.retireHardwareClaimsAtFloor(hardwareClaimFloor);
         if (audioKeyframes != null) {
             audioKeyframes.discardBeforeRetainingFloor(retainedKeyframe);
             audioTimelineFrames.headMap(retainedKeyframe, false).clear();
@@ -357,6 +364,15 @@ public final class RewindController {
             }
         }
         return earliestAvailableFrame();
+    }
+
+    private void restoreRetainedSnapshot(CompositeSnapshot snapshot) {
+        registry.restore(snapshot);
+        // This capture may predate eviction even if its gameplay frame is
+        // still retained. Apply the same floor during seek and replay audits.
+        if (hardwareClaimFloor != null) {
+            registry.retireHardwareClaimsAtFloor(hardwareClaimFloor);
+        }
     }
 
     /**
@@ -395,7 +411,7 @@ public final class RewindController {
         try (AudioReplayScope ignored = beginAudioReplay(
                 originalFrame, clampedTarget, AudioReplayReason.SEEK)) {
             try {
-                registry.restore(floor.snapshot());
+                restoreRetainedSnapshot(floor.snapshot());
                 // registry.restore closed rewind.restore in its finally; re-open rewind.seek.
                 if (profiler != null) profiler.beginSection("rewind.seek");
                 currentFrame = floor.frame();
@@ -441,7 +457,7 @@ public final class RewindController {
     private void rollbackSeek(CompositeSnapshot live, int originalFrame, Throwable seekFailure) {
         currentFrame = originalFrame;
         try {
-            registry.restore(live);
+            restoreRetainedSnapshot(live);
         } catch (RuntimeException | Error rollbackFailure) {
             if (rollbackFailure != seekFailure) {
                 seekFailure.addSuppressed(rollbackFailure);
@@ -514,7 +530,7 @@ public final class RewindController {
                             restoreSnapshot,
                             keyframeSnapshot,
                             () -> {
-                                registry.restore(restoreSnapshot);
+                                restoreRetainedSnapshot(restoreSnapshot);
                                 // registry.restore closed rewind.restore in its finally; re-open
                                 // rewind.step so primeStepperAtFrame credits to it instead of
                                 // falling into the unattributed gap before rewind.tick opens.
@@ -539,7 +555,7 @@ public final class RewindController {
                 } catch (RuntimeException | Error expansionFailure) {
                     currentFrame = originalFrame;
                     try {
-                        registry.restore(preExpansionSnapshot);
+                        restoreRetainedSnapshot(preExpansionSnapshot);
                     } catch (RuntimeException | Error rollbackFailure) {
                         if (rollbackFailure != expansionFailure) {
                             expansionFailure.addSuppressed(rollbackFailure);
@@ -567,7 +583,7 @@ public final class RewindController {
                 // hitting earliestAvailableFrame(): clamp here rather than
                 // stepping onto (or skipping past) the poisoned frame.
                 if (preExpansionSnapshot != null) {
-                    registry.restore(preExpansionSnapshot);
+                    restoreRetainedSnapshot(preExpansionSnapshot);
                     // registry.restore closed rewind.restore in its finally; re-open
                     // rewind.step to bracket the re-priming below.
                     if (profiler != null) profiler.beginSection("rewind.step");
@@ -575,7 +591,7 @@ public final class RewindController {
                 }
                 return false;
             }
-            registry.restore(snap);
+            restoreRetainedSnapshot(snap);
             // registry.restore closed its rewind.restore in its own finally,
             // leaving no active section. Re-open rewind.step so the audio
             // bookkeeping tail credits to it. No re-open is needed between

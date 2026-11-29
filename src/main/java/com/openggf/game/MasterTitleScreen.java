@@ -2131,7 +2131,7 @@ public class MasterTitleScreen {
                 && focusedAction() == TitleHubNavigation.Action.START;
         if (!card && !start) return List.of();
         return HubSetupChips.status(hubChips(), visibleHubChips(),
-                launchProfileStore.load(stock.game()).usesS3kDataSelectCharacters());
+                launchProfileStore.load(stock.game()).teamChosenOnSaveScreen(stock.game()));
     }
 
     /** One centred status line; runs set for this game only are amber after the legend's marker. */

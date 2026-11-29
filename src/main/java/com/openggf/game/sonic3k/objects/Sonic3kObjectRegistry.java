@@ -186,6 +186,12 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
     }
 
     @Override
+    public void reportCoverage(List<ObjectSpawn> spawns) {
+        // ObjectManager calls this during level setup, before materializing placements.
+        ensureLoaded();
+    }
+
+    @Override
     protected void registerDefaultFactories() {
         factories.put(Sonic3kObjectIds.RING,
                 (spawn, registry) -> new Sonic3kPlacedRingObjectInstance(spawn));

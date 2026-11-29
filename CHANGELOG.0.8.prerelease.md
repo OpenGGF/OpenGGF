@@ -101,6 +101,9 @@ under the matching area heading; see the
   to seven frames too long. A bubble shield collected while invincible now
   starts its animation on the right frame and stays in step with the original.
 
+- Super Sonic and Super Knuckles now leave bursts of stars at high ground
+  speed in ordinary stages. Doomsday retains its continuous flight sparkles.
+
 - Sonic 1 and Sonic 3 & Knuckles special stages now award a Continue at 50
   rings and lives at 100 and 200 rings. Sonic 1's 1UP block grants a life
   and shows its four-frame sparkle. Sonic 2 and Knuckles in Sonic 2 award
@@ -525,11 +528,11 @@ under the matching area heading; see the
   moves is drawn still. They come to life when the original screen reaches them. When it leaves them, an object
   that was standing still keeps the look it had, and one that moved goes back to where
   it starts, unless it was destroyed for good. Rings waiting in the extra width spin in
-  step with the live rings, so a ring never jumps when it wakes up, and rings you have
-  collected stay gone. Title
-  cards and results screens time their exits from the game's own screen rather than the
-  picture, and results screens and title, level select and save menus sit centred in the
-  wider picture instead of one margin's width to the right. The HUD stays fully visible when the wider picture slides to frame
+  step with the live rings, and collected rings stay gone. Sonic 1 shows every
+  uncollected ring in a dormant group at its original spacing. Title cards and
+  results screens time their exits from the game's own screen rather than the
+  picture, and results screens and title, level select and save menus sit centred
+  in the wider picture instead of one margin's width to the right. The HUD stays fully visible when the wider picture slides to frame
   a locked boss arena. Where the wider picture holds still against the level's edge (the
   start and end of an act, or a narrow arena) while the original screen moves inside it,
   the background and background-speed objects (Sonic 1 and Chemical Plant pylons, Angel
@@ -600,6 +603,14 @@ under the matching area heading; see the
   image, prebuilt act-transition images and rewind restores; tests check each
   writer's result against a full rebuild. The Lava Reef crusher's single-cell path
   is folded into it. Pixels are unchanged.
+
+- **Wing Fortress** saves cannon-platform contact facts without formatting
+  diagnostic text on collision frames. The trace diagnostic still displays the
+  last contact when requested.
+
+- **Sonic 1 and Sonic 3 & Knuckles** prepare stock object factories during
+  level setup, removing a hitch when the first layout object spawns.
+  Launch Base alarms reuse the stock factory table for their Flybots.
 
 - **Level load frame hitches:** every death respawn, act change and new game
   built the whole level's foreground layer in the frame that finished the load
@@ -941,8 +952,9 @@ under the matching area heading; see the
   and display a retail-derivation warning in the Mod Manager and log.
 
 - **Sonic CD menu media:** show the native title emblem and Sonic's animation over
-  the hub backdrop, display the saved Game Setup values as chips, and play the
-  title theme in an isolated optional audio session. The preview
+  the hub backdrop, display the saved Game Setup values as chips, including the
+  team when borrowing from Sonic 3 & Knuckles, and play the title theme in an
+  isolated optional audio session. The preview
   closes its media after decoding; menu audio retains its own media until closed.
   Native editor persistence now retains a bounded disc/stage reference and validates
   it before native materialization. The flat-project collision guard remains
@@ -1315,6 +1327,10 @@ under the matching area heading; see the
   no interpolation remain the defaults.
 
 ## Maintenance and release preparation
+
+- **Long gameplay sessions release old ROM work.** The hardware timing queue
+  retires claimed jobs as rewind history moves past them. S3K results screens
+  retain the art they need to redraw after a rewind.
 
 - Sonic 3 & Knuckles live rewind history uses about 18 MB less memory. Every
   rewind checkpoint held its own roughly 52 KB copy of the physical object-RAM
