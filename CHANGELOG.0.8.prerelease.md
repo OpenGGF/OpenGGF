@@ -5,6 +5,10 @@ under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
 
+## Frame-deadline performance
+
+- Reuse the engine's default stencil for native sprite coverage, avoiding per-pass stencil copies.
+
 ## Gameplay and presentation
 
 - **ROM item placement in Sonic 1, Sonic 3 & Knuckles and Sonic CD.** Unlock
