@@ -284,6 +284,13 @@ void main()
         discard;
     }
 
+    // Preserve the palette line in the priority buffer. Some ROM scenes use
+    // palette priority to place a sprite between two high-priority tile groups.
+    if (MaskOutput == 1) {
+        FragColor = vec4(1.0, paletteIndex / 3.0, 0.0, 1.0);
+        return;
+    }
+
     float paletteX = (index + 0.5) / 16.0;
     // Each sampler owns its capacity; normal and underwater textures can differ.
     float paletteY = (paletteIndex + 0.5) / float(textureSize(Palette, 0).y);
@@ -295,11 +302,7 @@ void main()
         color = texture(Palette, vec2(paletteX, paletteY));
     }
 
-    // Preserve the palette line in the priority buffer. Some ROM scenes use
-    // palette priority to place a sprite between two high-priority tile groups.
-    if (MaskOutput == 1) {
-        FragColor = vec4(1.0, paletteIndex / 3.0, 0.0, 1.0);
-    } else if (PriorityPass == -2) {
+    if (PriorityPass == -2) {
         // Internal combined background pass: keep tile priority and palette in
         // unused alpha so color and sprite-mask replay share one sampled image.
         // Zero pixels were discarded above and remain fully transparent.
