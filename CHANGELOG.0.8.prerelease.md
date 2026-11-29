@@ -253,6 +253,10 @@ under the matching area heading; see the
   through the sound mailbox, so an admitted stop waits for a compressed song
   load to finish before it takes effect.
 
+- **Original Sonic 3 SEGA chant:** music and sound requests left in the
+  mailbox at entry or written while the chant plays no longer start after it.
+  A stop that ends the chant is cleared with the other pending requests.
+
 - **The Doomsday Zone:** the second boss phase preserves the ship's fractional
   vertical position, Hyper Sonic's after-image uses the original history slots,
   and his palette keeps cycling through the white exit fade.

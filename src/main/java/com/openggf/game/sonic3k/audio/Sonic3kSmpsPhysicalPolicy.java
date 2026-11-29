@@ -12,14 +12,14 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/** Shipped Sonic 3 &amp; Knuckles Z80 physical-device policy. */
+/** Shipped Sonic 3 and Sonic &amp; Knuckles Z80 physical-device policies. */
 public final class Sonic3kSmpsPhysicalPolicy
         implements SmpsPhysicalPolicy {
     public static final Sonic3kSmpsPhysicalPolicy INSTANCE =
-            new Sonic3kSmpsPhysicalPolicy();
+            new Sonic3kSmpsPhysicalPolicy("sonic3k-shipped-v1", false);
+    static final Sonic3kSmpsPhysicalPolicy ORIGINAL_S3 =
+            new Sonic3kSmpsPhysicalPolicy("sonic3-shipped-v1", true);
 
-    private static final Identity IDENTITY =
-            new Identity("sonic3k-shipped-v1");
     private static final SmpsWriteProgram STOP_ALL = stopAllProgram();
     private static final SmpsWriteProgram BOOT = STOP_ALL;
     private static final SmpsWriteProgram DAC_IDLE_ENTRY = dacIdleEntryProgram();
@@ -27,12 +27,17 @@ public final class Sonic3kSmpsPhysicalPolicy
     private static final SmpsWriteProgram BGM_LOAD = bgmLoadProgram();
     private static final SmpsSegaPcmTransport SEGA_PCM = segaPcmTransportProgram();
 
-    private Sonic3kSmpsPhysicalPolicy() {
+    private final Identity identity;
+    private final boolean clearsSegaPcmMailbox;
+
+    private Sonic3kSmpsPhysicalPolicy(String identity, boolean clearsSegaPcmMailbox) {
+        this.identity = new Identity(identity);
+        this.clearsSegaPcmMailbox = clearsSegaPcmMailbox;
     }
 
     @Override
     public Identity identity() {
-        return IDENTITY;
+        return identity;
     }
 
     @Override
@@ -58,6 +63,11 @@ public final class Sonic3kSmpsPhysicalPolicy
     @Override
     public Optional<SmpsSegaPcmTransport> segaPcmTransport() {
         return Optional.of(SEGA_PCM);
+    }
+
+    @Override
+    public boolean clearsSegaPcmMailbox() {
+        return clearsSegaPcmMailbox;
     }
 
     @Override
@@ -90,10 +100,9 @@ public final class Sonic3kSmpsPhysicalPolicy
     }
 
     private static SmpsSegaPcmTransport segaPcmTransportProgram() {
-        // Sound/Z80 Sound Driver.asm:zPlaySEGAPCM (:4372-4424). SonicDriverVer
-        // is 4 for S&K (sonic3k.asm:27), so the SonicDriverVer==3 queue work is
-        // assembled out and the loop's writes are exactly: 2Bh=80h, one latch
-        // of 2Ah, then one byte of SEGA_PCM per iteration. Leaving the loop
+        // zPlaySEGAPCM (Sound/Z80 Sound Driver.asm:4372-4422) writes 2Bh=80h,
+        // latches 2Ah, then sends one byte of SEGA_PCM per iteration. The
+        // SonicDriverVer==3 mailbox work has its own policy. Leaving the loop
         // re-enters zPlayDigitalAudio, which writes 2Bh=0 (:4288-4292).
         // 105 is the loop's own per-byte cycle cost, the base the ROM's
         // pcmLoopCounter macro is defined with (sonic3k.macros.asm:270-271).

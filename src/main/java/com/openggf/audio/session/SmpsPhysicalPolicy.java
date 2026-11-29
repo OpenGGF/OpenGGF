@@ -62,6 +62,11 @@ public interface SmpsPhysicalPolicy {
         return Optional.empty();
     }
 
+    /** Whether the PCM loop consumes the pending sound requests at entry and exit. */
+    default boolean clearsSegaPcmMailbox() {
+        return false;
+    }
+
     /** Whether a new sound request makes the PCM loop leave its queue poll. */
     default boolean segaPcmInterruptedByRequest() {
         return false;
