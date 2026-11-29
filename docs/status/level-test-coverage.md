@@ -1,7 +1,7 @@
 # Level test coverage backlog
 
 S3K character events have focused ROM-backed checks for the
-[MGZ2 upper lift](../architecture/validation/levels/s3k-mgz-act2.md#obligations),
+[MGZ2 lift entrances, movement and redraw](../architecture/validation/levels/s3k-mgz-act2.md#obligations),
 [ICZ1 Tails intro](../architecture/validation/levels/s3k-icz-act1.md#obligations),
 and [LBZ1 camera adjustment](../architecture/validation/levels/s3k-lbz-act1.md).
 The act matrices retain their route, viewport and configuration obligations.

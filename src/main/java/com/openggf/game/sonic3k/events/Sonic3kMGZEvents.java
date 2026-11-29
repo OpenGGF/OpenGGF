@@ -21,6 +21,7 @@ import com.openggf.game.mutation.MutationEffects;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
+import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
@@ -1344,9 +1345,20 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
             return;
         }
         bgRiseLoadStateInitialised = true;
+        LevelManager manager = levelManager();
+        if (manager != null && manager.getCurrentLevel() instanceof Sonic3kLevel level
+                && level.backgroundLayoutPeriodY() > 0) {
+            // MGZ2_ClearBottomBG (sonic3k.asm:107155-107162) redirects the bottom three
+            // Plane B rows to the clear columns eight blocks into the first BG row.
+            applyImmediateMgzMutation(context -> {
+                for (int row = 29; row < 32; row++) {
+                    level.copyLayoutRowPointer(1, 0, 1, row, 8);
+                }
+                return MutationEffects.redrawAllTilemaps();
+            });
+        }
 
-        if (playerCharacter() == PlayerCharacter.KNUCKLES
-                && (playerY & 0xFFFF) < 0x500 && (playerX & 0xFFFF) >= 0x3800) {
+        if ((playerY & 0xFFFF) < 0x500 && (playerX & 0xFFFF) >= 0x3800) {
             // MGZ2_BackgroundInit (sonic3k.asm:107021-107036) seeds the
             // finished rise at or beyond $3A80 without allocating a mover.
             beginBgRise(BG_RISE_KNUCKLES);
@@ -1394,8 +1406,7 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
     /** loc_51A6A (sonic3k.asm:107244-107275), the two route entrances. */
     private void bgRiseNormal(int playerX, int playerY) {
         gameState().setBackgroundCollisionFlag(false);
-        if (playerCharacter() == PlayerCharacter.KNUCKLES
-                && playerY >= 0x80 && playerY < 0x180 && (playerX & 0xFFFF) >= 0x3800) {
+        if (playerY >= 0x80 && playerY < 0x180 && (playerX & 0xFFFF) >= 0x3800) {
             beginBgRise(BG_RISE_KNUCKLES);
             bgRiseRefreshFramesRemaining = BG_RISE_KNUCKLES_REFRESH_FOLLOWUP_FRAMES;
             return;
@@ -1496,7 +1507,7 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
     }
 
     public boolean isKnucklesBgRiseWallGrabSuppressed() {
-        return bgRiseRoutine == BG_RISE_KNUCKLES && bgRiseMotionStarted && !bgRiseObjectFinished;
+        return hasRisingBgTerrain() && bgRiseMotionStarted && !bgRiseObjectFinished;
     }
 
     /**

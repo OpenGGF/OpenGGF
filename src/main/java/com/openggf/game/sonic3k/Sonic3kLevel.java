@@ -3,6 +3,8 @@ package com.openggf.game.sonic3k;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
+import com.openggf.game.internal.BackgroundLayoutWorkspace;
+import com.openggf.game.internal.EncodedCollisionLayout;
 import com.openggf.game.sonic3k.constants.S3kZoneSet;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.graphics.GraphicsManager;
@@ -36,7 +38,8 @@ import java.util.logging.Logger;
  *   <li>LevelLoadBlock entries are 24 bytes with embedded PLC and palette indices</li>
  * </ul>
  */
-public class Sonic3kLevel extends AbstractLevel implements com.openggf.game.internal.EncodedCollisionLayout {
+public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayout, BackgroundLayoutWorkspace {
+    private boolean nativeBackgroundLayoutWorkspace;
     S3kCollisionLayout collisionLayout;
     /** Immutable construction asset; MOVEA.W positive words address this current-ROM prefix. */
     private final byte[] collisionRomPrefix;
@@ -1332,6 +1335,22 @@ public class Sonic3kLevel extends AbstractLevel implements com.openggf.game.inte
         return packed;
     }
 
+    void useNativeBackgroundLayoutWorkspace() {
+        nativeBackgroundLayoutWorkspace = true;
+    }
+
+    @Override
+    public int backgroundLayoutPeriodY() {
+        // LevelSetup (sonic3k.asm:102252-102253) and Get_LevelAddrChunkRow
+        // (sonic3k.asm:103029-103042) address 32 row pointers even when only seven BG rows are populated.
+        return nativeBackgroundLayoutWorkspace && collisionLayout != null ? 0x1000 : 0;
+    }
+
+    @Override
+    public ChunkDesc backgroundLayoutChunkAt(int x, int y) {
+        return collisionLayout.backgroundDrawDescriptor(this, x, y);
+    }
+
     @Override public boolean hasEncodedCollisionLayout() { return collisionLayout != null; }
     @Override public ChunkDesc collisionChunkDescAt(byte layer, int x, int y) {
         return collisionLayout.descriptor(this, layer, x, y, collisionScreenYWrapValue());
@@ -1430,8 +1449,13 @@ public class Sonic3kLevel extends AbstractLevel implements com.openggf.game.inte
 
     /** Internal native row-pointer mutation, invoked inside the zone mutation pipeline. */
     public void copyLayoutRowPointer(int sourceLayer, int sourceRow, int destLayer, int destRow) {
+        copyLayoutRowPointer(sourceLayer, sourceRow, destLayer, destRow, 0);
+    }
+
+    /** Copies the native row pointer with a block-column displacement. */
+    public void copyLayoutRowPointer(int sourceLayer, int sourceRow, int destLayer, int destRow, int sourceColumn) {
         if (collisionLayout == null) throw new IllegalStateException("No encoded layout row owner");
-        int pointer = collisionLayout.copyRowPointer(this, sourceLayer, sourceRow, destLayer, destRow);
+        int pointer = collisionLayout.copyRowPointer(this, sourceLayer, sourceRow, destLayer, destRow, sourceColumn);
         if (destLayer == 1) backgroundCollisionRows[destRow] = decodeLayoutRowOffset(pointer) >= 0;
     }
 

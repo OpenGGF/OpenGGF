@@ -5,6 +5,7 @@ import com.openggf.game.CheckpointRuntimeStateProvider;
 import com.openggf.game.GameServices;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.internal.CameraMinimumYPolicy;
 import com.openggf.game.rewind.schema.ZoneEventSchemaSidecar;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
@@ -105,7 +106,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         implements CheckpointRuntimeStateProvider,
         AizObjectEventBridge, CnzObjectEventBridge, HczObjectEventBridge, MgzObjectEventBridge,
         FbzObjectEventBridge, IczObjectEventBridge,
-        S3kTransitionEventBridge, AizPreparedTransitionArtBridge {
+        S3kTransitionEventBridge, AizPreparedTransitionArtBridge, CameraMinimumYPolicy {
     private static final Logger LOG = Logger.getLogger(Sonic3kLevelEventManager.class.getName());
     private static final int MHZ_POLLEN_SPAWNER_SLOT = 4;
     private static final int PACHINKO_TOP_EXIT_Y = -0x20;
@@ -858,10 +859,13 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     }
 
     @Override
+    public boolean easesMinimumYBoundary() {
+        // Do_ResizeEvents (sonic3k.asm:38806-38835) eases only the bottom bound.
+        return currentZone != Sonic3kZoneIds.ZONE_LBZ || currentAct != 0;
+    }
+
+    @Override
     public void updateAfterCameraBoundaryEasing() {
-        if (currentZone == Sonic3kZoneIds.ZONE_LBZ && currentAct == 0 && lbzEvents != null) {
-            lbzEvents.retainKnucklesAct1MinYAfterEasing();
-        }
         ZoneRuntimeRegistry registry = GameServices.zoneRuntimeRegistryOrNull();
         LbzZoneRuntimeState state = registry != null
                 ? S3kRuntimeStates.currentLbz(registry).orElse(null)

@@ -190,7 +190,6 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
     private int foregroundCopyX;
     private int foregroundCopyY;
     private int activeAct;
-    private short knucklesAct1MinY = -1;
     private boolean postTitleAct2SizeChangeActive;
     private int postTitleAct2TargetMaxX;
     private int postTitleAct2TargetMinY;
@@ -257,7 +256,6 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
     public void init(int act) {
         super.init(act);
         activeAct = act;
-        knucklesAct1MinY = -1;
         backgroundPublication = null;
         screenShake.clear();
         appliedScreenShakeOffset = 0;
@@ -368,16 +366,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         int x = player.getCentreX() & 0xFFFF;
         int y = player.getCentreY() & 0xFFFF;
         if (x >= 0x37C0 && x <= 0x3800 && y >= 0x600 && y <= 0x680) {
-            knucklesAct1MinY = (short) (y < 0x640 ? 0x40C : 0);
-            camera().setMinYCurrent(knucklesAct1MinY);
-        }
-    }
-
-    public void retainKnucklesAct1MinYAfterEasing() {
-        // Do_ResizeEvents (sonic3k.asm:38806-38835) only eases the bottom
-        // bound. The LBZ1 top bound survives after Player_1 leaves the window.
-        if (activeAct == 0 && knucklesAct1MinY >= 0) {
-            camera().setMinYCurrent(knucklesAct1MinY);
+            camera().setMinYCurrent((short) (y < 0x640 ? 0x40C : 0));
         }
     }
 

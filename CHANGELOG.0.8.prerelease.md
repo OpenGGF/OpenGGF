@@ -57,8 +57,8 @@ under the matching area heading; see the
   Sonic 2 and Sonic 3 & Knuckles. Sky Chase also lowers the live limit before
   moving the camera with the Tornado, matching the cartridge's update order.
 
-- **Sonic 3 & Knuckles character routes:** Knuckles' upper route in Marble
-  Garden Act 2 activates its own rising terrain. Tails starts IceCap Act 1
+- **Sonic 3 & Knuckles character routes:** the upper route in Marble Garden Act 2
+  activates its rising terrain for any character and keeps the player and rings visible. Tails starts IceCap Act 1
   beside the wall and rebounds from it, and Knuckles' ascent near the end of
   Launch Base Act 1 changes the upper camera limit.
 
