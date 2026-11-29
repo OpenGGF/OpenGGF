@@ -70,11 +70,13 @@ gameplay, trace comparison data may only be used for comparison. The approved
 [carried-state contract](designs/2026-11-03-segment-carried-run-state.md) allows
 `TraceSegmentCarriedStateImport` to import authorized state once at standalone
 segment entry. Run-chain continuations use the engine state they already have.
-The bounded timing-input exception retains its
-own [contract](designs/2026-07-27-cross-game-hardware-timing-trace-contract.md):
-matching queued readiness, existing lag-loop selection, and the approved
-hold/resume/zero-routine scheduling of real prepared initialization phases.
-It supplies no clock values or decoded gameplay state and permits no emulator.
+The isolated [hardware-timing contract](designs/2026-07-27-cross-game-hardware-timing-trace-contract.md)
+governs recorded timing input through its dedicated port and guard. It limits
+admission to readiness for matching prepared work, existing ROM loop and
+interrupt semantics, and the approved hold, resume and zero-routine interrupt
+scheduling of real, prepared ROM-backed initialization phases. Timing input
+supplies no gameplay values, counters or decoder progress and cannot create
+or select work. The same reimplementation boundary applies to timing input.
 Exact synchronous live-play timing is not established by replay scheduling.
 
 ## Entry point and packages

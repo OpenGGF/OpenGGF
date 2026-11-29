@@ -20,9 +20,9 @@ only `trace_schema: 5`; `hardware_timing_schema` is removed. Presence of
 `hardware_timing.jsonl` or `hardware_timing.jsonl.gz` enables the one current
 registry; gzip is a storage encoding and keeps the same strict decoded grammar.
 The ordinary trace-file resolver prefers a plain sibling when both exist.
-Every event still
-admits only matching, prepared, production-submitted ROM work after kind,
-ordinal, stable submission fingerprint, and service-boundary checks succeed.
+A completion event may release only the readiness of an already-prepared,
+production-submitted ROM-backed job. The kind, ordinal, stable submission
+fingerprint and service boundary must all match.
 
 The registry covers three kinds, and is closed to any kind not listed here:
 
@@ -268,10 +268,9 @@ LF-terminated event per trace row whose VBlank produced no interrupt entry:
 uses for a standalone trace. Rows are strictly increasing and inside the
 trace. On such a row, replay services no V-INT: no level V-INT counter,
 water, boredom-timer or warp-timer tick, and no main loop. It only consumes
-the BK2 input row. This is the inverse of the lag row's one service. The
-admission may only remove the service from a row the engine already
-classifies as VBlank-only (a `levelFrames` plateau under section 1's existing
-phase rule).
+the BK2 input row. Admission may remove only the single V-INT service from a
+row the engine already classifies as VBlank-only (a `levelFrames` plateau
+under section 1's existing phase rule).
 
 **What it never supplies.** It supplies no counter values, and no choice of
 handler: `vintRoutine` and every handler decision stay the engine's. It
@@ -671,10 +670,10 @@ Every timing-sensitive activity must reduce to one of these contracts.
 
 ### 1. Main-loop admission
 
-The existing trace `lag` outcome says whether the gameplay main loop ran.
-When it did not run, replay services the ROM-equivalent interrupt work,
-retains/re-samples controls according to the game's lag policy, and does not
-run gameplay.
+The per-row trace `lag` outcome may select only an existing ROM loop. When
+the outcome indicates that the gameplay main loop did not run, replay services
+the ROM-equivalent interrupt work, retains or re-samples controls according to
+the game's lag policy, and does not run gameplay.
 A row recorded as an unserviced VBlank (the 2026-11-13 extension above)
 removes even that interrupt service, and is admitted only on such a row.
 
