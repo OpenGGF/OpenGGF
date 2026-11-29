@@ -25,6 +25,7 @@ public final class VScrollBuffer {
     private final int entryCount;
     private final float[] scrollData;
     private boolean initialized = false;
+    private boolean uploaded;
     // Persistent native staging buffer, reused across frames. Lazily allocated on
     // first upload (after GL init, so headless code paths never touch native
     // memory); freed in cleanup().
@@ -67,21 +68,28 @@ public final class VScrollBuffer {
             return;
         }
 
+        boolean changed = !uploaded;
+        uploaded = false;
         for (int i = 0; i < entryCount; i++) {
-            int raw = i < vScroll.length ? vScroll[i] : 0;
-            float normalized = raw / 32767.0f;
-            if (normalized > 1.0f) {
-                normalized = 1.0f;
-            } else if (normalized < -1.0f) {
-                normalized = -1.0f;
-            }
-            scrollData[i] = normalized;
+            changed |= stage(i, i < vScroll.length ? vScroll[i] : 0);
         }
 
-        uploadStagedData();
+        uploadStagedData(changed);
     }
 
-    private void uploadStagedData() {
+    private boolean stage(int index, int raw) {
+        float normalized = Math.max(-1.0f, raw / 32767.0f);
+        boolean changed = normalized != scrollData[index];
+        scrollData[index] = normalized;
+        return changed;
+    }
+
+    private void uploadStagedData(boolean changed) {
+        if (!changed) {
+            glBindTexture(GL_TEXTURE_1D, 0);
+            uploaded = true;
+            return;
+        }
         if (uploadBuffer == null) {
             uploadBuffer = MemoryUtil.memAllocFloat(entryCount);
         }
@@ -98,6 +106,7 @@ public final class VScrollBuffer {
                 GL_FLOAT,
                 uploadBuffer);
         glBindTexture(GL_TEXTURE_1D, 0);
+        uploaded = true;
     }
 
     /** Uploads a read-only frame view without requiring an intermediate array copy. */
@@ -106,18 +115,14 @@ public final class VScrollBuffer {
             return;
         }
 
+        boolean changed = !uploaded;
+        uploaded = false;
+        int size = vScroll.size();
         for (int i = 0; i < entryCount; i++) {
-            int raw = i < vScroll.size() ? vScroll.get(i) : 0;
-            float normalized = raw / 32767.0f;
-            if (normalized > 1.0f) {
-                normalized = 1.0f;
-            } else if (normalized < -1.0f) {
-                normalized = -1.0f;
-            }
-            scrollData[i] = normalized;
+            changed |= stage(i, i < size ? vScroll.get(i) : 0);
         }
 
-        uploadStagedData();
+        uploadStagedData(changed);
     }
 
     public void bind(int textureUnit) {
@@ -147,6 +152,7 @@ public final class VScrollBuffer {
             textureId = -1;
         }
         initialized = false;
+        uploaded = false;
         if (uploadBuffer != null) {
             MemoryUtil.memFree(uploadBuffer);
             uploadBuffer = null;

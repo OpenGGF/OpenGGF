@@ -62,6 +62,9 @@ public final class PresentationGraphicsAccess {
         public void restoreFrozenPattern(SpritePresentation.PatternVersion version, int id) {
             graphics.restoreFrozenPattern(version, id);
         }
+        public void restoreFrozenPatterns(java.util.Map<Integer, SpritePresentation.PatternVersion> versions) {
+            graphics.restoreFrozenPatterns(versions);
+        }
         public boolean maskIsPerInstance() { return graphics.presentationMaskIsPerInstance(); }
         public Viewport viewport() { return currentViewport(graphics); }
         /** {@code tint} is 0xAARRGGBB: alpha blends the shaded picture toward the RGB colour. */

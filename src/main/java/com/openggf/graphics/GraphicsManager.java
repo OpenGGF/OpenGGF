@@ -728,6 +728,12 @@ public class GraphicsManager {
         patternAtlas.restoreFrozenPattern(version, patternId, headlessMode || !glInitialized);
     }
 
+    void restoreFrozenPatterns(java.util.Map<Integer, SpritePresentation.PatternVersion> versions) {
+        if (versions.isEmpty() && patternAtlas == null) return;
+        ensurePatternAtlas();
+        patternAtlas.restoreFrozenPatterns(versions, headlessMode || !glInitialized);
+    }
+
     boolean presentationMaskIsPerInstance() {
         return !headlessMode && spritePresentationBuilder == null && batchingEnabled
                 && instancedBatchActive && instancedPatternRenderer != null;

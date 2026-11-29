@@ -4,6 +4,9 @@ import com.openggf.level.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Physical bytes, rather than a virtual-ID version cache, own frozen art residency. */
@@ -56,6 +59,36 @@ class TestFrozenPatternResidency {
         assertEquals(3, sink.uploads.size(), "equal bytes in a reused slot need no upload");
         atlas.restoreFrozenPattern(version(3), 2, false);
         assertEquals(4, sink.uploads.size());
+        atlas.cleanupHeadless();
+    }
+    @Test void repeatedPictureRestoresAgainAfterAnAliasedWrite() {
+        resident();
+        assertTrue(atlas.aliasEntry(1, 0));
+        var picture = Map.of(0, version(1));
+        atlas.restoreFrozenPatterns(picture, false);
+        atlas.restoreFrozenPatterns(picture, false);
+        assertEquals(1, sink.uploads.size());
+
+        var replacement = new Pattern();
+        replacement.setPixel(0, 0, (byte) 9);
+        atlas.uploadPattern(replacement, atlas.getEntry(1));
+        atlas.restoreFrozenPatterns(picture, false);
+        assertEquals(3, sink.uploads.size(), "an alias can overwrite a resident picture");
+        assertEquals(1, sink.uploads.getLast().pixels()[0]);
+
+        atlas.markPageFullyDirty(0);
+        atlas.restoreFrozenPatterns(picture, false);
+        assertEquals(4, sink.uploads.size(), "a dirty texture still needs to be synchronized");
+        atlas.cleanupHeadless();
+    }
+    @Test void repeatOfTheSamePictureDoesNotWalkAliasedVersionsAgain() {
+        resident();
+        assertTrue(atlas.aliasEntry(1, 0));
+        var picture = Map.of(0, version(1), 1, version(2));
+        atlas.restoreFrozenPatterns(picture, false);
+        assertEquals(1, sink.uploads.size());
+        atlas.restoreFrozenPatterns(picture, false);
+        assertEquals(1, sink.uploads.size(), "replaying both aliases would dirty their shared slot");
         atlas.cleanupHeadless();
     }
     @Test void fullPageDirtySurvivesEqualRestoreAndNestedBatch() {

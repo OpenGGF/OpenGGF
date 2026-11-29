@@ -97,6 +97,8 @@ public class PatternAtlas {
     private int batchDepth;
     private byte[] patternUploadScratch;
     private final PatternSampleTable scenePatternSamples = new PatternSampleTable();
+    // Identity of the last immutable picture restored with no intervening atlas writes.
+    private Map<Integer, SpritePresentation.PatternVersion> residentFrozenPatterns;
     private final PerformanceProfiler profiler;
     // GL upload seam: production sink issues the real GL calls; tests install a
     // recording sink so dirty-tracking/upload decisions run without a GL context.
@@ -238,6 +240,7 @@ public class PatternAtlas {
 
     /** Clears all registered ranges. Called on level unload or atlas reset. */
     public void clearRanges() {
+        residentFrozenPatterns = null;
         registeredRanges.clear();
     }
 
@@ -351,6 +354,7 @@ public class PatternAtlas {
      * are undefined relative to the CPU mirror. Package-private for tests.
      */
     void markPageFullyDirty(int atlasIndex) {
+        residentFrozenPatterns = null;
         // Never skip silently: an undefined GL texture must not be treated as clean.
         ensureCpuMirror();
         if (atlasIndex < 0 || atlasIndex >= dirtyPages.length) {
@@ -442,7 +446,10 @@ public class PatternAtlas {
         return scenePatternSamples.get(patternId);
     }
     /** Private presentation owners release their CPU pixel version together with atlas residency. */
-    void releaseScenePatternSample(int patternId) { scenePatternSamples.remove(patternId); }
+    void releaseScenePatternSample(int patternId) {
+        residentFrozenPatterns = null;
+        scenePatternSamples.remove(patternId);
+    }
 
     public Entry updatePattern(Pattern pattern, int patternId) {
         return cachePattern(pattern, patternId);
@@ -531,6 +538,7 @@ public class PatternAtlas {
             }
         }
         if (old != null) {
+            residentFrozenPatterns = null;
             if (releaseSlotRef(old.atlasIndex(), old.slot())) {
                 AtlasPage page = pages.get(old.atlasIndex());
                 page.freeSlot(old.slot());
@@ -622,6 +630,7 @@ public class PatternAtlas {
         Arrays.fill(rangeEntries, null);
         sparseFallback.clear();
         scenePatternSamples.clear();
+        residentFrozenPatterns = null;
         slotRefCounts.clear();
         pages.clear();
         cpuPixels = null;
@@ -692,6 +701,7 @@ public class PatternAtlas {
     }
 
     private void putEntry(int patternId, Entry entry) {
+        residentFrozenPatterns = null;
         Entry previous;
         if (patternId >= 0 && patternId < FAST_ENTRIES_SIZE) {
             previous = fastEntries[patternId];
@@ -821,11 +831,28 @@ public class PatternAtlas {
         clearDirtyState(atlasIndex);
     }
 
+    /** Reuse a picture across render passes while both its samples and physical slots are intact. */
+    void restoreFrozenPatterns(Map<Integer, SpritePresentation.PatternVersion> versions, boolean headless) {
+        if (!headless && versions == residentFrozenPatterns) return;
+        if (!headless) beginBatch();
+        try {
+            for (var entry : versions.entrySet()) {
+                restoreFrozenPattern(entry.getValue(), entry.getKey(), headless);
+            }
+        } finally {
+            if (!headless) endBatch();
+        }
+        // An outer batch still owns the upload and may fail. Empty pictures leave
+        // the last published art in place and do not certify a new resident set.
+        if (!headless && !batchMode && !versions.isEmpty()) residentFrozenPatterns = versions;
+    }
+
     /** Frozen replay compares the physical slot, including aliases and slot reuse.
      * Sample-only publication never certifies GPU residency. Pending dirty state is
      * retained even when bytes match (new textures and failed uploads need retry).
      */
     void restoreFrozenPattern(SpritePresentation.PatternVersion version, int patternId, boolean headless) {
+        residentFrozenPatterns = null;
         Entry entry = ensureEntry(patternId, headless);
         if (entry == null) return;
         scenePatternSamples.put(patternId, version);
@@ -867,6 +894,7 @@ public class PatternAtlas {
      * touching GL (headless or pre-initialization).
      */
     void uploadPattern(Pattern pattern, Entry entry) {
+        residentFrozenPatterns = null;
         byte[] patternPixels = ensurePatternUploadScratch();
         pattern.copyInto(patternPixels, 0);
         if (entry == null) return;

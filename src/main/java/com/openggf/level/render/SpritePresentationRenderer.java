@@ -249,11 +249,7 @@ public final class SpritePresentationRenderer {
         PatternDesc desc = new PatternDesc();
         // One engine-caller check per render host, not one stack walk per picture, frozen pattern or tile.
         var presentation = presentationAccess(graphics);
-        graphics.beginPatternAtlasBatch();
-        try {
-            for (var entry : patternVersions.entrySet())
-                presentation.restoreFrozenPattern(entry.getValue(), entry.getKey());
-        } finally { graphics.endPatternAtlasBatch(); }
+        presentation.restoreFrozenPatterns(patternVersions);
         var viewport = presentation.viewport();
         var cameraMotion = com.openggf.graphics.SpriteMotionInternalAccess.cameraOffset(graphics);
         // Deferred drawing subtracts the picture's left edge (camera X minus

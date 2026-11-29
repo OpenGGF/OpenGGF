@@ -31,6 +31,7 @@ final class PaletteTextureOwner {
     private int drawPaletteHeight;
     // Copy the submitted colors, never the mutable palette waiting for the next V-int.
     private final int[][] displayedPaletteArgb = new int[64][];
+    private final int[] stagedPaletteArgb = new int[COLORS_PER_PALETTE];
 
     int[] copyDisplayedPaletteArgb(int line) {
         if (line < 0 || line >= displayedPaletteArgb.length || displayedPaletteArgb[line] == null) return null;
@@ -460,18 +461,26 @@ final class PaletteTextureOwner {
 			writePaletteColor(paletteBuffer, r, g, b, i);
 		}
 		paletteBuffer.flip();
-        if (paletteId >= 0 && paletteId < displayedPaletteArgb.length) {
-            int[] submitted = new int[COLORS_PER_PALETTE];
+        boolean tracked = paletteId >= 0 && paletteId < displayedPaletteArgb.length;
+        int[] displayed = tracked ? displayedPaletteArgb[paletteId] : null;
+        if (tracked) {
+            // Alpha is fixed by the color index, so the displayed RGB identifies
+            // the uploaded row even when a mutable source palette has changed.
             for (int color = 0; color < COLORS_PER_PALETTE; color++) {
                 int offset = color * 4;
-                submitted[color] = 0xFF000000 | (paletteBuffer.get(offset) & 255) << 16
+                stagedPaletteArgb[color] = 0xFF000000 | (paletteBuffer.get(offset) & 255) << 16
                         | (paletteBuffer.get(offset + 1) & 255) << 8 | paletteBuffer.get(offset + 2) & 255;
             }
-            displayedPaletteArgb[paletteId] = submitted;
         }
 
 		glBindTexture(GL_TEXTURE_2D, combinedPaletteTextureId);
-		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, paletteId, 16, 1, GL_RGBA, GL_UNSIGNED_BYTE, paletteBuffer);
+        if (!tracked || !Arrays.equals(displayed, stagedPaletteArgb)) {
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, paletteId, 16, 1, GL_RGBA, GL_UNSIGNED_BYTE, paletteBuffer);
+            if (tracked) {
+                if (displayed == null) displayedPaletteArgb[paletteId] = stagedPaletteArgb.clone();
+                else System.arraycopy(stagedPaletteArgb, 0, displayed, 0, COLORS_PER_PALETTE);
+            }
+        }
 
 		paletteTextureMap.put("palette_" + paletteId, combinedPaletteTextureId);
 	}

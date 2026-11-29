@@ -14,6 +14,7 @@ import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
 public final class PatternLookupBuffer {
     private int textureId = 0;
     private int size = 0;
+    private ByteBuffer uploadBuffer;
 
     public void init(int size) {
         if (size <= 0) {
@@ -40,16 +41,17 @@ public final class PatternLookupBuffer {
         if (textureId == 0 || this.size != size) {
             init(size);
         }
-        ByteBuffer buffer = MemoryUtil.memAlloc(data.length);
-        try {
-            buffer.put(data);
-            buffer.flip();
-            glBindTexture(GL_TEXTURE_1D, textureId);
-            glTexSubImage1D(GL_TEXTURE_1D, 0, 0, size, GL_RGBA, GL_UNSIGNED_BYTE, buffer);
-            glBindTexture(GL_TEXTURE_1D, 0);
-        } finally {
-            MemoryUtil.memFree(buffer);
+        if (uploadBuffer == null) {
+            uploadBuffer = MemoryUtil.memAlloc(data.length);
+        } else if (uploadBuffer.capacity() < data.length) {
+            uploadBuffer = MemoryUtil.memRealloc(uploadBuffer, data.length);
         }
+        uploadBuffer.clear();
+        uploadBuffer.put(data);
+        uploadBuffer.flip();
+        glBindTexture(GL_TEXTURE_1D, textureId);
+        glTexSubImage1D(GL_TEXTURE_1D, 0, 0, size, GL_RGBA, GL_UNSIGNED_BYTE, uploadBuffer);
+        glBindTexture(GL_TEXTURE_1D, 0);
     }
 
     public int getTextureId() {
@@ -66,5 +68,7 @@ public final class PatternLookupBuffer {
         }
         textureId = 0;
         size = 0;
+        MemoryUtil.memFree(uploadBuffer);
+        uploadBuffer = null;
     }
 }
