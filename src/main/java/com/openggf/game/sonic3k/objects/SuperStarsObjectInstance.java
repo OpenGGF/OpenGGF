@@ -12,6 +12,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.PlayableMutatorPresentation;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.sprites.playable.SuperState;
 
 import java.util.List;
@@ -80,7 +81,7 @@ public sealed class SuperStarsObjectInstance extends AbstractObjectInstance
             // loc_19200 (sonic3k.asm:34405-34423) checks control and signed ground velocity
             // only when starting a burst. TRANSFORMING covers the initial $81 control write.
             if (player.getDead() || form.getState() == SuperState.TRANSFORMING
-                    || player.isObjectControlled() || player.isObjectMappingFrameControl()
+                    || hasNativeObjectControl(player)
                     || Math.abs(player.getGSpeed()) < 0x800) {
                 holdPosition = false;
                 return;
@@ -100,6 +101,13 @@ public sealed class SuperStarsObjectInstance extends AbstractObjectInstance
             if (!holdPosition) anchorTo(player);
         }
         drawing = true;
+    }
+
+    /** The native object_control byte tested by loc_19200 (sonic3k.asm:34405-34407). */
+    private static boolean hasNativeObjectControl(AbstractPlayableSprite player) {
+        return player.isObjectControlled()
+                || PlayableSpriteInternalAccess.objectOwnsMappingFrame(player)
+                || player.isObjectControlSuppressesMovement();
     }
 
     private void updateDoomsday(AbstractPlayableSprite player) {
