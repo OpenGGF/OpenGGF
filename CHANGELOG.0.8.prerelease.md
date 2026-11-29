@@ -102,6 +102,9 @@ under the matching area heading; see the
   to seven frames too long. A bubble shield collected while invincible now
   starts its animation on the right frame and stays in step with the original.
 
+- Super Sonic and Super Knuckles now leave bursts of stars at high ground
+  speed in ordinary stages. Doomsday retains its continuous flight sparkles.
+
 - Sonic 1 and Sonic 3 & Knuckles special stages now award a Continue at 50
   rings and lives at 100 and 200 rings. Sonic 1's 1UP block grants a life
   and shows its four-frame sparkle. Sonic 2 and Knuckles in Sonic 2 award
@@ -942,8 +945,9 @@ under the matching area heading; see the
   and display a retail-derivation warning in the Mod Manager and log.
 
 - **Sonic CD menu media:** show the native title emblem and Sonic's animation over
-  the hub backdrop, display the saved Game Setup values as chips, and play the
-  title theme in an isolated optional audio session. The preview
+  the hub backdrop, display the saved Game Setup values as chips, including the
+  team when borrowing from Sonic 3 & Knuckles, and play the title theme in an
+  isolated optional audio session. The preview
   closes its media after decoding; menu audio retains its own media until closed.
   Native editor persistence now retains a bounded disc/stage reference and validates
   it before native materialization. The flat-project collision guard remains

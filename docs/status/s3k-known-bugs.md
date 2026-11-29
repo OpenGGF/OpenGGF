@@ -6561,6 +6561,10 @@ with seven Chaos Emeralds and no inherited clock/fraction seed (2passed, no skip
 2026-09-23). Those cold-route witnesses are separate from the recorded-entry qualification below.
 The separate widescreen background wrap seam is corrected and covered by a live
 render regression; see the DDZ plan and matrix.
+Doomsday installs `loc_8242A` (`sonic3k.asm:174601-174634`) in the Super stars
+slot. It drifts and repeats continuously. Ordinary Super Sonic and Super
+Knuckles use `Obj_SuperSonicKnux_Stars` (`sonic3k.asm:34353-34427`), which shares
+the art and mapping table and starts each burst at the ground-speed gate.
 The Hyper-star display-list priority is also corrected to the fixed ROM `$80`;
 only its art-word high bit follows Sonic. This does not establish the cause of
 the separate sparkle-size/animation-phase difference below.
