@@ -568,6 +568,9 @@ under the matching area heading; see the
   `--draw-mode` and `--dormant-style`; both are pinned so
   a personal setting never changes a capture.
 
+- **Knuckles sidekick respawn:** Knuckles returns in his glide pose, facing
+  his direction of travel, and switches to the falling pose when he drops.
+
 - **Walking partners jump back in where there is no floor:** a CPU partner that
   returns by walking in (a Sonic partner, or a walking mod character) used to wait
   off screen for good wherever the level had no terrain floor to walk in on, such
