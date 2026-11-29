@@ -1201,6 +1201,33 @@ public class GameLoop {
         playbackDebugManager.setObservedMode(currentGameMode);
     }
 
+    private boolean consumeRealtimeRewindInput() {
+        if (RewindReleaseRetryCoordinator.consumePendingFrame(liveRewindManager, inputHandler)) return true;
+        boolean rewindBlocked = isRewindBlocked();
+        // The final fade callback clears its pending flag after this iteration
+        // has already spent its VBlank. Defer replay while still allowing the
+        // existing blocked-mode cleanup to run.
+        boolean canHandleRewindInput = rewindBlocked || activePlcLifecycleFrame == null
+                || activePlcLifecycleFrame.canReplaceWithReplay();
+        if (canHandleRewindInput && currentGameMode == GameMode.LEVEL
+                && TraceSessionLauncher.active() != null
+                && TraceSessionLauncher.active().handleRealtimeRewindInput(
+                        rewindBlocked, inputHandler)) {
+            inputHandler.update();
+            return true;
+        }
+        if (canHandleRewindInput
+                && (currentGameMode == GameMode.LEVEL || isBonusStageRewindable() || isSpecialStageRewindable())
+                && TraceSessionLauncher.active() == null
+                && runPolicy().liveRewind()
+                && liveRewindManager.handleRealtimeRewindInput(
+                        currentGameMode, rewindBlocked, inputHandler)) {
+            inputHandler.update();
+            return true;
+        }
+        return false;
+    }
+
     private void stepInternalBody() {
         requireInputHandler();
         boolean sceneCapturesText = modSceneHost.prepareTextInput(inputHandler);
@@ -1217,27 +1244,7 @@ public class GameLoop {
         }
         updatePlaybackShortcutInput(sceneCapturesText);
 
-        if (RewindReleaseRetryCoordinator.consumePendingFrame(liveRewindManager, inputHandler)) return;
-        boolean rewindBlocked = isRewindBlocked();
-        // The final fade callback clears its pending flag after this iteration
-        // has already spent its VBlank. Defer replay while still allowing the
-        // existing blocked-mode cleanup to run.
-        boolean canHandleRewindInput = rewindBlocked || activePlcLifecycleFrame == null
-                || activePlcLifecycleFrame.canReplaceWithReplay();
-        if (canHandleRewindInput && currentGameMode == GameMode.LEVEL
-                && TraceSessionLauncher.active() != null
-                && TraceSessionLauncher.active().handleRealtimeRewindInput(
-                        rewindBlocked, inputHandler)) {
-            inputHandler.update();
-            return;
-        }
-        if (canHandleRewindInput
-                && (currentGameMode == GameMode.LEVEL || isBonusStageRewindable() || isSpecialStageRewindable())
-                && TraceSessionLauncher.active() == null
-                && runPolicy().liveRewind()
-                && liveRewindManager.handleRealtimeRewindInput(
-                        currentGameMode, rewindBlocked, inputHandler)) {
-            inputHandler.update();
+        if (consumeRealtimeRewindInput()) {
             return;
         }
 
