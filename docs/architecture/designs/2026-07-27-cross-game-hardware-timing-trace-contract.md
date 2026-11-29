@@ -20,7 +20,7 @@ only `trace_schema: 5`; `hardware_timing_schema` is removed. Presence of
 `hardware_timing.jsonl` or `hardware_timing.jsonl.gz` enables the one current
 registry; gzip is a storage encoding and keeps the same strict decoded grammar.
 The ordinary trace-file resolver prefers a plain sibling when both exist.
-A completion event may release only the readiness of an already-prepared,
+Every registry event may release only the readiness of an already-prepared,
 production-submitted ROM-backed job. The kind, ordinal, stable submission
 fingerprint and service boundary must all match.
 
