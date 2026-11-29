@@ -5,6 +5,10 @@ under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
 
+## Frame-deadline performance
+
+- Skip palette sampling for tile priority masks and colour transforms for sprites with default hue and tint.
+
 ## Gameplay and presentation
 
 - **ROM item placement in Sonic 1, Sonic 3 & Knuckles and Sonic CD.** Unlock
