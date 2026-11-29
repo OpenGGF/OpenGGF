@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.competition;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomManager;
+import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.sonic3k.competition.S3kCompetitionPlayer.Character;
 import com.openggf.game.sonic3k.competition.S3kCompetitionSession.Arena;
 import com.openggf.game.sonic3k.competition.S3kCompetitionScroll.CameraPair;
@@ -186,6 +187,36 @@ class TestS3kCompetitionScroll {
         assertEquals(0x780,s.capture().views().get(1).historyX().get(63));
         assertThrows(IllegalArgumentException.class,()->s.trackPlayers(p2,p1));
     }
+    @Test void packedRasterPublicationRetainsItsWordsAcrossScrollUpdatesAndLag() throws Exception {
+        var scroll = scroll(Arena.DESERT_PALACE);
+        scroll.initialize(cameras(0x500,0x148,0x680,0x168));
+        var registers = new S3kCompetitionViewRegisters();
+        registers.publish(PlcLifecyclePhase.ORDINARY_LEVEL, scroll);
+
+        int[] original = scroll.horizontalScrollBuffer();
+        var snapshot = registers.capture();
+        var p2 = scroll.view(1);
+        int firstP2Word = original[S3kCompetitionScroll.PLAYER_1_RASTER_LINES];
+        assertEquals(firstP2Word, p2.horizontalScroll().getFirst());
+        assertEquals(firstP2Word, snapshot.horizontalScroll().get(S3kCompetitionScroll.PLAYER_1_RASTER_LINES));
+
+        scroll.advance(cameras(0x520,0x150,0x6A0,0x180));
+        registers.publish(PlcLifecyclePhase.LAG, scroll);
+        assertSame(snapshot.horizontalScroll(), registers.capture().horizontalScroll());
+        assertEquals(scroll.foregroundVScroll(0), registers.capture().foreground1());
+        assertEquals(snapshot.foreground2(), registers.capture().foreground2());
+
+        registers.publish(PlcLifecyclePhase.PALETTE_FADE, scroll);
+        assertArrayEquals(scroll.horizontalScrollBuffer(),
+                S3kCompetitionScrollWords.copyScrollWordArray(registers.capture().horizontalScroll()));
+        assertArrayEquals(original, S3kCompetitionScrollWords.copyScrollWordArray(snapshot.horizontalScroll()));
+        assertEquals(firstP2Word, p2.horizontalScroll().getFirst());
+        int[] copy = p2.horizontalScrollArray();
+        copy[0] = 0;
+        assertEquals(firstP2Word, p2.horizontalScroll().getFirst());
+        assertThrows(UnsupportedOperationException.class, () -> snapshot.horizontalScroll().set(0, 0));
+    }
+
     @Test void allArenaSnapshotsRestoreCapturedRasterAndBothViewsThenReplayForwardExactly() throws Exception {
         for(Arena arena:Arena.values()) {
             var s=scroll(arena);s.initialize(cameras(0x500,0x148,0x680,0x168));

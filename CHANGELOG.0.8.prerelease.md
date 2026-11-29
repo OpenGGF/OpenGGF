@@ -884,7 +884,8 @@ under the matching area heading; see the
     TIME, laps and the countdown keep their screen size. The item icon sits under
     TIME and is hidden when monitors are off. A wider display shows more of the
     arena to each side at the same scale, with the scenery where the racers
-    stand on it.
+    stand on it. Both the hosted and split-screen arena views use less memory
+    per frame for camera updates and horizontal scroll.
   - A player who jumps or falls off a platform, spring or blade stops counting
     as standing on it, as in the original. Before, the flag stayed set, sometimes for
     the rest of the race, so slopes stopped turning the player and the pose kept

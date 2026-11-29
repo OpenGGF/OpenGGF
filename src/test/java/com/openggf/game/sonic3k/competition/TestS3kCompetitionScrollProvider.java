@@ -8,7 +8,6 @@ import com.openggf.game.internal.ExplicitForegroundVerticalScroll;
 import com.openggf.game.sonic3k.competition.S3kCompetitionPlayer.Character;
 import com.openggf.game.sonic3k.competition.S3kCompetitionScroll.CameraPair;
 import com.openggf.game.sonic3k.competition.S3kCompetitionScroll.CameraPosition;
-import com.openggf.game.sonic3k.competition.S3kCompetitionScroll.View;
 import com.openggf.game.sonic3k.competition.S3kCompetitionSession.Arena;
 import com.openggf.level.scroll.CameraDrivenScrollHandler;
 import com.openggf.level.scroll.ZoneScrollHandler;
@@ -41,16 +40,19 @@ class TestS3kCompetitionScrollProvider {
     private static CameraPair cameras(int x1,int y1,int x2,int y2) {
         return new CameraPair(new CameraPosition(x1,y1),new CameraPosition(x2,y2));
     }
+    private record MirroredCamera(int slot, CameraPosition camera) {}
+
     private final class Fixture {
         final AtomicReference<S3kCompetitionScroll> scroll;
         final AtomicReference<List<S3kCompetitionPlayer>> players;
-        final List<View> mirrors=new ArrayList<>();
+        final List<MirroredCamera> mirrors=new ArrayList<>();
         final S3kCompetitionScrollProvider provider;
         Fixture(Arena arena) throws Exception {
             var owner=new S3kCompetitionScroll(rom,arena,5);owner.initialize(cameras(0x500,0x150,0x500,0x150));
             scroll=new AtomicReference<>(owner);
             players=new AtomicReference<>(List.of(player(0,0x5B0,0x180),player(1,0x580,0x180)));
-            provider=new S3kCompetitionScrollProvider(constants,scroll::get,players::get,mirrors::add);
+            provider=new S3kCompetitionScrollProvider(constants,scroll::get,players::get,
+                    (slot,x,y)->mirrors.add(new MirroredCamera(slot,new CameraPosition(x,y))));
         }
         ZoneScrollHandler handler(){return provider.getHandler(scroll.get().arena().zoneId());}
         boolean advance(Camera camera){return ((CameraDrivenScrollHandler)handler()).advanceCameraForFrame(camera,0);}
@@ -83,8 +85,9 @@ class TestS3kCompetitionScrollProvider {
         assertEquals(0x510,owner.view(0).camera().x());assertEquals(0x4F0,owner.view(1).camera().x());
         assertEquals(0x1000,owner.view(0).horizontalDelta());assertEquals(-0x1000,owner.view(1).horizontalDelta());
         assertEquals(6,owner.capture().waveCounter());assertEquals(0x2000,owner.capture().cloudDrift());
-        assertEquals(List.of(0,1),f.mirrors.stream().map(View::slot).toList());
-        assertEquals(List.of(owner.view(0),owner.view(1)),f.mirrors);
+        assertEquals(List.of(0,1),f.mirrors.stream().map(MirroredCamera::slot).toList());
+        assertEquals(List.of(owner.view(0).camera(),owner.view(1).camera()),
+                f.mirrors.stream().map(MirroredCamera::camera).toList());
         assertEquals(history,owner.capture().views().stream().map(S3kCompetitionScroll.ViewState::historyX).toList());
         assertEquals(4,owner.capture().views().get(0).historyIndex());assertEquals(0x5A5,history.get(0).get(0));
         verifyNoInteractions(genericCamera);
@@ -119,7 +122,7 @@ class TestS3kCompetitionScrollProvider {
         var actorStates=f.players.get().stream().map(S3kCompetitionPlayer::capture).toList();
         f.players.get().get(0).setCentre(0x700,0x1C0);f.players.get().get(1).setCentre(0x520,0x100);
         f.advance(null);var expected=f.scroll.get().capture();
-        var expectedViews=List.of(f.scroll.get().view(0),f.scroll.get().view(1));
+        var expectedCameras=List.of(f.scroll.get().view(0).camera(),f.scroll.get().view(1).camera());
         var oldOwner=f.scroll.get();var oldActors=f.players.get();
         f.scroll.set(new S3kCompetitionScroll(rom,Arena.AZURE_LAKE,5));
         f.players.set(actorStates.stream().map(S3kCompetitionPlayer::recreate).toList());
@@ -129,7 +132,7 @@ class TestS3kCompetitionScrollProvider {
         oldOwner.advance(cameras(0x400,0x100,0x400,0x100));
         f.players.get().get(0).setCentre(0x700,0x1C0);f.players.get().get(1).setCentre(0x520,0x100);
         f.mirrors.clear();assertTrue(((CameraDrivenScrollHandler)handler).advanceCameraForFrame(null,0));
-        assertEquals(expected,f.scroll.get().capture());assertEquals(expectedViews,f.mirrors);
+        assertEquals(expected,f.scroll.get().capture());assertEquals(expectedCameras,f.mirrors.stream().map(MirroredCamera::camera).toList());
     }
     @Test void timeAttackRetainsSecondCameraWhileAdvancingSharedBackgroundOnlyOnce() throws Exception {
         var f=new Fixture(Arena.AZURE_LAKE);f.players.set(List.of(f.players.get().getFirst()));
@@ -162,7 +165,8 @@ class TestS3kCompetitionScrollProvider {
             assertTrue(f.advance(null));assertEquals(0x510,f.mirrors.get(0).camera().x(),arena.name());
             assertEquals(0x4F0,f.mirrors.get(1).camera().x(),arena.name());
             assertEquals(y,f.mirrors.get(0).camera().y());assertEquals(y,f.mirrors.get(1).camera().y());
-            assertEquals(108,f.mirrors.get(0).horizontalScroll().size());assertEquals(116,f.mirrors.get(1).horizontalScroll().size());
+            assertEquals(108,f.scroll.get().view(0).horizontalScroll().size());
+            assertEquals(116,f.scroll.get().view(1).horizontalScroll().size());
             int[] raster=new int[224];var before=f.scroll.get().capture();f.handler().update(raster,0,0,12345,0);
             assertArrayEquals(f.scroll.get().horizontalScrollBuffer(),raster);assertEquals(before,f.scroll.get().capture());
         }
