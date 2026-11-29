@@ -2317,7 +2317,7 @@ public class GraphicsManager {
             }
         } else {
             withSpritePixelOperation(entry.pixelOperation(),
-                    () -> withSatEntryGhost(entry, () -> SpriteMotionInternalAccess.withOwner(this, entry.motionOwner(),
+                    () -> withSatEntryGhost(entry, () -> SpriteMotionInternalAccess.withCollectedOwner(this, entry.motionOwner(),
                             () -> appendBatchedReplayTiles(entry, paletteTextureId))));
         }
 	}
