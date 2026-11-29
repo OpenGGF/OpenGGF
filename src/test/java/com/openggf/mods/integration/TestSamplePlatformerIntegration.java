@@ -571,8 +571,9 @@ class TestSamplePlatformerIntegration {
     private void exerciseMasterTitleNewCompleteAndContinue(Fixture fixture, GameModule module,
                                                             NullAudioBackend backend) throws Exception {
         previousSaveRoot = System.getProperty("openggf.saveRoot");
-        Path saveRoot = temp.resolve("saves");
-        System.setProperty("openggf.saveRoot", saveRoot.toString());
+        Path baseRoot = temp.resolve("saves");
+        Path saveRoot = com.openggf.game.save.SavePaths.forMods(baseRoot, Set.of(OWNER));
+        System.setProperty("openggf.saveRoot", baseRoot.toString());
         EngineContext previous = EngineServices.current();
         previousEngineContext = previous;
         SonicConfigurationService config = SonicConfigurationService.createStandalone(temp.resolve("config"));
@@ -624,6 +625,8 @@ class TestSamplePlatformerIntegration {
                 "Standalone launch must record its exact namespaced level track");
         assertTrue(Files.isRegularFile(saveRoot.resolve(OWNER).resolve("slot1.json")),
                 "New Game must reserve and write namespaced slot 1");
+        assertFalse(Files.exists(baseRoot.resolve(OWNER).resolve("slot1.json")),
+                "New Game must leave the legacy root alone");
 
         GameServices.level().advanceToNextLevel();
         assertEquals(1, GameServices.level().getCurrentZone(),
@@ -649,10 +652,6 @@ class TestSamplePlatformerIntegration {
         assertTrue(saved.isLoadable());
         assertEquals(RUNNER, saved.payload().get("mainCharacter"));
         assertEquals(0, ((Number) saved.payload().get("zone")).intValue());
-
-        new com.openggf.game.save.SaveManager(saveRoot).writeSlot(OWNER, 1,
-                Map.of("zone", 0, "act", 0, "mainCharacter", RUNNER,
-                        "sidekicks", List.of()));
 
         MasterTitleEntry.Standalone continued = standaloneEntry(engine);
         assertTrue(continued.continueAvailable());
