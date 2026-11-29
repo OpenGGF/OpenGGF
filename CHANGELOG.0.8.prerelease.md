@@ -7,6 +7,7 @@ under the matching area heading; see the
 
 ## Frame-deadline performance
 
+- Rasterize oversized background planes at screen width while preserving their parallax wrap, water effects and sprite-priority masks.
 - Skip palette sampling for tile priority masks and colour transforms for sprites with default hue and tint.
 
 ## Gameplay and presentation
