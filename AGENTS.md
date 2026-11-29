@@ -43,7 +43,8 @@ python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite test -B # public rel
 ```
 
 - Run every test-running Maven command through `maven_queue.py`; category runs queue themselves. Direct `mvn` bypasses the queue; use the wrapper for local builds/tests.
-- Follow the [testing guide's worktree build isolation rules](tools/testing/README.md#validation-decisions-and-failure-attribution).
+- Maven output belongs in the current worktree's `target/` directory. Do not share or
+  copy build trees.
 - Smoke is the routine selection. The full suite is for public releases only, and `exhaustive-audit` runs only on explicit request.
 - Choose checks from the change. Bounded impact gets focused tests. Shared or uncertain changes get the change-based smoke run against the pre-task destination SHA. Docs-only changes get syntax, link, mirror and policy checks. ROM, trace and domain checks are separate.
 - For broad local runs use `--workers 2`, and state the class count, cost and stopping rule first. Rerun only after edits, failures or repaired prerequisites.
