@@ -29,6 +29,10 @@ uniform int MaskOutput;              // 1 = output white mask, 0 = output actual
 uniform int UseUnderwaterPalette;
 uniform float WaterlineScreenY;
 uniform sampler1D HScrollTexture;    // Per-scanline BG scroll (R32F, 224 entries)
+// For the screen-width BG pass: logical period, source height, source X, fine Y.
+uniform vec4 BackgroundProjection;
+uniform vec2 BackgroundShimmer; // style, screen waterline
+uniform sampler1D BackgroundLineVScrollTexture;
 uniform int PerLineScroll;           // 1 = per-scanline HScroll, 0 = uniform WorldOffsetX
 uniform float ColumnPhaseX; // Cinematic raster tile left edge modulo one VSRAM column
 uniform sampler1D VScrollColumnTexture; // Per-column VScroll (R32F, ceil(displayWidth / 16) entries)
@@ -115,18 +119,38 @@ void main()
     }
 
     float worldX;
+    float sourceY = pixelYFromTop;
     if (PerLineScroll == 1) {
-        // Per-scanline horizontal scroll: each scanline has its own BG offset.
-        // Matches VDP behavior where HScroll RAM provides per-line offsets.
+        // Each scanline has its own BG offset from the VDP HScroll table.
         float scanline = clamp(pixelYFromTop - PerLineScrollSampleYOffsetPx, 0.0, ScreenHeight - 1.0);
-        float scanlineTexCoord = (scanline + 0.5) / ScreenHeight;
-        float hScrollThis = texture(HScrollTexture, scanlineTexCoord).r * 32767.0;
-        worldX = pixelX - hScrollThis;
+        float lineCoord = (scanline + 0.5) / ScreenHeight;
+        float hScroll = texture(HScrollTexture, lineCoord).r * 32767.0;
+        worldX = pixelX - hScroll;
+        if (BackgroundProjection.x > 0.0) {
+            // Resolve the same source pixel that the wide FBO compositor would sample.
+            // Keep its logical modulo even when only the screen-width result is rasterized.
+            float vScroll = texture(BackgroundLineVScrollTexture, lineCoord).r * 32767.0;
+            if (PerColumnVScroll == 1) {
+                float columns = max(1.0, ceil((WindowWidth + ColumnPhaseX) / 16.0));
+                float column = clamp(floor((pixelX + ColumnPhaseX) / 16.0), 0.0, columns - 1.0);
+                vScroll += texture(VScrollColumnTexture, (column + 0.5) / columns).r * 32767.0;
+            }
+            float distortion = 0.0;
+            if (BackgroundShimmer.x == 1.0 && pixelYFromTop >= BackgroundShimmer.y) {
+                float angle = ((pixelYFromTop - BackgroundShimmer.y) * 0.031) + (float(FrameCounter) * 0.025);
+                distortion = floor(sin(angle) * 3.0 + 0.5);
+            }
+            float sourceX = mod(pixelX - round(hScroll) + distortion - BackgroundProjection.z, BackgroundProjection.x);
+            if (sourceX < 0.0) sourceX += BackgroundProjection.x;
+            worldX = WorldOffsetX + floor(sourceX + 0.5);
+            sourceY = floor(clamp(pixelYFromTop + BackgroundProjection.w + vScroll,
+                    0.0, BackgroundProjection.y - 1.0) + 0.5);
+        }
     } else {
         worldX = WorldOffsetX + pixelX + shimmerDistortion;
     }
     float columnVScroll = 0.0;
-    if (PerColumnVScroll == 1) {
+    if (BackgroundProjection.x == 0.0 && PerColumnVScroll == 1) {
         float vScrollColumnCount = VScrollColumnCount > 0.0
             ? VScrollColumnCount
             : max(1.0, ceil(WindowWidth / 16.0));
@@ -134,7 +158,7 @@ void main()
         float columnTexCoord = (column + 0.5) / vScrollColumnCount;
         columnVScroll = texture(VScrollColumnTexture, columnTexCoord).r * 32767.0;
     }
-    float worldY = WorldOffsetY + pixelYFromTop + columnVScroll;
+    float worldY = WorldOffsetY + sourceY + columnVScroll;
 
     float tileXf = floor(worldX / 8.0);
     float tileYf = floor(worldY / 8.0);
@@ -265,7 +289,7 @@ void main()
     float paletteY = (paletteIndex + 0.5) / float(textureSize(Palette, 0).y);
     float underwaterPaletteY = (paletteIndex + 0.5) / float(textureSize(UnderwaterPalette, 0).y);
     vec4 color;
-    if (UseUnderwaterPalette == 1 && pixelYFromTop >= WaterlineScreenY) {
+    if (UseUnderwaterPalette == 1 && sourceY >= WaterlineScreenY) {
         color = texture(UnderwaterPalette, vec2(paletteX, underwaterPaletteY));
     } else {
         color = texture(Palette, vec2(paletteX, paletteY));

@@ -7,6 +7,7 @@ under the matching area heading; see the
 
 ## Frame-deadline performance
 
+- Rasterize oversized background planes at screen width while preserving their parallax wrap, water effects and sprite-priority masks.
 - Reuse resident frozen sprite art across render passes, skip unchanged vertical scroll and palette uploads, and reuse pattern lookup upload storage.
 
 ## Gameplay and presentation
