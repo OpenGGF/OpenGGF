@@ -28,6 +28,10 @@ public final class HardwareTimingService
     private final EnumMap<HardwareWorkKind, Long> nextOrdinals =
             new EnumMap<>(HardwareWorkKind.class);
     private final List<HardwareTimingJob> jobs = new ArrayList<>();
+    // Keep membership stable across all work units in one scheduler call, even
+    // if preparation submits more work. The jobs themselves remain mutable.
+    private final EnumMap<HardwareWorkKind, List<HardwareTimingJob>> schedulerJobsByKind =
+            new EnumMap<>(HardwareWorkKind.class);
     // Comparison-only receipts for interstitial span proof. A recorded run
     // may need a fingerprint after the gameplay checkpoint that saw it is gone.
     private Set<HardwareWorkHandle> retiredRecordedClaims = Set.of();
@@ -84,7 +88,7 @@ public final class HardwareTimingService
                 ordinal,
                 HardwareSubmissionFingerprint.compute(submission));
         nextOrdinals.put(submission.kind(), ordinal + 1);
-        jobs.add(new HardwareTimingJob(submission, handle));
+        addJob(new HardwareTimingJob(submission, handle));
         if (!recordedAuthorityRepresentsRow()) {
             unrepresentedSubmissions.add(handle);
             wasSubmittedUnrepresented.add(handle);
@@ -95,6 +99,7 @@ public final class HardwareTimingService
 
     public void service(HardwareServiceBoundary boundary) {
         Objects.requireNonNull(boundary, "boundary");
+        int workUnits = scheduler.workUnitsAt(boundary);
         for (HardwareWorkKind kind : HardwareWorkKind.values()) {
             boolean live = admissionPolicyFor(kind)
                     == HardwareReadinessAdmissionPolicy.LIVE;
@@ -113,7 +118,9 @@ public final class HardwareTimingService
                 activateAndAdvanceHead(boundary, kind, this::isUnrepresented);
             }
             serviceBoundaryDrivenHead(boundary, kind);
-            scheduler.service(boundary, jobsOfKind(kind));
+            if (workUnits > 0) {
+                scheduler.service(workUnits, jobsOfKind(kind));
+            }
             if (live) {
                 releasePreparedInFifoOrder(kind, job -> true);
             } else {
@@ -233,6 +240,7 @@ public final class HardwareTimingService
         }
         if (job != null) {
             jobs.remove(job);
+            schedulerJobsByKind.remove(kind);
         } else {
             Set<HardwareWorkHandle> remaining = new LinkedHashSet<>(retiredRecordedClaims);
             remaining.remove(handle);
@@ -410,7 +418,7 @@ public final class HardwareTimingService
         EnumMap<HardwareWorkKind, HardwareReadinessAdmissionPolicy> checked =
                 validateAdmissionPolicies(policies);
 
-        jobs.clear();
+        clearJobs();
         nextOrdinals.clear();
         admissionPolicies.clear();
         admissionPolicies.putAll(checked);
@@ -474,6 +482,7 @@ public final class HardwareTimingService
                 wasSubmittedUnrepresented.remove(job.handle());
             }
             it.remove();
+            schedulerJobsByKind.remove(job.handle().kind());
         }
         if (proof != null) {
             retiredRecordedClaims = Set.copyOf(proof);
@@ -520,10 +529,10 @@ public final class HardwareTimingService
                 unchanged.put(memo, job);
             }
         }
-        jobs.clear();
+        clearJobs();
         for (HardwareTimingJob.Snapshot jobSnapshot : snapshot.jobs()) {
             HardwareTimingJob kept = unchanged.get(jobSnapshot);
-            jobs.add(kept != null ? kept : HardwareTimingJob.restore(jobSnapshot));
+            addJob(kept != null ? kept : HardwareTimingJob.restore(jobSnapshot));
         }
         admissionPolicies.clear();
         admissionPolicies.putAll(snapshot.admissionPolicies());
@@ -540,7 +549,7 @@ public final class HardwareTimingService
     @Override
     public void resetForMissingSnapshot() {
         nextOrdinals.clear();
-        jobs.clear();
+        clearJobs();
         unrepresentedSubmissions.clear();
         wasSubmittedUnrepresented.clear();
         retiredRecordedClaims = Set.of();
@@ -878,8 +887,23 @@ public final class HardwareTimingService
         }
     }
 
+    private void addJob(HardwareTimingJob job) {
+        jobs.add(job);
+        schedulerJobsByKind.remove(job.handle().kind());
+    }
+
+    private void clearJobs() {
+        jobs.clear();
+        schedulerJobsByKind.clear();
+    }
+
     private List<HardwareTimingJob> jobsOfKind(HardwareWorkKind kind) {
-        return jobs.stream().filter(job -> job.handle().kind() == kind).toList();
+        List<HardwareTimingJob> ordered = schedulerJobsByKind.get(kind);
+        if (ordered == null) {
+            ordered = jobs.stream().filter(job -> job.handle().kind() == kind).toList();
+            schedulerJobsByKind.put(kind, ordered);
+        }
+        return ordered;
     }
 
     private void installAdmissionPolicies(
