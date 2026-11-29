@@ -162,15 +162,71 @@ route/pixel parity are not established by the measured native hit writes.
 
 ## LBZ final boss laser heads skip their Obj_FlickerMove flight — 2026-11-01
 
-`Child_Draw_Sprite_FlickerMove` turns a laser head whose segment detaches into
-`Obj_FlickerMove` debris: it sets the head's status bit 7, gives it an indexed
-velocity and lets it fall until it leaves the screen (sonic3k.asm:178205-178215).
-`LbzFinalBoss1Instance.LaserHeadChild` retires instead. A muzzle that is still
-blinking or charging (`loc_73270` / `loc_732A8`) keeps refreshing from that
-moving head in the ROM; the engine muzzle holds the head's last position. The
-retirement also frees the head's SST slot earlier than the ROM. Removal
-condition: model the head's FlickerMove flight and slot lifetime, then let the
-muzzle follow it.
+`Child_Draw_Sprite_FlickerMove` turns a detached turret's laser heads into
+`Obj_FlickerMove` debris in their existing slots. It sets status bit 7, clears
+the heads' collision flags and gives them indexed velocities
+(sonic3k.asm:178205-178217). `Obj_FlickerMove` runs the flight and queues
+off-screen deletion (sonic3k.asm:179086-179100). Develop retires the heads
+immediately.
+A muzzle that is blinking or charging keeps following the moving head in
+`loc_73270` and `loc_732A8` (sonic3k.asm:152796-152817).
+
+The Knuckles LBZ2 comparison uses a native BizHawk 2.11 / Genesis Plus GX BK2
+recording starting at movie offset 222779. The develop, held-flight, and
+grab-range runs used base `d5335e3b25` and a post-dispatch slot and RNG probe.
+The held flight and rewind witness were reconstructed as commit
+`d138922a1bd5a2514b68f4f6a013d88a3d4bfe68` on `d5335e3b25`. The archived diff applies to
+that base with `git apply --unidiff-zero`.
+[Held patch](../architecture/audits/evidence/2026-11-29-lbz-laser-head-held.patch)
+[Recording metadata](../../src/test/resources/traces/s3k/runs/s3k-knuckles-complete-superemeralds/lbz_2/metadata.json)
+
+| Row | Native | Develop and held flight |
+| --- | --- | --- |
+| 1086, 1218 | Slots 11/12 and then 13/14 enter `Obj_FlickerMove`. At 1086 the first pair starts at Y `$03A9`. | Develop frees each pair on detachment. The held patch keeps both pairs. Its first pair starts eight pixels low at Y `$03B1`. The engine detaches from the prior segment position. Native `loc_730B0` (sonic3k.asm:152639-152643) refreshes the segment before `sub_7361E` (sonic3k.asm:153149-153169) tests the detach bit. Held flight releases slots 11 and 14 one row early, at 1140 and 1280. |
+| 1238–1278 | The last muzzle in slot 17 fires at `$4390,$0392` at 1238. It schedules deletion at 1273 and clears slot 17 at 1274. | The frozen muzzle fires from `$43B8,$0399` on develop. Flight brings it to `$4390,$039A`. The held bolt stops after its 1273 trail draw. Develop draws once more per row from 1274 through 1278, first splitting the seed at 1274 (`$4351438B` versus `$512A4C93` with flight). The extra occupied head slots also move the bottom-segment explosion controller from 36 to 38 at 1252. The two engine seeds stay equal through 1273. |
+| 1454–1544 | Big Arm enters in slot 6. The parent-following defeat shower in slot 7 switches to delete at 1454 and clears at 1455. The Robotnik head is in 16 and the arm controller and grab sensor take 7 and 14 at 1544. | Both runs start Big Arm in 6 and keep the old shower in 7 until 1636. It still advances RNG at 1455. The Robotnik head is in 11, the arm controller in 9 and the grab sensor in 23. |
+| 2054, 2110 | The second Big Arm movement draw selects 6. The sensor in slot 14 is at `$436C,$03C8` at 2110. Knuckles stays at `$439D,$03CC` and is first grabbed at 2122. | The movement draw in slot 6 selects 2 on develop and 6 with flight. Both admit Knuckles from `$4389,$03CC` at 2110. Slot 23 snaps him to `$436C,$03AF` on develop or `$436C,$03C8` with flight. |
+| 2909 | Knuckles X is `$43BC`. | Develop matches X. Flight has X `$43B4`, the first newly mismatched row and field. |
+
+The held heads cannot hit Knuckles directly. The first seed difference between
+the two builds comes from the bolt's shorter travel and its five fewer calls to
+the trail RNG
+in `loc_732F6` (sonic3k.asm:152841-152859) and
+`sub_734E4` (sonic3k.asm:153037-153044).
+Big Arm chooses its starting height and velocity from that stream in
+`loc_74F24` (sonic3k.asm:155404-155427). Both engine grabs at 2110 also
+use a box with an inflated upper edge. `word_74C84` gives a lower offset
+of `-$10` and a span of `$20` on each axis, so `Check_PlayerInRange`
+excludes `+$10`. The engine admits as far as `+$1F` and accepts Knuckles
+at `+$1D` X in both builds (sonic3k.asm:155144-155188,180085-180118).
+
+The handoff is part of the existing LBZ2 trace frontier. The subtype-4
+defeat shower uses `Obj_WaitForParent` (sonic3k.asm:176817-176825), which follows
+the boss and schedules deletion when `loc_73070` sets the parent's bit 5
+(sonic3k.asm:152619-152628). The engine shower retains copied coordinates
+and its own timer after handoff. Both engine builds also miss the native RNG
+advance on the first detachment at row 1086.
+[LBZ2 trace frontier](../architecture/audits/2026-11-02-test-failure-triage.md#consolidated-remaining-inventory)
+
+**Parked.** All runs completed 6,309 comparisons over 6,444 planned rows
+with zero skipped tests. The first mismatch in every run was rings at row 76.
+
+| Replay configuration | Error groups | First grab |
+| --- | ---: | ---: |
+| Develop | 263 | 2110 |
+| Held flight | 269 | 2110 |
+| Flight with native grab bounds | 317 | 2115 |
+
+Held flight introduced 11 newly mismatched row/field cells and corrected 393.
+The grab-bounds correction passed the focused boundary test. Its replay grab
+still came seven rows early, and its first additional mismatch against develop
+was the player mapping frame at row 2123.
+
+**Removal condition.** Implement native segment refresh and deferred slot
+deletion for the heads. Restore the subtype-4 shower's parent-following
+position and handoff lifetime while preserving rewind reference closure.
+Require the native replay to stay at or below 263 error groups with zero
+new mismatches.
 
 ## Entry snapshot picture differences — 2026-11-03
 
