@@ -54,8 +54,9 @@ time post, the reserved HUD icon, the 1-Up monitor, the special-stage ring,
 and the two Amy routines and intro spikes. It also checks when all seven
 Time Stones can force a good future. `TestCdTimeAttackFlow` covers entry from
 the title and restores the running mode through the existing rewind adapter.
-The campaign interaction with Amy in R11A still uses a placeholder. These
-checks cover the object rules in the two tested stage files.
+These checks cover the object rules in the two tested stage files.
+See [campaign Amy coverage](#palmtree-panic-campaign-amy-rose-hosted)
+for the R11A interaction and its recording gap.
 
 ## Playtest follow-up (2026-11-15)
 
@@ -459,15 +460,6 @@ capture before it can close.
 
 ## Open Sonic CD fixes (owned)
 
-- **Recorded-input pause audio.** [PR #413](https://github.com/OpenGGF/OpenGGF/pull/413) owns the fix.
-  The engine's recorded-input pause omits the music pause requests.
-  `PauseMusic` selects PCM for ordinary Past music and CDDA otherwise,
-  including Past invincibility and speed shoes (Level/Main.asm:620-643).
-- **Extra-life ring sound.** The disc's `CollectRing .GainLife` requests only
-  `SCMD_YESSFX` (Level/_Objects/Ring/Main.asm:290-312). The engine's shared
-  collector also plays the ordinary pickup cue. The pickup cue fix is
-  planned after [PR #399](https://github.com/OpenGGF/OpenGGF/pull/399), which
-  adds the YES voice.
 - **R43C and R43D boss fight.** The fix is in progress on
   `bugfix/ai-scd-ttz-boss-water-entry`. `TestTtzBossNative` matches player
   and camera through row 5959. The engine misses water entry on row 5960.
