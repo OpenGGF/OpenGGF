@@ -4,6 +4,9 @@ Unreleased. Development since the [0.7.20261105](CHANGELOG.0.7.md) release. Add 
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
+## Frame-deadline performance
+
+- Sonic CD reads CD-DA in smaller batches, spreading CHD decompression across playback frames.
 
 ## Frame-deadline performance
 
