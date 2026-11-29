@@ -1342,6 +1342,11 @@ under the matching area heading; see the
   the renderer's outcome (`BLENDED`, `SNAPPED`, ...). One picture per frame and
   no interpolation remain the defaults.
 
+## Frame-deadline performance
+
+- Split object update preparation, slot execution, and fallback work into smaller JIT compilation units to reduce frame hitches during object streaming.
+
+
 ## Maintenance and release preparation
 
 - **Game status and object coverage:** the player guide lists the current
