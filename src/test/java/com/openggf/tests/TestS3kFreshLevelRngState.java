@@ -29,12 +29,12 @@ class TestS3kFreshLevelRngState {
         rng.setSeed(0x6E37EB8BL);
         level.loadZoneAndActAtFreshTitleCardBoundary(zone,act);
         assertSame(rng,GameServices.rng(),"native clear mutates the retained global owner");
-        if(zone==0x0D) {
-            assertFalse(level.isTitleCardRequested(), "native D01 skips the ordinary title owner");
-            assertFalse(level.hasPendingFreshLevelTransitionBoundary());
-        } else {
-            assertTrue(level.hasPendingFreshLevelTransitionBoundary());
-        }
+        // loc_62B6 (sonic3k.asm:7762-7767) installs Obj_TitleCard even for $D01.
+        // Obj_TitleCardInit (sonic3k.asm:62148-62160) deletes it on its first
+        // dispatch at $D01, before presenting an overlay.
+        assertTrue(level.isTitleCardRequested(), "Level entry schedules the native title owner");
+        assertTrue(level.hasPendingFreshLevelTransitionBoundary(),
+                "Level entry holds player assembly at the pre-dispatch boundary");
         assertEquals(0,rng.getSeed(),"loc_60DE clears RNG_seed before deferred assembly/Process_Sprites");
         var registry=fixture.gameplayMode().getRewindRegistry();
         var before=registry.capture();

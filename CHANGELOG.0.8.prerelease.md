@@ -608,7 +608,8 @@ under the matching area heading; see the
   picture starts to move. Interpolated pictures use their own camera position to frame
   the wide margins, preventing per-frame judder when first moving right in Green Hill. The background in the side margins is the right scenery: Green
   Hill's mountains and bushes no longer swap for scenery further along the level at the
-  left edge. A wider picture never delays the next act or the enemies' art.
+  left edge. A wider picture never delays the next act or the enemies' art. In
+  Sonic CD, dormant object preparation waits for the act-entry fade to finish.
   Flying Battery Act 1, Lava Reef Act 1 and Sonic CD's Stardust Speedway Act 1
   now open with dormant objects visible in the margins. Recorded Sonic 3 &
   Knuckles runs can also be filmed wider than 320 in Hydrocity and Marble

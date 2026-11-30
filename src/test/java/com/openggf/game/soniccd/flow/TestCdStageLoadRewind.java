@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.flow;
 
 import com.openggf.GameLoopRewindTestAccess;
+import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
@@ -59,8 +60,16 @@ class TestCdStageLoadRewind {
 
     @Test
     void heldRewindStopsAtNextActArrival() throws Exception {
-        try (var game = new CdFlowHarness(null)) {
+        var config = GameServices.configuration();
+        config.setSessionOverride(SonicConfiguration.TEST_MODE_ENABLED, false);
+        config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9");
+        config.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, "NATIVE");
+        config.setSessionOverride(SonicConfiguration.WIDESCREEN_DORMANT_STYLE, "NORMAL");
+        config.resolveDisplayAspect();
+        try (var game = new CdFlowHarness(400, null)) {
             recordSourceHistory(game);
+            assertTrue(CameraPresentationAccess.hasMargin(GameServices.camera()),
+                    "the act-entry fade must coexist with dormant-object presentation");
             // Approach the disc's signpost with fewer than 50 rings so results lead directly to act 2.
             game.place(9728, 489, 9568, 393);
             game.until(() -> game.row().timerPaused(), 360, CdFlowHarness.RIGHT);
