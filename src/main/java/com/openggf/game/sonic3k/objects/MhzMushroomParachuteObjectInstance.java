@@ -69,6 +69,7 @@ public final class MhzMushroomParachuteObjectInstance extends AbstractObjectInst
     private AbstractPlayableSprite grabbedPlayer;
     private AbstractPlayableSprite nativeP2GrabbedPlayer;
     private boolean falling;
+    private boolean detached;
 
     public MhzMushroomParachuteObjectInstance(ObjectSpawn spawn) {
         super(spawn, "MHZMushroomParachute");
@@ -94,6 +95,14 @@ public final class MhzMushroomParachuteObjectInstance extends AbstractObjectInst
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        if (detached) {
+            // loc_3F572 (sonic3k.asm:83943-83961) drifts without scanning for
+            // riders or running the wall sensors of loc_3F51C.
+            updateParachuteMotion();
+            handleFallingOffscreenCleanup();
+            updateDynamicSpawn(motion.x, motion.y);
+            return;
+        }
         ObjectPlayerQuery query = playerQuery(playerEntity);
         AbstractPlayableSprite nativeP2 = query.nativeP2OrNull() instanceof AbstractPlayableSprite sprite
                 ? sprite
@@ -113,6 +122,9 @@ public final class MhzMushroomParachuteObjectInstance extends AbstractObjectInst
             snapGrabbedPlayersToParachute();
             storeCarriedVelocity();
             handleFallingOffscreenCleanup();
+            // loc_3F51C switches only when both $30/$31 grab bytes are clear
+            // (sonic3k.asm:83913-83922).
+            detached = !grabbed && !nativeP2Grabbed;
         }
         updateDynamicSpawn(motion.x, motion.y);
     }
@@ -233,8 +245,10 @@ public final class MhzMushroomParachuteObjectInstance extends AbstractObjectInst
                 player.setYSpeed((short) RELEASE_Y_VELOCITY);
                 player.setAir(true);
                 player.setJumping(true);
-                player.setRolling(true);
+                // loc_3F634 (sonic3k.asm:84015-84023) writes radii and Status_Roll
+                // directly, preserving both position words.
                 player.applyCustomRadii(ROLL_X_RADIUS, ROLL_Y_RADIUS);
+                player.setRollingFlagPreserveRadii(true);
                 player.setAnimationId(Sonic3kAnimationIds.ROLL);
                 setReleaseCooldown(slot, hasDirectionalInput(player) ? LONG_RELEASE_COOLDOWN : SHORT_RELEASE_COOLDOWN);
             } else {
@@ -263,7 +277,9 @@ public final class MhzMushroomParachuteObjectInstance extends AbstractObjectInst
             motion.yVel += Y_VELOCITY_STEP;
         }
         SubpixelMotion.moveSprite2(motion);
-        resolveWallCollision();
+        if (!detached) {
+            resolveWallCollision();
+        }
     }
 
     /**
