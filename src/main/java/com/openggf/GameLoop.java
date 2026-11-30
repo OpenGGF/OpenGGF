@@ -1973,7 +1973,13 @@ public class GameLoop {
     private Runnable pendingHostedRunLaunch;
     private Runnable pendingTitleEntryOpen;
 
-    void openNativeExtra(com.openggf.game.nativemenu.NativeExtra extra) { nativeMenuFlow.openNativeExtra(extra); }
+    void setNativeExtraLaunchHandler(Consumer<com.openggf.game.nativemenu.NativeExtra> handler) {
+        nativeMenuFlow.setExtraLaunchHandler(handler);
+    }
+
+    void openNativeExtra(com.openggf.game.nativemenu.NativeExtra extra) throws IOException {
+        nativeMenuFlow.openNativeExtra(extra);
+    }
     void requestNativeExtraOpen(com.openggf.game.nativemenu.NativeExtra extra) { nativeMenuFlow.requestExtra(extra); }
 
     /** Opens a mod title entry once the master title's update has returned, behind a fade. */

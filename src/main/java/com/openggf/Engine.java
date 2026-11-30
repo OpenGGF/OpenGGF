@@ -1,6 +1,7 @@
 package com.openggf;
 
 import com.openggf.game.rewind.RewindPresentationProbeAccess;
+import com.openggf.game.nativemenu.NativeExtra;
 import com.openggf.architecture.CompositionRoot;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
@@ -30,6 +31,7 @@ import com.openggf.editor.project.EditorProjectWorkspace;
 import com.openggf.editor.project.EditorProjectRuntimeModule;
 import com.openggf.editor.project.EditorProjectMenuRenderer;
 import com.openggf.audio.AudioManager;
+import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.DebugFailAfterFramesAudioHandle;
 import com.openggf.audio.LWJGLAudioBackend;
 import com.openggf.io.ModInputLimits;
@@ -402,6 +404,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				new SuspensionCaptureEffects(), new SuspensionHubEffects(), new SuspensionRetirementEffects());
 		this.suspension.setEffects(suspensionEffects);
 		this.gameLoop.setMasterTitleExitHandler(this::exitMasterTitleScreen);
+		this.gameLoop.setNativeExtraLaunchHandler(this::exitMasterTitleForNativeExtra);
 		this.gameLoop.setStandaloneMasterTitleExitHandler(this::exitStandaloneMasterTitle);
 		this.gameLoop.setLegalDisclaimerScreenSupplier(() -> legalDisclaimerScreen);
 		this.gameLoop.setLegalDisclaimerExitHandler(this::exitLegalDisclaimer);
@@ -1657,6 +1660,41 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		// Set the DEFAULT_ROM config to the selected game
 		configService.setConfigValue(SonicConfiguration.DEFAULT_ROM, gameId);
 
+		retireMasterTitleForLaunch();
+		initializeGame();
+	}
+
+	private void exitMasterTitleForNativeExtra(NativeExtra extra) {
+		configService.clearSessionOverrides();
+		configService.resolveDisplayAspect();
+		refreshLaunchSessionCachedConfig();
+		applyResolvedDisplayDimensions();
+		retireMasterTitleForLaunch();
+
+		try {
+			var cartridge = extra.hostCartridge();
+			Rom rom = Rom.fromReader(romManager.openLogicalRom(cartridge), cartridge.toString());
+			romManager.setRom(rom);
+			GameModule module = romDetectionService.detectAndCreateModule(rom)
+					.orElseThrow(() -> new IOException("Unrecognized cartridge for " + extra.label()));
+			applyRequiredDisplayAspect(module);
+			if (preparePresentationForLaunch(module)) {
+				var gameplay = SessionManager.openGameplaySession(
+						module, module, StockGameDataSources.pinned(rom, module), null);
+				initializeGameplayRuntime(gameplay, false);
+				AudioManagerInternalAccess.installMatchedSource(audioManager, rom, module.getAudioProfile());
+				gameLoop.openNativeExtra(extra);
+				return;
+			}
+		} catch (IOException failure) {
+			resetForGameplayFromMasterTitle();
+			showStartupRomError("Failed to open " + extra.label() + ": " + failure.getMessage(),
+					failure.getMessage());
+		}
+		graphicsManager.getFadeManager().startFadeFromBlack(null);
+	}
+
+	private void retireMasterTitleForLaunch() {
 		// Clean up master title screen GL resources
 		if (masterTitleScreen != null) {
 			masterTitleScreen.cleanup();
@@ -1667,9 +1705,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		// fully established. Tear down that bootstrap-era state so the selected game
 		// starts from a clean gameplay/render/ROM baseline instead of inheriting caches.
 		resetForGameplayFromMasterTitle();
-
-		// Phase 2: load ROM, sprites, audio, level
-		initializeGame();
 	}
 
 	private void exitStandaloneMasterTitle(com.openggf.game.MasterTitleEntry.Launch launch) {

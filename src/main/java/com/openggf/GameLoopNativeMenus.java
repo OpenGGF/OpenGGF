@@ -9,6 +9,7 @@ import com.openggf.game.*;
 import com.openggf.game.internal.NativeLevelSelectLaunch;
 import com.openggf.game.internal.TitleReturningLevelSelect;
 import com.openggf.game.internal.TitleAttractDemo;
+import com.openggf.game.nativemenu.NativeExtra;
 import com.openggf.game.nativemenu.NativeMenuController;
 import com.openggf.game.nativemenu.NativeMenuHostContext;
 import com.openggf.game.nativemenu.NativeMenuScreen.RetainedProgress;
@@ -280,10 +281,15 @@ final class GameLoopNativeMenus {
                 input.get(), publisher);
     }
 
-    private com.openggf.game.nativemenu.NativeExtra pendingExtra;
+    private NativeExtra pendingExtra;
+    private Consumer<NativeExtra> extraLaunchHandler;
+
+    void setExtraLaunchHandler(Consumer<NativeExtra> handler) {
+        extraLaunchHandler = java.util.Objects.requireNonNull(handler);
+    }
 
     /** Holds a built-in extra until the master title's update has returned; null clears it. */
-    void requestExtra(com.openggf.game.nativemenu.NativeExtra extra) {
+    void requestExtra(NativeExtra extra) {
         pendingExtra = extra;
     }
 
@@ -292,10 +298,7 @@ final class GameLoopNativeMenus {
         if (pendingExtra == null || loop.resolveFadeManager().isActive()) return false;
         var extra = pendingExtra;
         pendingExtra = null;
-        var host = java.util.Arrays.stream(com.openggf.game.MasterTitleScreen.GameEntry.values())
-                .filter(entry -> entry.gameId.equals(extra.hostGameId())).findFirst()
-                .orElseThrow(() -> new IllegalStateException("Unknown extra host " + extra.hostGameId()));
-        loop.launchGameByEntry(host, () -> openNativeExtra(extra));
+        loop.fadeOutTo(() -> extraLaunchHandler.accept(extra));
         return true;
     }
 
@@ -324,7 +327,7 @@ final class GameLoopNativeMenus {
      * game's title. The screen runs its own palette fades, so the launch's
      * fade-in is dropped.
      */
-    void openNativeExtra(com.openggf.game.nativemenu.NativeExtra extra) {
+    void openNativeExtra(NativeExtra extra) throws IOException {
         var screen = extra.open(nativeMenuHostContext());
         loop.resolveFadeManager().cancel();
         if (!nativeMenus.open(screen)) return;
