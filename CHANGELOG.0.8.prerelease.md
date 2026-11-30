@@ -267,6 +267,8 @@ under the matching area heading; see the
 - **Mushroom Hill and Carnival Night Act 1:** Solo Sonic's scripted Tails
   starts at Sonic's centre and takes flight on his first CPU dispatch. While
   carrying solo Sonic, Tails updates Sonic before his own movement in both acts.
+  In paired play, Tails keeps his flight timer and responds to CPU flap inputs
+  after releasing Sonic.
 
 - **Mushroom Hill's Madmole** waits for the previous frame's sprite visibility
   before emerging. Its side drill can grab Sonic after a pulley releases him
