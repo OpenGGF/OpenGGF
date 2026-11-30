@@ -81556,6 +81556,28 @@ The turn *onset* is commanded, mid-jump; the *discharge*, sixteen frames after t
 jump ends, is not. A sweep for turn onsets with no input finds nothing in any of
 the fifteen special stages, so the onset is the wrong thing to look for -- the
 signature is a `turning` value surviving the jump and firing on its own.
+## 2026-11-29 — Tails ICZ1 entry frontier after the intro port
+
+- `TestS3kTailsFullChainIczSegmentTraceReplay` compared 22,361 rows on the
+  exact develop parent `1811990e5f` and the PR #546 fix-round candidate.
+  The parent first diverges at row 0 with `y_speed` $0480/$0000.
+  `Obj_LevelIntroICZ1Tails` (sonic3k.asm:77367-77422) supplies the launch
+  velocity. The candidate matches through row 3864 and remains red at
+  row 3865, where `player_animation_id` is $0008/$0000 and the status byte
+  is $20/$00 at X=$4CA5, Y=$0572. This is a later pushing-state frontier.
+  The complete comparison report matches the published head `a6339f7157`.
+  Temporarily disabling only the Tails intro and its start-camera setup
+  reproduced the complete parent report. The MGZ2 and LBZ1 ports remained
+  active during that comparison.
+- The parent has 1,157 grouped errors (1,069 physics, 88 animation).
+  The candidate has 1,432 (1,051 physics, 381 animation). The selection
+  used `python3 tools/testing/maven_queue.py -Dmse=off
+  -Dopenggf.headless.gl=surfaceless-egl` with the explicit 38-class MGZ,
+  ICZ, and LBZ replay and route selection through `-Dtest` and `test -B`.
+  The wrapper found all ROMs. Both runs completed 208 cases with 20
+  failures and zero errors or skips. The 19 other failures match by case,
+  exception, and assertion. The replay fixtures remain comparison data.
+
 ## 2026-08-19 — the divergence is inside a single 16x16 chunk
 
 Branch `bugfix/ai-s2-collision-data-r1` off `origin/develop` (`3e2be0959`).
@@ -125427,25 +125449,3 @@ level iteration and the vine phase at return.
   `-Ptrace-replay-r7` passed the focused regression and
   `TestS3kKnucklesSuperAizSegmentTraceReplay`. The Knuckles segment
   reached its comparison gate with 1,653 rows and zero divergences.
-
-## 2026-11-29 — Tails ICZ1 entry frontier after the intro port
-
-- `TestS3kTailsFullChainIczSegmentTraceReplay` compared 22,361 rows on the
-  exact develop parent `1811990e5f` and the PR #546 fix-round candidate.
-  The parent first diverges at row 0 with `y_speed` $0480/$0000.
-  `Obj_LevelIntroICZ1Tails` (sonic3k.asm:77367-77422) supplies the launch
-  velocity. The candidate matches through row 3864 and remains red at
-  row 3865, where `player_animation_id` is $0008/$0000 and the status byte
-  is $20/$00 at X=$4CA5, Y=$0572. This is a later pushing-state frontier.
-  The complete comparison report matches the published head `a6339f7157`.
-  Temporarily disabling only the Tails intro and its start-camera setup
-  reproduced the complete parent report. The MGZ2 and LBZ1 ports remained
-  active during that comparison.
-- The parent has 1,157 grouped errors (1,069 physics, 88 animation).
-  The candidate has 1,432 (1,051 physics, 381 animation). The selection
-  used `python3 tools/testing/maven_queue.py -Dmse=off
-  -Dopenggf.headless.gl=surfaceless-egl` with the explicit 38-class MGZ,
-  ICZ, and LBZ replay and route selection through `-Dtest` and `test -B`.
-  The wrapper found all ROMs. Both runs completed 208 cases with 20
-  failures and zero errors or skips. The 19 other failures match by case,
-  exception, and assertion. The replay fixtures remain comparison data.
