@@ -9,6 +9,7 @@ import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindSnapshotDiff;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.CutsceneKnucklesMhz2Instance;
+import com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.game.session.SessionManager;
@@ -55,6 +56,8 @@ class TestS3kMhzAct2EntryHeadless {
         assertEquals(aspect.pixelWidth(), fixture.camera().getWidth());
         boolean press = false, lift = false, release = false, retired = false;
         boolean floorGrabReplayed = false;
+        boolean followerWasLifted = false;
+        var mhz = (MhzZoneRuntimeState) GameServices.zoneRuntimeState();
         var floorGrabCharacters = new java.util.HashSet<com.openggf.game.CharacterKey>();
         var registry = fixture.gameplayMode().getRewindRegistry();
         for (int frame = 0; frame < 1400; frame++) {
@@ -86,8 +89,22 @@ class TestS3kMhzAct2EntryHeadless {
             }
             if (lift && player.isObjectControlled()) {
                 assertEquals(0, player.getYSpeed(), "carrier motion must not overwrite player y_vel");
-                assertEquals(com.openggf.camera.NativeViewportFraming.visibleLeft(0x3D0, aspect.pixelWidth()),
-                        fixture.camera().getMinX(), "level event must preserve the cutscene-owned minimum");
+                var follower = participants.size() > 1 ? participants.get(1) : null;
+                followerWasLifted |= follower != null && follower.isObjectControlled()
+                        && follower.isHighPriority();
+                boolean followerReleasedFirst = followerWasLifted && follower != null
+                        && !follower.isObjectControlled();
+                // loc_633D6 (sonic3k.asm:130585-130608) clears the shared flag
+                // on either carrier's release. P1 can still be in flight.
+                assertEquals(!followerReleasedFirst, mhz.isLeafBlowerCutsceneFlagSet(),
+                        "the cutscene flag stays set until a carrier releases");
+                // loc_54E24 (sonic3k.asm:112550-112564) selects the ordinary
+                // minimum from P1's Y once the shared flag clears.
+                int minimum = followerReleasedFirst
+                        ? (player.getCentreY() >= 0x5C0 ? 0x98 : 0x380)
+                        : com.openggf.camera.NativeViewportFraming.visibleLeft(0x3D0, aspect.pixelWidth());
+                assertEquals(minimum, fixture.camera().getMinX(),
+                        "the shared flag selects the owner of the camera minimum");
                 assertTrue(player.getCentreY() >= fixture.camera().getY()
                                 && player.getCentreY() < fixture.camera().getY() + 224,
                         "camera must follow the carrier above the lower-route Y limit at frame " + frame);
