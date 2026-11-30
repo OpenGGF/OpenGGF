@@ -2191,14 +2191,14 @@ public class SidekickCpuController {
     }
 
     private void runCpuCarryParentagePassBeforeMovement() {
-        // Every active CPU carry routine reaches Tails_Carry_Sonic from
-        // Tails_CPU_Control before Player 2 movement, then reaches it again
-        // from Tails_FlyingSwimming after collision. Both passes decrement the
-        // carried player's shared raw-animation timer.
+        // The CPU routine carries Sonic before Player 2 movement. The native
+        // flight body can run a second carry pass after collision, depending
+        // on the gameplay mode.
         carryController().updateAfterTailsCollision(0);
-        if (carryController().isCarryingMainCharacter()) {
-            carryController().setParentagePending(true);
-        }
+        var admission = carryTrigger instanceof com.openggf.game.internal.ScriptedCarryAdmission nativeAdmission
+                ? nativeAdmission : null;
+        carryController().setParentagePending(carryController().isCarryingMainCharacter()
+                && (admission == null || admission.runsPostMovementCarry(resolvePlayerCharacter())));
     }
 
     private void updateMgzBossTransitionCarryInput() {
