@@ -125427,3 +125427,31 @@ level iteration and the vine phase at return.
   `-Ptrace-replay-r7` passed the focused regression and
   `TestS3kKnucklesSuperAizSegmentTraceReplay`. The Knuckles segment
   reached its comparison gate with 1,653 rows and zero divergences.
+
+
+## 2026-11-29 — Mega AIZ2 ordinary boss glide rebound
+
+- `TestS3kMegaRunChain#multiBonusSpecialStageRoundTrip`, queued Maven with
+  `-Dmse=off -Ptrace-replay-r7 -Dsurefire.forkCount=1
+  -Dopenggf.headless.gl=surfaceless-egl`. Compared exact develop parent
+  `0ab3ec4ebc` with PR #549 runtime head `f5e4054a2e` in the same isolated
+  checkout. Both invocations found all ROM inputs and ran one test with zero
+  skips. The same temporary observer logged row coverage and field errors
+  after comparison. It was removed after the runs.
+- Segments 0–7 kept identical reports and zero errors. On the 1,755 common
+  segment 8 rows, the head clears all 3,437 errors, including
+  `player_animation_id` at row 1168 (ROM `$21` / engine `$20`).
+  There are no new common-row errors and no lost comparison rows. The first
+  head error is `rings` at row 1911 (ROM 1 / engine 0). The head compares
+  1,668 more distinct rows through row 3428. All 5,114 head errors occur in
+  that suffix, which the parent did not reach.
+- Both runs fail the segment 8 source-closure assertion at AIZ2 reload into
+  generation 11. The BK2 cursor moves from 25811 to 27480. The test does
+  not reach HCZ. The later historical stop at 27561 used a different source.
+  The fixture and assertions are unchanged. See the
+  [AIZ2 rebound evidence](../architecture/validation/levels/s3k-aiz2.md#ordinary-boss-glide-rebound--2026-11-07)
+  for the ROM tail and SOZ route coverage.
+- After merging develop to resolve the reported conflict, the same sequential
+  replay on parent `560e8b11b3` and head `c6a9de4e99` reproduced the row and
+  mismatch streams for both revisions, including the two source-closure
+  failures. Both runs found all ROM inputs and had zero skips.

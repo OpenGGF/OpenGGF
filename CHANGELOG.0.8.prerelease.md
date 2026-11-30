@@ -16,6 +16,9 @@ under the matching area heading; see the
 - **Death Egg retracting springs** honor the collision path selected by their
   subtype. Retail placements keep the rider's current path.
 
+- **Knuckles in Sonic 3 & Knuckles** falls out of a glide when he rebounds
+  from a successful boss hit, including the finishing hit.
+
 - **ROM item placement in Sonic 1, Sonic 3 & Knuckles and Sonic CD.** Unlock
   each game's original debug cheat to move the cursor, cycle the current
   stage's catalogue and place objects. Each game uses its own cursor motion
