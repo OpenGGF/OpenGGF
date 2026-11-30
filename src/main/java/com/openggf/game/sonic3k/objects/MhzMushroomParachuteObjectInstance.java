@@ -233,8 +233,10 @@ public final class MhzMushroomParachuteObjectInstance extends AbstractObjectInst
                 player.setYSpeed((short) RELEASE_Y_VELOCITY);
                 player.setAir(true);
                 player.setJumping(true);
-                player.setRolling(true);
+                // loc_3F634 (sonic3k.asm:84015-84023) writes radii and Status_Roll
+                // directly, preserving both position words.
                 player.applyCustomRadii(ROLL_X_RADIUS, ROLL_Y_RADIUS);
+                player.setRollingFlagPreserveRadii(true);
                 player.setAnimationId(Sonic3kAnimationIds.ROLL);
                 setReleaseCooldown(slot, hasDirectionalInput(player) ? LONG_RELEASE_COOLDOWN : SHORT_RELEASE_COOLDOWN);
             } else {
