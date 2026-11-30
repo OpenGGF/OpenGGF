@@ -26,6 +26,7 @@ public final class MgzZoneRuntimeState implements S3kZoneRuntimeState {
     public boolean isBackedBy(Sonic3kMGZEvents candidate) { return events == candidate; }
 
     public int bgRiseRoutine() { return events.getBgRiseRoutine(); }
+    public boolean hasRisingBgTerrain() { return events.hasRisingBgTerrain(); }
     public int bgRiseOffset() { return events.getBgRiseOffset(); }
     public int bossBgScrollOffset() { return events.getBossBgScrollOffset(); }
     public boolean hasBossBgScrollOffset() { return events.getScreenEventRoutine() == 8; }

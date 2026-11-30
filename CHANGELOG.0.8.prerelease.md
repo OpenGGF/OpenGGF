@@ -16,6 +16,18 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Angel Island's hollow tree** now uses the cartridge's Player 2 standing
+  bit selection when Player 1 changes riding pose.
+
+- **Hydrocity's Mega Chopper** counts new directional presses while attached.
+  Releasing one direction while holding the other no longer counts toward escape.
+
+- **Death Egg retracting springs** honor the collision path selected by their
+  subtype. Retail placements keep the rider's current path.
+
+- **Knuckles in Sonic 3 & Knuckles** falls out of a glide when he rebounds
+  from a successful boss hit, including the finishing hit.
+
 - **ROM item placement in Sonic 1, Sonic 3 & Knuckles and Sonic CD.** Unlock
   each game's original debug cheat to move the cursor, cycle the current
   stage's catalogue and place objects. Each game uses its own cursor motion
@@ -25,12 +37,21 @@ under the matching area heading; see the
 - Holding rewind as a level reveal fade ends now starts rewinding on the next
   eligible frame and preserves the existing rewind history.
 
+- **Retail cheats:** Sonic 1 recognizes its regional title codes and A+Start.
+  Sonic 2's Options sound test unlocks A+Start level select. The 15-continue
+  code carries its award into gameplay when starting from Options' 1 PLAYER
+  row. Title Start and a Level Select level launch clear the count.
+  Sonic 2 and Knuckles in Sonic 2 award the emerald count when
+  their respective sound-test codes finish. The Angel Island vine unlocks
+  the locked-on Sonic 3 & Knuckles title's Sound Test choice, which opens
+  Level Select. The vine unlock also admits the Mushroom Hill pulley debug code.
+
 - **Locked-on Sonic 3 & Knuckles level select:** the ROM's 33 choices now
   include the Lava Reef boss, Hidden Palace, the Death Egg finale, Pachinko,
   Slots and both Blue Sphere sets. C cycles the numbered teams, Start observes
   their stage restrictions, and Sound Test uses the original button controls.
-  Both special-stage choices fade the menu to white and return to Angel Island
-  Act 1 in a no-save session.
+  Both special-stage choices fade the menu to white over the original 22
+  V-ints and return to Angel Island Act 1 in a no-save session.
 
 - **Sonic 2 special stage:** the checkered START flags no longer fly out over
   the black side bars when the stage begins, or when rewind plays the start
@@ -47,6 +68,15 @@ under the matching area heading; see the
   auto-scroll used to cover the extra width with static that trailed into the
   original 320-pixel screen, and every loop of the terrain reset it to full
   static bars, in both widescreen draw modes.
+
+- **Sonic 3 & Knuckles act transitions:** prepare the next act's ROM data
+  ahead of the reload in Hydrocity, Marble Garden, Flying Battery, Launch
+  Base and Lava Reef. The live terrain handoff and visible act switch stay
+  on the original frame. Angel Island also prepares the fire transition's
+  object sprite sheets during the approach to the reload.
+
+- **Sonic 3 & Knuckles zone changes:** prepare the destination level’s ROM
+  data during the entry fade for installation on the original handoff frame.
 
 - **Knuckles' continue icon on Sonic 3 & Knuckles special-stage results** is
   red again instead of Sonic blue. Chaos Emerald stages now apply the same
@@ -76,6 +106,11 @@ under the matching area heading; see the
 - **Pit deaths during camera resize** use the live bottom limit in Sonic 1,
   Sonic 2 and Sonic 3 & Knuckles. Sky Chase also lowers the live limit before
   moving the camera with the Tornado, matching the cartridge's update order.
+
+- **Sonic 3 & Knuckles character routes:** the upper route in Marble Garden Act 2
+  activates its rising terrain for any character and keeps the player and rings visible. Tails starts IceCap Act 1
+  beside the wall and rebounds from it, and Knuckles' ascent near the end of
+  Launch Base Act 1 changes the upper camera limit.
 
 - **First-run setup guide:** the first time you reach the hub, a short guide
   adds your games, asks **How do you want to play?** and starts one. It finds
@@ -272,6 +307,9 @@ under the matching area heading; see the
   mailbox at entry or written while the chant plays no longer start after it.
   A stop that ends the chant is cleared with the other pending requests.
 
+- **Sonic & Knuckles and locked-on SEGA chant:** starting the chant stops
+  music and sound effects that are already playing, as on the cartridge.
+
 - **The Doomsday Zone:** the second boss phase preserves the ship's fractional
   vertical position, Hyper Sonic's after-image uses the original history slots,
   and his palette keeps cycling through the white exit fade.
@@ -315,7 +353,9 @@ under the matching area heading; see the
   Seamless reload supports mod-wrapped event providers; projected indoor views
   retain camera-copy shake, and rewind preserves timed as well as constant shake.
   The Act 1 terrain reload carries background mode and drift into Act 2.
-  Empty cloud addresses leave the next scroll word for the next live cloud.
+  Act 2's cloud scroll cursor advances only for live addresses, matching the
+  cartridge. This has no visible effect in shipped gameplay because allocation
+  stops at the first failure and the cloud objects leave no gaps in the list.
 
 - **Sonic CD (development preview):** Sonic CD runs from the user's own USA
   disc image (a cue sheet and its tracks, or a lossless CHD made from them with
@@ -532,9 +572,10 @@ under the matching area heading; see the
   and CUE-layout checks still take `-Dsoniccd.media.root`. A single-disc test
   that still skips while the disc is supplied now fails the category run. Third-party code is credited in `NOTICE.md`:
   the backup-RAM format code follows superctr/buram (MIT), and the PCM chip and
-  stamp graphics are translated from MAME (BSD-3-Clause); earlier code derived
-  from Genesis Plus GX (non-commercial licence) was replaced, and Genesis Plus
-  GX is used only as BizHawk's reference core. Most shared-engine changes are selected by
+  stamp pixel renderer are translated from MAME (BSD-3-Clause). The stamp
+  renderer computes the title clouds and special-stage floor pixels directly.
+  Genesis Plus GX serves as BizHawk's reference core. The earlier code derived
+  from it (non-commercial licence) was replaced. Most shared-engine changes are selected by
   Sonic CD alone (listed in the engine map); a few apply to every game and
   were checked against the other games' trace replays: wall-probe angle
   writes, the left headroom probe, the replay driver's lag-row pad rule and
@@ -576,6 +617,9 @@ under the matching area heading; see the
   that the game state matches on every frame. The capture tool gained
   `--draw-mode` and `--dormant-style`; both are pinned so
   a personal setting never changes a capture.
+
+- **Knuckles sidekick respawn:** Knuckles returns in his glide pose, facing
+  his direction of travel, and switches to the falling pose when he drops.
 
 - **Walking partners jump back in where there is no floor:** a CPU partner that
   returns by walking in (a Sonic partner, or a walking mod character) used to wait
@@ -675,6 +719,10 @@ under the matching area heading; see the
   millisecond. Level tiles are still uploaded one at a time while a level loads. Each
   art upload also stopped allocating a version record and a boxed tile number,
   about 16% of Angel Island's per-frame allocation. Pixels are unchanged.
+  Atlas and tilemap uploads now reuse two staging buffers as their queued copies
+  complete, reducing storage replacement during long animated-art sequences.
+  Each buffer keeps its own capacity, so a one-off large upload does not force
+  the other buffer to grow on a later upload that already fits.
 
 - **Tails' flight in Sonic 1 and Sonic 2 with Sonic 3&K donating:** a flying
   Tails was drawn as the ball he jumped in, and a Sonic he carried was not drawn
@@ -689,15 +737,12 @@ under the matching area heading; see the
   follows the object loop, and Sonic 1's loop never ran it. It does now, which
   changes nothing for Sonic 1 without a donor.
 
-- **Blue Spheres:** new under **Extras** when the Sonic 3&K and Sonic 1 ROMs
-  are both present. It is the game Sonic & Knuckles starts with Sonic 1 locked
-  on, rebuilt from the S&K ROM: the title and menu, endless generated stages,
-  12-digit level codes, Sonic or Knuckles, the results screen and the perfect
-  showcase. Stages run on the Sonic 3&K special stage. Sonic 1 is read only for
-  its header. One intentional difference: any button opens the menu from NO WAY!,
-  where the cartridge needs A, B and C together. The single fixed stage other
-  cartridges unlock is not offered. Blue Spheres is an extra of Sonic 3&K, not a
-  separate game.
+- **Blue Spheres** is available under **Extras** with Sonic & Knuckles and
+  Sonic 1 (REV00 or REV01). The catalogue accepts separate cartridges and
+  lock-on ROM windows. The game starts at level 1. The S&K ROM supplies its
+  title, generated stages, level-code menu, characters and results. Sonic 1
+  supplies the lock-on header. Any button opens the menu from NO WAY! in
+  OpenGGF. The cartridge needs A, B and C together.
 
 - **Knuckles climbs Green Hill's cliffs in Sonic 1:** with Sonic 3&K donating,
   Knuckles could not grab a Green Hill cliff face unless terrain lay behind it,
@@ -748,6 +793,10 @@ under the matching area heading; see the
   Sonic 3 & Knuckles logo) stays 4:3 between the bars: it is 320 pixels of art
   with nothing beside it. What the wider picture adds is described under
   [ending scenes in a wider picture](docs/S3K_KNOWN_DISCREPANCIES.md#ending-scenes-in-a-wider-picture).
+
+- **Larger CPU sidekick teams:** Settings and authored teams can use more than
+  16 sidekicks. Both team editors warn above 32, and launch shows an error if
+  the selected team exceeds the available character art space.
 
 - **Separate music and sound-effect volumes:** Settings → Audio has Music
   volume and Sound effects volume sliders (`audio.musicVolume`,
@@ -902,7 +951,8 @@ under the matching area heading; see the
     TIME, laps and the countdown keep their screen size. The item icon sits under
     TIME and is hidden when monitors are off. A wider display shows more of the
     arena to each side at the same scale, with the scenery where the racers
-    stand on it.
+    stand on it. Both the hosted and split-screen arena views use less memory
+    per frame for camera updates and horizontal scroll.
   - A player who jumps or falls off a platform, spring or blade stops counting
     as standing on it, as in the original. Before, the flag stayed set, sometimes for
     the rest of the race, so slopes stopped turning the player and the pose kept
@@ -961,7 +1011,8 @@ under the matching area heading; see the
   `MutatorGameplayCaptureTool` take a repeatable `--mutator id:option=value,...`
   flag to set mutators for a capture without touching saved settings. The 0.7
   candidate API gains `StartingStatePolicy`, `RingHungerPolicy` and five
-  capabilities.
+  capabilities. Installed mutator catalogs now allocate less during ordinary
+  play, including when all mutators are disabled.
 
 - **Gameplay capture rewind direction:** `GameplayCaptureTool` accepts several
   `--rewind FRAME:LENGTH[:half|normal|double]` windows, each holding the configured
@@ -1359,6 +1410,15 @@ under the matching area heading; see the
 
 ## Maintenance and release preparation
 
+- Local change-based smoke selects affected Java test classes within a 15-minute
+  wall budget and lists any deferrals, including separate lists for cartridge
+  ROM and Sonic CD disc tests. Hosted PR CI exercises only tests that can run
+  without ROMs or discs. PRs merge on bounded local smoke plus hosted CI.
+  Daily local smoke on develop includes cartridge ROM and disc tests and
+  reports new and persistent failure identities between daily SHAs. It exits
+  nonzero while failures persist. Targeted local media completion commands
+  remain available.
+
 - **Game status and object coverage:** the player guide lists the current
   attract-demo rotations and Sonic 2 debug placement. The Sonic 3 & Knuckles
   object checklist reflects the current registry coverage.
@@ -1390,6 +1450,10 @@ under the matching area heading; see the
   changed since the previous checkpoint, and rebuild equal tables when rewinding.
   Sixty seconds of Angel Island 1 history fell from 35.7 MB to 26.2 MB. Packing
   and rebuilding take microseconds per checkpoint, with no change in frame times.
+
+- Sonic 3 & Knuckles rewind checkpoints share unchanged DMA pattern bytes.
+  This reduces allocation and retained history during art-heavy routes such as
+  The Doomsday Zone. Rewind still captures pattern changes from other art owners.
 
 - ICZ background loop history and indoor selection now belong to the event owner,
   so rebuilding scroll output retains the same background. Rewind captures that

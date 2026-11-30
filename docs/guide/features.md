@@ -226,9 +226,10 @@ The [`examples/`](../../examples/) folder holds complete mods that use the API.
 
 ## Blue Spheres
 
-New in 0.8. Open it from **Extras > Blue Spheres**. It is the game Sonic & Knuckles
-starts when Sonic 1 is locked on top. It appears when both the Sonic 3&K and the
-Sonic 1 ROMs are in your ROM folder; Sonic 1 is read only for its header.
+New in 0.8. Open **Extras > Blue Spheres** with Sonic & Knuckles and Sonic 1
+REV00 or REV01 in your ROM catalogue. It accepts separate ROM files, a combined
+S&K + Sonic 1 dump, or the S&K half of a Sonic 3&K or Knuckles in Sonic 2 dump
+alongside Sonic 1. The game starts at level 1.
 
 - **NO WAY!** Press any button to open the menu. The cartridge needs A, B and C
   held together; OpenGGF accepts any button.
@@ -237,7 +238,7 @@ Sonic 1 ROMs are in your ROM folder; Sonic 1 is read only for its header.
   **CODE**, enter the digits and press Start to jump to that level.
 - **Sonic or Knuckles.** Press A, B or C on the menu to switch character.
 
-The single fixed stage other cartridges unlock is not offered.
+The supported Sonic 2 and Sonic 3 cartridges select their own lock-on games.
 
 ## Time Attack and multiplayer
 

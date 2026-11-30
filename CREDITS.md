@@ -90,7 +90,7 @@ Shay Green's LGPL blip_buf remain credited separately above.
 |---------|--------------|
 | **BizHawk** <br/> https://tasvideos.org/BizHawk | Emulator and BK2 movie format behind the optional pinned TraceChaser recorder in `tools/tracechaser/bizhawk-headless/`; its Genesis Plus GX core produces the reference physics, aux-state, and audio traces the `*TraceReplay` suites compare against. OpenGGF does not distribute BizHawk; TraceChaser verifies the official 2.11 release. |
 | **TASVideos** <br/> https://tasvideos.org | Hosts BizHawk and the movie-format documentation the recorder relies on |
-| **Genesis Plus GX** (Eke-Eke) | Emulation core inside BizHawk used for reference trace capture. Sonic CD's native PCM and owner-ledger probes instrument a local build of it; their `tools/soniccd/*_patch.py` generators insert OpenGGF-written hooks at short anchors, and the generated core patches are kept outside the repository |
+| **Genesis Plus GX** (Eke-Eke) | Emulation core inside BizHawk used for reference trace capture. Sonic CD's native PCM probe instruments a local build of it. The `tools/soniccd/pcm_native_patch.py` generator inserts OpenGGF-written hooks at short anchors. The generated core patch is kept outside the repository |
 
 ## Physics & Collision
 

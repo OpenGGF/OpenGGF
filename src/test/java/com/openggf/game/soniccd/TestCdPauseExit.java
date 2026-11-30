@@ -22,6 +22,7 @@ import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -35,6 +36,9 @@ import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 
 @EnabledOnOs(OS.LINUX)
 class TestCdPauseExit {
+    @RegisterExtension
+    static final CdDiscFixture DISC = new CdDiscFixture();
+
     private Bk2FrameInput previous;
 
     @ParameterizedTest
@@ -243,8 +247,8 @@ class TestCdPauseExit {
     }
 
     private void runStage(Route route, CdStagePayload payload, boolean recorded, StageCheck check) throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.source();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             GameServices.configuration().setSessionOverride(SonicConfiguration.AUDIO_ENABLED, false);
             SonicCdGameModule module = new SonicCdGameModule();
             var scenes = module.getGameService(CdSceneCoordinator.class);

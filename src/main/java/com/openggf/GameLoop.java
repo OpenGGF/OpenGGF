@@ -1973,7 +1973,13 @@ public class GameLoop {
     private Runnable pendingHostedRunLaunch;
     private Runnable pendingTitleEntryOpen;
 
-    void openNativeExtra(com.openggf.game.nativemenu.NativeExtra extra) { nativeMenuFlow.openNativeExtra(extra); }
+    void setNativeExtraLaunchHandler(Consumer<com.openggf.game.nativemenu.NativeExtra> handler) {
+        nativeMenuFlow.setExtraLaunchHandler(handler);
+    }
+
+    void openNativeExtra(com.openggf.game.nativemenu.NativeExtra extra) throws IOException {
+        nativeMenuFlow.openNativeExtra(extra);
+    }
     void requestNativeExtraOpen(com.openggf.game.nativemenu.NativeExtra extra) { nativeMenuFlow.requestExtra(extra); }
 
     /** Opens a mod title entry once the master title's update has returned, behind a fade. */
@@ -2826,6 +2832,8 @@ public class GameLoop {
                     if (dataSelect != null) {
                         dataSelect.reset();
                     }
+                } catch (com.openggf.level.TeamArtCapacityRejection rejected) {
+                    throw rejected;
                 } catch (RuntimeException e) {
                     restoreDataSelectAfterLaunchFailure(dataSelect, pendingAction, e);
                 }
@@ -3088,6 +3096,7 @@ public class GameLoop {
 
         audioManager.fadeOutMusic();
 
+        com.openggf.level.LevelReloadPreparationAccess.prepareZoneEntry(levelManager, zone, act);
         GameLoopPlcLifecycle.startToLevelEntry(resolveGameplayModeContext(), fadeManager, white,
                 () -> doZoneAct(zone, act, postLoadMusicId));
     }
@@ -3175,7 +3184,13 @@ public class GameLoop {
     }
 
     public void requestSaveForCurrentSession(SaveReason reason) {
-        requestSessionSave(reason);
+        if (reason != SaveReason.NEW_SLOT_START || levelManager == null) {
+            requestSessionSave(reason);
+        } else {
+            // A resumed native level load can still reject the team before it finishes.
+            com.openggf.level.NativeLevelLoadAccess.afterCompletion(levelManager,
+                    () -> requestSessionSave(reason));
+        }
     }
 
     /**

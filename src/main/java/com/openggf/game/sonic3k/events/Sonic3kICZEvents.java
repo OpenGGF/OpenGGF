@@ -24,6 +24,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.IczBigSnowPileInstance;
 import com.openggf.game.sonic3k.objects.IczSnowboardIntroInstance;
+import com.openggf.game.sonic3k.objects.IczTailsIntroInstance;
 import com.openggf.game.sonic3k.objects.IczTeleporterInstance;
 import com.openggf.game.sonic3k.resources.S3kKosDecompressionQueue;
 import com.openggf.game.sonic3k.resources.S3kKosModuleQueue;
@@ -425,6 +426,21 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
                 0, 0, 0, false,
                 IczSnowboardIntroInstance.INITIAL_SNOWBOARD_Y);
         snowboardIntro = spawnObject(() -> new IczSnowboardIntroInstance(spawn));
+    }
+
+    public void spawnTailsIntro() {
+        if (introSpawned || levelManager().getObjectManager() == null) {
+            return;
+        }
+        // loc_690A (sonic3k.asm:8237-8244): Dynamic_object_RAM starts at slot 3.
+        ObjectSpawn spawn = new ObjectSpawn(0, 0, 0, 0, 0, false, 0);
+        introSpawned = levelManager().getObjectManager().createDynamicObjectAtSlot(
+                () -> new IczTailsIntroInstance(spawn), 5) != null;
+    }
+
+    public void restoreTailsIntroAfterPlacementReset() {
+        introSpawned = false;
+        spawnTailsIntro();
     }
 
     public boolean shouldEnterIntroSidekickDormantMarker(AbstractPlayableSprite sidekick) {

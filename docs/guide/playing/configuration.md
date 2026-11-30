@@ -138,7 +138,9 @@ The save screen (Data Select) offers its built-in teams, followed by any extra
 teams in `characters.dataSelectExtraCombos`, written as
 `main,sidekick;main,sidekick` (for example `"sonic,knuckles;knuckles,tails"`).
 **Settings > Advanced > Extra character teams** edits them without typing: add a
-team, choose its player and sidekicks, and reorder or remove teams.
+team, choose its player and sidekicks, and reorder or remove teams. Both team
+editors warn above 32 sidekicks. Launching a team requires enough space for its
+character art, which depends on the characters and the level.
 
 Player 2 bindings control Tails in Sonic 2's Competition mode (2 PLAYER on the
 title) and the configured sidekick/manual-input paths elsewhere. **Level debug

@@ -76,7 +76,7 @@ def stop_process_tree(process):
 
 
 def run_logged(command, cwd, log_path, temporary=None, timeout=None, idle_timeout=None, queue_fd=None,
-               environment=None, timings=None):
+               environment=None, timings=None, deadline=None):
     from contextlib import nullcontext
     from maven_queue import inherited_slot
     from maven_activity import build_activity_slot
@@ -87,7 +87,8 @@ def run_logged(command, cwd, log_path, temporary=None, timeout=None, idle_timeou
     if temporary is not None:
         environment = {**(os.environ if environment is None else environment),
                        **{name: str(temporary) for name in ('TMPDIR', 'TMP', 'TEMP')}}
-    activity = (build_activity_slot(cwd, timings=timings)
+    deadline_options = {'deadline': deadline} if deadline is not None else {}
+    activity = (build_activity_slot(cwd, timings=timings, **deadline_options)
                 if Path(command[0]).name in ('mvn', 'mvnw', 'mvn.cmd') else nullcontext(()))
     try:
         with activity as activity_fds, subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE,
@@ -102,7 +103,9 @@ def run_logged(command, cwd, log_path, temporary=None, timeout=None, idle_timeou
             def watch():
                 while not done.wait(0.1):
                     now = time.monotonic()
-                    if timeout is not None and now - started >= timeout:
+                    if deadline is not None and now >= deadline:
+                        expired.append('change-based wall budget')
+                    elif timeout is not None and now - started >= timeout:
                         expired.append('invocation timeout')
                     elif idle_timeout is not None and now - last_output >= idle_timeout:
                         expired.append('no-output timeout')

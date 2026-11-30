@@ -622,6 +622,7 @@ com.openggf.game.sonic3k.objects.IczSnowPileObjectInstance$SnowdustParticle
 com.openggf.game.sonic3k.objects.IczSnowboardIntroInstance
 com.openggf.game.sonic3k.objects.IczSnowboardIntroInstance$SnowboardDustInstance
 com.openggf.game.sonic3k.objects.IczSnowboardIntroInstance$SnowboardFlyAwayInstance
+com.openggf.game.sonic3k.objects.IczTailsIntroInstance
 com.openggf.game.sonic3k.objects.IczStalagtiteObjectInstance
 com.openggf.game.sonic3k.objects.IczStalagtiteObjectInstance$StalagtiteDebris
 com.openggf.game.sonic3k.objects.IczSwingingPlatformChainLinkInstance

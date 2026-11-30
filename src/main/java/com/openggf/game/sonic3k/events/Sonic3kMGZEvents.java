@@ -21,6 +21,7 @@ import com.openggf.game.mutation.MutationEffects;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
+import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
@@ -36,6 +37,7 @@ import com.openggf.game.sonic3k.resources.S3kKosRamDestinations;
 import com.openggf.game.sonic3k.resources.S3kKosTransitionPreflight;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
+import com.openggf.level.LevelReloadPreparationAccess;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
 import com.openggf.level.SeamlessLevelTransitionRequest;
@@ -228,7 +230,7 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
     private static final short PIT_DEATH_BOUNCE_Y_SPEED = (short) -0x0700;
 
     // ========================================================================
-    // Act 2 BG-rise state machine (MGZ2_BGEventTrigger + Obj_MGZ2BGMoveSonic)
+    // Act 2 BG-rise state machine (MGZ2_BGEventTrigger + Obj_MGZ2BGMoveKnux/Sonic)
     // ROM: sonic3k.asm:107163-107369. This is the "outrun the terrain as it
     // scrolls up" sequence. HCZ2 parallel: uses Background_collision_flag +
     // dual-path FindFloor in GroundSensor; BG plane Y offset drives the visual.
@@ -236,6 +238,8 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
 
     /** ROM: Events_bg+$00 == 0 — trigger check, BG collision off. */
     private static final int BG_RISE_NORMAL = 0;
+    /** ROM: loc_51A3C (sonic3k.asm:107224-107241). */
+    private static final int BG_RISE_KNUCKLES = 4;
     /** ROM: Events_bg+$00 == 8 — BG plane rising, BG collision on, player lifted in lockstep. */
     private static final int BG_RISE_SONIC = 8;
     /** ROM: Events_bg+$00 == 0xC — after BG rise completes, collision off, can re-enter. */
@@ -258,6 +262,7 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
     private static final int BG_RISE_ACCEL_X_MIN = 0x3D50;
     /** ROM: Obj_MGZ2BGMoveSonic — d3=$1D0 target offset. */
     private static final int BG_RISE_TARGET_SONIC = 0x01D0;
+    private static final int BG_RISE_TARGET_KNUCKLES = 0x0220;
     /** ROM: Obj_MGZ2BGMoveSonic — d4=$6000 subpixel velocity per frame (16:16 fixed-point). */
     private static final int BG_RISE_SUBPIXEL_VELOCITY = 0x6000;
     /** ROM: state 8 exit to state 0 — BG_RISE_SONIC Y still in [$800,$900) but X dropped below $34C0. */
@@ -278,6 +283,10 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
      * so eight following player passes must still observe the cleared flag.
      */
     private static final int BG_RISE_REFRESH_FOLLOWUP_FRAMES = 8;
+    // loc_51968 (sonic3k.asm:107128-107150) draws two rows on entry.
+    // Draw_PlaneVertBottomUpComplex (sonic3k.asm:103603-103637) finishes
+    // the remaining rows in seven ScreenEvents passes before rechecking collision.
+    private static final int BG_RISE_KNUCKLES_REFRESH_FOLLOWUP_FRAMES = 7;
     private int bgRoutine;
 
     /** ROM: Events_fg_5 — set by Obj_LevelResultsCreate to trigger BG act transition. */
@@ -367,6 +376,35 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
         public ScreenPublication(int rise, int offset, int boss, int shake, int cloud) {
             this(rise, offset, boss, shake, cloud, false, 0, 0);
         }
+
+        public boolean hasRisingTerrain() {
+            return isBgRiseTerrainRoutine(riseRoutine);
+        }
+
+        public short risingTerrainX(int cameraX) {
+            return bgRiseTerrainX(riseRoutine, cameraX);
+        }
+
+        public short risingTerrainY(int cameraY) {
+            return bgRiseTerrainY(riseRoutine, cameraY, riseOffset);
+        }
+    }
+
+    private static boolean isBgRiseTerrainRoutine(int routine) {
+        return routine == BG_RISE_KNUCKLES || routine == BG_RISE_SONIC;
+    }
+
+    // MGZ2_BGDeform loc_23D1EA/loc_23D1F4 (Lockon S3/Screen Events.asm:1106-1126).
+    private static short bgRiseTerrainX(int routine, int cameraX) {
+        return (short) (cameraX - (routine == BG_RISE_KNUCKLES ? 0x3580 : 0x3200));
+    }
+
+    private static short bgRiseTerrainY(int routine, int cameraY, int offset) {
+        return (short) (cameraY - (routine == BG_RISE_KNUCKLES ? 0x1E0 : 0x8F0) + offset);
+    }
+
+    public boolean hasRisingBgTerrain() {
+        return isBgRiseTerrainRoutine(bgRiseRoutine);
     }
 
     public ScreenPublication screenPublication() {
@@ -426,9 +464,9 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
         int y = (short) cameraY;
         publishedCameraX = x;
         publishedCameraY = y;
-        int bgX = bgRiseRoutine == BG_RISE_SONIC ? (short) (x - 0x3200) : 0;
-        int bgY = bgRiseRoutine == BG_RISE_SONIC
-                ? (short) (y - 0x8F0 + bgRiseOffset + appliedScreenShakeOffset)
+        int bgX = hasRisingBgTerrain() ? bgRiseTerrainX(bgRiseRoutine, x) : 0;
+        int bgY = hasRisingBgTerrain()
+                ? bgRiseTerrainY(bgRiseRoutine, y + appliedScreenShakeOffset, bgRiseOffset)
                 : (short) ((((short) (y - (bgRiseRoutine == BG_RISE_AFTER_MOVE ? 0x500 : 0))) * 3 >> 4)
                         + appliedScreenShakeOffset);
         collisionActive = act == 1 && gameState().isBackgroundCollisionFlag();
@@ -1278,16 +1316,17 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
         }
         int playerX = player.getCentreX();
         int playerY = player.getCentreY();
-        if (bgRiseRoutine == BG_RISE_SONIC && bgRiseRefreshFramesRemaining > 0) {
-            // MGZ2BGE_Refresh does not call MGZ2_BGEventTrigger, so the flag
-            // remains in the clear state written by the state-0 trigger. The
-            // separately allocated Obj_MGZ2BGMoveSonic still executes from its
-            // SST slot while the plane refresh is in progress.
-            gameState().setBackgroundCollisionFlag(false);
+        if (bgRiseRefreshFramesRemaining > 0) {
+            // MGZ2BGE_Refresh does not call MGZ2_BGEventTrigger. The
+            // independently dispatched lift continues during the redraw.
+            if (bgRiseRoutine == BG_RISE_SONIC) {
+                gameState().setBackgroundCollisionFlag(false);
+            }
             bgRiseRefreshFramesRemaining--;
         } else {
             switch (bgRiseRoutine) {
                 case BG_RISE_NORMAL -> bgRiseNormal(playerX, playerY);
+                case BG_RISE_KNUCKLES -> bgRiseKnuckles(playerX, playerY);
                 case BG_RISE_SONIC -> bgRiseSonic(playerX, playerY);
                 case BG_RISE_AFTER_MOVE -> bgRiseAfterMove(playerX, playerY);
                 default -> {
@@ -1307,6 +1346,28 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
             return;
         }
         bgRiseLoadStateInitialised = true;
+        LevelManager manager = levelManager();
+        if (manager != null && manager.getCurrentLevel() instanceof Sonic3kLevel level
+                && level.backgroundLayoutPeriodY() > 0) {
+            // MGZ2_ClearBottomBG (sonic3k.asm:107155-107162) redirects the bottom three
+            // Plane B rows to the clear columns eight blocks into the first BG row.
+            applyImmediateMgzMutation(context -> {
+                for (int row = 29; row < 32; row++) {
+                    level.copyLayoutRowPointer(1, 0, 1, row, 8);
+                }
+                return MutationEffects.redrawAllTilemaps();
+            });
+        }
+
+        if ((playerY & 0xFFFF) < 0x500 && (playerX & 0xFFFF) >= 0x3800) {
+            // MGZ2_BackgroundInit (sonic3k.asm:107021-107036) seeds the
+            // finished rise at or beyond $3A80 without allocating a mover.
+            beginBgRise(BG_RISE_KNUCKLES);
+            bgRiseObjectFinished = (playerX & 0xFFFF) >= 0x3A80;
+            if (bgRiseObjectFinished) bgRiseOffset = BG_RISE_TARGET_KNUCKLES;
+            gameState().setBackgroundCollisionFlag(false);
+            return;
+        }
 
         if (playerY >= BG_RISE_LATE_LOAD_AFTER_MOVE_Y_MIN
                 && playerY < BG_RISE_LATE_LOAD_AFTER_MOVE_Y_MAX
@@ -1343,21 +1404,17 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
         gameState().setBackgroundCollisionFlag(false);
     }
 
-    /**
-     * ROM: loc_51A6A — BG collision off; Sonic trigger box is Y in [$800,$900)
-     * AND X >= $34C0. Knuckles variant (Y in [$80,$180)) is not ported; the
-     * engine currently runs the Sonic/Tails route here.
-     */
+    /** loc_51A6A (sonic3k.asm:107244-107275), the two route entrances. */
     private void bgRiseNormal(int playerX, int playerY) {
         gameState().setBackgroundCollisionFlag(false);
+        if (playerY >= 0x80 && playerY < 0x180 && (playerX & 0xFFFF) >= 0x3800) {
+            beginBgRise(BG_RISE_KNUCKLES);
+            bgRiseRefreshFramesRemaining = BG_RISE_KNUCKLES_REFRESH_FOLLOWUP_FRAMES;
+            return;
+        }
         if (playerY >= BG_RISE_TRIGGER_Y_MIN && playerY < BG_RISE_TRIGGER_Y_MAX
                 && playerX >= BG_RISE_TRIGGER_X_MIN) {
-            bgRiseRoutine = BG_RISE_SONIC;
-            bgRiseOffset = 0;
-            bgRiseSubpixelAccum = 0;
-            bgRiseMotionStarted = false;
-            bgRiseObjectFinished = false;
-            bgRiseAccelLatched = false;
+            beginBgRise(BG_RISE_SONIC);
             bgRiseRefreshFramesRemaining = BG_RISE_REFRESH_FOLLOWUP_FRAMES;
             // MGZ2_BGEventTrigger state 0 clears the flag before changing
             // Events_bg+$00 to 8, then the background event enters its delayed
@@ -1366,6 +1423,26 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
             LOG.info(String.format(
                     "MGZ BG-rise: state 0 -> SONIC at player (0x%04X, 0x%04X)",
                     playerX, playerY));
+        }
+    }
+
+    private void beginBgRise(int routine) {
+        bgRiseRoutine = routine;
+        bgRiseOffset = 0;
+        bgRiseSubpixelAccum = 0;
+        bgRiseMotionStarted = false;
+        bgRiseObjectFinished = false;
+        bgRiseAccelLatched = false;
+    }
+
+    /** loc_51A3C (sonic3k.asm:107224-107241). */
+    private void bgRiseKnuckles(int playerX, int playerY) {
+        int x = playerX & 0xFFFF;
+        int y = playerY & 0xFFFF;
+        gameState().setBackgroundCollisionFlag(y >= 0x100 || x < 0x3C00);
+        if (y >= 0x80 && y < 0x180 && x < 0x3800) {
+            bgRiseRoutine = BG_RISE_NORMAL;
+            bgRiseRefreshFramesRemaining = BG_RISE_KNUCKLES_REFRESH_FOLLOWUP_FRAMES;
         }
     }
 
@@ -1400,38 +1477,38 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
     }
 
     /**
-     * Runs the independently allocated {@code Obj_MGZ2BGMoveSonic} after both
+     * Runs the BG move object phase after both
      * player slots and before dynamic level objects. Unlike the background
      * event's collision-flag publication, this object consumes the positions
      * produced by the current frame's player movement. Its threshold-entry
      * path falls straight through to the first {@code $6000} accumulator step.
      */
     public void updateBgRiseObjectAfterPlayerPhysics(int act) {
-        if (act != 1 || bgRiseRoutine != BG_RISE_SONIC) {
+        if (act != 1 || !hasRisingBgTerrain() || bgRiseObjectFinished) {
             return;
         }
         AbstractPlayableSprite player = camera().getFocusedSprite();
         if (player == null) {
             return;
         }
-        updateBgRiseSonicObject(player, player.getCentreX(), player.getCentreY());
-
-    }
-
-    /** ROM: independently allocated Obj_MGZ2BGMoveSonic SST body. */
-    private void updateBgRiseSonicObject(AbstractPlayableSprite player, int playerX, int playerY) {
-        if (bgRiseObjectFinished) return; // no live SST: no motion-start camera write either
-        // Obj_MGZ2BGMoveSonic body runs while state remains 8, decoupled from
-        // the trigger's transition check. Motion start requires crossing both
-        // BG_RISE_MOTION_X_MIN and BG_RISE_MOTION_Y_MIN (ROM: loc_51AF2).
+        boolean knucklesRoute = bgRiseRoutine == BG_RISE_KNUCKLES;
+        int playerX = player.getCentreX();
+        int playerY = player.getCentreY();
+        // Obj_MGZ2BGMoveKnux / Obj_MGZ2BGMoveSonic (sonic3k.asm:107283-107322).
         if (!bgRiseMotionStarted) {
-            if (playerX <= BG_RISE_MOTION_X_MIN || playerY <= BG_RISE_MOTION_Y_MIN) {
+            int startX = knucklesRoute ? 0x38A0 : BG_RISE_MOTION_X_MIN;
+            int startY = knucklesRoute ? 0x400 : BG_RISE_MOTION_Y_MIN;
+            if (playerX <= startX || playerY <= startY) {
                 return;
             }
             bgRiseMotionStarted = true;
-            camera().setMinX(camera().getX());
+            camera().setMinX(knucklesRoute ? camera().getXCopy() : camera().getX());
         }
-        advanceBgRise(player, playerX);
+        advanceBgRise(player, playerX, playerY, knucklesRoute);
+    }
+
+    public boolean isKnucklesBgRiseWallGrabSuppressed() {
+        return hasRisingBgTerrain() && bgRiseMotionStarted && !bgRiseObjectFinished;
     }
 
     /**
@@ -1448,19 +1525,19 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
     }
 
     /**
-     * ROM: Obj_MGZ2BGMoveSonic loc_51B1C-loc_51B84.
+     * ROM: loc_51B1C-loc_51B84 (sonic3k.asm:107324-107374).
      *
      * <p>Per-frame: if accel latch active, newOffset = current + 1. Otherwise
      * add $6000 to the 16:16 subpixel accumulator and take its upper word.
-     * If the new offset crosses the target, clamp at $1D0, play CRASH, arm the
+     * On the dispatch after reaching the route's target, play CRASH, arm the
      * $E-frame timed shake. Lift the focused player by the exact delta
      * (ROM: {@code sub.w d1,(Player_1+y_pos).w}).
      */
-    private void advanceBgRise(AbstractPlayableSprite player, int playerX) {
-        if (bgRiseObjectFinished) return;
+    private void advanceBgRise(AbstractPlayableSprite player, int playerX, int playerY, boolean knucklesRoute) {
+        int target = knucklesRoute ? BG_RISE_TARGET_KNUCKLES : BG_RISE_TARGET_SONIC;
         // loc_51B1C (sonic3k.asm:107323-107333) tests the preceding offset;
         // crossing the target in loc_51B84 does not arm shake until the next SST pass.
-        if (bgRiseOffset >= BG_RISE_TARGET_SONIC) {
+        if (bgRiseOffset >= target) {
             bgRiseObjectFinished = true;
             var audioManager = audio();
             if (audioManager != null) audioManager.playSfx(Sonic3kSfx.CRASH.id);
@@ -1469,7 +1546,10 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
             return;
         }
         boolean accelWasLatched = bgRiseAccelLatched;
-        if (!accelWasLatched && playerX >= BG_RISE_ACCEL_X_MIN) {
+        boolean latchAcceleration = knucklesRoute
+                ? (playerY & 0xFFFF) < 0x200 && (playerX & 0xFFFF) < 0x3CB0
+                : playerX >= BG_RISE_ACCEL_X_MIN;
+        if (!accelWasLatched && latchAcceleration) {
             bgRiseAccelLatched = true;
         }
         int newOffset;
@@ -1482,7 +1562,7 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
             bgRiseSubpixelAccum += BG_RISE_SUBPIXEL_VELOCITY;
             newOffset = bgRiseSubpixelAccum >>> 16;
         }
-        if (newOffset >= BG_RISE_TARGET_SONIC) newOffset = BG_RISE_TARGET_SONIC;
+        if (newOffset >= target) newOffset = target;
         int delta = newOffset - bgRiseOffset;
         if (delta <= 0) {
             return;
@@ -2433,6 +2513,8 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
                 if (eventsFg5) {
                     eventsFg5 = false;
                     bgRoutine = BG_STAGE_DO_TRANSITION;
+                    LevelReloadPreparationAccess.prepareResidentActTransition(levelManager(),
+                            Sonic3kZoneIds.ZONE_MGZ, 1, null, false);
                     queueMgz2TransitionResources();
                     LOG.info("MGZ1 BG: Events_fg_5 detected, advancing to transition stage");
                 }

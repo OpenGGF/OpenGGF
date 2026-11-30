@@ -149,6 +149,11 @@ public final class SpriteManagerInternalAccess {
                 != SpriteManagerInternalAccess.class.getClassLoader()) throw new SecurityException("Engine motion access only");
     }
 
+    /** Current controller press byte from the playable dispatch preceding the object pass. */
+    public static int objectControllerPressed(SpriteManager manager, boolean secondController) {
+        return manager.objectControllerPressed(secondController);
+    }
+
     public static com.openggf.control.LogicalInputSnapshot publishedInput(SpriteManager manager) {
         return manager.publishedLogicalInput();
     }
