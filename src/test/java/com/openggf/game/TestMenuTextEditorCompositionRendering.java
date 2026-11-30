@@ -1,5 +1,6 @@
 package com.openggf.game;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.control.Composition;
 import com.openggf.control.InputHandler;
 import com.openggf.control.InputHandlerInternalAccess;
@@ -12,7 +13,6 @@ import com.openggf.graphics.text.HostTextContext;
 import com.openggf.graphics.text.ShapedLine;
 import com.openggf.graphics.text.TextLanguage;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import java.nio.file.Files;
@@ -41,7 +41,7 @@ class TestMenuTextEditorCompositionRendering {
             var font = new MenuPixelFont();
             try {
                 renderer.init();
-                renderer.setProjectionMatrix(new Matrix4f().ortho(0, 320, 0, 224, -1, 1).get(new float[16]));
+                renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, 320, 0, 224));
                 font.init(null, renderer);
                 for (Sample sample : SAMPLES) {
                     HostTextContext.activate(TextLanguage.of(sample.language()));
@@ -131,7 +131,7 @@ class TestMenuTextEditorCompositionRendering {
             session.preedit(Composition.fromCodepoints("日本語".codePoints().toArray(), new int[] {2, 1}, 0, 3));
             assertEquals("", input.consumeTypedText());
             glViewport(0, 0, 320, 224); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT);
-            float[] projection = new Matrix4f().ortho(0, 320, 0, 224, -1, 1).get(new float[16]);
+            float[] projection = OrthoMatrix.ortho2D(0, 320, 0, 224);
             overlay.render(input, projection, 320, 224);
             RgbaImage preedit = ScreenshotCapture.captureFramebuffer(320, 224);
             long ink = Arrays.stream(preedit.pixels()).filter(pixel -> (pixel & 0xFFFFFF) == 0xFFFFFF).count();

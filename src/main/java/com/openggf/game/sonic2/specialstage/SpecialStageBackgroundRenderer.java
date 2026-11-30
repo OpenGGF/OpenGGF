@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.specialstage;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.GraphicsProjectionAccess;
@@ -214,7 +215,7 @@ public class SpecialStageBackgroundRenderer {
 
     private RenderProjection fboProjection() {
         float[] buffer = new float[16];
-        new org.joml.Matrix4f().ortho2D(0, FBO_WIDTH, 0, FBO_HEIGHT).get(buffer);
+        OrthoMatrix.ortho2D(buffer, 0, FBO_WIDTH, 0, FBO_HEIGHT);
         return new RenderProjection() {
             @Override public float[] getProjectionMatrixBuffer() { return buffer; }
             @Override public boolean isFBOProjectionActive() { return true; }

@@ -1,5 +1,6 @@
 package com.openggf.game;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.i18n.UiMessages;
 import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.game.preview.TitlePreviewProvider.Sequence;
@@ -1424,8 +1425,7 @@ public class MasterTitleScreen {
         int margin = Math.max(0, (viewportWidth - SCREEN_W) / 2);
         if (margin > 0) MenuChrome.widePageFrame(font, viewportWidth, margin);
         if (margin == 0 || currentProjection == null) { page.run(); return; }
-        float[] centered = new org.joml.Matrix4f()
-                .ortho2D(-margin, viewportWidth - margin, 0, SCREEN_H).get(new float[16]);
+        float[] centered = OrthoMatrix.ortho2D(-margin, viewportWidth - margin, 0, SCREEN_H);
         renderer.setProjectionMatrix(centered);
         try { page.run(); }
         finally { renderer.setProjectionMatrix(currentProjection); }

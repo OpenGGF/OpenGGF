@@ -1,5 +1,6 @@
 package com.openggf.game.sonic1.specialstage;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.GraphicsProjectionAccess;
 import com.openggf.graphics.RenderProjection;
@@ -66,8 +67,8 @@ class Sonic1SpecialStageBackgroundCleanupRetryTest {
     void switchingFromWidescreenSpecialStageToNativeAspectUsesTheNewHostProjection() {
         GraphicsManager graphics = new GraphicsManager();
         RenderProjection host = mock(RenderProjection.class);
-        float[] wide = new org.joml.Matrix4f().ortho2D(0, 352, 0, 224).get(new float[16]);
-        float[] nativeWidth = new org.joml.Matrix4f().ortho2D(0, 320, 0, 224).get(new float[16]);
+        float[] wide = OrthoMatrix.ortho2D(0, 352, 0, 224);
+        float[] nativeWidth = OrthoMatrix.ortho2D(0, 320, 0, 224);
         when(host.getProjectionMatrixBuffer()).thenReturn(wide);
         GraphicsProjectionAccess.install(graphics, host);
         var renderer = new Sonic1SpecialStageBackgroundRenderer(graphics);

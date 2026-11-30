@@ -158,8 +158,6 @@ public class GraphicsManager {
 	 */
 	private float[] projectionMatrixBuffer;
 
-	/** Reusable JOML matrix for safe-area projection computation (avoids per-call allocation). */
-	private final org.joml.Matrix4f safeAreaMatrix = new org.joml.Matrix4f();
 	/** Reusable float buffer to receive the safe-area matrix for shader upload. */
 	private final float[] safeAreaBuffer = new float[16];
 
@@ -1345,7 +1343,7 @@ public class GraphicsManager {
 			setViewport(0, 0, width, height);
 			projectionWidth = width;
 			cachedConfigScreenHeightPx = height;
-			projectionMatrixBuffer = new org.joml.Matrix4f().ortho2D(0, width, 0, height).get(new float[16]);
+			projectionMatrixBuffer = OrthoMatrix.ortho2D(0, width, 0, height);
 			draw.run();
 		} finally {
 			viewportX = oldX; viewportY = oldY; viewportWidth = oldWidth; viewportHeight = oldHeight;
@@ -1743,11 +1741,7 @@ public class GraphicsManager {
 	 * @param viewportHeightPixels physical viewport height in pixels
 	 */
 	public void beginSafeAreaProjection(int viewportWidth, int viewportHeightPixels) {
-		safeAreaMatrix.identity().ortho2D(
-				com.openggf.graphics.pipeline.SafeAreaProjection.orthoLeft(viewportWidth),
-				com.openggf.graphics.pipeline.SafeAreaProjection.orthoRight(viewportWidth),
-				0f, viewportHeightPixels);
-		safeAreaMatrix.get(safeAreaBuffer);
+		OrthoMatrix.ortho2D(safeAreaBuffer, com.openggf.graphics.pipeline.SafeAreaProjection.orthoLeft(viewportWidth), com.openggf.graphics.pipeline.SafeAreaProjection.orthoRight(viewportWidth), 0f, viewportHeightPixels);
 		setProjectionMatrixBuffer(safeAreaBuffer);
 	}
 
