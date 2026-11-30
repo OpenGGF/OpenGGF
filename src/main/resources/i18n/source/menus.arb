@@ -1779,6 +1779,22 @@
       }
     }
   },
+  "launch.team_editor.title": "Sidekicks",
+  "@launch.team_editor.title": {
+    "description": "Game Setup title for the ordered sidekick editor."
+  },
+  "launch.team_editor.done_help": "Keeps this team. Save changes in Game Setup to store it.",
+  "@launch.team_editor.done_help": {
+    "description": "Help for Done in the Game Setup sidekick editor."
+  },
+  "launch.team_editor.edit_caps": "EDIT SIDEKICKS",
+  "@launch.team_editor.edit_caps": {
+    "description": "Game Setup footer action to open the ordered sidekick editor."
+  },
+  "launch.team_editor.follow_help": "Edit the sidekicks in follow order. An empty team plays solo.",
+  "@launch.team_editor.follow_help": {
+    "description": "Game Setup help for the Sidekick row."
+  },
   "launch.stock_sidekick": "Stock for {game}: {sidekick}.",
   "@launch.stock_sidekick": {
     "description": "OpenGGF host UI: launch.stock_sidekick. Translate the complete message; preserve named arguments.",

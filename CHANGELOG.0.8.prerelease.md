@@ -1047,7 +1047,8 @@ under the matching area heading; see the
   and display a retail-derivation warning in the Mod Manager and log.
 
 - Game Setup shows mod characters and sidekicks by display name with their owning mod.
-  Focus either row to see the exact saved character ID.
+  Focus either row to see the exact saved character ID. Open Sidekick to add,
+  reorder, or remove companions in follow order for that game.
 
 - **Sonic CD menu media:** show the native title emblem and Sonic's animation over
   the hub backdrop, display the saved Game Setup values as chips, including the

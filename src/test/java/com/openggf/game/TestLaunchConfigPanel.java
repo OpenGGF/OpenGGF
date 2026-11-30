@@ -421,12 +421,11 @@ class TestLaunchConfigPanel {
             }
 
             @Override
-            public String displayValue(LaunchProfile profile, LaunchProfile.Row row,
-                                       MasterTitleScreen.GameEntry entry) {
-                return switch (row) {
-                    case MAIN_CHARACTER -> "Runner";
-                    case SIDEKICK -> "Flyer";
-                    default -> super.displayValue(profile, row, entry);
+            public String characterName(String code, MasterTitleScreen.GameEntry entry) {
+                return switch (code) {
+                    case "sample-team:lead" -> "Runner";
+                    case "sample-team:partner" -> "Flyer";
+                    default -> super.characterName(code, entry);
                 };
             }
         };
@@ -443,6 +442,40 @@ class TestLaunchConfigPanel {
         panel.focus(SIDEKICK);
         panel.render(320);
         assertTrue(font.texts.contains("Character ID: sample-team:partner"));
+    }
+
+    @Test
+    void sidekickEditorAddsAnOrderedTeamToTheGameSetupDraft() {
+        SonicConfigurationService config = configuredWasd();
+        var game = MasterTitleScreen.GameEntry.SONIC_2;
+        var store = new TrackingStore(config);
+        var original = LaunchProfile.stockFor(game);
+        var font = new RecordingFont();
+        var panel = new LaunchConfigPanel(game, original, store, config, font, null);
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        panel.focus(SIDEKICK);
+
+        pressFrame(panel, input, GLFW_KEY_ENTER);
+        panel.render(320);
+        assertTrue(font.texts.contains("Add sidekick"));
+        pressFrame(panel, input, GLFW_KEY_S);
+        pressFrame(panel, input, GLFW_KEY_ENTER);
+        pressFrame(panel, input, GLFW_KEY_D);
+        pressFrame(panel, input, GLFW_KEY_ESCAPE);
+        assertEquals(original, panel.currentProfileForTest(), "Back discards editor changes");
+
+        pressFrame(panel, input, GLFW_KEY_ENTER);
+        pressFrame(panel, input, GLFW_KEY_S);
+        pressFrame(panel, input, GLFW_KEY_ENTER);
+        pressFrame(panel, input, GLFW_KEY_D);
+        pressFrame(panel, input, GLFW_KEY_W);
+        pressFrame(panel, input, GLFW_KEY_W);
+        pressFrame(panel, input, GLFW_KEY_ENTER);
+        assertEquals(List.of("tails", "sonic"), panel.currentProfileForTest().sidekickCodes());
+        assertEquals(LaunchConfigPanel.Result.NONE, panel.consumeResult(), "Done returns to the unsaved draft");
+        pressFrame(panel, input, GLFW_KEY_TAB);
+        assertEquals(LaunchConfigPanel.Result.CLOSED, panel.consumeResult());
+        assertEquals(List.of("tails", "sonic"), panel.currentProfileForTest().sidekickCodes());
     }
 
     private static final class RecordingFont extends com.openggf.graphics.PixelFont {
