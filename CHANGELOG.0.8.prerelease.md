@@ -4,6 +4,15 @@ Unreleased. Development since the [0.7.20261105](CHANGELOG.0.7.md) release. Add 
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
+## Frame-deadline performance
+
+- Rasterize oversized background planes at screen width while preserving their parallax wrap, water effects and sprite-priority masks.
+- Reuse the engine's default stencil for native sprite coverage, avoiding per-pass stencil copies.
+- Split the object execution loops into smaller phases, so loading a new object type no longer forces a long recompile of the whole loop.
+- Skip palette sampling for tile priority masks and colour transforms for sprites with default hue and tint.
+- Reduced temporary allocations during sprite preparation, SAT replay, and hardware timing service.
+- Sonic CD reads CD-DA in smaller batches, spreading CHD decompression across playback frames.
+- `RouteFrameBudgetProbe` can profile Sonic CD routes from a user-supplied disc, with the same frame CSV, audio and rewind options as cartridge routes.
 
 ## Gameplay and presentation
 
@@ -255,9 +264,26 @@ under the matching area heading; see the
 - **Knuckles in Sonic 2 and Sonic 3 & Knuckles:** grabbing a wall initializes
   Knuckles' animation duration and cursor to the cartridge values.
 
-- **Carnival Night Act 1:** Tails keeps flying and playing his flight sound
-  after setting Sonic down. The carry cooldown starts at the cartridge value
-  and advances during the team flight pass.
+- **Mushroom Hill and Carnival Night Act 1:** Solo Sonic's scripted Tails
+  starts at Sonic's centre and takes flight on his first CPU dispatch. While
+  carrying solo Sonic, Tails updates Sonic before his own movement in both acts.
+  In paired play, Tails keeps his flight timer and responds to CPU flap inputs
+  after releasing Sonic.
+
+- **Mushroom Hill's Madmole** waits for the previous frame's sprite visibility
+  before emerging. Its side drill can grab Sonic after a pulley releases him
+  earlier in the same frame.
+  Mushroom Hill pollen now finishes its rise offscreen before retiring,
+  so the pollen cap and random draws follow the cartridge. Mushroom catapult
+  caps now run in their own slots, so a drill can release Sonic before the
+  side cap checks his footing. Jumping off a mushroom parachute preserves
+  Sonic’s position as the roll starts. A parachute with no remaining riders
+  drifts away without grabbing another player.
+
+- **Carnival Night Act 1:** Solo Sonic's temporary Tails starts at Sonic's
+  position and takes flight on his first CPU dispatch. Tails keeps flying
+  and playing his flight sound after setting Sonic down. The carry cooldown
+  starts at the cartridge value and advances during the team flight pass.
 
 - **Angel Island Act 2:** defeating the miniboss sends four flickering pieces
   of wreckage falling from the ship, as on the cartridge.
@@ -322,7 +348,8 @@ under the matching area heading; see the
   bands without advancing cloud/water clocks, preserving native scroll-lock/dead
   holds. Disc-backed checks cover actual blended pixels and exact-picture/state
   isolation in all seven Act 1 Present stages. Whole-native-pixel stepping remains
-  unchanged.
+  unchanged. Internal sprite replay now reuses captured owners without inspecting
+  the call stack for each sprite entry.
 
 - **Angel Island screen events:** AIZ owns the canopy-wave origin and captures
   its publication with the shared ROM shake words. Shake setup respects stored
@@ -1402,6 +1429,11 @@ under the matching area heading; see the
   side-by-side comparison. `pictures.csv` names each picture's frame, phase and
   the renderer's outcome (`BLENDED`, `SNAPPED`, ...). One picture per frame and
   no interpolation remain the defaults.
+
+## Frame-deadline performance
+
+- Split object update preparation, slot execution, and fallback work into smaller JIT compilation units to reduce frame hitches during object streaming.
+
 
 ## Maintenance and release preparation
 

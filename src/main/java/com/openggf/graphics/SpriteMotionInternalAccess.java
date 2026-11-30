@@ -64,6 +64,12 @@ public final class SpriteMotionInternalAccess {
     public static void withOwner(GraphicsManager graphics, MotionPacket.Binding owner, Runnable draw) {
         if (!collecting(graphics)) { draw.run(); return; }
         engineCaller();
+        withCollectedOwner(graphics, owner, draw);
+    }
+
+    // Package-private: sprite replay already carries an engine-captured owner.
+    // Callers must have an active motion collection.
+    static void withCollectedOwner(GraphicsManager graphics, MotionPacket.Binding owner, Runnable draw) {
         var previous = graphics.spriteMotionOwner;
         graphics.spriteMotionOwner = owner instanceof MotionPacket.Owner anchor
                 ? graphics.spriteMotionCollection.anchors.computeIfAbsent(anchor.key(), ignored -> anchor) : owner;

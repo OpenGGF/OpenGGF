@@ -10,6 +10,7 @@ import java.util.TreeSet;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestSpriteSatMaskPostProcessor {
 
@@ -313,6 +314,35 @@ class TestSpriteSatMaskPostProcessor {
         assertEquals(64, SpriteSatMaskPostProcessor.processLogicalReusable(entries, true, raster, true).size());
         org.junit.jupiter.api.Assertions.assertTrue(allocated < 4096,
                 "unclipped admission should reuse thread scratch, allocated " + allocated + " bytes");
+    }
+
+    @Test
+    void fullyAdmittedCompositeFragmentsReuseTheirNormalizedEnvelopes() {
+        var raster = SpriteSatMaskPostProcessor.LogicalViewport.h40(0, 0, 320, 224);
+        var geometry = SpriteSatEntry.of(32, 40, 4, 2, 0, 0, false, false, false, false);
+        var fragment = SpriteSatEntry.of(40, 48, 1, 1, 16, 0, false, false, false, false);
+        var normalized = fragment.withVisibleScanlines(48, 56);
+        var ordinary = List.of(geometry.withReplayFragments(List.of(fragment)));
+        var bounded = List.of(geometry.withReplayFragments(List.of(normalized)));
+
+        for (int i = 0; i < 2000; i++) {
+            SpriteSatMaskPostProcessor.processLogicalReusable(ordinary, false, raster);
+            SpriteSatMaskPostProcessor.processLogicalReusable(bounded, false, raster);
+        }
+        var threads = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+        long ordinaryBytes = replayAllocatedBytes(threads, ordinary, raster);
+        long boundedBytes = replayAllocatedBytes(threads, bounded, raster);
+        assertTrue(boundedBytes * 2 < ordinaryBytes,
+                "normalized fragments allocated " + boundedBytes + " bytes vs " + ordinaryBytes);
+        assertEquals(List.of(normalized), SpriteSatMaskPostProcessor.processLogicalReusable(ordinary, false, raster));
+        assertSame(normalized, SpriteSatMaskPostProcessor.processLogicalReusable(bounded, false, raster).getFirst());
+    }
+
+    private static long replayAllocatedBytes(com.sun.management.ThreadMXBean threads, List<SpriteSatEntry> entries,
+            SpriteSatMaskPostProcessor.LogicalViewport raster) {
+        long before = threads.getCurrentThreadAllocatedBytes();
+        for (int i = 0; i < 1000; i++) SpriteSatMaskPostProcessor.processLogicalReusable(entries, false, raster);
+        return threads.getCurrentThreadAllocatedBytes() - before;
     }
 
     @Test

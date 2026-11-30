@@ -175,6 +175,8 @@ class TestMhzMushroomParachuteObjectInstance {
         TestablePlayableSprite player = playerAtGrabWindow(0x1500, 0x0525);
 
         parachute.update(0, player);
+        int heldY = player.getCentreY();
+        int heldYSubpixel = player.getYSubpixelRaw();
         player.setDirectionalInputPressed(false, false, true, false);
         player.setJumpInputPressed(true, true);
         parachute.update(1, player);
@@ -191,6 +193,10 @@ class TestMhzMushroomParachuteObjectInstance {
         assertTrue(player.isJumping(),
                 "loc_3F634 writes jumping=1 when A/B/C releases from the parachute");
         assertTrue(player.getRolling(), "release sets Status_Roll");
+        assertEquals(heldY, player.getCentreY(), "the release must preserve y_pos when setting Status_Roll");
+        assertEquals(heldYSubpixel, player.getYSubpixelRaw(), "the release must preserve y_sub");
+        assertEquals(0x0E, player.getYRadius());
+        assertEquals(7, player.getXRadius());
         assertEquals(Sonic3kAnimationIds.ROLL.id(), player.getAnimationId());
     }
 
@@ -268,6 +274,30 @@ class TestMhzMushroomParachuteObjectInstance {
 
         assertFalse(player.isObjectControlled(),
                 "After $30 clears, loc_3F51C switches to loc_3F572; that free-fall routine never calls sub_3F5AA to regrab");
+    }
+
+    @Test
+    void detachedParachuteDoesNotGrabTailsAfterSonicJumpsOff() {
+        var parachute = new MhzMushroomParachuteObjectInstance(
+                new ObjectSpawn(0x1500, 0x0500, MHZ_MUSHROOM_PARACHUTE, 0, 0, false, 0));
+        var sonic = playerAtGrabWindow(0x1500, 0x0525);
+        var tails = playerAtGrabWindow(0x1480, 0x0525);
+        parachute.setServices(new TestObjectServices().withSidekicks(List.of(tails)));
+        parachute.update(0, sonic);
+        assertTrue(sonic.isObjectControlled());
+        assertFalse(tails.isObjectControlled());
+
+        sonic.setJumpInputPressed(true, true);
+        sonic.setLogicalInputState(false, false, false, false, true, true);
+        parachute.update(1, sonic);
+        assertFalse(sonic.isObjectControlled());
+
+        tails.setCentreX((short) parachute.getX());
+        tails.setCentreY((short) (parachute.getY() + 0x25));
+        int tailsY = tails.getCentreY();
+        parachute.update(2, sonic);
+        assertFalse(tails.isObjectControlled(), "loc_3F572 does not scan the P2 grab window");
+        assertEquals(tailsY, tails.getCentreY());
     }
 
     @Test

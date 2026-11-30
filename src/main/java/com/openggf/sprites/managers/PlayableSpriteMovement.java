@@ -1904,10 +1904,14 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				|| !sprite.getTailsFlightController().isActive()) {
 			return false;
 		}
+		// Tails_Stand_Freespace (sonic3k.asm:27593-27595) dispatches established
+		// flight on double_jump_flag alone. The normal CPU supplies its delayed
+		// press through loc_13EB8 (sonic3k.asm:26824-26826), which arms ascent
+		// in loc_14860 (sonic3k.asm:27657-27674) just like a manual press.
+		if (capabilityRules.tailsFlightEnabled()) {
+			return true;
+		}
 		SidekickCpuController cpu = sprite.getCpuController();
-		// loc_14016 (sonic3k.asm:26963-26986) returns a persistent carrier
-		// to normal follow with its flight flag intact. Tails_Stand_Freespace
-		// (sonic3k.asm:27593-27595) dispatches on that flag.
 		return !sprite.isCpuControlled()
 				|| (cpu != null && (cpu.isUnderManualControl()
 						|| (cpu.getState() == SidekickCpuController.State.NORMAL

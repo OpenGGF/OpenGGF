@@ -251,6 +251,44 @@ class TestSidekickCpuControllerCarry {
     }
 
     @Test
+    void soloCarrySkipsPostMovementCopy() {
+        var config = SonicConfigurationService.getInstance();
+        var savedOverrides = new java.util.EnumMap<SonicConfiguration, Object>(SonicConfiguration.class);
+        for (var key : SonicConfiguration.values()) {
+            if (config.hasSessionOverride(key)) savedOverrides.put(key, config.getConfigValue(key));
+        }
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+        com.openggf.game.session.SessionManager.clear();
+        try {
+            var solo = HeadlessTestFixture.builder().withZoneAndAct(7, 0)
+                    .withFreshLevelStartLifecycle().build();
+            assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+            var sonic = solo.sprite();
+            var tails = GameServices.sprites().getRegisteredSidekicks().getFirst();
+            var cpu = tails.getCpuController();
+            cpu.update(1);
+            cpu.update(2);
+            assertEquals(SidekickCpuController.State.CARRYING, cpu.getState());
+            var beforeMovementX = sonic.getCentreX();
+            var beforeMovementYSpeed = sonic.getYSpeed();
+            assertEquals(tails.getCentreX(), beforeMovementX, "CPU carry already copied the pre-movement position");
+            tails.setCentreX((short) (tails.getCentreX() + 1));
+            tails.setYSpeed((short) (beforeMovementYSpeed + 8));
+
+            cpu.finishCarryAfterCarrierMovement();
+
+            assertEquals(beforeMovementX, sonic.getCentreX(),
+                    "Tails_FlyingSwimming skips its second carry call in solo mode");
+            assertEquals(beforeMovementYSpeed, sonic.getYSpeed());
+        } finally {
+            config.clearSessionOverrides();
+            savedOverrides.forEach(config::setSessionOverride);
+            com.openggf.game.session.SessionManager.clear();
+        }
+    }
+
+    @Test
     void scriptedPickupRunsRawCarryAnimatorAfterCarrierMovement() {
         AbstractPlayableSprite[] pair = prepareCarry(alwaysOnJumpPulseTrigger());
         AbstractPlayableSprite sonic = pair[0];

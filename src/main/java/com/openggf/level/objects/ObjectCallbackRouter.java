@@ -73,6 +73,25 @@ final class ObjectCallbackRouter {
         return result;
     }
 
+    /** Native reads avoid allocating a bound callback. Creator reads still cross their boundary. */
+    int slotIndex(AbstractObjectInstance object) {
+        var original = initialDispatch != null ? initialDispatch.currentReservation() : null;
+        String owner = owners.get(object);
+        int slot = owner == null || boundary == null ? object.getSlotIndex()
+                : callWithOwner(owner, object::getSlotIndex);
+        InitialObjectDispatchController.requireCurrent(original);
+        return slot;
+    }
+
+    boolean isDestroyed(ObjectInstance object) {
+        var original = initialDispatch != null ? initialDispatch.currentReservation() : null;
+        String owner = owners.get(object);
+        boolean destroyed = owner == null || boundary == null ? object.isDestroyed()
+                : callWithOwner(owner, object::isDestroyed);
+        InitialObjectDispatchController.requireCurrent(original);
+        return destroyed;
+    }
+
     private <T> T callWithOwner(String owner, Supplier<T> callback) {
         if (owner == null || boundary == null) return callback.get();
         String previous = currentOwner;

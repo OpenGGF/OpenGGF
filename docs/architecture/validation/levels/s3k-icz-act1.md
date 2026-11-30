@@ -640,6 +640,23 @@ fails before establishing its first ride; it remains under investigation.
 This does not certify a Knuckles physical route, full oscillation, natural
 hazard/death/checkpoint reload, native cause or complete act traversal.
 
+## Native qualification after the top-solid correction — 2026-11-30
+
+The original engine-authored inputs missed the sampled turn after the
+top-solid correction in `42821ffe33`, integrated by `ea25107bf0`.
+`loc_1E45A` (sonic3k.asm:42044-42063) accepts vertical overlap 1 through
+16. The original solo-Sonic inputs also missed the tested turn timing on the
+locked-on ROM in headless BizHawk 2.11. After entry through the native level
+select, the lower piece carried Sonic at input 1988, but its first downward
+step was at input 2026 and there was no downward step at input 2028.
+
+Releasing Down one input earlier at input 1854 preserved contact at input
+1988 and moved the first downward step to input 2028 (piece Y 1889 to 1892).
+The replacement was replayed from the same native entry with each controller
+row held until the game polled it. Sonic remained aboard with one ring and
+post 1. The maintained test retains its contact, turn and whole-world replay
+assertions.
+
 ## Independent child-contact fixture closure — 2026-10-20
 
 Candidate14 passes all eight TestObjectSolidContactController cases. The new
