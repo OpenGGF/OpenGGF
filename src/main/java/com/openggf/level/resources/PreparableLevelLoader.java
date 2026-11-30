@@ -68,8 +68,8 @@ public interface PreparableLevelLoader {
      * Captures, on the frame thread, the inputs a synchronous {@code loadLevel(levelIndex)}
      * would use if it ran now, and returns the ROM-only task that builds that level from
      * them, or {@code null} when this load cannot be built ahead (it would read live level
-     * state beyond those inputs). Used once the game has committed to reloading a level
-     * (a death respawn's fade to black), so the decode runs during the fade.
+     * state beyond those inputs). Used during a committed zone-entry or death
+     * respawn fade so the decode can finish before the full load.
      */
     default Callable<PreparedLevelBuild> prepareReloadBuildTask(int levelIndex) {
         return null;

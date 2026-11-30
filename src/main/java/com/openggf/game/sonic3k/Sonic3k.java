@@ -520,7 +520,7 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
         }
         level.publishGraphics(GameServices.graphics());
         int[] zoneAct = zoneAndActOf(prepared.levelIndex());
-        if (prepared.transitionInputs() == null && !level.hasPreparedLevelArt()) {
+        if (prepared.transitionInputs() == null && prepared.reloadInputs() == null && !level.hasPreparedLevelArt()) {
             level.attachPreparedLevelArt(Sonic3kObjectArtProvider.buildLevelArtSheets(
                     level, zoneAct[0], zoneAct[1], RomByteReader.fromRom(rom)));
         }
