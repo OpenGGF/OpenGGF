@@ -183,7 +183,7 @@ public final class S3kCompleteRunAudioProfile {
         return new CompleteRunAudioTrace.CompleteRunFixture(
                 "cfbf98c36c776677290a872547ac47c53d2761d6", "63522553",
                 "aa892856df22b7bb1fe5accb48db10b90dc26845d1dccee90352da30349f53cc", 434_417,
-                "b3581067db368a857137b16b41f90cff452782b0cc98188e9982de9c704c3474",
+                "bbada99406b511c528629a943b3904e5710f3633e7b131f4769d8bdb31c07693",
                 segments, 810, 434_417);
     }
 
