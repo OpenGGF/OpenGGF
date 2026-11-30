@@ -167,13 +167,22 @@ Gameplay capture accepts `--donor scd` and can take a disc path via `--donor-med
 When playing Sonic CD with cartridge art, the stage still supports super peel-out.
 Hold Up, press Jump and keep holding Up through the charge, then release Up.
 
-When the donor is `s3k`, Sonic 1 and Sonic 2 can also use the donated S3K Data Select
-save screen. The frontend comes from S3K, but slot validation, progression, restart
-rules, and save writes still belong to the host game.
+In the Sonic CD campaign, all seven Time Stones unlock Super Sonic with the S2
+or S3K donor and Super Knuckles with the S3K donor. The donor's ring requirement
+and activation input still apply. Hyper and Super Tails are disabled in CD.
+With CD as the donor, cartridge games retain their own collectible progression
+and CD Sonic has no powered form.
 
-On that donated save screen, zone previews and emerald progress are host-owned metadata.
-Emeralds keep the S3K save-card layout, but their colors are adapted from the host
-game's emerald palette rather than reusing raw host palette slots directly.
+With the S3K donor, Sonic 1, Sonic 2 and Sonic CD can use the borrowed Data Select
+screen. Each host owns its save and progression rules. CD shows one campaign
+slot and a No Save option. Continue resumes at Act 1 Present of the stored zone
+with its Time Stones and good-future flags. The card shows Time Stones using
+the borrowed jewel icons. Deleting the CD campaign checkpoint preserves Time
+Attack records and unlocks. Choose CD's character team in Game Setup.
+
+Cartridge save cards use host zone metadata and emerald colors. If a cartridge
+slot names a character the current donor cannot supply, the launch uses an
+available team while subsequent saves preserve the slot's original team.
 
 ## How do I change controls?
 

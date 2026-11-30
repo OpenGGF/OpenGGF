@@ -42,9 +42,11 @@ public final class NativeDataSelectLaunchFlow {
     public static void launch(DataSelectAction action, EngineContext services, GameLoop loop, Host host) {
         SessionSaveRequests.flushPendingSaves();
         GameModule module = SessionManager.requireCurrentGameModule();
-        SaveManager saves = new SaveManager(SavePaths.root());
-        Map<String, Object> payload = loadPayload(module, action, saves);
-        SaveSessionContext save = saveContext(module, action, payload);
+        var hosted = module.getGameService(com.openggf.game.internal.HostedDataSelect.class);
+        Map<String, Object> payload = hosted == null
+                ? loadPayload(module, action, new SaveManager(SavePaths.root())) : null;
+        SaveSessionContext save = hosted == null ? saveContext(module, action, payload)
+                : SaveSessionContext.noSave(module.getGameCode(), action.team(), action.zone(), action.act());
         String game = SessionManager.getCurrentWorldSession().rootGameModule().getGameId().code();
         var prepared = host.prepareLaunch();
         List<String> available = new ArrayList<>(stockCharacters(game));
@@ -61,17 +63,20 @@ public final class NativeDataSelectLaunchFlow {
         if (gameplay == null) return;
         host.initialize(gameplay);
         com.openggf.game.internal.FrontendPatternHandoffAccess.transfer(frontendPatterns, gameplay);
+        var destination = hosted == null ? new DataSelectDestination(action.zone(), action.act()) : hosted.start(action);
+        if (hosted != null) gameplay.getGameStateManager().startNewGameFromTitle();
         try {
-            gameplay.getLevelManager().loadZoneAndActForFreshRuntime(action.zone(), action.act());
+            gameplay.getLevelManager().loadZoneAndActForFreshRuntime(destination.zone(), destination.act());
         } catch (IOException failure) {
-            throw new IllegalStateException("Failed to load zone " + action.zone() + " act " + action.act()
-                    + " from data select", failure);
+            throw new IllegalStateException("Failed to load " + destination + " from data select", failure);
         }
         com.openggf.game.internal.FrontendPatternHandoffAccess.installed(gameplay);
         restoreProgress(gameplay, payload);
         loop.setGameMode(GameMode.LEVEL);
-        com.openggf.level.NativeLevelLoadAccess.afterCompletion(gameplay.getLevelManager(),
-                () -> saveReason(action.type()).ifPresent(loop::requestSaveForCurrentSession));
+        if (hosted == null) {
+            com.openggf.level.NativeLevelLoadAccess.afterCompletion(gameplay.getLevelManager(),
+                    () -> saveReason(action.type()).ifPresent(loop::requestSaveForCurrentSession));
+        }
     }
 
     public static GameplayModeContext openSession(SaveSessionContext save, List<String> available,

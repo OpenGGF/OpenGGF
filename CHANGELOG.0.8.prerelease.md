@@ -1070,7 +1070,11 @@ under the matching area heading; see the
   host art when the donor lacks their sheet. Game Setup saves CD donor/team choices.
   Sonic 1, 2 and 3&K can also borrow CD Sonic's disc-backed art and palette,
   timed spin dash, super peel-out, and FM charge sounds. Sonic CD retains
-  peel-out with cartridge donors, including Sonic 1.
+  peel-out with cartridge donors, including Sonic 1. Seven Time Stones unlock
+  Super Sonic with S2 or S3K and Super Knuckles with S3K. Hyper stays disabled in CD.
+  S3K's donated Data Select uses CD's native campaign checkpoint, shows Time
+  Stones, and supports No Save. Cartridge slots keep their original teams when
+  CD's single-character roster requires a fallback at launch.
   CD authored acts support fixed-height water, collectible rings with disc art,
   fixed vertical and horizontal springs, ten-ring monitors, and owned objects, which
   spawn in X order whether or not the act has rings. Audio-state

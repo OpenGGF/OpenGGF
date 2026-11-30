@@ -2789,6 +2789,8 @@ public class GameLoop {
         camera.setY((short) 0);
         var dataSelect = getDataSelectProviderLazy();
         if (dataSelect != null) {
+            var hosted = GameServices.module().getGameService(com.openggf.game.internal.HostedDataSelect.class);
+            if (hosted != null) hosted.stopTitleMusic();
             dataSelect.initialize();
         }
         if (gameModeChangeListener != null) {

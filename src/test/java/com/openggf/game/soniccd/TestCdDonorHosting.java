@@ -2,9 +2,16 @@ package com.openggf.game.soniccd;
 
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.*;
+import com.openggf.game.sonic3k.Sonic3kSuperStateController;
+import com.openggf.game.soniccd.backupram.CdSaveVariables;
+import com.openggf.game.soniccd.program.CdSceneCoordinator;
+import com.openggf.sprites.playable.SuperState;
+import com.openggf.sprites.playable.SuperStateController;
 import com.openggf.sprites.managers.PlayableSpriteMovement;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
+import java.util.List;
+
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import static org.junit.jupiter.api.Assertions.*;
@@ -78,11 +85,56 @@ class TestCdDonorHosting {
                     assertEquals(shield, player.getShieldType());
                 }
             }
+            if ((donor.equals("s2") || donor.equals("s3k")) && !character.equals("tails")) {
+                var scenes = GameServices.level().getGameModule().getGameService(CdSceneCoordinator.class);
+                var controller = player.getSuperStateController();
+                assertNotNull(controller);
+                player.removeShield();
+                player.setRingCount(50);
+                player.setAir(true);
+                player.setJumping(true);
+                player.setYSpeed((short) 0);
+                GameServices.gameState().restoreSaveProgress(3, 0, List.of(0, 1, 2, 3, 4, 5, 6),
+                        List.of(0, 1, 2, 3, 4, 5, 6), true);
+
+                setTimeStones(scenes, 0x3F);
+                triggerSuper(controller);
+                assertEquals(SuperState.NORMAL, controller.getState());
+                setTimeStones(scenes, 0x7F);
+                triggerSuper(controller);
+                assertEquals(SuperState.TRANSFORMING, controller.getState());
+                for (int i = 0; i < 150 && controller.getState() != SuperState.SUPER; i++) loop.step();
+                assertEquals(SuperState.SUPER, controller.getState());
+                assertFalse(controller.isHyperFormActive());
+
+                controller.debugDeactivate();
+                controller.debugActivate();
+                for (int i = 0; i < 150 && controller.getState() != SuperState.SUPER; i++) loop.step();
+                assertEquals(SuperState.SUPER, controller.getState());
+                assertFalse(controller.isHyperFormActive());
+            } else {
+                assertNull(player.getSuperStateController(), "this donor/team has no CD Super form");
+            }
+
             GameServices.crossGameFeatures().initialize("scd"); // The current game cannot borrow from itself.
             assertFalse(CrossGameFeatureProvider.isActive());
         } finally {
             config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
             config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        }
+    }
+
+    private static void setTimeStones(CdSceneCoordinator scenes, int mask) {
+        var flow = scenes.flow();
+        flow.backupRam().writeVariables(new CdSaveVariables(0, 0, 0, 0, 0, 0, mask));
+        flow.backupRamManagerReturned();
+    }
+
+    private static void triggerSuper(SuperStateController controller) {
+        if (controller instanceof Sonic3kSuperStateController) {
+            controller.activateFromAirAbility();
+        } else {
+            controller.checkTransformationBeforeMove();
         }
     }
 

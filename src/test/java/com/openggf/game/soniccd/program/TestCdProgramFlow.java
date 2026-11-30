@@ -1,6 +1,12 @@
 package com.openggf.game.soniccd.program;
 
+import com.openggf.game.dataselect.DataSelectActionType;
+import com.openggf.game.save.SaveManager;
 import com.openggf.game.soniccd.CdCommand;
+import com.openggf.game.soniccd.backupram.CdBackupRam;
+import com.openggf.game.soniccd.backupram.CdBackupRamHost;
+import com.openggf.game.soniccd.backupram.CdSaveRecord;
+import com.openggf.game.soniccd.backupram.CdSaveVariables;
 import com.openggf.game.soniccd.CdNativeProgram;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.program.CdProgramRequest.NotHosted;
@@ -9,6 +15,9 @@ import com.openggf.game.soniccd.program.CdProgramRequest.Stage;
 import com.openggf.game.soniccd.program.CdProgramRequest.StageSelect;
 import com.openggf.game.soniccd.program.CdProgramRequest.Title;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -54,6 +63,41 @@ class TestCdProgramFlow {
 
     private static CdStageResult cleared(boolean goodFuture) {
         return CdStageResult.cleared(3, CdStageResult.TIME_PRESENT, goodFuture, 0);
+    }
+
+    @Test
+    void borrowedDataSelectResumesNativeProgressAndKeepsTimeAttackRecords(@TempDir Path root) {
+        var flow = flow();
+        var host = CdBackupRamHost.durable(root);
+        var ram = CdBackupRam.open(new byte[CdSaveRecord.FILE_BYTES], host, 0);
+        flow.attachBackupRam(ram);
+        var record = ram.readSave();
+        var checkpoint = new CdSaveVariables(0x0206, 0x03, 0x60, 6, 0, 4, 0x15);
+        record.store(checkpoint);
+        record.setTime(5, 1, 0x1234);
+        ram.writeSave(record);
+
+        assertEquals(CdStagePayload.R41A, flow.startFromDataSelect(DataSelectActionType.LOAD_SLOT).payload());
+        assertEquals(0x15, flow.timeStones());
+        assertEquals(0x03, flow.goodFutures());
+        int commits = ram.commits();
+        assertEquals(CdStagePayload.R11A, flow.startFromDataSelect(DataSelectActionType.NO_SAVE_START).payload());
+        assertEquals(0, flow.timeStones());
+        for (int act = 0; act < 3; act++) flow.stageEnded(cleared(true));
+        assertEquals(commits, ram.commits());
+        flow.enterTitle();
+        assertEquals(checkpoint, ram.readVariables());
+        assertEquals(0x15, flow.timeStones());
+        new SaveManager(root).flushPendingWrites();
+
+        var reopened = flow();
+        reopened.attachBackupRam(CdBackupRam.open(new byte[CdSaveRecord.FILE_BYTES], host, 0));
+        assertEquals(CdStagePayload.R41A, reopened.startFromDataSelect(DataSelectActionType.LOAD_SLOT).payload());
+        reopened.deleteCampaignCheckpoint();
+        assertEquals(new CdSaveVariables(6, 0, 0x20, 6, 0, 0, 0), reopened.backupRam().readVariables());
+        assertEquals(0x1234, reopened.backupRam().readSave().time(5, 1));
+        assertEquals(CdStagePayload.R11A, reopened.startFromDataSelect(DataSelectActionType.NEW_SLOT_START).payload());
+        new SaveManager(root).flushPendingWrites();
     }
 
     @Test

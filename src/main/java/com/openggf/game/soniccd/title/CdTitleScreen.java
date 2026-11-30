@@ -19,6 +19,7 @@ public final class CdTitleScreen implements TitleScreenProvider {
     private CdTitleProgram program;
     private State state = State.INACTIVE;
     private TitleScreenAction action = TitleScreenAction.OTHER;
+    private boolean dataSelectRequested;
 
     public CdTitleScreen(CdSceneCoordinator coordinator) {
         this.coordinator = Objects.requireNonNull(coordinator, "coordinator");
@@ -26,6 +27,7 @@ public final class CdTitleScreen implements TitleScreenProvider {
 
     @Override
     public void initialize() {
+        dataSelectRequested = false;
         if (assets == null) assets = new CdTitleAssets(coordinator.data());
         coordinator.titleStarting();
         // Lane TA: a program loop IPX runs without .GameLoop (TimeAttack, IPX.asm:1214-1238) passes
@@ -53,7 +55,11 @@ public final class CdTitleScreen implements TitleScreenProvider {
         // ObjMenu_PlayRingSound queues FM_RING for the cheats (Title Screen/Objects/Menu/Main.asm:476-478).
         for (var sound : program.drainSounds()) com.openggf.game.GameServices.audio().playSfx(com.openggf.audio.GameSound.RING);
         if (program.done()) {
-            action = coordinator.titleExited(program.exitCode());
+            int code = program.exitCode();
+            dataSelectRequested = com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive()
+                    && (code == com.openggf.game.soniccd.program.CdProgramFlow.EXIT_NEW_GAME
+                    || code == com.openggf.game.soniccd.program.CdProgramFlow.EXIT_LOAD_GAME);
+            action = dataSelectRequested ? TitleScreenAction.ONE_PLAYER : coordinator.titleExited(code);
             state = State.EXITING;
         }
     }
@@ -93,6 +99,8 @@ public final class CdTitleScreen implements TitleScreenProvider {
 
     @Override public int startZoneIndex() { return coordinator.titleStartZone(); }
     @Override public int startActIndex() { return coordinator.titleStartAct(); }
+
+    public boolean dataSelectRequested() { return dataSelectRequested; }
 
     /** The running program, for tests. */
     public CdTitleProgram program() { return program; }
