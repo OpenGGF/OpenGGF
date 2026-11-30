@@ -293,7 +293,8 @@ under the matching area heading; see the
   bands without advancing cloud/water clocks, preserving native scroll-lock/dead
   holds. Disc-backed checks cover actual blended pixels and exact-picture/state
   isolation in all seven Act 1 Present stages. Whole-native-pixel stepping remains
-  unchanged.
+  unchanged. Internal sprite replay now reuses captured owners without inspecting
+  the call stack for each sprite entry.
 
 - **Angel Island screen events:** AIZ owns the canopy-wave origin and captures
   its publication with the shared ROM shake words. Shake setup respects stored
