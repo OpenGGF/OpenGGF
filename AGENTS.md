@@ -53,7 +53,12 @@ python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite test -B # public rel
   get budgeted broad coverage and guards. Report named deferrals and the
   bounded verdict. Hosted PR CI exercises only non-ROM and non-disc tests.
   The runner lists deferred cartridge ROM and Sonic CD disc classes separately.
-  Use `--rom-only` or `--disc-only` for affected local media coverage.
+  Use `--rom-only` or `--disc-only` for targeted local media coverage.
+  PRs merge on bounded change-based smoke plus hosted CI. Daily local smoke
+  runs the whole smoke inventory on the current develop tip with two workers
+  through agent-run, including cartridge ROM and disc tests. It compares case
+  outcomes with the previous complete daily SHA and reports new failures
+  against the intervening develop range. See [daily smoke](tools/testing/README.md#daily-local-smoke-on-develop).
   Docs-only changes get syntax, link, mirror and policy checks. Trace and
   domain checks are separate.
 - For broad local runs use `--workers 2`, and state the class count, cost and stopping rule first. Rerun only after edits, failures or repaired prerequisites.

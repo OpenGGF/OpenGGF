@@ -976,6 +976,47 @@ guard-checked by CI. Master pushes run Release's explicit `-Pfull-suite`, guards
 packaging and publication. Manual Release dispatch is public-release preparation:
 it validates/builds with full-suite without publishing. Routine CI dispatch never selects it.
 
+## Daily local smoke on develop
+
+Pull requests merge on budgeted change-based smoke plus hosted CI. Hosted
+CI has no cartridge ROMs or Sonic CD disc. The bounded run names deferred
+media-backed classes and provides targeted local completion commands. The
+daily run covers the entire local smoke inventory, including affected and
+unaffected cartridge ROM and Sonic CD disc classes, with two workers and
+the separate guard lane.
+
+Create a dedicated detached worktree once. Run the daily command from a
+checkout containing this script after the change lands on develop. Use an
+absolute path for the worktree and a persistent state directory outside it.
+
+```bash
+git fetch origin develop
+git cowtree add --detach .worktrees/daily-smoke origin/develop
+LUA_BIN=/usr/bin/lua5.4 agent-run --mem 10G --cores 10 --est 2h \
+  --label 'OpenGGF daily smoke' -- python3 tools/testing/daily_smoke.py \
+  --worktree "$PWD/.worktrees/daily-smoke" \
+  --state-dir /absolute/path/to/daily-smoke-state
+```
+
+Schedule that command once a day. The script fetches and pins the current
+`origin/develop` SHA each time. It requires the ordinary cartridge inputs and
+a Sonic CD disc, uses surfaceless EGL, and preserves the normal Maven queue,
+batch and fork settings. Use `--rom-directory` if verified media are stored
+outside the checkout and its main checkout. Regional disc and native fixtures
+continue to follow the existing input and skip rules. The Maven execution
+limit defaults to 180 minutes, with queue time measured separately.
+
+Each attempt writes its SHA, runner log, verdict and comparison in the state
+directory. The compressed case inventory includes lane, class, test name,
+outcome and occurrence count. The first complete run establishes the baseline.
+Later runs report new or cleared failures, new skips, and identity additions and
+removals against the previous complete daily run. New failures are reported
+against the tested SHA range and its first-parent develop commits. The range
+identifies the merges to investigate. A partial run, missing media or a fork
+abort leaves the previous baseline in place, so the next comparison spans
+the intervening commits. A complete run with JUnit failures can become the
+baseline. The command exits nonzero for new failures or incomplete evidence.
+
 ## Local exact-candidate release pilot
 
 For local release preparation, the existing AIZ1/HCZ1 obligation tool supports

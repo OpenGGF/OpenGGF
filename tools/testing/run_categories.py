@@ -21,6 +21,7 @@ import uuid
 import xml.etree.ElementTree as ET
 
 from category_artifacts import compact_run, prune_runs, run_logged, acknowledge_run
+from daily_smoke import collect_cases, write_inventory
 from classify_surefire_skips import PolicyError, classify, load_policy, read_skips
 from category_control import DEFAULT_MINUTES, IDLE_SECONDS, preflight, is_broad
 from maven_queue import maven_slot, worktree_build_slot, handle_termination, needs_exclusive
@@ -378,7 +379,8 @@ def verdict(status, plan, results, stopped=None):
             + (f'; stopped: {stopped}' if stopped else '')
             + (f"; budget deferred={len(plan['deferred_tests'])} classes"
                if plan.get('deferred_tests') else '')
-            + '; bounded smoke selection, not a full-suite pass')
+            + ('; local full-smoke plan; public-release suite is separate' if plan.get('mode') == 'daily'
+               else '; bounded smoke selection, not a full-suite pass'))
 
 
 def summarize_skip_reason(reason):
@@ -507,7 +509,8 @@ def merge_summary(total, summary):
 
 
 def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, queue_fd=None,
-             rom_directory=None, admission=None, tree_fd=None, skip_policy=None, clean_passed=False, deadline=None):
+             rom_directory=None, admission=None, tree_fd=None, skip_policy=None, clean_passed=False,
+             deadline=None, daily_evidence=None):
     """Run batches under a retained worktree lock, releasing shared admission between jobs.
 
     admission(batch_plan, lane) yields that job's shared queue descriptor. Direct
@@ -537,6 +540,8 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
     elapsed = 0.0
     queue_seconds = 0.0
     remaining_tests = set(plan['tests'])
+    daily_cases = Counter()
+    daily_complete = False
     deadline_options = {'deadline': deadline} if deadline is not None else {}
 
     def remaining_time():
@@ -574,6 +579,10 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
         plan['skip_capabilities'] = capabilities
         (run / 'plan.json').write_text(json.dumps(plan, indent=2) + '\n')
         (run / 'results.json').write_text('[]\n')
+        if daily_evidence is not None and (plan['rom_properties']['missing']
+                                           or not capabilities.get('soniccd_disc')):
+            stopped = 'Daily smoke requires all verified cartridge ROMs and the Sonic CD disc'
+            return 1
         if plan.get('mode') == 'affected-disc' and not capabilities.get('soniccd_disc'):
             stopped = 'Affected Sonic CD classes require verified local disc media'
             return 1
@@ -710,6 +719,10 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
                         elapsed += duration
                         total['elapsed_seconds'] = round(total['elapsed_seconds'] + duration, 2)
                         batch_summary = summarize(reports)
+                        if daily_evidence is not None:
+                            daily_cases.update(collect_cases(reports, lane, batch_summary))
+                            if any(reports.glob('*.dump')):
+                                raise ValueError(f'Surefire produced a fork dump in {lane} batch {index}')
                         if exit_code is not None:
                             batch_result['status'] = ('failed' if exit_code or batch_summary['failures']
                                                       or batch_summary['errors'] else 'passed')
@@ -763,6 +776,7 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
             incomplete |= unexplained
         status = ('failed' if failed else 'incomplete' if incomplete
                   else 'bounded' if plan.get('deferred_tests') else 'passed')
+        daily_complete = not incomplete and not remaining_tests
         return int(status not in ('passed', 'bounded'))
     except BaseException as error:
         stopped = str(error) or type(error).__name__
@@ -781,7 +795,10 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
                     print(f"Unexplained {result['lane']} skip [{skip['kind']}"
                           + (f" {skip['input']}" if skip.get('input') else '') + f"]: {skip['identity']}"
                           + (f" -- {skip['message']}" if skip.get('message') else ''), flush=True)
-            print(verdict(status, plan, results, stopped), flush=True)
+            verdict_line = verdict(status, plan, results, stopped)
+            print(verdict_line, flush=True)
+            if daily_evidence is not None:
+                write_inventory(daily_evidence, plan['head'], verdict_line, daily_cases, daily_complete)
             if status in ('passed', 'bounded') and clean_passed and not keep_diagnostics:
                 # The verdict above is the consumed result; nothing remains to acknowledge.
                 shutil.rmtree(run)
@@ -814,6 +831,7 @@ def main(argv=None):
     media = parser.add_mutually_exclusive_group()
     media.add_argument('--rom-only', action='store_true', help='run affected cartridge ROM classes locally with --base; no 15-minute cap')
     media.add_argument('--disc-only', action='store_true', help='run all affected disc classes locally with --base; no 15-minute cap')
+    parser.add_argument('--daily-evidence', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--acknowledge', metavar='RUN_ID', help='delete inspected results without running tests')
     parser.add_argument('--keep-diagnostics', action='store_true', help='explicitly retain bounded diagnostics across runs until acknowledged')
     parser.add_argument('--json', action='store_true', help='print the complete dry-run plan, including every class')
@@ -831,6 +849,14 @@ def main(argv=None):
             parser.error('--uncapped requires a change-based selection')
         if media_only and (not args.base or args.category):
             parser.error('--disc-only and --rom-only require --base and cannot be combined with --category')
+        if args.daily_evidence is not None:
+            if not args.run or args.base or args.category != ['all'] or args.workers != 2:
+                parser.error('--daily-evidence requires --category all --workers 2 --run')
+            args.daily_evidence = args.daily_evidence.resolve()
+            if (args.daily_evidence.suffix != '.gz' or args.daily_evidence.exists()
+                    or not args.daily_evidence.parent.is_dir()
+                    or args.daily_evidence.is_relative_to(ROOT)):
+                parser.error('--daily-evidence needs a new .gz file outside the worktree')
         if args.acknowledge:
             if args.run or args.preflight or args.base or args.category or args.guards or args.list or args.json or args.keep_diagnostics or args.workers != 1 or args.rom_directory or args.headless_gl or args.max_minutes is not None or media_only or args.uncapped:
                 parser.error('--acknowledge must be used alone')
@@ -900,6 +926,10 @@ def main(argv=None):
             with worktree_build_slot(ROOT, **deadline_options) as tree_fd:
                 print(f'Worktree lock wait: {time.monotonic() - before_lock:.2f}s', flush=True)
                 plan = build_plan()
+                if args.daily_evidence is not None:
+                    if git(ROOT, 'status', '--porcelain', '--untracked-files=normal'):
+                        raise ValueError('Daily smoke requires a clean worktree')
+                    plan['mode'] = 'daily'
                 if args.headless_gl is not None:
                     plan['headless_gl'] = args.headless_gl
                 if args.rom_directory is not None:
@@ -932,7 +962,8 @@ def main(argv=None):
                 entered_run = True
                 return run_plan(ROOT, plan, minutes, args.keep_diagnostics,
                                 rom_directory=args.rom_directory, admission=admission, tree_fd=tree_fd,
-                                skip_policy=skip_policy, clean_passed=True, **deadline_options)
+                                skip_policy=skip_policy, clean_passed=True, daily_evidence=args.daily_evidence,
+                                **deadline_options)
         display = plan if args.json else {
             **{k: v for k, v in plan.items() if k not in ('tests', 'changed_paths', 'deferred_tests', 'affected_disc_tests',
                          'affected_rom_tests', 'deferred_disc_tests', 'deferred_rom_tests')},
