@@ -110,18 +110,6 @@ public interface MultiPieceSolidProvider extends SolidObjectProvider {
     }
 
     /**
-     * Gives a provider that folds separately executed ROM child slots into one
-     * engine instance a chance to defer a newly detected sloped landing until
-     * the virtual child's dispatch. The resolver calls this only for a fresh
-     * airborne standing probe and leaves the player untouched when it returns
-     * {@code true}.
-     */
-    default boolean defersNewSlopedPieceLanding(int pieceIndex, PlayableEntity player,
-                                                int frameCounter) {
-        return false;
-    }
-
-    /**
      * Whether {@link #getPieceLandingHalfWidth(int)} publishes the native
      * per-piece top width directly, rather than relying on the shared
      * {@code collisionHalfWidth - $B} SolidObject heuristic.

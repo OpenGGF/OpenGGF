@@ -274,7 +274,9 @@ under the matching area heading; see the
   before emerging. Its side drill can grab Sonic after a pulley releases him
   earlier in the same frame.
   Mushroom Hill pollen now finishes its rise offscreen before retiring,
-  so the pollen cap and random draws follow the cartridge.
+  so the pollen cap and random draws follow the cartridge. Mushroom catapult
+  caps now run in their own slots, so a drill can release Sonic before the
+  side cap checks his footing.
 
 - **Carnival Night Act 1:** Solo Sonic's temporary Tails starts at Sonic's
   position and takes flight on his first CPU dispatch. Tails keeps flying
