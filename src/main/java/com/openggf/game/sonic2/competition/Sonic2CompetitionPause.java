@@ -3,6 +3,7 @@ package com.openggf.game.sonic2.competition;
 import com.openggf.control.InputActionMasks;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PlayerInputState;
+import com.openggf.game.internal.CampaignPauseControls;
 import com.openggf.game.rewind.RewindSnapshottable;
 
 import java.util.Objects;
@@ -18,7 +19,7 @@ import java.util.Objects;
  * wait before supplying its sample. Reset does not invent a controller sample.
  */
 final class Sonic2CompetitionPause implements RewindSnapshottable<Sonic2CompetitionPause.State> {
-    private static final int START = 0x80, A = 0x40, B = 0x10, C = 0x20;
+    private static final int START = 0x80;
 
     enum Wait { ORDINARY_WAIT, PAUSE_WAIT }
     enum Exit { NONE, TITLE_SCREEN }
@@ -113,9 +114,10 @@ final class Sonic2CompetitionPause implements RewindSnapshottable<Sonic2Competit
         }
         // Shipped source priority: P1 A pressed, P1 B held/C pressed, then
         // either player's Start pressed. S2 has no Time Attack B exit branch.
-        if (slowMotion && (one & A) != 0) {
+        var cheat = CampaignPauseControls.cheat(sample.player1(), slowMotion);
+        if (cheat == CampaignPauseControls.Cheat.TITLE) {
             state = new State(one, two, false, Continuation.ORDINARY_WAIT, Exit.TITLE_SCREEN);
-        } else if (slowMotion && (((one >>> 8) & B) != 0 || (one & C) != 0)) {
+        } else if (cheat == CampaignPauseControls.Cheat.ADVANCE) {
             state = new State(one, two, true, Continuation.ORDINARY_WAIT, Exit.NONE);
         } else if (((one | two) & START) != 0) {
             state = new State(one, two, false, Continuation.ORDINARY_WAIT, Exit.NONE);

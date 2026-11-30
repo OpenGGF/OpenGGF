@@ -55,6 +55,8 @@ public final class Kis2TitleScreen implements TitleScreenProvider,
     public boolean isSlowMotionUnlocked() { return titleInput.isSlowMotionUnlocked(); }
 
     @Override public void initializeDirectTitle() {
+        GameServices.audio().playMusicMailboxNativeRequest(
+                com.openggf.game.sonic2.audio.Sonic2SmpsConstants.CMD_STOP_ALL);
         initialize();
         beginTitleFade();
     }

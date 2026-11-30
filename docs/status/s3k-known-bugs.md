@@ -6543,8 +6543,8 @@ against `sub_32F56` (sonic3k.asm:68990-69032) and Obj_Bumper
   item placement. Level select reads the debug flag for its character-denial
   bypass and its A-held Blue Spheres override. The level-start sound-test
   extra (`loc_663A`), the Blue Spheres override from ordinary stage entry,
-  single-player slow motion, reverse gravity and the animation debugger
-  remain unimplemented. The placement timer lacks the 10:00-to-9:00 wrap.
+  reverse gravity and the animation debugger remain unimplemented.
+  The placement timer lacks the 10:00-to-9:00 wrap.
   The Pachinko catalogue retains `Obj_PachinkoInvisibleUnknown` (S3KL $E9)
   without a placement factory.
 - **ROM behavior** — `LevelSelect_CheckKnuckles` (sonic3k.asm:10210-10222)

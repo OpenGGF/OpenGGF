@@ -61,12 +61,21 @@ final class LiveRewindStepper implements RewindSeekAwareEngineStepper {
             InputHandler liveInput,
             LevelFrameContext context,
             PlcLifecycleFrame lifecycleFrame) {
+        var metadata = inputs.pacingFrame(input.frameIndex());
+        if (metadata != null && metadata.isCampaignPauseWait(owner)) {
+            try {
+                metadata.restoreBeforeTick(owner, null);
+                LevelFrameStep.serviceVBlankOnly(context, lifecycleFrame, PlcLifecyclePhase.NORMAL_PAUSE);
+                metadata.restoreAfterTick(owner, null);
+                return LevelFrameResult.PAUSED;
+            } finally {
+                metadata.endReplay(owner);
+            }
+        }
         com.openggf.game.internal.BonusStageFrameLifecycle.beforeReplayFrame(owner);
-        // Live history contains completed gameplay ticks, not the paused host
-        // presentations between them. The first recorded tick after gamepad
-        // unpause still holds Start; applying it as another ROM pause would
-        // suppress the tick being reconstructed. Preserve the original pad
-        // sample for gameplay below, but only re-admit the initial sprite pass.
+        // The remaining history rows are admitted level ticks. A frame
+        // released by native B/C can still carry Game_paused; replay the
+        // admitted body and restore the retained pause continuation afterward.
         if (context.gameStateManager() != null) {
             context.gameStateManager().setGamePaused(false);
         }
@@ -82,7 +91,6 @@ final class LiveRewindStepper implements RewindSeekAwareEngineStepper {
         }
         Bk2FrameInput previous =
                 inputs.read(Math.max(inputs.earliestFrame(), input.frameIndex() - 1));
-        var metadata = inputs.pacingFrame(input.frameIndex());
         var gameplayMode = owner;
         var recorded = RecordedInputSnapshots.fromBk2(input, previous);
         liveInput.setLogicalOverride(metadata == null ? recorded : metadata.admitted(recorded, gameplayMode, null));

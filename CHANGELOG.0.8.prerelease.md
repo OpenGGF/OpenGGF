@@ -36,6 +36,12 @@ under the matching area heading; see the
   their respective sound-test codes finish. The Angel Island vine unlocks
   the locked-on Sonic 3 & Knuckles title's Sound Test choice, which opens
   Level Select. The vine unlock also admits the Mushroom Hill pulley debug code.
+  With the cartridge's slow-motion flag unlocked, pause during a campaign
+  level and press A for the title, hold B to play every other frame, or
+  press C to advance one frame. Start resumes normal play. These controls
+  work in Sonic 1, Sonic 2, Knuckles in Sonic 2 and Sonic 3 & Knuckles.
+  Entering this pause closes an active user recording at its last complete
+  gameplay frame.
 
 - **Locked-on Sonic 3 & Knuckles level select:** the ROM's 33 choices now
   include the Lava Reef boss, Hidden Palace, the Death Egg finale, Pachinko,

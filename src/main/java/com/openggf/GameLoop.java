@@ -735,7 +735,9 @@ public class GameLoop {
                 ? com.openggf.game.mode.ControlledFrameRuntime.controller(resolveGameplayModeContext()) : null;
         // Configuration holds retain their ROM-backed menu soundtrack and feedback.
         // Window/user pause still silences the complete presentation as before.
-        return paused || userPaused || controller != null && controller.presentationPaused();
+        return paused || userPaused || controller != null && controller.presentationPaused()
+                || currentGameMode == GameMode.LEVEL && levelIterationAdmission.campaignPauseWait()
+                && !liveRewindManager.isRewindingOrReleasing();
     }
 
     /**
@@ -1116,7 +1118,7 @@ public class GameLoop {
                         || mode != currentGameMode || context != current
                         || level != (levelManager == null ? null : levelManager.getCurrentLevel())
                         || currentGameMode == GameMode.LEVEL && current != null
-                        && current.getGameStateManager() != null && current.getGameStateManager().isGamePaused()) {
+                        && GameLoopPauseInput.discardsGameplayInput(current.getGameStateManager())) {
                     com.openggf.control.InputHandlerInternalAccess.discardOrderedGameplayInput(inputHandler);
                 }
             }
@@ -1126,7 +1128,8 @@ public class GameLoop {
     private void updateInputPassUserPause(GameLoopPauseInput.Ownership ownership, boolean takeoverConsumedPausePress) {
         boolean specialStageOwnsStart = !userPaused && inputHandler.logical().player1().startPressed()
                 && specialStageLifecycle.ownsStartInput();
-        boolean nativeOwnsStart = specialStageOwnsStart || demoOwnsInput();
+        boolean nativeOwnsStart = specialStageOwnsStart || demoOwnsInput()
+                || GameLoopPauseInput.campaignOwnsStart(currentGameMode, gameplayMode, userPaused, playbackDebugManager, hostedRuns);
         boolean nextUserPaused = !ownership.hostPauseExit() && GameLoopPauseInput.nextUserPaused(currentGameMode, inputHandler,
                 configService, userPaused, ownership.ownsPause() || nativeOwnsStart, takeoverConsumedPausePress,
                 playbackDebugManager, userRecordingControls::handlePlaybackTakeoverRequest);
@@ -1315,7 +1318,7 @@ public class GameLoop {
             return;
         }
         if (!overlayOwnsPause && !titleOwnsEscape) escapeToMasterTitleController.update(currentGameMode, inputHandler);
-        if (currentGameMode == GameMode.LEVEL && !overlayOwnsPause && !demoOwnsInput()) {
+        if (GameLoopPauseInput.acceptsRecordingControls(currentGameMode, overlayOwnsPause || demoOwnsInput(), gameState)) {
             userRecordingControls.updateLevelControlInput(inputHandler);
         }
 
@@ -1456,7 +1459,7 @@ public class GameLoop {
             if (!updateLevelMode(doFrameStep)) {
                 return;
             }
-            if (GameLoopTitleEntryFade.beginAfterLevelPass(this, audioManager::stopMusic)) userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
+            GameLoopTitleEntryFade.finishLevelPass(this, audioManager::stopMusic, userRecordingControls);
         } else if (currentGameMode == GameMode.BONUS_STAGE) {
             updateBonusStageMode(doFrameStep);
         }
@@ -1512,13 +1515,12 @@ public class GameLoop {
                 () -> LevelIterationAdmissionController
                         .prepareTraceRunAdmissionAndHardwareTiming(
                                 currentGameMode, this::syncPlaybackInputBridge),
-                LevelIterationAdmissionController
-                        ::deactivateTraceHardwareTimingForAdmission);
+                LevelIterationAdmissionController::deactivateTraceHardwareTimingForAdmission,
+                GameLoopPauseInput.campaignSample(inputHandler, configService, playbackDebugManager,
+                        hostedRuns, overlayOwnsPause || demoOwnsInput() || isNonRewindableTransitionPending()));
         if (admission == LevelFrameResult.PAUSED) {
-            hostedRuns.suspendInput();
-            LevelFrameStep.serviceVBlankOnly(LevelFrameContext.from(gameplayMode),
-                    activePlcLifecycleFrame, PlcLifecyclePhase.NORMAL_PAUSE);
-            inputHandler.update();
+            levelIterationAdmission.servicePauseWait(gameplayMode, activePlcLifecycleFrame, inputHandler,
+                    hostedRuns, liveRewindManager);
             return false;
         }
         if (admission == LevelFrameResult.SETUP_ONLY) {
@@ -1772,6 +1774,10 @@ public class GameLoop {
                         activePlcLifecycleFrame, this::executeLevelFrame);
                 if (frameResult == LevelFrameResult.GAMEPLAY_FRAME) {
                     playbackDebugManager.onCurrentGameplayTickExecuted();
+                    if (continueScreen.finishCampaignPauseExit(executedOwner)) {
+                        advanceGameplayAudioFrameForTick(doFrameStep);
+                        return true;
+                    }
                 }
                 if (frameResult == LevelFrameResult.SETUP_ONLY) {
                     return false;
@@ -2302,7 +2308,6 @@ public class GameLoop {
 
     private LevelFrameResult executeLevelFrame() {
         spriteManager.publishHeldInputForLevelEvents(inputHandler);
-        // Native pause is reserved for recorded controller input.
         userRecordingControls.beforeLevelFrame(inputHandler);
         if (hostedRuns.isActive()) {
             hostedRuns.beforeStep(inputHandler);

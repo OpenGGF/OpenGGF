@@ -1,6 +1,12 @@
 package com.openggf;
 
+import com.openggf.control.InputHandler;
+import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.debug.playback.PlaybackDebugManager;
+import com.openggf.game.NativeGameStateOps;
+import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame;
+import com.openggf.game.resources.PlcLifecyclePhase;
+import com.openggf.game.rewind.LiveRewindManager;
 import com.openggf.game.GameMode;
 import com.openggf.game.SpecialStageStartupPolicy;
 import com.openggf.game.recording.UserRecordingRuntimeControls;
@@ -24,6 +30,7 @@ final class LevelIterationAdmissionController {
     private final Consumer<GameplayModeContext> initialAssemblyCompleted;
     private boolean seamlessBoundaryCompletionPending;
     private boolean freshLoadThisIteration;
+    private boolean campaignPauseWait;
     // LevelManager owns whether a fresh boundary is pending. While it is,
     // admission progresses from title completion to one unpaused ordinary
     // boundary, then assembly. The load-iteration hold is independent: even a
@@ -46,6 +53,7 @@ final class LevelIterationAdmissionController {
 
     void beginIteration() {
         freshLoadThisIteration = false;
+        campaignPauseWait = false;
         // A first-iteration mark left by a load outside this iteration (a harness or headless boot) is not ours.
         var loadRunsFirst = loadRunsFirstIteration();
         if (loadRunsFirst != null) loadRunsFirst.forgetIterationRunByLoad();
@@ -93,6 +101,24 @@ final class LevelIterationAdmissionController {
             Runnable startPendingTitleCard,
             Runnable activateRepresentedHardwareTiming,
             Runnable deactivateHardwareTimingGap) {
+        return admit(mode, updateTitleCard, titleReleaseResult, levelManager, gameplayMode, startEdge,
+                recordingControls, routeSeamlessBeforeApply, startPendingTitleCard,
+                activateRepresentedHardwareTiming, deactivateHardwareTimingGap, null);
+    }
+
+    LevelFrameResult admit(
+            GameMode mode,
+            BooleanSupplier updateTitleCard,
+            Supplier<LevelFrameResult> titleReleaseResult,
+            LevelManager levelManager,
+            GameplayModeContext gameplayMode,
+            boolean startEdge,
+            UserRecordingRuntimeControls recordingControls,
+            Predicate<SeamlessLevelTransitionRequest> routeSeamlessBeforeApply,
+            Runnable startPendingTitleCard,
+            Runnable activateRepresentedHardwareTiming,
+            Runnable deactivateHardwareTimingGap,
+            LogicalInputSnapshot campaignInput) {
         if (mode == GameMode.TITLE_CARD) {
             // Level's locked title loop already belongs to the destination
             // load (S2 Level_TtlCard / Level_StartGame). It cannot leave a
@@ -140,8 +166,7 @@ final class LevelIterationAdmissionController {
             }
             // Native Pause_Game belongs to LevelLoop, after the fresh
             // palette/title loops have completed (loc_64DC -> LevelLoop).
-            var gameState = LevelFrameContext.from(gameplayMode).gameStateManager();
-            if (gameState != null && gameState.applyPauseToggle(startEdge)) {
+            if (holdsPause(LevelFrameContext.from(gameplayMode), startEdge, campaignInput, recordingControls)) {
                 return LevelFrameResult.PAUSED;
             }
             pauseAlreadyChecked = true;
@@ -174,9 +199,35 @@ final class LevelIterationAdmissionController {
         } else {
             activateRepresentedHardwareTiming.run();
         }
-        return LevelFrameStep.admit(
-                LevelFrameContext.from(gameplayMode), levelManager,
-                pauseAlreadyChecked ? false : startEdge).result();
+        var frameContext = LevelFrameContext.from(gameplayMode);
+        boolean checkPause = !pauseAlreadyChecked;
+        return LevelFrameStep.admit(levelManager,
+                () -> checkPause ? holdsPause(frameContext, startEdge, campaignInput, recordingControls)
+                        : campaignInput == null && holdsPause(frameContext, false, null, recordingControls), frameContext).result();
+    }
+
+    private boolean holdsPause(LevelFrameContext context, boolean startEdge, LogicalInputSnapshot campaignInput,
+                               UserRecordingRuntimeControls recordingControls) {
+        boolean held = GameLoopCampaignPause.holds(context, startEdge, campaignInput);
+        var state = context.gameStateManager();
+        boolean campaignPause = campaignInput != null && state != null && NativeGameStateOps.hasCampaignPauseContinuation(state);
+        if (campaignPause) {
+            // A user recording starts from a clean launch and stores gameplay
+            // rows. Keep the Start edge and unrepresented native waits out of it.
+            recordingControls.stopActiveRecording(UserRecordingStopReason.NATIVE_PAUSE);
+        }
+        campaignPauseWait = held && campaignPause;
+        return held;
+    }
+
+    boolean campaignPauseWait() { return campaignPauseWait; }
+
+    void servicePauseWait(GameplayModeContext context, PlcLifecycleFrame frame, InputHandler input,
+                          HostedRunController hostedRuns, LiveRewindManager rewind) {
+        hostedRuns.suspendInput();
+        LevelFrameStep.serviceVBlankOnly(LevelFrameContext.from(context), frame, PlcLifecyclePhase.NORMAL_PAUSE);
+        if (campaignPauseWait) rewind.recordExternalPauseWait(context, input);
+        input.update();
     }
 
     boolean completePendingBoundary(

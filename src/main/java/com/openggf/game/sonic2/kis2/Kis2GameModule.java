@@ -222,6 +222,11 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
 
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.internal.CampaignPauseControls.class && kis2Image().isPresent()) {
+            // TailsNameCheat writes both unlock bytes (docs/kis2disasm/s2.asm:4924-4940).
+            return type.cast(new com.openggf.game.internal.CampaignPauseControls(
+                    () -> titleScreen != null && titleScreen.isSlowMotionUnlocked(), true));
+        }
         if (type == LevelDebugPlacementProvider.class && kis2Image().isPresent()) {
             if (levelDebugPlacement == null) {
                 levelDebugPlacement = new Sonic2LevelDebugPlacement(kis2Image().orElseThrow());

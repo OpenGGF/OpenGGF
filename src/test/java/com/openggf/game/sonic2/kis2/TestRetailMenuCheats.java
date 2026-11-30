@@ -253,7 +253,7 @@ class TestRetailMenuCheats {
         }
     }
 
-    private static void press(InputHandler input, Consumer<InputHandler> update, int direction,
+    static void press(InputHandler input, Consumer<InputHandler> update, int direction,
                               int action, boolean start) {
         input.setLogicalOverride(LogicalInputSnapshot.ofPlayers(
                 PlayerInputState.of(direction, direction, action, action, start, start), null));
@@ -261,7 +261,7 @@ class TestRetailMenuCheats {
         input.setLogicalOverride(LogicalInputSnapshot.neutral());
     }
 
-    private static final class SoundTest {
+    static final class SoundTest {
         private final InputHandler input;
         private final Consumer<InputHandler> update;
         private int value;
