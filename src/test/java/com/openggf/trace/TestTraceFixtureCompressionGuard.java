@@ -68,13 +68,14 @@ class TestTraceFixtureCompressionGuard {
     }
 
     /**
-     * The same two name patterns the repo's commit policy
+     * The payload names the repo's commit policy
      * ({@code .githooks/validate-policy.sh}) and the harness compressor use.
      * A {@code .gz} sibling does not match, which is the whole point.
      */
     private static boolean isUncompressedPayload(String fileName) {
         return (fileName.startsWith("aux_state") && fileName.endsWith(".jsonl"))
-                || (fileName.startsWith("physics") && fileName.endsWith(".csv"));
+                || (fileName.startsWith("physics") && fileName.endsWith(".csv"))
+                || fileName.equals("vint_service_timing.jsonl");
     }
 
     private static Set<String> scanUncompressedPayloads(Path root)
@@ -140,7 +141,7 @@ class TestTraceFixtureCompressionGuard {
 
     /**
      * Proves the guard bites, against a temp tree rather than the read-only
-     * fixture tree: a newly added payload of either name is caught at any
+     * fixture tree: a newly added plain payload, including an empty V-INT timing stream, is caught at any
      * depth, while the gzips, the sidecar JSON and an unrelated CSV are not.
      * Without this, a guard that silently matched nothing would still report
      * green forever.
@@ -155,6 +156,8 @@ class TestTraceFixtureCompressionGuard {
         Files.writeString(segment.resolve("physics_special_stage.csv"), "f\n");
         Files.writeString(segment.resolve("aux_state.jsonl.gz"), "gz");
         Files.writeString(segment.resolve("physics.csv.gz"), "gz");
+        Files.writeString(segment.resolve("vint_service_timing.jsonl"), "");
+        Files.writeString(root.resolve("vint_service_timing.jsonl.gz"), "gz");
         Files.writeString(segment.resolve("metadata.json"), "{}\n");
         Files.writeString(root.resolve("run_manifest.json"), "{}\n");
 
@@ -163,7 +166,8 @@ class TestTraceFixtureCompressionGuard {
         Set<String> expected = new TreeSet<>(Set.of(
                 relativize(segment.resolve("aux_state.jsonl")),
                 relativize(segment.resolve("physics.csv")),
-                relativize(segment.resolve("physics_special_stage.csv"))));
+                relativize(segment.resolve("physics_special_stage.csv")),
+                relativize(segment.resolve("vint_service_timing.jsonl"))));
         assertEquals(expected, found);
     }
 
