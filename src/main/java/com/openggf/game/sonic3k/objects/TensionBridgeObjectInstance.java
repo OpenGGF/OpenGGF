@@ -1,6 +1,8 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rewind.RewindCapturedReference;
+import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
@@ -130,7 +132,6 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
 
     // Lazily resolved (can't call services() in constructor)
     private Variant variant;
-    private String artKey;
     private int[] segmentFrames; // ICZ per-segment animation, null for non-ICZ
 
     private int depressionAngle;    // $3E: 0 to MAX_DEPRESSION_ANGLE
@@ -144,6 +145,12 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
     private boolean collapseActive;
     private boolean collapsed;
     private int collapseTimer;
+
+    private boolean displayGroupsInitialized;
+    @RewindCapturedReference(reason = "The first display SST is retired or transferred by this bridge.")
+    private BridgeDisplayGroup firstDisplayGroup;
+    @RewindCapturedReference(reason = "The second display SST is retired or transferred by this bridge.")
+    private BridgeDisplayGroup secondDisplayGroup;
 
     public TensionBridgeObjectInstance(ObjectSpawn spawn) {
         super(spawn, "TensionBridge");
@@ -295,6 +302,7 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        initializeDisplayGroups();
         Variant v = resolveVariant();
 
         // Trigger-collapse variant: check trigger each frame (loc_387B6)
@@ -517,6 +525,9 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
         // Spawn fragment for each segment
         spawnCollapseFragments();
 
+        firstDisplayGroup = null;
+        secondDisplayGroup = null;
+
         // sfx_BridgeCollapse
         try {
             services().playSfx(Sonic3kSfx.BRIDGE_COLLAPSE.id);
@@ -524,7 +535,8 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
     }
 
     private void spawnCollapseFragments() {
-        int startX = spawn.x() - ((segmentCount >> 1) * SEGMENT_WIDTH);
+        ObjectManager manager = services().objectManager();
+        int startX = segmentStartX();
         for (int i = 0; i < segmentCount; i++) {
             int fragX = startX + (i * SEGMENT_WIDTH);
             int fragY = baseY + segmentYOffsets[i];
@@ -533,8 +545,22 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
             String fragArtKey = resolveArtKey();
             boolean highPri = isHighPriority();
             int fragBucket = getPriorityBucket();
-            spawnChild(() -> new BridgeFragment(fragX, fragY, frame, delay,
-                    fragArtKey, highPri, fragBucket));
+            BridgeDisplayGroup display = switch (i) {
+                case 0 -> firstDisplayGroup;
+                case 8 -> secondDisplayGroup;
+                default -> null;
+            };
+            if (display != null && display.getSlotIndex() >= 0) {
+                // sub_389DE (sonic3k.asm:75880-75913) starts each group
+                // by converting its original display slot into the first fragment.
+                int slot = ObjectLifetimeOps.detachSlotForTransfer(display);
+                ObjectLifetimeOps.expireDynamic(display);
+                ObjectLifetimeOps.addReplacementAtTransferredSlot(manager,
+                        new BridgeFragment(fragX, fragY, frame, delay, fragArtKey, highPri, fragBucket), slot);
+            } else {
+                spawnChild(() -> new BridgeFragment(fragX, fragY, frame, delay,
+                        fragArtKey, highPri, fragBucket));
+            }
         }
     }
 
@@ -558,29 +584,88 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
         }
     }
 
-    // --- Rendering ---
+    // sub_38756 (sonic3k.asm:75608-75633) allocates each display group
+    // after the bridge's own slot, in segment order.
+    private void initializeDisplayGroups() {
+        if (displayGroupsInitialized || services().objectManager() == null || getSlotIndex() < 0) return;
+        displayGroupsInitialized = true;
+        firstDisplayGroup = createDisplayGroup(0);
+        if (segmentCount > 8) {
+            secondDisplayGroup = createDisplayGroup(8);
+        }
+    }
+
+    private BridgeDisplayGroup createDisplayGroup(int firstSegment) {
+        int count = Math.min(8, segmentCount - firstSegment);
+        int centerX = segmentStartX() + (firstSegment + (count >> 1)) * SEGMENT_WIDTH - 8;
+        ObjectSpawn groupSpawn = new ObjectSpawn(centerX, baseY,
+                Sonic3kObjectIds.TENSION_BRIDGE, firstSegment, 0, false, baseY);
+        return spawnChild(() -> new BridgeDisplayGroup(groupSpawn, this));
+    }
+
+    @Override
+    public void onUnload() {
+        if (firstDisplayGroup != null) ObjectLifetimeOps.expireDynamic(firstDisplayGroup);
+        if (secondDisplayGroup != null) ObjectLifetimeOps.expireDynamic(secondDisplayGroup);
+    }
+
+    private int segmentStartX() {
+        return spawn.x() - ((segmentCount >> 1) * SEGMENT_WIDTH);
+    }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (collapsed || collapseActive) return;
+        // loc_3887C (sonic3k.asm:75721-75722) draws from the child slots.
+    }
 
-        PatternSpriteRenderer renderer = getRenderer(resolveArtKey());
-        if (renderer == null || !renderer.isReady()) return;
+    private static final class BridgeDisplayGroup extends AbstractObjectInstance
+            implements RewindRecreatable {
+        @RewindTransient(reason = "Structural parent is reconstructed from the captured construction family.")
+        private final TensionBridgeObjectInstance bridge;
 
-        // Segment X positions: bridgeX - (segCount/2)*16, +16 per segment
-        int startX = spawn.x() - ((segmentCount >> 1) * SEGMENT_WIDTH);
-        // sub_38756 (sonic3k.asm:75608-75633) creates flag-$40 child groups
-        // with $40/$08 bounds. Their centres are the middle segment minus8.
-        for (int group = 0; group < segmentCount; group += 8) {
-            int count = Math.min(8, segmentCount - group);
-            int groupX = startX + (group + (count >> 1)) * SEGMENT_WIDTH - 8;
-            if (!isWithinBuildSpritesBounds(groupX, baseY, 0x40, 8)) continue;
-            for (int i = group; i < group + count; i++) {
-                int x = startX + (i * SEGMENT_WIDTH);
-                int y = baseY + segmentYOffsets[i];
-                int frame = (segmentFrames != null) ? segmentFrames[i] : 0;
-                // Every native HCZ/ICZ/LRZ segment frame is exactly one piece.
-                // loc_1B07A (sonic3k.asm:36743-36766) tests its origin, not its extent.
+        private BridgeDisplayGroup(ObjectSpawn spawn, TensionBridgeObjectInstance bridge) {
+            super(spawn, "TensionBridgeDisplayGroup");
+            this.bridge = bridge;
+        }
+
+        @Override
+        public BridgeDisplayGroup recreateForRewind(RewindRecreateContext ctx) {
+            var owner = ctx.capturedParent(TensionBridgeObjectInstance.class);
+            return owner == null ? null : new BridgeDisplayGroup(ctx.spawn(), owner);
+        }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            // The parent drives the group's segment positions and frames.
+        }
+
+        @Override
+        public int getPriorityBucket() {
+            return bridge.getPriorityBucket();
+        }
+
+        @Override
+        public boolean isHighPriority() {
+            return bridge.isHighPriority();
+        }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
+            // Native BuildSprites subtracts the camera in a word before testing the group bounds.
+            int groupX = cameraLeft() + (short) (getX() - cameraLeft());
+            if (bridge.collapsed || bridge.collapseActive
+                    || !isWithinBuildSpritesBounds(groupX, getY(), 0x40, 8)) return;
+
+            PatternSpriteRenderer renderer = bridge.getRenderer(bridge.resolveArtKey());
+            if (renderer == null || !renderer.isReady()) return;
+
+            int firstSegment = spawn.subtype();
+            int end = Math.min(firstSegment + 8, bridge.segmentCount);
+            for (int i = firstSegment; i < end; i++) {
+                int x = bridge.segmentStartX() + i * SEGMENT_WIDTH;
+                int y = bridge.baseY + bridge.segmentYOffsets[i];
+                int frame = bridge.segmentFrames == null ? 0 : bridge.segmentFrames[i];
+                // loc_1B07A (sonic3k.asm:36743-36766) clips each piece by its origin.
                 var bounds = renderer.getFrameBoundsForIndex(frame);
                 int screenX = x + bounds.minX() - cameraLeft();
                 int screenY = y + bounds.minY() - cameraTop();
@@ -595,13 +680,11 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
     // --- Helpers ---
 
     private String resolveArtKey() {
-        if (artKey != null) return artKey;
-        artKey = switch (resolveZoneId()) {
+        return switch (resolveZoneId()) {
             case Sonic3kZoneIds.ZONE_ICZ -> Sonic3kObjectArtKeys.TENSION_BRIDGE_ICZ;
             case Sonic3kZoneIds.ZONE_LRZ -> Sonic3kObjectArtKeys.TENSION_BRIDGE_LRZ;
             default -> Sonic3kObjectArtKeys.TENSION_BRIDGE_HCZ;
         };
-        return artKey;
     }
 
     private int resolveZoneId() {

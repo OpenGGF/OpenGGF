@@ -366,9 +366,14 @@ public class IczStalagtiteObjectInstance extends AbstractObjectInstance
         }
 
         @Override
-        public void update(int vIntRunCount, PlayableEntity player) {
+        protected void beforeDebrisMotion() {
             animateRaw();
-            super.update(vIntRunCount, player);
+        }
+
+        @Override
+        protected boolean usesDeferredRangeRetirement() {
+            // loc_8B230 (sonic3k.asm:189587-189600) installs AnimateRaw_MoveChkDel and tail-calls Set_IndexedVelocity.
+            return true;
         }
 
         private void animateRaw() {
@@ -397,6 +402,7 @@ public class IczStalagtiteObjectInstance extends AbstractObjectInstance
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
+            if (isPendingRangeRetirement()) return;
             PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.ICZ_PLATFORMS);
             if (renderer != null) {
                 renderer.drawFrameIndex(mappingFrame, getX(), getY(), false, false, DRAW_PALETTE);

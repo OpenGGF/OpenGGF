@@ -16,6 +16,12 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 3 & Knuckles tension bridges** draw from their own display objects and
+  preserve those objects’ slots through rewind.
+
+- **IceCap ice fragments** keep their object slots until the cartridge would
+  free them. Spilled rings use the resulting object slots for their floor checks.
+
 - **Angel Island's hollow tree** now uses the cartridge's Player 2 standing
   bit selection when Player 1 changes riding pose.
 

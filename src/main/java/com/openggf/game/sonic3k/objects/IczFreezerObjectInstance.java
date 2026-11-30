@@ -994,9 +994,14 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
         }
 
         @Override
-        public void update(int vIntRunCount, PlayableEntity player) {
+        protected void beforeDebrisMotion() {
             animateRaw();
-            super.update(vIntRunCount, player);
+        }
+
+        @Override
+        protected boolean usesDeferredRangeRetirement() {
+            // loc_8A8DC (sonic3k.asm:188512-188527) installs AnimateRaw_MoveChkDel and tail-calls Set_IndexedVelocity.
+            return true;
         }
 
         private void animateRaw() {
@@ -1025,6 +1030,7 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
+            if (isPendingRangeRetirement()) return;
             PatternSpriteRenderer renderer = getRenderer(ART_KEY);
             if (renderer != null) {
                 renderer.drawFrameIndex(mappingFrame, getX(), getY(), false, false, PALETTE);
