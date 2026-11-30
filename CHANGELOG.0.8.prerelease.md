@@ -277,7 +277,8 @@ under the matching area heading; see the
   so the pollen cap and random draws follow the cartridge. Mushroom catapult
   caps now run in their own slots, so a drill can release Sonic before the
   side cap checks his footing. Jumping off a mushroom parachute preserves
-  Sonic’s position as the roll starts.
+  Sonic’s position as the roll starts. A parachute with no remaining riders
+  drifts away without grabbing another player.
 
 - **Carnival Night Act 1:** Solo Sonic's temporary Tails starts at Sonic's
   position and takes flight on his first CPU dispatch. Tails keeps flying

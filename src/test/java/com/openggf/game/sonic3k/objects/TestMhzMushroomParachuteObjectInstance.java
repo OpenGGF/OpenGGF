@@ -277,6 +277,30 @@ class TestMhzMushroomParachuteObjectInstance {
     }
 
     @Test
+    void detachedParachuteDoesNotGrabTailsAfterSonicJumpsOff() {
+        var parachute = new MhzMushroomParachuteObjectInstance(
+                new ObjectSpawn(0x1500, 0x0500, MHZ_MUSHROOM_PARACHUTE, 0, 0, false, 0));
+        var sonic = playerAtGrabWindow(0x1500, 0x0525);
+        var tails = playerAtGrabWindow(0x1480, 0x0525);
+        parachute.setServices(new TestObjectServices().withSidekicks(List.of(tails)));
+        parachute.update(0, sonic);
+        assertTrue(sonic.isObjectControlled());
+        assertFalse(tails.isObjectControlled());
+
+        sonic.setJumpInputPressed(true, true);
+        sonic.setLogicalInputState(false, false, false, false, true, true);
+        parachute.update(1, sonic);
+        assertFalse(sonic.isObjectControlled());
+
+        tails.setCentreX((short) parachute.getX());
+        tails.setCentreY((short) (parachute.getY() + 0x25));
+        int tailsY = tails.getCentreY();
+        parachute.update(2, sonic);
+        assertFalse(tails.isObjectControlled(), "loc_3F572 does not scan the P2 grab window");
+        assertEquals(tailsY, tails.getCentreY());
+    }
+
+    @Test
     void offscreenCarriedPlayerUsesRomInvalidReleaseBranch() {
         Sonic3kObjectRegistry registry = new ZoneForTestRegistry(Sonic3kZoneIds.ZONE_MHZ);
         ObjectInstance parachute = registry.create(new ObjectSpawn(
