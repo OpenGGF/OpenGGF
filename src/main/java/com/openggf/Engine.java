@@ -818,8 +818,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			// Get the window size passed to glfwCreateWindow
 			glfwGetWindowSize(window, pWidth, pHeight);
 
-			// Center the window when the desktop video mode is available.
-			long primaryMonitor = glfwGetPrimaryMonitor();
+			// Center the window when the desktop video mode is available (Wayland: compositor places it).
+			long primaryMonitor = glfwGetPlatform() == GLFW_PLATFORM_WAYLAND ? NULL : glfwGetPrimaryMonitor();
 			GLFWVidMode vidmode = primaryMonitor != NULL ? glfwGetVideoMode(primaryMonitor) : null;
 			if (vidmode != null) {
 				glfwSetWindowPos(

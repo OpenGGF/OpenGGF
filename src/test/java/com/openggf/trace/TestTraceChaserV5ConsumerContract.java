@@ -16,6 +16,8 @@ import com.openggf.trace.TraceFrame;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceRunManifest;
 import com.openggf.tests.TraceChaserTestSupport;
+import com.openggf.game.soniccd.SonicCdGameModule;
+import com.openggf.trace.replay.TraceVIntServiceCoordinator;
 import java.io.Closeable;
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -74,7 +76,7 @@ class TestTraceChaserV5ConsumerContract {
             tests.add(DynamicTest.dynamicTest(testCase.path("id").asText(),
                     () -> executeCase(testCase)));
         }
-        assertEquals(31, tests.size());
+        assertEquals(35, tests.size());
         return tests.stream();
     }
 
@@ -143,6 +145,24 @@ class TestTraceChaserV5ConsumerContract {
         ((com.fasterxml.jackson.databind.node.ObjectNode) current).put("origin_commit", later);
         assertThrows(AssertionError.class,
                 () -> assertOriginCopiesMatch(fixture.checkout(), current, fixture.consumer()));
+    }
+
+    @Test
+    void immutableOriginComparisonAcceptsCopiesFromDifferentCommits() throws Exception {
+        OriginFixture fixture = originFixture("mixed-origins");
+        Path pack = fixture.checkout().resolve("contracts/v5/nested/member space.bin");
+        Path consumerPack = fixture.consumer().resolve(EXPECTED_COPIES.get("contracts/v5"))
+                .resolve("nested/member space.bin");
+        tamperEqualLength(pack);
+        tamperEqualLength(consumerPack);
+        tamperEqualLength(fixture.checkout().resolve("bizhawk-headless/fixtures/gpgx-audio-capability-v1.json"));
+        String packCommit = commitFixture(fixture.checkout());
+
+        assertThrows(AssertionError.class,
+                () -> assertOriginCopiesMatch(fixture.checkout(), fixture.provenance(), fixture.consumer()));
+        var packCopy = (com.fasterxml.jackson.databind.node.ObjectNode) fixture.provenance().path("copies").get(0);
+        packCopy.put("origin_commit", packCommit);
+        assertOriginCopiesMatch(fixture.checkout(), fixture.provenance(), fixture.consumer());
     }
 
     @TestFactory
@@ -379,6 +399,9 @@ class TestTraceChaserV5ConsumerContract {
         }
         JsonNode provenance = JSON.readTree(PROVENANCE.toFile());
         ((com.fasterxml.jackson.databind.node.ObjectNode) provenance).put("origin_commit", commitFixture(checkout));
+        for (JsonNode copy : provenance.path("copies")) {
+            ((com.fasterxml.jackson.databind.node.ObjectNode) copy).remove("origin_commit");
+        }
         return new OriginFixture(checkout, consumer, provenance);
     }
 
@@ -409,6 +432,8 @@ class TestTraceChaserV5ConsumerContract {
         for (JsonNode copy : provenance.path("copies")) {
             String source = copy.path("source").asText();
             String destination = copy.path("destination").asText();
+            assertTrue(copyOrigin(provenance, copy).matches("[0-9a-f]{40}"),
+                    "copy origin must be an immutable full commit ID: " + source);
             assertEquals(null, declared.put(source, destination), "duplicate provenance source " + source);
             Path destinationPath = safeConsumerDestination(consumerRoot, destination);
             Path hashed = copy.has("manifest_sha256")
@@ -460,18 +485,23 @@ class TestTraceChaserV5ConsumerContract {
         return path;
     }
 
+    private static String copyOrigin(JsonNode provenance, JsonNode copy) {
+        return copy.has("origin_commit") ? copy.path("origin_commit").asText()
+                : provenance.path("origin_commit").asText();
+    }
+
     private static void assertOriginCopiesMatch(Path checkout, JsonNode provenance, Path consumerRoot)
             throws Exception {
-        String origin = provenance.path("origin_commit").asText();
-        assertTrue(origin.matches("[0-9a-f]{40}"), "origin must be an immutable full commit ID");
-        try {
-            git(checkout, "cat-file", "-e", origin + "^{commit}");
-        } catch (IOException exception) {
-            throw new AssertionError("declared immutable origin " + origin + " is unavailable in " + checkout
-                    + "; no HEAD fallback or network fetch", exception);
-        }
         for (JsonNode copy : provenance.path("copies")) {
             String source = copy.path("source").asText();
+            String origin = copyOrigin(provenance, copy);
+            assertTrue(origin.matches("[0-9a-f]{40}"), "origin must be an immutable full commit ID");
+            try {
+                git(checkout, "cat-file", "-e", origin + "^{commit}");
+            } catch (IOException exception) {
+                throw new AssertionError("declared immutable origin " + origin + " is unavailable in " + checkout
+                        + "; no HEAD fallback or network fetch", exception);
+            }
             Path destination = safeConsumerDestination(consumerRoot, copy.path("destination").asText());
             String type;
             try {
@@ -660,6 +690,8 @@ class TestTraceChaserV5ConsumerContract {
     private Object parse(String entry, Path root) throws IOException {
         return switch (entry) {
             case "com.openggf.trace.TraceData.load" -> TraceData.load(root);
+            // The portable pack names the stream parser. Exercise it through replay's coordinator.
+            case "com.openggf.trace.timing.VIntServiceTimingStreamLoader.load" -> readVIntService(root);
             case "com.openggf.trace.TraceRunManifest.load+validate" -> {
                 TraceRunManifest manifest = TraceRunManifest.load(root.resolve("run_manifest.json"));
                 manifest.validate(root);
@@ -672,6 +704,21 @@ class TestTraceChaserV5ConsumerContract {
                     S3kSpecialStageTraceData.load(root);
             default -> throw new AssertionError("unknown Java consumer entry: " + entry);
         };
+    }
+
+    private record VIntServiceObservations(boolean observed, List<Integer> unservicedRows) {}
+
+    private static VIntServiceObservations readVIntService(Path root) throws IOException {
+        TraceData trace = TraceData.load(root);
+        TraceVIntServiceCoordinator coordinator =
+                TraceVIntServiceCoordinator.open(root, trace, new SonicCdGameModule());
+        List<Integer> unservicedRows = new ArrayList<>();
+        for (int row = 0; row < trace.frameCount(); row++) {
+            if (!coordinator.vBlankServiced(row)) {
+                unservicedRows.add(row);
+            }
+        }
+        return new VIntServiceObservations(coordinator.recorded(), List.copyOf(unservicedRows));
     }
 
     private Path materialize(JsonNode testCase) throws IOException {

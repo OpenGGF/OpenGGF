@@ -16,6 +16,16 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic CD user recordings** restart from the selected act and time period.
+  Save the run as a BK2 and play it from the Playback Browser with per-frame
+  verification and a check against the original disc’s verified content.
+
+- **Sonic 3 & Knuckles tension bridges** draw from their own display objects and
+  preserve those objects’ slots through rewind.
+
+- **IceCap ice fragments** keep their object slots until the cartridge would
+  free them. Spilled rings use the resulting object slots for their floor checks.
+
 - **Angel Island's hollow tree** now uses the cartridge's Player 2 standing
   bit selection when Player 1 changes riding pose.
 
@@ -1046,6 +1056,10 @@ under the matching area heading; see the
   S3K retail patch packages rebuild the song bank from the active cartridge
   and display a retail-derivation warning in the Mod Manager and log.
 
+- Game Setup shows mod characters and sidekicks by display name with their owning mod.
+  Focus either row to see the exact saved character ID. Open Sidekick to add,
+  reorder, or remove companions in follow order for that game.
+
 - **Sonic CD menu media:** show the native title emblem and Sonic's animation over
   the hub backdrop, display the saved Game Setup values as chips, including the
   team when borrowing from Sonic 3 & Knuckles, and play the title theme in an
@@ -1444,6 +1458,11 @@ under the matching area heading; see the
 
 
 ## Maintenance and release preparation
+
+- **Wayland launches no longer log GLFW errors.** The engine skips setting the
+  window icon and centring the window on Wayland, which supports neither. The
+  compositor places the window and takes the icon from the `.desktop` entry
+  matching the app ID.
 
 - Local change-based smoke selects affected Java test classes within a 15-minute
   wall budget and lists any deferrals, including separate lists for cartridge

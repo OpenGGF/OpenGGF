@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Settings page for one ordered team, stored as comma-separated character codes. Each
@@ -39,6 +40,9 @@ final class SidekickTeamEditor {
     private final List<String> defaults;
     private final Consumer<String> done;
     private final List<String> team;
+    private final List<String> choices;
+    private final Function<String, String> label;
+    private final boolean perGame;
     private String main;
     private int selected;
     private int scroll;
@@ -51,7 +55,16 @@ final class SidekickTeamEditor {
 
     private SidekickTeamEditor(String title, String main, boolean mainEditable, List<String> sidekicks,
                                List<String> defaults, Consumer<String> done) {
+        this(title, main, mainEditable, sidekicks, defaults, done, CHARACTERS, SidekickTeamEditor::name, false);
+    }
+
+    private SidekickTeamEditor(String title, String main, boolean mainEditable, List<String> sidekicks,
+                               List<String> defaults, Consumer<String> done, List<String> choices,
+                               Function<String, String> label, boolean perGame) {
         this.title = title;
+        this.choices = choices;
+        this.label = label;
+        this.perGame = perGame;
         this.main = main;
         this.mainEditable = mainEditable;
         this.team = new ArrayList<>(sidekicks);
@@ -64,6 +77,13 @@ final class SidekickTeamEditor {
         List<String> leader = parse(leaderCode);
         return new SidekickTeamEditor(UiMessages.text("settings.sidekicks.title"),
                 leader.isEmpty() ? "sonic" : leader.getFirst(), false, parse(current), parse(defaultValue), done);
+    }
+
+    static SidekickTeamEditor gameSetup(String main, List<String> sidekicks, List<String> defaults,
+                                       List<String> choices, Function<String, String> label,
+                                       Consumer<String> done) {
+        return new SidekickTeamEditor(UiMessages.text("launch.team_editor.title"), main, false,
+                sidekicks, defaults, done, choices, label, true);
     }
 
     /** One save-screen team; Done yields the player followed by its sidekicks. */
@@ -190,7 +210,7 @@ final class SidekickTeamEditor {
             case MAIN -> cycle(-1, 1);
             case SLOT -> { actionSlot = row.slot(); actionChoice = 0; }
             case ADD -> {
-                team.add(team.isEmpty() ? "tails" : team.getLast());
+                team.add(team.isEmpty() ? startingSidekick() : team.getLast());
                 selected = team.size() - 1 + (mainEditable ? 1 : 0);
             }
             case DEFAULT -> {
@@ -220,29 +240,33 @@ final class SidekickTeamEditor {
         keepVisible();
     }
 
-    /** Steps sidekick {@code slot}, or the player when {@code slot} is -1, through the built-in characters. */
+    private String startingSidekick() {
+        return choices.contains("tails") ? "tails" : choices.getFirst();
+    }
+
+    /** Steps sidekick {@code slot}, or the player when {@code slot} is -1, through the available characters. */
     void cycle(int slot, int direction) {
         String code = slot < 0 ? main : team.get(slot);
-        int index = CHARACTERS.indexOf(code);
-        // An unlisted code steps onto the first or last built-in character.
-        int next = index < 0 ? (direction > 0 ? 0 : CHARACTERS.size() - 1)
-                : Math.floorMod(index + direction, CHARACTERS.size());
-        if (slot < 0) main = CHARACTERS.get(next);
-        else team.set(slot, CHARACTERS.get(next));
+        int index = choices.indexOf(code);
+        // An unlisted code steps onto the first or last available character.
+        int next = index < 0 ? (direction > 0 ? 0 : choices.size() - 1)
+                : Math.floorMod(index + direction, choices.size());
+        if (slot < 0) main = choices.get(next);
+        else team.set(slot, choices.get(next));
         MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
     }
 
     private static boolean editable(Row row) { return row.kind() == Kind.SLOT || row.kind() == Kind.MAIN; }
 
     private String follows(int slot) {
-        return slot == 0 ? name(main) : name(team.get(slot - 1));
+        return slot == 0 ? label.apply(main) : label.apply(team.get(slot - 1));
     }
 
     private String code(Row row) { return row.kind() == Kind.MAIN ? main : team.get(row.slot()); }
 
     private String rowText(Row row) {
         return switch (row.kind()) {
-            case MAIN, SLOT -> name(code(row));
+            case MAIN, SLOT -> label.apply(code(row));
             case ADD -> UiMessages.text("settings.sidekicks.add");
             case DEFAULT -> UiMessages.text("settings.screen.restore_default");
             case DONE -> UiMessages.text("settings.sidekicks.done");
@@ -256,7 +280,8 @@ final class SidekickTeamEditor {
                     Map.of("number", row.slot() + 1, "leader", follows(row.slot())));
             case ADD -> UiMessages.text("settings.sidekicks.add_help");
             case DEFAULT -> UiMessages.text("settings.sidekicks.default_help", Map.of("team", teamText(defaults)));
-            case DONE -> UiMessages.text(mainEditable ? "settings.teams.keep_help" : "settings.sidekicks.done_help");
+            case DONE -> UiMessages.text(perGame ? "launch.team_editor.done_help"
+                    : mainEditable ? "settings.teams.keep_help" : "settings.sidekicks.done_help");
         };
     }
 
@@ -302,7 +327,7 @@ final class SidekickTeamEditor {
             if (actionSlot >= 0) { renderActions(font); return; }
             MenuChrome.header(font, width, page(title, width - 90), tag());
             String caption = mainEditable ? UiMessages.text("settings.teams.team_caption")
-                    : UiMessages.text("settings.sidekicks.player", Map.of("name", name(main)));
+                    : UiMessages.text("settings.sidekicks.player", Map.of("name", label.apply(main)));
             MenuChrome.compact(font, page(caption, width - 24), 12, TOP + MenuChrome.compactMetrics().above(), MenuChrome.MUTED);
             List<String> warning = warningLines();
             if (!warning.isEmpty()) {
@@ -375,7 +400,7 @@ final class SidekickTeamEditor {
 
     private void renderActions(PixelFont font) {
         MenuChrome.header(font, width, page(UiMessages.text("settings.sidekicks.slot_title",
-                Map.of("number", actionSlot + 1, "name", name(team.get(actionSlot)))), width - 90), tag());
+                Map.of("number", actionSlot + 1, "name", label.apply(team.get(actionSlot)))), width - 90), tag());
         MenuChrome.compact(font, page(UiMessages.text("settings.sidekicks.slot_help",
                 Map.of("number", actionSlot + 1, "leader", follows(actionSlot))), width - 24),
                 12, TOP + MenuChrome.compactMetrics().above(), MenuChrome.MUTED);
@@ -398,6 +423,7 @@ final class SidekickTeamEditor {
     }
 
     private String tag() {
+        if (perGame) return UiMessages.text("launch.ui.this_game_only_caps");
         return UiMessages.text(mainEditable ? "settings.teams.tag_caps" : "settings.sidekicks.tag_caps");
     }
 
@@ -411,7 +437,7 @@ final class SidekickTeamEditor {
     }
 
     private int arrowRight(int slot) {
-        return nameLeft() + 6 + MenuChrome.compactWidth(name(slot < 0 ? main : team.get(slot)));
+        return nameLeft() + 6 + MenuChrome.compactWidth(label.apply(slot < 0 ? main : team.get(slot)));
     }
 
     static int rowPitch() { return Math.max(14, MenuChrome.compactLineHeight() + 6); }

@@ -184,25 +184,34 @@ class TestConfigCatalog {
         Set<String> aspectValues = Set.of("global", "NATIVE_4_3", "WIDE_16_10", "WIDE_16_9",
                 "ULTRA_21_9", "SUPER_32_9");
         Set<String> crossGameValues = Set.of("off", "s1", "s2", "s3k", "scd");
-        Set<String> mainValues = Set.of("sonic", "tails", "knuckles");
-        Set<String> sidekickValues = Set.of("none", "sonic", "tails", "knuckles");
 
         assertLaunchEnum("aspect", aspectValues,
                 SonicConfiguration.LAUNCH_S1_ASPECT,
                 SonicConfiguration.LAUNCH_S2_ASPECT,
                 SonicConfiguration.LAUNCH_S3K_ASPECT);
         assertLaunchEnum("crossGameSource", crossGameValues,
+                SonicConfiguration.LAUNCH_CD_CROSS_GAME_SOURCE,
                 SonicConfiguration.LAUNCH_S1_CROSS_GAME_SOURCE,
                 SonicConfiguration.LAUNCH_S2_CROSS_GAME_SOURCE,
                 SonicConfiguration.LAUNCH_S3K_CROSS_GAME_SOURCE);
-        assertLaunchEnum("mainCharacter", mainValues,
-                SonicConfiguration.LAUNCH_S1_MAIN_CHARACTER,
-                SonicConfiguration.LAUNCH_S2_MAIN_CHARACTER,
-                SonicConfiguration.LAUNCH_S3K_MAIN_CHARACTER);
-        assertLaunchEnum("sidekick", sidekickValues,
-                SonicConfiguration.LAUNCH_S1_SIDEKICK,
-                SonicConfiguration.LAUNCH_S2_SIDEKICK,
-                SonicConfiguration.LAUNCH_S3K_SIDEKICK);
+    }
+
+    @Test
+    void launchCharacterKeysAcceptOpenRostersAndOrderedSidekickLists() {
+        assertLaunchString("mainCharacter",
+                SonicConfiguration.LAUNCH_CD_MAIN_CHARACTER, SonicConfiguration.LAUNCH_S1_MAIN_CHARACTER,
+                SonicConfiguration.LAUNCH_S2_MAIN_CHARACTER, SonicConfiguration.LAUNCH_S3K_MAIN_CHARACTER);
+        assertLaunchString("sidekick",
+                SonicConfiguration.LAUNCH_CD_SIDEKICK, SonicConfiguration.LAUNCH_S1_SIDEKICK,
+                SonicConfiguration.LAUNCH_S2_SIDEKICK, SonicConfiguration.LAUNCH_S3K_SIDEKICK);
+    }
+
+    private static void assertLaunchString(String leaf, SonicConfiguration... keys) {
+        for (SonicConfiguration key : keys) {
+            ConfigKeyMeta meta = ConfigCatalog.meta(key);
+            assertEquals(ConfigType.STRING, meta.type(), key + " must accept roster codes");
+            assertEquals(leaf, meta.leaf(), key + " uses unexpected leaf name");
+        }
     }
 
     private static void assertLaunchEnum(String leaf, Set<String> allowedValues, SonicConfiguration... keys) {

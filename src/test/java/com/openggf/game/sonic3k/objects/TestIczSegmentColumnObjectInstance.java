@@ -13,6 +13,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kPlcArtRegistry;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
@@ -31,6 +32,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -212,6 +214,33 @@ public class TestIczSegmentColumnObjectInstance {
 
         assertEquals(breaks, base.isDestroyed());
         assertEquals(breaks ? speed : 0, player.getGSpeed());
+    }
+
+    @Test
+    void breakDebrisRetainsItsSlotUntilTheNextDispatch() {
+        var services = new StubObjectServices().withIsolatedObjectManager();
+        var manager = services.objectManager();
+        var segment = IczSegmentColumnObjectInstance.Segment.forTesting(160, 440, 0, null);
+        segment.setServices(services);
+        segment.spawnBreakDebrisForTesting();
+        var debris = manager.activeObjectsOfType(IczSegmentColumnObjectInstance.BreakDebris.class).getFirst();
+        int slot = debris.getSlotIndex();
+        assertTrue(slot >= 0);
+
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        int birthX = debris.getX();
+        int birthY = debris.getY();
+        debris.update(1, null);
+        assertEquals(birthX, debris.getX(), "birth dispatch only sets up the routine");
+        assertEquals(birthY, debris.getY(), "birth dispatch only sets up the routine");
+        assertFalse(debris.isDestroyed());
+        debris.update(2, null);
+        assertTrue(debris.getX() != birthX || debris.getY() != birthY);
+        assertFalse(debris.isDestroyed(), "Go_Delete_Sprite leaves the SST live on the scheduling pass");
+        assertEquals(slot, debris.getSlotIndex());
+
+        debris.update(3, null);
+        assertTrue(debris.isDestroyed(), "Delete_Current_Sprite runs on the next dispatch");
     }
 
     @Test

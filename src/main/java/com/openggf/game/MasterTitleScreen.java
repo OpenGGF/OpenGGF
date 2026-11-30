@@ -1275,7 +1275,7 @@ public class MasterTitleScreen {
     private boolean openSupportNotice(MasterTitleEntry.Stock stock) {
         var profile = launchProfileStore.load(stock.game());
         var request = new com.openggf.game.patch.GameplayLaunchRequest(stock.gameId(), profile.mainCharacter(),
-                java.util.List.of(profile.sidekick()));
+                profile.sidekickCodes());
         var stage = supportNotices.pendingNotice(stock.gameId(),
                 () -> com.openggf.game.session.BuiltInPatches.launchNotice(request, () -> romCatalogue != null
                         ? romCatalogue : RomImageCatalogue.forCurrentWorkingDirectory(configService)));

@@ -109,6 +109,7 @@ public final class LaunchConfigPanel {
 
     /** Non-null while this game is suspended: true when it was paused in a level. */
     private Boolean pausedInLevel;
+    private SidekickTeamEditor sidekickEditor;
 
     /**
      * This game is suspended behind the master title. Rewind, debug tools and (in a level) aspect
@@ -151,6 +152,10 @@ public final class LaunchConfigPanel {
         changeTicks++;
         lastInput = inputHandler;
         MenuInput.Pointer pointer = MenuInput.pointer(inputHandler, viewportWidth, SCREEN_H);
+        if (sidekickEditor != null) {
+            if (sidekickEditor.update(inputHandler, pointer)) sidekickEditor = null;
+            return;
+        }
         if (prompt) {
             updatePrompt(inputHandler, pointer);
             return;
@@ -188,6 +193,7 @@ public final class LaunchConfigPanel {
                 item = candidate;
                 if (item == Item.SAVE) { close(Result.CLOSED); MenuFeedback.emit(CONFIRM); return; }
                 if (item == Item.MODS) { openMods(); return; }
+                if (item == Item.SIDEKICK) { openSidekickEditor(); return; }
                 profile = step(item, pointer.x() >= viewportWidth / 2);
             }
         }
@@ -196,9 +202,12 @@ public final class LaunchConfigPanel {
             if (MenuInput.accept(inputHandler)) { close(Result.CLOSED); MenuFeedback.emit(CONFIRM); return; }
         } else if (item == Item.MODS) {
             if (MenuInput.accept(inputHandler)) { openMods(); return; }
+        } else if (item == Item.SIDEKICK && MenuInput.accept(inputHandler)) {
+            openSidekickEditor();
+            return;
         } else if (item.row != null) {
-            if (MenuInput.left(inputHandler)) profile = step(item, false);
-            if (MenuInput.right(inputHandler) || MenuInput.accept(inputHandler)) profile = step(item, true);
+            if (item != Item.SIDEKICK && MenuInput.left(inputHandler)) profile = step(item, false);
+            if (item != Item.SIDEKICK && (MenuInput.right(inputHandler) || MenuInput.accept(inputHandler))) profile = step(item, true);
             if (inputHandler.isKeyPressed(GLFW_KEY_BACKSPACE) || MenuInput.details(inputHandler)) {
                 profile = resetRow(item);
                 confirmCue = true;
@@ -258,6 +267,19 @@ public final class LaunchConfigPanel {
         MenuFeedback.emit(CONFIRM);
         closed = true;
         pendingResult = Result.OPEN_MODS;
+    }
+
+    private void openSidekickEditor() {
+        List<String> choices = store.sidekickChoices(profile, entry);
+        List<String> stock = LaunchProfile.stockFor(entry).sidekickCodes().stream()
+                .filter(choices::contains).toList();
+        sidekickEditor = SidekickTeamEditor.gameSetup(profile.mainCharacter(), profile.sidekickCodes(),
+                stock, choices, this::characterRowLabel, codes -> {
+                    profile = store.sanitize(profile.withSidekicks(codes), entry);
+                    focusTicks = 0;
+                    saveError = null;
+                });
+        MenuFeedback.emit(CONFIRM);
     }
 
     private LaunchProfile step(Item item, boolean forward) {
@@ -353,6 +375,10 @@ public final class LaunchConfigPanel {
         }
         this.viewportWidth = Math.max(320, viewportWidth);
         int w = this.viewportWidth;
+        if (sidekickEditor != null) {
+            sidekickEditor.render(font, w);
+            return;
+        }
         font.beginMegaBatch();
         try {
             MenuChrome.background(font, w);
@@ -391,6 +417,8 @@ public final class LaunchConfigPanel {
         List<MenuChrome.Hint> hints = new ArrayList<>();
         // The Mods row's own key (Enter) is shown in its description box.
         if (focused == Item.SAVE) hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput), UiMessages.text("launch.ui.save_caps")));
+        else if (focused == Item.SIDEKICK) hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput),
+                UiMessages.text("launch.team_editor.edit_caps")));
         else if (focused != Item.MODS) hints.add(MenuChrome.leftRight(lastInput, UiMessages.text("launch.ui.change_caps")));
         hints.add(MenuChrome.hint(MenuChrome.backKey(lastInput), unsavedCount() == 0 || focused == Item.SAVE ? UiMessages.text("launch.ui.back_caps") : UiMessages.text("launch.ui.save_or_discard_caps")));
         return hints;
@@ -452,7 +480,7 @@ public final class LaunchConfigPanel {
                 : inherit ? MenuChrome.DIM : changed ? MenuChrome.AMBER : MenuChrome.WHITE;
         String value = view.value();
         int labelEnd = 18 + MenuChrome.compactWidth(caption) + 8;
-        int right = w - 16 - (focused ? 8 : 0);
+        int right = w - 16 - (focused || item == Item.SIDEKICK ? 8 : 0);
         value = setupControlText(value, right - labelEnd - (focused ? 8 : 0), focused);
         int valueWidth = MenuChrome.compactWidth(value);
         int valueX = right - valueWidth;
@@ -463,7 +491,9 @@ public final class LaunchConfigPanel {
             for (int x = from + Math.floorMod(-from, 3); x < valueX - 4; x += 3)
                 MenuChrome.fill(font, x, y + 7, 1, 1, MenuChrome.EDGE, .9f);
         }
-        if (focused) {
+        if (item == Item.SIDEKICK) {
+            MenuChrome.triangle(font, w - 19, y + 2, 3, 'R', MenuChrome.GOLD, 1f);
+        } else if (focused) {
             // The arrows hop outward for a few frames after each change.
             int nudge = changeTicks < 6 ? 1 : 0;
             MenuChrome.triangle(font, valueX - 7 - nudge, y + 2, 3, 'L', MenuChrome.GOLD, 1f);
@@ -529,11 +559,13 @@ public final class LaunchConfigPanel {
         String game = entry.menuLabel;
         switch (item) {
             case CHARACTER -> {
+                describeCharacterId(profile.mainCharacter(), lines);
                 lines.add(UiMessages.text("launch.ui.who_you_play_as_borrow_from_above_sets_the_choices"));
                 lines.add(UiMessages.text("launch.ui.tails_needs_sonic_2_or_3_k_knuckles_needs_3_k"));
             }
             case SIDEKICK -> {
-                lines.add(UiMessages.text("launch.ui.the_partner_who_follows_you_none_plays_solo"));
+                profile.sidekickCodes().forEach(code -> describeCharacterId(code, lines));
+                lines.add(UiMessages.text("launch.team_editor.follow_help"));
                 lines.add(UiMessages.text("launch.stock_sidekick", java.util.Map.of("game", game, "sidekick", characterLabel(LaunchProfile.stockFor(entry).sidekick()))));
             }
             case TEAM -> {
@@ -591,6 +623,22 @@ public final class LaunchConfigPanel {
 
     private static String onOff(boolean value) {
         return value ? UiMessages.text("launch.ui.on") : UiMessages.text("launch.ui.off");
+    }
+
+    private String characterRowLabel(String value) {
+        int separator = value.indexOf(':');
+        if (separator < 0) return characterLabel(value);
+
+        String name = store.characterName(value, entry);
+        if (name.equals(value)) name = value.substring(separator + 1);
+        return UiMessages.text("launch.mod_character", java.util.Map.of(
+                "name", name, "mod", value.substring(0, separator)));
+    }
+
+    private static void describeCharacterId(String value, List<String> lines) {
+        if (value.indexOf(':') >= 0) {
+            lines.add(UiMessages.text("launch.mod_character_id", java.util.Map.of("id", value)));
+        }
     }
 
     private static String characterLabel(String value) {
@@ -723,8 +771,10 @@ public final class LaunchConfigPanel {
             case ASPECT -> "global".equals(profile.aspect()) ? UiMessages.text("launch.use_global_aspect", java.util.Map.of("aspect", globalAspectLabel()))
                     : store.displayValue(profile, row, entry);
             case BORROW -> borrowLabel(profile.crossGameSource());
-            case CHARACTER -> characterLabel(profile.mainCharacter());
-            case SIDEKICK -> characterLabel(profile.sidekick());
+            case CHARACTER -> characterRowLabel(profile.mainCharacter());
+            case SIDEKICK -> profile.sidekickCodes().isEmpty() ? characterLabel("none")
+                    : profile.sidekickCodes().stream().map(this::characterRowLabel)
+                            .collect(java.util.stream.Collectors.joining(", "));
             default -> store.displayValue(profile, row, entry);
         };
         return new RowView(item.label(), value, profile.isStock(row, entry),
