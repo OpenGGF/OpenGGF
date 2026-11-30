@@ -273,6 +273,8 @@ under the matching area heading; see the
 - **Mushroom Hill's Madmole** waits for the previous frame's sprite visibility
   before emerging. Its side drill can grab Sonic after a pulley releases him
   earlier in the same frame.
+  Mushroom Hill pollen now finishes its rise offscreen before retiring,
+  so the pollen cap and random draws follow the cartridge.
 
 - **Carnival Night Act 1:** Solo Sonic's temporary Tails starts at Sonic's
   position and takes flight on his first CPU dispatch. Tails keeps flying
