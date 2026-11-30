@@ -30,7 +30,7 @@ class SmokeSelectionTests(unittest.TestCase):
                 file.write_text(source)
             test_roots = [root / 'src/test/java', root / 'extras/src/test/java']
             inventory = {'a/' + Path(p).name for p in sources if '/Test' in p}
-            impact, unmapped, shared = source_impact(root, [
+            impact, unmapped, shared, guards = source_impact(root, [
                 'src/main/java/a/Core.java',
                 'src/main/java/a/Removed.java',
                 'extras/src/test/java/a/TestChanged.java',
@@ -38,6 +38,7 @@ class SmokeSelectionTests(unittest.TestCase):
             ], test_roots, inventory)
         self.assertEqual([], unmapped)
         self.assertEqual([], shared)
+        self.assertEqual([], guards)
         self.assertEqual({
             'a/TestChanged.java': 0, 'a/TestDirect.java': 1,
             'a/TestDownstream.java': 2, 'a/TestWithHelper.java': 2, 'a/TestInherited.java': 2,
@@ -57,7 +58,7 @@ class SmokeSelectionTests(unittest.TestCase):
                      str(registration.relative_to(root)), 'pom.xml',
                      'src/test/resources/dynamic-path.csv',
                      'src/test/resources/fixture.md', 'docs/tutorial.md']
-            _, unmapped, shared = source_impact(root, paths, [test_root], set())
+            _, unmapped, shared, guards = source_impact(root, paths, [test_root], set())
         self.assertEqual(sorted(paths[:3]), shared)
         self.assertEqual(sorted(paths[3:-1]), unmapped)
 
@@ -77,7 +78,7 @@ class SmokeSelectionTests(unittest.TestCase):
                 (test_root / (name + '.java')).write_text(code)
             actual = source_impact(root, ['src/test/java/Fixture.java'], [test_root],
                                    {'TestConsumer.java', 'TestUnrelated.java'})
-        self.assertEqual(({'TestConsumer.java': 2}, [], []), actual)
+        self.assertEqual(({'TestConsumer.java': 2}, [], [], []), actual)
 
     def test_cartridge_inventory_includes_inheritance_and_nested_gates(self):
         sources = {

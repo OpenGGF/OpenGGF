@@ -160,17 +160,21 @@ literal source references. Dependency matching uses Java identifiers and can
 overselect types with the same name. Reflection and generated classes may
 require an explicit category or domain check.
 
-Prose-only changes use documentation checks. Prose paths are ignored for
-smoke selection, including in mixed changes. The runner lists unmapped
-changed paths and uses the broad smoke inventory
-within the budget when any path is unmapped. This covers build, workflow, test
+For prose without source consumers, check Markdown and edited example syntax,
+relative links and anchors, generated mirrors (such as the skill trees), and
+repository policy. Documentation referenced by main or test sources is treated
+as a test input, including in mixed changes. The planner looks for paths,
+filenames and directory reader references. It selects the tests that read
+those inputs and enables the guards lane when a structural guard reads them.
+The runner lists unmapped paths and uses the broad smoke inventory within the
+budget when any path is unmapped. This covers build, workflow, test
 infrastructure and resources whose consumers cannot be found. JUnit platform
 configuration, service-registration files and globally registered JUnit
 extensions explicitly select the same budgeted broad coverage and guards.
 
 Explicit categories add candidates to a change-based plan within its budget.
 Without `--run`, no Maven process starts. Use `--json` for the full selected,
-deferred, unmapped and shared-input lists.
+deferred, unmapped, shared-input and guard-input lists.
 
 On Linux, optional `--headless-gl surfaceless-egl` forwards the exact Maven argument
 `-Dopenggf.headless.gl=surfaceless-egl` to `test-compile`, every ordinary batch and

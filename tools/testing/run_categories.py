@@ -228,11 +228,20 @@ def make_plan(root, data, base, requested, guards=False, workers=1, *,
         raise ValueError('Unknown category')
     affected_disc = set()
     affected_rom = {}
-    unmapped = shared = deferred = []
+    unmapped = shared = guard_paths = deferred = []
     guards = full or guards
     if base and not full:
-        roots = test_source_roots(root, ET.parse(root / 'pom.xml'))
-        impact, unmapped, shared = source_impact(root, paths, roots, tests)
+        pom = ET.parse(root / 'pom.xml')
+        roots = test_source_roots(root, pom)
+        guard_profile = pom.find("m:profiles/m:profile[m:id='guards']", NS)
+        includes = [] if guard_profile is None else guard_profile.findall(
+            "m:build/m:plugins/m:plugin[m:artifactId='maven-surefire-plugin']"
+            "/m:configuration/m:includes/m:include", NS)
+        guard_patterns = [include.text for include in includes]
+        impact, unmapped, shared, guard_paths = source_impact(
+            root, paths, roots, tests, lambda path: any(ant_match(path, pattern) for pattern in guard_patterns))
+        if guard_paths and not (disc_only or rom_only):
+            guards = True
         if unmapped or shared:
             for test in tests:
                 impact.setdefault(test, 3)
@@ -269,7 +278,7 @@ def make_plan(root, data, base, requested, guards=False, workers=1, *,
             'full': full, 'budgeted': bool(base and not full and not (disc_only or rom_only or uncapped)),
             'categories': sorted(selected), 'changed_paths': paths, 'tests': sorted(chosen),
             'deferred_tests': deferred, 'affected_disc_tests': sorted(affected_disc),
-            'affected_rom_tests': affected_rom, 'unmapped_paths': unmapped, 'shared_paths': shared,
+            'affected_rom_tests': affected_rom, 'unmapped_paths': unmapped, 'shared_paths': shared, 'guard_paths': guard_paths,
             'deferred_disc_tests': sorted(affected_disc.intersection(deferred)),
             'deferred_rom_tests': sorted(affected_rom.keys() & set(deferred)),
             'inventory_count': len(tests), 'guards': guards,
@@ -935,7 +944,8 @@ def main(argv=None):
                 if args.rom_directory is not None:
                     plan['rom_directory'] = str(args.rom_directory)
                 for key, label in (('unmapped_paths', 'Unmapped paths (shared fallback)'),
-                                   ('shared_paths', 'Globally shared test inputs')):
+                                   ('shared_paths', 'Globally shared test inputs'),
+                                   ('guard_paths', 'Inputs covered by structural guards')):
                     if plan.get(key):
                         print(label + ':\n' + '\n'.join(plan[key]), flush=True)
                 if plan.get('deferred_tests'):

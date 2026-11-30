@@ -143,7 +143,7 @@ class CategoryPolicyTests(unittest.TestCase):
         inventory = dict.fromkeys((affected, unrelated, ordinary), {'gameplay'})
         with patch.object(runner, 'inventory', return_value=inventory), \
                 patch.object(runner, 'changed_files', return_value=('base-sha', ['GameLoop.java'])), \
-                patch.object(runner, 'source_impact', return_value=({affected: 1, ordinary: 1}, [], [])):
+                patch.object(runner, 'source_impact', return_value=({affected: 1, ordinary: 1}, [], [], [])):
             plan = runner.make_plan(runner.ROOT, self.policy, 'base', ['gameplay'], uncapped=True)
             self.assertEqual(sorted([affected, ordinary]), plan['tests'])
             self.assertEqual([affected], plan['affected_disc_tests'])
@@ -185,14 +185,44 @@ class CategoryPolicyTests(unittest.TestCase):
         self.assertIn('VERDICT INCOMPLETE', output.getvalue())
         preflight.assert_not_called()
 
-    def test_docs_only_does_not_select_smoke_or_guards(self):
-        paths = ['README.md', 'docs/guide/contributing/dev-setup.md', 'tools/testing/README.md']
+    def test_unreferenced_docs_do_not_select_smoke_or_guards(self):
+        paths = ['docs/unreferenced-selector-prose.md']
         with patch.object(runner, 'changed_files', return_value=('base-sha', paths)):
             plan = runner.make_plan(runner.ROOT, self.policy, 'base', [])
         self.assertEqual(paths, plan['changed_paths'])
-        for field in ('tests', 'deferred_tests', 'unmapped_paths', 'shared_paths'):
+        for field in ('tests', 'deferred_tests', 'unmapped_paths', 'shared_paths', 'guard_paths'):
             self.assertEqual([], plan[field])
         self.assertFalse(plan['guards'])
+
+    def test_referenced_docs_select_their_ordinary_and_guard_readers(self):
+        audit = 'docs/architecture/audits/new-selector-audit.md'
+        modding = 'docs/modding/new-selector-guide.md'
+        dez = 'docs/architecture/research/s3k-zones/dez-object-inventory.md'
+        paths = [audit, modding, dez, 'AGENTS.md', 'CONFIGURATION.md',
+                 '.agents/skills/s1-implement-object/SKILL.md']
+        with patch.object(runner, 'changed_files', return_value=('base-sha', paths)):
+            plan = runner.make_plan(runner.ROOT, self.policy, 'base', [])
+        self.assertFalse(plan['unmapped_paths'])
+        self.assertTrue(plan['guards'])
+        for path in (audit, 'AGENTS.md', '.agents/skills/s1-implement-object/SKILL.md'):
+            self.assertIn(path, plan['guard_paths'])
+        for name in ('TestModdingDocumentationLinks', 'TestModifierSupportDocumentation',
+                     'TestS3kDezPlacementCensus'):
+            self.assertTrue(any(path.endswith(f'/{name}.java') for path in plan['tests']))
+        self.assertTrue(any(path.endswith('/TestS3kDezPlacementCensus.java')
+                            for path in plan['affected_rom_tests']))
+
+    def test_guard_only_documentation_change_remains_mapped_in_mixed_plan(self):
+        audit = 'docs/architecture/audits/new-selector-audit.md'
+        code = 'src/main/java/com/openggf/trace/TraceEventFormatter.java'
+        for paths in ([audit], [audit, code]):
+            with self.subTest(paths=paths), \
+                    patch.object(runner, 'changed_files', return_value=('base-sha', paths)):
+                plan = runner.make_plan(runner.ROOT, self.policy, 'base', [])
+            self.assertEqual([audit], plan['guard_paths'])
+            self.assertTrue(plan['guards'])
+            self.assertFalse(plan['unmapped_paths'])
+            self.assertEqual(code in paths, bool(plan['tests']))
 
     def test_guards_are_explicit_for_scoped_runs_and_automatic_for_all(self):
         with patch.object(runner, 'changed_files', return_value=('base-sha', [])):

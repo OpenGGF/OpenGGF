@@ -1,5 +1,6 @@
 """Source-level impact and bounded admission for local change-based smoke."""
 from collections import defaultdict
+from pathlib import PurePosixPath
 import re
 
 WALL_MINUTES = 15
@@ -17,14 +18,26 @@ DECLARATION = re.compile(r'\b(?:class|interface|enum|record)\s+([A-Z_$][\w$]*)')
 DISC_INPUTS = {'soniccd_disc', 'soniccd_media', 'soniccd_native'}
 
 
-def is_prose_documentation(path):
-    """Ignore prose paths while retaining Markdown used as test or runtime data."""
+def is_documentation_path(path):
+    """Identify paths eligible for prose-only checks when no source reads them."""
     return (path.endswith(('.md', '.rst', '.adoc'))
             and ('/' not in path or path.startswith(('docs/', '.agents/skills/', '.claude/skills/'))
                  or (path.startswith('tools/') and path.endswith('/README.md'))))
 
 
-def source_impact(root, paths, test_roots, inventory):
+def resource_references(path, documentation):
+    file = PurePosixPath(path)
+    references = {path, file.name}
+    # Readers often walk a directory, use a glob, or assemble a path from
+    # a directory literal followed by the filename.
+    if documentation:
+        for parent in file.parents:
+            if len(parent.parts) > 1:
+                references.update((f'"{parent}"', f'"{parent}/"', f'"{parent}/*'))
+    return references
+
+
+def source_impact(root, paths, test_roots, inventory, is_guard=None):
     """Rank changed tests, direct references, then tests of one-hop dependents.
 
     Resolve by identifier so same-package, wildcard-import, nested-type and
@@ -36,10 +49,11 @@ def source_impact(root, paths, test_roots, inventory):
     source_roots += [source.parent.parent / 'main/java' for source in test_roots
                      if source.parent.name == 'test']
     source_roots = sorted(set(source_roots))
-    paths = [path for path in paths if not is_prose_documentation(path)]
     if not paths:
-        return {}, [], []
+        return {}, [], [], []
     candidates = {}
+    test_paths = {}
+    guard_paths = set()
     sources = {}
     registrations = set()
     for source in test_roots:
@@ -56,6 +70,8 @@ def source_impact(root, paths, test_roots, inventory):
             candidate = file.relative_to(source).as_posix() if source in test_roots else None
             if candidate in inventory:
                 candidates[file] = candidate
+            if candidate is not None:
+                test_paths[file] = candidate
             sources[file] = content
 
     shared = set()
@@ -76,8 +92,8 @@ def source_impact(root, paths, test_roots, inventory):
         elif file.suffix == '.java' and any(file.is_relative_to(source) for source in source_roots):
             content = JAVA_TRIVIA.sub(' ', sources.get(file, ''))
             seeds[path] = {file.stem, *DECLARATION.findall(content)}
-        elif '/resources/' in path or path.startswith('assets/'):
-            resources[path] = file.name
+        elif is_documentation_path(path) or '/resources/' in path or path.startswith('assets/'):
+            resources[path] = is_documentation_path(path)
         else:
             unmapped.add(path)
 
@@ -99,7 +115,12 @@ def source_impact(root, paths, test_roots, inventory):
             if path in seeds:
                 direct = set().union(*(users[name] for name in seeds[path])) - {changed}
             else:
-                direct = {file for file, content in sources.items() if resources[path] in content}
+                documentation = resources[path]
+                references = resource_references(path, documentation)
+                direct = {file for file, content in sources.items()
+                          if any(reference in content for reference in references)}
+                if documentation and not direct:
+                    continue
 
             add_tests({changed}, 0)
             add_tests(direct, 1)
@@ -117,9 +138,14 @@ def source_impact(root, paths, test_roots, inventory):
                     seen.add(file)
                     dependents.add(file)
             add_tests(dependents, 2)
-            if not ({changed} | direct | dependents) & candidates.keys():
+            readers = {changed} | direct | dependents
+            guard_read = path in resources and is_guard and any(
+                is_guard(test_paths[file]) for file in readers & test_paths.keys())
+            if guard_read:
+                guard_paths.add(path)
+            if not guard_read and not readers & candidates.keys():
                 unmapped.add(path)
-    return ranks, sorted(unmapped), sorted(shared)
+    return ranks, sorted(unmapped), sorted(shared), sorted(guard_paths)
 
 
 CARTRIDGE_PROPERTIES = {
