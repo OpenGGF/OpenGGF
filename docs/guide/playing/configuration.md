@@ -168,6 +168,8 @@ When playing Sonic CD with cartridge art, the stage still supports super peel-ou
 Hold Up, press Jump and keep holding Up through the charge, then release Up.
 In Mushroom Hill, release a full CD spin dash to free the sticky vine. With
 a donor that has no spin dash, press Jump while holding Left or Right to escape.
+In IceCap Act 1, roll along the ground into the base of a segmented column to
+lower it when the donor has no spin dash.
 
 In the Sonic CD campaign, all seven Time Stones unlock Super Sonic with the S2
 or S3K donor and Super Knuckles with the S3K donor. The donor's ring requirement

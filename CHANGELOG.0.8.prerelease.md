@@ -1103,8 +1103,10 @@ under the matching area heading; see the
   Stones and a generated Act 1 Present preview from the loaded disc, and supports
   No Save. Mushroom Hill's sticky vine accepts CD's full spin-dash release or a
   sideways jump with a donor that has no spin dash. Death Egg's turbine preserves
-  a timed spin-dash charge on floor contact. Cartridge slots keep their original teams when
-  CD's single-character roster requires a fallback at launch.
+  a timed spin-dash charge on floor contact. Players without a spin dash can lower
+  IceCap Act 1's segmented columns with a moving ground roll. Cartridge slots
+  keep their original teams when CD's single-character roster requires a fallback
+  at launch.
   CD authored acts support fixed-height water, collectible rings with disc art,
   fixed vertical and horizontal springs, ten-ring monitors, and owned objects, which
   spawn in X order whether or not the act has rings. Audio-state
