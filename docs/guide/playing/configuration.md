@@ -170,6 +170,11 @@ In Mushroom Hill, release a full CD spin dash to free the sticky vine. With
 a donor that has no spin dash, press Jump while holding Left or Right to escape.
 In IceCap Act 1, roll along the ground into the base of a segmented column to
 lower it when the donor has no spin dash.
+In Lava Reef Act 1, charge CD's spin dash while standing on a dash lift to
+move it. With a donor that has no spin dash, stand on the lift and hold Down
+with Left to lower it or with Right to raise it. If Toxomister gas attaches
+to you, alternate Left and Right to shake it off. A full CD spin-dash release
+also scatters the gas.
 
 In the Sonic CD campaign, all seven Time Stones unlock Super Sonic with the S2
 or S3K donor and Super Knuckles with the S3K donor. The donor's ring requirement

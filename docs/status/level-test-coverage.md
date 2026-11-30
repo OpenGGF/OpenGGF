@@ -98,8 +98,10 @@ witness and reverse-direction boot coverage for the three cartridge games.
 That reverse coverage includes Green Hill's timed dash with disc FM audio and
 Marble Garden's timed dash-trigger arming. The
 [Mushroom Hill vine](../architecture/validation/levels/s3k-mhz-act1.md#sticky-vine-with-donated-movement),
-[Death Egg turbine](../architecture/validation/levels/s3k-dez-act1.md#donor-coverage-for-the-turbine-route)
-and [IceCap segment column](../architecture/validation/levels/s3k-icz-act1.md#segmented-column-donor-contact)
+[Death Egg turbine](../architecture/validation/levels/s3k-dez-act1.md#donor-coverage-for-the-turbine-route),
+[IceCap segment column](../architecture/validation/levels/s3k-icz-act1.md#segmented-column-donor-contact),
+[Lava Reef dash lift](../architecture/validation/levels/s3k-lrz-act1.md#dash-lift-with-donated-movement)
+and [Toxomister gas](../architecture/validation/levels/s3k-lrz-act2.md#toxomister-escape-with-donated-movement)
 now have focused donor coverage. Full donated routes, periods, teams and
 viewports remain open.
 

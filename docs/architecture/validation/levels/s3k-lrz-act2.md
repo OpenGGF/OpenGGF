@@ -1889,3 +1889,11 @@ base. This corrects the missing object-owned release; general destroyed-support 
 bugs remain unchanged. This short object check does not qualify cold routes,
 viewport/donor breadth, or whole-world rewind and forward replay; those inherited
 matrix obligations remain open.
+
+## Toxomister escape with donated movement
+
+`TestToxomisterBadnikInstance` checks that the shared Lava Reef cloud ignores
+animation byte `$09` from CD or Sonic 1. It checks scatter on CD's full timed
+spin-dash release and the six direction changes needed to shake off the gas
+with Sonic 1. This is object coverage. A full donor route through the corridor
+remains open.

@@ -1840,6 +1840,13 @@
       "note": "Requires the USA disc to verify timed-charge donation on the Death Egg route."
     },
     {
+      "match": "com.openggf.tests.TestS3kLrzDashElevatorDonors#cdTimedChargeDrivesThePlacedLift",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/tests/TestS3kLrzDashElevatorDonors.java:68",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the USA disc to verify timed-charge donation on the placed Lava Reef lift."
+    },
+    {
       "match": "com.openggf.game.soniccd.flow.TestCdDonatedDataSelect#titleOpensBorrowedMenuAndResumesNativeCheckpoint",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/flow/CdFlowHarness.java:57",
