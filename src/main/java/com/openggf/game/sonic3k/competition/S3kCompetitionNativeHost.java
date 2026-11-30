@@ -293,7 +293,7 @@ public final class S3kCompetitionNativeHost implements S3kCompetitionScreen.Host
         if (supplied.size() != players.size()) throw new IllegalStateException("Native load roster changed");
         level().resetLevelGamestate(levelStates[0]);
         terrain = new S3kCompetitionTerrain(level(), scroll.profile().yWrapMask(), () -> session,
-                () -> scroll.view(0).camera().y());
+                () -> scroll.cameraY(0));
         var registry = world.context().getRewindRegistry();
         registry.deregister(pause.key());
         registry.register(new RewindSnapshottable<S3kCompetitionPause.State>() {
@@ -326,16 +326,17 @@ public final class S3kCompetitionNativeHost implements S3kCompetitionScreen.Host
             camera.setMinX((short) bounds.minimumX()); camera.setMaxX((short) bounds.maximumX());
             camera.setMinY((short) bounds.minimumY()); camera.setMaxY((short) bounds.maximumY());
         }
-        mirrorCamera(scroll.view(0)); mirrorCamera(scroll.view(1));
+        mirrorCamera(0, scroll.cameraX(0), scroll.cameraY(0));
+        mirrorCamera(1, scroll.cameraX(1), scroll.cameraY(1));
         // Publish the already initialized native handler for LF0 snapshots.
         // Its init is intentionally inert: no second native scroll/camera pass.
         world.context().getParallaxManager().initZone(arena.arena().zoneId(), 0,
                 cameras[0].getX(), cameras[0].getY());
     }
-    private void mirrorCamera(S3kCompetitionScroll.View view) {
-        Camera camera = cameras[view.slot()];
-        camera.setX((short) view.camera().x()); camera.setY((short) view.camera().y());
-        camera.setXCopy((short) view.camera().x()); camera.setYCopy((short) view.camera().y());
+    private void mirrorCamera(int slot, int x, int y) {
+        Camera camera = cameras[slot];
+        camera.setX((short) x); camera.setY((short) y);
+        camera.setXCopy((short) x); camera.setYCopy((short) y);
     }
 
     @Override public void allocateInitialPlacements(LevelLoadContext context, S3kCompetitionArenaDefinition arena) {

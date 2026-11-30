@@ -115,7 +115,8 @@ public final class S3kSoloArenaViews implements S3kCompetitionNativeHost.Views, 
 
     private Published image(GameplayModeContext context, S3kCompetitionNativeHost host) {
         var scroll = host.scroll();
-        var view = scroll.view(0);
+        int cameraX = scroll.cameraX(0), cameraY = scroll.cameraY(0);
+        int foreground = scroll.foregroundVScroll(0), background = scroll.backgroundVScroll(0);
         var zoomed = host.spritePages().projectZoomed(context.getObjectManager(), host.players(), scroll, WINDOW_ROWS);
         var poses = host.fullSizeArt().poses();
         var bodies = new ArrayList<Body>();
@@ -138,9 +139,9 @@ public final class S3kSoloArenaViews implements S3kCompetitionNativeHost.Views, 
         }
         var lead = host.session().player(0);
         return new Published(zoomed.world(), zoomed.screen(), List.copyOf(bodies), host.camera(0).capture(),
-                view.foregroundVScroll(), view.backgroundVScroll(), scroll.projectSoloHorizontalScroll(view.camera().y()),
-                projectedOrigin(lead.centreX(), view.camera().x(), scroll.profile().xWrapMask()),
-                projectedOrigin(lead.centreY(), view.camera().y(), scroll.profile().yWrapMask()),
+                foreground, background, scroll.projectSoloHorizontalScroll(cameraY),
+                projectedOrigin(lead.centreX(), cameraX, scroll.profile().xWrapMask()),
+                projectedOrigin(lead.centreY(), cameraY, scroll.profile().yWrapMask()),
                 nativeViews.capture().registers());
     }
 
