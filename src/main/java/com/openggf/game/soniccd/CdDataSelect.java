@@ -20,6 +20,7 @@ import java.util.stream.IntStream;
 
 /** The borrowed presentation describes CD's single native campaign checkpoint. */
 final class CdDataSelect implements DataSelectHostProfile, HostedDataSelect {
+    static final int CONTINUE_ACT = 0;
     private final CdSceneCoordinator scenes;
     private final CdTitleScreen title;
 
@@ -44,12 +45,17 @@ final class CdDataSelect implements DataSelectHostProfile, HostedDataSelect {
     @Override
     public boolean isPayloadValid(Map<String, Object> payload) {
         return payload.get("zone") instanceof Integer zone && zone >= 0 && zone < CdZone.values().length
-                && Integer.valueOf(0).equals(payload.get("act"));
+                && Integer.valueOf(CONTINUE_ACT).equals(payload.get("act"));
     }
 
     @Override
     public HostSlotPreview resolveSlotPreview(Map<String, Object> payload) {
         return payload.get("zone") instanceof Integer zone ? HostSlotPreview.numberedZone(zone + 1) : null;
+    }
+
+    @Override
+    public int resolveSelectedSlotIconIndex(Map<String, Object> payload, DataSelectDestination clearDestination) {
+        return isPayloadValid(payload) ? (int) payload.get("zone") : -1;
     }
 
     @Override public boolean requestedFromTitle() { return title.dataSelectRequested(); }
@@ -66,7 +72,7 @@ final class CdDataSelect implements DataSelectHostProfile, HostedDataSelect {
         }
         var team = builtInTeams().getFirst();
         return new SaveSlotSummary(slot, SaveSlotState.VALID, Map.of(
-                "zone", zone, "act", 0, "period", CdPeriod.PRESENT.name(), "lives", 3,
+                "zone", zone, "act", CONTINUE_ACT, "period", CdPeriod.PRESENT.name(), "lives", 3,
                 "timeStones", save.timeStones(), "goodFutures", save.goodFutures(),
                 "mainCharacter", team.mainCharacter(), "sidekicks", team.sidekicks()));
     }

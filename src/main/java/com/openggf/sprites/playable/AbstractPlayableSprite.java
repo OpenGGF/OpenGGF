@@ -1322,7 +1322,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 // subclasses without a captured payload): see restoreSubclassRewindState()
                 // Javadoc for the null contract subclasses must honor.
                 restoreSubclassRewindState(extra.subclassExtra());
-                PlayableEngineRewindExtra.restoreSpeedWords(this, s.objectSubclassExtra());
+                PlayableEngineRewindExtra.restoreMovement(this, s.objectSubclassExtra());
                 instaShieldObject = PendingInstaShieldRewindExtra.restore(PlayableEngineRewindExtra.pending(s.objectSubclassExtra()),
                         instaShieldObject, instaShieldRegistered, powerUpSpawner != null
                                 ? () -> instaShieldObject = powerUpSpawner.createInstaShield(this) : null);

@@ -1826,6 +1826,20 @@
       "note": "Requires the user's USA disc for the production donation launch."
     },
     {
+      "match": "com.openggf.tests.TestS3kDezGravityRoomTerrain#cdChargeRetainsRollingRadiiOnDirectFloorContact",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/tests/TestS3kDezGravityRoomTerrain.java:309",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the USA disc for a real timed-charge player at the Death Egg floor contact."
+    },
+    {
+      "match": "com.openggf.tests.TestS3kDezGravityRoomHeadless#cdDonorClearsAllSixPanelsAndExits",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/tests/TestS3kDezGravityRoomHeadless.java:397",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the USA disc to verify timed-charge donation on the Death Egg route."
+    },
+    {
       "match": "com.openggf.game.soniccd.flow.TestCdDonatedDataSelect#titleOpensBorrowedMenuAndResumesNativeCheckpoint",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/flow/CdFlowHarness.java:57",

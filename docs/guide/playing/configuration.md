@@ -166,6 +166,8 @@ Sonic CD uses the USA disc configured under `roms.soniccd` (CHD or CUE).
 Gameplay capture accepts `--donor scd` and can take a disc path via `--donor-media`.
 When playing Sonic CD with cartridge art, the stage still supports super peel-out.
 Hold Up, press Jump and keep holding Up through the charge, then release Up.
+In Mushroom Hill, release a full CD spin dash to free the sticky vine. With
+a donor that has no spin dash, press Jump while holding Left or Right to escape.
 
 In the Sonic CD campaign, all seven Time Stones unlock Super Sonic with the S2
 or S3K donor and Super Knuckles with the S3K donor. The donor's ring requirement
@@ -176,8 +178,9 @@ and CD Sonic has no powered form.
 With the S3K donor, Sonic 1, Sonic 2 and Sonic CD can use the borrowed Data Select
 screen. Each host owns its save and progression rules. CD shows one campaign
 slot and a No Save option. Continue resumes at Act 1 Present of the stored zone
-with its Time Stones and good-future flags. The card shows Time Stones using
-the borrowed jewel icons. Deleting the CD campaign checkpoint preserves Time
+with its Time Stones and good-future flags. The selected card shows a generated
+view of that stage from the loaded disc and uses the borrowed jewel icons for
+Time Stones. Deleting the CD campaign checkpoint preserves Time
 Attack records and unlocks. Choose CD's character team in Game Setup.
 
 Cartridge save cards use host zone metadata and emerald colors. If a cartridge

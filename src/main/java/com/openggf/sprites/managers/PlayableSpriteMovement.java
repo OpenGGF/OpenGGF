@@ -142,6 +142,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	// Main.asm:69-86, 946-1121) and the Up/Down press edges its double tap reads.
 	// Both bytes stay zero in every game without the rule.
 	private int chargeTimer;
+	boolean releasedTimedDash;
 	private int lookMode;
 	private boolean upPrevious, downPrevious;
 	private boolean inputUpPress, inputDownPress;
@@ -301,6 +302,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		latchedTilt = 0;
 		deathElapsedFrames = 0;
 		chargeTimer = 0;
+		releasedTimedDash = false;
 		lookMode = 0;
 		upPrevious = false;
 		downPrevious = false;
@@ -549,6 +551,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	@Override
 	public void handleMovement(boolean up, boolean down, boolean left, boolean right, boolean jump, boolean testKey,
 			boolean speedUp, boolean slowDown) {
+		releasedTimedDash = false;
 		PlayerStageRoutines startRoutines = stageRoutinesOrNull();
 		if (startRoutines != null) startRoutines.beforePlayerRoutine(sprite);
         // S3K loc_125C6 / loc_15828 dispatch before all normal-control work.
@@ -4055,6 +4058,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			}
 			// Full charge: release toward the facing with MoveRollRight/Left, then Settle.
 			chargeTimer = 0;
+			releasedTimedDash = true;
 			com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.SPINDASH_RELEASE, audioManager);
 			com.openggf.game.mutators.PlayableAudioEvents.spindashReleased(sprite);
 			if (sprite.getDirection() == Direction.LEFT) {

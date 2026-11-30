@@ -145,6 +145,7 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
             new com.openggf.game.soniccd.title.CdTitleScreen(scenes);
     private final CdDataSelect dataSelect = new CdDataSelect(scenes, titleScreen);
     private com.openggf.game.DataSelectProvider donatedDataSelect;
+    private CdDataSelectImageCache dataSelectImages;
     private final com.openggf.game.internal.HostedSuperForm superForms =
             new com.openggf.game.internal.HostedSuperForm() {
                 @Override
@@ -201,6 +202,21 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
 
     @Override public com.openggf.game.modzone.ModLevelSettingsProvider getModLevelSettingsProvider() {
         return new CdModLevelSettingsProvider(this::disc);
+    }
+
+    @Override
+    public java.util.Optional<com.openggf.game.startup.DonatedDataSelectWarmupTask> getDonatedDataSelectWarmupTask() {
+        return java.util.Optional.ofNullable(dataSelectImages());
+    }
+
+    private CdDataSelectImageCache dataSelectImages() {
+        if (dataSelectImages == null) {
+            CdDiscDataSource source = disc();
+            if (source == null) return null;
+            dataSelectImages = new CdDataSelectImageCache(com.openggf.game.save.SavePaths.root(),
+                    source.assets().identity().normalizedSha256());
+        }
+        return dataSelectImages;
     }
 
     @Override
@@ -401,6 +417,7 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         if (type == com.openggf.game.internal.HostedGameMedia.class) return type.cast(HOSTED_MEDIA);
         if (type == com.openggf.game.internal.HostedSuperForm.class) return type.cast(superForms);
         if (type == com.openggf.game.internal.HostedDataSelect.class) return type.cast(dataSelect);
+        if (type == com.openggf.game.internal.DataSelectPreviewSource.class) return type.cast(dataSelectImages());
         if (type == com.openggf.game.internal.HostedGameDonor.Source.class) return type.cast(new CdGameDonor());
         // Lane LAUNCH: a player's launch attaches the durable backup RAM before the title opens it.
         if (type == com.openggf.game.internal.DurableSaveHost.class) return type.cast(durableSaves);

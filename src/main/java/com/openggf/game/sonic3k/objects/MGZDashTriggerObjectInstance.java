@@ -24,7 +24,7 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.Direction;
 import com.openggf.physics.TrigLookupTable;
-import com.openggf.sprites.managers.PlayableSpriteMovement;
+import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.IdentityHashMap;
@@ -210,9 +210,7 @@ public class MGZDashTriggerObjectInstance extends AbstractObjectInstance
         var rules = player.getGameRules();
         var capability = rules == null ? null : rules.playerCapability();
         boolean timedDash = capability != null && capability.timedChargeMoves() && !capability.spindashEnabled();
-        int chargeFrames = timedDash && player.getRolling()
-                && player.getMovementManager() instanceof PlayableSpriteMovement movement
-                ? movement.timedChargeTimer() : 0;
+        int chargeFrames = timedDash ? SpinDashState.timedChargeFrames(player) : 0;
         // The native rev-counter dash keeps the original animation-byte test
         // from loc_25D9C (sonic3k.asm:51533-51568).
         boolean charging = timedDash ? chargeFrames != 0 : player.getAnimationId() == SPINDASH_ANIM_ID;

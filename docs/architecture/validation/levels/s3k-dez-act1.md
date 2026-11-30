@@ -1143,3 +1143,14 @@ observed rows have no pre-fix comparison control; 478,699 raw ERROR tuples in
 that suffix remain unqualified. Its first errors are Tails state at row19519;
 this correction does not investigate them. Missing row IDs are not synthesized,
 and reaching the final assertion is not a parity pass.
+
+
+## Donor coverage for the turbine route
+
+`TestS3kDezGravityRoomHeadless` drives the placed six-panel puzzle from a local
+320 px inlet with native Sonic, the Sonic 1 donor and the CD donor. It checks
+all six panels, the gate crossing and the return of player control.
+`TestS3kDezGravityRoomTerrain` separately checks that a timed charge produced by
+the CD movement routine keeps its rolling radii at the direct floor contact.
+These checks start in the turbine area. Cold donated Act 1 and wider donated
+viewports remain open.

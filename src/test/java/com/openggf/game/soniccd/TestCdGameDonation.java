@@ -15,6 +15,9 @@ import com.openggf.game.sonic3k.objects.MGZDashTriggerObjectInstance;
 import com.openggf.game.soniccd.player.CdAnimationIds;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.managers.PlayableSpriteMovement;
+import com.openggf.sprites.managers.SpinDashState;
+import com.openggf.game.sonic3k.objects.MhzStickyVineObjectInstance;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
@@ -85,6 +88,18 @@ class TestCdGameDonation {
         assertFalse(player.getAir());
         assertEquals(0, player.getAngle());
 
+        var beforeCharge = player.captureRewindState();
+        var vine = new MhzStickyVineObjectInstance(new ObjectSpawn(
+                player.getCentreX(), player.getCentreY(), 0x0A, 0, 0, false, 0));
+        vine.update(0, player);
+        runner.stepFrame(false, true, false, false, false);
+        runner.stepFrame(false, true, false, false, true);
+        runner.stepIdleFrames(1);
+        assertFalse(SpinDashState.releasedTimedDash(player));
+        vine.update(1, player);
+        assertTrue(vine.traceDebugDetails().contains("armed=false"), "early release must not free the vine");
+        player.restoreRewindState(beforeCharge);
+
         runner.stepFrame(false, true, false, false, false);
         runner.stepFrame(false, true, false, false, true);
         assertEquals(1, movement.timedChargeTimer());
@@ -94,6 +109,17 @@ class TestCdGameDonation {
         runner.stepIdleFrames(1);
         assertEquals(0, movement.timedChargeTimer());
         assertTrue(player.getXSpeed() >= 0xA00);
+        assertTrue(SpinDashState.releasedTimedDash(player));
+        var release = player.captureRewindState();
+        runner.stepIdleFrames(1);
+        assertFalse(SpinDashState.releasedTimedDash(player));
+        player.restoreRewindState(release);
+        assertTrue(SpinDashState.releasedTimedDash(player), "rewind restores the release observation");
+        vine.update(2, player);
+        assertTrue(vine.traceDebugDetails().contains("armed=true"));
+        runner.stepIdleFrames(1);
+        for (int frame = 3; frame < 18; frame++) vine.update(frame, player);
+        assertTrue(vine.traceDebugDetails().contains("retracting=true"));
         assertTrue(GameServices.audio().commandTimeline().entries().stream()
                 .map(entry -> entry.command())
                 .anyMatch(command -> command instanceof AudioCommand.PlaySfx sound

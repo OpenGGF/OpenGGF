@@ -548,3 +548,12 @@ observes the CD FM release request. The Marble Garden witness exercises the
 timed-dash arming condition at its index-7 trigger. Full donated routes, mini/3D drawings, special stages,
 bosses, time travel, other periods, teams and viewport combinations remain open.
 The native matrix above describes plain Sonic. See the [original runtime validation record](../2026-11-16-sonic-cd-mod-api.md).
+
+
+### Donated Data Select stage previews
+
+`TestCdDonatedDataSelect` warms an empty cache from the USA disc, checks all
+seven 80×56 previews for distinct stage art, and opens the selected card before
+resuming the saved checkpoint. Each preview uses Act 1 Present, the period and
+act that Continue actually loads. The test covers one save and launch at 320 px.
+Other regional discs and viewport widths remain open.
