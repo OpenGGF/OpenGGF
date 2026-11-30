@@ -25,6 +25,7 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -174,12 +175,7 @@ class TestS3kCanonicalEntryLifecycle {
         var fixture = boot(row);
         assertRomStart(row);
         assertOwners(row);
-        // loc_68D8 creates Player_2 at Player_1's centre, before the first CPU dispatch.
-        var leader = fixture.sprite();
-        var carrier = GameServices.sprites().getRegisteredSidekicks().getFirst();
-        assertEquals(leader.getCentreX(), carrier.getCentreX());
-        assertEquals(leader.getCentreY(), carrier.getCentreY());
-        assertFalse(carrier.getAir(), "loc_13A5A makes the carrier airborne on CPU dispatch");
+        assertScriptedCarrierSpawn(fixture);
         // loc_13A10 first arms routine $C; only its next dispatch writes x_vel=$100.
         fixture.stepIdleFrames(1);
         assertEquals((short) 0, GameServices.sprites().getMainPlayable().getXSpeed());
@@ -191,6 +187,26 @@ class TestS3kCanonicalEntryLifecycle {
         assertOwners(row);
         assertArtSources(row);
         replayTwice(fixture, row);
+    }
+
+    @Test
+    void mhzSoloCarrierStartsAtSonicsCentreBeforeCpuDispatch() throws IOException {
+        var row = new Entry(new Act("MHZ1", 7, 0), "sonic", WidescreenAspect.NATIVE_4_3, "off");
+        var fixture = boot(row);
+        assertRomStart(row);
+        assertScriptedCarrierSpawn(fixture);
+    }
+
+    private static void assertScriptedCarrierSpawn(HeadlessTestFixture fixture) {
+        // loc_68D8 creates Player_2 at Player_1's centre, before the first CPU dispatch.
+        var leader = fixture.sprite();
+        var followers = GameServices.sprites().getRegisteredSidekicks();
+        assertEquals(1, followers.size());
+        var carrier = followers.getFirst();
+        assertTrue(carrier.getCpuController().isTransientCarrySidekick());
+        assertEquals(leader.getCentreX(), carrier.getCentreX());
+        assertEquals(leader.getCentreY(), carrier.getCentreY());
+        assertFalse(carrier.getAir(), "loc_13A5A makes the carrier airborne on CPU dispatch");
     }
 
     private HeadlessTestFixture boot(Entry row) {
