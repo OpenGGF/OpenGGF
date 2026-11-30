@@ -16,8 +16,8 @@ import com.openggf.trace.TraceFrame;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceRunManifest;
 import com.openggf.tests.TraceChaserTestSupport;
-import com.openggf.trace.timing.VIntServiceTimingSchedule;
-import com.openggf.trace.timing.VIntServiceTimingStreamLoader;
+import com.openggf.game.soniccd.SonicCdGameModule;
+import com.openggf.trace.replay.TraceVIntServiceCoordinator;
 import java.io.Closeable;
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -690,8 +690,8 @@ class TestTraceChaserV5ConsumerContract {
     private Object parse(String entry, Path root) throws IOException {
         return switch (entry) {
             case "com.openggf.trace.TraceData.load" -> TraceData.load(root);
-            case "com.openggf.trace.timing.VIntServiceTimingStreamLoader.load" ->
-                    VIntServiceTimingStreamLoader.load(root, TraceMetadata.load(root.resolve("metadata.json")));
+            // The portable pack names the stream parser. Exercise it through replay's coordinator.
+            case "com.openggf.trace.timing.VIntServiceTimingStreamLoader.load" -> readVIntService(root);
             case "com.openggf.trace.TraceRunManifest.load+validate" -> {
                 TraceRunManifest manifest = TraceRunManifest.load(root.resolve("run_manifest.json"));
                 manifest.validate(root);
@@ -704,6 +704,21 @@ class TestTraceChaserV5ConsumerContract {
                     S3kSpecialStageTraceData.load(root);
             default -> throw new AssertionError("unknown Java consumer entry: " + entry);
         };
+    }
+
+    private record VIntServiceObservations(boolean observed, List<Integer> unservicedRows) {}
+
+    private static VIntServiceObservations readVIntService(Path root) throws IOException {
+        TraceData trace = TraceData.load(root);
+        TraceVIntServiceCoordinator coordinator =
+                TraceVIntServiceCoordinator.open(root, trace, new SonicCdGameModule());
+        List<Integer> unservicedRows = new ArrayList<>();
+        for (int row = 0; row < trace.frameCount(); row++) {
+            if (!coordinator.vBlankServiced(row)) {
+                unservicedRows.add(row);
+            }
+        }
+        return new VIntServiceObservations(coordinator.recorded(), List.copyOf(unservicedRows));
     }
 
     private Path materialize(JsonNode testCase) throws IOException {
@@ -753,13 +768,6 @@ class TestTraceChaserV5ConsumerContract {
 
     private Object resolve(Object actual, String field) throws Exception {
         assertNotNull(actual, field);
-        if (actual instanceof VIntServiceTimingSchedule schedule) {
-            return switch (field) {
-                case "observed" -> schedule.observed();
-                case "unserviced_rows" -> java.util.Arrays.stream(schedule.unservicedRows()).boxed().toList();
-                default -> throw new AssertionError("unknown V-INT service timing semantic: " + field);
-            };
-        }
         if (actual instanceof TraceData trace) {
             return switch (field) {
                 case "metadata" -> trace.metadata();

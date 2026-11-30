@@ -9,7 +9,7 @@
       "destination": "src/test/resources/tracechaser/v5",
       "manifest_sha256": "55d36f2a1f6e5be9624caba42f4941d38ed54cbe9c7ff7687c13af6907e4fa1c",
       "consumer": "com.openggf.trace.TestTraceChaserV5ConsumerContract",
-      "origin_commit": "b2853d13c5119a0a7e314a86eb76da97194462c3"
+      "origin_commit": "a14cc6f267d3530c494a750e003bef9c25f5552b"
     },
     {
       "source": "bizhawk-headless/fixtures/gpgx-audio-capability-v1.json",
