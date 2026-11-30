@@ -57,10 +57,13 @@ python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite test -B # public rel
   PRs merge on bounded change-based smoke plus hosted CI. Daily local smoke
   runs the whole smoke inventory on the current develop tip with two workers
   through agent-run, including cartridge ROM and disc tests. It compares case
-  outcomes with the previous complete daily SHA and reports new failures
-  against the intervening develop range. See [daily smoke](tools/testing/README.md#daily-local-smoke-on-develop).
-  Docs-only changes get syntax, link, mirror and policy checks. Trace and
-  domain checks are separate.
+  outcomes with the previous complete daily SHA, reports new failures against
+  the intervening develop range, and exits nonzero for new or persistent
+  failures. See [daily smoke](tools/testing/README.md#daily-local-smoke-on-develop).
+  For prose without source consumers, check Markdown and edited example syntax,
+  relative links and anchors, generated mirrors, and repository policy. Run the
+  selected tests and any structural guards that read changed documentation.
+  Trace and domain checks are separate.
 - For broad local runs use `--workers 2`, and state the class count, cost and stopping rule first. Rerun only after edits, failures or repaired prerequisites.
 - Attribute a failure by running the same tests on the baseline and comparing identities, assertions and skips. New or worse failures block delivery.
 - Never delete queue lock files, and never edit or build the tree during a category run.

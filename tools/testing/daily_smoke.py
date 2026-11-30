@@ -56,6 +56,8 @@ def compare_cases(previous, current):
 
     return {
         'new_failures': rows({key: count for key, count in added.items() if key[-1] in ('failure', 'error')}),
+        'still_failing': rows({key: count for key, count in (previous_counts & current_counts).items()
+                               if key[-1] in ('failure', 'error')}),
         'cleared_failures': rows({key: count for key, count in removed.items() if key[-1] in ('failure', 'error')}),
         'new_skips': rows({key: count for key, count in added.items() if key[-1] == 'skipped'}),
         'removed_identities': rows(identities(previous_counts) - identities(current_counts)),
@@ -126,8 +128,9 @@ def compare_daily(previous, current, checkout):
         return dict(status='NON_LINEAR_HISTORY', previous_sha=before)
     commit_range = f'{before}..{after}'
     changes = compare_cases(previous['cases'], current['cases'])
-    return dict(status='NEW_FAILURES' if changes['new_failures'] else 'NO_NEW_FAILURES',
-                previous_sha=before, range=commit_range,
+    status = ('NEW_FAILURES' if changes['new_failures'] else 'STILL_FAILING' if changes['still_failing']
+              else 'NO_NEW_FAILURES')
+    return dict(status=status, previous_sha=before, range=commit_range,
                 develop_commits=git(checkout, 'log', '--first-parent', '--format=%H %s',
                                     commit_range).splitlines(),
                 **changes)
@@ -156,11 +159,12 @@ def finish_attempt(state, attempt, sha, exit_code, interrupted, checkout):
     except (OSError, ValueError, KeyError, TypeError, EOFError, subprocess.CalledProcessError) as error:
         record['reason'] = str(error)
     write_json(attempt / 'result.json', record)
-    if record['status'] in ('BASELINE_RECORDED', 'NEW_FAILURES', 'NO_NEW_FAILURES'):
+    if record['status'] in ('BASELINE_RECORDED', 'NEW_FAILURES', 'STILL_FAILING', 'NO_NEW_FAILURES'):
         write_json(latest, {'attempt': attempt.name})
     print(record['verdict'], flush=True)
     print(f"DAILY SMOKE {record['status']}: head={sha} range={record.get('range', '-')} "
-          f"new failure entries={len(record.get('new_failures', []))}; {attempt / 'result.json'}", flush=True)
+          f"new failure entries={len(record.get('new_failures', []))}, "
+          f"still failing entries={len(record.get('still_failing', []))}; {attempt / 'result.json'}", flush=True)
     if interrupted:
         return 130
     if record['status'] == 'BASELINE_RECORDED':

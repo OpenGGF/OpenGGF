@@ -1400,8 +1400,9 @@ under the matching area heading; see the
   ROM and Sonic CD disc tests. Hosted PR CI exercises only tests that can run
   without ROMs or discs. PRs merge on bounded local smoke plus hosted CI.
   Daily local smoke on develop includes cartridge ROM and disc tests and
-  reports new failure identities between daily SHAs. Targeted local media
-  completion commands remain available.
+  reports new and persistent failure identities between daily SHAs. It exits
+  nonzero while failures persist. Targeted local media completion commands
+  remain available.
 
 - **Game status and object coverage:** the player guide lists the current
   attract-demo rotations and Sonic 2 debug placement. The Sonic 3 & Knuckles

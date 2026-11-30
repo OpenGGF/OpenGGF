@@ -281,11 +281,6 @@ the issue tracker, [game status](docs/guide/playing/game-status.md) and the
 goal is finishing and testing the three original games. See the
 [0.7 roadmap](docs/project/v0.7-roadmap.md).
 
-Pull requests merge on bounded change-based smoke plus hosted CI. The daily
-local smoke run tests the current develop tip with cartridge ROMs and a Sonic CD
-disc and compares failure identities between daily SHAs. See the
-[testing guide](tools/testing/README.md#daily-local-smoke-on-develop).
-
 ## Releases
 
 | Release | Status | Main themes |
