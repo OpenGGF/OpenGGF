@@ -4868,3 +4868,30 @@ The gameplay clip uses the placed group 6 fly-by and a declared checkpoint at
 `($1500,$0C80)` with native Sonic at 320 pixels. Synchronized cartridge
 framebuffer comparison, additional donor and team combinations, and shared
 scratch or DMA publication timing remain open.
+
+## Matched level-select physical post 2
+
+`TestLrzSszCheckpointRoutes#ordinarySszOpeningPhysicallySavesTheFirstAuthoredPost`
+uses the 7,912-input `ssz1-sonic-tails-first-post-320.route.json` and
+`ssz1-sonic-tails-first-post-320.script`. Both replays start SSZ1 with Sonic and
+Tails, zero rings, no emeralds and an inactive checkpoint. Stock level select
+on the verified locked-on ROM in BizHawk 2.11 leaves `V_int_run_count` at 4344
+(`$10F8`) at the first level input boundary. At input 193 the native encounter
+seed copies the live counter, 4536 (`$11B8`), through
+`loc_659CC` (sonic3k.asm:133810-133820). The route declares 4344 at its engine
+entry. Neither replay injects gameplay state during the run.
+
+Accuracy commit `42821ffe33` restores the 1..16-pixel landing window in
+`loc_1E45A` (sonic3k.asm:42044-42063). With the old inputs, the matched native
+replay still has post 1 and Sonic has died by input 7912. The replacement uses
+StageplayRoutePlanner to reach the upper shelf and continue to the post. Its
+first 137 inputs are unchanged from the old fixture. Both hosts physically
+save post 2 at input 6256 with saved coordinates (`$640`, `$5E8`), and Sonic is
+alive with post 2 saved at input 6499. The complete-act tape is consumed by its
+own existing fixtures. This evidence covers the first-post test and no later
+encounter or level transition.
+
+The engine fixes restore native diagonal bridge carry and standing-bit
+release, rotating platform release position, retracting spring side overlap,
+and GHZ replica chain setup. In particular, initializing the chain links on
+their first dispatch restores the two CPU Tails hits at inputs 5124 and 5156.
