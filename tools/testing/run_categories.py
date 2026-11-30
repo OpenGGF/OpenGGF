@@ -25,7 +25,7 @@ from classify_surefire_skips import PolicyError, classify, load_policy, read_ski
 from category_control import DEFAULT_MINUTES, IDLE_SECONDS, preflight, is_broad
 from maven_queue import maven_slot, worktree_build_slot, handle_termination, needs_exclusive
 from maven_schedule import ServiceCredit, plan_estimate
-from smoke_selection import WALL_MINUTES, budget, disc_candidates, source_impact
+from smoke_selection import WALL_MINUTES, budget, cartridge_requirements, disc_candidates, source_impact
 from maven_small import batch_lean, qualified_candidates, batch_backfill_eligible
 # Reexported for existing callers; rom_inputs owns discovery for both queue routes.
 from rom_inputs import ROM_PROPERTIES, caller_rom_properties, describe, rom_args, rom_properties, without_caller
@@ -215,7 +215,7 @@ def changed_files(root, base):
 
 
 def make_plan(root, data, base, requested, guards=False, workers=1, *,
-              max_minutes=None, disc_only=False, uncapped=False):
+              max_minutes=None, disc_only=False, rom_only=False, uncapped=False, rom_directory=None):
     if workers not in (1, 2):
         raise ValueError('Ordinary workers must be 1 or 2')
     validate_preparation_contract(root)
@@ -226,36 +226,54 @@ def make_plan(root, data, base, requested, guards=False, workers=1, *,
     if not selected <= set(data['categories']):
         raise ValueError('Unknown category')
     affected_disc = set()
-    deferred = []
+    affected_rom = {}
+    unmapped = shared = deferred = []
+    guards = full or guards
     if base and not full:
         roots = test_source_roots(root, ET.parse(root / 'pom.xml'))
-        impact = source_impact(root, paths, roots, tests)
-        disc = disc_candidates(load_policy(root / 'tools/testing/release-skip-policy.json'), set(tests))
+        impact, unmapped, shared = source_impact(root, paths, roots, tests)
+        if unmapped or shared:
+            for test in tests:
+                impact.setdefault(test, 3)
+            guards = guards or not (disc_only or rom_only)
+        skip_policy = load_policy(root / 'tools/testing/release-skip-policy.json')
+        disc = disc_candidates(skip_policy, set(tests))
         affected_disc = disc & impact.keys()
+        for test, labels in tests.items():
+            if test not in disc and labels & selected:
+                impact.setdefault(test, 3)
+        if impact:
+            affected_rom = cartridge_requirements(roots, set(impact))
         if disc_only:
             chosen = sorted(affected_disc)
+        elif rom_only:
+            chosen = sorted(affected_rom)
+        elif uncapped:
+            chosen = sorted(impact)
         else:
-            for test, labels in tests.items():
-                if test not in disc and labels & selected:
-                    impact.setdefault(test, 3)
-            if uncapped:
-                chosen = sorted(impact)
-            else:
-                costs = json.loads((root / 'tools/testing/smoke-cost-overrides.json').read_text())['seconds']
-                chosen, deferred = budget(impact, affected_disc, (max_minutes or WALL_MINUTES) * 60,
-                                          guards, ORDINARY_BATCH_CLASSES, costs)
+            costs = json.loads((root / 'tools/testing/smoke-cost-overrides.json').read_text())['seconds']
+            disc_available = not affected_disc or any(
+                arg.startswith('-Dsoniccd.disc.path=') for arg in rom_args(root, rom_directory))
+            fallback_groups = {test: min(labels) for test, labels in tests.items()} if unmapped or shared else None
+            chosen, deferred = budget(impact, affected_disc, (max_minutes or WALL_MINUTES) * 60,
+                                      guards, ORDINARY_BATCH_CLASSES, costs, disc_available=disc_available,
+                                      fallback_groups=fallback_groups)
         selected.update(label for test in chosen for label in tests[test])
     else:
         selected.add('common')
         chosen = [test for test, labels in tests.items() if labels & selected]
     return {'schema': 1, 'head': git(root, 'rev-parse', 'HEAD'), 'base': base_sha,
-            'mode': 'affected-disc' if disc_only else 'change-based' if base else 'focused',
-            'full': full, 'budgeted': bool(base and not full and not disc_only and not uncapped),
+            'mode': 'affected-disc' if disc_only else 'affected-rom' if rom_only else
+                    'change-based' if base else 'focused',
+            'full': full, 'budgeted': bool(base and not full and not (disc_only or rom_only or uncapped)),
             'categories': sorted(selected), 'changed_paths': paths, 'tests': sorted(chosen),
             'deferred_tests': deferred, 'affected_disc_tests': sorted(affected_disc),
-            'inventory_count': len(tests), 'guards': full or guards,
+            'affected_rom_tests': affected_rom, 'unmapped_paths': unmapped, 'shared_paths': shared,
+            'deferred_disc_tests': sorted(affected_disc.intersection(deferred)),
+            'deferred_rom_tests': sorted(affected_rom.keys() & set(deferred)),
+            'inventory_count': len(tests), 'guards': guards,
             'workers': workers, 'suite': 'smoke',
-            'scope': 'local smoke; hosted PR CI runs the complete smoke profile and guards'}
+            'scope': 'local smoke; hosted PR CI exercises only non-ROM, non-disc coverage'}
 
 
 def test_environment(plan, environment):
@@ -322,6 +340,17 @@ def merge_skips(total, counts, unexplained):
     available = CASE_LIMIT - len(cases)
     cases.extend(unexplained[:max(0, available)])
     total['unexplained_skips_omitted'] += max(0, len(unexplained) - max(0, available))
+
+
+def report_deferred_media(plan, classes):
+    for label, affected, flag in (
+        ('cartridge ROM', plan.get('affected_rom_tests', {}), '--rom-only'),
+        ('Sonic CD disc', plan.get('affected_disc_tests', []), '--disc-only'),
+    ):
+        deferred = sorted(set(classes).intersection(affected))
+        if deferred:
+            print(f'Deferred {label} classes ({len(deferred)}):\n' + '\n'.join(deferred), flush=True)
+            print(f'Run affected {label} classes locally with --base <sha> {flag} --run.', flush=True)
 
 
 def verdict(status, plan, results, stopped=None):
@@ -548,6 +577,12 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
         if plan.get('mode') == 'affected-disc' and not capabilities.get('soniccd_disc'):
             stopped = 'Affected Sonic CD classes require verified local disc media'
             return 1
+        if plan.get('mode') == 'affected-rom':
+            required = set().union(*(plan['affected_rom_tests'][test] for test in plan['tests']))
+            missing = sorted(required.intersection(plan['rom_properties']['missing']))
+            if missing:
+                stopped = 'Affected cartridge classes require local ROM properties: ' + ', '.join(missing)
+                return 1
         preparation = dict(status='incomplete', exit_code=None, elapsed_seconds=0.0,
                            working_tree_fingerprint=initial_state)
         preparation_path = run / 'preparation.json'
@@ -737,6 +772,7 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
             if remaining_tests and plan.get('budgeted'):
                 print('Selected classes without a completed Maven batch:\n' +
                       '\n'.join(sorted(remaining_tests)), flush=True)
+                report_deferred_media(plan, remaining_tests)
             print(f'Maven execution: {elapsed:.2f}s; measured queue wait: {queue_seconds:.2f}s', flush=True)
             (run / 'status.json').write_text(json.dumps({'status': status}) + '\n')
             compact_run(run, failed=(status not in ('passed', 'bounded') or keep_diagnostics))
@@ -766,7 +802,7 @@ def main(argv=None):
     parser.add_argument('--list', action='store_true', help='list categories and candidate class counts')
     parser.add_argument('--base', help='compare the working tree against this integration/base commit')
     parser.add_argument('--category', action='append', default=[], help='add a category (repeatable), or all')
-    parser.add_argument('--guards', action='store_true', help='also run guards (automatic with --category all)')
+    parser.add_argument('--guards', action='store_true', help='also run guards (automatic for shared changes and --category all)')
     parser.add_argument('--workers', type=int, choices=(1, 2), default=1,
                         help='ordinary JVM workers (default: 1); guards always use one worker')
     parser.add_argument('--headless-gl', choices=('surfaceless-egl',),
@@ -775,7 +811,9 @@ def main(argv=None):
     parser.add_argument('--preflight', action='store_true', help='check Java and guard tools without running tests')
     parser.add_argument('--max-minutes', type=float, help='shorten the change-based wall budget; otherwise set the Maven execution timeout (default: 40 minutes)')
     parser.add_argument('--uncapped', action='store_true', help='run the complete affected selection with --base; no 15-minute cap')
-    parser.add_argument('--disc-only', action='store_true', help='run all affected disc classes locally with --base; no 15-minute cap')
+    media = parser.add_mutually_exclusive_group()
+    media.add_argument('--rom-only', action='store_true', help='run affected cartridge ROM classes locally with --base; no 15-minute cap')
+    media.add_argument('--disc-only', action='store_true', help='run all affected disc classes locally with --base; no 15-minute cap')
     parser.add_argument('--acknowledge', metavar='RUN_ID', help='delete inspected results without running tests')
     parser.add_argument('--keep-diagnostics', action='store_true', help='explicitly retain bounded diagnostics across runs until acknowledged')
     parser.add_argument('--json', action='store_true', help='print the complete dry-run plan, including every class')
@@ -788,12 +826,13 @@ def main(argv=None):
     try:
         if args.max_minutes is not None and (not math.isfinite(args.max_minutes) or args.max_minutes <= 0):
             parser.error('--max-minutes must be a positive finite number')
-        if args.uncapped and (not args.base or args.disc_only or 'all' in args.category):
+        media_only = args.disc_only or args.rom_only
+        if args.uncapped and (not args.base or media_only or 'all' in args.category):
             parser.error('--uncapped requires a change-based selection')
-        if args.disc_only and (not args.base or args.category):
-            parser.error('--disc-only requires --base and cannot be combined with --category')
+        if media_only and (not args.base or args.category):
+            parser.error('--disc-only and --rom-only require --base and cannot be combined with --category')
         if args.acknowledge:
-            if args.run or args.preflight or args.base or args.category or args.guards or args.list or args.json or args.keep_diagnostics or args.workers != 1 or args.rom_directory or args.headless_gl or args.max_minutes is not None or args.disc_only or args.uncapped:
+            if args.run or args.preflight or args.base or args.category or args.guards or args.list or args.json or args.keep_diagnostics or args.workers != 1 or args.rom_directory or args.headless_gl or args.max_minutes is not None or media_only or args.uncapped:
                 parser.error('--acknowledge must be used alone')
             acknowledge_run(ROOT, args.acknowledge)
             print('Diagnostics deleted.')
@@ -814,7 +853,7 @@ def main(argv=None):
             parser.error('use --base for change-based checks or --category for focused development')
         if set(args.category) - (set(data['categories']) | {'all'}):
             parser.error('unknown category; use --list')
-        budgeted = bool(args.base and 'all' not in args.category and not args.disc_only and not args.uncapped)
+        budgeted = bool(args.base and 'all' not in args.category and not (media_only or args.uncapped))
         minutes = (min(args.max_minutes or WALL_MINUTES, WALL_MINUTES) if budgeted
                    else args.max_minutes or DEFAULT_MINUTES)
         # Leave time to reap the process tree and write the final diagnostics.
@@ -823,7 +862,8 @@ def main(argv=None):
 
         def build_plan():
             return make_plan(ROOT, data, args.base, args.category, args.guards, args.workers,
-                             max_minutes=minutes, disc_only=args.disc_only, uncapped=args.uncapped)
+                             max_minutes=minutes, disc_only=args.disc_only, rom_only=args.rom_only,
+                             uncapped=args.uncapped, rom_directory=args.rom_directory)
 
         plan = build_plan()
         if args.headless_gl is not None:
@@ -864,13 +904,18 @@ def main(argv=None):
                     plan['headless_gl'] = args.headless_gl
                 if args.rom_directory is not None:
                     plan['rom_directory'] = str(args.rom_directory)
+                for key, label in (('unmapped_paths', 'Unmapped paths (shared fallback)'),
+                                   ('shared_paths', 'Globally shared test inputs')):
+                    if plan.get(key):
+                        print(label + ':\n' + '\n'.join(plan[key]), flush=True)
                 if plan.get('deferred_tests'):
                     print(f"Budget deferred {len(plan['deferred_tests'])} candidate classes:\n"
                           + '\n'.join(plan['deferred_tests']), flush=True)
                     print('Run all affected classes with --base <sha> --uncapped --run.', flush=True)
-                    if set(plan['deferred_tests']).intersection(plan['affected_disc_tests']):
-                        print('Run the affected disc selection locally with --base <sha> --disc-only --run.',
-                              flush=True)
+                    report_deferred_media(plan, plan['deferred_tests'])
+                if not plan['tests'] and plan.get('budgeted') and (plan['unmapped_paths'] or plan['shared_paths']):
+                    print(verdict('incomplete', plan, [], 'Budget admitted no shared candidates'), flush=True)
+                    return 1
                 if not plan['tests'] and not plan['guards']:
                     status = 'bounded' if plan['deferred_tests'] else 'no local Java tests selected'
                     print(verdict(status, plan, []), flush=True)
@@ -889,9 +934,12 @@ def main(argv=None):
                                 rom_directory=args.rom_directory, admission=admission, tree_fd=tree_fd,
                                 skip_policy=skip_policy, clean_passed=True, **deadline_options)
         display = plan if args.json else {
-            **{k: v for k, v in plan.items() if k not in ('tests', 'changed_paths', 'deferred_tests', 'affected_disc_tests')},
+            **{k: v for k, v in plan.items() if k not in ('tests', 'changed_paths', 'deferred_tests', 'affected_disc_tests',
+                         'affected_rom_tests', 'deferred_disc_tests', 'deferred_rom_tests')},
             'selected_classes': len(plan['tests']), 'deferred_classes': len(plan['deferred_tests']),
             'affected_disc_classes': len(plan['affected_disc_tests']),
+            'deferred_disc_classes': len(plan['deferred_disc_tests']),
+            'deferred_rom_classes': len(plan['deferred_rom_tests']),
             'changed_paths': plan['changed_paths'][:50],
             'additional_changed_paths': max(0, len(plan['changed_paths']) - 50)}
         print(json.dumps(display, indent=2) + '\n')
@@ -908,6 +956,7 @@ def main(argv=None):
             if unrun:
                 print('Wall budget deferred these classes before Maven started:\n'
                       + '\n'.join(unrun), flush=True)
+                report_deferred_media(plan, unrun)
             print(verdict('incomplete', plan, [], str(error)), flush=True)
         return 2
     except (ValueError, OSError, subprocess.CalledProcessError, ET.ParseError) as error:

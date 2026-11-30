@@ -145,6 +145,35 @@ class ControlTests(unittest.TestCase):
         self.assertIn('VERDICT INCOMPLETE', output.getvalue())
 
 
+    def test_completed_shared_run_with_media_deferrals_reports_bounded(self):
+        plan = dict(self.plan(), budgeted=True, deferred_tests=['RomTest.java'],
+                    deferred_rom_tests=['RomTest.java'])
+        summary = dict(reports=1, tests=1, failures=0, errors=0, skipped=0)
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(runner, 'tree_state', return_value='state'), \
+                patch.object(runner, 'rom_args', return_value=[]), \
+                patch.object(runner, 'summarize', side_effect=lambda _: dict(summary)), \
+                patch.object(runner, 'run_logged', return_value=0), \
+                patch('sys.stdout', new_callable=io.StringIO) as output:
+            self.assertEqual(0, runner.run_plan(Path(tmp), plan))
+        self.assertIn('VERDICT BOUNDED', output.getvalue())
+        self.assertNotIn('VERDICT PASSED', output.getvalue())
+
+    def test_rom_only_reports_missing_required_cartridge_before_launch(self):
+        plan = dict(self.plan(), mode='affected-rom', guards=False,
+                    affected_rom_tests={'Example.java': ['sonic2.rom.path']})
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(runner, 'tree_state', return_value='state'), \
+                patch.object(runner, 'caller_rom_properties', return_value=set()), \
+                patch.object(runner, 'rom_args', return_value=[]), \
+                patch.object(runner, 'run_logged') as process, \
+                patch('sys.stdout', new_callable=io.StringIO) as output:
+            self.assertEqual(1, runner.run_plan(Path(tmp), plan))
+        process.assert_not_called()
+        self.assertIn('require local ROM properties: sonic2.rom.path', output.getvalue())
+        self.assertIn('VERDICT INCOMPLETE', output.getvalue())
+
+
 class QueueCliTests(unittest.TestCase):
     def test_cli_replans_after_worktree_wait_and_passes_retained_fd(self):
         from contextlib import contextmanager

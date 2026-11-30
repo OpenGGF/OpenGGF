@@ -1396,8 +1396,9 @@ under the matching area heading; see the
 ## Maintenance and release preparation
 
 - Local change-based smoke selects affected Java test classes within a 15-minute
-  wall budget and lists any deferrals. Hosted PR CI still runs complete smoke
-  and guards. Affected Sonic CD disc tests use verified local media.
+  wall budget and lists any deferrals, including separate lists for cartridge
+  ROM and Sonic CD disc tests. Hosted PR CI exercises only tests that can run
+  without ROMs or discs. The runner provides local media completion commands.
 
 - **Game status and object coverage:** the player guide lists the current
   attract-demo rotations and Sonic 2 debug placement. The Sonic 3 & Knuckles

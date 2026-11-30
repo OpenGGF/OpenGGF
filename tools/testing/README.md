@@ -76,7 +76,8 @@ expired-object removal, not just injected counters; it does not certify a
 continuous five-minute history.
 
 Routine change-based smoke has a **15-minute wall budget**, including preparation
-and Maven queue waits. Complete smoke and guards run in hosted PR CI. Keep routine
+and Maven queue waits. Hosted PR CI exercises only tests that can run without
+ROMs or discs. Keep routine
 checks discriminating and preserve long sweeps in their existing explicit profiles.
 Record wall time, queue waits and Maven execution separately. The
 [historical measurement](../../docs/architecture/research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
@@ -153,16 +154,21 @@ python3 tools/testing/run_categories.py --category all --headless-gl surfaceless
 Use the actual integration branch or pinned base SHA. The diff includes committed,
 staged, unstaged, deleted, renamed and untracked files. Both names of a rename
 contribute. The planner selects changed ordinary Java test classes, tests that
-reference changed types, then tests that reference a direct dependent or test
-helper. Changed resource filenames are matched against source references.
-Dependency matching uses Java identifiers and can overselect types with the same
-name. Reflection, service wiring, generated classes and semantically affected
-fixtures may require an explicit category or domain check. Build, tooling and
-unclassified paths do not automatically select the whole inventory.
+reference changed types, tests of direct dependents, and users of shared test
+helpers and base classes. Changed resource filenames are matched against
+literal source references. Dependency matching uses Java identifiers and can
+overselect types with the same name. Reflection and generated classes may
+require an explicit category or domain check.
+
+The runner lists unmapped changed paths and uses the broad smoke inventory
+within the budget when any path is unmapped. This covers build, workflow, test
+infrastructure and resources whose consumers cannot be found. JUnit platform
+configuration, service-registration files and globally registered JUnit
+extensions explicitly select the same budgeted broad coverage and guards.
 
 Explicit categories add candidates to a change-based plan within its budget.
-Use `--guards` when local structural checks are needed. Without `--run`, no
-Maven process starts. Use `--json` for both selected and deferred class names.
+Without `--run`, no Maven process starts. Use `--json` for the full selected,
+deferred, unmapped and shared-input lists.
 
 On Linux, optional `--headless-gl surfaceless-egl` forwards the exact Maven argument
 `-Dopenggf.headless.gl=surfaceless-egl` to `test-compile`, every ordinary batch and
@@ -202,7 +208,9 @@ source executions are outside the ordinary inventory.
 
 The budget reserves time for cold compilation, Maven launches and queue delays.
 Edited tests are prioritized, followed by direct references and one-hop
-dependents. Affected disc tests get priority within each dependency tier.
+dependents. Affected disc tests get priority within each dependency tier when
+the runner discovers a verified disc. Budgeted broad fallback distributes its
+remaining capacity across test ownership categories.
 The class estimates use conservative defaults and rounded overrides from slow
 classes observed on PR #584. They are planning estimates. The wall deadline
 also stops work when actual costs or queue delays exhaust the budget, allowing
@@ -212,12 +220,13 @@ time to reap Maven and report classes without completed batches. The external
 When the estimate defers classes, the runner lists them by path and emits
 `VERDICT BOUNDED` if the selected tests finish successfully. An interrupted
 selection reports `VERDICT INCOMPLETE`. Failure and unexplained-skip rules
-still apply. Hosted PR CI runs the complete smoke profile with the inputs
-available there. Complete affected ROM-only coverage locally when CI lacks its
-inputs. Use `--base <sha> --uncapped --run` for the entire affected selection
-or `--base <sha> --disc-only --run` for the affected Sonic CD disc classes.
-Disc classes are identified through the exact skip policy and enter routine
-local smoke only when selected by the diff. They use verified local media.
+still apply. Hosted PR CI exercises only tests that can run without ROMs or
+discs. The runner names deferred cartridge ROM and Sonic CD disc classes
+separately. Use `--base <sha> --rom-only --run` for affected cartridge tests,
+`--base <sha> --disc-only --run` for affected Sonic CD disc tests, or
+`--base <sha> --uncapped --run` for the entire affected selection. ROM selection
+recognizes `@RequiresRom`, inherited gates, and standard cartridge lookup helpers.
+Disc selection uses the exact skip policy.
 
 Ordinary candidates are partitioned deterministically into batches of at most **50
 source classes**, preserving the entire selected inventory and existing smoke tag
@@ -229,8 +238,8 @@ argument handling apply to each batch. A POM contract check rejects lifecycle bi
 that this split cannot preserve; source changes during preparation or between
 batches invalidate the run. Keep external IDE builds out of the worktree during
 validation: they do not honor Maven's lock, and batches now reuse prepared output.
-`--category all` queues guards after ordinary batches. Add `--guards` to
-request them for a focused or change-based run. Trace
+Shared fallback and `--category all` queue guards after ordinary batches.
+Add `--guards` to request them for other selections. Trace
 replay, native graphics, diagnostics, performance profiles and TraceChaser integration retain
 their existing commands and prerequisites. Gameplay category coverage does not replace affected
 replay fixtures or the domain skill's required checks. A category run is never a full trace sweep.
@@ -412,7 +421,7 @@ All-category selections and selections of at least 500 candidate classes print a
 These are bounded smoke selections, not exhaustive release validation.
 The September normalization run measured about 24 minutes ordinary and 10 minutes guards;
 this measured the former full ordinary suite, not today's smoke default. Category `--max-minutes` defaults to
-**40 minutes of Maven execution** for explicit category, uncapped and disc-only runs.
+**40 minutes of Maven execution** for explicit category, uncapped, ROM-only and disc-only runs.
 For routine change-based runs, `--max-minutes` can shorten the 15-minute wall budget. There is also a **10-minute no-output timeout**.
 Both terminate the Maven process tree and report incomplete validation. Queue waiting counts toward the change-based wall budget. Tool probes
 have individual limits of up to 20 seconds.
@@ -960,8 +969,9 @@ though the rest of the Python safety suite uses private repositories or mocks.
 
 CI runs smoke on develop/next after a 30-minute quiet period, and
 `push-policy.yml` runs branch policy from the last successful check. Non-draft pull
-requests run branch policy, the complete smoke profile and separate guards. Wait
-for these checks before merging. Manual CI uses smoke and guards too. Feature/bugfix pushes run nothing. Direct integration pushes are not
+requests run branch policy, the smoke profile and separate guards. The hosted
+jobs exercise only tests that can run without a ROM or disc. Manual CI uses
+smoke and guards too. Feature/bugfix pushes run nothing. Direct integration pushes are not
 guard-checked by CI. Master pushes run Release's explicit `-Pfull-suite`, guards,
 packaging and publication. Manual Release dispatch is public-release preparation:
 it validates/builds with full-suite without publishing. Routine CI dispatch never selects it.

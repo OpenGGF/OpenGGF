@@ -116,15 +116,25 @@ class CategoryPolicyTests(unittest.TestCase):
         self.assertTrue(runner.ant_match('com/openggf/tests/trace/s1/TestFoo.java', '**/tests/trace/**/*.java'))
         self.assertFalse(runner.ant_match('com/openggf/audio/TestFoo.java', '**/tests/trace/**/*.java'))
 
-    def test_build_change_and_added_category_stay_budgeted(self):
-        with patch.object(runner, 'changed_files', return_value=('base-sha', ['pom.xml'])):
-            plan = runner.make_plan(runner.ROOT, self.policy, 'base', ['physics'])
-        self.assertTrue(plan['budgeted'])
-        self.assertFalse(plan['full'])
-        self.assertTrue(plan['tests'])
-        self.assertTrue(plan['deferred_tests'])
-        self.assertFalse(set(plan['tests']) & set(plan['deferred_tests']))
-        self.assertFalse(set(plan['affected_disc_tests']))
+    def test_unmapped_and_globally_registered_changes_fall_back_to_shared_coverage(self):
+        paths = ['pom.xml', 'tools/testing/release-skip-policy.json', '.github/workflows/ci.yml',
+                 'src/test/resources/junit-platform.properties',
+                 'src/test/resources/META-INF/services/org.junit.jupiter.api.extension.Extension',
+                 'src/test/java/com/openggf/tests/HeadlessStateTeardownExtension.java']
+        for path in paths:
+            with self.subTest(path=path), \
+                    patch.object(runner, 'changed_files', return_value=('base-sha', [path])), \
+                    patch.object(runner, 'rom_args', return_value=[]):
+                plan = runner.make_plan(runner.ROOT, self.policy, 'base', ['physics'])
+                self.assertTrue(plan['budgeted'])
+                self.assertFalse(plan['full'])
+                self.assertTrue(plan['guards'])
+                self.assertIn(path, plan['unmapped_paths'] + plan['shared_paths'])
+                self.assertTrue(plan['tests'])
+                self.assertTrue(plan['deferred_tests'])
+                self.assertEqual(plan['inventory_count'], len(set(plan['tests'] + plan['deferred_tests'])))
+                self.assertTrue(plan['deferred_rom_tests'])
+                self.assertTrue(plan['deferred_disc_tests'])
 
     def test_disc_only_and_uncapped_respect_affected_disc_coverage(self):
         affected = 'com/openggf/game/soniccd/TestCdPauseExit.java'
@@ -133,7 +143,7 @@ class CategoryPolicyTests(unittest.TestCase):
         inventory = dict.fromkeys((affected, unrelated, ordinary), {'gameplay'})
         with patch.object(runner, 'inventory', return_value=inventory), \
                 patch.object(runner, 'changed_files', return_value=('base-sha', ['GameLoop.java'])), \
-                patch.object(runner, 'source_impact', return_value={affected: 1, ordinary: 1}):
+                patch.object(runner, 'source_impact', return_value=({affected: 1, ordinary: 1}, [], [])):
             plan = runner.make_plan(runner.ROOT, self.policy, 'base', ['gameplay'], uncapped=True)
             self.assertEqual(sorted([affected, ordinary]), plan['tests'])
             self.assertEqual([affected], plan['affected_disc_tests'])
@@ -141,8 +151,30 @@ class CategoryPolicyTests(unittest.TestCase):
             self.assertEqual([affected], disc_plan['tests'])
             self.assertFalse(disc_plan['budgeted'])
 
+    def test_rom_only_completes_the_affected_cartridge_inventory(self):
+        path = 'src/main/java/com/openggf/Engine.java'
+        with patch.object(runner, 'changed_files', return_value=('base-sha', [path])), \
+                patch.object(runner, 'rom_args', return_value=[]):
+            routine = runner.make_plan(runner.ROOT, self.policy, 'base', [])
+            affected = runner.make_plan(runner.ROOT, self.policy, 'base', [], rom_only=True)
+        self.assertTrue(routine['deferred_rom_tests'])
+        self.assertEqual(sorted(routine['affected_rom_tests']), affected['tests'])
+        self.assertLess(len(affected['tests']), routine['inventory_count'])
+        self.assertFalse(affected['budgeted'])
+        self.assertFalse(affected['guards'])
+
+    def test_too_short_shared_budget_returns_incomplete_and_lists_paths(self):
+        with patch.object(runner, 'changed_files', return_value=('base-sha', ['pom.xml'])), \
+                patch.object(runner, 'rom_args', return_value=[]), \
+                patch.object(runner, 'worktree_build_slot', return_value=nullcontext(None)), \
+                patch('sys.stdout', new_callable=io.StringIO) as output:
+            self.assertEqual(1, runner.main(['--base', 'base', '--max-minutes', '1', '--run']))
+        self.assertIn('Unmapped paths (shared fallback):\npom.xml', output.getvalue())
+        self.assertIn('Deferred cartridge ROM classes', output.getvalue())
+        self.assertIn('VERDICT INCOMPLETE', output.getvalue())
+
     def test_guards_are_explicit_for_scoped_runs_and_automatic_for_all(self):
-        with patch.object(runner, 'changed_files', return_value=('base-sha', ['AGENTS.md'])):
+        with patch.object(runner, 'changed_files', return_value=('base-sha', [])):
             plan = runner.make_plan(runner.ROOT, self.policy, 'base', [])
             self.assertFalse(plan['guards'])
             self.assertEqual([], plan['tests'])
