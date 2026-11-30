@@ -345,6 +345,13 @@ sequence. Donor life icons keep a separate donor palette bank, and the results
 name uses donor ROM lettering fitted to CD's native 72-pixel cell. This is
 creator-selected cross-game behavior, not a correction to shipped CD physics.
 
+**CD as a donor.** Sonic CD contributes its timed spin dash, super peel-out,
+and their FM sounds to cartridge hosts. Marble Garden's dash trigger arms on a
+timed spin dash with CD art. The stock S3K arming condition still reads animation
+$09 in `loc_25D9C` (sonic3k.asm:51533-51568). The existing Flying Battery aids for
+players without a spin dash stay inactive when the timed dash is available.
+Sonic CD as host keeps its peel-out with Sonic 1 art.
+
 **Shipped behavior.** Sonic CD targets the disc's assembled routines.
 The [dust effect's BIOS-dependent playback](#sonic-cd-dust-sfx-reads-the-sega-cd-boot-rom-through-the-z80-bank-window)
 includes a Z80 read from the banked 68000 address window. OpenGGF does not emulate

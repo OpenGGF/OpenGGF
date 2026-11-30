@@ -160,7 +160,12 @@ crossGame:
   source: "s2"
 ```
 
-Both the base game ROM and the donor game ROM must be present.
+Both games need their own media. Use `source: "scd"` to borrow CD Sonic's
+sprites, timed spin dash, super peel-out and charge sounds in Sonic 1, 2 or 3&K.
+Sonic CD uses the USA disc configured under `roms.soniccd` (CHD or CUE).
+Gameplay capture accepts `--donor scd` and can take a disc path via `--donor-media`.
+When playing Sonic CD with cartridge art, the stage still supports super peel-out.
+Hold Up, press Jump and keep holding Up through the charge, then release Up.
 
 When the donor is `s3k`, Sonic 1 and Sonic 2 can also use the donated S3K Data Select
 save screen. The frontend comes from S3K, but slot validation, progression, restart
@@ -449,4 +454,4 @@ This skips sequences like the AIZ biplane intro and boots straight into gameplay
 Sonic CD's Game Setup profile is saved under `launch.cd`: `crossGameSource`
 (`off`, `s1`, `s2`, `s3k`), `mainCharacter`, `sidekick`, `aspect`, `rewind`
 and `debugTools`. Defaults are donation off, Sonic alone, and global display,
-rewind and debug preferences. A donor cartridge is required when donation is on.
+rewind and debug preferences. The chosen donor's media is required when donation is on.

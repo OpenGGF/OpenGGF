@@ -66,7 +66,7 @@ public final class CdHostedMedia implements HostedGameMedia {
      * replaced track, or a missing disc is refused with an {@link IOException} saying which.
      */
     @Override
-    public GameDataSource openConfiguredMedia(SonicConfigurationService config) throws IOException {
+    public CdDiscDataSource openConfiguredMedia(SonicConfigurationService config) throws IOException {
         CdDiscLocator.Result found = CdDiscLocator.locate(config);
         if (!found.found()) throw new IOException(found.detail());
         return openVerified(found.disc().orElseThrow());
@@ -75,7 +75,7 @@ public final class CdHostedMedia implements HostedGameMedia {
     @Override
     public Optional<com.openggf.game.internal.HostedMenuMusic> menuMusic(SonicConfigurationService config)
             throws IOException {
-        var disc = (CdDiscDataSource) openConfiguredMedia(config);
+        var disc = openConfiguredMedia(config);
         var profile = new com.openggf.game.soniccd.audio.SonicCdAudioProfile(() -> disc);
         return Optional.of(new com.openggf.game.internal.HostedMenuMusic() {
             @Override public com.openggf.audio.GameAudioProfile profile() { return profile; }
@@ -90,7 +90,7 @@ public final class CdHostedMedia implements HostedGameMedia {
     @Override
     public Optional<com.openggf.game.preview.TitlePreviewProvider.Sequence> titlePreview(
             SonicConfigurationService config) throws IOException {
-        try (var source = (CdDiscDataSource) openConfiguredMedia(config)) {
+        try (var source = openConfiguredMedia(config)) {
             return Optional.of(com.openggf.game.soniccd.title.CdTitlePreview.load(source));
         }
     }

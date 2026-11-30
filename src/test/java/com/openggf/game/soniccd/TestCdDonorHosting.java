@@ -2,6 +2,8 @@ package com.openggf.game.soniccd;
 
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.*;
+import com.openggf.sprites.managers.PlayableSpriteMovement;
+import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -76,12 +78,45 @@ class TestCdDonorHosting {
                     assertEquals(shield, player.getShieldType());
                 }
             }
-            assertTrue(assertThrows(java.io.IOException.class,
-                    () -> GameServices.crossGameFeatures().initialize("scd")).getMessage().contains("cartridge-backed"));
+            GameServices.crossGameFeatures().initialize("scd"); // The current game cannot borrow from itself.
             assertFalse(CrossGameFeatureProvider.isActive());
         } finally {
             config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
             config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
         }
     }
+
+    @org.junit.jupiter.api.Test
+    void sonicOneSheetCanPeelOutInPalmtreePanic() throws Exception {
+        var config = GameServices.configuration();
+        config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, true);
+        config.setSessionOverride(SonicConfiguration.CROSS_GAME_SOURCE, "s1");
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            var loop = boot.boot(disc, new SonicCdGameModule(), 0, 0);
+            for (int i = 0; i < 240; i++) loop.step();
+            var player = GameServices.camera().getFocusedSprite();
+            var runner = new HeadlessTestRunner(player);
+            // The flat R11A stretch used by TestSonicCdTimedChargeMoves.
+            player.setCentreX((short) 0x500);
+            player.setCentreY((short) 0x7BC);
+            runner.stepIdleFrames(4);
+            assertFalse(player.getAir());
+            var movement = (PlayableSpriteMovement) player.getMovementManager();
+            runner.stepFrame(true, false, false, false, false);
+            runner.stepFrame(true, false, false, false, true);
+            assertEquals(1, movement.timedChargeTimer());
+            for (int i = 0; i < 30; i++) runner.stepFrame(true, false, false, false, false);
+            assertEquals(30, movement.timedChargeTimer());
+            runner.stepIdleFrames(1);
+            assertEquals(0, movement.timedChargeTimer());
+            assertTrue(player.getXSpeed() >= 0xA00);
+            assertFalse(player.getRolling());
+        } finally {
+            config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
+        }
+    }
+
 }

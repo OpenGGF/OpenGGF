@@ -356,6 +356,7 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         if (type == com.openggf.game.internal.ObjectDrawnHud.class) return type.cast(objectArt);
         // Lane CAPTURE: the capture tools open the disc and name stages through this.
         if (type == com.openggf.game.internal.HostedGameMedia.class) return type.cast(HOSTED_MEDIA);
+        if (type == com.openggf.game.internal.HostedGameDonor.Source.class) return type.cast(new CdGameDonor());
         // Lane LAUNCH: a player's launch attaches the durable backup RAM before the title opens it.
         if (type == com.openggf.game.internal.DurableSaveHost.class) return type.cast(durableSaves);
         // SpawnObjects; RunObjects: the spawner precedes the object pass (Level/Main.asm:402-403).
@@ -537,7 +538,7 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         playerStage.applySpecialChunks(player);
     }
 
-    /** CD is not a donor; its native IDs resolve directly ({@link CdAnimationIds}). */
+    /** CD native IDs resolve directly ({@link CdAnimationIds}). */
     @Override
     public int resolveAnimationId(CanonicalAnimation canonical) {
         return CdAnimationIds.resolve(canonical);

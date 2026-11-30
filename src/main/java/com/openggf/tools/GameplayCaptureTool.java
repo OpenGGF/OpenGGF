@@ -4,6 +4,8 @@ import com.openggf.capture.FfmpegEncoder;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
+import com.openggf.game.GameId;
+import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
 import com.openggf.game.save.SaveManager;
 import com.openggf.game.save.SavePaths;
@@ -81,12 +83,15 @@ public final class GameplayCaptureTool {
         }
         Path romPath = hostedMedia != null ? null : arguments.rom() != null ? arguments.rom()
                 : TraceToolRomLocations.resolve(arguments.game(), GameServices.configuration(), Path.of(""));
-        boolean donorActive = !"off".equals(arguments.donor());
-        Path donorRom = !donorActive ? null : arguments.donorRom() != null ? arguments.donorRom()
-                : TraceToolRomLocations.resolve(arguments.donor(), GameServices.configuration(), Path.of(""));
+        Path donorMedia = "off".equals(arguments.donor()) ? null : arguments.donorRom();
+        if (!"off".equals(arguments.donor()) && donorMedia == null
+                && GameModuleRegistry.mediaKind(GameId.fromCode(arguments.donor()))
+                == GameModuleRegistry.MediaKind.CARTRIDGE_ROM) {
+            donorMedia = TraceToolRomLocations.resolve(arguments.donor(), GameServices.configuration(), Path.of(""));
+        }
         GameplayCaptureSession.Settings settings = new GameplayCaptureSession.Settings(
                 arguments.width(), arguments.mainCharacter(), arguments.sidekickCharacter(),
-                arguments.donor(), donorRom, arguments.startX(), arguments.startY(), arguments.emeralds(), arguments.titleCard(),
+                arguments.donor(), donorMedia, arguments.startX(), arguments.startY(), arguments.emeralds(), arguments.titleCard(),
                 arguments.completeSpecialStage(), arguments.vIntRunCount(), arguments.cameraXSub(),
                 arguments.starPost(), arguments.rings(), arguments.reverseGravity(), arguments.endOfLevel(),
                 arguments.drawMode(), arguments.dormantStyle());
@@ -628,7 +633,7 @@ public final class GameplayCaptureTool {
                         sidekick = raw.equalsIgnoreCase("none") ? "" : raw;
                     }
                     case "--donor" -> donor = value(argv, ++i, flag).toLowerCase(Locale.ROOT);
-                    case "--donor-rom" -> donorRom = Path.of(value(argv, ++i, flag));
+                    case "--donor-rom", "--donor-media" -> donorRom = Path.of(value(argv, ++i, flag));
                     case "--input" -> input = Path.of(value(argv, ++i, flag));
                     case "--settle" -> settle = number(value(argv, ++i, flag), flag);
                     case "--input-start" -> inputStart = number(value(argv, ++i, flag), flag);

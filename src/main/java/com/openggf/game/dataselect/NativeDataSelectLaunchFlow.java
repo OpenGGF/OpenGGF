@@ -2,9 +2,11 @@ package com.openggf.game.dataselect;
 
 import com.openggf.GameLoop;
 import com.openggf.game.CharacterKey;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameModule;
+import com.openggf.game.GameServices;
 import com.openggf.game.GameplayLaunchTeam;
 import com.openggf.game.ZoneKey;
 import com.openggf.game.patch.GameplayLaunchRequest;
@@ -49,7 +51,9 @@ public final class NativeDataSelectLaunchFlow {
         available.addAll(services.moduleResolutionService().availableMainCharacters(prepared, game));
         available.addAll(host.additionalMainCharacters());
         if (CrossGameFeatureProvider.isActive()) {
-            available.addAll(stockCharacters(services.crossGameFeatures().getDonorGameId()));
+            var donation = services.crossGameFeatures();
+            available.addAll(stockCharacters(donation.getDonorGameId()));
+            available.removeIf(code -> !CrossGameFeatureInternalAccess.allowsHostedDonorCharacter(donation, code));
         }
         var frontendPatterns = com.openggf.game.internal.FrontendPatternHandoffAccess.capture(
                 SessionManager.getCurrentGameplayMode());
@@ -95,6 +99,16 @@ public final class NativeDataSelectLaunchFlow {
             throw host.unavailableCharacter(owner, unavailable.getMessage(), unavailable);
         }
         return SessionManager.openGameplaySession(root, resolved, dataSource, launchContext);
+    }
+
+    public static void loadAvailableTeams(DataSelectSessionController controller, String extraTeams) {
+        if (CrossGameFeatureProvider.isActive()) {
+            var donation = GameServices.crossGameFeatures();
+            controller.loadAvailableTeams(extraTeams,
+                    code -> CrossGameFeatureInternalAccess.allowsHostedDonorCharacter(donation, code));
+        } else {
+            controller.loadAvailableTeams(extraTeams);
+        }
     }
 
     public static List<String> stockCharacters(String game) {

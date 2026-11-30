@@ -2292,7 +2292,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			} catch (IOException e) {
 				LOGGER.severe("Cross-game features enabled but initialization failed. "
 						+ "Check that the " + configService.getString(SonicConfiguration.CROSS_GAME_SOURCE)
-						+ " ROM is configured and accessible. Error: " + e.getMessage());
+						+ " media is configured and accessible. Error: " + e.getMessage());
 			}
 		}
 	}

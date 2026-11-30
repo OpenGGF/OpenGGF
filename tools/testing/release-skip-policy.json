@@ -1805,6 +1805,34 @@
       "note": "Sonic CD USA disc"
     },
     {
+      "match": "com.openggf.game.soniccd.TestCdDonorHosting#absentCartridgeCharacterRefusesTheLaunch",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdDonorHosting.java:22",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the user's USA disc for the production donation launch."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdDonorHosting#cartridgeCharactersRunInDiscStage",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdDonorHosting.java:39",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the user's USA disc for the production donation launch."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdDonorHosting#sonicOneSheetCanPeelOutInPalmtreePanic",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdDonorHosting.java:96",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the user's USA disc for the production donation launch."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdGameDonation#cartridgeHostsLoadCdSonicWithoutReplacingTheirMedia",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdGameDonation.java:34",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the user's USA disc for the production donation launch."
+    },
+    {
       "match": "com.openggf.game.soniccd.TestSonicCdTimedChargeMoves#fullSpinDashReleasesAtTwiceTopSpeedLessRollFriction",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdTimedChargeMoves.java:107",

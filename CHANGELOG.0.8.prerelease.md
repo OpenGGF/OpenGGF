@@ -1068,7 +1068,9 @@ under the matching area heading; see the
   so empty foreground cells and HUD text retain the disc stage's tiles.
   CPU Tails fly-ins use the donor's flight poses; host-native followers retain
   host art when the donor lacks their sheet. Game Setup saves CD donor/team choices.
-  Stage-backed host animation scripts no longer require a cartridge host.
+  Sonic 1, 2 and 3&K can also borrow CD Sonic's disc-backed art and palette,
+  timed spin dash, super peel-out, and FM charge sounds. Sonic CD retains
+  peel-out with cartridge donors, including Sonic 1.
   CD authored acts support fixed-height water, collectible rings with disc art,
   fixed vertical and horizontal springs, ten-ring monitors, and owned objects, which
   spawn in X order whether or not the act has rings. Audio-state

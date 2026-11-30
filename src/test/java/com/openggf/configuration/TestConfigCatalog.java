@@ -183,7 +183,7 @@ class TestConfigCatalog {
     void launchProfileEnumKeysHaveExactAllowedValues() {
         Set<String> aspectValues = Set.of("global", "NATIVE_4_3", "WIDE_16_10", "WIDE_16_9",
                 "ULTRA_21_9", "SUPER_32_9");
-        Set<String> crossGameValues = Set.of("off", "s1", "s2", "s3k");
+        Set<String> crossGameValues = Set.of("off", "s1", "s2", "s3k", "scd");
         Set<String> mainValues = Set.of("sonic", "tails", "knuckles");
         Set<String> sidekickValues = Set.of("none", "sonic", "tails", "knuckles");
 

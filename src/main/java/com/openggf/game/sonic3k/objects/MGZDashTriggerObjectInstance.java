@@ -24,6 +24,7 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.Direction;
 import com.openggf.physics.TrigLookupTable;
+import com.openggf.sprites.managers.PlayableSpriteMovement;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.IdentityHashMap;
@@ -206,10 +207,23 @@ public class MGZDashTriggerObjectInstance extends AbstractObjectInstance
      */
     private void tryArmFromPlayer(AbstractPlayableSprite player) {
         if (player == null) return;
-        boolean animationMatches = player.getAnimationId() == SPINDASH_ANIM_ID;
-        if (animationMatches) {
+        var rules = player.getGameRules();
+        var capability = rules == null ? null : rules.playerCapability();
+        boolean timedDash = capability != null && capability.timedChargeMoves() && !capability.spindashEnabled();
+        int chargeFrames = timedDash && player.getRolling()
+                && player.getMovementManager() instanceof PlayableSpriteMovement movement
+                ? movement.timedChargeTimer() : 0;
+        // The native rev-counter dash keeps the original animation-byte test
+        // from loc_25D9C (sonic3k.asm:51533-51568).
+        boolean charging = timedDash ? chargeFrames != 0 : player.getAnimationId() == SPINDASH_ANIM_ID;
+        if (charging) {
             noSpindashIntentFrames.remove(player);
-            if (isAdjacent(player)) {
+            // A timed charge begins inside ground movement and can leave the standing
+            // contact by the time the object ticks. Check that contact once on entry.
+            boolean admittedFromStanding = chargeFrames == 1 && !player.wasPrePhysicsAir()
+                    && isAdjacent(player.getPrePhysicsCentreX(), player.getPrePhysicsCentreY(),
+                            player.getStandXRadius(), player.getStandYRadius());
+            if (admittedFromStanding || (!timedDash || !player.getAir()) && isAdjacent(player)) {
                 arm(player);
             }
             return;
@@ -234,7 +248,7 @@ public class MGZDashTriggerObjectInstance extends AbstractObjectInstance
     private boolean hasSustainedNoSpindashIntent(AbstractPlayableSprite player) {
         var rules = player.getGameRules();
         if (rules == null || rules.playerCapability() == null
-                || rules.playerCapability().spindashEnabled()
+                || rules.playerCapability().spindashEnabled() || rules.playerCapability().timedChargeMoves()
                 || player.getAir()
                 || !isAdjacent(player)) {
             return false;
@@ -263,11 +277,12 @@ public class MGZDashTriggerObjectInstance extends AbstractObjectInstance
      * still detected (SolidObjectFull pushes the player just outside).
      */
     private boolean isAdjacent(AbstractPlayableSprite player) {
-        int dx = Math.abs(player.getCentreX() - spawn.x());
-        int dy = Math.abs(player.getCentreY() - spawn.y());
-        int maxDx = SOLID_HALF_WIDTH + player.getXRadius() + 1;
-        int maxDy = SOLID_HALF_HEIGHT + player.getYRadius() + 1;
-        return dx <= maxDx && dy <= maxDy;
+        return isAdjacent(player.getCentreX(), player.getCentreY(), player.getXRadius(), player.getYRadius());
+    }
+
+    private boolean isAdjacent(int x, int y, int xRadius, int yRadius) {
+        return Math.abs(x - spawn.x()) <= SOLID_HALF_WIDTH + xRadius + 1
+                && Math.abs(y - spawn.y()) <= SOLID_HALF_HEIGHT + yRadius + 1;
     }
 
     /** ROM: sub_25EA6 (lines 51580-51608) -- only standing players are launched. */

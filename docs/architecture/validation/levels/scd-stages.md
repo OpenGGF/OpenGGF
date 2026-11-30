@@ -539,8 +539,12 @@ with the recorded rows or audio and pictures needed by the check.
 `TestCdDonorHosting` boots R11A on the USA disc with six cartridge combinations:
 S1 Sonic, S2 Sonic/Tails and S3K Sonic/Tails/Knuckles. It checks the bound character,
 semantic spring animation, host movement ownership, ordinary rightward movement
-past entry and S3K shield grants. Unsupported donor characters and disc donation
-have explicit refusal checks. This is bounded host/character coverage; it does
-not certify full donated routes, mini/3D drawings, special stages, bosses,
-time travel, other periods, teams or viewport combinations. The native matrix
-above still describes plain Sonic only. See the [runtime validation record](../2026-11-16-sonic-cd-mod-api.md).
+past entry and S3K shield grants. It also checks that S1 Sonic can fully charge
+and release a peel-out on flat ground in R11A and that unsupported donor characters
+are refused. The reverse direction is covered by `TestCdGameDonation`, which boots
+all three cartridge hosts with CD Sonic and checks the host media and donated
+animation and charge rules. The Green Hill witness releases a timed dash and
+observes the CD FM release request. The Marble Garden witness exercises the
+timed-dash arming condition at its index-7 trigger. Full donated routes, mini/3D drawings, special stages,
+bosses, time travel, other periods, teams and viewport combinations remain open.
+The native matrix above describes plain Sonic. See the [original runtime validation record](../2026-11-16-sonic-cd-mod-api.md).

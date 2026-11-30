@@ -165,7 +165,8 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
     @Override
     public void initialize() {
         sessionController.reset();
-        sessionController.loadAvailableTeams(config.getString(SonicConfiguration.DATA_SELECT_EXTRA_PLAYER_COMBOS));
+        com.openggf.game.dataselect.NativeDataSelectLaunchFlow.loadAvailableTeams(sessionController,
+                config.getString(SonicConfiguration.DATA_SELECT_EXTRA_PLAYER_COMBOS));
         reloadSlotSummaries();
         selectorState.setCurrentEntry(menuModel().getSelectedRow());
         displayedSelectedRow = menuModel().getSelectedRow();
