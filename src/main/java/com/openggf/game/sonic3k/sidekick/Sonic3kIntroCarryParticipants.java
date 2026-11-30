@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.sidekick;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -46,18 +47,29 @@ public final class Sonic3kIntroCarryParticipants {
         // extension roster whose first follower lacks that carry contract,
         // retain its configured P2 and append the same intrinsic script role.
         // This is an extension authority decision, not ROM arbitrary-team proof.
-        var carrier = build(module, sprites);
+        var carrier = build(module, sprites, zone);
         SpriteManagerInternalAccess.addNativeScriptedTemporarySidekick(
-                sprites, carrier, "tails", () -> recreate(module));
+                sprites, carrier, "tails", () -> recreate(module, zone));
         level.refreshPlayableSpriteArt();
     }
 
-    private static AbstractPlayableSprite build(GameModule module, SpriteManager sprites) {
+    private static AbstractPlayableSprite build(GameModule module, SpriteManager sprites, int zone) {
         var leader = sprites.getMainPlayable();
-        var carrier = new Tails(CODE, (short) Math.max(0, leader.getX() - 0x20),
-                (short) (leader.getY() + 4));
+        Tails carrier;
+        if (zone == Sonic3kZoneIds.ZONE_CNZ) {
+            // loc_68D8 (sonic3k.asm:8219-8229) copies Player_1's centre.
+            // loc_13A32/loc_13A5A set the carry pose in the CPU dispatch.
+            carrier = new Tails(CODE, (short) 0, (short) 0);
+            carrier.setCentreX(leader.getCentreX());
+            carrier.setCentreY(leader.getCentreY());
+        } else {
+            // Retain Mushroom Hill's entry until its authored routes have
+            // been qualified against the native carry-in and collision path.
+            carrier = new Tails(CODE, (short) Math.max(0, leader.getX() - 0x20),
+                    (short) (leader.getY() + 4));
+            carrier.setAir(true);
+        }
         carrier.setCpuControlled(true);
-        carrier.setAir(true);
         var controller = new SidekickCpuController(carrier, leader);
         controller.setCarryTrigger(module.getSidekickCarryTrigger());
         controller.setTransientCarrySidekick(true);
@@ -65,10 +77,10 @@ public final class Sonic3kIntroCarryParticipants {
         return carrier;
     }
 
-    private static AbstractPlayableSprite recreate(GameModule module) {
+    private static AbstractPlayableSprite recreate(GameModule module, int zone) {
         var sprites = GameServices.spritesOrNull();
         if (sprites == null || sprites.getMainPlayable() == null) return null;
-        var carrier = build(module, sprites);
+        var carrier = build(module, sprites, zone);
         SpriteManagerInternalAccess.addNativeScriptedTemporarySidekick(sprites, carrier, "tails", null);
         GameServices.level().refreshPlayableSpriteArt();
         return carrier;
