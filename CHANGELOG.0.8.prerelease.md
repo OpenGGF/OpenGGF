@@ -1428,6 +1428,11 @@ under the matching area heading; see the
 
 ## Maintenance and release preparation
 
+- **Wayland launches no longer log GLFW errors.** The engine skips setting the
+  window icon and centring the window on Wayland, which supports neither. The
+  compositor places the window and takes the icon from the `.desktop` entry
+  matching the app ID.
+
 - Local change-based smoke selects affected Java test classes within a 15-minute
   wall budget and lists any deferrals, including separate lists for cartridge
   ROM and Sonic CD disc tests. Hosted PR CI exercises only tests that can run
