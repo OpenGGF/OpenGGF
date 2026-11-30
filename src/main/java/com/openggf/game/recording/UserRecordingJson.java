@@ -6,7 +6,6 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.openggf.game.launch.HostedMediaLaunch;
-import com.openggf.route.RomIdentity;
 import com.openggf.version.BuildIdentity;
 
 import java.io.IOException;
@@ -201,12 +200,12 @@ public final class UserRecordingJson {
         }
 
         RecordingLaunchContext toLaunchContext() throws IOException {
-            RomIdentity media = null;
+            HostedMediaIdentity media = null;
             if (HostedMediaLaunch.hostedGame(gameId).isPresent()) {
                 if (hostedMediaIdentity == null || hostedMediaIdentity.isNull()) {
                     throw new IOException("Missing required manifest field: launchContext.hostedMediaIdentity");
                 }
-                media = MAPPER.treeToValue(hostedMediaIdentity, RomIdentity.class);
+                media = MAPPER.treeToValue(hostedMediaIdentity, HostedMediaIdentity.class);
                 if (!media.game().equals(gameId)) {
                     throw new IOException("Recording media identity names a different game");
                 }

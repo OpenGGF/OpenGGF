@@ -15,7 +15,6 @@ import com.openggf.game.launch.HostedMediaLaunch;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.game.session.SessionManager;
 import com.openggf.level.LevelManager;
-import com.openggf.route.RomIdentity;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -324,8 +323,8 @@ public final class UserRecordingSessionLauncher {
             var world = SessionManager.getCurrentWorldSession();
             var root = world.rootGameModule();
             String gameId = GameServices.module().getGameId().code();
-            RomIdentity mediaIdentity = HostedGameMedia.of(root) == null ? null
-                    : RomIdentity.ofContentIdentity(gameId, world.getDataSource().identity());
+            HostedMediaIdentity mediaIdentity = HostedGameMedia.of(root) == null ? null
+                    : HostedMediaIdentity.ofContentIdentity(gameId, world.getDataSource().identity());
             return new RecordingLaunchContext(
                     gameId,
                     level.getCurrentZone(),

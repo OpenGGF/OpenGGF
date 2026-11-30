@@ -15,6 +15,7 @@ import com.openggf.game.playback.PlaybackEntry;
 import com.openggf.game.playback.PlaybackLauncher;
 import com.openggf.game.playback.PlaybackLibrary;
 import com.openggf.game.playback.PlaybackRequest;
+import com.openggf.game.recording.HostedMediaIdentity;
 import com.openggf.game.recording.UserRecordingPlaybackOptions;
 import com.openggf.game.recording.UserRecordingPlaybackState;
 import com.openggf.game.recording.UserRecordingStopReason;
@@ -95,7 +96,9 @@ class TestSonicCdUserRecording {
             assertEquals(FRAMES, entry.recording().frameCount());
             var manifest = entry.recording().manifest();
             assertEquals(act, manifest.launchContext().act());
-            assertEquals(RomIdentity.ofFile("scd", disc), manifest.launchContext().hostedMediaIdentity());
+            var routeIdentity = RomIdentity.ofFile("scd", disc);
+            assertEquals(new HostedMediaIdentity(routeIdentity.game(), routeIdentity.crc32(), routeIdentity.sha1()),
+                    manifest.launchContext().hostedMediaIdentity());
 
             engine.closeConfiguredHeadlessSession();
             engine = boot(input);

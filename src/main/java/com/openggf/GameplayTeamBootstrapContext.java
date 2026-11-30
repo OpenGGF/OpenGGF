@@ -7,12 +7,12 @@ import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.game.launch.HostedMediaLaunch;
+import com.openggf.game.recording.HostedMediaIdentity;
 import com.openggf.game.recording.RecordingLaunchContext;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.program.CdSceneCoordinator;
 import com.openggf.game.soniccd.program.CdStageSelection;
-import com.openggf.route.RomIdentity;
 import com.openggf.game.StockGameDataSources;
 import com.openggf.game.PlayableCharacterRegistry;
 import com.openggf.game.session.GameplayModeContext;
@@ -25,6 +25,7 @@ import com.openggf.sprites.managers.SpriteManager;
 import java.util.Objects;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.data.Rom;
+import java.io.Closeable;
 import java.io.IOException;
 import com.openggf.game.patch.DeterministicPatchLaunches;
 import java.util.function.Consumer;
@@ -219,9 +220,8 @@ final class GameplayTeamBootstrapContext {
         var configuration = engineServices.configuration();
         var stage = recordingStage(context);
         var disc = (CdDiscDataSource) media.openConfiguredMedia(configuration);
-        boolean owned = false;
-        try {
-            if (!RomIdentity.ofContentIdentity(gameId.code(), disc.identity()).matches(
+        try (var launch = new HostedRecordingLaunch(disc, loop, configuration)) {
+            if (!HostedMediaIdentity.ofContentIdentity(gameId.code(), disc.identity()).equals(
                     context.hostedMediaIdentity())) {
                 throw new IOException("The Sonic CD disc does not match the recording's media identity");
             }
@@ -235,33 +235,49 @@ final class GameplayTeamBootstrapContext {
             loop.resetModuleScopedProviders();
 
             var gameplay = SessionManager.openOwnedGameplaySession(root, module, disc);
-            owned = true;
-            try {
-                engineServices.audio().setAudioProfile(module.getAudioProfile());
-                bootstrapAndLoad(gameplay, module, engineServices, configuration, context.zone(), context.act(),
-                        loop::publishNativeGameplayMode, null, null, () -> {
-                            var scenes = module.getGameService(CdSceneCoordinator.class);
-                            // Enter the selected payload as a fresh stage so IPX can also handle its exit.
-                            int selection = CdStageSelection.read(scenes.data()).stream()
-                                    .filter(row -> row.stage().orElse(null) == stage)
-                                    .findFirst().orElseThrow(() -> new IOException(
-                                            "No Sonic CD stage-select entry for " + stage)).index();
-                            scenes.stageSelected(selection);
-                            gameplay.getLevelManager().loadZoneAndAct(context.zone(), context.act());
-                        });
-            } catch (IOException | RuntimeException | Error failure) {
+            launch.worldOwnsDisc = true;
+            engineServices.audio().setAudioProfile(module.getAudioProfile());
+            bootstrapAndLoad(gameplay, module, engineServices, configuration, context.zone(), context.act(),
+                    loop::publishNativeGameplayMode, null, null, () -> {
+                        var scenes = module.getGameService(CdSceneCoordinator.class);
+                        // Enter the selected payload as a fresh stage so IPX can also handle its exit.
+                        int selection = CdStageSelection.read(scenes.data()).stream()
+                                .filter(row -> row.stage().orElse(null) == stage)
+                                .findFirst().orElseThrow(() -> new IOException(
+                                        "No Sonic CD stage-select entry for " + stage)).index();
+                        scenes.stageSelected(selection);
+                        gameplay.getLevelManager().loadZoneAndAct(context.zone(), context.act());
+                    });
+            launch.loaded = true;
+        }
+    }
+
+    /** Releases launch resources while keeping a failed launch primary if teardown also fails. */
+    private static final class HostedRecordingLaunch implements Closeable {
+        private final CdDiscDataSource disc;
+        private final GameLoop loop;
+        private final SonicConfigurationService configuration;
+        private boolean worldOwnsDisc;
+        private boolean loaded;
+
+        HostedRecordingLaunch(CdDiscDataSource disc, GameLoop loop, SonicConfigurationService configuration) {
+            this.disc = disc;
+            this.loop = loop;
+            this.configuration = configuration;
+        }
+
+        @Override
+        public void close() throws IOException {
+            if (!worldOwnsDisc) {
+                disc.close();
+            } else if (!loaded) {
                 try {
                     SessionManager.clear();
-                } catch (RuntimeException | Error cleanupFailure) {
-                    failure.addSuppressed(cleanupFailure);
                 } finally {
-                    loop.setGameplayMode(null);
                     configuration.clearSessionOverrides();
+                    loop.setGameplayMode(null);
                 }
-                throw failure;
             }
-        } finally {
-            if (!owned) disc.close();
         }
     }
 

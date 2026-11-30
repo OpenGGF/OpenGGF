@@ -1,7 +1,5 @@
 package com.openggf.game.recording;
 
-import com.openggf.route.RomIdentity;
-
 import java.util.List;
 
 public record RecordingLaunchContext(
@@ -12,7 +10,7 @@ public record RecordingLaunchContext(
         List<String> sidekickCharacters,
         boolean debugToolsEnabled,
         String launchRoute,
-        RomIdentity hostedMediaIdentity
+        HostedMediaIdentity hostedMediaIdentity
 ) {
     public RecordingLaunchContext(String gameId, int zone, int act, String mainCharacter,
             List<String> sidekickCharacters, boolean debugToolsEnabled, String launchRoute) {

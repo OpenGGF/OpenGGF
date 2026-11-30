@@ -182,7 +182,7 @@ public final class SessionManager {
         } catch (RuntimeException | Error teardownFailure) {
             failure = teardownFailure;
         }
-        throwIfFailed(retireCurrentWorld(failure));
+        retireCurrentWorld(failure);
     }
 
     public static synchronized void closeGameplaySession() {
@@ -225,15 +225,15 @@ public final class SessionManager {
             failure = retainTeardownFailure(failure, teardownFailure);
         }
         if (failure != null) {
-            throwIfFailed(retireCurrentWorld(failure));
+            retireCurrentWorld(failure);
         }
     }
 
     private static void retireCurrentWorld() {
-        throwIfFailed(retireCurrentWorld(null));
+        retireCurrentWorld(null);
     }
 
-    private static Throwable retireCurrentWorld(Throwable failure) {
+    private static void retireCurrentWorld(Throwable failure) {
         WorldSession retiring = currentWorldSession;
         currentWorldSession = null;
         Closeable media = currentOwnedMedia;
@@ -244,16 +244,11 @@ public final class SessionManager {
         } catch (RuntimeException | Error retirementFailure) {
             failure = retainTeardownFailure(failure, retirementFailure);
         }
-        if (media != null) {
-            try {
-                media.close();
-            } catch (IOException mediaFailure) {
-                failure = retainTeardownFailure(failure, new UncheckedIOException(mediaFailure));
-            } catch (RuntimeException | Error mediaFailure) {
-                failure = retainTeardownFailure(failure, mediaFailure);
-            }
+        try (media) {
+            throwIfFailed(failure);
+        } catch (IOException mediaFailure) {
+            throw new UncheckedIOException(mediaFailure);
         }
-        return failure;
     }
 
     private static void throwIfFailed(Throwable failure) {
