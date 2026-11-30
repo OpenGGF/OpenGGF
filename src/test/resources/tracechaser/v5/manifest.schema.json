@@ -40,7 +40,8 @@
             "com.openggf.game.sonic3k.specialstage.S3kSpecialStageTraceData.load",
             "com.openggf.trace.SpecialStageTraceData.load",
             "com.openggf.trace.TraceData.load",
-            "com.openggf.trace.TraceRunManifest.load+validate"
+            "com.openggf.trace.TraceRunManifest.load+validate",
+            "com.openggf.trace.timing.VIntServiceTimingStreamLoader.load"
           ]
         },
         "consumer_expectation": {

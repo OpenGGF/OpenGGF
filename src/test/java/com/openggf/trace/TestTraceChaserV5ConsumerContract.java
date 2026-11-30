@@ -16,6 +16,8 @@ import com.openggf.trace.TraceFrame;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceRunManifest;
 import com.openggf.tests.TraceChaserTestSupport;
+import com.openggf.trace.timing.VIntServiceTimingSchedule;
+import com.openggf.trace.timing.VIntServiceTimingStreamLoader;
 import java.io.Closeable;
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -74,7 +76,7 @@ class TestTraceChaserV5ConsumerContract {
             tests.add(DynamicTest.dynamicTest(testCase.path("id").asText(),
                     () -> executeCase(testCase)));
         }
-        assertEquals(31, tests.size());
+        assertEquals(35, tests.size());
         return tests.stream();
     }
 
@@ -660,6 +662,8 @@ class TestTraceChaserV5ConsumerContract {
     private Object parse(String entry, Path root) throws IOException {
         return switch (entry) {
             case "com.openggf.trace.TraceData.load" -> TraceData.load(root);
+            case "com.openggf.trace.timing.VIntServiceTimingStreamLoader.load" ->
+                    VIntServiceTimingStreamLoader.load(root, TraceMetadata.load(root.resolve("metadata.json")));
             case "com.openggf.trace.TraceRunManifest.load+validate" -> {
                 TraceRunManifest manifest = TraceRunManifest.load(root.resolve("run_manifest.json"));
                 manifest.validate(root);
@@ -721,6 +725,13 @@ class TestTraceChaserV5ConsumerContract {
 
     private Object resolve(Object actual, String field) throws Exception {
         assertNotNull(actual, field);
+        if (actual instanceof VIntServiceTimingSchedule schedule) {
+            return switch (field) {
+                case "observed" -> schedule.observed();
+                case "unserviced_rows" -> java.util.Arrays.stream(schedule.unservicedRows()).boxed().toList();
+                default -> throw new AssertionError("unknown V-INT service timing semantic: " + field);
+            };
+        }
         if (actual instanceof TraceData trace) {
             return switch (field) {
                 case "metadata" -> trace.metadata();

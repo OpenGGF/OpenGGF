@@ -1,13 +1,13 @@
 {
   "format": "openggf-tracechaser-consumer-copy-v1",
   "origin_repository": "https://github.com/OpenGGF/TraceChaser.git",
-  "origin_commit": "9e51ff79e7a542f3c50d96618a7e24e6fc72397e",
+  "origin_commit": "b2853d13c5119a0a7e314a86eb76da97194462c3",
   "trace_contract_version": "v5-conformance-v1",
   "copies": [
     {
       "source": "contracts/v5",
       "destination": "src/test/resources/tracechaser/v5",
-      "manifest_sha256": "8b89764a07f35d59ad493e765e06972b36cc64303ac5edd52609214a439e0ff1",
+      "manifest_sha256": "55d36f2a1f6e5be9624caba42f4941d38ed54cbe9c7ff7687c13af6907e4fa1c",
       "consumer": "com.openggf.trace.TestTraceChaserV5ConsumerContract"
     },
     {
