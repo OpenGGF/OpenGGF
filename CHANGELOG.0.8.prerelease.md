@@ -264,6 +264,10 @@ under the matching area heading; see the
 - **Knuckles in Sonic 2 and Sonic 3 & Knuckles:** grabbing a wall initializes
   Knuckles' animation duration and cursor to the cartridge values.
 
+- **Mushroom Hill Act 1:** Solo Sonic's scripted Tails starts at Sonic's
+  centre, takes flight on his first CPU dispatch, and carries Sonic before
+  moving each frame.
+
 - **Carnival Night Act 1:** Solo Sonic's temporary Tails starts at Sonic's
   position and takes flight on his first CPU dispatch. Tails keeps flying
   and playing his flight sound after setting Sonic down. The carry cooldown
