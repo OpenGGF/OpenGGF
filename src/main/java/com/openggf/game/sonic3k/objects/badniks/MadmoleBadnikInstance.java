@@ -120,6 +120,7 @@ public final class MadmoleBadnikInstance extends AbstractS3kBadnikInstance
     private State state = State.WAIT_FOR_PLAYER;
     private int timer;
     private boolean waitingForOnscreen = true;
+    private boolean placeholderRenderedOnscreen;
     private boolean initialized;
     // ROM $38(a0) bit 1. Set by loc_8D5BE when the body is allocated; cleared
     // only by the body's loc_8D6D6 sink-delete callback.
@@ -140,10 +141,9 @@ public final class MadmoleBadnikInstance extends AbstractS3kBadnikInstance
             return;
         }
         if (waitingForOnscreen) {
-            // Obj_WaitOffscreen restores Obj_Madmole on the first on-screen frame
-            // and returns before the routine dispatch.
-            if (isOnScreen(WAIT_OFFSCREEN_MARGIN)) {
+            if (placeholderRenderedOnscreen) {
                 waitingForOnscreen = false;
+                placeholderRenderedOnscreen = false;
             }
             updateDynamicSpawn(currentX, currentY);
             return;
@@ -162,6 +162,17 @@ public final class MadmoleBadnikInstance extends AbstractS3kBadnikInstance
         }
 
         updateDynamicSpawn(currentX, currentY);
+    }
+
+    @Override
+    public void refreshPostCameraRenderState() {
+        if (waitingForOnscreen) {
+            // loc_85AD2 (sonic3k.asm:180370-180388) reads the bit
+            // published by the previous Render_Sprites pass. The placeholder's
+            // lower edge is exclusive (sonic3k.asm:36396-36405).
+            placeholderRenderedOnscreen = isWithinRenderSpriteBounds(
+                    WAIT_OFFSCREEN_MARGIN, WAIT_OFFSCREEN_MARGIN);
+        }
     }
 
     /** loc_8D5B0 / loc_8D5BE (sonic3k.asm:193200-193216). */
@@ -744,10 +755,10 @@ public final class MadmoleBadnikInstance extends AbstractS3kBadnikInstance
 
         @Override
         public void onTouchResponse(PlayableEntity player, TouchResponseResult result, int frameCounter) {
-            if (!initialized || player == null
-                    || player.getInvincibleFrames() != 0
-                    || player.isObjectControlled()
-                    || postCaptureDrift) {
+            // TouchResponse records the overlap. sub_8D8E6 and sub_8D94A
+            // check the live player at drill dispatch (sonic3k.asm:193526-193575).
+            // An earlier object can release a player between the two passes.
+            if (!initialized || player == null || postCaptureDrift) {
                 return;
             }
 
@@ -803,7 +814,8 @@ public final class MadmoleBadnikInstance extends AbstractS3kBadnikInstance
         private void applyPendingArcCapture() {
             AbstractPlayableSprite candidate = pendingCapturePlayer;
             pendingCapturePlayer = null;
-            if (candidate == null || capturedPlayer != null || postCaptureDrift) {
+            if (candidate == null || capturedPlayer != null || postCaptureDrift
+                    || candidate.getInvincibleFrames() != 0 || candidate.isObjectControlled()) {
                 return;
             }
             captureArcingPlayer(candidate);
