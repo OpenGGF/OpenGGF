@@ -934,6 +934,9 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
                 new Sonic3kLevel.TerrainArtSources(primaryArtAddr, secondaryArtAddr),
                 inputs.frontendPatterns() == null ? new byte[0] : inputs.frontendPatterns().packed(),
                 inputs.residentBlocks(), residentChunks, terrainBuild);
+        if (customResources == null && resourceZone == Sonic3kZoneIds.ZONE_MGZ && resourceAct == 1) {
+            level.useNativeBackgroundLayoutWorkspace();
+        }
         validateCustomBounds(level, customResources);
         return level;
     }

@@ -217,10 +217,10 @@ class TestS3kCanonicalEntryLifecycle {
 
     static void assertRomStart(Entry row) throws IOException {
         // Shipped SpawnLevelMainSprites selects the character table. The eight
-        // canonical bindings use that table, except ICZ1_ScreenInit's fresh
-        // Knuckles arrival which overwrites Y=$65C with $660 ($53608-$53648).
-        boolean iczArrival = row.main().equals("knuckles") && row.binding().zone() == 5
-                && row.binding().act() == 0;
+        // canonical bindings use that table unless an entry routine overrides it.
+        boolean icz1 = row.binding().zone() == 5 && row.binding().act() == 0;
+        boolean iczArrival = icz1 && row.main().equals("knuckles");
+        boolean iczTails = icz1 && row.main().equals("tails");
         if (iczArrival) {
             // Execute the genuine deferred ScreenInit/Load_Sprites/Process_Sprites
             // boundary before comparing its native override. Its first swing returns zero.
@@ -231,8 +231,11 @@ class TestS3kCanonicalEntryLifecycle {
         int address = table + (row.binding().zone() * 2 + row.binding().act()) * 4;
         var rom = GameServices.rom().getRom();
         var main = GameServices.sprites().getMainPlayable();
-        assertEquals(rom.read16BitAddr(address), main.getCentreX() & 0xFFFF, "ROM start X");
-        int expectedY = iczArrival ? 0x660 : rom.read16BitAddr(address + 2);
+        // loc_1BEC6 (sonic3k.asm:38228-38251) and loc_6B42 (sonic3k.asm:8415-8422)
+        // set Tails' alternate starting point and the four-pixel spawn adjustment.
+        assertEquals(iczTails ? 0x3780 : rom.read16BitAddr(address),
+                main.getCentreX() & 0xFFFF, "ROM start X");
+        int expectedY = iczArrival ? 0x660 : iczTails ? 0x1E4 : rom.read16BitAddr(address + 2);
         assertEquals(expectedY, main.getCentreY() & 0xFFFF, "ROM start Y / native ScreenInit override");
     }
 

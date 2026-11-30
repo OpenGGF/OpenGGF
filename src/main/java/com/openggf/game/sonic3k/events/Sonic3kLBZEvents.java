@@ -303,6 +303,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
                 updateAct2Launch(levelFrameCounter);
                 return;
             }
+            adjustKnucklesAct1LevelSize();
             applyRestartFromBossAreaInitIfNeeded();
             if (handleSeamlessReloadStage()) {
                 return;
@@ -351,6 +352,22 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
                 boolean falling = act == 1 && runtimePublication != null && runtimePublication.isFinalFallActive();
                 if (!transitionDispatch && !falling) prepareScreenShake(levelFrameCounter);
             }
+        }
+    }
+
+    /** LBZ1_KnuxLevelSizeAdjust (sonic3k.asm:111148-111170). */
+    private void adjustKnucklesAct1LevelSize() {
+        if (playerCharacter() != PlayerCharacter.KNUCKLES) {
+            return;
+        }
+        AbstractPlayableSprite player = spriteManager().getMainPlayable();
+        if (player == null) {
+            return;
+        }
+        int x = player.getCentreX() & 0xFFFF;
+        int y = player.getCentreY() & 0xFFFF;
+        if (x >= 0x37C0 && x <= 0x3800 && y >= 0x600 && y <= 0x680) {
+            camera().setMinYCurrent((short) (y < 0x640 ? 0x40C : 0));
         }
     }
 

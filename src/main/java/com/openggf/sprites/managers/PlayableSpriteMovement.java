@@ -42,6 +42,7 @@ import com.openggf.audio.GameSound;
 import com.openggf.audio.NativeAudioEffectCues;
 import com.openggf.level.objects.SkidDustObjectInstance;
 import com.openggf.game.internal.GlideLandingDustPolicy;
+import com.openggf.game.internal.WallGrabSuppression;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
@@ -2508,7 +2509,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// Knuckles_Climbing_Wall / Knuckles_Wall_Climb reuse x_sub as
 		// the grab's native X word. A displaced or carried player detaches;
 		// the ROM never snaps him back to the old wall position.
-		if ((sprite.getCentreX() & 0xFFFF) != sprite.getXSubpixelRaw() || sprite.isOnObject()) {
+		if (wallGrabSuppressed() || (sprite.getCentreX() & 0xFFFF) != sprite.getXSubpixelRaw()
+				|| sprite.isOnObject()) {
 			letGoOfWall();
 			return;
 		}
@@ -3117,13 +3119,16 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	 *                       (before x velocity was zeroed by collision)
 	 */
 	private void glideHitWall(boolean wasMovingRight) {
-		// Face toward the wall (use saved direction since xSpeed is already zeroed)
-		sprite.setDirection(wasMovingRight ? Direction.RIGHT : Direction.LEFT);
+		boolean suppressed = wallGrabSuppressed();
+		if (!suppressed) {
+			// Use the saved direction because collision already zeroed xSpeed.
+			sprite.setDirection(wasMovingRight ? Direction.RIGHT : Direction.LEFT);
+		}
 
 		// Knuckles_BeginClimb / Knuckles_Gliding_HitWall require either two
 		// zero wall distances or a ledge within [0, 12). A side collision alone
 		// is insufficient: the failure branch keeps inertia/Y speed and falls.
-		if (!com.openggf.physics.GlideWallGrabTerrain.align(sprite, wasMovingRight,
+		if (suppressed || !com.openggf.physics.GlideWallGrabTerrain.align(sprite, wasMovingRight,
 				sprite.currentGameState().isReverseGravityActive())) {
 			// Knuckles_BeginClimb.fail only selects the falling animation;
 			// it does not execute Knuckles_LetGoOfWall's explicit cursor writes.
@@ -5639,6 +5644,12 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		} finally {
 			processingFixedSkidDustTick = false;
 		}
+	}
+
+	private boolean wallGrabSuppressed() {
+		var host = sprite.currentGameModule();
+		var suppression = host == null ? null : host.getGameService(WallGrabSuppression.class);
+		return suppression != null && suppression.isSuppressed();
 	}
 
 	private GlideLandingDustPolicy glideLandingDustPolicy() {
