@@ -290,6 +290,9 @@ class TestRewindArchitectureGuard {
     );
 
     private static final Map<String, Integer> OBJECT_REWIND_ANNOTATION_BASELINE = Map.ofEntries(
+            // The display group's immutable bridge link comes from the captured
+            // construction family. TestS3kTensionBridgeObject recreates both slots.
+            Map.entry("src/main/java/com/openggf/game/sonic3k/objects/TensionBridgeObjectInstance.java#@RewindTransient", 1),
             // 2026-07-28 develop merge. Each is a structural or derived reference —
             // hardware work handles, cutscene/render scratch, and the queued
             // results-art handle — rebuilt from its owner or the timing ledger on

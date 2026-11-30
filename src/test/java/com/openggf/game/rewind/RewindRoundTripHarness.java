@@ -103,6 +103,8 @@ public final class RewindRoundTripHarness {
                     "com.openggf.tests.TestS3kMhzCatapultDispatch"),
             Map.entry("com.openggf.game.sonic3k.objects.MhzMushroomCatapultObjectInstance$SideCap",
                     "com.openggf.tests.TestS3kMhzCatapultDispatch"),
+            Map.entry("com.openggf.game.sonic3k.objects.TensionBridgeObjectInstance$BridgeDisplayGroup",
+                    "com.openggf.tests.TestS3kTensionBridgeObject"),
             Map.entry("com.openggf.game.sonic3k.objects.SszCraneClaw",
                     "com.openggf.tests.TestS3kSszCraneRouteHeadless"),
             Map.entry("com.openggf.game.sonic3k.objects.SszCraneClawPart",
