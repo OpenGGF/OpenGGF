@@ -2386,8 +2386,10 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             // S3K HurtCharacter only stamps the owner (sonic3k.asm:21101-21121).
             // Its slot dispatch runs loc_1A67A (sonic3k.asm:35588-35653) and
             // allocates the rest with AllocateObjectAfterCurrent (sonic3k.asm:37957-37971).
+            // Direct spawns outside slot dispatch have no intervening object turns.
             boolean directAfterOwnerSpill = allocateRemainderAfterOwner && existingOwner == null
-                    && preallocatedSlots.length == 0;
+                    && preallocatedSlots.length == 0
+                    && com.openggf.level.objects.ObjectManagerInternalAccess.isDispatchingObjectSlots(objectManager);
             if ((directAfterOwnerSpill || (spillAtOwnerTurn && ownerWaitsForNextPass))
                     && !beyondNativeLimit && !applyInitialObjectStep && !forceDeferredOwnerRingClear) {
                 if (firstReservedSlot >= 0) {

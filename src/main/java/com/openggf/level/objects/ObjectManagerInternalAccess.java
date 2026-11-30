@@ -16,6 +16,11 @@ import java.util.function.Supplier;
 
 /** Internal native gameplay seams; deliberately outside the creator API. */
 public final class ObjectManagerInternalAccess {
+    /** Whether dynamic allocations can interleave with the current object-slot dispatch. */
+    public static boolean isDispatchingObjectSlots(ObjectManager manager) {
+        return manager.isDispatchingObjectSlots();
+    }
+
     public static void swapNativePlaneSwitcherPlayers(ObjectManager manager, ObjectSpawn spawn,
             com.openggf.game.PlayableEntity first, com.openggf.game.PlayableEntity second) {
         var owner = manager.nativeTeleportPlaneSwitcherState();
