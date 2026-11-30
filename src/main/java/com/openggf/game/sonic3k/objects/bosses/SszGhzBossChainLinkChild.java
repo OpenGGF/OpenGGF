@@ -111,6 +111,7 @@ public final class SszGhzBossChainLinkChild extends AbstractObjectInstance
     private static final int MIDDLE_FRAME = 3;
 
     /** {@code routine(a0)} values, as the three dispatch tables index them. */
+    private static final int ROUTINE_SETUP = 0;
     private static final int ROUTINE_DROP = 2;
     private static final int ROUTINE_SETTLED = 4;
     private static final int ROUTINE_SWINGING = 6;
@@ -167,11 +168,6 @@ public final class SszGhzBossChainLinkChild extends AbstractObjectInstance
         this.subtype = spawn.subtype() & 0xFF;
         this.x = spawn.x() << 16;
         this.y = spawn.y() << 16;
-        // SetUp_ObjAttributes in each routine-0 entry bumps routine to 2, and sub_7A634 fills $2E.
-        this.routine = ROUTINE_DROP;
-        this.dropRemaining = DROP_FRAMES[Math.min(subtype / 2, DROP_FRAMES.length - 1)];
-        this.step = isRoot() ? ROOT_ANGLE_STEP
-                : isBall() ? BALL_ORBIT_SHIFT : MIDDLE_ORBIT_SHIFT;
     }
 
     /** Probe/rewind constructor: the spawn alone, with the links re-resolved on restore. */
@@ -244,6 +240,7 @@ public final class SszGhzBossChainLinkChild extends AbstractObjectInstance
             return;
         }
         switch (routine) {
+            case ROUTINE_SETUP -> initializeLink();
             case ROUTINE_DROP -> updateDrop();
             case ROUTINE_SETTLED -> updateSettled();
             case ROUTINE_SWINGING -> updateSwing();
@@ -298,6 +295,16 @@ public final class SszGhzBossChainLinkChild extends AbstractObjectInstance
             // Go_Delete_Sprite_3.
             ObjectLifetimeOps.deleteNoRespawn(this);
         }
+    }
+
+    private void initializeLink() {
+        // loc_7A446 (sonic3k.asm:162844-162849) installs attributes and the drop timer.
+        // loc_7A4EC (sonic3k.asm:162913-162917) does the same for the middle links.
+        // loc_7A544 (sonic3k.asm:162947-162951) initializes the ball.
+        // loc_7A460 first moves the link on the following slot dispatch.
+        routine = ROUTINE_DROP;
+        dropRemaining = DROP_FRAMES[Math.min(subtype / 2, DROP_FRAMES.length - 1)];
+        step = isRoot() ? ROOT_ANGLE_STEP : isBall() ? BALL_ORBIT_SHIFT : MIDDLE_ORBIT_SHIFT;
     }
 
     /** {@code loc_7A460}, shared by all three dispatch tables. */
@@ -367,7 +374,7 @@ public final class SszGhzBossChainLinkChild extends AbstractObjectInstance
     @Override
     public int getCollisionFlags() {
         // loc_849D8's clr.b collision_flags(a0): a scattered link cannot hurt anyone.
-        return isBall() && routine != ROUTINE_FLICKER_MOVE ? BALL_COLLISION_FLAGS : 0;
+        return isBall() && routine >= ROUTINE_DROP ? BALL_COLLISION_FLAGS : 0;
     }
 
     /** No {@code collision_property}: the ball hurts, it is not something that takes hits. */
@@ -412,7 +419,7 @@ public final class SszGhzBossChainLinkChild extends AbstractObjectInstance
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         // bchg #6,$38(a0) / beq -> return: Obj_FlickerMove draws on alternate frames only.
-        if (routine == ROUTINE_FLICKER_MOVE && !flickerDrawn) {
+        if (routine == ROUTINE_SETUP || (routine == ROUTINE_FLICKER_MOVE && !flickerDrawn)) {
             return;
         }
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.SSZ_GHZ_BOSS_MISC);
