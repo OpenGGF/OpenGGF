@@ -75,40 +75,12 @@ pre-boundary clocks and crowd. It verifies actual new wave/formation objects and
 expired-object removal, not just injected counters; it does not certify a
 continuous five-minute history.
 
-The complete local smoke-plus-guards command has a **30-minute target**, including
-preparation. Keep routine checks discriminating: short real loads, contacts,
-reloads and restore/forward boundaries, supported configuration witnesses and
-cheap independent contract oracles. Full song catalogues, configuration products
-and reviewed long cold campaigns belong to `exhaustive-audit`; its route replay
-windows remain real coverage when explicitly selected. Do not relabel an
-incomplete run as meeting the budget or skip missing ROMs to obtain a faster
-figure. Report queue waiting separately from execution and total command wall;
-shared-capacity waits can exceed the budget independently of test cost. The
-[measured budget record](../../docs/architecture/research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
-tracks the actual complete command and its limitations.
-
-On the measured 32-logical-CPU Linux host, the complete cold-target command
-finished in **28m35s with two workers**, versus **41m16s with one worker**.
-Both reported 35,908 cases, the same four pre-existing failures, no errors and
-49 identical skips. The two-worker result includes compilation and guards and
-had no recorded queue wait. It is a host observation, not a timing guarantee.
-For broad local validation on that qualified host, with Java 25, Lua 5.4 and
-original ROMs in the main checkout root:
-
-```bash
-env -u DISPLAY -u WAYLAND_DISPLAY \
-  JAVA_HOME=/usr/lib/jvm/java-25-openjdk LUA_BIN=/usr/bin/lua5.4 \
-  python3 tools/testing/run_categories.py --category all --workers 2 \
-    --headless-gl surfaceless-egl --run
-```
-
-Use `--base <integration-base>` instead of `--category all` for change-based
-selection. The CLI default remains one worker; focused/resource-constrained
-runs keep it. Heavy two-worker batches use exclusive admission and two 3 GiB
-maximum test heaps; qualified low-heap pairs use shared 5 GiB / 8-core admission
-and 1 GiB heaps. Jupiter remains serial inside each JVM. Guards retain one worker.
-Allow memory for Maven and native allocations too; qualification on this host
-does not establish safe memory or a 30-minute duration on another machine.
+Routine change-based smoke has a **15-minute wall budget**, including preparation
+and Maven queue waits. Complete smoke and guards run in hosted PR CI. Keep routine
+checks discriminating and preserve long sweeps in their existing explicit profiles.
+Record wall time, queue waits and Maven execution separately. The
+[historical measurement](../../docs/architecture/research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
+describes the earlier all-category command on a different host.
 
 Within the single guard JVM, the native-holder and active-payload source audits
 use at most two parser threads through `SourceScanExecutor`. Each task owns its
@@ -178,11 +150,19 @@ python3 tools/testing/run_categories.py --category all --run
 python3 tools/testing/run_categories.py --category all --headless-gl surfaceless-egl --run
 ```
 
-Use the actual integration branch or pinned base SHA instead of `develop` where appropriate.
-The diff includes committed, staged, unstaged, deleted, renamed and untracked files. A rename
-checks both old and new paths. Explicit categories are additive: they cannot override an
-unknown change's all-smoke fallback. Without `--run`, no Maven process starts. Add `--json` only when the complete class
-inventory is needed; default plans cap changed-path detail at 50 entries to keep output bounded.
+Use the actual integration branch or pinned base SHA. The diff includes committed,
+staged, unstaged, deleted, renamed and untracked files. Both names of a rename
+contribute. The planner selects changed ordinary Java test classes, tests that
+reference changed types, then tests that reference a direct dependent or test
+helper. Changed resource filenames are matched against source references.
+Dependency matching uses Java identifiers and can overselect types with the same
+name. Reflection, service wiring, generated classes and semantically affected
+fixtures may require an explicit category or domain check. Build, tooling and
+unclassified paths do not automatically select the whole inventory.
+
+Explicit categories add candidates to a change-based plan within its budget.
+Use `--guards` when local structural checks are needed. Without `--run`, no
+Maven process starts. Use `--json` for both selected and deferred class names.
 
 On Linux, optional `--headless-gl surfaceless-egl` forwards the exact Maven argument
 `-Dopenggf.headless.gl=surfaceless-egl` to `test-compile`, every ordinary batch and
@@ -195,7 +175,7 @@ Tool preflight checks prerequisites; it does not create or validate an EGL conte
 
 | Category | Coverage |
 |---|---|
-| `common` | Shared and unclassified ordinary tests; included in every category run |
+| `common` | Shared and unclassified ordinary tests; included in explicit category runs |
 | `physics` | Movement, collision, sensors, solid objects and playable sprites |
 | `gameplay` | Objects, bosses, zone events, stages and game flow |
 | `audio` | Audio drivers, synthesis, presentation and audio tooling, excluding exhaustive slow-suite oracles |
@@ -218,33 +198,39 @@ The inventory reads the POM's ordinary test source directory and static
 Time Attack and racing-server projects. Identical resolved roots are deduplicated;
 missing/dynamic/escaping roots, overlapping roots, symlinked source children and
 duplicate Java class paths fail planning instead of silently losing tests. Profile-only
-source executions are outside the ordinary inventory. Unclassified external-project
-changes retain the all-smoke fallback; this discovery does not narrow selection.
+source executions are outside the ordinary inventory.
 
-Change rules are deliberately narrower than test ownership. Physics changes also select
-related gameplay, rendering and rewind tests. Audio changes also select rewind and tooling.
-Game-specific object changes select gameplay, physics, rendering, rewind and content. Ordinary
-documentation changes select tooling, so updating a changelog does not force audio sweeps.
-Shared clocks, game-loop code, ROM pipelines, configuration, resources, build files, test
-infrastructure and unclassified changes select **all** smoke categories. A new narrow rule
-must document its dependent categories and include a selector regression test. The selector is
-an explicit workload policy, not a proof of semantic independence: agents must add categories
-or choose `all` when a change crosses these boundaries (for example, changing an object's audio
-request contract). Do not add a rule just to avoid an inconvenient failing test.
+The budget reserves time for cold compilation, Maven launches and queue delays.
+Edited tests are prioritized, followed by direct references and one-hop
+dependents. Affected disc tests get priority within each dependency tier.
+The class estimates use conservative defaults and rounded overrides from slow
+classes observed on PR #584. They are planning estimates. The wall deadline
+also stops work when actual costs or queue delays exhaust the budget, allowing
+time to reap Maven and report classes without completed batches. The external
+`agent-run` queue may add wait before the runner starts.
+
+When the estimate defers classes, the runner lists them by path and emits
+`VERDICT BOUNDED` if the selected tests finish successfully. An interrupted
+selection reports `VERDICT INCOMPLETE`. Failure and unexplained-skip rules
+still apply. Hosted PR CI runs the complete smoke profile with the inputs
+available there. Complete affected ROM-only coverage locally when CI lacks its
+inputs. Use `--base <sha> --uncapped --run` for the entire affected selection
+or `--base <sha> --disc-only --run` for the affected Sonic CD disc classes.
+Disc classes are identified through the exact skip policy and enter routine
+local smoke only when selected by the diff. They use verified local media.
 
 Ordinary candidates are partitioned deterministically into batches of at most **50
 source classes**, preserving the entire selected inventory and existing smoke tag
 exclusions. The runner prepares compiled classes and resources once with
 `test-compile` under its retained worktree lock, outside shared test admission.
 Each batch then queues an independent `surefire:test` invocation against those
-prepared artifacts. Batch membership, ordering, profiles and ROM arguments stay
-the same. A POM contract check rejects lifecycle bindings or lane-profile changes
+prepared artifacts. Existing heap qualification, fork reuse, smoke tags and ROM
+argument handling apply to each batch. A POM contract check rejects lifecycle bindings or lane-profile changes
 that this split cannot preserve; source changes during preparation or between
 batches invalidate the run. Keep external IDE builds out of the worktree during
 validation: they do not honor Maven's lock, and batches now reuse prepared output.
-Change-based runs (`--base`) and
-`--category all` queue the separate `guards` invocation after ordinary batches. Focused category runs omit guards to avoid repeating them during
-iteration; add `--guards` to request them explicitly. Trace
+`--category all` queues guards after ordinary batches. Add `--guards` to
+request them for a focused or change-based run. Trace
 replay, native graphics, diagnostics, performance profiles and TraceChaser integration retain
 their existing commands and prerequisites. Gameplay category coverage does not replace affected
 replay fixtures or the domain skill's required checks. A category run is never a full trace sweep.
@@ -426,10 +412,10 @@ All-category selections and selections of at least 500 candidate classes print a
 These are bounded smoke selections, not exhaustive release validation.
 The September normalization run measured about 24 minutes ordinary and 10 minutes guards;
 this measured the former full ordinary suite, not today's smoke default. Category `--max-minutes` defaults to
-**40 minutes per invocation across preparation and Maven test lanes**, including compilation, and can be
-adjusted for the intended checks. There is also a **10-minute no-output timeout**.
-Both terminate the Maven process tree and report incomplete validation. Queue waiting
-is excluded. Tool probes have separate 20-second limits.
+**40 minutes of Maven execution** for explicit category, uncapped and disc-only runs.
+For routine change-based runs, `--max-minutes` can shorten the 15-minute wall budget. There is also a **10-minute no-output timeout**.
+Both terminate the Maven process tree and report incomplete validation. Queue waiting counts toward the change-based wall budget. Tool probes
+have individual limits of up to 20 seconds.
 
 Plan the combined checks against the pre-task integration SHA, finish focused fixes first,
 and inspect failures before deciding what needs another run. No task registration,
@@ -974,8 +960,8 @@ though the rest of the Python safety suite uses private repositories or mocks.
 
 CI runs smoke on develop/next after a 30-minute quiet period, and
 `push-policy.yml` runs branch policy from the last successful check. Non-draft pull
-requests run branch policy, smoke and separate guards; manual CI uses smoke and
-guards too. Feature/bugfix pushes run nothing. Direct integration pushes are not
+requests run branch policy, the complete smoke profile and separate guards. Wait
+for these checks before merging. Manual CI uses smoke and guards too. Feature/bugfix pushes run nothing. Direct integration pushes are not
 guard-checked by CI. Master pushes run Release's explicit `-Pfull-suite`, guards,
 packaging and publication. Manual Release dispatch is public-release preparation:
 it validates/builds with full-suite without publishing. Routine CI dispatch never selects it.

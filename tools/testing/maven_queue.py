@@ -65,8 +65,13 @@ def _acquire(stream, shared=False):
         return False
 
 
+def check_deadline(deadline):
+    if deadline is not None and time.monotonic() >= deadline:
+        raise TimeoutError('Change-based wall budget exhausted while waiting for Maven')
+
+
 @contextmanager
-def worktree_build_slot(root):
+def worktree_build_slot(root, *, deadline=None):
     """Protect target/ without joining the shared test scheduler.
 
     Retain the same local lease as queued tests, including in the Maven child.
@@ -79,6 +84,7 @@ def worktree_build_slot(root):
         lease = _open_lock(stack, git_dir / 'maven-worktree.lock')
         started = next_notice = time.monotonic()
         while not _acquire(lease):
+            check_deadline(deadline)
             now = time.monotonic()
             if now >= next_notice:
                 print(f'Waiting for this worktree\'s build/test lock ({now - started:.0f}s): {root}',
@@ -187,7 +193,7 @@ def _shared_execution_leases(stack, common, request, config, observation=None):
 
 @contextmanager
 def maven_slot(root, *, exclusive=False, estimate=900, kind='maven', reservation=None,
-               tree_fd=None, service_credit=None, small_job=False):
+               tree_fd=None, service_credit=None, small_job=False, deadline=None):
     """Automatically schedule waiters, then retain OS-owned execution leases.
 
     Short estimates win until five-minute aging promotes arrival order. Blocked
@@ -251,6 +257,7 @@ def maven_slot(root, *, exclusive=False, estimate=900, kind='maven', reservation
         outcome = 'cancelled-waiting'
         try:
             while leases is None:
+                check_deadline(deadline)
                 if _acquire(gate):
                     try:
                         if request is None:

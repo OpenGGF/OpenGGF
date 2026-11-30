@@ -1,7 +1,7 @@
 {
   "version": 1,
   "categories": {
-    "common": "Shared integration tests and tests without a narrower owner; always included.",
+    "common": "Shared integration tests and tests without a narrower owner; included in explicit category runs.",
     "physics": "Movement, collision, solid objects, playable sprites and rings.",
     "gameplay": "Game objects, bosses, zone events, stages and game flow.",
     "audio": "Audio drivers, synthesis, presentation and audio tooling, including slow oracles.",
@@ -122,109 +122,6 @@
     "network": "Network",
     "tooling": "TraceSessionLauncher|ModifierSupportDocumentation"
   },
-  "change_rules": [
-    {
-      "prefixes": [
-        "src/main/java/com/openggf/audio/",
-        "src/main/java/com/openggf/tools/audio/",
-        "src/main/java/com/openggf/game/audio/",
-        "src/main/java/com/openggf/codec/wav/"
-      ],
-      "categories": [
-        "audio",
-        "rewind",
-        "tooling"
-      ]
-    },
-    {
-      "prefixes": [
-        "src/main/java/com/openggf/physics/",
-        "src/main/java/com/openggf/sprites/playable/",
-        "src/main/java/com/openggf/game/solid/",
-        "src/main/java/com/openggf/level/rings/"
-      ],
-      "categories": [
-        "physics",
-        "gameplay",
-        "rewind",
-        "rendering"
-      ]
-    },
-    {
-      "prefixes": [
-        "src/main/java/com/openggf/graphics/",
-        "src/main/java/com/openggf/render/",
-        "src/main/java/com/openggf/level/render/",
-        "src/main/java/com/openggf/sprites/render/",
-        "src/main/java/com/openggf/game/render/",
-        "src/main/java/com/openggf/game/palette/",
-        "src/main/java/com/openggf/level/scroll/"
-      ],
-      "categories": [
-        "rendering",
-        "gameplay",
-        "content",
-        "tooling"
-      ]
-    },
-    {
-      "prefixes": [
-        "src/main/java/com/openggf/net/",
-        "src/main/java/com/openggf/tools/net/",
-        "src/main/java/com/openggf/integration/presence/"
-      ],
-      "categories": [
-        "network",
-        "gameplay",
-        "rewind",
-        "mods",
-        "tooling"
-      ]
-    },
-    {
-      "prefixes": [
-        "src/main/java/com/openggf/editor/"
-      ],
-      "categories": [
-        "tooling",
-        "content",
-        "rendering",
-        "mods"
-      ]
-    },
-    {
-      "prefixes": [
-        "src/main/java/com/openggf/game/sonic1/objects/",
-        "src/main/java/com/openggf/game/sonic2/objects/",
-        "src/main/java/com/openggf/game/sonic3k/objects/"
-      ],
-      "categories": [
-        "gameplay",
-        "physics",
-        "rendering",
-        "rewind",
-        "content"
-      ]
-    },
-    {
-      "prefixes": [
-        "docs/",
-        "AGENTS.md",
-        "AGENTS_S3K.md",
-        "CHANGELOG",
-        "README.md",
-        ".agents/skills/",
-        ".claude/skills/"
-      ],
-      "categories": [
-        "tooling"
-      ]
-    }
-  ],
-  "notes": [
-    "Unmatched changes select every category. Shared clocks, ROM pipelines, configuration, resources and build changes deliberately have no narrow rule.",
-    "Trace replay, native graphics, diagnostics and TraceChaser integration retain their existing explicit profiles and requirements. Category selection does not certify them."
-  ],
   "fallback_name_owners": {
     "gameplay": "Sonic[123]|S3[kK]|S[12](?=[A-Z])|Aiz|AIZ|Hcz|HCZ|Mgz|MGZ|Cnz|CNZ|Icz|ICZ|Lbz|LBZ|Mhz|MHZ|Fbz|FBZ|Soz|SOZ|Lrz|LRZ|Ssz|SSZ|Dez|DEZ|Ddz|DDZ|Ghz|GHZ|Mz[A-Z]|SYZ|LZ[A-Z]|SLZ|SBZ|Ehz|EHZ|Cpz|CPZ|Arz|ARZ|Htz|HTZ|Mcz|MCZ|Ooz|OOZ|Mtz|MTZ|Scz|SCZ|Wfz|WFZ"
   }

@@ -1395,6 +1395,10 @@ under the matching area heading; see the
 
 ## Maintenance and release preparation
 
+- Local change-based smoke selects affected Java test classes within a 15-minute
+  wall budget and lists any deferrals. Hosted PR CI still runs complete smoke
+  and guards. Affected Sonic CD disc tests use verified local media.
+
 - **Game status and object coverage:** the player guide lists the current
   attract-demo rotations and Sonic 2 debug placement. The Sonic 3 & Knuckles
   object checklist reflects the current registry coverage.

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -25,6 +25,7 @@ from classify_surefire_skips import PolicyError, classify, load_policy, read_ski
 from category_control import DEFAULT_MINUTES, IDLE_SECONDS, preflight, is_broad
 from maven_queue import maven_slot, worktree_build_slot, handle_termination, needs_exclusive
 from maven_schedule import ServiceCredit, plan_estimate
+from smoke_selection import WALL_MINUTES, budget, disc_candidates, source_impact
 from maven_small import batch_lean, qualified_candidates, batch_backfill_eligible
 # Reexported for existing callers; rom_inputs owns discovery for both queue routes.
 from rom_inputs import ROM_PROPERTIES, caller_rom_properties, describe, rom_args, rom_properties, without_caller
@@ -61,9 +62,6 @@ def policy(root=ROOT):
         if category not in valid:
             raise ValueError(f'Unknown name category: {category}')
         re.compile(pattern)
-    for rule in data['change_rules']:
-        if not rule['categories'] or not set(rule['categories']) <= valid:
-            raise ValueError(f'Invalid change rule: {rule}')
     return data
 
 
@@ -216,58 +214,48 @@ def changed_files(root, base):
     return base_sha, sorted(set(p for p in raw.decode().split('\0') if p))
 
 
-def select_changes(paths, data):
-    categories = {'common'}
-    reasons = []
-    full = False
-    for path in paths:
-        if path.startswith('src/test/java/') and path.endswith('.java') and re.fullmatch(r'(Test.+|.+Tests?|.+TestCase)\.java', Path(path).name):
-            selected = owners(path.removeprefix('src/test/java/'), data)
-            reason = 'test ownership'
-            if selected == {'common'}:
-                selected = set(data['categories'])
-                reason = 'shared test infrastructure: all smoke categories'
-                full = True
-        else:
-            # Multiple matching rules add coverage; ordering cannot narrow a rule.
-            selected = set()
-            for rule in data['change_rules']:
-                if path.startswith(tuple(rule['prefixes'])):
-                    selected.update(rule['categories'])
-            reason = 'subsystem rule'
-            if not selected:
-                selected = set(data['categories'])
-                reason = 'shared or unclassified change: all smoke categories'
-                full = True
-        categories.update(selected)
-        reasons.append({'path': path, 'categories': sorted(selected), 'reason': reason})
-    return categories, full, reasons
-
-
-def make_plan(root, data, base, requested, guards=False, workers=1):
+def make_plan(root, data, base, requested, guards=False, workers=1, *,
+              max_minutes=None, disc_only=False, uncapped=False):
     if workers not in (1, 2):
         raise ValueError('Ordinary workers must be 1 or 2')
     validate_preparation_contract(root)
     tests = inventory(root, data)
     base_sha, paths = changed_files(root, base) if base else (None, [])
-    selected, full, reasons = select_changes(paths, data) if base else ({'common'}, False, [])
-    if 'all' in requested:
-        selected = set(data['categories'])
-        full = True
-    else:
-        selected.update(requested)
+    full = 'all' in requested
+    selected = set(data['categories']) if full else set(requested)
     if not selected <= set(data['categories']):
         raise ValueError('Unknown category')
-    chosen = sorted(p for p, labels in tests.items() if labels & selected)
-    if not chosen:
-        raise ValueError('No tests selected')
+    affected_disc = set()
+    deferred = []
+    if base and not full:
+        roots = test_source_roots(root, ET.parse(root / 'pom.xml'))
+        impact = source_impact(root, paths, roots, tests)
+        disc = disc_candidates(load_policy(root / 'tools/testing/release-skip-policy.json'), set(tests))
+        affected_disc = disc & impact.keys()
+        if disc_only:
+            chosen = sorted(affected_disc)
+        else:
+            for test, labels in tests.items():
+                if test not in disc and labels & selected:
+                    impact.setdefault(test, 3)
+            if uncapped:
+                chosen = sorted(impact)
+            else:
+                costs = json.loads((root / 'tools/testing/smoke-cost-overrides.json').read_text())['seconds']
+                chosen, deferred = budget(impact, affected_disc, (max_minutes or WALL_MINUTES) * 60,
+                                          guards, ORDINARY_BATCH_CLASSES, costs)
+        selected.update(label for test in chosen for label in tests[test])
+    else:
+        selected.add('common')
+        chosen = [test for test, labels in tests.items() if labels & selected]
     return {'schema': 1, 'head': git(root, 'rev-parse', 'HEAD'), 'base': base_sha,
-            'mode': 'change-based' if base else 'focused', 'full': full,
-            'categories': sorted(selected), 'reasons': reasons, 'tests': chosen,
-            'inventory_count': len(tests), 'guards': bool(base or full or guards),
-            'workers': workers,
-            'suite': 'smoke',
-            'scope': 'bounded smoke suite and guards; full-suite is public-release-only; trace/native profiles are separate'}
+            'mode': 'affected-disc' if disc_only else 'change-based' if base else 'focused',
+            'full': full, 'budgeted': bool(base and not full and not disc_only and not uncapped),
+            'categories': sorted(selected), 'changed_paths': paths, 'tests': sorted(chosen),
+            'deferred_tests': deferred, 'affected_disc_tests': sorted(affected_disc),
+            'inventory_count': len(tests), 'guards': full or guards,
+            'workers': workers, 'suite': 'smoke',
+            'scope': 'local smoke; hosted PR CI runs the complete smoke profile and guards'}
 
 
 def test_environment(plan, environment):
@@ -338,7 +326,7 @@ def merge_skips(total, counts, unexplained):
 
 def verdict(status, plan, results, stopped=None):
     """One bounded line: identity, executed coverage, skip classification and limits."""
-    lanes = ('ordinary', 'guards') if plan.get('guards') else ('ordinary',)
+    lanes = (['ordinary'] if plan['tests'] else []) + (['guards'] if plan.get('guards') else [])
     by_lane = {result['lane']: result for result in results}
     coverage = '; '.join(
         f"{lane} {by_lane[lane]['batches_completed']}/{by_lane[lane]['batches_planned']} batches"
@@ -359,6 +347,8 @@ def verdict(status, plan, results, stopped=None):
             f"unexplained={sum(skips[kind] for kind in UNEXPLAINED_SKIPS)}); "
             f"missing ROM properties={','.join(roms.get('missing', [])) or 'none'}; skip inputs {inputs}"
             + (f'; stopped: {stopped}' if stopped else '')
+            + (f"; budget deferred={len(plan['deferred_tests'])} classes"
+               if plan.get('deferred_tests') else '')
             + '; bounded smoke selection, not a full-suite pass')
 
 
@@ -488,7 +478,7 @@ def merge_summary(total, summary):
 
 
 def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, queue_fd=None,
-             rom_directory=None, admission=None, tree_fd=None, skip_policy=None, clean_passed=False):
+             rom_directory=None, admission=None, tree_fd=None, skip_policy=None, clean_passed=False, deadline=None):
     """Run batches under a retained worktree lock, releasing shared admission between jobs.
 
     admission(batch_plan, lane) yields that job's shared queue descriptor. Direct
@@ -505,7 +495,7 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
     if headless_gl not in (None, 'surfaceless-egl'):
         raise ValueError('Unsupported headless GL backend; use surfaceless-egl')
     headless_gl_args = [] if headless_gl is None else ['-Dopenggf.headless.gl=surfaceless-egl']
-    if not plan['tests']:
+    if not plan['tests'] and not plan['guards']:
         raise ValueError('No tests selected')
     if skip_policy is None:
         skip_policy = load_policy(SKIP_POLICY)
@@ -516,6 +506,14 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
     stopped = None
     results = []
     elapsed = 0.0
+    queue_seconds = 0.0
+    remaining_tests = set(plan['tests'])
+    deadline_options = {'deadline': deadline} if deadline is not None else {}
+
+    def remaining_time():
+        execution = max_minutes * 60 - elapsed
+        return execution if deadline is None else min(execution, deadline - time.monotonic())
+
     try:
         base = target / 'category-tests'
         prune_runs(base)
@@ -547,6 +545,9 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
         plan['skip_capabilities'] = capabilities
         (run / 'plan.json').write_text(json.dumps(plan, indent=2) + '\n')
         (run / 'results.json').write_text('[]\n')
+        if plan.get('mode') == 'affected-disc' and not capabilities.get('soniccd_disc'):
+            stopped = 'Affected Sonic CD classes require verified local disc media'
+            return 1
         preparation = dict(status='incomplete', exit_code=None, elapsed_seconds=0.0,
                            working_tree_fingerprint=initial_state)
         preparation_path = run / 'preparation.json'
@@ -559,9 +560,9 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
         started = time.monotonic()
         try:
             preparation['exit_code'] = run_logged(command, root, run / 'preparation.log', temporary,
-                                                   timeout=max_minutes * 60,
+                                                   timeout=remaining_time(),
                                                    idle_timeout=IDLE_SECONDS, queue_fd=tree_fd,
-                                                   timings=preparation, **launch_options)
+                                                   timings=preparation, **deadline_options, **launch_options)
             if tree_state(root) != initial_state:
                 raise ValueError('Working tree changed during preparation; no test batches launched')
             if preparation['exit_code']:
@@ -572,6 +573,7 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
             preparation['reason'] = str(error) or type(error).__name__
             raise
         finally:
+            queue_seconds += preparation.get('build_wait_seconds', 0)
             elapsed += max(0, time.monotonic() - started - preparation.get('build_wait_seconds', 0))
             preparation['elapsed_seconds'] = round(elapsed, 2)
             preparation_path.write_text(json.dumps(preparation, indent=2) + '\n')
@@ -581,7 +583,7 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
             return 1
         includes = run / 'includes.txt'
         failed = incomplete = False
-        for lane in (('ordinary', 'guards') if plan['guards'] else ('ordinary',)):
+        for lane in (['ordinary'] if batches else []) + (['guards'] if plan['guards'] else []):
             lane_batches = batches if lane == 'ordinary' else [[]]
             total = dict(lane=lane, workers=workers if lane == 'ordinary' else 1,
                          batches_planned=len(lane_batches), batches_completed=0,
@@ -596,7 +598,7 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
             for index, candidates in enumerate(lane_batches, 1):
                 if tree_state(root) != initial_state:
                     raise ValueError('Working tree changed during validation; stop before another batch')
-                if elapsed >= max_minutes * 60:
+                if remaining_time() <= 0:
                     total['reason'] = 'Invocation timeout exhausted before another batch'
                     (run / 'results.json').write_text(json.dumps(results, indent=2) + '\n')
                     raise TimeoutError(total['reason'])
@@ -615,7 +617,12 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
                 total['batches'].append(batch_result)
                 (run / 'results.json').write_text(json.dumps(results, indent=2) + '\n')
                 slot = admission(batch_plan, lane) if admission else nullcontext(queue_fd)
-                with slot as fd:
+                with ExitStack() as leases:
+                    queued_at = time.monotonic()
+                    try:
+                        fd = leases.enter_context(slot)
+                    finally:
+                        queue_seconds += time.monotonic() - queued_at
                     # Edits made while waiting invalidate both the selection and any
                     # previous results; never launch another batch from stale inputs.
                     if tree_state(root) != initial_state:
@@ -650,9 +657,9 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
                     started = time.monotonic()
                     exit_code = None
                     try:
-                        options = dict(timeout=max_minutes * 60 - elapsed,
-                                       idle_timeout=IDLE_SECONDS, queue_fd=fd,
-                                       **launch_options)
+                        options = dict(timeout=remaining_time(),
+                                       idle_timeout=IDLE_SECONDS, queue_fd=fd, timings=batch_result,
+                                       **deadline_options, **launch_options)
                         if lean is not None:
                             options['environment'] = test_environment(plan, lean[1])
                         exit_code = run_logged(command, root, run / f'{lane}.log', temporary, **options)
@@ -660,7 +667,9 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
                         total['reason'] = str(error)
                         raise
                     finally:
-                        duration = time.monotonic() - started
+                        wait = batch_result.get('build_wait_seconds', 0)
+                        queue_seconds += wait
+                        duration = max(0, time.monotonic() - started - wait)
                         batch_result.update(elapsed_seconds=round(duration, 2), exit_code=exit_code,
                                             status='incomplete')
                         elapsed += duration
@@ -681,6 +690,8 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
                         if exit_code is not None:
                             total['exit_code'] = total['exit_code'] or exit_code
                             total['batches_completed'] += 1
+                            if not exit_code or batch_summary['failures'] or batch_summary['errors']:
+                                remaining_tests.difference_update(candidates)
                         (run / 'results.json').write_text(json.dumps(results, indent=2) + '\n')
                         # run_logged has reaped Maven. Keep case evidence in JSON,
                         # not stale XML that the next batch could count again.
@@ -715,22 +726,27 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
                 return 1
             failed |= lane_failed
             incomplete |= unexplained
-        status = 'failed' if failed else 'incomplete' if incomplete else 'passed'
-        return int(status != 'passed')
+        status = ('failed' if failed else 'incomplete' if incomplete
+                  else 'bounded' if plan.get('deferred_tests') else 'passed')
+        return int(status not in ('passed', 'bounded'))
     except BaseException as error:
         stopped = str(error) or type(error).__name__
         raise
     finally:
         if run is not None:
+            if remaining_tests and plan.get('budgeted'):
+                print('Selected classes without a completed Maven batch:\n' +
+                      '\n'.join(sorted(remaining_tests)), flush=True)
+            print(f'Maven execution: {elapsed:.2f}s; measured queue wait: {queue_seconds:.2f}s', flush=True)
             (run / 'status.json').write_text(json.dumps({'status': status}) + '\n')
-            compact_run(run, failed=(status != 'passed' or keep_diagnostics))
+            compact_run(run, failed=(status not in ('passed', 'bounded') or keep_diagnostics))
             for result in results:
                 for skip in result.get('unexplained_skips', [])[:20]:
                     print(f"Unexplained {result['lane']} skip [{skip['kind']}"
                           + (f" {skip['input']}" if skip.get('input') else '') + f"]: {skip['identity']}"
                           + (f" -- {skip['message']}" if skip.get('message') else ''), flush=True)
             print(verdict(status, plan, results, stopped), flush=True)
-            if status == 'passed' and clean_passed and not keep_diagnostics:
+            if status in ('passed', 'bounded') and clean_passed and not keep_diagnostics:
                 # The verdict above is the consumed result; nothing remains to acknowledge.
                 shutil.rmtree(run)
                 prune_runs(run.parent)
@@ -750,25 +766,34 @@ def main(argv=None):
     parser.add_argument('--list', action='store_true', help='list categories and candidate class counts')
     parser.add_argument('--base', help='compare the working tree against this integration/base commit')
     parser.add_argument('--category', action='append', default=[], help='add a category (repeatable), or all')
-    parser.add_argument('--guards', action='store_true', help='also run guards during focused development (automatic with --base or all)')
+    parser.add_argument('--guards', action='store_true', help='also run guards (automatic with --category all)')
     parser.add_argument('--workers', type=int, choices=(1, 2), default=1,
                         help='ordinary JVM workers (default: 1); guards always use one worker')
     parser.add_argument('--headless-gl', choices=('surfaceless-egl',),
                         help='Linux EGL backend with display variables removed for Maven children')
     parser.add_argument('--run', action='store_true', help='execute the plan; otherwise print JSON only')
     parser.add_argument('--preflight', action='store_true', help='check Java and guard tools without running tests')
-    parser.add_argument('--max-minutes', type=float, default=DEFAULT_MINUTES, help='per-invocation Maven timeout across lanes, excluding queue wait (default: 40 minutes)')
+    parser.add_argument('--max-minutes', type=float, help='shorten the change-based wall budget; otherwise set the Maven execution timeout (default: 40 minutes)')
+    parser.add_argument('--uncapped', action='store_true', help='run the complete affected selection with --base; no 15-minute cap')
+    parser.add_argument('--disc-only', action='store_true', help='run all affected disc classes locally with --base; no 15-minute cap')
     parser.add_argument('--acknowledge', metavar='RUN_ID', help='delete inspected results without running tests')
     parser.add_argument('--keep-diagnostics', action='store_true', help='explicitly retain bounded diagnostics across runs until acknowledged')
     parser.add_argument('--json', action='store_true', help='print the complete dry-run plan, including every class')
     parser.add_argument('--rom-directory', type=Path,
                         help='also discover verified original ROMs in this directory before the main checkout; never creates links')
+    started = time.monotonic()
     args = parser.parse_args(argv)
+    plan = None
+    entered_run = False
     try:
-        if not math.isfinite(args.max_minutes) or args.max_minutes <= 0:
+        if args.max_minutes is not None and (not math.isfinite(args.max_minutes) or args.max_minutes <= 0):
             parser.error('--max-minutes must be a positive finite number')
+        if args.uncapped and (not args.base or args.disc_only or 'all' in args.category):
+            parser.error('--uncapped requires a change-based selection')
+        if args.disc_only and (not args.base or args.category):
+            parser.error('--disc-only requires --base and cannot be combined with --category')
         if args.acknowledge:
-            if args.run or args.preflight or args.base or args.category or args.guards or args.list or args.json or args.keep_diagnostics or args.workers != 1 or args.rom_directory or args.headless_gl:
+            if args.run or args.preflight or args.base or args.category or args.guards or args.list or args.json or args.keep_diagnostics or args.workers != 1 or args.rom_directory or args.headless_gl or args.max_minutes is not None or args.disc_only or args.uncapped:
                 parser.error('--acknowledge must be used alone')
             acknowledge_run(ROOT, args.acknowledge)
             print('Diagnostics deleted.')
@@ -789,7 +814,18 @@ def main(argv=None):
             parser.error('use --base for change-based checks or --category for focused development')
         if set(args.category) - (set(data['categories']) | {'all'}):
             parser.error('unknown category; use --list')
-        plan = make_plan(ROOT, data, args.base, args.category, args.guards, args.workers)
+        budgeted = bool(args.base and 'all' not in args.category and not args.disc_only and not args.uncapped)
+        minutes = (min(args.max_minutes or WALL_MINUTES, WALL_MINUTES) if budgeted
+                   else args.max_minutes or DEFAULT_MINUTES)
+        # Leave time to reap the process tree and write the final diagnostics.
+        deadline = started + max(0, minutes * 60 - 15) if budgeted else None
+        deadline_options = {'deadline': deadline} if deadline is not None else {}
+
+        def build_plan():
+            return make_plan(ROOT, data, args.base, args.category, args.guards, args.workers,
+                             max_minutes=minutes, disc_only=args.disc_only, uncapped=args.uncapped)
+
+        plan = build_plan()
         if args.headless_gl is not None:
             plan['headless_gl'] = args.headless_gl
         if args.rom_directory is not None:
@@ -800,8 +836,8 @@ def main(argv=None):
                       'ROM-heavy coverage can still take an hour. Ordinary work releases admission '
                       'between batches of at most 50 candidates, then queues guards separately. '
                       'This is not full-suite validation.', flush=True)
-            print(f'Invocation timeout: {args.max_minutes:g} minutes, excluding queue wait; '
-                  '10 minutes without output. Timeout means incomplete.', flush=True)
+            scope = 'including queue wait' if budgeted else 'excluding queue wait'
+            print(f'Invocation budget: {minutes:g} minutes, {scope}. Timeout means incomplete.', flush=True)
             if sys.platform == 'darwin':
                 print('Native tests need macOS display/service access. Launch in the known working '
                       'native environment; tool preflight does not prove GLFW access.', flush=True)
@@ -820,36 +856,66 @@ def main(argv=None):
                 return 0
             # Keep target/ and diagnostics exclusively owned while shared CPU/RAM
             # admission is released between bounded batches and the guard lane.
-            with worktree_build_slot(ROOT) as tree_fd:
-                plan = make_plan(ROOT, data, args.base, args.category, args.guards, args.workers)
+            before_lock = time.monotonic()
+            with worktree_build_slot(ROOT, **deadline_options) as tree_fd:
+                print(f'Worktree lock wait: {time.monotonic() - before_lock:.2f}s', flush=True)
+                plan = build_plan()
                 if args.headless_gl is not None:
                     plan['headless_gl'] = args.headless_gl
                 if args.rom_directory is not None:
                     plan['rom_directory'] = str(args.rom_directory)
-                preflight(ROOT, plan)
+                if plan.get('deferred_tests'):
+                    print(f"Budget deferred {len(plan['deferred_tests'])} candidate classes:\n"
+                          + '\n'.join(plan['deferred_tests']), flush=True)
+                    print('Run all affected classes with --base <sha> --uncapped --run.', flush=True)
+                    if set(plan['deferred_tests']).intersection(plan['affected_disc_tests']):
+                        print('Run the affected disc selection locally with --base <sha> --disc-only --run.',
+                              flush=True)
+                if not plan['tests'] and not plan['guards']:
+                    status = 'bounded' if plan['deferred_tests'] else 'no local Java tests selected'
+                    print(verdict(status, plan, []), flush=True)
+                    return 0
+                preflight(ROOT, plan, **deadline_options)
                 service_credit = ServiceCredit()
 
                 def admission(batch_plan, lane):
                     return maven_slot(ROOT, tree_fd=tree_fd,
                                       estimate=plan_estimate(batch_plan),
                                       **batch_admission_options(batch_plan, lane),
-                                      service_credit=service_credit)
+                                      service_credit=service_credit, **deadline_options)
 
-                return run_plan(ROOT, plan, args.max_minutes, args.keep_diagnostics,
+                entered_run = True
+                return run_plan(ROOT, plan, minutes, args.keep_diagnostics,
                                 rom_directory=args.rom_directory, admission=admission, tree_fd=tree_fd,
-                                skip_policy=skip_policy, clean_passed=True)
+                                skip_policy=skip_policy, clean_passed=True, **deadline_options)
         display = plan if args.json else {
-            **{k: v for k, v in plan.items() if k not in ('tests', 'reasons')},
-            'selected_classes': len(plan['tests']), 'reasons': plan['reasons'][:50],
-            'additional_changed_paths': max(0, len(plan['reasons']) - 50)}
+            **{k: v for k, v in plan.items() if k not in ('tests', 'changed_paths', 'deferred_tests', 'affected_disc_tests')},
+            'selected_classes': len(plan['tests']), 'deferred_classes': len(plan['deferred_tests']),
+            'affected_disc_classes': len(plan['affected_disc_tests']),
+            'changed_paths': plan['changed_paths'][:50],
+            'additional_changed_paths': max(0, len(plan['changed_paths']) - 50)}
         print(json.dumps(display, indent=2) + '\n')
         return 0
     except KeyboardInterrupt:
         print('Category validation interrupted; Maven stopped and temporary output cleaned.', file=sys.stderr)
         return 130
+    except TimeoutError as error:
+        if plan is None or not plan.get('budgeted'):
+            print(f'Category validation failed: {error}', file=sys.stderr)
+            return 2
+        if not entered_run:
+            unrun = sorted(set(plan['tests']) | set(plan['deferred_tests']))
+            if unrun:
+                print('Wall budget deferred these classes before Maven started:\n'
+                      + '\n'.join(unrun), flush=True)
+            print(verdict('incomplete', plan, [], str(error)), flush=True)
+        return 2
     except (ValueError, OSError, subprocess.CalledProcessError, ET.ParseError) as error:
         print(f'Category validation failed: {error}', file=sys.stderr)
         return 2
+    finally:
+        if args.run:
+            print(f'Runner wall time: {time.monotonic() - started:.2f}s', flush=True)
 
 
 if __name__ == '__main__':

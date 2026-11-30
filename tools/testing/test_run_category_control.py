@@ -104,9 +104,45 @@ class ControlTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             summary = dict(reports=1, tests=1, failures=0, errors=0, skipped=0)
-            with patch.object(runner, 'tree_state', return_value='state'), patch.object(runner, 'rom_args', return_value=[]), patch.object(runner, 'summarize', side_effect=lambda _: dict(summary)), patch.object(runner, 'run_logged', return_value=0) as process, patch.object(runner.time, 'monotonic', side_effect=[0, 5, 10, 20, 30, 50]):
+            clock = 0
+            durations = iter((5, 10, 20))
+
+            def execute(*args, **kwargs):
+                nonlocal clock
+                clock += next(durations)
+                return 0
+
+            with patch.object(runner, 'tree_state', return_value='state'), \
+                    patch.object(runner, 'rom_args', return_value=[]), \
+                    patch.object(runner, 'summarize', side_effect=lambda _: dict(summary)), \
+                    patch.object(runner, 'run_logged', side_effect=execute) as process, \
+                    patch.object(runner.time, 'monotonic', side_effect=lambda: clock):
                 self.assertEqual(0, runner.run_plan(root, self.plan(), max_minutes=1))
             self.assertEqual([60, 55, 45], [c.kwargs['timeout'] for c in process.call_args_list])
+
+    def test_wall_budget_exhausted_during_admission_names_unrun_classes(self):
+        clock = 0
+        plan = dict(self.plan(), budgeted=True, deferred_tests=['TestDeferred.java'])
+
+        @contextmanager
+        def wait_for_admission(batch, lane):
+            nonlocal clock
+            clock = 55
+            raise TimeoutError('Change-based wall budget exhausted while waiting for Maven')
+            yield
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(runner, 'tree_state', return_value='state'), \
+                patch.object(runner, 'rom_args', return_value=[]), \
+                patch.object(runner, 'run_logged', return_value=0) as process, \
+                patch.object(runner.time, 'monotonic', side_effect=lambda: clock), \
+                patch('sys.stdout', new_callable=io.StringIO) as output:
+            with self.assertRaises(TimeoutError):
+                runner.run_plan(Path(tmp), plan, deadline=55, admission=wait_for_admission)
+        self.assertEqual(1, process.call_count)
+        self.assertIn('Example.java', output.getvalue())
+        self.assertIn('measured queue wait: 55.00s', output.getvalue())
+        self.assertIn('VERDICT INCOMPLETE', output.getvalue())
 
 
 class QueueCliTests(unittest.TestCase):
@@ -135,7 +171,7 @@ class QueueCliTests(unittest.TestCase):
             yield 13
             events.append('shared released')
 
-        def plan(*args):
+        def plan(*args, **kwargs):
             events.append('plan')
             return plans.pop(0)
 
