@@ -1106,7 +1106,11 @@ under the matching area heading; see the
   a timed spin-dash charge on floor contact. Players without a spin dash can lower
   IceCap Act 1's segmented columns with a moving ground roll and drive the Lava
   Reef Act 1 lift with Down plus a direction. The lift responds to CD's timed
-  charge, and a full CD spin dash scatters Toxomister gas. Cartridge slots
+  charge, and a full CD spin dash scatters Toxomister gas. Metallic Madness
+  doors carry cartridge donors between layers. In Sonic 3&K, the Angel Island
+  vine, Mushroom Hill pulley and Flying Battery trap spring clear a CD charge
+  when they take control, and charging a CD spin dash lets Sonic resist Cluckoid
+  wind. Cartridge slots
   keep their original teams when CD's single-character roster requires a fallback
   at launch.
   CD authored acts support fixed-height water, collectible rings with disc art,

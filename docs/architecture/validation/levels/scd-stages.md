@@ -557,3 +557,18 @@ seven 80×56 previews for distinct stage art, and opens the selected card before
 resuming the saved checkpoint. Each preview uses Act 1 Present, the period and
 act that Continue actually loads. The test covers one save and launch at 320 px.
 Other regional discs and viewport widths remain open.
+
+### Metallic Madness doors with donated players
+
+`TestMmzRevolveDoorDonation` lands Sonic, Tails and Knuckles on the two placed
+R82A doors and checks both starting layers. The door shows the donor's idle pose
+while it holds control for 33 level updates. It then releases the player and
+flips the layer, facing and tile priority. Native CD uses its rotation script
+to end the hold. Cold donor routes and mid-rotation rewind remain open.
+
+### Charge handoffs in Sonic 3 & Knuckles
+
+`TestObjectTimedChargeHandoffs` checks the CD dash and peel-out timers at the
+Angel Island vine, Mushroom Hill pulley and Flying Battery trap spring handoffs.
+Cluckoid wind exempts an armed spin dash and still pushes during peel-out.
+The test sets up contact at each object. Full donor routes remain open.

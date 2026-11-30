@@ -1805,6 +1805,13 @@
       "note": "Sonic CD USA disc"
     },
     {
+      "match": "com.openggf.game.soniccd.TestMmzRevolveDoorDonation#placedDoorHandsControlBackOnEitherLayer",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestMmzRevolveDoorDonation.java:30",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the USA disc to exercise both Metallic Madness door placements."
+    },
+    {
       "match": "com.openggf.game.soniccd.TestCdDonorHosting#absentCartridgeCharacterRefusesTheLaunch",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/TestCdDonorHosting.java:29",
