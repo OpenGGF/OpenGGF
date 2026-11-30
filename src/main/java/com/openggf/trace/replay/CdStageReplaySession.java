@@ -12,9 +12,7 @@ import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.media.CdHostedMedia;
-import com.openggf.LevelFrameResult;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
-import com.openggf.tools.RecordingFrameDriver;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceExecutionPhase;
 import com.openggf.trace.TraceFrame;
@@ -27,6 +25,7 @@ import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 
 /**
@@ -165,15 +164,16 @@ public final class CdStageReplaySession {
         prepared = null;
     }
 
-    /** Drive through the standard recording driver, including its setup-only retry boundary. */
-    public Row step(RecordingFrameDriver driver, Runnable beforeGameplay) {
+    /** Drive a recording step through its setup-only retry boundary. */
+    public Row step(IntSupplier mainLoop, BooleanSupplier setupOnly,
+                    IntSupplier vblank, IntSupplier consumeInputOnly) {
         return step(() -> {
             for (int retries = 0; retries < 4096; retries++) {
-                int input = driver.stepFrameFromRecording(beforeGameplay);
-                if (driver.getLastFrameResult() != LevelFrameResult.SETUP_ONLY) return input;
+                int input = mainLoop.getAsInt();
+                if (!setupOnly.getAsBoolean()) return input;
             }
             throw new IllegalStateException("Stage replay setup did not admit row " + nextIndex);
-        }, driver::skipFrameFromRecording, driver::consumeRecordingFrameInputOnly);
+        }, vblank, consumeInputOnly);
     }
 
     /** Row dispatch for a caller that decorates the recording driver (e.g. a headless test observer). */

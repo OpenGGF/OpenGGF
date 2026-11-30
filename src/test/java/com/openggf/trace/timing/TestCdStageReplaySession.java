@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -73,8 +74,15 @@ class TestCdStageReplaySession {
         session.rewindAfterRestore(2);
         assertEquals(lost, session.prepareNextRow(), "rewind restores the timing admission and physical input");
         session.commitRow(session.prepareNextRow(), 0);
-        assertEquals(Admission.MAIN_LOOP,
-                session.step(() -> 0, () -> fail("main loop skip"), () -> fail("main loop consume only")).admission());
+        var attempts = new AtomicInteger();
+        var full = session.prepareNextRow();
+        assertEquals(Admission.MAIN_LOOP, full.admission());
+        assertSame(full, session.step(() -> {
+            assertSame(full, session.prepareNextRow(), "setup retry keeps the same physical row");
+            attempts.incrementAndGet();
+            return 0;
+        }, () -> attempts.get() == 1, () -> fail("main loop skip"), () -> fail("main loop consume only")));
+        assertEquals(2, attempts.get());
         assertTrue(session.isComplete());
     }
 
