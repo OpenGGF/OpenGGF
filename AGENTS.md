@@ -46,7 +46,21 @@ python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite test -B # public rel
 - Maven output belongs in the current worktree's `target/` directory. Do not share or
   copy build trees.
 - Smoke is the routine selection. The full suite is for public releases only, and `exhaustive-audit` runs only on explicit request.
-- Choose checks from the change. Bounded impact gets focused tests. Shared or uncertain changes get the change-based smoke run against the pre-task destination SHA. Docs-only changes get syntax, link, mirror and policy checks. ROM, trace and domain checks are separate.
+- Choose checks from the change. Bounded impact gets focused tests. Shared or
+  uncertain changes get change-based smoke against the pre-task destination SHA.
+  It selects changed tests and their dependents within 15 minutes of runner
+  wall time, including Maven queue waits. Unmapped and globally shared inputs
+  get budgeted broad coverage and guards. Report named deferrals and the
+  bounded verdict. Hosted PR CI exercises only non-ROM and non-disc tests.
+  The runner lists deferred cartridge ROM and Sonic CD disc classes separately.
+  Use `--rom-only` or `--disc-only` for targeted local media coverage.
+  PRs merge on bounded change-based smoke plus hosted CI. Daily local smoke
+  runs the whole smoke inventory on the current develop tip with two workers
+  through agent-run, including cartridge ROM and disc tests. It compares case
+  outcomes with the previous complete daily SHA and reports new failures
+  against the intervening develop range. See [daily smoke](tools/testing/README.md#daily-local-smoke-on-develop).
+  Docs-only changes get syntax, link, mirror and policy checks. Trace and
+  domain checks are separate.
 - For broad local runs use `--workers 2`, and state the class count, cost and stopping rule first. Rerun only after edits, failures or repaired prerequisites.
 - Attribute a failure by running the same tests on the baseline and comparing identities, assertions and skips. New or worse failures block delivery.
 - Never delete queue lock files, and never edit or build the tree during a category run.
