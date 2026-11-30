@@ -167,6 +167,10 @@ final class DormantObjectLayer {
             bakedFor = spawns;
         }
         if (registry == null || nextSpawn >= spawns.size()) return;
+        // The probe restores FadeManager from a rewind snapshot, which cannot restore a
+        // pending completion callback. Let the transition finish before probing this layout.
+        var fade = manager.objectServices.fadeManager();
+        if (fade != null && fade.hasPendingCompletion()) return;
         baking = true;
         bakeSlices++;
         var audio = manager.objectServices.audioManager();
