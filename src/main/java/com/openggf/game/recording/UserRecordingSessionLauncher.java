@@ -10,8 +10,12 @@ import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.debug.playback.PlaybackDebugManager;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
+import com.openggf.game.internal.HostedGameMedia;
+import com.openggf.game.launch.HostedMediaLaunch;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
+import com.openggf.game.session.SessionManager;
 import com.openggf.level.LevelManager;
+import com.openggf.route.RomIdentity;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -118,7 +122,9 @@ public final class UserRecordingSessionLauncher {
         Bk2Movie movie = UserRecordingImport.loadMovie(movieLoader, entry.path(), manifest);
         UserRecordingVerifier verifier = createVerifier(entry.path(), manifest);
 
-        disableExternalContentForDeterminism();
+        if (HostedMediaLaunch.hostedGame(context.gameId()).isEmpty()) {
+            disableExternalContentForDeterminism();
+        }
         gameLoop.restartFromRecordingLaunchContext(context);
         playback.startSession(movie, 0);
         playback.setFrameObserver(verifier.observer());
@@ -315,14 +321,20 @@ public final class UserRecordingSessionLauncher {
         public RecordingLaunchContext captureCurrentLaunchContext() {
             var config = GameServices.configuration();
             LevelManager level = GameServices.level();
+            var world = SessionManager.getCurrentWorldSession();
+            var root = world.rootGameModule();
+            String gameId = GameServices.module().getGameId().code();
+            RomIdentity mediaIdentity = HostedGameMedia.of(root) == null ? null
+                    : RomIdentity.ofContentIdentity(gameId, world.getDataSource().identity());
             return new RecordingLaunchContext(
-                    GameServices.module().getGameId().code(),
+                    gameId,
                     level.getCurrentZone(),
                     level.getCurrentAct(),
                     ActiveGameplayTeamResolver.resolveMainCharacterCode(config),
                     ActiveGameplayTeamResolver.resolveSidekicks(config),
                     config.getBoolean(com.openggf.configuration.SonicConfiguration.DEBUG_VIEW_ENABLED),
-                    ROUTE_CURRENT_ACT_FRESH_START);
+                    ROUTE_CURRENT_ACT_FRESH_START,
+                    mediaIdentity);
         }
     }
 

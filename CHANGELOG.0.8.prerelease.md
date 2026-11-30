@@ -16,6 +16,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic CD user recordings** restart from the selected act and time period.
+  Save the run as a BK2 and play it from the Playback Browser with per-frame
+  verification and a check against the original disc’s verified content.
+
 - **Angel Island's hollow tree** now uses the cartridge's Player 2 standing
   bit selection when Player 1 changes riding pose.
 

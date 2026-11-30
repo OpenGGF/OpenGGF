@@ -68,7 +68,7 @@ public record RomIdentity(String game, long crc32, String sha1) {
     }
 
     /** Hosted sources bind verified normalized content, including all disc tracks, not container bytes. */
-    private static RomIdentity ofContentIdentity(String game, String identity) {
+    public static RomIdentity ofContentIdentity(String game, String identity) {
         byte[] bytes = ("route-source/v1\0" + identity).getBytes(java.nio.charset.StandardCharsets.UTF_8);
         var crc = new CRC32(); crc.update(bytes);
         try { return new RomIdentity(game, crc.getValue(), HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(bytes))); }

@@ -2,7 +2,17 @@ package com.openggf;
 
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.CharacterAvailability;
+import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
+import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.internal.HostedGameMedia;
+import com.openggf.game.launch.HostedMediaLaunch;
+import com.openggf.game.recording.RecordingLaunchContext;
+import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.SonicCdZoneRegistry;
+import com.openggf.game.soniccd.program.CdSceneCoordinator;
+import com.openggf.game.soniccd.program.CdStageSelection;
+import com.openggf.route.RomIdentity;
 import com.openggf.game.StockGameDataSources;
 import com.openggf.game.PlayableCharacterRegistry;
 import com.openggf.game.session.GameplayModeContext;
@@ -105,6 +115,16 @@ final class GameplayTeamBootstrapContext {
         GameplayModeContext gameplayMode = SessionManager.openGameplaySession(
                 rootModule, module,
                 StockGameDataSources.pinned(engineServices.roms().getRom(), rootModule), save);
+        return bootstrapAndLoad(gameplayMode, module, engineServices, configuration, zone, act,
+                publishMode, launch, retainedProgress, alternativeLoad);
+    }
+
+    private GameplayModeContext bootstrapAndLoad(GameplayModeContext gameplayMode, GameModule module,
+            EngineContext engineServices, SonicConfigurationService configuration,
+            int zone, int act, Consumer<GameplayModeContext> publishMode,
+            com.openggf.mods.scene.ActLaunch launch,
+            com.openggf.game.rewind.snapshot.GameStateSnapshot retainedProgress,
+            IoAction alternativeLoad) throws IOException {
         GameplaySessionFactory.attachManagers(gameplayMode, engineServices);
         if (retainedProgress != null) {
             com.openggf.game.nativemenu.NativeMenuProgress.retainSpecialStageProgress(
@@ -139,10 +159,26 @@ final class GameplayTeamBootstrapContext {
 
     /** Recording and scene acts share this team's production publication/load owner. */
     void restartRecording(GameLoop loop, EngineContext engineServices,
-            com.openggf.game.recording.RecordingLaunchContext context) {
-        SonicConfigurationService configuration = engineServices.configuration();
+            RecordingLaunchContext context) {
         Objects.requireNonNull(context, "context");
+        var hostedGame = HostedMediaLaunch.hostedGame(context.gameId());
+        try {
+            if (hostedGame.isPresent()) {
+                restartHostedRecording(loop, engineServices, context, hostedGame.get());
+            } else {
+                restartCartridgeRecording(loop, engineServices, context);
+            }
+            loop.setGameMode(com.openggf.game.GameMode.LEVEL);
+            java.util.logging.Logger.getLogger(GameLoop.class.getName()).info("Restarted recording launch context: " + context.gameId()
+                    + " zone " + context.zone() + " act " + context.act()
+                    + " team " + context.mainCharacter());
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException("Failed to restart recording: " + e.getMessage(), e);
+        }
+    }
 
+    private static void applyRecordingConfiguration(SonicConfigurationService configuration,
+            RecordingLaunchContext context) {
         configuration.clearSessionOverrides();
         configuration.setSessionOverride(SonicConfiguration.DEFAULT_ROM, context.gameId());
         configuration.setSessionOverride(SonicConfiguration.DEBUG_VIEW_ENABLED, context.debugToolsEnabled());
@@ -151,33 +187,93 @@ final class GameplayTeamBootstrapContext {
                 String.join(",", context.sidekickCharacters()));
         configuration.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
         configuration.resolveDisplayAspect();
+    }
 
+    private void restartCartridgeRecording(GameLoop loop, EngineContext engineServices,
+            RecordingLaunchContext context) throws IOException {
+        SonicConfigurationService configuration = engineServices.configuration();
+        applyRecordingConfiguration(configuration, context);
+        // Audio must release the reader this restart is about to retire.
+        engineServices.audio().setRom(null);
+        engineServices.roms().close();
+        Rom rom = engineServices.roms().getRom();
+        GameModule rootModule = engineServices.romDetection()
+                .detectAndCreateModule(rom)
+                .orElseThrow(() -> new IOException(
+                        "ROM not recognized for recording launch context: " + context.gameId()));
+
+        GameModule module = DeterministicPatchLaunches.forRecording(
+                engineServices.moduleResolutionService(), rootModule, context);
+        engineServices.audio().setAudioProfile(module.getAudioProfile());
+        engineServices.audio().setRom(rom);
+        loop.resetModuleScopedProviders();
+
+        openAndLoad(rootModule, module, engineServices, configuration, context.zone(), context.act(),
+                loop::setGameplayMode);
+    }
+
+    private void restartHostedRecording(GameLoop loop, EngineContext engineServices,
+            RecordingLaunchContext context, GameId gameId) throws IOException {
+        var root = GameModuleRegistry.createStockModule(gameId);
+        var media = HostedGameMedia.of(root);
+        var configuration = engineServices.configuration();
+        var stage = recordingStage(context);
+        var disc = (CdDiscDataSource) media.openConfiguredMedia(configuration);
+        boolean owned = false;
         try {
-            // Audio must release the reader this restart is about to retire.
+            if (!RomIdentity.ofContentIdentity(gameId.code(), disc.identity()).matches(
+                    context.hostedMediaIdentity())) {
+                throw new IOException("The Sonic CD disc does not match the recording's media identity");
+            }
+
+            ModSubsystem.disableCurrentSessionForDeterminism();
+            var module = DeterministicPatchLaunches.forRecording(
+                    engineServices.moduleResolutionService(), root, context);
+            applyRecordingConfiguration(configuration, context);
             engineServices.audio().setRom(null);
             engineServices.roms().close();
-            Rom rom = engineServices.roms().getRom();
-            GameModule rootModule = engineServices.romDetection()
-                    .detectAndCreateModule(rom)
-                    .orElseThrow(() -> new IOException(
-                            "ROM not recognized for recording launch context: " + context.gameId()));
-
-            GameModule module = DeterministicPatchLaunches.forRecording(
-                    engineServices.moduleResolutionService(), rootModule, context);
-            engineServices.audio().setAudioProfile(module.getAudioProfile());
-            engineServices.audio().setRom(rom);
             loop.resetModuleScopedProviders();
 
-            openAndLoad(
-                    rootModule, module, engineServices, configuration, context.zone(), context.act(),
-                    loop::setGameplayMode);
+            var gameplay = SessionManager.openOwnedGameplaySession(root, module, disc);
+            owned = true;
+            try {
+                engineServices.audio().setAudioProfile(module.getAudioProfile());
+                bootstrapAndLoad(gameplay, module, engineServices, configuration, context.zone(), context.act(),
+                        loop::publishNativeGameplayMode, null, null, () -> {
+                            var scenes = module.getGameService(CdSceneCoordinator.class);
+                            // Enter the selected payload as a fresh stage so IPX can also handle its exit.
+                            int selection = CdStageSelection.read(scenes.data()).stream()
+                                    .filter(row -> row.stage().orElse(null) == stage)
+                                    .findFirst().orElseThrow(() -> new IOException(
+                                            "No Sonic CD stage-select entry for " + stage)).index();
+                            scenes.stageSelected(selection);
+                            gameplay.getLevelManager().loadZoneAndAct(context.zone(), context.act());
+                        });
+            } catch (IOException | RuntimeException | Error failure) {
+                try {
+                    SessionManager.clear();
+                } catch (RuntimeException | Error cleanupFailure) {
+                    failure.addSuppressed(cleanupFailure);
+                } finally {
+                    loop.setGameplayMode(null);
+                    configuration.clearSessionOverrides();
+                }
+                throw failure;
+            }
+        } finally {
+            if (!owned) disc.close();
+        }
+    }
 
-            loop.setGameMode(com.openggf.game.GameMode.LEVEL);
-            java.util.logging.Logger.getLogger(GameLoop.class.getName()).info("Restarted recording launch context: " + context.gameId()
-                    + " zone " + context.zone() + " act " + context.act()
-                    + " team " + context.mainCharacter());
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to restart from recording launch context", e);
+    private static com.openggf.game.soniccd.CdStagePayload recordingStage(RecordingLaunchContext context)
+            throws IOException {
+        if (context.hostedMediaIdentity() == null || !context.gameId().equals(context.hostedMediaIdentity().game())) {
+            throw new IOException("Sonic CD recording requires a disc identity");
+        }
+        try {
+            return SonicCdZoneRegistry.payload(context.zone(), context.act());
+        } catch (IndexOutOfBoundsException invalid) {
+            throw new IOException("Invalid Sonic CD stage in recording", invalid);
         }
     }
 

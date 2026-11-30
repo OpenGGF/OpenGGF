@@ -7,11 +7,15 @@ import com.openggf.game.StockGameDataSources;
 import com.openggf.game.save.SaveSessionContext;
 import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
 
+import java.io.Closeable;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.Objects;
 
 @CompositionRoot
 public final class SessionManager {
     private static volatile WorldSession currentWorldSession;
+    private static Closeable currentOwnedMedia;
     private static volatile GameplayModeContext currentGameplayMode;
     private static volatile EditorModeContext currentEditorMode;
     private static HardwareReadinessAdmissionPolicy nextGameplayAdmissionPolicy =
@@ -96,6 +100,14 @@ public final class SessionManager {
                 new WorldSession(rootModule, resolvedModule, dataSource, saveSessionContext);
         currentGameplayMode = new GameplayModeContext(currentWorldSession, admissionPolicy);
         return currentGameplayMode;
+    }
+
+    /** Transfers an opened source to the world on success. The caller closes it if opening fails. */
+    public static synchronized <T extends GameDataSource & Closeable> GameplayModeContext openOwnedGameplaySession(
+            GameModule rootModule, GameModule resolvedModule, T source) {
+        var gameplay = openGameplaySession(rootModule, resolvedModule, source, null);
+        currentOwnedMedia = source;
+        return gameplay;
     }
 
     public static synchronized void armNextGameplayAdmissionPolicy(
@@ -224,11 +236,22 @@ public final class SessionManager {
     private static Throwable retireCurrentWorld(Throwable failure) {
         WorldSession retiring = currentWorldSession;
         currentWorldSession = null;
+        Closeable media = currentOwnedMedia;
+        currentOwnedMedia = null;
         clearNextGameplayAdmissionPolicy();
         try {
             WorldSessionPolicyAccess.retire(retiring);
         } catch (RuntimeException | Error retirementFailure) {
             failure = retainTeardownFailure(failure, retirementFailure);
+        }
+        if (media != null) {
+            try {
+                media.close();
+            } catch (IOException mediaFailure) {
+                failure = retainTeardownFailure(failure, new UncheckedIOException(mediaFailure));
+            } catch (RuntimeException | Error mediaFailure) {
+                failure = retainTeardownFailure(failure, mediaFailure);
+            }
         }
         return failure;
     }
