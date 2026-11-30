@@ -148,7 +148,7 @@ final class ObjectNativeSstOverwrite {
         for (var group : List.of(surface.active().values(), surface.dynamic())) {
             for (ObjectInstance instance : group) {
                 if (instance instanceof AbstractObjectInstance object
-                        && surface.callbacks().call(object, object::getSlotIndex) == slot) {
+                        && surface.callbacks().slotIndex(object) == slot) {
                     if (owner != null && owner != object) {
                         throw new IllegalStateException("Multiple native SST dispatch owners: " + slot);
                     }
@@ -168,8 +168,8 @@ final class ObjectNativeSstOverwrite {
         for (var group : List.of(placed, dynamic)) {
             for (var instance : group) {
                 if (instance instanceof AbstractObjectInstance object
-                        && callbacks.call(instance, object::getSlotIndex) == slot
-                        && !callbacks.call(instance, object::isDestroyed)) {
+                        && callbacks.slotIndex(object) == slot
+                        && !callbacks.isDestroyed(object)) {
                     if (owner != null && owner != object) {
                         throw new IllegalStateException("Multiple native SST dispatch owners: " + slot);
                     }
@@ -222,7 +222,7 @@ final class ObjectNativeSstOverwrite {
 
         private int index(ObjectInstance o, int count) {
             if (!(o instanceof AbstractObjectInstance a)) return count;
-            int slot = callbacks.call(o, a::getSlotIndex);
+            int slot = callbacks.slotIndex(a);
             if (slot < 0 || slot >= MAX_SLOTS) return count;
             if (slot >= head.length) {
                 int size = Math.min(MAX_SLOTS, Math.max(slot + 1, head.length * 2));
@@ -253,7 +253,7 @@ final class ObjectNativeSstOverwrite {
             AbstractObjectInstance found = null;
             for (int i = head[slot]; i >= 0; i = next[i]) {
                 var a = (AbstractObjectInstance) candidates[i];
-                if (!callbacks.call(a, a::isDestroyed)) {
+                if (!callbacks.isDestroyed(a)) {
                     if (found != null && found != a) throw new IllegalStateException("Multiple native SST dispatch owners: " + slot);
                     found = a;
                 }

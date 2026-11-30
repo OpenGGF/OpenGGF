@@ -365,7 +365,9 @@ class TestLevelRendererBackgroundSamplingPerformance {
             super(camera(), mock(SpriteManager.class), parallax, null, water,
                     new GameStateManager(), engine(graphics), new WorldSession(mock(GameModule.class)));
             this.tilemapManager = tilemapManager;
-            this.cachedScreenWidth = 320;
+            // This harness records the period compositor's inputs without native GL.
+            // Use a display as wide as its period so the direct tile path is not selected.
+            this.cachedScreenWidth = 512;
             this.cachedScreenHeight = 224;
         }
 

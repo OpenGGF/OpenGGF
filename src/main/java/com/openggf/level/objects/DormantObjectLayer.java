@@ -81,7 +81,7 @@ final class DormantObjectLayer {
     private static final java.util.function.Function<Object, SpritePresentation.Attributes> DESCRIPTORS =
             descriptor -> {
                 PatternDesc desc = (PatternDesc) descriptor;
-                return new SpritePresentation.Attributes(desc.getPaletteIndex(), desc.getHFlip(),
+                return SpritePresentation.Attributes.of(desc.getPaletteIndex(), desc.getHFlip(),
                         desc.getVFlip(), desc.getPriority());
             };
 

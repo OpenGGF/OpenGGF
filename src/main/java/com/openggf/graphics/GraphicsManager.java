@@ -100,6 +100,7 @@ public class GraphicsManager {
 	private SpriteSatMaskPostProcessor.LogicalViewport spriteSatViewport;
     private java.util.function.BooleanSupplier spriteScanlineLimitSource = () -> true;
 	private List<SpriteSatEntry> spriteSatFragments;
+    private final ArrayList<SpriteSatEntry> spriteSatFragmentScratch = new ArrayList<>();
     private boolean submittingNativeSpriteOwnership;
     SpriteSatEntry.PixelOperation currentSpritePixelOperation = SpriteSatEntry.PixelOperation.NORMAL;
     Shadow15Backdrop currentShadow15Backdrop;
@@ -2034,31 +2035,43 @@ public class GraphicsManager {
 		if (!spriteSatCollectionActive || piece == null) {
 			return;
 		}
-		String presentationSource = spritePresentationBuilder == null ? currentSpriteSatDebugSource
-				: spritePresentationBuilder.layer.name();
-		// The pinned producer type is copied only at this compatibility ingress.
+        submitMappedSpriteSatPiece(piece.x(), piece.y(), piece.widthTiles(), piece.heightTiles(),
+                piece.firstPatternIndex(), piece.rawTileWordLow11(), piece.paletteIndex(), piece.hFlip(),
+                piece.vFlip(), piece.piecePriority(), piece.globalHighPriority(), piece.maskReplayRole(),
+                piece.startColTile(), piece.colCountTiles(), piece.startRowTile(), piece.rowCountTiles(), piece.debugSource());
+    }
+
+    /** Mapping renderer ingress that avoids the compatibility PreparedPiece snapshot. */
+    void submitMappedSpriteSatPiece(int x, int y, int width, int height, int pattern, int rawTileWord,
+            int palette, boolean hFlip, boolean vFlip, boolean piecePriority, boolean globalPriority,
+            SpriteMaskReplayRole role) {
+        if (!spriteSatCollectionActive) return;
+        submitMappedSpriteSatPiece(x, y, width, height, pattern, rawTileWord, palette, hFlip, vFlip,
+                piecePriority, globalPriority, role, 0, width, 0, height, null);
+    }
+
+    private void submitMappedSpriteSatPiece(int x, int y, int width, int height, int pattern, int rawTileWord,
+            int palette, boolean hFlip, boolean vFlip, boolean piecePriority, boolean globalPriority,
+            SpriteMaskReplayRole role, int startCol, int cols, int startRow, int rows, String debugSource) {
+        String source = spritePresentationBuilder == null ? currentSpriteSatDebugSource
+                : spritePresentationBuilder.layer.name();
         // Normal mapping expansion reserves X=0 for explicit mask controls:
-        // loc_1AF76 (sonic3k.asm:36604-36618).
-        // Expanded viewports retain their logical coordinates instead of nine-bit wrapping.
-        int admittedX = piece.x();
-        int biasedX = admittedX - spriteSatViewport.x() + 128;
-        if ((spriteSatViewport.width() <= 320 ? biasedX & 0x1FF : biasedX) == 0) admittedX++;
-		// Admission precedes replay, which can run after the producer's wrap scope ends.
-        // Normalize here just as renderPatternWithId does, before scanline rejection.
-        // Build the admitted piece and its envelope once: this runs for every submitted
-        // SAT piece each frame, so avoid the chain of intermediate with*() copies.
-        SpritePiece admitted = new SpritePiece(admittedX, adjustVerticalWrapY(piece.y()), piece.widthTiles(), piece.heightTiles(),
-				piece.firstPatternIndex(), piece.rawTileWordLow11(), piece.paletteIndex(),
-				piece.hFlip(), piece.vFlip(), piece.piecePriority(), piece.globalHighPriority(),
-				piece.maskReplayRole(), piece.startColTile(), piece.colCountTiles(),
-				piece.startRowTile(), piece.rowCountTiles(),
-				presentationSource != null ? presentationSource : piece.debugSource());
-		// The SAT replay runs after the ghost renderer has ended its effect; carry it.
-		SpriteSatEntry entry = new SpriteSatEntry(currentSpriteSatBucket, admitted,
-				SpriteSatEntry.UNCLIPPED_TOP, SpriteSatEntry.UNCLIPPED_BOTTOM, spritePresentationSubject, null,
-				getCurrentSpriteTileOcclusionPaletteMask(), currentSpritePixelOperation,
-				ghostRenderEffectActive ? new SpriteSatEntry.Ghost(ghostRenderAlpha, ghostRenderPreservesColour) : null,
-				spriteMotionOwner);
+        // loc_1AF76 (sonic3k.asm:36604-36618). Expanded viewports retain logical coordinates.
+        int biasedX = x - spriteSatViewport.x() + 128;
+        if ((spriteSatViewport.width() <= 320 ? biasedX & 0x1FF : biasedX) == 0) x++;
+        // Normalize before admission, which can run after the producer's wrap scope ends.
+        SpritePiece admitted = new SpritePiece(x, adjustVerticalWrapY(y), width, height, pattern, rawTileWord,
+                palette, hFlip, vFlip, piecePriority, globalPriority, role, startCol, cols, startRow, rows,
+                source != null ? source : debugSource);
+        // The composite clip always intersects the fragment's own geometry. Store those bounds
+        // now so fully admitted fragments can replay their original envelope.
+        boolean fragment = spriteSatFragments != null;
+        SpriteSatEntry entry = new SpriteSatEntry(currentSpriteSatBucket, admitted,
+                fragment ? admitted.y() : SpriteSatEntry.UNCLIPPED_TOP,
+                fragment ? Math.max(admitted.y(), admitted.endYExclusive()) : SpriteSatEntry.UNCLIPPED_BOTTOM,
+                spritePresentationSubject, null, getCurrentSpriteTileOcclusionPaletteMask(), currentSpritePixelOperation,
+                ghostRenderEffectActive ? new SpriteSatEntry.Ghost(ghostRenderAlpha, ghostRenderPreservesColour) : null,
+                spriteMotionOwner);
         if (entry.pixelOperation() == SpriteSatEntry.PixelOperation.SHADOW_15) validateShadowEntry(entry);
 		(spriteSatFragments == null ? spriteSatEntries : spriteSatFragments).add(entry);
 	}
@@ -2073,13 +2086,16 @@ public class GraphicsManager {
         if (!spriteSatCollectionActive || spriteSatFragments != null) {
             throw new IllegalStateException("SAT groups require an active, unnested collection");
         }
-        var fragments = new ArrayList<SpriteSatEntry>();
-        spriteSatFragments = fragments;
-        try { producer.run(); }
-        finally { spriteSatFragments = null; }
-        List<SpriteSatEntry> frozen = List.copyOf(fragments);
-        for (SpriteSatEntry group : geometry) {
-            spriteSatEntries.add(group.withReplayFragments(frozen));
+        spriteSatFragments = spriteSatFragmentScratch;
+        try {
+            producer.run();
+            List<SpriteSatEntry> fragments = List.copyOf(spriteSatFragmentScratch);
+            for (int i = 0, count = geometry.size(); i < count; i++) {
+                spriteSatEntries.add(geometry.get(i).withReplayFragments(fragments));
+            }
+        } finally {
+            spriteSatFragments = null;
+            spriteSatFragmentScratch.clear();
         }
     }
 
@@ -2317,7 +2333,7 @@ public class GraphicsManager {
             }
         } else {
             withSpritePixelOperation(entry.pixelOperation(),
-                    () -> withSatEntryGhost(entry, () -> SpriteMotionInternalAccess.withOwner(this, entry.motionOwner(),
+                    () -> withSatEntryGhost(entry, () -> SpriteMotionInternalAccess.withCollectedOwner(this, entry.motionOwner(),
                             () -> appendBatchedReplayTiles(entry, paletteTextureId))));
         }
 	}

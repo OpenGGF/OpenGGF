@@ -4,6 +4,15 @@ Unreleased. Development since the [0.7.20261105](CHANGELOG.0.7.md) release. Add 
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
+## Frame-deadline performance
+
+- Rasterize oversized background planes at screen width while preserving their parallax wrap, water effects and sprite-priority masks.
+- Reuse the engine's default stencil for native sprite coverage, avoiding per-pass stencil copies.
+- Split the object execution loops into smaller phases, so loading a new object type no longer forces a long recompile of the whole loop.
+- Skip palette sampling for tile priority masks and colour transforms for sprites with default hue and tint.
+- Reduced temporary allocations during sprite preparation, SAT replay, and hardware timing service.
+- Sonic CD reads CD-DA in smaller batches, spreading CHD decompression across playback frames.
+- `RouteFrameBudgetProbe` can profile Sonic CD routes from a user-supplied disc, with the same frame CSV, audio and rewind options as cartridge routes.
 
 ## Gameplay and presentation
 
@@ -323,7 +332,8 @@ under the matching area heading; see the
   bands without advancing cloud/water clocks, preserving native scroll-lock/dead
   holds. Disc-backed checks cover actual blended pixels and exact-picture/state
   isolation in all seven Act 1 Present stages. Whole-native-pixel stepping remains
-  unchanged.
+  unchanged. Internal sprite replay now reuses captured owners without inspecting
+  the call stack for each sprite entry.
 
 - **Angel Island screen events:** AIZ owns the canopy-wave origin and captures
   its publication with the shared ROM shake words. Shake setup respects stored
@@ -1394,6 +1404,11 @@ under the matching area heading; see the
   side-by-side comparison. `pictures.csv` names each picture's frame, phase and
   the renderer's outcome (`BLENDED`, `SNAPPED`, ...). One picture per frame and
   no interpolation remain the defaults.
+
+## Frame-deadline performance
+
+- Split object update preparation, slot execution, and fallback work into smaller JIT compilation units to reduce frame hitches during object streaming.
+
 
 ## Maintenance and release preparation
 
