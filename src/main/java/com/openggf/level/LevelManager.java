@@ -739,7 +739,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         activeCustomZonePaletteBridge = null;
         Level loaded = gameModule != null ? gameModule.loadLevelOverride(levelIndex) : null;
         PreparedLevelBuild prepared = loaded == null ? preparedLoads.takeReload(this, levelIndex) : null;
-        discardPreparedLevelLoad();
+        preparedLoads.preparer.finishFullLoad();
         if (loaded == null) {
             loaded = prepared != null
                     ? ((PreparableLevelLoader) game).installPreparedLevel(prepared)
@@ -785,6 +785,11 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     /** See {@link LevelPreparedLoads#prepareReload}: a death respawn's fade has started. */
     boolean prepareCurrentLevelReload() {
         return preparedLoads.prepareReload(this);
+    }
+
+    /** Starts the destination build while a committed zone entry fades out. */
+    void prepareZoneEntry(int zone, int act) {
+        preparedLoads.prepareZoneEntry(this, zone, act);
     }
 
     /** Drops any level build prepared for a transition that will no longer happen. */
@@ -3652,8 +3657,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             boolean showTitleCard, LevelLoadMode loadMode, boolean runtimeReload,
             boolean titleCardRequiredInHeadlessMode, boolean queueFreshLevelRuntimeArt,
             com.openggf.game.LevelLoadCause loadCause) {
-        // A reload prepared during the fade stays for this load's LoadLevelData step,
-        // which installs it only if a synchronous load would use the same inputs.
+        // A full load prepared during the fade stays for LoadLevelData, which
+        // installs it only if the synchronous load would use the same inputs.
         preparedLoads.preparer.discardUnless(LevelLoadPreparer.Purpose.RELOAD);
         // BEGIN HCZ1_DIRECT_FF_OUTER_LOAD_BEGIN: profile success does not certify this later tail.
         boolean plcOuterLoadCompleted = false;

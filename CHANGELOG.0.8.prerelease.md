@@ -45,6 +45,9 @@ under the matching area heading; see the
   on the original frame. Angel Island also prepares the fire transition's
   object sprite sheets during the approach to the reload.
 
+- **Sonic 3 & Knuckles zone changes:** prepare the destination level’s ROM
+  data during the entry fade for installation on the original handoff frame.
+
 - **Knuckles' continue icon on Sonic 3 & Knuckles special-stage results** is
   red again instead of Sonic blue. Chaos Emerald stages now apply the same
   Knuckles colours as the cartridge, as Super Emerald stages already did.
