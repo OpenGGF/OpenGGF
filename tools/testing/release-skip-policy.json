@@ -22,6 +22,13 @@
       "note": "Uses the player's disc read-only, with the wrapper preferring a CHD."
     },
     {
+      "match": "com.openggf.TestSonicCdUserRecording#recordsPastActTwoAndVerifiesItsSavedPlayback",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/TestSonicCdUserRecording.java:60",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "user's Sonic CD disc"
+    },
+    {
       "match": "com.openggf.game.rewind.TestRewindTorture#tortureProgressiveLongRewinds",
       "category": "opt-in-benchmark",
       "evidence": "src/test/java/com/openggf/game/rewind/TestRewindTorture.java:99",
