@@ -7,6 +7,7 @@ import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectManager;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
@@ -45,6 +46,8 @@ class TestS3kMhzCatapultDispatch {
         var sideCap = assertInstanceOf(AbstractObjectInstance.class, manager.getRidingObject(fixture.sprite()));
         assertEquals("MHZMushroomCatapultSideCap", sideCap.getName());
         assertEquals(31, sideCap.getSlotIndex());
+        var centerCap = centerCapAtSeam(manager);
+        int centerSlot = centerCap.getSlotIndex();
         var drill = manager.getActiveObjects().stream()
                 .filter(object -> "MadmoleSideDrill".equals(object.getName()))
                 .filter(object -> object.getX() == 7234 && object.getY() == 1809)
@@ -61,15 +64,20 @@ class TestS3kMhzCatapultDispatch {
         assertEquals(1524, fixture.sprite().getCentreY(), "airborne drill release bypasses the cap's slope snap");
         var expected = registry.capture();
 
-        // Force a cold reconstruction of the side cap rather than reusing the live object.
+        // Force cold reconstruction of both children.
         sideCap.setDestroyedByOffscreen();
+        centerCap.setDestroyedByOffscreen();
         step(fixture, movie.getFrame(14504));
         assertFalse(manager.getActiveObjects().contains(sideCap));
+        assertFalse(manager.getActiveObjects().contains(centerCap));
 
         registry.restore(before);
         var restoredCap = assertInstanceOf(AbstractObjectInstance.class, manager.getRidingObject(fixture.sprite()));
         assertNotSame(sideCap, restoredCap);
         assertEquals(31, restoredCap.getSlotIndex());
+        var restoredCenter = centerCapAtSeam(manager);
+        assertNotSame(centerCap, restoredCenter);
+        assertEquals(centerSlot, restoredCenter.getSlotIndex());
         fixture.runner().primeInputState(movie.getFrame(14502));
         step(fixture, movie.getFrame(14503));
         var replayed = registry.capture();
@@ -78,6 +86,14 @@ class TestS3kMhzCatapultDispatch {
             var differences = com.openggf.game.rewind.RewindSnapshotDiff.diffKey(key, expected.get(key), replayed.get(key));
             assertTrue(differences.isEmpty(), () -> key + ": " + differences);
         }
+    }
+
+    private static AbstractObjectInstance centerCapAtSeam(ObjectManager manager) {
+        return manager.getActiveObjects().stream()
+                .filter(object -> "MHZMushroomCatapultCenterCap".equals(object.getName()))
+                .filter(object -> object.getX() == 7200)
+                .map(AbstractObjectInstance.class::cast)
+                .findFirst().orElseThrow();
     }
 
     private static void step(HeadlessTestFixture fixture, Bk2FrameInput input) {
