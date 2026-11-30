@@ -83,7 +83,9 @@ under the matching area heading; see the
   games. **Stock** keeps 4:3 and the original timing choices, **Balanced**
   (recommended) is a 16:9 picture with Native widescreen gameplay, **Enhanced**
   adds smooth motion and rewind, and **Just here for multiplayer** changes no
-  settings and opens Time Attack rooms or Sonic 2's two-player mode. Upgrades
+  settings and opens Time Attack rooms or Sonic 2's two-player mode. Race online
+  can turn on an installed Time Attack in place, and builds without it steer
+  players to an available option. Upgrades
   keep their games and settings unless a listed change is accepted. It opens
   once per run until finished or skipped, and again from **Extras › Setup guide**.
   Native archives ship a settings example so the first launch recommends

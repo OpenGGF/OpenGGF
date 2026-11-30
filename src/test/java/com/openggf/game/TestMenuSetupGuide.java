@@ -44,7 +44,9 @@ class TestMenuSetupGuide {
 
     private MenuSetupGuide guide(SonicConfigurationService config, SetupGuideSession session, boolean reentry) {
         return new MenuSetupGuide(config, session, new MenuSetupGuide.Host() {
-            @Override public boolean onlineAvailable() { return online; }
+            @Override public MenuSetupGuide.OnlineRacing onlineRacing() {
+                return online ? MenuSetupGuide.OnlineRacing.READY : MenuSetupGuide.OnlineRacing.ABSENT;
+            }
             @Override public void libraryChanged() { libraryChanges++; }
         }, reentry, this::library);
     }
@@ -174,22 +176,51 @@ class TestMenuSetupGuide {
         assertEquals(SetupGuidePreset.DONE, file.getString(SonicConfiguration.SETUP_GUIDE));
     }
 
-    @Test void raceOnlineAndTwoPlayersRefuseWhenUnavailable() {
+    @Test void missingTimeAttackDefaultsToLocalPlay() {
+        online = false;
+        available.put("s2", dir.resolve("s2.gen"));
+        var config = config();
+        var guide = guide(config, new SetupGuideSession(false), false);
+        var input = keyboard(config);
+        openMultiplayer(guide, input);
+        var onlineRow = guide.togetherRows().getFirst();
+        assertFalse(onlineRow.selectable());
+        assertEquals("Online racing isn't included in this build", onlineRow.note());
+        assertEquals(1, guide.focus(), "Sonic 2 is the first available route");
+
+        var recorder = new TestHubDialogGeometry.Recorder();
+        guide.render(recorder.font, 320);
+        var label = recorder.texts(t -> t.text().equals("Race online")).getFirst();
+        assertTrue(recorder.colour(label, MenuChrome.DIM));
+        guide.pointer(label.x(), label.y(), true, true, false, 0);
+        guide.update(input);
+        assertNull(guide.outcome(), "clicking the dimmed row does not activate the focused local row");
+        key(guide, input, GLFW_KEY_UP);
+        assertEquals(1, guide.focus(), "keyboard navigation skips the unavailable row");
+        key(guide, input, GLFW_KEY_ENTER);
+        assertEquals(new MenuSetupGuide.Outcome(MenuSetupGuide.Exit.LOCAL_TWO_PLAYER, "s2"), guide.outcome());
+    }
+
+    @Test void withoutEitherMultiplayerRouteEnterReturnsToTheStyles() {
         online = false;
         available.put("s1", dir.resolve("s1.gen"));
         var config = config();
         var guide = guide(config, new SetupGuideSession(false), false);
         var input = keyboard(config);
+        openMultiplayer(guide, input);
+        assertFalse(guide.togetherRows().get(1).selectable());
+        assertEquals("Choose another play style", guide.togetherRows().get(guide.focus()).label());
+        key(guide, input, GLFW_KEY_ENTER);
+        assertEquals(MenuSetupGuide.Step.STYLE, guide.step());
+        assertNull(guide.outcome());
+    }
+
+    private static void openMultiplayer(MenuSetupGuide guide, InputHandler input) {
         key(guide, input, GLFW_KEY_ENTER);
         key(guide, input, GLFW_KEY_DOWN);
         key(guide, input, GLFW_KEY_DOWN);
         key(guide, input, GLFW_KEY_ENTER);
-        key(guide, input, GLFW_KEY_ENTER);
-        assertNull(guide.outcome(), "Time Attack turned off in Mods");
-        key(guide, input, GLFW_KEY_DOWN);
-        key(guide, input, GLFW_KEY_ENTER);
-        assertNull(guide.outcome(), "two players need Sonic 2");
-        assertFalse(guide.twoPlayerAvailable());
+        assertEquals(MenuSetupGuide.Step.TOGETHER, guide.step());
     }
 
     @Test void aControllerDrivesTheSameSteps() {

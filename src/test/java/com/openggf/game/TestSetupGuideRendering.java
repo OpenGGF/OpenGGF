@@ -70,7 +70,7 @@ class TestSetupGuideRendering {
         Files.write(games.resolve("game.smd"), new byte[0x80200]);
         var config = SonicConfigurationService.createStandalone(install);
         var guide = new MenuSetupGuide(config, SetupGuideSession.forConfiguration(config), new MenuSetupGuide.Host() {
-            @Override public boolean onlineAvailable() { return false; }
+            @Override public MenuSetupGuide.OnlineRacing onlineRacing() { return MenuSetupGuide.OnlineRacing.ABSENT; }
             @Override public void libraryChanged() { }
         }, false);
         guide.acceptFindings(SetupGuideLibrary.scan(games, SetupGuideLibrary.games()));
@@ -221,6 +221,14 @@ class TestSetupGuideRendering {
             g.showForTest(MenuSetupGuide.Step.TOGETHER, 0, SetupGuidePreset.MULTIPLAYER);
             return g;
         }, keyboard));
+        for (var online : List.of(MenuSetupGuide.OnlineRacing.ABSENT, MenuSetupGuide.OnlineRacing.DISABLED)) {
+            states.add(new State("together-" + online.name().toLowerCase(java.util.Locale.ROOT), () -> {
+                var g = guide(config, Map.of(), false, online);
+                g.showForTest(MenuSetupGuide.Step.TOGETHER,
+                        online.selectable() ? 0 : 2, SetupGuidePreset.MULTIPLAYER);
+                return g;
+            }, keyboard));
+        }
         states.add(new State("ready", () -> {
             var g = guide(config, partial, false);
             g.showForTest(MenuSetupGuide.Step.READY, 0, SetupGuidePreset.BALANCED);
@@ -235,9 +243,14 @@ class TestSetupGuideRendering {
     }
 
     private MenuSetupGuide guide(SonicConfigurationService config, Map<String, Path> available, boolean upgrade) {
+        return guide(config, available, upgrade, MenuSetupGuide.OnlineRacing.READY);
+    }
+
+    private MenuSetupGuide guide(SonicConfigurationService config, Map<String, Path> available, boolean upgrade,
+                                 MenuSetupGuide.OnlineRacing online) {
         Map<String, Path> games = new HashMap<>(available);
         return new MenuSetupGuide(config, new SetupGuideSession(upgrade), new MenuSetupGuide.Host() {
-            @Override public boolean onlineAvailable() { return true; }
+            @Override public MenuSetupGuide.OnlineRacing onlineRacing() { return online; }
             @Override public void libraryChanged() { }
         }, false, ignored -> new SetupGuideLibrary.Current() {
             @Override public boolean available(SetupGuideLibrary.Game g) { return games.containsKey(g.id()); }

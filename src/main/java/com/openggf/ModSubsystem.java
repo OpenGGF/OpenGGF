@@ -18,6 +18,7 @@ import com.openggf.mods.BundledModSource;
 import com.openggf.mods.DefaultModRepositoryScanner;
 import com.openggf.mods.DevelopmentModSource;
 import com.openggf.mods.ModDescriptor;
+import com.openggf.mods.ModEligibility;
 import com.openggf.mods.EffectiveCatalogBuilder;
 import com.openggf.mods.ModCatalogValidator;
 import com.openggf.mods.ModStateStore;
@@ -344,6 +345,27 @@ public final class ModSubsystem implements AutoCloseable {
                     new com.openggf.mods.ModFinding(com.openggf.mods.ModFindingSeverity.ERROR,
                             "MOD_DISABLE_SAVE_FAILED", failed.message(), null))));
         }
+    }
+
+    boolean canEnableTitleMod(String id) {
+        var eligibility = processCatalog.eligibility().get(id);
+        // A disabled code mod reaches DISABLED only after its exact hash passes the trust check.
+        return pendingEditor != null && !pendingEditor.dirty()
+                && eligibility != null && eligibility.status() == ModEligibility.Status.DISABLED;
+    }
+
+    ModStateSaveResult enableTitleMod(String id) {
+        if (!canEnableTitleMod(id)) return new ModStateSaveResult.Failed("Mod cannot be enabled: " + id);
+        pendingEditor.enable(id);
+        var proposed = new EffectiveCatalogBuilder().build(processCatalog.scanned(), pendingEditor.pendingState());
+        var eligibility = proposed.eligibility().get(id);
+        if (eligibility.status() != ModEligibility.Status.EFFECTIVE) {
+            pendingEditor.discardDraft();
+            return new ModStateSaveResult.Failed("Mod is blocked: " + eligibility.reasons());
+        }
+        ModStateSaveResult result = pendingEditor.save();
+        if (result instanceof ModStateSaveResult.Failed) pendingEditor.discardDraft();
+        return result;
     }
 
     public ModManagerScreenHost createManager(PixelFont font) {
