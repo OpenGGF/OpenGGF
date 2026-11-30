@@ -176,14 +176,14 @@
     {
       "match": "com.openggf.game.sonic3k.TestS3kCnzVisualCapture#captureCnzReferenceFrames",
       "category": "gl-context",
-      "evidence": "src/test/java/com/openggf/game/sonic3k/TestS3kCnzVisualCapture.java:206",
+      "evidence": "src/test/java/com/openggf/game/sonic3k/TestS3kCnzVisualCapture.java:204",
       "allowed_when_absent": "gl",
       "note": "visual capture environment (GLFW)"
     },
     {
       "match": "com.openggf.game.sonic3k.TestS3kCnzVisualCapture#captureTraversalObjectReferenceFrames",
       "category": "gl-context",
-      "evidence": "src/test/java/com/openggf/game/sonic3k/TestS3kCnzVisualCapture.java:223",
+      "evidence": "src/test/java/com/openggf/game/sonic3k/TestS3kCnzVisualCapture.java:221",
       "allowed_when_absent": "gl",
       "note": "visual capture environment (GLFW)"
     },
@@ -407,7 +407,7 @@
     {
       "match": "com.openggf.editor.project.TestStageplayRouteOverlayPictures#captureProposedFailedAndAppliedRoutePlayback",
       "category": "opt-in-capture",
-      "evidence": "src/test/java/com/openggf/editor/project/TestStageplayRouteOverlayPictures.java:40",
+      "evidence": "src/test/java/com/openggf/editor/project/TestStageplayRouteOverlayPictures.java:41",
       "allowed_when_absent": null,
       "note": "openggf.stageplay.hudPictures=true; explicit guide-picture refresh"
     },
@@ -8051,7 +8051,7 @@
     {
       "match": "com.openggf.graphics.TestPaletteDrawProjectionPixels#normalWaterAndPrivateRowsUseTheProjectionAndRestoreAfterFailure",
       "category": "gl-context",
-      "evidence": "src/test/java/com/openggf/graphics/TestPaletteDrawProjectionPixels.java:16",
+      "evidence": "src/test/java/com/openggf/graphics/TestPaletteDrawProjectionPixels.java:15",
       "allowed_when_absent": "gl",
       "note": "Explicit surfaceless-egl opt-in; configured EGL must execute or fail without a desktop fallback."
     },
