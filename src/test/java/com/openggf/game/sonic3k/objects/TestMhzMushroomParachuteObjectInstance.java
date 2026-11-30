@@ -175,6 +175,8 @@ class TestMhzMushroomParachuteObjectInstance {
         TestablePlayableSprite player = playerAtGrabWindow(0x1500, 0x0525);
 
         parachute.update(0, player);
+        int heldY = player.getCentreY();
+        int heldYSubpixel = player.getYSubpixelRaw();
         player.setDirectionalInputPressed(false, false, true, false);
         player.setJumpInputPressed(true, true);
         parachute.update(1, player);
@@ -191,6 +193,10 @@ class TestMhzMushroomParachuteObjectInstance {
         assertTrue(player.isJumping(),
                 "loc_3F634 writes jumping=1 when A/B/C releases from the parachute");
         assertTrue(player.getRolling(), "release sets Status_Roll");
+        assertEquals(heldY, player.getCentreY(), "the release must preserve y_pos when setting Status_Roll");
+        assertEquals(heldYSubpixel, player.getYSubpixelRaw(), "the release must preserve y_sub");
+        assertEquals(0x0E, player.getYRadius());
+        assertEquals(7, player.getXRadius());
         assertEquals(Sonic3kAnimationIds.ROLL.id(), player.getAnimationId());
     }
 
