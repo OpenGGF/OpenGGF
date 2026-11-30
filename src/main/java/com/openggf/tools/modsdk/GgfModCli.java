@@ -105,8 +105,8 @@ public final class GgfModCli {
                 if (playable) {
                     var result = new PlayableArtConverter().convert(path(flags, "--image"),
                             path(flags, "--sheet"), path(flags, "--out"));
-                    output.println("WARNING generated trivial full-frame DPLC runs; bank cost="
-                            + result.bankSize() + " patterns");
+                    output.println("Playable art bank cost="
+                            + result.bankSize() + " patterns (one full-frame DPLC run per frame)");
                 } else {
                     new ArtConverter().convert(path(flags, "--image"), path(flags, "--sheet"),
                             path(flags, "--out"));

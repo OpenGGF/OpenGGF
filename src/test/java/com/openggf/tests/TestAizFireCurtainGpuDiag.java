@@ -1,5 +1,6 @@
 package com.openggf.tests;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.Engine;
 import com.openggf.camera.Camera;
 import com.openggf.game.GameServices;
@@ -21,7 +22,6 @@ import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.GroundMode;
 import com.openggf.sprites.playable.Sonic;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Assumptions;
@@ -61,7 +61,6 @@ public class TestAizFireCurtainGpuDiag {
 
     private static long window;
     private static boolean initialized;
-    private static final Matrix4f projectionMatrix = new Matrix4f();
     private static final float[] matrixBuffer = new float[16];
 
     @BeforeAll
@@ -99,8 +98,7 @@ public class TestAizFireCurtainGpuDiag {
 
             glMatrixMode(GL_PROJECTION);
             glLoadIdentity();
-            projectionMatrix.identity().ortho2D(0, W, 0, H);
-            projectionMatrix.get(matrixBuffer);
+            OrthoMatrix.ortho2D(matrixBuffer, 0, W, 0, H);
             glLoadMatrixf(matrixBuffer);
             gm.setProjectionMatrixBuffer(matrixBuffer.clone());
 

@@ -1,12 +1,12 @@
 package com.openggf.game.titlecard;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.RenderContext;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.level.PatternDesc;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -82,8 +82,7 @@ class TestTitleCardSpriteRenderer {
                 graphics.init("shaders/shader_the_hedgehog.glsl");
                 graphics.setViewport(0, 0, width, HEIGHT);
                 graphics.setProjectionWidth(width);
-                graphics.setProjectionMatrixBuffer(new Matrix4f()
-                        .ortho(0, width, 0, HEIGHT, -1, 1).get(new float[16]));
+                graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, width, 0, HEIGHT));
                 var palette = new Palette();
                 for (int i = 1; i <= 7; i++) {
                     palette.setColor(i, new Palette.Color((byte) (i * 32), (byte) 0, (byte) 0));

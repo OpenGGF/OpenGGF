@@ -1428,6 +1428,14 @@ under the matching area heading; see the
 
 ## Maintenance and release preparation
 
+- **No more `sun.misc.Unsafe` warning at startup.** The engine builds its 2D
+  projection matrices itself and no longer depends on JOML, the maths library
+  whose use of that JDK-internal API caused the warning.
+
+- **Playable-art conversion reports bank cost without a warning label.**
+  `ggfmod convert art --playable` prints `Playable art bank cost=N patterns`.
+  The figure remains a VRAM budget for mod authors.
+
 - **Wayland launches no longer log GLFW errors.** The engine skips setting the
   window icon and centring the window on Wayland, which supports neither. The
   compositor places the window and takes the icon from the `.desktop` entry

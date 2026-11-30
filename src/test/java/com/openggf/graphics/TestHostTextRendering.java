@@ -8,7 +8,6 @@ import com.openggf.graphics.text.ShapedLine;
 import com.openggf.graphics.text.TextFace;
 import com.openggf.graphics.text.TextLanguage;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 
@@ -44,7 +43,7 @@ class TestHostTextRendering {
             MenuPixelFont font = new MenuPixelFont();
             try {
                 renderer.init();
-                renderer.setProjectionMatrix(new Matrix4f().ortho(0, WIDTH, 0, HEIGHT, -1, 1).get(new float[16]));
+                renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, WIDTH, 0, HEIGHT));
                 font.init(null, renderer);
                 for (String[] sample : new String[][] {
                         {"en", "A very long filename with accents café and arrows ←→"},
@@ -95,7 +94,7 @@ class TestHostTextRendering {
             MenuPixelFont font = new MenuPixelFont();
             try {
                 renderer.init();
-                renderer.setProjectionMatrix(new Matrix4f().ortho(0, WIDTH, 0, HEIGHT, -1, 1).get(new float[16]));
+                renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, WIDTH, 0, HEIGHT));
                 font.init(null, renderer);
                 for (float scale : new float[] {MenuStyleScale.COMPACT, 1f}) {
                     for (int page = 0; page * 6 < SAMPLES.length; page++) {

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.mutators;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.data.Rom;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
@@ -12,7 +13,6 @@ import com.openggf.level.render.SpriteMappingRasterizer;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.lwjgl.system.MemoryUtil;
@@ -67,7 +67,7 @@ class TestNativeEncounterPalettes {
                 var expected=SpriteMappingRasterizer.rasterize(sheet.getFrame(0),sheet.getPatterns(),argb,sheet.getPaletteIndex(),0);
                 for(int width:new int[]{320,400,800}) {
                     graphics.setViewport(0,0,width,224);graphics.setProjectionWidth(width);
-                    graphics.setProjectionMatrixBuffer(new Matrix4f().ortho(0,width,0,224,-1,1).get(new float[16]));
+                    graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, width, 0, 224));
                     glViewport(0,0,width,224);glClearColor(0,0,0,1);glClear(GL_COLOR_BUFFER_BIT);
                     var actualGraphics=graphics;
                     actualGraphics.executeCapturedCommands(()->{
