@@ -6,6 +6,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.mutators.PlayerFluidContextAccess;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.objects.Sonic3kSpinContact;
 import com.openggf.level.objects.*;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TrigLookupTable;
@@ -63,7 +64,7 @@ public final class RocknBadnikInstance extends AbstractS3kBadnikInstance impleme
         if (!(entity instanceof AbstractPlayableSprite player) || player.getAir()) return;
         int dx = (short)(player.getCentreX() - currentX), dy = (short)(player.getCentreY() - currentY);
         if (dx < -0x29 || dx >= 0x29 || dy < -16 || dy >= 16) return;
-        boolean attack = player.getInvincibleFrames() > 0 || player.isSuperSonic() || player.getAnimationId() == 9 || player.getAnimationId() == 2;
+        boolean attack = player.getInvincibleFrames() > 0 || player.isSuperSonic() || Sonic3kSpinContact.isRollOrCharge(player);
         if (player instanceof Knuckles) attack |= player.getDoubleJumpFlag() == 1 || player.getDoubleJumpFlag() == 3;
         if (PlayableArchetype.isTails(player) && player.getDoubleJumpFlag() != 0 && !PlayerFluidContextAccess.movementUnderwater(player)) {
             int angle = TrigLookupTable.calcAngle((short)dx, (short)dy);
@@ -75,6 +76,7 @@ public final class RocknBadnikInstance extends AbstractS3kBadnikInstance impleme
             defeat(player);
         }
     }
+
     // Touch_Special ignores size $19. Ground attacks are checked by sub_8EEF4.
     @Override protected void onRemovedFromObjectManager() {
         var manager = services().objectManager();

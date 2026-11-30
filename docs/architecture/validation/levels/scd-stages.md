@@ -572,3 +572,10 @@ to end the hold. Cold donor routes and mid-rotation rewind remain open.
 Angel Island vine, Mushroom Hill pulley and Flying Battery trap spring handoffs.
 Cluckoid wind exempts an armed spin dash and still pushes during peel-out.
 The test sets up contact at each object. Full donor routes remain open.
+
+`TestMegaChopperBadnikInstance`, `TestSozBadnikFamilies` and
+`TestDezEndBossEnemy` exercise donated animation aliases in Mega Chopper
+capture, Rock'n ground attacks and Death Egg's gravity cars. The car's
+grounded contact requires a roll, while its falling contact accepts an
+armed spin dash. These are component contacts. Live CD donor encounters
+and cold routes remain open.

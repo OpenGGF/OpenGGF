@@ -1118,15 +1118,17 @@ under the matching area heading; see the
   No Save. Mushroom Hill's sticky vine accepts CD's full spin-dash release or a
   sideways jump with a donor that has no spin dash. Death Egg's turbine preserves
   a timed spin-dash charge on floor contact. Players without a spin dash can lower
-  IceCap Act 1's segmented columns with a moving ground roll and drive the Lava
-  Reef Act 1 lift with Down plus a direction. The lift responds to CD's timed
+  IceCap Act 1's segmented columns and break Act 2's snow piles with a moving
+  ground roll. They can drive the Lava Reef Act 1 lift with Down plus a
+  direction. The lift responds to CD's timed
   charge, and a full CD spin dash scatters Toxomister gas. Metallic Madness
   doors carry cartridge donors between layers. In Sonic 3&K, the Angel Island
   vine, Mushroom Hill pulley and Flying Battery trap spring clear a CD charge
   when they take control, and charging a CD spin dash lets Sonic resist Cluckoid
-  wind. Cartridge slots
-  keep their original teams when CD's single-character roster requires a fallback
-  at launch.
+  wind. Mega Chopper, Rock'n, IceCap's freezer blocks and the Death Egg
+  gravity cars recognize donated rolls and spin-dash charges with their
+  respective contact rules. Cartridge slots keep their original teams when
+  CD's single-character roster requires a fallback at launch.
   CD authored acts support fixed-height water, collectible rings with disc art,
   fixed vertical and horizontal springs, ten-ring monitors, and owned objects, which
   spawn in X order whether or not the act has rings. Audio-state

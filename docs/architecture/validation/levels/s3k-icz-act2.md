@@ -406,3 +406,12 @@ results gate, the single music request and subsequent dispatches; existing boss,
 cutscene and rewind checks cover surrounding lifecycle behavior. This bounded
 request check does not certify audible synthesis, whole-route timing, or broader
 donor/team/viewport and rewind matrices; inherited obligations remain open.
+
+## Snow piles and freezer rescues with donated movement
+
+`TestS3kIczSnowPileObject` drives Sonic 1 into the placed pile at
+`($131D,$5DE)` with a short run-up, then rolls to shatter it below the stock
+`$600` threshold. The object cases cover the native charge byte,
+foreign animation aliases and the low-speed grounded-roll restriction.
+`TestS3kIczFreezerObject` checks that an aliased pose cannot rescue a captive
+and that a descending roll can. Full donor routes remain open.

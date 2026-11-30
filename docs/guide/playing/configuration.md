@@ -168,8 +168,9 @@ When playing Sonic CD with cartridge art, the stage still supports super peel-ou
 Hold Up, press Jump and keep holding Up through the charge, then release Up.
 In Mushroom Hill, release a full CD spin dash to free the sticky vine. With
 a donor that has no spin dash, press Jump while holding Left or Right to escape.
-In IceCap Act 1, roll along the ground into the base of a segmented column to
-lower it when the donor has no spin dash.
+With a donor that has no spin dash, roll along the ground into the base of a
+segmented column to lower it in IceCap Act 1. In Act 2, a moving ground roll
+also breaks a snow pile after a short run-up.
 In Lava Reef Act 1, charge CD's spin dash while standing on a dash lift to
 move it. With a donor that has no spin dash, stand on the lift and hold Down
 with Left to lower it or with Right to raise it. If Toxomister gas attaches
