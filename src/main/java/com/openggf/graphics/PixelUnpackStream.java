@@ -89,7 +89,6 @@ final class PixelUnpackStream {
     long stage(ByteBuffer data) {
         int length = data.remaining();
         long offset = reserve(length);
-        long targetCapacity = capacity();
         if (offset < 0 && current.buffer != 0) {
             Slot next = current == first ? second : first;
             if (next.available()) {
@@ -98,7 +97,7 @@ final class PixelUnpackStream {
                 next.deleteFence();
                 current = next;
                 cursor = 0;
-                offset = capacity() < targetCapacity ? -1 : reserve(length);
+                offset = reserve(length);
             }
         }
         if (current.buffer == 0) {
@@ -106,7 +105,7 @@ final class PixelUnpackStream {
         }
         glBindBuffer(GL_PIXEL_UNPACK_BUFFER, current.buffer);
         if (offset < 0) {
-            current.capacity = Math.max(targetCapacity, Math.max(minimumCapacity, alignUp(length)));
+            current.capacity = Math.max(current.capacity, Math.max(minimumCapacity, alignUp(length)));
             glBufferData(GL_PIXEL_UNPACK_BUFFER, current.capacity, GL_STREAM_DRAW);
             cursor = 0;
             offset = reserve(length);

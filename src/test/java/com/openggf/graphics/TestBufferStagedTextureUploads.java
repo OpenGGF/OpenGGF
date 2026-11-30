@@ -139,6 +139,9 @@ class TestBufferStagedTextureUploads {
                     }
                     staging.flip();
                     long offset = stream.stage(staging);
+                    if (length == width) {
+                        assertEquals(1024, stream.capacity(), "grown to the aligned largest upload");
+                    }
                     assertEquals(0, offset % PixelUnpackStream.OFFSET_ALIGNMENT);
                     glBindTexture(GL_TEXTURE_2D, texture);
                     glTexSubImage2D(GL_TEXTURE_2D, 0, x, 0, length, 1, GL_RED, GL_UNSIGNED_BYTE, offset);
@@ -146,12 +149,42 @@ class TestBufferStagedTextureUploads {
                     PixelUnpackStream.unbind();
                     assertTexture(texture, GL_RED, expected, width, 1, 1);
                 }
-                assertEquals(1024, stream.capacity(), "grown to the aligned largest upload");
                 assertEquals(GL_NO_ERROR, glGetError());
             } finally {
                 MemoryUtil.memFree(staging);
                 stream.delete();
                 glDeleteTextures(texture);
+            }
+        }
+    }
+
+    @Test
+    void wrapReusesSmallerStoreAfterOneLargeUpload() {
+        try (var context = PresentationOffscreenTestContext.openConfigured(16, 16, CORE_41)) {
+            int smallCapacity = 512;
+            PixelUnpackStream stream = new PixelUnpackStream(smallCapacity);
+            ByteBuffer staging = MemoryUtil.memCalloc(1000);
+            try {
+                staging.limit(320);
+                assertEquals(0, stream.stage(staging));
+                int smallerBuffer = glGetInteger(GL_PIXEL_UNPACK_BUFFER_BINDING);
+                assertEquals(smallCapacity, stream.capacity());
+
+                staging.clear();
+                assertEquals(0, stream.stage(staging));
+                assertNotEquals(smallerBuffer, glGetInteger(GL_PIXEL_UNPACK_BUFFER_BINDING));
+                assertEquals(1024, stream.capacity());
+                glFinish();
+
+                staging.limit(320);
+                assertEquals(0, stream.stage(staging));
+                assertEquals(smallerBuffer, glGetInteger(GL_PIXEL_UNPACK_BUFFER_BINDING));
+                assertEquals(smallCapacity, stream.capacity(), "a fitting completed store retains its capacity");
+                assertEquals(GL_NO_ERROR, glGetError());
+            } finally {
+                PixelUnpackStream.unbind();
+                stream.delete();
+                MemoryUtil.memFree(staging);
             }
         }
     }

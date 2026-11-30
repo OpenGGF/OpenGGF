@@ -655,6 +655,8 @@ under the matching area heading; see the
   about 16% of Angel Island's per-frame allocation. Pixels are unchanged.
   Atlas and tilemap uploads now reuse two staging buffers as their queued copies
   complete, reducing storage replacement during long animated-art sequences.
+  Each buffer keeps its own capacity, so a one-off large upload does not force
+  the other buffer to grow on a later upload that already fits.
 
 - **Tails' flight in Sonic 1 and Sonic 2 with Sonic 3&K donating:** a flying
   Tails was drawn as the ball he jumped in, and a Sonic he carried was not drawn
