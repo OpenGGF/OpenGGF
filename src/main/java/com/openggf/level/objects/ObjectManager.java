@@ -1041,191 +1041,46 @@ public class ObjectManager {
             List<? extends PlayableEntity> sidekicks,
             boolean inlineSolidResolution, boolean solidPostMovement) {
         placement.runSpawnerBeforeObjectPass(cameraX);
-        // Phase 1: Snapshot positions and build exec order from EXISTING objects.
-        for (ObjectInstance inst : population.placed.values()) {
-            if (!ObjectDirectionAccess.suspended(this, inst))
-                objectCallbacks.run(inst, inst::snapshotPreUpdatePosition);
-        }
-        for (ObjectInstance inst : population.dynamic) {
-            if (!ObjectDirectionAccess.suspended(this, inst))
-                objectCallbacks.run(inst, inst::snapshotPreUpdatePosition);
-        }
-
-        Arrays.fill(population.executionOrder, null);
-        slotRetirement.clearOwners();
-        Arrays.fill(playerCentreAtSlotStartValid, false);
-        slotsFreedDuringObjectPass.clear();
-        slotRetirement.clear();
-        for (ObjectInstance inst : population.placed.values()) {
-            if (excludesFromOrdinaryDynamicPass(inst)) {
-                continue;
-            }
-            if (inst instanceof AbstractObjectInstance aoi && population.slots.isExecutableSlot(executionSlotIndex(aoi))) {
-                population.executionOrder[execIndexForSlot(executionSlotIndex(aoi))] = inst;
-                indexOwnSlotRetirement(aoi);
-            }
-        }
-        for (ObjectInstance inst : population.dynamic) {
-            if (excludesFromOrdinaryDynamicPass(inst)) {
-                continue;
-            }
-            if (inst instanceof AbstractObjectInstance aoi && population.slots.isExecutableSlot(executionSlotIndex(aoi))) {
-                population.executionOrder[execIndexForSlot(executionSlotIndex(aoi))] = inst;
-                indexOwnSlotRetirement(aoi);
-            }
-        }
-        // Phase 2: ExecuteObjects — run objects in slot order with inline out_of_range.
+        prepareExecutionOrder();
         updating = true;
         boolean objectsRemoved = false;
         objectLoopBudget.reset();
         try {
             for (currentExecSlot = 0; currentExecSlot < population.executionOrder.length; currentExecSlot++) {
                 if (objectLoopBudget.walkEndedBefore(slotIndexForExec(currentExecSlot))) break;
-                capturePlayerCentreAtSlotStart(player);
-                if (slotRetirement.consumeChildRelease(currentExecSlot)) {
-                    releaseSlot(slotIndexForExec(currentExecSlot));
-                }
-                if (retireBorrowedExecutionSlotOwnerAtOwnSlot(cameraX)) {
-                    objectsRemoved = true;
-                }
+                objectsRemoved |= prepareExecutionSlot(player, cameraX);
                 ObjectInstance instance = population.executionOrder[currentExecSlot];
                 if (instance == null) {
                     dispatchExternalSpriteSlot(cameraX, player);
-                    continue;
-                }
-                if (ObjectDirectionAccess.suspended(this, instance)) continue;
-
-                // ROM parity: most S1 objects check out_of_range at the START of
-                // their routine during ExecuteObjects (static scenery / fixed
-                // anchors), so the pre-execute check on the previous frame's
-                // position matches ROM. Freeing the slot here (not in a batch
-                // pre-pass) ensures child allocations from higher slots see the
-                // correct set of available slots.
-                //
-                // Objects that move then check out_of_range at the END of their
-                // routine (RememberState-after-SpeedToPos badniks) opt out via
-                // checksOutOfRangeAfterRoutine(); for them the check runs
-                // post-execute below, on the moved position, matching ROM
-                // (docs/s1disasm/_incObj/sub RememberState.asm:9). Checking such
-                // an object before its routine runs unloaded it one frame late
-                // (S1 LZ2 Jaws f196 -> f1068 slot cascade).
-                ObjectSpawn spawn = population.spawnByInstance.get(instance);
-                boolean checksOutOfRangeAfter = objectCallbacks.call(
-                        instance, instance::checksOutOfRangeAfterRoutine);
-                if (!checksOutOfRangeAfter
-                        && unloadIfOutsideLifetimeWindow(instance, spawn,
-                                slotIndexForExec(currentExecSlot), cameraX)) {
-                    population.executionOrder[currentExecSlot] = null;
-                    objectsRemoved = true;
-                    continue;
-                }
-
-                executeObjectWithSolidContext(
-                        instance, player, sidekicks, inlineSolidResolution, solidPostMovement);
-
-                if (checksOutOfRangeAfter
-                        && !objectCallbacks.call(instance, instance::isDestroyed)
-                        && unloadIfOutsideLifetimeWindow(instance, spawn,
-                                slotIndexForExec(currentExecSlot), cameraX)) {
-                    population.executionOrder[currentExecSlot] = null;
-                    objectsRemoved = true;
-                    continue;
-                }
-
-                if (objectCallbacks.call(instance, instance::isDestroyed)) {
-                    int slotIndex = slotIndexForExec(currentExecSlot);
-                    if (instance instanceof AbstractObjectInstance aoi3
-                            && objectCallbacks.call(instance, aoi3::getSlotIndex) == slotIndex) {
-                        releaseSlot(slotIndex);
-                    }
-                    var removalCallback = unloadDestroyedObject(instance);
-                    population.executionOrder[currentExecSlot] = null;
-
-                    if (spawn != null) {
-                        freeAllReservedChildSlots(spawn);
-                        finishDestroyedPlacement(instance, spawn, removalCallback);
-                    } else {
-                        removeDynamicObjectInstance(instance, removalCallback);
-                    }
-                    objectsRemoved = true;
-                } else {
-                    publishInitialCollisionResponse(instance);
+                } else if (!ObjectDirectionAccess.suspended(this, instance)) {
+                    objectsRemoved |= executeCounterBasedSlot(
+                            instance, player, sidekicks, inlineSolidResolution, solidPostMovement, cameraX);
                 }
             }
 
-            // Fallback: process dynamic objects without valid slots
+            // Slotless dynamics execute before the placed fallback.
             populateDynamicFallbackScratch();
-            for (ObjectInstance inst : dynamicFallbackScratch) {
-                if (ObjectDirectionAccess.suspended(this, inst)) continue;
-                if (excludesFromOrdinaryDynamicPass(inst)) {
-                    continue;
-                }
-                if (objectCallbacks.call(inst, inst::isDestroyed)) {
-                    retireDestroyedDynamicFallback(inst);
-                    objectsRemoved = true;
-                    continue;
-                }
-                executeObjectWithSolidContext(
-                        inst, player, sidekicks, inlineSolidResolution, solidPostMovement);
-                if (unloadIfOutsideLifetimeWindow(inst, null, -1, cameraX)) {
-                    objectsRemoved = true;
-                    continue;
-                }
-                if (objectCallbacks.call(inst, inst::isDestroyed)) {
-                    retireDestroyedDynamicFallback(inst);
-                    objectsRemoved = true;
-                } else {
-                    publishInitialCollisionResponse(inst);
-                }
+            for (ObjectInstance instance : dynamicFallbackScratch) {
+                if (skipFallbackObject(instance)) continue;
+                objectsRemoved |= executeFallbackObject(instance, null, player, sidekicks,
+                        inlineSolidResolution, solidPostMovement, cameraX, true);
             }
-            // Fallback: process active objects without valid slots
             populateActiveFallbackScratch();
-            for (ObjectInstance inst : activeFallbackScratch) {
-                if (ObjectDirectionAccess.suspended(this, inst)) continue;
-                if (excludesFromOrdinaryDynamicPass(inst)) {
-                    continue;
-                }
-                ObjectSpawn spawn = population.spawnByInstance.get(inst);
-                if (spawn == null) {
-                    continue;
-                }
-                if (objectCallbacks.call(inst, inst::isDestroyed)) {
-                    var removalCallback = unloadDestroyedObject(inst);
-                    finishDestroyedPlacement(inst, spawn, removalCallback);
-                    objectsRemoved = true;
-                    continue;
-                }
-                executeObjectWithSolidContext(
-                        inst, player, sidekicks, inlineSolidResolution, solidPostMovement);
-                if (unloadIfOutsideLifetimeWindow(inst, spawn, -1, cameraX)) {
-                    objectsRemoved = true;
-                    continue;
-                }
-                if (objectCallbacks.call(inst, inst::isDestroyed)) {
-                    var removalCallback = unloadDestroyedObject(inst);
-                    finishDestroyedPlacement(inst, spawn, removalCallback);
-                    objectsRemoved = true;
-                } else {
-                    publishInitialCollisionResponse(inst);
-                }
+            for (ObjectInstance instance : activeFallbackScratch) {
+                if (skipFallbackObject(instance)) continue;
+                ObjectSpawn spawn = population.spawnByInstance.get(instance);
+                if (spawn == null) continue;
+                objectsRemoved |= executeFallbackObject(instance, spawn, player, sidekicks,
+                        inlineSolidResolution, solidPostMovement, cameraX, true);
             }
         } finally {
-            slotRetirement.drainChildReleases(
-                    execIndex -> releaseSlot(slotIndexForExec(execIndex)));
-            currentExecSlot = -1;
-            updating = false;
-            deferredDynamicExecThisFrame.clear();
-            if (objectsRemoved) {
-                bucketsDirty = true;
-                markActiveObjectCachesDirty();
-            }
+            finishExecutionPass(objectsRemoved, false);
         }
 
-        // Phase 3: ObjPosLoad — load new objects AFTER ExecuteObjects.
+        // ObjPosLoad — load new objects AFTER ExecuteObjects.
         // Slots freed during the exec loop and child slots allocated during exec
         // are now reflected in the allocator. New objects get the correct slot numbers.
         if (!placement.spawnerBeforeObjectPass()) syncActiveSpawnsLoad(false);
-
     }
 
     /**
@@ -1239,6 +1094,51 @@ public class ObjectManager {
             boolean inlineSolidResolution, boolean solidPostMovement) {
         var originalDispatch = initialDispatch.currentReservation();
         int unloadCameraX = objectUnloadCameraX(cameraX);
+        prepareExecutionOrder();
+        updating = true;
+        currentExecSlot = -1;
+        scheduleDestroyedPlacementChildReleases();
+        boolean objectsRemoved = false;
+        objectLoopBudget.reset();
+        try {
+            for (currentExecSlot = 0; currentExecSlot < population.executionOrder.length; currentExecSlot++) {
+                if (objectLoopBudget.walkEndedBefore(slotIndexForExec(currentExecSlot))) break;
+                objectsRemoved |= prepareExecutionSlot(player, unloadCameraX);
+                ObjectInstance instance = population.executionOrder[currentExecSlot];
+                if (instance == null) {
+                    dispatchExternalSpriteSlot(cameraX, player);
+                } else if (!ObjectDirectionAccess.suspended(this, instance)) {
+                    objectsRemoved |= executeNonCounterSlot(
+                            instance, player, sidekicks, inlineSolidResolution, solidPostMovement, unloadCameraX);
+                }
+            }
+
+            // Slotless dynamics execute before the placed fallback.
+            populateDynamicFallbackScratch();
+            for (ObjectInstance instance : dynamicFallbackScratch) {
+                if (skipFallbackObject(instance)) continue;
+                objectsRemoved |= executeFallbackObject(instance, null, player, sidekicks,
+                        inlineSolidResolution, solidPostMovement, unloadCameraX, false);
+            }
+            populateActiveFallbackScratch();
+            for (ObjectInstance instance : activeFallbackScratch) {
+                if (skipFallbackObject(instance)) continue;
+                ObjectSpawn spawn = population.spawnByInstance.get(instance);
+                if (spawn == null
+                        || processedInExecLoopScratch.contains(instance)) continue;
+                objectsRemoved |= executeFallbackObject(instance, spawn, player, sidekicks,
+                        inlineSolidResolution, solidPostMovement, unloadCameraX, false);
+            }
+        } finally {
+            if (originalDispatch == null || originalDispatch.ownsManager()) {
+                finishExecutionPass(objectsRemoved, true);
+            }
+        }
+    }
+
+    // Keep the population scans together so the VM can compile preparation
+    // separately from the slot walk and the object routines it dispatches.
+    private void prepareExecutionOrder() {
         // ROM parity: Snapshot all objects' positions BEFORE their updates run.
         for (ObjectInstance inst : population.placed.values()) {
             if (!ObjectDirectionAccess.suspended(this, inst))
@@ -1249,11 +1149,10 @@ public class ObjectManager {
                 objectCallbacks.run(inst, inst::snapshotPreUpdatePosition);
         }
 
-        // ROM parity: Build slot-ordered execution array.
+        // Use the pre-update population to seed the live slot walk.
         slotsFreedDuringObjectPass.clear();
         slotRetirement.clear();
         Arrays.fill(population.executionOrder, null);
-        slotRetirement.clearOwners();
         Arrays.fill(playerCentreAtSlotStartValid, false);
         for (ObjectInstance inst : population.placed.values()) {
             if (excludesFromOrdinaryDynamicPass(inst)) {
@@ -1273,158 +1172,160 @@ public class ObjectManager {
                 indexOwnSlotRetirement(aoi);
             }
         }
-        updating = true;
+    }
+
+    private void scheduleDestroyedPlacementChildReleases() {
         // A placement can be destroyed before this walk and replaced in its
         // own slot. Its folded children still occupy their native slots until
         // each child runs and notices the changed parent ID (S2 ObjA9_Main and
         // ObjAA_Main, s2.asm:77049-77053, 77077-77080). Schedule those releases
         // before the replacement executes, but do not free them ahead of the walk.
-        currentExecSlot = -1;
         for (var entry : population.placed.entrySet()) {
             ObjectInstance instance = entry.getValue();
             if (objectCallbacks.call(instance, instance::isDestroyed)) {
                 freeAllReservedChildSlots(entry.getKey());
             }
         }
-        boolean objectsRemoved = false;
-        // Track objects processed by the slot-based loop so the fallback loop
-        // doesn't double-update objects that lost their slot mid-frame.
-        // Reused per frame; cleared in the finally block below.
-        Set<ObjectInstance> processedInExecLoop = processedInExecLoopScratch;
-        objectLoopBudget.reset();
-        try {
-            // ROM parity: Iterate slots in ascending order, matching ExecuteObjects.
-            for (currentExecSlot = 0; currentExecSlot < population.executionOrder.length; currentExecSlot++) {
-                if (objectLoopBudget.walkEndedBefore(slotIndexForExec(currentExecSlot))) break;
-                capturePlayerCentreAtSlotStart(player);
-                if (slotRetirement.consumeChildRelease(currentExecSlot)) {
-                    releaseSlot(slotIndexForExec(currentExecSlot));
-                }
-                if (retireBorrowedExecutionSlotOwnerAtOwnSlot(unloadCameraX)) {
-                    objectsRemoved = true;
-                }
-                ObjectInstance instance = population.executionOrder[currentExecSlot];
-                if (instance == null) {
-                    dispatchExternalSpriteSlot(cameraX, player);
-                    continue;
-                }
-                if (ObjectDirectionAccess.suspended(this, instance)) continue;
-                processedInExecLoop.add(instance);
+    }
 
-                executeObjectWithSolidContext(
-                        instance, player, sidekicks, inlineSolidResolution, solidPostMovement);
+    private boolean prepareExecutionSlot(PlayableEntity player, int unloadCameraX) {
+        capturePlayerCentreAtSlotStart(player);
+        if (slotRetirement.consumeChildRelease(currentExecSlot)) {
+            releaseSlot(slotIndexForExec(currentExecSlot));
+        }
+        return retireBorrowedExecutionSlotOwnerAtOwnSlot(unloadCameraX);
+    }
 
-                // This pass retires out-of-range objects after their routine,
-                // using getOutOfRangeReferenceX() (live X unless the ROM uses an anchor).
-                // The separate S1 counter pass selects pre/post-routine timing through
-                // checksOutOfRangeAfterRoutine(); this pass always checks afterward.
-                if (!objectCallbacks.call(instance, instance::isDestroyed)) {
-                    ObjectSpawn oorSpawn = population.spawnByInstance.get(instance);
-                    if (unloadIfOutsideLifetimeWindow(instance, oorSpawn,
-                            slotIndexForExec(currentExecSlot), unloadCameraX)) {
-                        population.executionOrder[currentExecSlot] = null;
-                        objectsRemoved = true;
-                        continue;
-                    }
-                }
+    private boolean executeCounterBasedSlot(ObjectInstance instance, PlayableEntity player,
+            List<? extends PlayableEntity> sidekicks, boolean inlineSolidResolution,
+            boolean solidPostMovement, int cameraX) {
+        // ROM parity: most S1 objects check out_of_range at the START of
+        // their routine during ExecuteObjects (static scenery / fixed
+        // anchors), so the pre-execute check on the previous frame's
+        // position matches ROM. Freeing the slot here (not in a batch
+        // pre-pass) ensures child allocations from higher slots see the
+        // correct set of available slots.
+        //
+        // Objects that move then check out_of_range at the END of their
+        // routine (RememberState-after-SpeedToPos badniks) opt out via
+        // checksOutOfRangeAfterRoutine(); for them the check runs
+        // post-execute below, on the moved position, matching ROM
+        // (docs/s1disasm/_incObj/sub RememberState.asm:9). Checking such
+        // an object before its routine runs unloaded it one frame late
+        // (S1 LZ2 Jaws f196 -> f1068 slot cascade).
+        // Capture placement before callbacks, as in the counter-based pass.
+        ObjectSpawn spawn = population.spawnByInstance.get(instance);
+        boolean checksOutOfRangeAfter = objectCallbacks.call(instance, instance::checksOutOfRangeAfterRoutine);
+        if (!checksOutOfRangeAfter && unloadExecutionSlotIfOutOfRange(instance, spawn, cameraX)) {
+            return true;
+        }
+        executeObjectWithSolidContext(instance, player, sidekicks, inlineSolidResolution, solidPostMovement);
+        if (checksOutOfRangeAfter && !objectCallbacks.call(instance, instance::isDestroyed)
+                && unloadExecutionSlotIfOutOfRange(instance, spawn, cameraX)) {
+            return true;
+        }
+        if (objectCallbacks.call(instance, instance::isDestroyed)) {
+            var removalCallback = unloadDestroyedExecutionSlot(instance);
+            finishDestroyedExecutionSlot(instance, spawn, removalCallback);
+            return true;
+        }
+        publishInitialCollisionResponse(instance);
+        return false;
+    }
 
-                if (objectCallbacks.call(instance, instance::isDestroyed)) {
-                    int slotIndex = slotIndexForExec(currentExecSlot);
-                    if (instance instanceof AbstractObjectInstance aoi3
-                            && objectCallbacks.call(instance, aoi3::getSlotIndex) == slotIndex) {
-                        releaseSlot(slotIndex);
-                    }
-                    var removalCallback = unloadDestroyedObject(instance);
-                    population.executionOrder[currentExecSlot] = null;
+    private boolean executeNonCounterSlot(ObjectInstance instance, PlayableEntity player,
+            List<? extends PlayableEntity> sidekicks, boolean inlineSolidResolution,
+            boolean solidPostMovement, int unloadCameraX) {
+        // Keep placed objects that lose their slot out of the fallback pass.
+        processedInExecLoopScratch.add(instance);
+        executeObjectWithSolidContext(instance, player, sidekicks, inlineSolidResolution, solidPostMovement);
 
-                    ObjectSpawn spawn = population.spawnByInstance.get(instance);
-                    if (spawn != null) {
-                        freeAllReservedChildSlots(spawn);
-                        finishDestroyedPlacement(instance, spawn, removalCallback);
-                    } else {
-                        removeDynamicObjectInstance(instance, removalCallback);
-                    }
-                    objectsRemoved = true;
-                } else {
-                    publishInitialCollisionResponse(instance);
-                }
-            }
+        // S2/S3K check lifetime on the updated reference coordinate.
+        if (!objectCallbacks.call(instance, instance::isDestroyed)
+                && unloadExecutionSlotIfOutOfRange(instance, population.spawnByInstance.get(instance), unloadCameraX)) {
+            return true;
+        }
+        if (objectCallbacks.call(instance, instance::isDestroyed)) {
+            var removalCallback = unloadDestroyedExecutionSlot(instance);
+            finishDestroyedExecutionSlot(instance, population.spawnByInstance.get(instance), removalCallback);
+            return true;
+        }
+        publishInitialCollisionResponse(instance);
+        return false;
+    }
 
-            // Fallback: process objects without valid slots
-            populateDynamicFallbackScratch();
-            for (ObjectInstance inst : dynamicFallbackScratch) {
-                if (ObjectDirectionAccess.suspended(this, inst)) continue;
-                if (excludesFromOrdinaryDynamicPass(inst)) {
-                    continue;
-                }
-                if (objectCallbacks.call(inst, inst::isDestroyed)) {
-                    retireDestroyedDynamicFallback(inst);
-                    objectsRemoved = true;
-                    continue;
-                }
-                executeObjectWithSolidContext(
-                        inst, player, sidekicks, inlineSolidResolution, solidPostMovement);
-                if (!objectCallbacks.call(inst, inst::isDestroyed)
-                        && unloadIfOutsideLifetimeWindow(inst, null, -1, unloadCameraX)) {
-                    objectsRemoved = true;
-                    continue;
-                }
-                if (objectCallbacks.call(inst, inst::isDestroyed)) {
-                    retireDestroyedDynamicFallback(inst);
-                    objectsRemoved = true;
-                } else {
-                    publishInitialCollisionResponse(inst);
-                }
-            }
-            populateActiveFallbackScratch();
-            for (ObjectInstance inst : activeFallbackScratch) {
-                if (ObjectDirectionAccess.suspended(this, inst)) continue;
-                if (excludesFromOrdinaryDynamicPass(inst)) {
-                    continue;
-                }
-                ObjectSpawn spawn = population.spawnByInstance.get(inst);
-                if (spawn == null) {
-                    continue;
-                }
-                // Skip objects already processed in the slot-based exec loop.
-                // This prevents double-updates when an object releases its slot mid-frame.
-                if (processedInExecLoop.contains(inst)) {
-                    continue;
-                }
-                if (objectCallbacks.call(inst, inst::isDestroyed)) {
-                    var removalCallback = unloadDestroyedObject(inst);
-                    finishDestroyedPlacement(inst, spawn, removalCallback);
-                    objectsRemoved = true;
-                    continue;
-                }
-                executeObjectWithSolidContext(
-                        inst, player, sidekicks, inlineSolidResolution, solidPostMovement);
-                if (!objectCallbacks.call(inst, inst::isDestroyed)
-                        && unloadIfOutsideLifetimeWindow(inst, spawn, -1, unloadCameraX)) {
-                    objectsRemoved = true;
-                    continue;
-                }
-                if (objectCallbacks.call(inst, inst::isDestroyed)) {
-                    var removalCallback = unloadDestroyedObject(inst);
-                    finishDestroyedPlacement(inst, spawn, removalCallback);
-                    objectsRemoved = true;
-                } else {
-                    publishInitialCollisionResponse(inst);
-                }
-            }
-        } finally {
-            if (originalDispatch == null || originalDispatch.ownsManager()) {
-                slotRetirement.drainChildReleases(
-                        execIndex -> releaseSlot(slotIndexForExec(execIndex)));
-                currentExecSlot = -1;
-                updating = false;
-                deferredDynamicExecThisFrame.clear();
-                processedInExecLoopScratch.clear();
-                if (objectsRemoved) {
-                    bucketsDirty = true;
-                    markActiveObjectCachesDirty();
-                }
-            }
+    private boolean unloadExecutionSlotIfOutOfRange(ObjectInstance instance, ObjectSpawn spawn, int cameraX) {
+        if (!unloadIfOutsideLifetimeWindow(instance, spawn, slotIndexForExec(currentExecSlot), cameraX)) {
+            return false;
+        }
+        population.executionOrder[currentExecSlot] = null;
+        return true;
+    }
+
+    private ObjectCallbackRouter.RemovalCallback unloadDestroyedExecutionSlot(ObjectInstance instance) {
+        int slotIndex = slotIndexForExec(currentExecSlot);
+        if (instance instanceof AbstractObjectInstance object
+                && objectCallbacks.call(instance, object::getSlotIndex) == slotIndex) {
+            releaseSlot(slotIndex);
+        }
+        var removalCallback = unloadDestroyedObject(instance);
+        population.executionOrder[currentExecSlot] = null;
+        return removalCallback;
+    }
+
+    private void finishDestroyedExecutionSlot(ObjectInstance instance, ObjectSpawn spawn,
+            ObjectCallbackRouter.RemovalCallback removalCallback) {
+        if (spawn != null) {
+            freeAllReservedChildSlots(spawn);
+            finishDestroyedPlacement(instance, spawn, removalCallback);
+        } else {
+            removeDynamicObjectInstance(instance, removalCallback);
+        }
+    }
+
+    private boolean skipFallbackObject(ObjectInstance instance) {
+        return ObjectDirectionAccess.suspended(this, instance) || excludesFromOrdinaryDynamicPass(instance);
+    }
+
+    private boolean executeFallbackObject(ObjectInstance instance, ObjectSpawn spawn, PlayableEntity player,
+            List<? extends PlayableEntity> sidekicks, boolean inlineSolidResolution,
+            boolean solidPostMovement, int cameraX, boolean counterBased) {
+        if (objectCallbacks.call(instance, instance::isDestroyed)) {
+            retireDestroyedFallbackObject(instance, spawn);
+            return true;
+        }
+        executeObjectWithSolidContext(instance, player, sidekicks, inlineSolidResolution, solidPostMovement);
+        // The counter pass attempts fallback range retirement before testing destruction.
+        if ((counterBased || !objectCallbacks.call(instance, instance::isDestroyed))
+                && unloadIfOutsideLifetimeWindow(instance, spawn, -1, cameraX)) {
+            return true;
+        }
+        if (objectCallbacks.call(instance, instance::isDestroyed)) {
+            retireDestroyedFallbackObject(instance, spawn);
+            return true;
+        }
+        publishInitialCollisionResponse(instance);
+        return false;
+    }
+
+    private void retireDestroyedFallbackObject(ObjectInstance instance, ObjectSpawn spawn) {
+        if (spawn == null) {
+            retireDestroyedDynamicFallback(instance);
+        } else {
+            var removalCallback = unloadDestroyedObject(instance);
+            finishDestroyedPlacement(instance, spawn, removalCallback);
+        }
+    }
+
+    private void finishExecutionPass(boolean objectsRemoved, boolean tracksProcessedObjects) {
+        slotRetirement.drainChildReleases(execIndex -> releaseSlot(slotIndexForExec(execIndex)));
+        currentExecSlot = -1;
+        updating = false;
+        deferredDynamicExecThisFrame.clear();
+        if (tracksProcessedObjects) processedInExecLoopScratch.clear();
+        if (objectsRemoved) {
+            bucketsDirty = true;
+            markActiveObjectCachesDirty();
         }
     }
 

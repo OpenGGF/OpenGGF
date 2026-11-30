@@ -1056,6 +1056,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void initializePresentationGraphics() throws IOException {
 		graphicsManager.init(RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
+		com.openggf.graphics.SpriteSatInternalAccess.allowDefaultStencilReuse(graphicsManager);
 		com.openggf.graphics.GraphicsProjectionAccess.install(graphicsManager, this);
 		displayInterpolationController = new com.openggf.graphics.DisplayInterpolationController(configService);
 		displayColorProfileController = DisplayColorProfileController.fromConfig(

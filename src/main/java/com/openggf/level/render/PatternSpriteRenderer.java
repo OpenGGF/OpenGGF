@@ -3,6 +3,7 @@ package com.openggf.level.render;
 import com.openggf.game.GameServices;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.SpriteMaskReplayRole;
+import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.level.PatternDesc;
 import com.openggf.level.Pattern;
 
@@ -23,6 +24,7 @@ public class PatternSpriteRenderer {
 
     private SpriteSheet<? extends SpriteFrame<? extends SpriteFramePiece>> spriteSheet;
     private final GraphicsManager graphicsManager;
+    private SpriteSatInternalAccess.Engine sat;
     private int patternBase = -1;
     private final FrameBounds[] frameBoundsCache;
     private final PatternBounds[] patternBoundsCache;
@@ -42,6 +44,11 @@ public class PatternSpriteRenderer {
         this.frameBoundsCache = new FrameBounds[spriteSheet.getFrameCount()];
         this.patternBoundsCache = new PatternBounds[spriteSheet.getPatterns().length];
         this.frameValidationCache = new byte[spriteSheet.getFrameCount()];
+    }
+
+    private SpriteSatInternalAccess.Engine sat() {
+        if (sat == null) sat = SpriteSatInternalAccess.engine(graphicsManager);
+        return sat;
     }
 
     public void ensurePatternsCached(GraphicsManager graphicsManager, int basePatternIndex) {
@@ -162,13 +169,11 @@ public class PatternSpriteRenderer {
         int paletteIndex = paletteOverride >= 0 ? paletteOverride : spriteSheet.getPaletteIndex();
         GraphicsManager graphicsManager = this.graphicsManager;
         if (graphicsManager.isSpriteSatCollectionActive() && drawWithHead(frame.pieces(), originX, originY,
-                hFlip, vFlip, index -> SpritePieceRenderer.preparePiece(frame.pieces().get(index),
-                        originX, originY, patternBase, paletteIndex, hFlip, vFlip,
-                        graphicsManager.getCurrentSpriteHighPriority(),
-                        prepared -> graphicsManager.submitSpriteSatPiece(prepared.withMaskReplayRole(satReplayRole))))) return;
+                hFlip, vFlip, index -> SpriteMappingEmitter.submitSatPiece(frame.pieces().get(index),
+                        originX, originY, patternBase, paletteIndex, hFlip, vFlip, sat(), satReplayRole))) return;
         if (graphicsManager.isSpriteSatCollectionActive()) {
             for (int i = 0; i < frame.pieces().size(); i++) {
-                SpritePieceRenderer.preparePiece(
+                SpriteMappingEmitter.submitSatPiece(
                         frame.pieces().get(i),
                         originX,
                         originY,
@@ -176,9 +181,7 @@ public class PatternSpriteRenderer {
                         paletteIndex,
                         hFlip,
                         vFlip,
-                        graphicsManager.getCurrentSpriteHighPriority(),
-                        preparedPiece -> graphicsManager.submitSpriteSatPiece(
-                                preparedPiece.withMaskReplayRole(satReplayRole)));
+                        sat(), satReplayRole);
             }
             return;
         }
@@ -279,7 +282,7 @@ public class PatternSpriteRenderer {
             int paletteIndex) {
         GraphicsManager graphicsManager = this.graphicsManager;
         if (graphicsManager.isSpriteSatCollectionActive()) {
-            SpritePieceRenderer.preparePiece(
+            SpriteMappingEmitter.submitSatPiece(
                     piece,
                     originX,
                     originY,
@@ -287,8 +290,7 @@ public class PatternSpriteRenderer {
                     paletteIndex,
                     hFlip,
                     vFlip,
-                    graphicsManager.getCurrentSpriteHighPriority(),
-                    graphicsManager::submitSpriteSatPiece);
+                    sat(), SpriteMaskReplayRole.NORMAL);
             return;
         }
         boolean piecePriority = piece.priority();
@@ -357,7 +359,7 @@ public class PatternSpriteRenderer {
         GraphicsManager graphicsManager = this.graphicsManager;
         if (graphicsManager.isSpriteSatCollectionActive()) {
             for (int i = 0; i < pieces.size(); i++) {
-                SpritePieceRenderer.preparePiece(
+                SpriteMappingEmitter.submitSatPiece(
                         pieces.get(i),
                         originX,
                         originY,
@@ -365,8 +367,7 @@ public class PatternSpriteRenderer {
                         paletteIndex,
                         hFlip,
                         vFlip,
-                        graphicsManager.getCurrentSpriteHighPriority(),
-                        graphicsManager::submitSpriteSatPiece);
+                    sat(), SpriteMaskReplayRole.NORMAL);
             }
             return;
         }
@@ -467,11 +468,9 @@ public class PatternSpriteRenderer {
                 if (piece.priority() != priorityFilter) {
                     continue;
                 }
-                SpritePieceRenderer.preparePiece(
+                SpriteMappingEmitter.submitSatPiece(
                         piece, originX, originY, patternBase, paletteIndex, hFlip, vFlip,
-                        graphicsManager.getCurrentSpriteHighPriority(),
-                        preparedPiece -> graphicsManager.submitSpriteSatPiece(
-                                preparedPiece.withMaskReplayRole(satReplayRole)));
+                        sat(), satReplayRole);
             }
             return;
         }
@@ -500,9 +499,7 @@ public class PatternSpriteRenderer {
             int palette,boolean priorityFilter,SpriteMaskReplayRole role) {
         if (piece.priority()!=priorityFilter) return;
         if (graphicsManager.isSpriteSatCollectionActive()) {
-            SpritePieceRenderer.preparePiece(piece,x,y,patternBase,palette,hFlip,vFlip,
-                    graphicsManager.getCurrentSpriteHighPriority(),
-                    prepared->graphicsManager.submitSpriteSatPiece(prepared.withMaskReplayRole(role)));
+            SpriteMappingEmitter.submitSatPiece(piece, x, y, patternBase, palette, hFlip, vFlip, sat(), role);
         } else drawNativeFramePieces(List.of(piece),x,y,hFlip,vFlip,palette);
     }
 
@@ -557,17 +554,8 @@ public class PatternSpriteRenderer {
         GraphicsManager graphicsManager = this.graphicsManager;
         if (graphicsManager.isSpriteSatCollectionActive()) {
             for (int i = 0; i < pieces.size(); i++) {
-                SpritePieceRenderer.preparePiece(
-                        pieces.get(i),
-                        originX,
-                        originY,
-                        patternBase,
-                        paletteIndex,
-                        hFlip,
-                        vFlip,
-                        graphicsManager.getCurrentSpriteHighPriority(),
-                        preparedPiece -> graphicsManager.submitSpriteSatPiece(
-                                preparedPiece.withPriorityFlags(forcedPriority, forcedPriority || graphicsManager.getCurrentSpriteHighPriority())));
+                SpriteMappingEmitter.submitSatPieceForcedPriority(pieces.get(i), originX, originY, patternBase,
+                        paletteIndex, hFlip, vFlip, sat(), forcedPriority);
             }
             return;
         }

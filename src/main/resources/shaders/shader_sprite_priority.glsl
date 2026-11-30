@@ -125,6 +125,8 @@ void main()
     } else {
         FragColor = indexedColor; // Output the final color
     }
-    FragColor.rgb = presentationColour(FragColor.rgb);
+    if (PresentationHue != 0.0 || PresentationTint.a != 0.0) {
+        FragColor.rgb = presentationColour(FragColor.rgb);
+    }
     FragColor.a *= PresentationOpacity;
 }

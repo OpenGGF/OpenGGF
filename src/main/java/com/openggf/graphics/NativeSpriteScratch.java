@@ -1,5 +1,8 @@
 package com.openggf.graphics;
 
+import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GLCapabilities;
+
 import static org.lwjgl.opengl.GL11.GL_NONE;
 import static org.lwjgl.opengl.GL30.*;
 
@@ -13,6 +16,7 @@ import static org.lwjgl.opengl.GL30.*;
  * from one scope to the next.
  */
 final class NativeSpriteScratch {
+    private GLCapabilities defaultStencilOwner;
     private int renderbuffer;
     private int framebuffer;
     private int format;
@@ -20,6 +24,14 @@ final class NativeSpriteScratch {
     private int width;
     private int height;
     private int attachment = GL_NONE;
+
+    void allowDefaultStencilReuse() {
+        defaultStencilOwner = GL.getCapabilities();
+    }
+
+    boolean ownsDefaultStencil() {
+        return defaultStencilOwner != null && defaultStencilOwner == GL.getCapabilities();
+    }
 
     /** Binds and returns the scratch renderbuffer with exactly this storage. */
     int renderbuffer(int format, int samples, int width, int height) {
