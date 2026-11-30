@@ -943,12 +943,11 @@ def main(argv=None):
                           + '\n'.join(plan['deferred_tests']), flush=True)
                     print('Run all affected classes with --base <sha> --uncapped --run.', flush=True)
                     report_deferred_media(plan, plan['deferred_tests'])
-                if not plan['tests'] and plan.get('budgeted') and (plan['unmapped_paths'] or plan['shared_paths']):
-                    print(verdict('incomplete', plan, [], 'Budget admitted no shared candidates'), flush=True)
+                if not plan['tests'] and plan.get('deferred_tests'):
+                    print(verdict('incomplete', plan, [], 'Budget admitted no candidate classes'), flush=True)
                     return 1
                 if not plan['tests'] and not plan['guards']:
-                    status = 'bounded' if plan['deferred_tests'] else 'no local Java tests selected'
-                    print(verdict(status, plan, []), flush=True)
+                    print(verdict('no local Java tests selected', plan, []), flush=True)
                     return 0
                 preflight(ROOT, plan, **deadline_options)
                 service_credit = ServiceCredit()

@@ -55,10 +55,11 @@ class SmokeSelectionTests(unittest.TestCase):
             paths = ['src/test/java/example/GlobalReset.java',
                      'src/test/resources/junit-platform.properties',
                      str(registration.relative_to(root)), 'pom.xml',
-                     'src/test/resources/dynamic-path.csv']
+                     'src/test/resources/dynamic-path.csv',
+                     'src/test/resources/fixture.md', 'docs/tutorial.md']
             _, unmapped, shared = source_impact(root, paths, [test_root], set())
         self.assertEqual(sorted(paths[:3]), shared)
-        self.assertEqual(sorted(paths[3:]), unmapped)
+        self.assertEqual(sorted(paths[3:-1]), unmapped)
 
     def test_test_helper_reaches_users_through_multiple_layers(self):
         sources = {

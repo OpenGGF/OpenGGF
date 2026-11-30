@@ -137,11 +137,11 @@ measurements even when every category is selected. Full-suite validation is publ
 
 ```bash
 python3 tools/testing/run_categories.py --list
-# Compact plan: categories, candidate counts and changed-path reasons.
+# Compact plan: categories, candidate counts and changed paths.
 python3 tools/testing/run_categories.py --base develop
 # Validate a finished change against its actual integration base, including local edits.
 python3 tools/testing/run_categories.py --base develop --run
-# Add coverage for a semantic dependency beyond the path rules.
+# Add coverage for a semantic dependency the source selector cannot discover.
 python3 tools/testing/run_categories.py --base develop --category audio --run
 # Focused development; not a substitute for the change-based delivery command.
 python3 tools/testing/run_categories.py --category physics --run
@@ -160,7 +160,9 @@ literal source references. Dependency matching uses Java identifiers and can
 overselect types with the same name. Reflection and generated classes may
 require an explicit category or domain check.
 
-The runner lists unmapped changed paths and uses the broad smoke inventory
+Prose-only changes use documentation checks. Prose paths are ignored for
+smoke selection, including in mixed changes. The runner lists unmapped
+changed paths and uses the broad smoke inventory
 within the budget when any path is unmapped. This covers build, workflow, test
 infrastructure and resources whose consumers cannot be found. JUnit platform
 configuration, service-registration files and globally registered JUnit
@@ -219,7 +221,8 @@ time to reap Maven and report classes without completed batches. The external
 
 When the estimate defers classes, the runner lists them by path and emits
 `VERDICT BOUNDED` if the selected tests finish successfully. An interrupted
-selection reports `VERDICT INCOMPLETE`. Failure and unexplained-skip rules
+selection or a budget that defers every candidate reports
+`VERDICT INCOMPLETE` and exits nonzero. Failure and unexplained-skip rules
 still apply. Hosted PR CI exercises only tests that can run without ROMs or
 discs. The runner names deferred cartridge ROM and Sonic CD disc classes
 separately. Use `--base <sha> --rom-only --run` for affected cartridge tests,
@@ -992,8 +995,9 @@ absolute path for the worktree and a persistent state directory outside it.
 ```bash
 git fetch origin develop
 git cowtree add --detach .worktrees/daily-smoke origin/develop
-LUA_BIN=/usr/bin/lua5.4 agent-run --mem 10G --cores 10 --est 2h \
-  --label 'OpenGGF daily smoke' -- python3 tools/testing/daily_smoke.py \
+agent-run --mem 10G --cores 10 --est 2h \
+  --label 'OpenGGF daily smoke' -- env LUA_BIN=/usr/bin/lua5.4 \
+  python3 tools/testing/daily_smoke.py \
   --worktree "$PWD/.worktrees/daily-smoke" \
   --state-dir /absolute/path/to/daily-smoke-state
 ```
@@ -1009,13 +1013,22 @@ limit defaults to 180 minutes, with queue time measured separately.
 Each attempt writes its SHA, runner log, verdict and comparison in the state
 directory. The compressed case inventory includes lane, class, test name,
 outcome and occurrence count. The first complete run establishes the baseline.
-Later runs report new or cleared failures, new skips, and identity additions and
+Later runs report new, persistent and cleared failures, new skips, and identity additions and
 removals against the previous complete daily run. New failures are reported
 against the tested SHA range and its first-parent develop commits. The range
 identifies the merges to investigate. A partial run, missing media or a fork
 abort leaves the previous baseline in place, so the next comparison spans
 the intervening commits. A complete run with JUnit failures can become the
-baseline. The command exits nonzero for new failures or incomplete evidence.
+baseline. Persistent failures remain in the daily report, and the command
+exits nonzero for new failures, persistent failures or incomplete evidence.
+
+If the daily fetch rejects a non-fast-forward update, confirm the force-push
+was intentional, then refresh the tracking ref with
+`git fetch origin +refs/heads/develop:refs/remotes/origin/develop`. If the old
+daily SHA is outside the new develop history, the runner reports
+`NON_LINEAR_HISTORY` and preserves the old baseline. Use a new
+`--state-dir` to establish a baseline on the rewritten history and keep the old
+directory for its records.
 
 ## Local exact-candidate release pilot
 

@@ -17,6 +17,13 @@ DECLARATION = re.compile(r'\b(?:class|interface|enum|record)\s+([A-Z_$][\w$]*)')
 DISC_INPUTS = {'soniccd_disc', 'soniccd_media', 'soniccd_native'}
 
 
+def is_prose_documentation(path):
+    """Ignore prose paths while retaining Markdown used as test or runtime data."""
+    return (path.endswith(('.md', '.rst', '.adoc'))
+            and ('/' not in path or path.startswith(('docs/', '.agents/skills/', '.claude/skills/'))
+                 or (path.startswith('tools/') and path.endswith('/README.md'))))
+
+
 def source_impact(root, paths, test_roots, inventory):
     """Rank changed tests, direct references, then tests of one-hop dependents.
 
@@ -29,6 +36,7 @@ def source_impact(root, paths, test_roots, inventory):
     source_roots += [source.parent.parent / 'main/java' for source in test_roots
                      if source.parent.name == 'test']
     source_roots = sorted(set(source_roots))
+    paths = [path for path in paths if not is_prose_documentation(path)]
     if not paths:
         return {}, [], []
     candidates = {}

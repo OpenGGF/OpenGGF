@@ -173,6 +173,27 @@ class CategoryPolicyTests(unittest.TestCase):
         self.assertIn('Deferred cartridge ROM classes', output.getvalue())
         self.assertIn('VERDICT INCOMPLETE', output.getvalue())
 
+    def test_zero_selected_with_narrow_deferrals_returns_incomplete(self):
+        path = 'src/main/java/com/openggf/Engine.java'
+        with patch.object(runner, 'changed_files', return_value=('base-sha', [path])), \
+                patch.object(runner, 'rom_args', return_value=[]), \
+                patch.object(runner, 'worktree_build_slot', return_value=nullcontext(None)), \
+                patch.object(runner, 'preflight') as preflight, \
+                patch('sys.stdout', new_callable=io.StringIO) as output:
+            self.assertEqual(1, runner.main(['--base', 'base', '--max-minutes', '4', '--run']))
+        self.assertIn('Budget deferred', output.getvalue())
+        self.assertIn('VERDICT INCOMPLETE', output.getvalue())
+        preflight.assert_not_called()
+
+    def test_docs_only_does_not_select_smoke_or_guards(self):
+        paths = ['README.md', 'docs/guide/contributing/dev-setup.md', 'tools/testing/README.md']
+        with patch.object(runner, 'changed_files', return_value=('base-sha', paths)):
+            plan = runner.make_plan(runner.ROOT, self.policy, 'base', [])
+        self.assertEqual(paths, plan['changed_paths'])
+        for field in ('tests', 'deferred_tests', 'unmapped_paths', 'shared_paths'):
+            self.assertEqual([], plan[field])
+        self.assertFalse(plan['guards'])
+
     def test_guards_are_explicit_for_scoped_runs_and_automatic_for_all(self):
         with patch.object(runner, 'changed_files', return_value=('base-sha', [])):
             plan = runner.make_plan(runner.ROOT, self.policy, 'base', [])
