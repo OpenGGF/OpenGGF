@@ -679,6 +679,8 @@ class TestHardwareTimingAuthorityGuard {
                 "enum B { VINT_SERVICE(\"vint_service\") }"));
         assertDetected(scanVIntServiceAccess("com/openggf/trace/TraceData.java",
                 "class T { String f = \"vint_\" + \"service_timing.jsonl\"; }"));
+        assertDetected(scanVIntServiceAccess("com/openggf/GameLoop.java",
+                "import com.openggf.trace.replay.TraceVIntServiceCoordinator;"));
         assertDetected(scanVIntServicePortDependencies("import com.openggf.trace.TraceData;"));
         assertDetected(scanVIntServicePortDependencies("import com.openggf.game.GameServices;"));
         assertDetected(scanVIntServiceCoordinator("class C { void x() { GameServices.level(); } }"));
@@ -706,6 +708,12 @@ class TestHardwareTimingAuthorityGuard {
         if (!VINT_SERVICE_READERS.contains(relative)) {
             violations.addAll(scanAccess(relative, stripCommentsAndStrings(source), VINT_SERVICE_TYPES,
                     " reaches the lost-V-INT stream outside the timing port and its coordinator"));
+        }
+        if (!relative.equals("com/openggf/trace/replay/TraceVIntServiceCoordinator.java")
+                && !relative.equals("com/openggf/trace/replay/CdStageReplaySession.java")) {
+            violations.addAll(scanAccess(relative, stripCommentsAndStrings(source),
+                    Pattern.compile("\\bTraceVIntServiceCoordinator\\b"),
+                    " attempts lost-V-INT admission outside the hosted stage replay session"));
         }
         return violations;
     }
