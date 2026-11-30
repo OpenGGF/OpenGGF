@@ -1758,6 +1758,27 @@
       }
     }
   },
+  "launch.mod_character": "{name} (mod: {mod})",
+  "@launch.mod_character": {
+    "description": "Game Setup value for a mod character. The mod argument is its owner ID.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mod": {
+        "type": "String"
+      }
+    }
+  },
+  "launch.mod_character_id": "Character ID: {id}",
+  "@launch.mod_character_id": {
+    "description": "Game Setup details showing the exact saved ID for a mod character or sidekick.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
   "launch.stock_sidekick": "Stock for {game}: {sidekick}.",
   "@launch.stock_sidekick": {
     "description": "OpenGGF host UI: launch.stock_sidekick. Translate the complete message; preserve named arguments.",

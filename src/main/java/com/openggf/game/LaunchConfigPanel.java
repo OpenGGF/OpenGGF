@@ -529,10 +529,12 @@ public final class LaunchConfigPanel {
         String game = entry.menuLabel;
         switch (item) {
             case CHARACTER -> {
+                describeCharacterId(profile.mainCharacter(), lines);
                 lines.add(UiMessages.text("launch.ui.who_you_play_as_borrow_from_above_sets_the_choices"));
                 lines.add(UiMessages.text("launch.ui.tails_needs_sonic_2_or_3_k_knuckles_needs_3_k"));
             }
             case SIDEKICK -> {
+                describeCharacterId(profile.sidekick(), lines);
                 lines.add(UiMessages.text("launch.ui.the_partner_who_follows_you_none_plays_solo"));
                 lines.add(UiMessages.text("launch.stock_sidekick", java.util.Map.of("game", game, "sidekick", characterLabel(LaunchProfile.stockFor(entry).sidekick()))));
             }
@@ -591,6 +593,22 @@ public final class LaunchConfigPanel {
 
     private static String onOff(boolean value) {
         return value ? UiMessages.text("launch.ui.on") : UiMessages.text("launch.ui.off");
+    }
+
+    private String characterRowLabel(LaunchProfile.Row row, String value) {
+        int separator = value.indexOf(':');
+        if (separator < 0) return characterLabel(value);
+
+        String name = store.displayValue(profile, row, entry);
+        if (name.equals(value)) name = value.substring(separator + 1);
+        return UiMessages.text("launch.mod_character", java.util.Map.of(
+                "name", name, "mod", value.substring(0, separator)));
+    }
+
+    private static void describeCharacterId(String value, List<String> lines) {
+        if (value.indexOf(':') >= 0) {
+            lines.add(UiMessages.text("launch.mod_character_id", java.util.Map.of("id", value)));
+        }
     }
 
     private static String characterLabel(String value) {
@@ -723,8 +741,8 @@ public final class LaunchConfigPanel {
             case ASPECT -> "global".equals(profile.aspect()) ? UiMessages.text("launch.use_global_aspect", java.util.Map.of("aspect", globalAspectLabel()))
                     : store.displayValue(profile, row, entry);
             case BORROW -> borrowLabel(profile.crossGameSource());
-            case CHARACTER -> characterLabel(profile.mainCharacter());
-            case SIDEKICK -> characterLabel(profile.sidekick());
+            case CHARACTER -> characterRowLabel(row, profile.mainCharacter());
+            case SIDEKICK -> characterRowLabel(row, profile.sidekick());
             default -> store.displayValue(profile, row, entry);
         };
         return new RowView(item.label(), value, profile.isStock(row, entry),

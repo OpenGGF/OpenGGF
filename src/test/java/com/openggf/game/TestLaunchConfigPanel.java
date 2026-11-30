@@ -409,6 +409,42 @@ class TestLaunchConfigPanel {
         }
     }
 
+    @Test
+    void modTeamRowsShowNamesAndOwnersWithExactIdsOnFocus() {
+        SonicConfigurationService config = configuredWasd();
+        LaunchProfile profile = new LaunchProfile(false, "off", false, "global",
+                "sample-team:lead", "sample-team:partner");
+        LaunchProfileStore store = new LaunchProfileStore(config) {
+            @Override
+            public LaunchProfile sanitize(LaunchProfile profile, MasterTitleScreen.GameEntry entry) {
+                return profile;
+            }
+
+            @Override
+            public String displayValue(LaunchProfile profile, LaunchProfile.Row row,
+                                       MasterTitleScreen.GameEntry entry) {
+                return switch (row) {
+                    case MAIN_CHARACTER -> "Runner";
+                    case SIDEKICK -> "Flyer";
+                    default -> super.displayValue(profile, row, entry);
+                };
+            }
+        };
+        RecordingFont font = new RecordingFont();
+        LaunchConfigPanel panel = new LaunchConfigPanel(MasterTitleScreen.GameEntry.SONIC_1,
+                profile, store, config, font, null);
+        panel.render(320);
+        assertEquals(panel.rowY(LaunchConfigPanel.Item.CHARACTER) + 1f, font.y("Runner (mod: sample-team)"));
+        assertEquals(panel.rowY(LaunchConfigPanel.Item.SIDEKICK) + 1f, font.y("Flyer (mod: sample-team)"));
+
+        panel.focus(MAIN_CHARACTER);
+        panel.render(320);
+        assertTrue(font.texts.contains("Character ID: sample-team:lead"));
+        panel.focus(SIDEKICK);
+        panel.render(320);
+        assertTrue(font.texts.contains("Character ID: sample-team:partner"));
+    }
+
     private static final class RecordingFont extends com.openggf.graphics.PixelFont {
         final List<String> texts = new ArrayList<>();
         final List<Float> ys = new ArrayList<>();
