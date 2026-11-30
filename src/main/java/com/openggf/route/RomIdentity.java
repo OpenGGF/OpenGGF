@@ -1,5 +1,7 @@
 package com.openggf.route;
 
+import com.openggf.game.recording.HostedMediaIdentity;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -69,10 +71,8 @@ public record RomIdentity(String game, long crc32, String sha1) {
 
     /** Hosted sources bind verified normalized content, including all disc tracks, not container bytes. */
     private static RomIdentity ofContentIdentity(String game, String identity) {
-        byte[] bytes = ("route-source/v1\0" + identity).getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        var crc = new CRC32(); crc.update(bytes);
-        try { return new RomIdentity(game, crc.getValue(), HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(bytes))); }
-        catch (java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
+        var fingerprint = HostedMediaIdentity.ofContentIdentity(game, identity);
+        return new RomIdentity(fingerprint.game(), fingerprint.crc32(), fingerprint.sha1());
     }
 
     public boolean matches(RomIdentity other) {
