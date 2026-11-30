@@ -22,6 +22,7 @@ import com.openggf.game.sonic3k.objects.Sonic3kPathSwapObjectInstance;
 import com.openggf.level.Level;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.rings.LostRingObjectInstance;
 import com.openggf.sprites.playable.Sonic;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.TestEnvironment;
@@ -139,6 +140,15 @@ class TestIcz2ColdCubeBridgeRoute {
                 int bridgeY = bridge == null ? -1 : bridge.getY();
                 var path = row == 1709 ? placed(world, lineage, 157, Sonic3kPathSwapObjectInstance.class) : null;
                 session.step(movie.getFrame(row)); drawing.draw(session);
+                if (row == 1907) {
+                    // The native left-moving spill with the steepest initial fall
+                    // takes SST 34 (d7=75), including the two still-occupied debris slots.
+                    var spillSlots = world.objects().activeObjectsOfType(LostRingObjectInstance.class)
+                            .stream().filter(ring -> ring.getXVelForTest() == -0xC4
+                                    && ring.getYVelForTest() == 0x404)
+                            .map(LostRingObjectInstance::getSlotIndex).toList();
+                    assertEquals(java.util.List.of(34), spillSlots, "native SST for the falling spill ring");
+                }
                 sameWorld(session, world, row);
                 var afterButton = placed(world, lineage, 163, Sonic3kButtonObjectInstance.class);
                 var afterBridge = placed(world, lineage, 165, CollapsingBridgeObjectInstance.class);
