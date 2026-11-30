@@ -2383,13 +2383,21 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             boolean ownerWaitsForNextPass = existingOwner == null && objectManager != null
                     && firstReservedSlot >= 0
                     && objectManager.reservedSlotWaitsForNextObjectPass(firstReservedSlot);
-            if (spillAtOwnerTurn && ownerWaitsForNextPass && !beyondNativeLimit && !applyInitialObjectStep
-                    && !forceDeferredOwnerRingClear) {
-                // The loop has passed this slot. The owner keeps the layer written by HurtPlayer
-                // (r8/player_object_collide.asm:273-282) until it spills on its next turn.
-                LostRingObjectInstance owner = LostRingObjectInstance.pendingSpillOwner(objectId, x, y, toSpawn);
-                owner.setTouchLayer(touchLayer);
-                objectManager.spawnLostRingObjectAtSlot(owner, firstReservedSlot);
+            // S3K HurtCharacter only stamps the owner (sonic3k.asm:21101-21121).
+            // Its slot dispatch runs loc_1A67A (sonic3k.asm:35588-35653) and
+            // allocates the rest with AllocateObjectAfterCurrent (sonic3k.asm:37957-37971).
+            boolean directAfterOwnerSpill = allocateRemainderAfterOwner && existingOwner == null
+                    && preallocatedSlots.length == 0;
+            if ((directAfterOwnerSpill || (spillAtOwnerTurn && ownerWaitsForNextPass))
+                    && !beyondNativeLimit && !applyInitialObjectStep && !forceDeferredOwnerRingClear) {
+                if (firstReservedSlot >= 0) {
+                    LostRingObjectInstance owner = LostRingObjectInstance.pendingSpillOwner(objectId, x, y, toSpawn);
+                    owner.setTouchLayer(touchLayer);
+                    if (directAfterOwnerSpill) {
+                        owner.captureNativeLossOwner(player);
+                    }
+                    objectManager.spawnLostRingObjectAtSlot(owner, firstReservedSlot);
+                }
                 return;
             }
             if (spillInitialized) {

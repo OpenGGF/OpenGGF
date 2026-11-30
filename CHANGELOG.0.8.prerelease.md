@@ -279,7 +279,8 @@ under the matching area heading; see the
   side cap checks his footing. Jumping off a mushroom parachute preserves
   Sonic’s position as the roll starts. A parachute with no remaining riders
   drifts away without grabbing another player. Carrying parachutes now check
-  terrain at the upper and lower corners of both sides.
+  terrain at the upper and lower corners of both sides. Spilled rings now wait
+  for their owner slot to dispatch before claiming slots for the rest of the spill.
 
 - **Carnival Night Act 1:** Solo Sonic's temporary Tails starts at Sonic's
   position and takes flight on his first CPU dispatch. Tails keeps flying
