@@ -23,11 +23,13 @@ import com.openggf.game.sonic2.Sonic2ArtOverlays;
 import com.openggf.game.sonic2.Sonic2ObjectArtProvider;
 import com.openggf.game.sonic2.objects.FlipperObjectInstance;
 import com.openggf.game.sonic2.Sonic2WaterDataProvider;
+import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic2.continuescreen.Sonic2ContinueScreenProvider;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.slotmachine.CNZSlotMachineManager;
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectArtKeys;
+import com.openggf.sprites.playable.PlayableNativeFloorReset;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -264,6 +266,16 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
                     (curve, index) -> (byte) rom.readU8(
                             FLIPPER_SLOPE_TABLE_0 + curve * FLIPPER_SLOPE_TABLE_SIZE + index)))
                     .orElse(null);
+        }
+        if (type == PlayableNativeFloorReset.AnimationPolicy.class) {
+            return type.cast((PlayableNativeFloorReset.AnimationPolicy) player -> {
+                // Sonic_ResetOnFloor_Part3 (docs/kis2disasm/s2.asm:40997-41019).
+                int anim = player.getAnimationId();
+                if (anim >= Kis2Constants.ANIM_GLIDE
+                        || anim == Sonic2AnimationIds.HANG2.id()) {
+                    player.setAnimationId(Sonic2AnimationIds.WALK);
+                }
+            });
         }
         if (type == GlideLandingDustPolicy.class) return type.cast(GLIDE_LANDING_DUST);
         // This inherited scalar rule must not probe the optional chip or initialize special stages.

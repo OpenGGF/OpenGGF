@@ -126145,3 +126145,44 @@ Standalone KiS2 CNZ1 advanced from frame 6184 `y_speed`
 (+$0AE0/+$0CE0, 2,542 groups) to matching all 8,294 rows.
 Matched stock CNZ1 runs before and after the change both compared
 all 9,469 rows successfully. These observations are standalone gates.
+
+## 2026-12-01 — Oil Ocean oil-surface landing animation
+
+Lane L3, based on `bba2c9b94b`. At frame 5960 unrolled Knuckles lands
+on the Obj07 oil surface while displaying Slide. `PlatformObject_ChkYRange`
+enters `RideObject_SetRide` and calls `Sonic_ResetOnFloor_Part2`; the
+Walk byte is written in the unroll branch. The floor-reset tail
+normalizes Hang2, and KiS2 additionally normalizes glide-family raw
+animation IDs. Let an already-unrolled landing run that tail, so it
+retains Slide and its already-displayed mapping. A focused landing
+witness checks both fields. The shared floor-reset API, stock provider,
+and Obj07 tumble clear are the same scoped changes as L6 `1d03d70db9`,
+carried here so this lane builds on its own.
+[Stock RideObject_SetRide](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L35986-L36030).
+[Stock Sonic_ResetOnFloor_Part2/3](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L38121-L38154).
+
+Standalone KiS2 OOZ1 advanced from frame 5960 raw animation
+(`$1B`/`$00`) to frame 7749 `y_speed` (+$0720/-$0720), with
+5,348 -> 4,318 groups over the full 12,332-row gate. Stock OOZ1
+matched all 11,019 rows before and after the change. The new
+frontier is one-pass-early contact with Octus. The player slot's
+expected Octus position comes from frame 7748.
+
+The two checkpoints were qualified together with L5, L6 and L7
+runtime source deltas composed locally. The dependencies are
+recorded in the 2026-12-01 fleet ledger. Java 25 command follows.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestKis2CompleteEmeraldsSeg15Cnz1SegmentTraceReplay,TestKis2CompleteEmeraldsSeg21Ooz1SegmentTraceReplay,TestKis2CompleteEmeraldsSeg22Ooz2SegmentTraceReplay,TestS2CnzLevelSelectTraceReplay,TestS2OozLevelSelectTraceReplay,TestS2Ooz2LevelSelectTraceReplay,TestCNZBumperManager,TestSonic2NativeCNZBumpers,TestCNZNativeBumperRom,TestOilSurfaceManager,TestS2OozBadnikParity,TestKis2ChainServiceLookup' \
+  -Dtrace.context.diagnosticChars=full \
+  -Dopenggf.surefire.reports=target/surefire-kis2-cnz-ooz \
+  -Dopenggf.trace.reports=target/trace-kis2-cnz-ooz test -B
+```
+
+Of 68 cases, 67 passed. The only assertion failure was the
+planned KiS2 OOZ1 frontier. All six replay gates reached their
+full row counts. Bootstrap errors, bootstrap warnings and skips
+were zero. Stock OOZ2 and composed KiS2 OOZ2 matched 13,317 and
+15,141 rows. The command took 2m13s after 584s of repository
+admission wait and 1,826s of machine wait.

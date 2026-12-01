@@ -915,6 +915,10 @@ under the matching area heading; see the
   keeps his ground speed when he hits a wall. Collapsing platforms keep
   their riders supported on the pass that creates fragments.
 
+- **S2 Oil Ocean oil surface:** landing from a roll still publishes Walk.
+  Landing already unrolled preserves Slide and other animations that the
+  native floor-reset tail does not replace.
+
 - **S2 Oil Ocean boss:** the vehicle carries its vertical fraction between
   phases, and each laser hitbox uses the position from its last completed
   object pass. The same corrections apply in Knuckles in Sonic 2.

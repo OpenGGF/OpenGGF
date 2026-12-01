@@ -1235,6 +1235,12 @@ the rejected triangle's preserved state. Both stock and KiS2 CNZ1
 standalone comparisons pass. See the
 [bumper verification](trace-frontier-log.md#2026-12-01--casino-night-bumper-jump-latch).
 
+Oil Ocean Act 1 oil-surface checks cover landing from Roll, unrolled Slide,
+and post-player tumble reset while retaining the current mapping. The
+stock standalone comparison passes. KiS2 advances to the Octus contact.
+See the
+[oil-landing verification](trace-frontier-log.md#2026-12-01--oil-ocean-oil-surface-landing-animation).
+
 Oil Ocean Act 2 boss coverage exercises the fixed-point phase transitions
 and the laser contact snapshot through a movement pass. The stock
 level-select and locally composed KiS2 standalone replays complete their
