@@ -14,10 +14,12 @@ import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.game.sonic2.objects.EggPrisonObjectInstance;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
 import com.openggf.game.sonic3k.objects.CnzCylinderInstance;
 import com.openggf.game.sonic1.objects.Sonic1CollapsingLedgeObjectInstance;
 import com.openggf.game.sonic3k.objects.AizTransitionFloorObjectInstance;
 import com.openggf.game.sonic3k.objects.CnzTrapDoorInstance;
+import com.openggf.game.sonic3k.objects.LrzDoorObjectInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.physics.Sensor;
 import com.openggf.physics.ObjectTerrainUtils;
@@ -1022,6 +1024,42 @@ public class TestSolidObjectManager {
                 "S3K SolidObjectFull loc_1E0A2 writes Walk to anim");
         assertEquals(1, player.getAnimationManager().captureRewindState().lastAnimationId(),
                 "S3K writes Run to the adjacent prev_anim byte");
+    }
+
+    @Test
+    void sonic3kOpeningDoorReleasesItsPushAtTheVerticalLimit() {
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        var door = new LrzDoorObjectInstance(new ObjectSpawn(100, 100, 0x19, 5, 0, false, 0));
+        ObjectManager manager = buildManager(door);
+        TestPlayableSprite player = new TestPlayableSprite((short) 0, (short) 0);
+        player.useGameRules(GameRules.SONIC_3K);
+        player.setWidth(20);
+        player.setHeight(38);
+        player.setAir(false);
+        player.setXSpeed((short) 0x100);
+        player.setCentreX((short) 74);
+        player.setCentreY((short) 154);
+        player.setAnimationId(5);
+        player.getAnimationManager().update(0);
+
+        manager.update(0, player, List.of(), 0, false, true, false);
+        assertTrue(player.getPushing(), "the closed door owns the push");
+        assertTrue(manager.hasObjectPushingBit(player));
+
+        Sonic3kLevelTriggerManager.setBit(5, 0);
+        try {
+            manager.update(0, player, List.of(), 1, false, true, false);
+        } finally {
+            Sonic3kLevelTriggerManager.clearAll(5);
+        }
+
+        // loc_1DFD6 (sonic3k.asm:41466-41480) rejects the exact vertical limit,
+        // reached when the opening step moves the door up one pixel.
+        assertEquals(99, door.getY());
+        assertFalse(player.getPushing());
+        assertFalse(manager.hasObjectPushingBit(player));
+        assertEquals(0, player.getAnimationId());
+        assertEquals(1, player.getAnimationManager().captureRewindState().lastAnimationId());
     }
 
     @Test

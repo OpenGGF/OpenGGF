@@ -1982,3 +1982,12 @@ real slot6 support and player balance diagnostic at3791 to native status88.
 The local object-family override removes that animation-only disagreement,
 with no added error cells;103 object/rewind/keep-green checks pass without skips.
 The next frontier is4630 status_byte. The existing broader matrix gaps remain open.
+
+## Opening door push release
+
+`TestSolidObjectManager#sonic3kOpeningDoorReleasesItsPushAtTheVerticalLimit`
+establishes a push against a closed door, triggers its first movement and
+checks that the contact owner clears the push and publishes the native
+animation word at the vertical miss. The Sonic+Tails segment matches past
+the previous door mismatch. Other configuration and route obligations
+remain open. [Replay evidence](../../../status/trace-frontier-log.md#2026-12-01--lrz-door-push-release)

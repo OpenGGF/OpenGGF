@@ -16,6 +16,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Lava Reef doors** clear the player’s pushing state when an opening door moves out of contact.
+
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
   details to inspect comparison discrepancies. The trace library includes

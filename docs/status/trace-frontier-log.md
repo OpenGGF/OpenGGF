@@ -125719,3 +125719,31 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
 - 101 of 102 cases pass, with the full chain as the sole failure, zero
   errors and zero skips. The new shot timing, alternate pattern, rewind
   graph and S3K keep-green checks all pass.
+
+### 2026-12-01 — LRZ door push release
+
+The opening door writes its new Y before calling `SolidObjectFull`
+(`loc_429A6`, sonic3k.asm:88094-88109). When contact reaches the vertical
+limit, `loc_1DFD6` (41466-41480) branches to `loc_1E0A2` (41557-41565)
+and reads the same object's push bit. Java used the moving spawn as the
+contact key and lost the bit. The door now uses the existing instance
+key. The regression creates real contact through the manager and checks
+the push and animation after the first one-pixel move.
+
+Tested the L1 handoff patch on local `9aefad7b23` over `ffd007d76c`, with
+the bridge lifetime prerequisite `a46c646a08`, verified S3K ROM and JDK 25:
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kSonicTailsLrzSegmentTraceReplay,TestSolidObjectManager,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/l2-lrz-door-reports \
+  -Dopenggf.trace.reports=target/l2-lrz-door-traces test -B
+```
+
+The comparison gate completes with 38,813 compared rows. First difference
+moves from frame 4630 `status_byte` (`$01/$21`) to frame 7033 `tails_y`
+(`$0794/$0795`). The report has 5,266 errors, zero warnings and zero
+bootstrap errors, against L1's gate-complete 5,272-error bridge-only
+comparison. The run passes 149 of 150 tests, with LRZ the only assertion
+failure, zero execution errors and zero skips. The bridge commit is a
+local verification prerequisite.
