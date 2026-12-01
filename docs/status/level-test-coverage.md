@@ -135,6 +135,13 @@ and a standing-rider comparison in the
 The balance policy is derived from the object type and adds no rewind state.
 Drawbridge-specific rewind, viewport, donor and character breadth remain open.
 
+S2 swinging platforms ($15) have a
+[focused contact-height regression](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+and a Tails landing comparison in the Mystic Cave Act 2 complete-emerald
+replay. The height is derived from the existing platform configuration and
+adds no rewind state. Rewind during rider contact and route checks in other
+acts remain open.
+
 S2 Competition monitor outcomes (2026-11-09): eight cold-title EHZ1 fixtures
 exercise P1 breaking for all eight outcomes and hold the award for six seconds.
 The [bounded matrix](../architecture/plans/2026-11-07-s2-competition-parity.md#question-mark-monitor-outcomes-2026-11-09)

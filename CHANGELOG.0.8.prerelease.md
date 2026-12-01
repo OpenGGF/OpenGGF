@@ -344,7 +344,8 @@ under the matching area heading; see the
   children that fit in the object slots available when it loads. In two-player
   mode, crates that survive the unload of their parent's block keep their
   original display orientation. The drawbridge skips edge balancing for
-  riders, matching the cartridge.
+  riders, matching the cartridge. Swinging platforms use the same contact
+  height when a player lands and while they ride.
 
 - **Sonic 2 Chemical Plant Act 2:** the visible water surface and underwater
   palette split now bob at the same height where Sonic enters the water.

@@ -125647,3 +125647,35 @@ the base with the regression test. Of 67 methods, the drawbridge assertion
 was the sole changed result and passed on the candidate. The baseline and
 candidate reported the same camera exception in
 `mtzCogHighSpeedLeftwardReleaseStillSkipsFoldedSiblingSideStop`, with no skips.
+
+## 2026-12-01 — S2 Mystic Cave Act 2 swinging platform landing
+
+Lane L6, `bugfix/ai-trace-s2-late-zones` over `91020b126f`. At frame 1143
+Tails reaches the left edge of Obj15. Obj15_State2 (s2.asm:22559-22568)
+passes `y_radius + 1` in `d3`. PlatformObject2_cont (s2.asm:36083-36109)
+uses that height for the landing check, and loc_19D30 (s2.asm:35850-35854)
+passes it to the standing ride. The engine used `y_radius` on landing,
+putting the platform one pixel lower and making PlatformObject_ChkYRange
+(s2.asm:35968-35977) reject exact zero overlap. Both contact phases now use
+the same native height.
+
+Both runs reached the comparison gate across 8,610 retained rows using the
+verified Sonic 2 ROM. The first error advanced from frame 1143 (`tails_y`,
+$0532 expected, $0530 actual) to frame 2319 (`rings`, 23 expected, 33 actual),
+a one-frame mismatch already present on the base. The change removed the
+three grouped landing errors (24,414 to 24,411). Expanded comparison found
+eight fewer field-row disagreements, with zero additions across all fields.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS2CompleteEmeraldsSeg19Mcz2SegmentTraceReplay,TestSonic2ObjectBugFixes' \
+  -Dopenggf.surefire.reports=target/l6-mcz2-height \
+  -Dopenggf.trace.reports=target/l6-mcz2-height-traces test -B
+```
+
+The replay reported the remaining divergence. All 68 object tests passed,
+with zero skips or execution errors. The high-speed Metropolis cog fixture
+now sets Tails' onscreen render flag before its isolated solid check.
+SolidObject (s2.asm:35014-35025) reads that bit for the sidekick. The fixture
+has no BuildSprites or gameplay camera, so its earlier camera exception
+prevented both speed and pushing assertions from running.
