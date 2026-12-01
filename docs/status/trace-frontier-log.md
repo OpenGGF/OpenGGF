@@ -125477,3 +125477,16 @@ level iteration and the vine phase at return.
   replay on parent `560e8b11b3` and head `c6a9de4e99` reproduced the row and
   mismatch streams for both revisions, including the two source-closure
   failures. Both runs found all ROM inputs and had zero skips.
+
+### 2026-12-01 — MHZ1 swing-vine slots and spilled-ring recollection
+
+- BizHawk 2.11 replay of `s3k-complete-sonic-tails.bk2` shows the vine
+  at (8096, 1152) in slot 37 with segment/handle in slots 38/39. Both
+  allocations follow `Obj_MHZSwingVine` (sonic3k.asm:47009-47048).
+- The missing engine children changed the spill slot assignment and thus
+  `loc_1A75C`'s slot-dependent floor-probe cadence (sonic3k.asm:35663-35682).
+  At BK2 rows 216713 and 216714, the ROM collects the two rings in slots
+  27 and 48. The engine now also collects twice on consecutive passes.
+- Matched-entry segment probe: first error moves from trace frame 6958,
+  rings 2 vs 1, to 6962, Tails centre Y $026F vs $0271. The full replay
+  remains red (1934 to 1933 errors).
