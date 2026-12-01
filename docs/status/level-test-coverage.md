@@ -128,11 +128,11 @@ and the x-flipped parent's block unloads. Natural slot exhaustion, player
 contact on the retirement frame and
 broader character, donor and viewport coverage remain open.
 
-S2 Mystic Cave Act 2 drawbridge ($81) has a
-[focused balance-flag regression](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
-and a standing-rider comparison in the
+S2 Mystic Cave Act 2 drawbridge ($81) has
+[focused balance-flag and hinge-retirement checks](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+and standing-rider and later monitor comparisons in the
 [standalone complete-emerald replay](../../src/test/java/com/openggf/tests/trace/s2/completeemeralds/TestS2CompleteEmeraldsSeg19Mcz2SegmentTraceReplay.java).
-The balance policy is derived from the object type and adds no rewind state.
+Both checks use the existing bridge state.
 Drawbridge-specific rewind, viewport, donor and character breadth remain open.
 
 S2 swinging platforms ($15) have a
@@ -141,6 +141,30 @@ and a Tails landing comparison in the Mystic Cave Act 2 complete-emerald
 replay. The height is derived from the existing platform configuration and
 adds no rewind state. Rewind during rider contact and route checks in other
 acts remain open.
+
+S2 Oil Ocean oil ($07) and sliding spikes ($43) have focused checks for
+[airborne release and continued carry](../../src/test/java/com/openggf/tests/TestOilSurfaceManager.java)
+and [paired retirement](../../src/test/java/com/openggf/game/sonic2/objects/TestOOZPlacedObjectGaps.java).
+The complete-emerald act replays exercise Tails crossing from the oil into
+air and the later horizontal fan pass. Donor, viewport and contact rewind
+coverage remain open.
+
+S2 Metropolis rotating platforms ($6E) have a
+[balance width check](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+and a stopped rider comparison in the Metropolis Act 3 complete-emerald
+replay. Other subtype, route and rider rewind checks remain open.
+
+S2 Metropolis spin tubes ($67) have a
+[capture input and unload check](../../src/test/java/com/openggf/game/sonic2/objects/TestMTZSpinTubeObjectInstance.java).
+The complete-emerald Act 2 replay compares the delayed logical pad during
+Tails' push response. Other teams, tube exits and mid-tube rewind remain open.
+
+The S2 Death Egg Robot ($C7) has an
+[initial head contact check](../../src/test/java/com/openggf/tests/TestDEZDeathEggRobot.java),
+an [object graph rewind check](../../src/test/java/com/openggf/game/sonic2/objects/bosses/TestS2DeathEggRobotGraphRewind.java),
+and an early contact comparison in the Death Egg complete-emerald replay.
+Rewind across the rise-to-fight boundary, other teams and complete encounter
+comparison remain open.
 
 S2 Competition monitor outcomes (2026-11-09): eight cold-title EHZ1 fixtures
 exercise P1 breaking for all eight outcomes and hold the award for six seconds.

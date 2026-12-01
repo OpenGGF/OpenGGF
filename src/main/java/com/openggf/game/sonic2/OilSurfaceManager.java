@@ -202,32 +202,17 @@ public class OilSurfaceManager {
                 player.setAir(true);
                 return;
             }
-            if (player.isHurt() && player.getAir()) {
-                // Hurt recoil owns the airborne state after the boss touch; Obj07 must not re-seat it.
+            // PlatformObject_SingleCharacter (s2.asm:35737-35755) drops the
+            // oil's standing latch whenever the player has become airborne.
+            if (player.getAir()) {
                 clearOilSupport(player, state);
                 return;
             }
 
-            // Movement runs before this manager and can temporarily set air=true.
-            // Only release support when the player is actually moving upward.
-            if (shouldExitOilSupport(player)) {
-                clearOilSupport(player, state);
-                return;
-            }
-
-            // ROM: when already standing (status bit set), the standing branch of
-            // PlatformObject_SingleCharacter calls MvSonicOnPtfm (s2.asm:35622-35641),
-            // which positions y_pos(a1) = y_pos(a0) - d3 - y_radius
-            // = oilY - submersion - yRadius. MvSonicOnPtfm does NOT touch x_vel,
-            // inertia, or y_vel - those evolve through normal player physics.
-            //
-            // ROM writes only the integer half (move.w to y_pos), so the
-            // sub-pixel fraction is preserved. Use the preserve-subpixel setter
-            // so engine sub-pixel accumulators stay aligned with ROM.
+            // MvSonicOnPtfm (s2.asm:35641-35662) carries an existing rider
+            // by writing integer position only. The player's on-object bit
+            // and this platform's standing latch can differ after a release.
             int targetY = oilY - state.submersion - player.getYRadius();
-            clearAirForOilSupport(player);
-            player.setOnObject(true);
-            latchOilSupport(player);
             player.setCentreYPreserveSubpixel((short) targetY);
         } else {
             // Not on oil - recover submersion counter
@@ -370,13 +355,6 @@ public class OilSurfaceManager {
         } else {
             player.setAir(false);
         }
-    }
-
-    /**
-     * End support only when the player is actively moving upward.
-     */
-    private boolean shouldExitOilSupport(AbstractPlayableSprite player) {
-        return player.getYSpeed() < 0 || player.isJumping();
     }
 
     private void clearOilSupport(AbstractPlayableSprite player, PlayerOilState state) {

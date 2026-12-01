@@ -140,7 +140,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
             0x8F,  // FrontLowerLeg
             0x00,  // UpperArm
             0x86,  // FrontThigh
-            0x2A,  // Head (hittable!)
+            COLLISION_HEAD,
             0x8B,  // Jet
             0x8F,  // BackLowerLeg
             0x9C,  // BackForearm
@@ -1445,7 +1445,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
         }
     }
 
-    /** Initialize child collision flags (ROM: ObjC7_InitCollision, s2.asm:83282) */
+    /** ObjC7_InitCollision (s2.asm:83958-83982) first sets child flags after the rise. */
     private void initChildCollisions() {
         for (int i = 0; i < childComponents.size() && i < CHILD_COLLISION.length; i++) {
             if (childComponents.get(i) instanceof AbstractBossChild child) {
@@ -2057,11 +2057,6 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                         headRoutine = 8;
                     }
                 }
-                case 8 -> {
-                    // ROM routine 8 (loc_3DC46): Active fight state — head is hittable.
-                    // ROM: move.b #-1,collision_property(a0) every frame
-                    collisionFlags = COLLISION_HEAD;
-                }
             }
             updateDynamicSpawn();
         }
@@ -2102,9 +2097,8 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
 
         @Override
         public int getCollisionProperty() {
-            // ROM: move.b #-1,collision_property(a0) every frame in routine 8.
-            // Value -1 (0xFF unsigned) tells Touch_Enemy to always process the hit;
-            // HP tracking is handled by the parent body's onHeadHit() method.
+            // loc_3DC46 (s2.asm:83495-83497) keeps the head's collision property
+            // at -1. The parent controls the flags and tracks the shared hit count.
             return -1;
         }
 

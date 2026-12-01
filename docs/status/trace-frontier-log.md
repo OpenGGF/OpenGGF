@@ -125679,3 +125679,101 @@ now sets Tails' onscreen render flag before its isolated solid check.
 SolidObject (s2.asm:35014-35025) reads that bit for the sidekick. The fixture
 has no BuildSprites or gameplay camera, so its earlier camera exception
 prevented both speed and pushing assertions from running.
+
+## 2026-12-01 — S2 late-zone object ownership
+
+Lane L6, `bugfix/ai-trace-s2-late-zones` over `25b0064323`. The ROM
+object passes explained six independent Sonic/Tails complete-emerald
+frontiers.
+
+- **MCZ2.** loc_2A1B4 (s2.asm:57176-57194) retires Obj81 against its
+  stored hinge at $0278. The lowered collision centre $02C0 kept both
+  engine slots occupied at frame 853 and shifted subsequent allocations.
+  The native broken monitor's ring icon eventually took an already-passed
+  slot and first rose on the next pass. Hinge-based retirement restores
+  that allocation order and removes the single early ten-ring award.
+- **OOZ1.** Obj1F's sub_10B36 (s2.asm:23832-23855) can clear Tails'
+  on-object status while Obj07 retains its own standing bit.
+  PlatformObject_SingleCharacter (s2.asm:35737-35755) releases any
+  airborne rider and MvSonicOnPtfm (s2.asm:35641-35662) limits continued
+  carry to position. At frame 229 Tails leaves the oil with zero vertical
+  speed, keeping Y at $0746.
+- **OOZ2.** loc_23F0A (s2.asm:50018-50039) tests both Obj43 travel
+  endpoints against the loader's coarse camera coordinate
+  (ObjectsManager_Main, s2.asm:33032-33036). Preserving the pair through
+  the correct object-window boundary keeps the earlier slot occupied.
+  This restores the horizontal fan's dispatch after the elevator at
+  frame 2882.
+- **MTZ2.** Obj67 uses the player's own object-control bits at capture
+  (loc_271D0, s2.asm:53475-53510) and release (loc_272EE, s2.asm:53570-53580).
+  Obj01_Control (s2.asm:36232-36237) can still read the physical pad, and
+  Sonic_RecordPos (s2.asm:36341-36354) stores it in the follower history.
+  Setting the global control lock from the tube had held Right at frame 743.
+  Tails consumed that input 16 rows later during his push response.
+- **MTZ3.** Obj6E_Init (s2.asm:55064-55087) uses subtype width $28 for
+  the platform in this replay. Sharing the native width with the
+  stopped-rider balance check preserves Wait at frame 336.
+- **DEZ1.** loc_3DC46 (s2.asm:83495-83497) writes the head's collision
+  property. The body publishes collision flags through ObjC7_InitCollision
+  (s2.asm:83958-83982) after the rise. The head now honours the body's
+  collision phase, avoiding an early bounce at frame 1748.
+
+| Segment | First comparison disagreement before | After | Grouped errors | Compared rows |
+| --- | --- | --- | ---: | ---: |
+| MCZ2 | 2319 rings 23/33 | 2811 X speed -$0328/-$0370 | 24,411 → 24,410 | 8,610 |
+| OOZ1 | 229 Tails Y $0746/$0747 | 450 art edge 1 owner Sonic/Tails | 23,935 → 23,190 | 11,557 |
+| OOZ2 | 2882 X $1445/$1448 | 4547 X speed -$0212/-$01CA | 9,846 → 9,844 | 8,591 |
+| MTZ2 | 759 Tails ground speed $0000/$000C | 2409 art edge 0 present true/false | 21,569 → 20,187 | 6,542 |
+| MTZ3 | 336 animation $05/$0C | 3502 X speed $009E/$0056 | 31,987 → 31,972 | 11,341 |
+| DEZ1 | 1748 Y speed $0588/-$0588 | Pass | 2,315 → 0 | 5,578 |
+
+The base for MCZ2, OOZ and MTZ2 was `25b0064323`. MTZ3 and DEZ1 used the full
+fleet comparison at `f875283ace`. The intervening runtime edits address
+the test route planner and two Mystic Cave objects absent from these
+two native traces. Every baseline and candidate reached the full gate.
+MCZ2, OOZ2, MTZ2, MTZ3 and DEZ1 add zero expanded field-row disagreements.
+MTZ2 removes 10,811.
+OOZ1 removes 34,334 and adds 10,252. Its first remaining divergence was
+already present at frame 450, when Sonic publishes mapping $2E and its art
+submission in the ROM. The engine still has $2D and submits Tails' art.
+The changed art counters add disagreements from frame 451. The first
+non-art addition is Tails' held input at 3901 during an existing
+later movement cascade.
+
+At frame 450, OilSlides still reads the previous neutral logical pad
+and retains Sonic's left-facing status. Sonic_Move (s2.asm:36551-36565)
+then takes the sliding branch before reading the newly held Right.
+The engine's direction prelude runs before its sliding branch, so
+it can write the MoveRight animation restart on a pass that skips
+the turn. This is the next OOZ1 candidate.
+
+The next MCZ2, OOZ2, MTZ2 and MTZ3 disagreements coincide with the native Super
+transition, as do the unchanged MCZ1 frame 2294 and MTZ1 frame 2106
+frontiers. The lane leaves the shared Emerald_count import to L5.
+
+The first command measured the initial object candidate with the optional
+slot-occupancy observer. The second uses the ordinary replay path to
+repeat Oil Ocean and measure spin-tube input.
+
+```sh
+OGGF_SLOT_PROBE=1 OGGF_SLOT_PROBE_FULL=1 OGGF_SLOT_PROBE_OUT="$PWD/target/l6-local-candidate-slots" \
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS2CompleteEmeraldsSeg19Mcz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg20Ooz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg21Ooz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg24Mtz3SegmentTraceReplay,TestS2CompleteEmeraldsSeg28Dez1SegmentTraceReplay,TestOilSurfaceManager,TestTasS2OilHops,TestTasS2OilMomentum,TestSonic2ChainResetOwners,TestOOZPlacedObjectGaps,TestSonic2ObjectBugFixes,TestDEZDeathEggRobot,TestS2DeathEggRobotGraphRewind' \
+  -Dopenggf.surefire.reports=target/l6-local-candidate-tests \
+  -Dopenggf.trace.reports=target/l6-local-candidate-traces test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS2CompleteEmeraldsSeg20Ooz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg21Ooz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg23Mtz2SegmentTraceReplay,TestOilSurfaceManager,TestTasS2OilHops,TestTasS2OilMomentum,TestMTZSpinTubeObjectInstance,TestSonic2ChainResetOwners' \
+  -Dopenggf.surefire.reports=target/l6-oil-tube-tests \
+  -Dopenggf.trace.reports=target/l6-oil-tube-traces test -B
+```
+
+Both commands found the verified ROM. The first ran 165 checks including
+the five replays. The four remaining replay assertions and one incorrect
+oil-test expectation were its only failures. The second ran 36 checks,
+including all 12 oil tests and both spin-tube tests. Its three remaining
+replay assertions were the only failures. It reproduced the two OOZ
+comparison bodies exactly. Across the two commands, all 162 distinct
+focused tests passed after correcting the oil-test expectation. Both runs
+had zero skips and zero execution errors. The 70 object tests include the
+Metropolis cog camera regression. MTZ3 was measured before adding Obj67
+and needs a combined run with the spin-tube change and L5's importer.

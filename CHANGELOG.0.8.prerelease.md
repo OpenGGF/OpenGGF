@@ -344,8 +344,19 @@ under the matching area heading; see the
   children that fit in the object slots available when it loads. In two-player
   mode, crates that survive the unload of their parent's block keep their
   original display orientation. The drawbridge skips edge balancing for
-  riders, matching the cartridge. Swinging platforms use the same contact
-  height when a player lands and while they ride.
+  riders and unloads when its hinge leaves the object window. Swinging
+  platforms use the same contact height when a player lands and while they ride.
+
+- **Sonic 2 Oil Ocean:** the oil surface releases riders as soon as they become
+  airborne. Sliding spike pairs stay active while either travel endpoint is
+  inside the cartridge's object window.
+
+- **Sonic 2 Metropolis:** rotating platforms use their subtype width to decide
+  when a rider balances at an edge. Spin tubes keep sampling the pad while
+  carrying Sonic, so Tails receives the correct follower inputs.
+
+- **Sonic 2 Death Egg:** the Death Egg Robot's head becomes vulnerable when the
+  body finishes rising.
 
 - **Sonic 2 Chemical Plant Act 2:** the visible water surface and underwater
   palette split now bob at the same height where Sonic enters the water.

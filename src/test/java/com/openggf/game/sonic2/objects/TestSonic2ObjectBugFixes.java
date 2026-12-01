@@ -318,6 +318,17 @@ class TestSonic2ObjectBugFixes {
     }
 
     @Test
+    void loweredMczDrawbridgeRetiresAgainstItsHinge() throws Exception {
+        var bridge = new MCZDrawbridgeObjectInstance(
+                new ObjectSpawn(0x0278, 0x0500, Sonic2ObjectIds.MCZ_DRAWBRIDGE, 0, 0, false, 0),
+                "MCZDrawbridge");
+        setIntField(bridge, "collisionX", 0x0278 + 0x48);
+
+        assertFalse(S2ObjectWindowing.markObjGone(bridge.getX(), 0x0300));
+        assertTrue(S2ObjectWindowing.markObjGone(bridge.getOutOfRangeReferenceX(), 0x0300));
+    }
+
+    @Test
     void swingingPlatformUsesNativeHeightForBothLandingAndRiding() {
         SwingingPlatformObjectInstance platform = new SwingingPlatformObjectInstance(
                 new ObjectSpawn(0x0400, 0x0300, Sonic2ObjectIds.SWINGING_PLATFORM, 1, 0, false, 0),
@@ -686,6 +697,16 @@ class TestSonic2ObjectBugFixes {
 
         assertEquals(0x0BC0, platform.getOutOfRangeReferenceX(),
                 "Obj6E loc_28466 checks objoff_34, not moving x_pos(a0), for MarkObjGone");
+    }
+
+    @Test
+    void largeRotPformUsesSubtypeWidthForRiderBalance() {
+        LargeRotPformObjectInstance platform = new LargeRotPformObjectInstance(
+                new ObjectSpawn(0x0400, 0x0240, Sonic2ObjectIds.LARGE_ROT_PFORM, 0x10, 0, false, 0),
+                "LargeRotPform");
+
+        assertEquals(0x28, platform.getBalanceWidthPixels());
+        assertEquals(0x33, platform.getSolidParams().halfWidth());
     }
 
     @Test
