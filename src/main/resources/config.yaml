@@ -25,7 +25,7 @@ display:
   colorProfileToggleKey: V   # Runtime key to cycle the display color profile
   interpolationToggleKey: N # Runtime key to toggle and save presentation interpolation
   fps: AUTO # Display refresh (region rate if unknown), or a positive rendering limit; gameplay/audio stay at 50/60 Hz
-  interpolation: false # Smooths motion above the region rate; up to one tick of visual latency; recordings/screenshots stay exact
+  interpolation: false # Smooths above the region rate and at fractional Game Speed in levels; live recordings/screenshots stay exact
   pacing: "AUTO"   # AUTO locks to a display refresh near the region rate; EXACT keeps nominal game speed
 
 # ── Interface ──

@@ -167,7 +167,14 @@ class TestSonicCdUserRecording {
             assertEquals(UserRecordingPlaybackState.PAUSED_ON_DESYNC, replay.currentPlaybackState());
         } finally {
             try {
-                if (engine != null) engine.closeConfiguredHeadlessSession();
+                if (engine != null) {
+                    try {
+                        // The desync case leaves playback paused with live input ownership.
+                        engine.getGameLoop().userRecordingSessionLauncher.endPlaybackSession();
+                    } finally {
+                        engine.closeConfiguredHeadlessSession();
+                    }
+                }
             } finally {
                 restoreProperty(CdHostedMedia.DISC_PATH_PROPERTY, originalDisc);
                 restoreProperty(CdHostedMedia.MEDIA_ROOT_PROPERTY, originalRoot);
