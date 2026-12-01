@@ -1143,3 +1143,12 @@ observed rows have no pre-fix comparison control; 478,699 raw ERROR tuples in
 that suffix remain unqualified. Its first errors are Tails state at row19519;
 this correction does not investigate them. Missing row IDs are not synthesized,
 and reaching the final assertion is not a parity pass.
+
+## Standalone entry assembly (2026-12-01)
+
+`TestLevelEntryProvenance#standaloneFreshAssemblyDispatchesLateZoneStartupObjects`
+checks that the Sonic+Tails start-table entry re-creates
+`Obj_LevelIntro_PlayerRun` after the placement reset and dispatches its P1
+lock in the uncounted assembly pass. The DEZ1 comparison is the segment
+named `ssz` in the Sonic+Tails complete-emerald fixture.
+[Trace results](../../../status/trace-frontier-log.md#2026-12-01--late-zone-startup-dispatch).

@@ -2993,3 +2993,11 @@ simultaneous AIZ1 hollow-tree ride, new direction presses with overlapping
 inputs during HCZ1 Mega Chopper capture, and DEZ2 collision path selection
 with synthetic spring subtypes. The DEZ2 cartridge placements all use
 subtype $02. Existing team, width, donor and route obligations still apply.
+
+## Late-zone standalone entry assembly — 2026-12-01
+
+The Sonic+Tails regression covers the assembly pass at
+[Death Egg act 1](../architecture/validation/levels/s3k-dez-act1.md#standalone-entry-assembly-2026-12-01)
+and [the ending](../architecture/validation/levels/s3k-ending.md#standalone-entry-assembly-2026-12-01).
+The measurements cover native viewport startup. Route parity and the rest of
+each act's character, viewport and lifecycle matrix remain tracked separately.

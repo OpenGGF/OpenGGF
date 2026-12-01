@@ -125650,3 +125650,65 @@ The corrected regression and all keep-green selectors passed. Surefire
 reported 143 tests with zero failures, errors or skips. A two-tick probe with
 the same neutral-input roster setup observed `$0FF9 → $0FF9` with the pre-fix
 classes and `$FFF9 → $0FF9` with the candidate.
+
+## 2026-12-01 — Late-zone startup dispatch
+
+Fleet L12, branch `bugfix/ai-trace-s3k-late-zones`, based on the HPZ
+checkpoint `00ac27539d`. The startup fix covers the Sonic+Tails `ssz`
+(DEZ1) and `ddz` (ending) segments.
+
+The standalone prelude resets placement before the uncounted `loc_6468`
+initial object walk (sonic3k.asm:7881-7889). Restore the two allocations
+owned by `loc_69AE` (sonic3k.asm:8288-8292) and `Ending_ScreenInit`
+(sonic3k.asm:120904-120908) at the existing placement-reset hook.
+
+The paired 320px setup probe used the same ROM and fixture inputs with
+the pre-fix and candidate classes. The restored DEZ1 intro locks Sonic
+before the first gameplay input. Its `loc_44A26` force-scroll publication
+(sonic3k.asm:89986-90005) preserves camera X at `$0040` through the first tick.
+The ending assembly changes from ground speed zero with Tails present
+to `$0800` with Tails retired, as `loc_5D8BC` writes
+(sonic3k.asm:123677-123692).
+
+An exploratory arm moved `DEZ3_ScreenInit` (sonic3k.asm:120291-120344)
+before the same assembly pass. Sonic's first walk reached the observed
+`$0036,$00CD`, but both players had incorrectly acquired the entry floor
+in assembly and became airborne on frame 0. The arm increased grouped
+errors from 504 to 755 and failed
+`TestDezFinalScreenEntry.firstProductionFrameAllocatesSupportsAndStartsForcedEntryOnlyOnce`
+(`$0030` vs `$0036` after one tick), so it was removed.
+
+The native `Sonic_Start_Locations` DEZ boss entry (sonic3k.asm:202458-202459)
+loads `$0060,$0070` before `loc_7FDE2` (sonic3k.asm:171049-171069) writes
+`$0030,$00CD`. The standalone fixture positions Sonic at the latter point
+before the assembly dispatch. In the exploratory arm the entry floor
+could therefore seat both players before the boss took control. An
+isolated diagnostic with the ROM's start table placement preserved grounded
+status and the scripted walk through the first eight movie rows. This is
+evidence for a separate DEZ3 entry fix. The Act3 counter bank is already
+restored by the existing `loc_5A49A` consumer (sonic3k.asm:120364-120378).
+
+With the two restored allocation paths enabled, the first combined replay
+run moved DEZ1 from frame 0 camera X to frame 4198 mapping, removing 132
+divergent frame/field pairs. It moved the ending from frame 0 ground speed
+to frame 13693 rings, removing 107,836 divergent pairs. The ending reached
+one additional deferred-art submission error at its last comparison row,
+14824. The native reunion grants 50 rings, then drains one every 61 player
+ticks (`Ending_Give_SuperSonic`, sonic3k.asm:181537-181544, and
+`SonicKnux_SuperHyper`, sonic3k.asm:23615-23652). The engine's ending form
+update omits this drain.
+
+The final rerun with the DEZ3 arm removed reproduced both advances.
+The bounded comparison reached all five gates and recorded zero skips or
+harness errors. DEZ3, HPZ2 and HPZ3 matched the fleet baseline's exact
+divergent frame/field spans. The grouped counts were DEZ1 3,038 → 3,036
+and ending 449 → 2. All 83 focused cases passed, including both startup
+regressions, all 15 existing DEZ3 screen-entry cases and the S3K keep-green
+selection. Surefire exited 1 for the five remaining trace assertions.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsSszSegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestS3kSonicTailsDez238SegmentTraceReplay,TestS3kSonicTailsHpz2SegmentTraceReplay,TestS3kSonicTailsHpz3SegmentTraceReplay,TestLevelEntryProvenance,TestDezFinalScreenEntry,TestS3kEndingFreshLevelTerrainWait,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils" \
+  -Dopenggf.surefire.reports=target/l12/startup-final \
+  -Dopenggf.trace.reports=target/l12/startup-final-traces test -B
+```

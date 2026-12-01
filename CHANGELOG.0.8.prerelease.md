@@ -16,6 +16,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Death Egg act 1 and the Sonic 3 & Knuckles ending** dispatch their startup
+  objects before the first gameplay tick when a standalone replay resets
+  object placement.
+
 - **Sonic 3 & Knuckles** preserves Tails' signed vertical position through his
   final death tick. The next control tick applies the normal level wrap.
 
