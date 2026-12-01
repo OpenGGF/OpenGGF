@@ -488,6 +488,67 @@ results and its fades, disc readiness, actual lost V-INTs, and later gameplay
 waits. Normal play runs the same fade and gameplay boundary without recorded
 lag. Exact live hardware pacing remains outside this extension.
 
+### 2026-12-01 approved extension — Sonic CD SPMM results setup
+
+Scope is the in-resident SPMM results initialization after the 24 ordinary
+`FadeToWhite` VSyncs and the SPSS completion handshake, through arming the first
+routine-5 results VSync. `Results` selects its own palette, decodes the resident
+results art and USA extra-player text, and builds its base tilemaps (`Special
+Stage/Main.asm:281–353`). `VInterrupt` may take `VInt_Lag` while the first results
+VSync is unarmed (`Main.asm:884–905,999–1007`). Routine 5 is the existing
+`VInt_Results` (`Main.asm:963–969`).
+
+Both USA campaign observations show 24 ordinary whiteout VSyncs, a completed Sub CPU
+handshake on the final whiteout row, and 19 executed `VInt_Lag` entries in the setup
+that follows. The first lag entry sees unarmed routine 6 before setup selects routine
+5. The other 18 see unarmed routine 5. The first serviced routine 5 is BK2 row 14289
+in the failed visit and 11265 in the won visit. These counts are evidence for the
+observed movies. They do not define an engine duration.
+
+A dedicated V5 run-root timing stream represents qualified setup lag and the observed
+end of setup on absolute physical BK2 rows, including the special-stage-to-results
+gap. The recorder qualifies the installed SPMM V-INT target and opcode, observes
+actual `VInt_Lag` execution inside results setup, and qualifies the first routine-5
+VSync call and service. If lag and the end of setup share a physical row, retain
+their observed order. Structural transition intervals bound validation and supply no
+release. Reject misplaced or out-of-order events and an unqualified handler. Missing
+streams provide no recorded timing authority.
+
+The existing timing port and guard confine admission to an independently selected,
+prepared, resumable SPMM results setup using verified ROM-backed assets. Match the
+represented setup instance and its stable ROM-backed operation identity before
+retaining or releasing its pending continuation. Production owns the controller,
+palette, live score and Time Stone state, real art preparation, and first ordinary
+results VSync. An admitted lag row consumes physical input time without running
+ordinary results service. The timing stream supplies no gameplay values, counters,
+decoder position, hardware work selection, or comparison data. Admission uses the
+existing physical run cursor. No fixture, route, zone, or game-name selection
+participates. The guard confines setup admission to the timing port, CD run
+coordinator and SPMM production results owner.
+
+Normal play executes the same counted fade and production setup with immediate
+readiness. This extension adds no disc load kind and changes no `scd_stage_load`
+edge. It does not cover the later results whiteout or the separate R12A `RunMMD` load
+and does not emulate CPU, VDP, or bus timing.
+
+The run-root payload is `special_results_setup_timing.jsonl` or its gzip form.
+Each event carries `event`, `raw_frame`, `setup_ordinal`,
+`submission_fingerprint` and `handler`. Consecutive run-local setup ordinals
+start at zero. `results_setup_lag` uses handler `vint_lag`.
+`results_setup_end` uses `vint_results`. It records the arm row and is
+qualified by the first serviced results VSync on the next row. For a setup
+with lag, the end event follows the last lag event on that same row.
+A zero-lag setup has just the end event. The fingerprint is the SHA-256 of
+UTF-8 `SPMM Results Setup\n` followed by the canonical resident SPMM
+program fingerprint. This domain identifies the deterministic preparation
+inside that independently resolved SPMM program.
+
+The failed visit serviced the exit whiteout on BK2 14246–14269, then took
+`VInt_Lag` on 14270–14288. The won visit serviced the whiteout on
+11222–11245 and took `VInt_Lag` on 11246–11264. In both, the first lag
+occurs around `InitMDResults`. The remaining interrupts bracket the resident
+`NemDec` calls and `DrawResultsBase` (`Results`, Special Stage/Main.asm:319–353).
+
 ### 2026-08-20 coverage status: contract, implementation, fixtures
 
 Three questions have three different answers, and conflating them has already

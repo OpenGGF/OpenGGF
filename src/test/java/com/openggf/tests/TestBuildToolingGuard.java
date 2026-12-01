@@ -4333,7 +4333,7 @@ class TestBuildToolingGuard {
         assertTrue(modules.contains("url = https://github.com/OpenGGF/TraceChaser.git"));
         assertFalse(modules.substring(modules.indexOf("[submodule \"tools/tracechaser\"]"))
                 .contains("branch ="), "TraceChaser must never float on a branch");
-        assertEquals("160000 64e3e3830d2327af97cc0daef8fc9089bb4dc28e 0\ttools/tracechaser",
+        assertEquals("160000 0ac37d7e5a3754b3754f70e3ddf6c1c1dee75b9a 0\ttools/tracechaser",
                 gitOutput(Path.of("."), "ls-files", "-s", "--", "tools/tracechaser").strip());
 
         String pom = Files.readString(Path.of("pom.xml"));

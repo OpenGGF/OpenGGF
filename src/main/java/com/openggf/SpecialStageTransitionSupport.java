@@ -6,6 +6,9 @@ import com.openggf.game.EmeraldRewardKind;
 import com.openggf.game.AbstractLevelEventManager;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
+import com.openggf.game.InLevelTitleCardCoordinator;
+import com.openggf.game.RespawnState;
+import com.openggf.game.SpecialStageReturnSpawn;
 import com.openggf.game.SpecialStageEntryRequest;
 import com.openggf.game.SpecialStageProvider;
 import com.openggf.level.BigRingReturnState;
@@ -116,6 +119,54 @@ final class SpecialStageTransitionSupport {
         }
         levelManager.loadCurrentLevel();
         return enteredFromSanctuary(rewardKind);
+    }
+
+    static void restoreResultsReturnPlayers(GameLoopSpecialStageLifecycle.Host host, int zoneIndex, int actIndex) {
+        // Restore after native player assembly and before its initial object pass.
+        // The locked title prefix can precede player creation.
+        String mainCode = host.mainCharacterCode();
+        var sprite = host.sprites().getSprite(mainCode);
+        if (sprite instanceof AbstractPlayableSprite playable) {
+            RespawnState checkpointState = host.level().getCheckpointState();
+
+            if (host.level().hasBigRingReturn()
+                    && (host.level().isSanctuaryOriginRestorePending(zoneIndex, actIndex)
+                        || host.level().sanctuaryReentryStage().isEmpty())) {
+                // S3K big ring path: restore all Saved2_* state
+                host.restoreBigRingReturn(playable);
+            } else if (checkpointState != null && checkpointState.isActive()) {
+                // S2 checkpoint star path: restore to checkpoint (ROM: Saved_* variables)
+                checkpointState.restoreToPlayer(playable, host.camera());
+            } else {
+                // No checkpoint - camera will follow player at level start position
+                host.camera().updatePosition(true);
+            }
+
+            // Freeze all movement during title card
+            playable.setXSpeed((short) 0);
+            playable.setYSpeed((short) 0);
+            playable.setGSpeed((short) 0);
+            playable.setAir(false);
+            // Clear death/hurt state to prevent dying during title card
+            playable.setDead(false);
+            playable.setHurt(false);
+            playable.setDeathCountdown(0);
+            playable.setInvulnerableFrames(0);
+            playable.setRolling(false);
+            // Restore visibility and controls (cleared by S3K big ring entry sequence)
+            playable.setHidden(false);
+            playable.setObjectControlled(false);
+            // Unfreeze camera (frozen by S3K big ring entry sequence)
+            host.camera().setFrozen(false);
+
+            // ROM SpawnLevelMainSprites_SpawnPlayers, both arms
+            // (docs/skdisasm/sonic3k.asm:8399 sidekick, :8420 Tails-as-Player_1).
+            SpecialStageReturnSpawn.applyMainCharacterSpawnOffset(playable, host.config());
+            SpecialStageReturnSpawn.respawnSidekicks(
+                    playable, host.sprites().getSidekicks(), host.level());
+        }
+        InLevelTitleCardCoordinator.prepareResultsTransition(
+                sprite, host::lockTitleControls, host::module, host.sprites(), host.level());
     }
 
     private static boolean loadSanctuaryOriginLevel(LevelManager levelManager) {

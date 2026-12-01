@@ -338,6 +338,13 @@ final class GameLoopPlcLifecycle {
         fade.startFadeToWhite(wrap(context, completion));
     }
 
+    static void startCountedWhiteout(GameplayModeContext context, FadeManager fade, Runnable completion,
+                                     int passesPerChannel, boolean afterFadeTick) {
+        com.openggf.graphics.FadeManagerInternalAccess.startFadeToWhite(
+                fade, wrap(context, completion), passesPerChannel);
+        if (!afterFadeTick) fade.deferFirstStepToNextVint();
+    }
+
     static void startFromWhite(GameplayModeContext context, FadeManager fade, Runnable completion) {
         fade.startFadeFromWhite(wrap(context, completion));
     }
