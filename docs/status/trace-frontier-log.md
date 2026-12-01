@@ -125747,3 +125747,47 @@ bootstrap errors, against L1's gate-complete 5,272-error bridge-only
 comparison. The run passes 149 of 150 tests, with LRZ the only assertion
 failure, zero execution errors and zero skips. The bridge commit is a
 local verification prerequisite.
+
+### 2026-12-01 — HCZ end-boss water column capture
+
+`HCZEndBossColumn_ProcessPlayer` (`sonic3k.asm:141879-141890`) tests
+`invulnerability_timer` before the capture region. The engine used its
+combined damage-immunity query, so the column missed Super Sonic even
+though his hurt timer was zero. At HCZ4 frame 2008 the candidate captures
+at `$40B9,$07CE` and publishes `$0080,$0000` velocity, matching the
+cartridge. At the same row the baseline leaves Sonic at `$40B9,$07D0`
+with no capture. The focused witness fails on the baseline with an active
+invincibility power and cleared hurt timer. The candidate preserves the
+power and still rejects capture while the hurt timer is active.
+
+Matched reference and candidate runs used JDK 25 and the verified locked-on
+ROM. Baseline `dd1322c027` included the new focused witness and a read-only
+chain observer. All nine baseline level report bodies were identical to
+the previous checkpoint's chain comparison. The candidate also had L8's
+standalone object-startup runtime patch `f531715b50` locally for segment
+diagnosis. Its changes are confined to the standalone bootstrap method,
+which the continuous chain does not call.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dtest=TestS3kSonicTailsCompleteEmeraldRunChain,TestHczEndBossWaterColumnControlPolicy,TestHczEndBossTerminalOwnership,TestS3kHczEndBossGraphRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/l2-hcz-water-fix-reports \
+  -Dopenggf.trace.reports=target/l2-hcz-water-fix-traces test -B
+```
+
+The first non-camera mismatch in HCZ4 advances from frame 2008 `y` to frame
+2054 `x` (`$40D8/$40D9`) and the segment comparison falls from 24,129 to
+13,318 errors. The frame 940 camera mismatch persists. The eight preceding
+level reports match the baseline byte for byte. The chain compares the
+Marble Garden level segment and reaches the Carnival Night boundary at
+BK2 131870, where destination admission fails. The baseline stopped at
+Marble Garden admission at BK2 100896. The first non-camera MGZ difference
+is frame 18144 `sidekick_y` (`$07A3/$07A2`), with 69,933 errors in the
+newly compared segment. The HCZ-to-MGZ continuation retains live engine
+state.
+
+The selection passes 93 of 94 tests, including 60 S3K keep-green checks, 17
+water-column controls, 12 boss terminal checks and four boss graph rewind
+cases. The chain is the sole assertion failure, with zero execution errors
+or skips. Machine admission took about 1,825 seconds, internal Maven
+admission 363 seconds, and Maven execution 125 seconds.

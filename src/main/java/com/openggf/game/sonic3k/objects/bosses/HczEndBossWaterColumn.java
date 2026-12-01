@@ -789,8 +789,9 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
             return false;
         }
 
-        // ROM: tst.b invulnerability_timer(a2) — invulnerable → displace off
-        if (sprite.getInvulnerable()) {
+        // HCZEndBossColumn_ProcessPlayer tests the hurt timer byte
+        // (sonic3k.asm:141879-141890). Powers such as invincibility do not block capture.
+        if ((sprite.getInvulnerableFrames() & 0xFF) != 0) {
             if (isGrabbed) {
                 clearGrabFlag(sprite, playerIndex);
                 ObjectControlState.none().applyTo(sprite);

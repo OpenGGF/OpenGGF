@@ -376,7 +376,9 @@ under the matching area heading; see the
   scaled fly-by art.
 
 - **Hydrocity Zone Act 2:** the boss turbine starts the rising water platform
-  on the correct frame, so rolling Tails lands at the original height.
+  on the correct frame, so rolling Tails lands at the original height. The
+  water column can lift Super Sonic and players with the invincibility power
+  once their hurt timer has expired.
 
 - **Frame interpolation background continuity:** vertical camera movement no longer
   mistakes parallax band crossings for horizontal teleports. The previous frozen

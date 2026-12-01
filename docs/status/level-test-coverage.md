@@ -226,6 +226,8 @@ HCZ2 boss setup (2026-11-03): the [HCZ2 matrix](../architecture/validation/level
 
 HCZ2 end-boss platform landing (2026-11-22): the [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#end-boss-platform-allocation-and-rolling-tails-landing) covers same-pass turbine allocation, rolling P2 placement, fractional position, continued riding, and the passing boss graph rewind selection.
 
+HCZ2 end-boss capture (2026-12-01): the [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#end-boss-water-column-and-hurt-timer) covers admission with a hurt timer and an invincibility power, super capture in the continuous Sonic+Tails run, and the focused boss rewind and terminal checks.
+
 S3K shake/visibility maintenance (2026-11-03; contributor cleanup 2026-11-07): the
 [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md) records pending shake
 phase, natural-stop/exit, handler-lifetime and rewind checks; the [LRZ1 matrix](../architecture/validation/levels/s3k-lrz-act1.md)

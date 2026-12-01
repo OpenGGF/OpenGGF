@@ -172,6 +172,33 @@ class TestHczEndBossWaterColumnControlPolicy {
     }
 
     @Test
+    void captureChecksHurtTimerIndependentlyOfTheInvincibilityPowerUp() throws Exception {
+        HczEndBossWaterColumn column = newWaterColumn();
+        TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        player.setCentreX((short) (column.getX() - 15));
+        player.setCentreY((short) 0x07C0);
+        player.setInvincibleFrames(60);
+        player.setInvulnerableFrames(1);
+        var capture = HczEndBossWaterColumn.class.getDeclaredMethod(
+                "applyGrabAndCarry", com.openggf.sprites.playable.AbstractPlayableSprite.class,
+                int.class, int.class, int.class);
+        capture.setAccessible(true);
+
+        capture.invoke(column, player, 0, 0x07B8, 0);
+
+        assertFalse(player.isObjectControlled(), "the hurt timer blocks capture");
+        assertEquals(0x07C0, player.getCentreY());
+        player.setInvulnerableFrames(0);
+
+        capture.invoke(column, player, 0, 0x07B8, 0);
+
+        assertTrue(player.isObjectControlled(), "invincibility alone permits capture");
+        assertEquals(0x07BE, player.getCentreY(), "capture immediately lifts the player");
+        assertEquals(0x80, player.getXSpeed());
+        assertEquals(60, player.getInvincibleFrames());
+    }
+
+    @Test
     void bladeImpactUsesNativeHarmfulCollisionDuringFirstThreeFrames() throws Exception {
         HczEndBossImpactFixture fixture = newImpactFixture();
         HczEndBossBladeImpactExplosion impact = fixture.impact();

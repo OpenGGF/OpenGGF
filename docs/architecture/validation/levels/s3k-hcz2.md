@@ -1,5 +1,21 @@
 # S3K Hydrocity Act 2 coverage matrix
 
+## End-boss water column and hurt timer
+
+`HCZEndBossColumn_ProcessPlayer` tests the player's hurt-invulnerability
+timer byte before it checks the capture region (sonic3k.asm:141879-141890).
+`TestHczEndBossWaterColumnControlPolicy#captureChecksHurtTimerIndependentlyOfTheInvincibilityPowerUp`
+checks a player in that region with the invincibility power and a live hurt
+timer. With the timer cleared, capture applies the first lift on the same
+dispatch and preserves the power. The focused boss graph rewind and terminal
+ownership checks also pass.
+
+The continuous Sonic+Tails campaign matches Super Sonic's capture at HCZ4
+frame 2008 and reaches Marble Garden. HCZ4 retains a camera mismatch at frame
+940 and has its next non-camera mismatch at frame 2054. The continuous
+HCZ1 results handoff and broader route, viewport, donor and team coverage
+remain open. See the [frontier record](../../../status/trace-frontier-log.md#2026-12-01--hcz-end-boss-water-column-capture).
+
 ## Temporal scroll matching (2026-11-16)
 
 `TestHczMotionContinuity` adds 12 bounded ROM-backed checks across both acts:
