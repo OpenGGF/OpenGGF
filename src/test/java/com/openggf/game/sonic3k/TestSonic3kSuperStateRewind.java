@@ -215,6 +215,37 @@ class TestSonic3kSuperStateRewind {
     }
 
     @Test
+    void superTailsRetainsHisNativeRunThresholdThroughRewind() {
+        for (int i = 0; i < 7; i++) {
+            GameServices.gameState().markSuperEmeraldCollected(i);
+        }
+        var tails = new Tails("tails", (short) 0, (short) 0);
+        GameServices.sprites().clearAllSprites();
+        GameServices.sprites().addSprite(tails, "tails");
+        tails.setRingCount(50);
+        tails.setAnimationProfile(new ScriptedVelocityAnimationProfile().setRunSpeedThreshold(0x600));
+        var tailsController = new Sonic3kSuperStateController(tails);
+        tails.setSuperStateController(tailsController);
+
+        assertTrue(tailsController.activateFromAirAbility());
+        for (int pass = 0; pass < 16; pass++) {
+            tailsController.update();
+        }
+
+        assertEquals(SuperState.SUPER, tailsController.getState());
+        assertEquals(S3kFormTier.SUPER_TAILS, tailsController.getActiveFormTier());
+        assertEquals(0x600, ((ScriptedVelocityAnimationProfile) tails.getAnimationProfile()).getRunSpeedThreshold());
+        var powered = tails.captureRewindState();
+
+        tailsController.debugDeactivate();
+        tails.restoreRewindState(powered);
+
+        assertEquals(SuperState.SUPER, tailsController.getState());
+        assertEquals(S3kFormTier.SUPER_TAILS, tailsController.getActiveFormTier());
+        assertEquals(0x600, ((ScriptedVelocityAnimationProfile) tails.getAnimationProfile()).getRunSpeedThreshold());
+    }
+
+    @Test
     void activeHyperTierRoundTripsWithoutReInferringFromEmeraldState() {
         for (int i = 0; i < 7; i++) {
             GameServices.gameState().markSuperEmeraldCollected(i);

@@ -678,9 +678,10 @@ public class Sonic3kSuperStateController extends SuperStateController implements
 
     @Override
     protected int getSuperRunSpeedThreshold() {
-        // Animate_Knuckles loc_17E2E (sonic3k.asm:33177-33186) keeps $600
-        // in the powered form. Animate_Sonic loc_12766 (24925-24932) uses $800.
-        return player instanceof Knuckles ? 0x600 : super.getSuperRunSpeedThreshold();
+        // Animate_Tails loc_15960 (sonic3k.asm:29510-29523) and Animate_Knuckles
+        // loc_17E2E (sonic3k.asm:33177-33186) keep $600 in powered forms.
+        // Animate_Sonic loc_12766 (sonic3k.asm:24925-24932) uses $800.
+        return usesSonicFormPresentation() ? super.getSuperRunSpeedThreshold() : 0x600;
     }
 
     @Override

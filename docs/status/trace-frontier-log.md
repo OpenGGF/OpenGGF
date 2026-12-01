@@ -125985,3 +125985,50 @@ All 83 ICZ/rewind checks passed. The component witnesses fail at the
 previous first gate pass, fresh X and landing snap behavior, then pass
 with the corrected dispatch. The three residual replay assertions account
 for every failure. Reports are in `target/l1-powered-and-icz`.
+
+## 2026-12-01 — S3K Super Tails run animation threshold
+
+`TestS3kTailsFullChainLrz2SegmentTraceReplay` advances from frame 601
+`player_mapping_frame` ($21/$06) to frame 1004 `status_byte`
+($28/$08) with the Lava Reef door-latch fix `dd1322c027` on both sides.
+Both runs complete the comparison gate with 9,405 of 9,552 planned
+rows and zero warnings. The threshold change removes 20 divergent
+field/row pairs and adds none. The grouped count changes from 1,100
+to 1,104 because comparison spans split after matching rows.
+
+`Animate_Tails` `loc_15960` (sonic3k.asm:29510-29523) selects the run
+script at $600 and its faster script at $700. Super Tails still uses
+this selector. The generic powered profile had installed Sonic's $800
+threshold. The focused witness exercises real Super Tails activation
+and checks the resulting threshold after rewind. It fails at $800 on
+parent `72e835248e` and passes at $600 on the candidate.
+
+The moving door retains its push latch with `dd1322c027` and clears it
+when it rises past Tails. With the lane alone, the otherwise-correct
+threshold change shifts the existing push-to-run phase and introduces
+25 later mismatches. With the door fix, the 24 late mismatches are
+already present in the door-only baseline. The frame 1004 divergence
+comes from earlier slot allocation. The native button runs in slot 9
+before door slot 11, while the engine runs button slot 18 after door slot 9.
+
+Queued Java 25 verification uses `maven_queue.py -Dmse=off
+-Ptrace-segments,trace-replay-r7` with explicit selectors. The source
+composition adds the just-mentioned door hunk and the powered glide
+hunk from `be901d89cc`. Those source changes are supplied by their
+respective lanes. Alongside Super Tails, the selection checks
+`TestS3kKnucklesSuperLrz2SegmentTraceReplay`,
+`TestS3kSonicTailsIcz2SegmentTraceReplay`,
+`TestSonic3kSuperStateRewind`, `TestSonic3kSuperTransformationEligibility`,
+`TestSuperSpindashTable`, `TestLrzDoorsButtonsAndTriggers`,
+`TestLrzDoorButtonRewindSpots`, the three rewind guards and the four
+S3K keep-green classes. Results are in `target/l1-powered-successors`.
+
+All 136 focused cases pass, including 60 S3K keep-green cases. The
+three replay assertions complete with zero execution errors, skips or
+trace warnings. The composed Knuckles replay reaches frame 2077
+`player_mapping_frame` ($D1/$D0) with 8,825 of 8,945 planned rows and
+459 grouped errors. IceCap 2 retains frame 4822 `player_mapping_frame`
+($96/$98) with 6,263 of 6,401 planned rows and 282 grouped errors. The
+queued reports match the three scratch candidates by gate and every
+grouped error. The paired Super Tails comparison used the same two
+cross-lane runtime hunks on both sides.
