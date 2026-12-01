@@ -80,6 +80,9 @@ public final class CdBigRing extends CdObject implements ObjectVisualFacing.NonD
             player.setXSpeed((short) 0);
             player.setGSpeed((short) 0);
             flags.scrollLock = true;
+            // LevelScroll (Level/Palmtree Panic/Scroll (Act 1 Present).asm:177-191)
+            // sees the lock from ObjBigRing_Main before either camera axis follows.
+            if (camera != null) camera.setScrollLocked(true);
             var objects = services().objectManager();
             if (objects != null) objects.addDynamicObject(new CdBigRing(new ObjectSpawn(x, y, 0x14, 1, 0, false, 0)));
         }
