@@ -125612,3 +125612,54 @@ checks with no neutral-tail alignment.
   passed 211 tests with zero skips using the verified USA disc. The canonical
   run test had zero comparison errors through BK2 row 7399 for Act clear and
   row 7999 for both warps. It admitted the recorded loads at 6948, 4859 and 4843.
+
+## 2026-12-01 — Standalone KiS2 special-stage provider
+
+Lane L3, `bugfix/ai-trace-kis2-special-stages`, based on `a577d88513`.
+Standalone boot resolved the KiS2 module and then constructed a stock S2
+special-stage provider. The harness now initializes the resolved module's
+provider, so KiS2 uses its existing chip-backed player loader.
+
+In the KiS2 listing, `SSDecompressPlayerArt` loads the RAM art buffer from
+`ArtNem_SpecialSonicAndTails`. The `gameRevision=3` asset is Knuckles' art
+at `$33B3F0`, verified byte-for-byte against the local lock-on dump.
+`LoadSSSonicDynPLC` uses standard count/source words from
+`Obj09_MapRUnc_345FA` at `$32D728`. All seven native first submissions
+are at comparison row 108, with callback `$32CD38` and mapping frame 0.
+The chip table decodes the three recorded RAM-to-VRAM requests exactly.
+[SSDecompressPlayerArt, KiS2 lines 9562–9565](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L9562-L9565),
+[ArtNem_SpecialSonicAndTails, line 93724](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L93724),
+[LoadSSSonicDynPLC, lines 72468–72516](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L72468-L72516).
+
+Java 25 verification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=$tests" -Dopenggf.surefire.reports=target/surefire-kis2-provider -Dopenggf.trace.reports=target/trace-kis2-provider test -B`.
+The exact selector was the seven `TestKis2CompleteEmeraldsSs{,2,3,4,5,6,7}SpecialStageTraceReplay`
+classes plus `S2SpecialStageReplayDeterminismTest`, `TestKis2SpecialStageDataLoader`,
+`TestKis2SpecialStageControllerLifecycle` and `TestSonic2SpecialStageModuleGraph`.
+The wrapper found the lock-on and cartridge ROMs. All ten focused cases passed.
+The new provider regression ran first on the unmodified harness, where it
+failed because the resolved KiS2 manager remained uninitialized. Both runs
+had zero skips.
+
+The `f875283ace` fleet baseline first failed on row 108 for all seven
+stages with `dynamic_art.edge[0].owner` (native `ss-knuckles`, engine
+`ss-sonic`). The intervening base merge changed route goal expansion.
+Candidate results include the strict finish transition and compared
+dynamic-art tail.
+
+| Stage | Compared rows | Baseline → candidate errors | Candidate first error |
+| --- | ---: | ---: | --- |
+| 1 | 5,270 | 13,588 → 0 | Green |
+| 2 | 5,926 | 16,559 → 0 | Green |
+| 3 | 6,664 | 17,861 → 0 | Green |
+| 4 | 6,663 | 20,582 → 0 | Green |
+| 5 | 6,210 | 17,892 → 0 | Green |
+| 6 | 7,705 | 22,147 → 0 | Green |
+| 7 | 8,104 | 29,296 → 6,115 | Row 6133, `combined_rings` and `sonic_rings` (157 / 156) |
+
+All seven reports had zero comparator warnings. Stage 7's first missed
+ring surfaces in native `run_objects_end` pass 3776 in track segment 43.
+That pass sampled input at trace row 6131 (BK2 row 78454) and was
+published at row 6133. Its recorded player position and angle still
+match the compared engine fields. The ring difference precedes the
+subsequent art and finish divergences.

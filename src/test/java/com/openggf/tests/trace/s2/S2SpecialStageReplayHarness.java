@@ -100,7 +100,12 @@ final class S2SpecialStageReplayHarness {
         this.movie = new Bk2MovieLoader().load(Objects.requireNonNull(bk2, "bk2"));
         this.recordedInputs = new RecordedInputRows(movie, bk2FrameOffset);
         this.inputHandler = new InputHandler();
-        this.provider = new Sonic2SpecialStageProvider();
+        // The resolved module owns the loader for its player art and DPLCs.
+        var stageProvider = GameServices.module().getSpecialStageProvider();
+        if (!(stageProvider instanceof Sonic2SpecialStageProvider s2Provider)) {
+            throw new IllegalStateException("S2 special-stage replay requires an S2-family provider");
+        }
+        this.provider = s2Provider;
         this.provider.initializeStage(
                 specialStageIndex, SpecialStageStartupPolicy.TRACE_ACCURATE);
         // Disable the interactive approximation; recorded rows own replay pacing.

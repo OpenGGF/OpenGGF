@@ -1789,5 +1789,6 @@ under the matching area heading; see the
   Existing animation and route frontiers remain visible, including
   the fresh sanctuary's intermediate load state; its routine comparison does
   not establish player dispatch.
-  Special-stage entry honors the recorded team and production lock-on module;
-  the single entry-state import consumes S2-family manifest destination rings.
+  Special-stage entry honors the recorded team and uses the resolved module's
+  provider, including its lock-on art and DPLCs. The single entry-state import
+  consumes S2-family manifest destination rings.
