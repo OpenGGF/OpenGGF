@@ -1741,6 +1741,9 @@ under the matching area heading; see the
   keep carried-entry provenance and disagreements, and list retained per-frame
   result fields, separate from completion. Replay guidance routes segment
   diagnosis through the correct lane, movie and report owners.
+  The attempt-report tests reuse the fixture resolver's override property name,
+  preserving the guard that keeps the property literal confined to the resolver
+  and its direct test.
 
 - **Fresh-level admission:** named phases expose title completion, initial
   boundary publication and player assembly while preserving their existing

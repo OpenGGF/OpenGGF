@@ -125632,3 +125632,18 @@ at 9149. This is a scheduling gap inside the loaded program. Recorded
 disc readiness releases the prepared session once at entry, and the
 subsequent comparison exposes the fade divergence. See the
 [Lane C special-stage evidence](../architecture/plans/2026-11-30-sonic-cd-trace-parity.md#lane-c-special-stage-excursion).
+
+### 2026-12-01 — Fixture root override authority guard
+
+The `f875283ace` replay baseline failed
+`TestTraceFixtureRootOverride.authorityGuardConfinesOverrideLiteralToTheTestFixtureResolver`
+because `4d038c1845` added the override property literal to
+`TestTraceReplayAttemptReports` when saving and clearing the caller's override.
+The attempt-report tests now use the resolver's package-private property name.
+The existing exact file-list assertion still enforces the literal's scope.
+
+On `bugfix/ai-trace-s3k-run-chain` from `a577d88513`,
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestTraceFixtureRootOverride,TestTraceReplayAttemptReports -Dopenggf.surefire.reports=target/l2-fixture-root-reports test -B`
+passed all nine tests with zero errors, failures or skips and the S3K ROM
+available. The prior failure was a source assertion with no trace frame or
+physics field.
