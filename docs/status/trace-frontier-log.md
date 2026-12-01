@@ -125773,3 +125773,74 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
   -Dopenggf.surefire.reports=target/l9/cnz-path-slot/replay/surefire \
   -Dopenggf.trace.reports=target/l9/cnz-path-slot/replay/trace test -B
 ```
+
+## 2026-12-01 — CNZ Knuckles cutscene opens the camera in the exit pass
+
+Lane L9, `0f066dad56` plus the cutscene ownership repair adapted from
+`707993eb7c`. Both CNZ references record the first Knuckles cutscene's
+minimum-X and maximum-X workers entering slots 25 and 26 at the exit
+boundary (zone slice frame 22000 and release replay frame 26096). The
+camera stays at `$1D00` for those samples and the next two, then moves to
+`$1D01` at frames 22003 and 26099 respectively. These are comparison frame
+keys, separate from the aux VBlank keys 21991 and 26089 at worker entry.
+
+`loc_623FE` (sonic3k.asm:129209-129216) calls `CreateChild1_Normal`
+(sonic3k.asm:177015-177045), which allocates after the current sprite in
+`ChildObjDat_66568` order (sonic3k.asm:135034-135041) and stops at the first
+allocation failure. The caller then writes the stored maximum-Y target.
+Workers admitted after Knuckles can run in the exit pass. The engine's
+first-free allocation allowed them into already-visited slots.
+`Obj_IncLevEndXGradual` (sonic3k.asm:178250-178262) adds `$4000` per update,
+so the omitted exit dispatch shifts the first integer step. The focused
+fixture leaves earlier slots available, checks the three siblings in native
+order above Knuckles, and measures their accumulator before and after
+rewind and another forward pass.
+
+The first focused run proved the slot order and first integer step, then lost
+all three siblings on population restore. `CnzEndBossBoundaryController`
+implemented a custom recreation method whose required probe could not be
+constructed. The worker now uses `SpawnRewindRecreatable` with its captured
+`ObjectSpawn` subtype for the axis and its raw Y word for the target. The
+witness checks the restored slots and `$4000` accumulators and replays the first
+pixel of motion. It also checks the active gameplay registry restores the
+workers after the cutscene parent retires.
+
+The final `trace-segments` run completed its selection with 117 passing
+cases and three inherited replay assertions, zero execution errors and
+zero skips. Passing controls include all 31 cutscene cases, six end-boss
+graph rewind cases, and the 60 S3K keep-green cases. Maven ran for 2m 7s
+following the shared resource queue and a 319s Maven-slot wait.
+
+- `TestS3kCnzZoneSliceTraceReplay` advances from frame 22003 (camera X
+  `$1D01/$1D00`) to frame 30487 (Tails mapping `$0008/$0007`). Exactly 13
+  camera field/row mismatches were removed. No new field/row mismatches
+  appeared. Five groups become four. Both runs compared 39,877 keys and
+  completed the 40,064-row gate.
+- `TestS3kSonicTailsCnzSegmentTraceReplay` still has the same 3,491 groups
+  from frame 6817, on 36,511 compared keys and the complete 36,644-row gate.
+- The AIZ opening Sonic+Tails spot-check passes all 2,290 rows. HCZ2 has
+  exactly the same 26 groups and 62 divergent field/row pairs as its saved
+  pre-path baseline at `a577d88513`. It still starts at frame 6640 (Sonic
+  animation `$13/$05`) and compares 14,149 keys on the complete 14,208-row
+  gate. Those two leaf checks supplement the bundle's wider coverage.
+
+The companion `trace-replay` selection retains the same 26 passing cases
+and one strict replay assertion, zero skips and zero execution errors.
+`TestS3kCnzTraceReplay` advances from frame 26099 (camera X `$1D01/$1D00`)
+to frame 39785 (rings `1/0`). Its 3,930 groups and 402,046 differing
+field/row pairs reduce to one ring field on one row. That pair was already
+within the prior rings span at frames 39673–42252. Both runs have 42,242
+compared keys, the full 42,253-row gate, and no comparison warnings. Maven
+ran for 1m 56s following the shared resource queue and a 309s Maven-slot
+wait. Both invocations found the required ROM.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestCutsceneKnucklesCnz2Instance,TestCnzEndBossBoundaryController,TestS3kCnzEndBossGraphRewind,TestS3kCnz2KnucklesEventAdmission,TestS3kCnzAct1EventFlow,TestS3kCnzZoneSliceTraceReplay,TestS3kSonicTailsCnzSegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-knuckles-final/segments/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-knuckles-final/segments/trace test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS3kCnzTraceReplay' \
+  -Dopenggf.surefire.reports=target/l9/cnz-knuckles-final/replay/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-knuckles-final/replay/trace test -B
+```

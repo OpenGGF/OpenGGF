@@ -426,3 +426,16 @@ records the bounded CNZ death-output witness and SOZ ROM-table/publication plus
 runtime restore/forward checks. These use the default fixture viewport/character;
 whole-route, donor/team breadth, native pixels and full-world lifecycle coverage
 remain inherited obligations. The shake owner change does not certify this act.
+
+## First Knuckles cutscene camera release (2026-12-01)
+
+`TestCutsceneKnucklesCnz2Instance#firstCutsceneReleaseWorkersAllocateAfterParentAndRunInSamePass`
+reaches the first Knuckles cutscene's final jump in a ROM-backed CNZ2 world
+with lower slots available. It checks that the three camera workers allocate
+in native order after Knuckles, update in the exit pass, and take their first
+whole-pixel maximum-X step on the fourth dispatch. The test restores the
+workers after Knuckles retires and repeats the boundary movement. The route,
+configuration breadth, and presentation gaps in this matrix remain open.
+The strict zone slice and release replay clear their cutscene camera
+frontiers. The remaining trace differences and full comparison gates
+are recorded in the [frontier log](../../../status/trace-frontier-log.md#2026-12-01--cnz-knuckles-cutscene-opens-the-camera-in-the-exit-pass).
