@@ -126071,3 +126071,59 @@ advanced the laser one pass early. Laser initialization also
 takes an older parent sample, yielding Y `$025D` against native
 `$025E`. The fraction-only draft is held pending qualification of
 the laser's parent read and touch snapshot.
+
+## 2026-12-01 — Oil Ocean boss phase fraction and laser collision position
+
+Lane L3, `bugfix/ai-trace-kis2-late-segments`, based on `562280b895`.
+Qualification composed L5 `f2453c2424` and the six runtime classes from
+L6 `8f4f435aa3` locally.
+
+`Obj55_Main_Init`, `Obj55_LaserShooter_Init` and
+`Obj55_SpikeChain_Init` replace the integer word of `Boss_Y_pos`.
+The spike chain's orbit writes the object position and leaves that global
+value intact. Preserve the low word through those phase transitions so
+the next surface and dive integrate the native starting fraction.
+[S2 main init](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L68408-L68421).
+[S2 shooter init](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L68640-L68651).
+[S2 spike init and orbit](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L68863-L68947).
+
+`Touch_CheckCollision` reads the projectile's position in the player
+slot before `Obj55_Laser_Main` moves it. Record subtype `$08`'s live
+coordinate at that boundary. With the fraction correction, native and
+Java slot 21 both end stock frame 11600 at X `$29C8`. The older Java
+snapshot read `$29C4` at 11601, which misses Tails. The new regression
+advances a laser four pixels and observes that position on the next
+player touch snapshot. The parent regression instead reads the
+launch position. The fractional-state test observes the low word
+across spike-chain, laser-shooter and main phases.
+[S2 Touch_CheckCollision](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L85222-L85252).
+[S2 Obj55_Laser_Main](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L69004-L69012).
+
+The stock replays delimit the remaining initialization difference.
+Immediate first-free slot dispatch regresses stock at frame 10130.
+The delayed child's live or single frame-start parent read regresses
+frame 10340. A first-pass body init also shifts an earlier stock
+rebound. The qualified correction samples the laser position for
+the player slot. Native laser initialization and the parent's raw
+coordinates remain open for a separately qualified change.
+
+Queued Java 25 verification used this eight-class selection.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestKis2CompleteEmeraldsSeg22Ooz2SegmentTraceReplay,TestS2Ooz2LevelSelectTraceReplay,TestSonic2OOZBossPath,TestSonic2OOZBossLaserSound,TestSonic2OOZEvents,TestSonic2BossPlcProducerCoverage,TestOilSurfaceManager,TestOOZPlacedObjectGaps' \
+  -Dtrace.context.diagnosticChars=full \
+  -Dopenggf.surefire.reports=target/surefire-kis2-ooz-laser \
+  -Dopenggf.trace.reports=target/trace-kis2-ooz-laser test -B
+```
+
+Stock OOZ2 matched all 13,317 rows. KiS2 OOZ2 advanced from frame
+13617 `y_speed` (-$03A8/+$03A8, 824 groups) to all 15,141 rows
+matching. Both comparison gates closed with zero bootstrap
+errors or warnings. Maven passed all 68 cases with zero skips.
+The selection also exercised Obj55 path and sound, zone events,
+boss PLC producers, and oil and placed-object coverage using
+the matching L6 focused tests. Maven took 1m56s after 107s of
+repository admission wait and 2,565s of machine admission wait.
+The dependency sources and paired L6 tests were local verification
+inputs. The checkpoint contains the Obj55 changes and their tests.

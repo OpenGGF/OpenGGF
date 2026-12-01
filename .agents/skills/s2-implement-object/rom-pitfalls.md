@@ -3927,3 +3927,17 @@ lock-on module selects the table bank so the flipper's ordinary
 sample logic can preserve the original arithmetic.
 `Obj86_UpwardsType` (docs/kis2disasm/s2.asm:61630-61648) and
 `SlopedSolid_cont` (docs/kis2disasm/s2.asm:36917-36945).
+
+## Sample moving projectile hitboxes at the player-slot boundary (2026-12-01)
+
+TouchResponse reads the object coordinates from the last completed
+object pass before the projectile moves again. If a snapshot is taken
+at that boundary, sample the current coordinates. Reusing the previous
+pre-update snapshot puts the hitbox one motion step behind the sprite.
+For Obj55, keep the fractional word of `Boss_Y_pos` across integer
+phase writes, and track the spike orbit's sprite position separately.
+Check both stock and lock-on replays when a phase shift exposes an
+existing projectile-order error.
+`Touch_CheckCollision` (s2.asm:85222-85252),
+`Obj55_Laser_Main` (s2.asm:69004-69012), and
+`Obj55_Main_Init` (s2.asm:68408-68421).

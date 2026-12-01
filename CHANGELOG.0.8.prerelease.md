@@ -915,6 +915,10 @@ under the matching area heading; see the
   keeps his ground speed when he hits a wall. Collapsing platforms keep
   their riders supported on the pass that creates fragments.
 
+- **S2 Oil Ocean boss:** the vehicle carries its vertical fraction between
+  phases, and each laser hitbox uses the position from its last completed
+  object pass. The same corrections apply in Knuckles in Sonic 2.
+
 - **Knuckles in Sonic 2 Metropolis spring walls:** the bounce ends Knuckles'
   glide and gives him back his normal airborne steering on the next pass.
 

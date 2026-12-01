@@ -143,6 +143,56 @@ class TestSonic2OOZBossPath {
         assertEquals(0, boss.getState().yVel);
     }
 
+    @Test
+    void obj55RetainsBossYFractionAcrossSpikeLaserAndMainPhases() {
+        Sonic2OOZBossInstance boss = new Sonic2OOZBossInstance(new ObjectSpawn(
+                0, 0, Sonic2ObjectIds.OOZ_BOSS, 0, 0, false, 0));
+        boss.setServices(new TestObjectServices());
+
+        var state = boss.getState();
+        state.yFixed = 0x02D0_4000;
+        setIntField(boss, "bossSubtype", 0x06);
+        boss.update(0, null);
+        assertEquals(0x02A0_4000, state.yFixed);
+
+        // The final orbit pass updates the display position while Boss_Y_pos holds.
+        state.sineCounter = 0xFD;
+        boss.update(1, null);
+        assertEquals(0x02A0_4000, state.yFixed);
+        assertEquals(0x04, boss.getBossSubtypeForTesting());
+
+        boss.update(2, null);
+        assertEquals(0x02B0_4000, state.yFixed);
+
+        // The laser's last descent returns to the main vehicle init routine.
+        state.routineSecondary = 0x08;
+        state.yFixed = 0x02AF_C000;
+        state.yVel = 0x80;
+        boss.update(3, null);
+        assertEquals(0x02B0_4000, state.yFixed);
+        assertEquals(0x02, boss.getBossSubtypeForTesting());
+        boss.update(4, null);
+        assertEquals(0x02D0_4000, state.yFixed);
+    }
+
+    @Test
+    void laserTouchUsesThePositionLeftByTheLastObjectPass() {
+        Sonic2OOZBossInstance laser = new Sonic2OOZBossInstance(new ObjectSpawn(
+                0x2940, 0x0210, Sonic2ObjectIds.OOZ_BOSS, 0x08, 0, false, 0));
+        laser.setServices(new TestObjectServices());
+        laser.update(0, null);
+        assertEquals(0x2920, laser.getX());
+
+        laser.snapshotTouchResponseState();
+        laser.snapshotPreUpdatePosition();
+        laser.update(1, null);
+        assertEquals(0x291C, laser.getX());
+
+        laser.snapshotTouchResponseState();
+        assertEquals(0x291C, laser.getPreUpdateCollisionX());
+        assertEquals(0x0210, laser.getPreUpdateCollisionY());
+    }
+
     private static void setIntField(Object target, String fieldName, int value) {
         try {
             var field = target.getClass().getDeclaredField(fieldName);
