@@ -3007,3 +3007,10 @@ check alongside the existing object graph rewind cases. The
 [standalone segment comparisons](trace-frontier-log.md#2026-12-01--s2-panic-despawn-capsule-visibility-and-htz-hover)
 measure the observed Sonic and Tails route. Wider viewport, donor, team and
 continuous campaign coverage remain open.
+
+The [Hill Top Act 1 matrix](../architecture/validation/levels/s2-htz1-sonic.md)
+records the rising-lava range and contact checks. The
+[Hill Top replays](trace-frontier-log.md#2026-12-01--s2-stopped-timer-transformation-and-rising-lava-lifetime)
+also cover the Act 2 capsule's interrupted Super transformation. The
+focused Super test exercises the retained control lock through the
+native animation script's transition to Walk.

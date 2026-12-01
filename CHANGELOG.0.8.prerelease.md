@@ -35,6 +35,10 @@ under the matching area heading; see the
   Egg Prison body collisions use the native screen-edge visibility check,
   and the Hill Top boss follows its original hover motion.
 
+- **Sonic 2** keeps Hill Top's rising lava active during the earthquake
+  and reproduces the interrupted Super transformation that can occur after
+  the HUD timer stops in REV00 and REV01.
+
 - Preserve the native title-card owner and its four child slots during cold
   Sonic 3 & Knuckles starts that omit the title presentation.
 

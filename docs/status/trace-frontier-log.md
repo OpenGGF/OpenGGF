@@ -125805,3 +125805,53 @@ without reading `Update_HUD_timer`. The disassembly's timer check is
 conditional on revision 2 or later (s2.asm:37456-37466). The shared
 `SuperStateController.canTransform` rejects paused timers unconditionally.
 This is a candidate cause for the next paired check.
+
+## 2026-12-01 — S2 stopped-timer transformation and rising-lava lifetime
+
+L5 follow-up on `fc9927cb57`. The verified stock S2 REV00 and REV01
+`Sonic_CheckGoSuper` entries are at `$1AB44` and `$1AB38`. Both check
+the current Super flag, exactly seven emeralds and at least 50 rings, then
+write the palette state. The `Update_HUD_timer` admission branch assembles
+only for `gameRevision >= 2` (s2.asm:37456-37466). Our internal native
+Super controller hook admits the shipped stock condition while retaining
+the existing stopped-timer gate for KiS2, S3K and other controllers.
+
+`Obj01_Control` then calls `Sonic_Super` on that same pass
+(s2.asm:36241-36252). The stopped timer still forces immediate reversion
+(s2.asm:37505-37510). `Sonic_RevertToNormal` clears the Super flag and
+restores the speed and invincibility words while leaving `obj_control`,
+`anim` and `Palette_timer` live (s2.asm:37529-37545). The animation script
+transitions to Walk on its own (`SupSonAni_Transform`, s2.asm:38819). The
+focused regression drives the real player tick through the retained
+movement lock, first transform mapping and the script's return to Walk.
+
+In HTZ1 the engine removed Obj30 subtype `$04` before Tails reached it.
+With the camera beyond `$1E00`, the ordinary horizontal range calculation
+puts the `$1D40` object behind the current unload band. `Obj30_Main`
+(s2.asm:49573-49585) runs the solid routine and skips `MarkObjGone3` while
+`Screen_Shaking_Flag_HTZ` is set. The typed HTZ earthquake state now
+selects the object-local range predicate on those passes. When the flag
+clears, the existing range check again owns retirement. The real object
+manager regression crosses the unload boundary while the general shake
+flag is clear and verifies retention and subsequent removal.
+
+The first combined run cleared all six trace comparisons. Two palette
+regression cases then reproduced a second allowed transformation because
+their setup kept the reverted player at the jump apex. Their setup now
+moves Sonic into a fall past the apex window before the pause. The
+display-grace, hurt/death palette and rewind assertions are preserved.
+
+Final queued verification used Java 25 and the verified S2 REV01 ROM:
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtrace.context.diagnosticChars=full -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/l5-s2-htz-final/surefire -Dopenggf.trace.reports=target/l5-s2-htz-final/trace '-Dtest=TestS2CompleteEmeraldsSeg12Arz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg13Arz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg14Cnz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg15Cnz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg16Htz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg17Htz2SegmentTraceReplay,TestSonic2SuperTransformationStartEffects,TestSonic2SuperReversionAnimation,TestSonic2SuperGlobalPalettePhase,TestSonic2SuperSpeedConstantOwnership,TestSonic2DonatedSuperTransformSound,TestSonic2DonorSuperStateRewind,TestKis2SuperStateController,TestSonic3kModSuperFormGate,TestSuperStateController,TestSonic2HtzRuntimeStateConsumers,TestSonic2HtzRuntimeStateRegistration,TestHtzEarthquakeTilemapInvalidation,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS2Htz1Headless#testPositionedWalkThroughEarthquakeZoneNoStall,TestPlayableRuntimeAccessGuard' test -B
+```
+
+All 124 selected tests passed in 1m27s of Maven execution after admission.
+The 118 focused cases include the positioned HTZ1 earthquake crossing,
+both new regressions and KiS2/S3K controls. There were no failures,
+skips or execution errors. All six replays reached their full comparison
+gates with zero trace errors or warnings. HTZ1 went from 8,781 grouped
+errors beginning at frame 5360 to green over 7,535 rows. HTZ2 went from
+2,406 grouped errors beginning at frame 7660 to green over 8,460 rows.
+The standalone ARZ and CNZ comparisons stayed green at the same row counts.
