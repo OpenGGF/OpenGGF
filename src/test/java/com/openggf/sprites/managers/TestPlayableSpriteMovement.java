@@ -1274,6 +1274,55 @@ public class TestPlayableSpriteMovement {
                                 "Player_Boundary_Sides must win over the just-calculated spindash inertia");
         }
 
+        @org.junit.jupiter.params.ParameterizedTest
+        @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+        void spindashReleaseRetainsTheRightWallAttachmentCorrection(boolean sonic3k) throws Exception {
+                if (sonic3k) {
+                        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+                }
+                setGameRulesForTest(sonic3k ? GameRules.SONIC_3K : GameRules.SONIC_2);
+                GameServices.camera().setMinX((short) 0);
+                GameServices.camera().setMaxX((short) 0x7FFF);
+                GameServices.camera().setMaxY((short) 0x7FFF);
+
+                mockSprite.setAnimationProfile(new ScriptedVelocityAnimationProfile()
+                                .setDuckAnimId(8).setSpindashAnimId(9).setRollAnimId(2));
+                mockSprite.setAnimationId(9);
+                mockSprite.setCentreX((short) 0x32B6);
+                mockSprite.setCentreY((short) 0x07A6);
+                mockSprite.setSubpixelRaw(0x6AE8, 0x5E10);
+                mockSprite.setAngle((byte) 0xD6);
+                mockSprite.setGroundMode(GroundMode.RIGHTWALL);
+                mockSprite.setDirection(Direction.RIGHT);
+                mockSprite.setGroundSensors(new Sensor[] {
+                                fixedSensor(mockSprite, Direction.RIGHT, (byte) 0xDE, (byte) 3),
+                                fixedSensor(mockSprite, Direction.RIGHT, (byte) 0xDE, (byte) 3)
+                });
+                mockSprite.setCeilingSensors(new Sensor[] {
+                                fixedSensor(mockSprite, Direction.UP, (byte) 0, (byte) 0),
+                                fixedSensor(mockSprite, Direction.UP, (byte) 0, (byte) 0)
+                });
+                mockSprite.setPushSensors(new Sensor[] {
+                                fixedSensor(mockSprite, Direction.LEFT, (byte) 0, (byte) 0),
+                                fixedSensor(mockSprite, Direction.RIGHT, (byte) 0, (byte) 0)
+                });
+                mockSprite.setXSpeed((short) 41);
+                mockSprite.setYSpeed((short) -71);
+                mockSprite.setSpindash(true);
+
+                manager.handleMovement(false, false, false, true, false, false, false, false);
+
+                assertFalse(mockSprite.getSpindash());
+                assertTrue(mockSprite.getRolling());
+                assertFalse(mockSprite.getAir());
+                assertEquals(0x32B9, mockSprite.getCentreX(),
+                                "the release-frame AnglePos wall snap survives");
+                assertEquals(0x6AE8, mockSprite.getXSubpixelRaw());
+                assertEquals(41, mockSprite.getXSpeed(), "release does not run SpeedToPos");
+                assertEquals(-71, mockSprite.getYSpeed());
+                assertEquals(0x800, mockSprite.getGSpeed());
+        }
+
         @Test
         public void s2RightLevelBoundaryClampsEqualPredictedPosition() throws Exception {
                 setGameRulesForTest(GameRules.SONIC_2);
