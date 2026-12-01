@@ -37,7 +37,7 @@ public final class ConfigCatalog {
     /** Per-game switches: {@code global} follows the all-games setting; on/off override it. */
     private static final Set<String> LAUNCH_TOGGLE_VALUES = Set.of("global", "on", "off");
     private static final Set<String> LAUNCH_CROSS_GAME_VALUES =
-            Stream.concat(Stream.of("off"), StockGameCatalog.cartridgeCodes().stream())
+            Stream.concat(Stream.of("off"), StockGameCatalog.stockCodes().stream())
                     .collect(Collectors.toUnmodifiableSet());
     private static final Set<String> CONTROLLER_ASSIGNMENT_VALUES = Set.of("auto", "none");
 
@@ -279,7 +279,7 @@ public final class ConfigCatalog {
         put(CROSS_GAME_FEATURES_ENABLED, of("crossGame", "enabled", BOOL,
                 "Enable cross-game feature donation (e.g. S2 sprites in S1)"));
         put(CROSS_GAME_SOURCE, ofEnum("crossGame", "source",
-                "Donor game for cross-game features", Set.copyOf(StockGameCatalog.cartridgeCodes())));
+                "Donor game for cross-game features", Set.copyOf(StockGameCatalog.stockCodes())));
 
         // launch (per-game master-title profile defaults)
         put(LAUNCH_CD_REWIND, ofEnum("launch.cd", "rewind",

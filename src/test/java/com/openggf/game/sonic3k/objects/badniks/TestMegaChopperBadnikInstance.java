@@ -18,6 +18,7 @@ import com.openggf.level.objects.TouchOverlapStopPolicy;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.level.objects.TouchShieldDeflectCapability;
+import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.AfterEach;
@@ -251,6 +252,26 @@ public class TestMegaChopperBadnikInstance {
         assertEquals("RELEASED", readState(megaChopper));
         assertFalse(player.isControlLocked());
         assertEquals(0, player.getForcedInputMask());
+    }
+
+    @Test
+    void foreignPoseNineAllowsCaptureAndSemanticRollReleases() throws Exception {
+        var chopper = capturingChopper();
+        var player = mainPlayer();
+        player.setAnimationProfile(new ScriptedVelocityAnimationProfile().setSpindashAnimId(2));
+        player.setAnimationId(9);
+        touch(chopper, player);
+        chopper.update(0, player);
+        assertEquals("CARRY", readState(chopper));
+
+        chopper.update(1, player);
+        assertTrue(player.isControlLocked());
+
+        player.setRolling(true);
+        player.setAnimationId(3);
+        chopper.update(2, player);
+        assertEquals("RELEASED", readState(chopper));
+        assertFalse(player.isControlLocked());
     }
 
     @Test

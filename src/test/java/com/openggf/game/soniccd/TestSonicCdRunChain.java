@@ -19,13 +19,23 @@ import com.openggf.trace.TraceRunManifest;
 import com.openggf.trace.replay.CdStageReplaySession.Admission;
 import com.openggf.trace.replay.CdStageTraceComparison;
 import com.openggf.trace.replay.runs.CdRunReplaySession;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.opentest4j.AssertionFailedError;
 
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -39,34 +49,79 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * compare the source and destination through the final movie row.
  */
 class TestSonicCdRunChain {
+    @TempDir
+    Path temporaryDirectory;
+
     @ParameterizedTest
     @ValueSource(strings = {"act-clear", "present-to-past", "present-to-future"})
     void campaignMovieCrossesItsNativeBoundary(String name) throws Exception {
-        Path root = Path.of(System.getProperty("soniccd.run.root", "src/test/resources/traces/scd/runs"));
-        replayCampaign(root.resolve(name));
+        replayCampaign(runRoot().resolve(name), CdTestMedia.usaCue());
     }
 
     @Test
     void candidateCampaignMovieIncludesSpecialStage() throws Exception {
+        Path disc = CdTestMedia.usaCue();
         String directory = System.getProperty("soniccd.special.run.directory");
-        Assumptions.assumeTrue(directory != null, "Set soniccd.special.run.directory to an approved local candidate");
-        replayCampaign(Path.of(directory));
+        if (directory != null) {
+            replayCampaign(Path.of(directory), disc);
+            return;
+        }
+        for (String name : List.of("special-failed", "special-won-full")) {
+            replayCampaign(runRoot().resolve(name), disc);
+        }
     }
 
     @Test
-    void alteredCandidateReportsSpecialStageObservation() {
+    void alteredCandidateReportsSpecialStageObservation() throws IOException {
+        Path disc = CdTestMedia.usaCue();
         String directory = System.getProperty("soniccd.special.run.altered.directory");
-        Assumptions.assumeTrue(directory != null, "Set soniccd.special.run.altered.directory to a local negative control");
-        var failure = assertThrows(AssertionFailedError.class, () -> replayCampaign(Path.of(directory)));
+        Path altered = directory == null
+                ? copyWithAlteredSpecialObservation(runRoot().resolve("special-failed"))
+                : Path.of(directory);
+        var failure = assertThrows(AssertionFailedError.class, () -> replayCampaign(altered, disc));
         assertTrue(failure.getMessage().contains("Sonic CD special program mismatch")
                 && failure.getMessage().contains("SPECIAL_STAGE at BK2 row")
                 && failure.getMessage().contains(" x expected "), failure::getMessage);
         System.out.println("Negative Sonic CD special observation: " + failure.getMessage());
     }
 
-    private static void replayCampaign(Path directory) throws Exception {
-        var discPath = CdTestMedia.optionalUsaDisc();
-        Assumptions.assumeTrue(discPath.isPresent(), "A USA Sonic CD disc is required");
+    private static Path runRoot() {
+        return Path.of(System.getProperty("soniccd.run.root", "src/test/resources/traces/scd/runs"));
+    }
+
+    private Path copyWithAlteredSpecialObservation(Path source) throws IOException {
+        Path destination = temporaryDirectory.resolve("altered-special");
+        try (var paths = Files.walk(source)) {
+            for (Path file : paths.filter(Files::isRegularFile).toList()) {
+                Path relative = source.relativize(file);
+                Path copy = destination.resolve(relative);
+                Files.createDirectories(copy.getParent());
+                if (relative.equals(Path.of("001-special", "physics.csv.gz"))) {
+                    alterFirstSpecialPosition(file, copy);
+                } else {
+                    Files.copy(file, copy);
+                }
+            }
+        }
+        return destination;
+    }
+
+    private static void alterFirstSpecialPosition(Path source, Path destination) throws IOException {
+        try (var reader = new BufferedReader(new InputStreamReader(
+                     new GZIPInputStream(Files.newInputStream(source)), StandardCharsets.UTF_8));
+             var writer = new BufferedWriter(new OutputStreamWriter(
+                     new GZIPOutputStream(Files.newOutputStream(destination)), StandardCharsets.UTF_8))) {
+            String header = reader.readLine();
+            int x = List.of(header.split(",")).indexOf("x");
+            assertTrue(x >= 0, "Special-stage observation has an x column");
+            String[] first = reader.readLine().split(",", -1);
+            first[x] = Long.toHexString(Long.parseUnsignedLong(first[x], 16) + 1);
+            writer.write(header + "\n" + String.join(",", first) + "\n");
+            reader.transferTo(writer);
+        }
+    }
+
+    private static void replayCampaign(Path directory, Path discPath) throws Exception {
         String name = directory.getFileName().toString();
         var manifest = TraceRunManifest.load(directory.resolve("run_manifest.json"));
         Path movie = directory.resolve(manifest.sourceBk2());
@@ -77,7 +132,7 @@ class TestSonicCdRunChain {
         assertEquals(CdStagePayload.R11A, first.payload(), "New Game's first stage");
         GameServices.configuration().setSessionOverride(SonicConfiguration.AUDIO_ENABLED, false);
         GameServices.configuration().setSessionOverride(SonicConfiguration.LOAD_TIME_SIMULATION, "NONE");
-        try (var disc = CdDiscDataSource.open(discPath.orElseThrow());
+        try (var disc = CdDiscDataSource.open(discPath);
              var boot = new HeadlessGameBoot(320, 224)) {
             boot.setModuleDecorator(host -> {
                 try {

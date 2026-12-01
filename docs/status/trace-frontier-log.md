@@ -125707,6 +125707,52 @@ ended `VERDICT INCOMPLETE` before starting tests. Preparation took 99.04 s.
 Maven admission used the remaining wall budget (777.89 s measured queue
 wait). No ROM inputs were missing.
 
+## 2026-12-01 — Sonic CD SPMM results setup and R12A return
+
+The merged fade-lag replay stopped at results entry on BK2 14267 / 11243
+(failed / won), 22 rows early. Execute callbacks in both USA movies qualify
+24 ordinary `VInt_StageOver` fade services (14246–14269 / 11222–11245).
+`Results` returns from `FadeToWhite` and completes the SPSS handshake on
+that final service row. The next 19 physical rows execute SPMM `VInt_Lag`
+during variable/display initialization, resident results and extra-player
+art decoding, and base tilemap construction. The arm call shares the last
+lag row, then `VInt_Results` first services 14289 / 11265. Sources are
+`Results` (Special Stage/Main.asm:281–353), `VInterrupt` (884–905),
+`VInt_Lag` (999–1007) and `FadeToWhite` (2409–2468). These counts measure the
+movies and do not determine setup duration in the engine.
+
+With the approved run-root setup companion, a production diagnostic on
+develop base `816a077287` reached native results entry in both visits. Its
+next first discrepancies were the failed visit's missing playable R12A
+entry at 15244 and the won visit's first tally at 11289 (native score $3FC,
+engine $3E8). The first tally follows the final fade wait and precedes the
+next VSync in `Results_MainLoop` (Special Stage/Main.asm:360–374).
+`RunLevel` resumes the next MMD after SPMM returns (CD Initial Program/IPX.asm:586–600).
+`LevelStart` installs its own title object before its first loop wait
+(Level/Main.asm:271–275,318–335). The CD return now uses that level-owned
+presentation and the existing `scd_stage_load` admission. Campaign state
+remains live throughout the transition.
+
+The next production diagnostic matched the failed visit through BK2 16999
+and the won visit through 12599, both movie ends. The R12A entries were
+15244 with mask $00 and 12219 with mask $01. The `TestSonicCdRunChain`
+candidate selector runs the same physical driver and comparators against
+the explicit local capture root.
+
+### Canonical Sonic CD special-stage visits
+
+Two owner-approved BizHawk 2.11 campaign captures now live under
+`src/test/resources/traces/scd/runs/`. Each uses the existing level,
+special-stage, results and return layout, with its original controller
+movie and timing companions. The approved stored-byte inventories contain
+17 files per visit, all copied without modification. Their aggregate
+SHA-256 values are
+`a3d93d0f9ca5831a2d8ec8882beb7b76a12a43b44bd75a55442a5c8ccbc8fea9`
+for the failed visit and `abb4cce5ab11eb3376497c235dd48e433ea7bbd7daf0543be93fd70590910ee1` for the won visit.
+`TestSonicCdRunChain` uses both committed visits by default and creates
+its altered X observation in a temporary copy of the failed visit. The
+user-supplied USA disc remains the replay prerequisite.
+
 ### 2026-12-01 — Fixture root override authority guard
 
 The `f875283ace` replay baseline failed

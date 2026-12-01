@@ -293,7 +293,8 @@ public abstract class SuperStateController {
     }
 
     protected boolean hasTransformationEmeralds() {
-        return player.currentGameState().hasAllEmeralds();
+        var eligibility = com.openggf.game.internal.HostedSuperForm.forPlayer(player);
+        return eligibility != null ? eligibility.canTransform(player) : player.currentGameState().hasAllEmeralds();
     }
 
     protected boolean passesGameSpecificTransformGates() {
@@ -512,6 +513,8 @@ public abstract class SuperStateController {
         restoreNormalAnimProfile();
         onRevertStarted();
         state = SuperState.NORMAL;
+        var host = com.openggf.game.internal.HostedSuperForm.forPlayer(player);
+        if (host != null) host.afterRevert(player);
     }
 
     private void swapToSuperAnimProfile() {

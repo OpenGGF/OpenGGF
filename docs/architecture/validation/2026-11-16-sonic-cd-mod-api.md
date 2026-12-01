@@ -28,6 +28,9 @@ Stageplay, route tapes, editor projects and content import are separate lanes.
 
 ## Explicit limits
 
+This record describes the original cartridge-to-CD implementation. The current
+matrix also covers Sonic CD as a donor. See the [stage validation matrix](levels/scd-stages.md#cartridge-donor-hosting-2026-11-16).
+
 The stacked `feature/ai-scd-donor-hosting` follow-up replaces the cartridge-only
 host animation read with an engine-owned `HostAnimationSource` service. CD loads
 native scripts from its prepared stage program, while drawings, palettes, life

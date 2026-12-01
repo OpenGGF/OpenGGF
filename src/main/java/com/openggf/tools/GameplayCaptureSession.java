@@ -101,6 +101,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
                 case "s1" -> SonicConfiguration.SONIC_1_ROM;
                 case "s2" -> SonicConfiguration.SONIC_2_ROM;
                 case "s3k" -> SonicConfiguration.SONIC_3K_ROM;
+                case "scd" -> SonicConfiguration.SONIC_CD_DISC;
                 default -> throw new IllegalArgumentException("Unknown donor game: " + settings.donor());
             };
             config.setSessionOverride(donorKey, settings.donorRom().toAbsolutePath().toString());

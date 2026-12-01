@@ -128,6 +128,8 @@ public class S3kDataSelectRenderer {
     private int[] cachedNoTextWords;
     private int[] cachedSaveTextWords;
     private int[] cachedDeleteTextWords;
+    private int[] compactPlaneAWords;
+    private int compactSlotCount;
     private String cachedLaunchErrorText;
     private int[] cachedLaunchErrorWords;
     private final int[][] cachedHeaderWords = new int[4][];
@@ -151,6 +153,8 @@ public class S3kDataSelectRenderer {
         }
 
         ensureCached(graphics, assets);
+        int slotCount = objectState.layoutObjects().slots().size();
+        int[] planeAWords = planeAWords(assets, slotCount);
         // Widescreen: shift all content right by xOffset() by subtracting xOffset() from cameraX
         // (since screen-space X = worldX - effectiveCameraX). The menu background is expanded
         // by tiling instead. xOffset() == 0 at native 320 — byte-identical.
@@ -166,7 +170,7 @@ public class S3kDataSelectRenderer {
             flushLayer(graphics);
 
             graphics.beginPatternBatch();
-            renderPlaneABase(graphics, assets.getPlaneALayoutWords(), cameraX, false);
+            renderPlaneABase(graphics, planeAWords, cameraX, false);
             flushLayer(graphics);
 
             graphics.beginPatternBatch();
@@ -174,7 +178,7 @@ public class S3kDataSelectRenderer {
             flushLayer(graphics);
 
             graphics.beginPatternBatch();
-            renderStaticPlaneTextOverlays(graphics, cameraX, false);
+            renderStaticPlaneTextOverlays(graphics, slotCount, cameraX, false);
             flushLayer(graphics);
 
             graphics.beginPatternBatch();
@@ -186,7 +190,7 @@ public class S3kDataSelectRenderer {
             flushLayer(graphics);
 
             graphics.beginPatternBatch();
-            renderPlaneABase(graphics, assets.getPlaneALayoutWords(), cameraX, true);
+            renderPlaneABase(graphics, planeAWords, cameraX, true);
             flushLayer(graphics);
 
             graphics.beginPatternBatch();
@@ -194,7 +198,7 @@ public class S3kDataSelectRenderer {
             flushLayer(graphics);
 
             graphics.beginPatternBatch();
-            renderStaticPlaneTextOverlays(graphics, cameraX, true);
+            renderStaticPlaneTextOverlays(graphics, slotCount, cameraX, true);
             flushLayer(graphics);
 
             graphics.beginPatternBatch();
@@ -272,6 +276,7 @@ public class S3kDataSelectRenderer {
         cachedNoTextWords = null;
         cachedSaveTextWords = null;
         cachedDeleteTextWords = null;
+        compactPlaneAWords = null;
         cachedLaunchErrorText = null;
         cachedLaunchErrorWords = null;
         Arrays.fill(cachedHeaderWords, null);
@@ -831,13 +836,24 @@ public class S3kDataSelectRenderer {
                 highPriority ? PriorityFilter.HIGH : PriorityFilter.LOW);
     }
 
-    private void renderStaticPlaneTextOverlays(GraphicsManager graphics, int cameraX, boolean highPriority) {
+    private int[] planeAWords(S3kDataSelectAssetSource assets, int slotCount) {
+        if (slotCount == Sonic3kConstants.OBJ_DAT_SAVE_SCREEN_SLOT_COUNT) return assets.getPlaneALayoutWords();
+        if (compactPlaneAWords == null || compactSlotCount != slotCount) {
+            compactPlaneAWords = S3kDataSelectDataLoader.composeCompactPlaneALayout(assets.getLayoutWords(), slotCount);
+            compactSlotCount = slotCount;
+        }
+        return compactPlaneAWords;
+    }
+
+    private void renderStaticPlaneTextOverlays(GraphicsManager graphics, int slotCount, int cameraX, boolean highPriority) {
         if (cachedNoTextWords == null) cachedNoTextWords = textWords("NO");
         if (cachedSaveTextWords == null) cachedSaveTextWords = textWords("SAVE");
         if (cachedDeleteTextWords == null) cachedDeleteTextWords = textWords("DELETE");
         renderPlaneOverlayTilemap(graphics, cachedNoTextWords, 2, 1, NO_SAVE_TEXT_OFFSET, cameraX, highPriority);
         renderPlaneOverlayTilemap(graphics, cachedSaveTextWords, 4, 1, SAVE_TEXT_OFFSET, cameraX, highPriority);
-        renderPlaneOverlayTilemap(graphics, cachedDeleteTextWords, 6, 1, DELETE_TEXT_OFFSET, cameraX, highPriority);
+        int unusedSlots = Sonic3kConstants.OBJ_DAT_SAVE_SCREEN_SLOT_COUNT - slotCount;
+        int deleteTextOffset = DELETE_TEXT_OFFSET - unusedSlots * SAVE_SLOT_PLANE_STEP;
+        renderPlaneOverlayTilemap(graphics, cachedDeleteTextWords, 6, 1, deleteTextOffset, cameraX, highPriority);
     }
 
     private void renderLaunchErrorMessage(GraphicsManager graphics, String message) {

@@ -548,8 +548,43 @@ with the recorded rows or audio and pictures needed by the check.
 `TestCdDonorHosting` boots R11A on the USA disc with six cartridge combinations:
 S1 Sonic, S2 Sonic/Tails and S3K Sonic/Tails/Knuckles. It checks the bound character,
 semantic spring animation, host movement ownership, ordinary rightward movement
-past entry and S3K shield grants. Unsupported donor characters and disc donation
-have explicit refusal checks. This is bounded host/character coverage; it does
-not certify full donated routes, mini/3D drawings, special stages, bosses,
-time travel, other periods, teams or viewport combinations. The native matrix
-above still describes plain Sonic only. See the [runtime validation record](../2026-11-16-sonic-cd-mod-api.md).
+past entry and S3K shield grants. It also checks that S1 Sonic can fully charge
+and release a peel-out on flat ground in R11A and that unsupported donor characters
+are refused. The reverse direction is covered by `TestCdGameDonation`, which boots
+all three cartridge hosts with CD Sonic and checks the host media and donated
+animation and charge rules. The Green Hill witness releases a timed dash and
+observes the CD FM release request. The Marble Garden witness exercises the
+timed-dash arming condition at its index-7 trigger. Full donated routes, mini/3D drawings, special stages,
+bosses, time travel, other periods, teams and viewport combinations remain open.
+The native matrix above describes plain Sonic. See the [original runtime validation record](../2026-11-16-sonic-cd-mod-api.md).
+
+
+### Donated Data Select stage previews
+
+`TestCdDonatedDataSelect` warms an empty cache from the USA disc, checks all
+seven 80×56 previews for distinct stage art, and opens the selected card before
+resuming the saved checkpoint. Each preview uses Act 1 Present, the period and
+act that Continue actually loads. The test covers one save and launch at 320 px.
+Other regional discs and viewport widths remain open.
+
+### Metallic Madness doors with donated players
+
+`TestMmzRevolveDoorDonation` lands Sonic, Tails and Knuckles on the two placed
+R82A doors and checks both starting layers. The door shows the donor's idle pose
+while it holds control for 33 level updates. It then releases the player and
+flips the layer, facing and tile priority. Native CD uses its rotation script
+to end the hold. Cold donor routes and mid-rotation rewind remain open.
+
+### Charge handoffs in Sonic 3 & Knuckles
+
+`TestObjectTimedChargeHandoffs` checks the CD dash and peel-out timers at the
+Angel Island vine, Mushroom Hill pulley and Flying Battery trap spring handoffs.
+Cluckoid wind exempts an armed spin dash and still pushes during peel-out.
+The test sets up contact at each object. Full donor routes remain open.
+
+`TestMegaChopperBadnikInstance`, `TestSozBadnikFamilies` and
+`TestDezEndBossEnemy` exercise donated animation aliases in Mega Chopper
+capture, Rock'n ground attacks and Death Egg's gravity cars. The car's
+grounded contact requires a roll, while its falling contact accepts an
+armed spin dash. These are component contacts. Live CD donor encounters
+and cold routes remain open.

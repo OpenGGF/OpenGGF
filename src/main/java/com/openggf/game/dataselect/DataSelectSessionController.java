@@ -58,8 +58,14 @@ public class DataSelectSessionController {
     }
 
     public void loadAvailableTeams(String rawExtraTeams) {
+        loadAvailableTeams(rawExtraTeams, code -> true);
+    }
+
+    void loadAvailableTeams(String rawExtraTeams, java.util.function.Predicate<String> allowsCharacter) {
         List<SelectedTeam> teams = new ArrayList<>(hostProfile.builtInTeams());
         teams.addAll(hostProfile.parseExtraTeams(rawExtraTeams));
+        teams.removeIf(team -> !allowsCharacter.test(team.mainCharacter())
+                || !team.sidekicks().stream().allMatch(allowsCharacter));
         availableTeams = List.copyOf(teams);
         syncSelectedTeamIndexToCurrentRow();
     }

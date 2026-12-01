@@ -1982,3 +1982,10 @@ real slot6 support and player balance diagnostic at3791 to native status88.
 The local object-family override removes that animation-only disagreement,
 with no added error cells;103 object/rewind/keep-green checks pass without skips.
 The next frontier is4630 status_byte. The existing broader matrix gaps remain open.
+
+## Dash lift with donated movement
+
+`TestS3kLrzDashElevatorDonors` starts next to the ROM placement at `($8A0,$50C)`,
+lands on it, and uses controller input to drive it. The cases cover charge and
+release with CD, plus lowering, raising, and stopping the lift with Sonic 1.
+The other placements and cold donor routes remain open.

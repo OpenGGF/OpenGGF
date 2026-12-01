@@ -259,6 +259,7 @@ public class Sonic2SuperStateController extends SuperStateController
      */
     private void startDonatedTransformationAudio() {
         String donorGameId = GameServices.crossGameFeatures().getDonorGameId();
+        com.openggf.game.internal.HostedSuperForm.prepareMusic(player);
         GameServices.audio().playDonorMusic(donorGameId, GameMusic.SUPER);
         GameServices.audio().playDonorSfx(donorGameId, Sonic2AudioConstants.SFX_SUPER_TRANSFORM);
     }

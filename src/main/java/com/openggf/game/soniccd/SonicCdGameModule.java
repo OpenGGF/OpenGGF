@@ -141,6 +141,31 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
             new com.openggf.game.soniccd.program.CdGameOverFlow(scenes);
     private final com.openggf.game.soniccd.title.CdTitleScreen titleScreen =
             new com.openggf.game.soniccd.title.CdTitleScreen(scenes);
+    private final CdDataSelect dataSelect = new CdDataSelect(scenes, titleScreen);
+    private com.openggf.game.DataSelectProvider donatedDataSelect;
+    private CdDataSelectImageCache dataSelectImages;
+    private final com.openggf.game.internal.HostedSuperForm superForms =
+            new com.openggf.game.internal.HostedSuperForm() {
+                @Override
+                public boolean canTransform(com.openggf.sprites.playable.AbstractPlayableSprite player) {
+                    return scenes.timeStones() == com.openggf.game.soniccd.timetravel.CdTimeTravel.ALL_TIME_STONES
+                            && !scenes.timeAttackMode();
+                }
+
+                @Override
+                public void beforeDonorMusic() {
+                    GameServices.audio().playMusic(com.openggf.game.soniccd.audio.CdSubCpuAudio.commandId("SCMD_STOPCDDA"));
+                }
+
+                @Override
+                public void afterRevert(com.openggf.sprites.playable.AbstractPlayableSprite player) {
+                    var level = player.currentLevelManagerIfAvailable();
+                    if (level == null || level.getCurrentLevel() == null) return;
+                    int music = level.getCurrentLevelMusicId();
+                    GameServices.audio().stopMusic();
+                    if (music >= 0) GameServices.audio().playMusic(music);
+                }
+            };
     private final com.openggf.game.soniccd.title.CdStageSelectScreen stageSelect =
             new com.openggf.game.soniccd.title.CdStageSelectScreen(scenes);
     private final com.openggf.game.nativemenu.NativeTitleModeProvider programHost =
@@ -175,6 +200,40 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
 
     @Override public com.openggf.game.modzone.ModLevelSettingsProvider getModLevelSettingsProvider() {
         return new CdModLevelSettingsProvider(this::disc);
+    }
+
+    @Override
+    public java.util.Optional<com.openggf.game.startup.DonatedDataSelectWarmupTask> getDonatedDataSelectWarmupTask() {
+        return java.util.Optional.ofNullable(dataSelectImages());
+    }
+
+    private CdDataSelectImageCache dataSelectImages() {
+        if (dataSelectImages == null) {
+            CdDiscDataSource source = disc();
+            if (source == null) return null;
+            dataSelectImages = new CdDataSelectImageCache(com.openggf.game.save.SavePaths.root(),
+                    source.assets().identity().normalizedSha256());
+        }
+        return dataSelectImages;
+    }
+
+    @Override
+    public com.openggf.game.DataSelectProvider getDataSelectProvider() {
+        if (!com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive()) return null;
+        if (donatedDataSelect == null) {
+            donatedDataSelect = com.openggf.game.dataselect.CrossGameDataSelectPresentations.donated("s3k", dataSelect);
+        }
+        return donatedDataSelect;
+    }
+
+    @Override
+    public com.openggf.sprites.playable.SuperStateController createSuperStateController(
+            com.openggf.sprites.playable.AbstractPlayableSprite player) {
+        if (!com.openggf.game.CrossGameFeatureProvider.isActive()) return null;
+        if (!(player instanceof com.openggf.sprites.playable.Sonic)
+                && !(player instanceof com.openggf.sprites.playable.Knuckles
+                && com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive())) return null;
+        return GameServices.crossGameFeatures().createSuperStateController(player);
     }
 
     @Override public String getIdentifier() { return "SonicCD"; }
@@ -354,6 +413,10 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         if (type == com.openggf.game.internal.ObjectDrawnHud.class) return type.cast(objectArt);
         // Lane CAPTURE: the capture tools open the disc and name stages through this.
         if (type == com.openggf.game.internal.HostedGameMedia.class) return type.cast(HOSTED_MEDIA);
+        if (type == com.openggf.game.internal.HostedSuperForm.class) return type.cast(superForms);
+        if (type == com.openggf.game.internal.HostedDataSelect.class) return type.cast(dataSelect);
+        if (type == com.openggf.game.internal.DataSelectPreviewSource.class) return type.cast(dataSelectImages());
+        if (type == com.openggf.game.internal.HostedGameDonor.Source.class) return type.cast(new CdGameDonor());
         // Lane LAUNCH: a player's launch attaches the durable backup RAM before the title opens it.
         if (type == com.openggf.game.internal.DurableSaveHost.class) return type.cast(durableSaves);
         // SpawnObjects; RunObjects: the spawner precedes the object pass (Level/Main.asm:402-403).
@@ -535,7 +598,7 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         playerStage.applySpecialChunks(player);
     }
 
-    /** CD is not a donor; its native IDs resolve directly ({@link CdAnimationIds}). */
+    /** CD native IDs resolve directly ({@link CdAnimationIds}). */
     @Override
     public int resolveAnimationId(CanonicalAnimation canonical) {
         return CdAnimationIds.resolve(canonical);
