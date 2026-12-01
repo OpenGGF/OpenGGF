@@ -125627,3 +125627,40 @@ On `bugfix/ai-trace-s3k-run-chain` from `a577d88513`,
 passed all nine tests with zero errors, failures or skips and the S3K ROM
 available. The prior failure was a source assertion with no trace frame or
 physics field.
+
+### 2026-12-01 — AIZ2 end-boss reveal rebound
+
+`AIZEndBoss_Reveal` (`sonic3k.asm:138179-138187`) writes collision flags
+`$16`. `Obj_AIZEndBossMain` (`sonic3k.asm:138115-138123`) then calls
+`Draw_And_Touch_Sprite` during that dispatch. The next `Touch_Loop`
+(`sonic3k.asm:20696-20701`) reads those flags from the published object.
+The engine was deferring the write by one boss dispatch. The reveal now
+sets the flags directly. The existing Sonic+Tails movie recordings both show
+the boss in routine `$04` at reveal, then status `$40` and reversed player
+velocities on the next comparison row.
+
+Compared the fleet baseline `f875283ace` against the reveal patch on
+`56a4487f79` in `bugfix/ai-trace-s3k-run-chain`. Verified S3K ROM and JDK 25.
+Run command:
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dtest=TestS3kSonicTailsCompleteEmeraldRunChain,TestS3kSonicTailsCompleteEmeraldRunPrefix,TestS3kReplayReferenceClosureIntegration,TestAizEndBossInstance,TestS3kAizEndBossGraphRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/l2-boss-reveal-reports \
+  -Dopenggf.trace.reports=target/l2-boss-reveal-traces test -B
+```
+
+| Replay | Baseline first comparison error | Candidate first comparison error |
+| --- | --- | --- |
+| Chain and HCZ prefix, segment 8 | 4812 `x_speed`, ROM `$038A`, engine `-$038A` | 4910 `sidekick_x_speed`, ROM `-$0200`, engine `-$019D` |
+| Reference closure | 23523 `g_speed`, ROM `$0134`, engine `-$0134` | 23650 `tails_x_speed`, ROM `-$0200`, engine `$0200` |
+
+The closure comparison gate was reached after 26,041 compared rows and its
+errors fell from 434 to 244. Both chain attempts still lose production
+ownership in segment 8 at AIZ2 load generation 7. The walk stops at BK2
+51984, 102 rows earlier than baseline 52086. Their partial segment reports
+show 5,681 errors versus baseline 12,198 over the longer incomplete span.
+The candidate passes 89 of 92 cases with zero skips, including all boss
+component, graph rewind and S3K keep-green cases and both shorter prefix tests.
+Both new comparison frontiers show Tails' hurt response near an AIZ end-boss
+bomb. The responsible scheduling or collision detail remains open.

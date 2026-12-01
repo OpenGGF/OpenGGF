@@ -329,6 +329,7 @@ under the matching area heading; see the
   preserves the art queue's progress through the encounter. The arena camera
   bounds begin expanding on the boss's first repositioning update. The boss
   returns to the cartridge's emerge routine when the repositioning timer expires.
+  The boss can take a hit on the first player update after it emerges.
 
 - **Angel Island Act 1 right-wall transitions:** Sonic 3 and Sonic 3 & Knuckles
   now use the direction of the terrain probes for the ROM's penetration counter.
