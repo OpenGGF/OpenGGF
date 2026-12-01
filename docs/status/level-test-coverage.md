@@ -139,6 +139,11 @@ The platform landing after the MCZ2 vine drop also has a
 [raw animation and mapping check](../../src/test/java/com/openggf/level/objects/TestObjectSolidContactController.java)
 for the Sonic 2 floor-reset tail.
 
+S2 spikes ($36) have a
+[subtype-width check](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+and a stopped rider comparison in the MCZ2 complete-emerald replay.
+Balance coverage for other orientations and characters remains open.
+
 S2 swinging platforms ($15) have a
 [focused contact-height regression](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
 and a Tails landing comparison in the Mystic Cave Act 2 complete-emerald
@@ -155,6 +160,13 @@ horizontal fan pass. A
 [ground movement check](../../src/test/java/com/openggf/sprites/managers/TestPlayableSpriteMovement.java)
 preserves the previous animation when a slide consumes directional movement.
 Donor, viewport and contact rewind coverage remain open.
+
+S2 Oil Ocean has focused checks for a
+[popping lid's grounded edge push](../../src/test/java/com/openggf/level/objects/TestSolidObjectManager.java)
+and [touch suppression during Tails' deferred death fall](../../src/test/java/com/openggf/sprites/playable/TestSidekickCpuDespawnParity.java).
+The Act 1 replay compares the tail artwork triggered by the lid. The Act 2
+replay compares the death fall next to the boss. Both replays have later
+comparison gaps.
 
 S2 Metropolis rotating platforms ($6E) have a
 [balance width check](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)

@@ -767,6 +767,16 @@ class TestSonic2ObjectBugFixes {
     }
 
     @Test
+    void s2SpikesExposeNativeBalanceWidth() {
+        SpikeObjectInstance spikes = new SpikeObjectInstance(
+                new ObjectSpawn(0x100, 0x100, Sonic2ObjectIds.SPIKES, 0x30, 0, false, 0),
+                "Spikes");
+
+        assertEquals(0x40, spikes.getBalanceWidthPixels());
+        assertEquals(0x4B, spikes.getSolidParams().halfWidth());
+    }
+
+    @Test
     void s2SpikesUseLiveRollingRadiusForBottomOverlap() {
         SpikeObjectInstance spikes = new SpikeObjectInstance(
                 new ObjectSpawn(0x0C40, 0x0650, Sonic2ObjectIds.SPIKES, 0x30, 2, false, 0x4650),

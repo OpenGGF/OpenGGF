@@ -125918,3 +125918,88 @@ checks and the existing Metropolis cog regression. Three replays
 passed and four reported their remaining comparison assertions.
 There were zero execution errors or skips. The initial attempt
 stopped at a missing test import, which was corrected for this run.
+
+## 2026-12-01 — S2 spike balance, popping lid push and CPU death touch
+
+Lane L6 over `1d03d70db9` with the exact L5 `f2453c2424` cherry-pick
+at detached `453abbbadc`. The run also applies L5's stopped-timer Super
+source changes from `ee69fb947a`. Both dependencies were composed locally.
+
+- **MCZ2.** Obj36 at ($11C0,$07F0) has subtype $30. Obj36_Init
+  (s2.asm:29368-29377) sets its width byte to $40. The $0B allowance
+  belongs to the contact call in Obj36_Upright (s2.asm:29392-29402).
+  The stopped player at X=$11E1 remains inside the balance thresholds,
+  so the native Wait mapping is $72.
+- **OOZ1.** Obj33_Main (s2.asm:49732-49745) advances the lid before
+  calling SolidObject. Tails approaches its lower face with a
+  fourteen-pixel horizontal overlap and eleven-pixel vertical
+  overlap. SolidObject_Squash (s2.asm:35561-35569) routes him through
+  SolidObject_AtEdge (s2.asm:35433-35444), preserving his outward
+  velocity and setting Status_Push. Obj05_Main (s2.asm:41723-41765)
+  then sees the push bit and submits the $87 tail mapping.
+- **OOZ2.** The deferred Tails death fall owns the object routine at
+  frame 6078. The position advances to ($2946,$0299) with native
+  velocity (0,-$05E8). Obj02_Dead (s2.asm:41131-41137) continues
+  through position history, animation, DPLC and display. The
+  engine now preserves that dispatch through the playable touch gate.
+- **MTZ1.** L5's stopped-timer change lets Sonic enter the native
+  transformation and its immediate reversion at frame 7023. The HUD
+  timer gate at Sonic_CheckGoSuper (s2.asm:37456-37466) is conditional
+  on gameRevision >= 2. Sonic_Super (s2.asm:37506-37512) handles the
+  stopped timer in the retail REV01 control tail.
+
+| Segment | Previous first mismatch | New first mismatch | Grouped errors | Compared rows |
+| --- | --- | --- | ---: | ---: |
+| MCZ2 | 4012 art mapping $72/$C2 | 4464 Tails inertia $0098/$0363 | 16,820 → 16,787 | 8,610 |
+| OOZ1 | 3900 pending art | 8258 player animation $02/$00 | 28,053 → 12,773 | 11,557 |
+| OOZ2 | 6078 Tails X speed $0000/$0200 | 7371 Tails Y speed -$06F0/$06F0 | 4,485 → 3,669 | 8,591 |
+| MTZ1 | 7023 pending art | Pass with L5 | 1,949 → 0 | 7,590 |
+
+All eight replays reached their full comparison gates with zero trace
+warnings. MCZ1 reproduced its baseline. MTZ2, MTZ3 and DEZ1 passed.
+MCZ2 and MTZ1 removed 66 and 13,055 frame-and-field disagreements
+respectively, with zero additions. OOZ1 removed 104,953 and added
+3,729 after its new frontier. OOZ2 removed 7,585 and added 744 after
+its new frontier. The totals include art requests whose divergence
+continues through the affected suffix.
+
+The next MCZ2 disagreement is an early Tails landing on Obj81.
+The OOZ1 animation ID splits while the player mapping and status
+still match. In OOZ2 Tails retains both velocity components while the
+ROM reverses both next to the boss at matching positions.
+
+```sh
+segments=TestS2CompleteEmeraldsSeg
+tests="${segments}18Mcz1SegmentTraceReplay,${segments}19Mcz2SegmentTraceReplay"
+tests="$tests,${segments}20Ooz1SegmentTraceReplay,${segments}21Ooz2SegmentTraceReplay"
+tests="$tests,${segments}22Mtz1SegmentTraceReplay,${segments}23Mtz2SegmentTraceReplay"
+tests="$tests,${segments}24Mtz3SegmentTraceReplay,${segments}28Dez1SegmentTraceReplay"
+tests="$tests,TestSonic2ObjectBugFixes,TestSolidObjectManager,TestSidekickCpuDespawnParity"
+tests="$tests,TestOilSurfaceManager,TestOOZPlacedObjectGaps,TestSonic2SuperGlobalPalettePhase"
+tests="$tests,TestSonic2SuperTransformationStartEffects,TestTraceSegmentCarriedEmeraldCount"
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=$tests" \
+  -Dopenggf.surefire.reports=target/l6-lid-death-tests \
+  -Dopenggf.trace.reports=target/l6-lid-death-traces \
+  -Dtrace.context.diagnosticChars=full -Dtrace.context.diagnostics=all \
+  -Dtrace.context.rows=all -Dtrace.context.radius=24 test -B
+```
+
+The wrapper found the verified Sonic 2 ROM and ran Java 25. The full
+run reached eight replay gates. Four passed and four reached retained
+comparison assertions. In the focused checks, the first run exposed
+missing first-frame object and sensor setup in two new fixtures.
+The stopped-timer overlay also needed L5's matching palette test setup.
+With those setup changes the 272 focused cases passed across the
+original run and targeted reruns. Session 26709 verified the spike
+width, CPU death touch gate and four palette cases. Session 44803
+verified the lid through the real solid checkpoint. Both reruns had
+zero skips and execution errors in the passing cases.
+
+```sh
+tests='TestSonic2ObjectBugFixes#s2SpikesExposeNativeBalanceWidth'
+tests="$tests,TestSidekickCpuDespawnParity#s2DeferredCpuDeathFallSkipsThePlayableTouchPass"
+tests="$tests,TestSonic2SuperGlobalPalettePhase"
+python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=$tests" test -B
+python3 tools/testing/maven_queue.py --normal -Dmse=off \
+  '-Dtest=TestSolidObjectManager#oozPoppingLidSetsPushAtGroundedSquashEdgeWhileMovingAway' test -B
+```

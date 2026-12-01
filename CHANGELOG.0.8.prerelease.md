@@ -347,12 +347,15 @@ under the matching area heading; see the
   riders and unloads when its hinge leaves the object window. Swinging
   platforms use the same contact height when a player lands and while they ride.
   Landing on a solid after releasing a vine clears the hanging pose.
+  Spike platforms use their subtype width to decide when a rider balances.
 
 - **Sonic 2 Oil Ocean:** the oil surface releases riders as soon as they become
   airborne. Sliding spike pairs stay active while either travel endpoint is
   inside the cartridge's object window. Pressing a direction while sliding
   preserves the running animation's progress. Landing on oil clears the
-  fan tumble before the next player animation pass.
+  fan tumble before the next player animation pass. A popping lid can set the
+  push pose while Tails moves away along its lower edge. Tails no longer takes
+  another hit from the boss while falling after death.
 
 - **Sonic 2 Metropolis:** rotating platforms use their subtype width to decide
   when a rider balances at an edge. Spin tubes keep sampling the pad while
