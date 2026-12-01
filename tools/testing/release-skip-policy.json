@@ -895,6 +895,27 @@
       "note": "Sonic CD disc and native captures"
     },
     {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#campaignMovieCrossesItsNativeBoundary(String)[1]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:39",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Opens the user's USA Sonic CD disc for a checked-in run."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#campaignMovieCrossesItsNativeBoundary(String)[2]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:39",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Opens the user's USA Sonic CD disc for a checked-in run."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#campaignMovieCrossesItsNativeBoundary(String)[3]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:39",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Opens the user's USA Sonic CD disc for a checked-in run."
+    },
+    {
       "match": "com.openggf.game.soniccd.flow.TestCdStageLoadRewind#heldRewindStopsAtTimeWarpArrival",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/flow/TestCdStageLoadRewind.java:41",

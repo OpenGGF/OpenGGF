@@ -47,6 +47,47 @@ class TestTraceRunManifest {
         }
         """;
 
+    private static final String CD_WARP = """
+        {
+          "trace_schema": 5,
+          "game": "scd",
+          "run_id": "recorded-warp",
+          "source_bk2": "movie.bk2",
+          "segments": [
+            {"dir": "source", "kind": "level", "trace_profile": "scd_stage", "stage_file": "R11A",
+             "bk2_frame_offset": 15, "trace_frame_count": 8, "zone_id": 0, "act": 1},
+            {"dir": "destination", "kind": "level", "trace_profile": "scd_stage", "stage_file": "R11D",
+             "bk2_frame_offset": 27, "trace_frame_count": 4, "zone_id": 0, "act": 1}
+          ],
+          "transitions": [
+            {"from_segment": 0, "to_segment": 1, "entry_kind": "time_warp", "mode_change_bk2_frame": 23}
+          ],
+          "dynamic_art_gap_transitions": []
+        }
+        """;
+
+    @Test
+    void cdWarpRetainsBothProgramIdentitiesAndHalfOpenSpans(@TempDir Path dir) throws IOException {
+        Path manifest = writeRun(dir, CD_WARP, "source", "destination");
+        TraceRunManifest run = TraceRunManifest.load(manifest);
+        run.validate(dir);
+        assertEquals("R11A", run.segments().getFirst().stageFile());
+        assertEquals("R11D", run.segments().getLast().stageFile());
+        assertEquals(23, run.transitions().getFirst().modeChangeBk2Frame());
+        assertEquals(27, run.segments().getLast().bk2FrameOffset());
+    }
+
+    @Test
+    void cdRunRejectsUnqualifiedGapTimingAndMisalignedExit(@TempDir Path dir) throws IOException {
+        for (String changed : new String[] {
+                CD_WARP.replace("frame\": 23", "frame\": 24"),
+                CD_WARP.replace("frame\": 23", "frame\": 23, \"gap_admission_runs\": [4]"),
+                CD_WARP.replace("\"scd\"", "\"s1\"") }) {
+            TraceRunManifest run = TraceRunManifest.load(writeRun(dir, changed, "source", "destination"));
+            assertThrows(IllegalStateException.class, () -> run.validate(dir));
+        }
+    }
+
     private Path writeRun(Path dir, String manifestJson, String... segmentDirs)
             throws IOException {
         for (String seg : segmentDirs) {

@@ -1038,6 +1038,12 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Sonic CD trace tooling can record consecutive stage programs from one native
+  BK2 and compare their boundaries against the engine's production campaign
+  flow. Stage identities distinguish Past, Present, and both Futures.
+  Warp arrivals start with the original player's cleared animation and retain
+  the saved rolling status.
+
 - Pause and Start now open ordinary pause in Mutator Lab. Press and hold
   Player 1 Up from pause to open the catalogue. The pause plate shows the
   current Up binding and fills as you hold it.

@@ -1,0 +1,39 @@
+{
+  "trace_schema": 5,
+  "recorder": "native-bizhawk-headless",
+  "recorder_version": "3.0",
+  "game": "scd",
+  "run_id": "act-clear",
+  "source_bk2": "act-clear.bk2",
+  "segments": [
+    {
+      "dir": "000-R11A",
+      "kind": "level",
+      "trace_profile": "scd_stage",
+      "bk2_frame_offset": 2388,
+      "trace_frame_count": 4220,
+      "zone_id": 0,
+      "act": 1,
+      "stage_file": "R11A"
+    },
+    {
+      "dir": "001-R12A",
+      "kind": "level",
+      "trace_profile": "scd_stage",
+      "bk2_frame_offset": 6948,
+      "trace_frame_count": 452,
+      "zone_id": 0,
+      "act": 2,
+      "stage_file": "R12A"
+    }
+  ],
+  "transitions": [
+    {
+      "from_segment": 0,
+      "to_segment": 1,
+      "entry_kind": "level_advance",
+      "mode_change_bk2_frame": 6608
+    }
+  ],
+  "dynamic_art_gap_transitions": []
+}

@@ -4,6 +4,7 @@ import com.openggf.camera.Camera;
 import com.openggf.game.LevelState;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.player.CdSonicAnimation;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
@@ -152,6 +153,10 @@ public final class CdTimeWarp {
         // oFlags is restored whole, but ObjSonic_Init then writes the standing radii $13/9 whatever
         // the roll bit says (Sonic/Main.asm:135-142), so the flag is set without the roll radii.
         player.setRollingFlagPreserveRadii(carry.rolling());
+        // LevelStart .ClearObjects (Level/Main.asm:186-192) clears oAnim.
+        // LoadTimeWarpData restores oFlags. ObjSonic_Init (Level/_Objects/Sonic/Main.asm:135-155)
+        // returns before animation.
+        player.setAnimationId(CdSonicAnimation.WALK);
         player.setRollingJump(carry.rollJumping());
         player.setPushing(carry.pushing());
         player.setGSpeed(carry.groundSpeed());
