@@ -118,6 +118,20 @@ animation byte, and `ObjSonic_Init` returns before normal animation
 (Level/_Objects/Sonic/Main.asm:135–155). The engine now preserves that
 initial animation independently of the restored rolling flag.
 
+With neutral-tail comparison the run consumes all 340, 702 and 707 gap rows
+respectively. Each destination's first comparable state and rings match. The
+R12A suffix matches through the end of its movie. The first later discrepancies
+are R11B at BK2 4915 (native Y $0285, engine $0280) and R11D at BK2 4909
+(native Y $02A6, engine $02A1). Both occur when the restored rolling flag
+clears on landing. `Player_ResetOnFloor` (Level/_Objects/Sonic/Main.asm:2295–2325)
+subtracts a fixed amount from the native center Y. The shared engine's
+top-left adjustment assumes the old box was already shortened, while a warp
+arrival restores the rolling flag with the standing box. The boundary test
+asserts the source, first comparable destination and movie consumption. It
+reports the first discrepancy elsewhere in the destination, and
+`-Dsoniccd.run.strict.suffix=true` also asserts those rows. Later movement
+parity and exact physical load timing remain open.
+
 No new cold-entry analogue is authorized by these observations. A future
 standalone warp import would need a separate pre-load export of the bank
 written by `SaveTimeWarpData` (Level/_Objects/Sonic/Main.asm:532–567) and a

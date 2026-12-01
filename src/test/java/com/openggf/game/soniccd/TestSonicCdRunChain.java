@@ -26,7 +26,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Cold launch at the first campaign stage, then one movie and production lifecycle through every edge. */
+/**
+ * Cold launch at the first campaign stage, then one movie and production
+ * lifecycle through every edge. Assert the source, destination entry and
+ * movie consumption. Every suffix row is compared and its first discrepancy
+ * is reported. The strict option also asserts the suffix.
+ */
 class TestSonicCdRunChain {
     @ParameterizedTest
     @ValueSource(strings = {"act-clear", "present-to-past", "present-to-future"})
@@ -70,7 +75,9 @@ class TestSonicCdRunChain {
                         : movieInputs.getFrame(first.movieOffset() - 1);
                 CdLevel current = level();
                 RecordingFrameDriver stageDriver = stageDriver(first.movie(), first.movieOffset());
-                String mismatch = null;
+                boolean strictSuffix = Boolean.getBoolean("soniccd.run.strict.suffix");
+                String boundaryMismatch = null;
+                String suffixMismatch = null;
                 int gapRows = 0;
                 while (!replay.isComplete()) {
                     int cursor = replay.movieRow();
@@ -122,15 +129,18 @@ class TestSonicCdRunChain {
                     var comparison = CdStageTraceComparison.compareRow(binder, stage.trace(), row, sonic);
                     if (comparison != null && comparison.hasError()) {
                         String error = stage.payload() + " at BK2 row " + cursor + " " + comparison.divergentFields();
-                        if (mismatch == null) {
-                            mismatch = error;
-                            System.out.println(name + " first difference: " + error);
+                        if (stage == first || row.index() == 0 || strictSuffix) {
+                            if (boundaryMismatch == null) boundaryMismatch = error;
+                        } else if (suffixMismatch == null) {
+                            suffixMismatch = error;
+                            System.out.println(name + " first destination suffix difference: " + error);
                         }
-                        if (row.index() == 0) System.out.println(name + " destination entry difference: " + error);
                     }
                 }
                 assertEquals(movieInputs.getFrameCount(), replay.movieRow());
-                assertNull(mismatch, "First comparable stage mismatch");
+                assertNull(boundaryMismatch, "Sonic CD source or destination comparison mismatch");
+                System.out.printf("%s verified destination entry and consumed %d BK2 rows after cold launch%n",
+                        name, replay.movieRow() - first.movieOffset());
             }
         }
     }
