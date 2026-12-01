@@ -1283,6 +1283,13 @@ public final class TraceReplaySessionBootstrap {
                                                TraceReplayFixture fixture,
                                                boolean preserveProductionLoadCamera) {
         if (!TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace)) {
+            // The standalone start-table load owns placement. Its retained run
+            // counter still comes from the prior segment before the first row.
+            if (TraceReplayBootstrap.entryProvenanceForTraceReplay(trace) == com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START
+                    && TraceReplayBootstrap.replaySeedTraceIndexForTraceReplay(trace) == 0
+                    && !TraceReplayBootstrap.hasRecordedPreLevelPrefix(trace)) {
+                TraceSegmentCarriedStateImport.importS2EmeraldsAtNativeSegmentEntry(trace);
+            }
             return null;
         }
         AbstractPlayableSprite sprite = fixture.sprite();

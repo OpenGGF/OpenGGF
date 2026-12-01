@@ -53,7 +53,7 @@ standalone copy. The manifest segment must agree on `bk2_frame_offset` and
 | ROM variable | Engine owner | Recorded source |
 |---|---|---|
 | `Ring_count` | `LevelGamestate.setRings` | inbound transition: `rings_after` on a `stage_exit` return, `rings_before` into a bonus stage. A fresh zone has no inbound record; the ROM clears rings there (loc_63B4) and nothing is imported |
-| `Chaos_emerald_count` | `GameStateManager` emerald states | `emeralds_after`/`emeralds_before` of the latest transition at or before the segment (level play cannot change it) |
+| `Chaos_emerald_count` (S3K), `Emerald_count` (S2/KiS2) | `GameStateManager` emerald states (S3K), `NativeGameStateOps.restoreEmeraldCount` (S2/KiS2) | `emeralds_after`/`emeralds_before` of the latest transition at or before the segment (level play cannot change it) |
 | `Collected_emeralds_array` (0-3 per emerald), `Super_emerald_count` | `GameStateManager.restoreS3kEmeraldProgress` | folded by `S3kRunEmeraldLedger` over the manifest's earlier special stages (see below) |
 | `Collected_special_ring_array` | `GameStateManager.markSpecialRingCollected` | giant-ring touches recorded anywhere in earlier segments of this zone visit, confirmed against the loaded level's giant-ring placements |
 | Player 1 shield (`status_secondary` fire/lightning/bubble) | `AbstractPlayableSprite.giveShield` | this segment's recorded entry row (`interact_state`, row 0) |
@@ -364,3 +364,13 @@ while the lock-on run retains it. No team/fixture name chooses a value. S1
 result-screen counts are excluded because its next level clears them. Missing
 records stay unresolved. This changes no continuous-chain state or later row.
 The resolver test covers the stock zero and lock-on retained record explicitly.
+
+## S2-family emerald count
+
+`loc_36172` (s2.asm:72583-72593) awards the emerald and increments the
+separate count byte. `Sonic_CheckGoSuper` (s2.asm:37456-37462) reads that byte.
+A cold standalone S2 or KiS2 entry applies the latest observed manifest count
+through `TraceSegmentCarriedStateImport` before replay. This includes native
+start-table placement, where the entry only applies the count. Missing
+observations leave the live count alone. The manifest provides no individual
+stage collection flags.

@@ -125650,3 +125650,38 @@ removed the two-row `y_speed` span. All remaining spans match the baseline
 apart from diagnostic cascade labels. HTZ2's spans match exactly. The three
 Spiker unit tests and two S2 rewind checks passed. HTZ1's next divergence
 coincides with native transformation animation `$1F` and immediate ring drain.
+
+## 2026-12-01 — S2-family standalone emerald progression
+
+L5 candidate on `9153c69c4b`. The carried-state contract already authorizes
+the count recorded in the run manifest. The resolver supplies it on both S2
+and KiS2, and the entry importer now applies the independent count byte.
+`loc_36172` (s2.asm:72583-72593) increments it separately from collection
+flags. `Sonic_CheckGoSuper` (s2.asm:37456-37462) reads it before writing
+the Super acceleration. The once-at-entry rule also covers native
+start-table placement. Continuous run-chain traversal keeps its live count.
+
+Queued `tools/testing/maven_queue.py -Dmse=off -Ptrace-replay` on Java 25
+with the eight leaves below plus `TestTraceSegmentCarriedEmeraldCount`,
+`TestTraceSegmentCarriedStateResolution`, `TestSonic2SuperSpeedConstantOwnership`
+and `TestKis2SuperStateController`. Both verified cartridges were available.
+All eight leaves reached their comparison gates. The 22 focused tests
+passed and the run had zero skips or harness errors.
+
+| Leaf | First error before → after | Grouped errors |
+| --- | --- | ---: |
+| S2 Seg12Arz1 | 0 tails_y_sub → same | 8,528 → 6,473 |
+| S2 Seg13Arz2 | 2,175 x_speed → 5,512 x | 9,130 → 126 |
+| S2 Seg14Cnz1 | 4,089 x_speed → 4,494 x_speed | 17,841 → 29,420 |
+| S2 Seg15Cnz2 | 5,719 x_speed → green (13,045 rows) | 27,837 → 0 |
+| S2 Seg16Htz1 | 3,226 x_speed → 5,360 tails_g_speed | 18,689 → 8,781 |
+| S2 Seg17Htz2 | 4,676 x_speed → 6,920 tails_y_speed | 18,001 → 6,980 |
+| KiS2 Seg19Mcz1 | 4,700 y_speed → 5,296 x_speed | 1,850 → 760 |
+| KiS2 Seg20Mcz2 | 2,555 y → 2,630 dynamic art | 7,662 → 6,413 |
+
+CNZ1 now matches the transformation and first diverges after a shoes pickup.
+The engine reports shoes active and acceleration `$30`. The native
+`super_shoes` routine (s2.asm:25927-25938) writes `$18` even during Super.
+The later divergence compounds through the rest of the segment and raises
+the error count. This checkpoint establishes the count import and preserves
+the later speed-bank discrepancy for its own investigation.

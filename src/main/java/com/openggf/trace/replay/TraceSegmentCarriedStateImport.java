@@ -96,7 +96,27 @@ public final class TraceSegmentCarriedStateImport {
         applyRecordedCameraXFraction(trace);
         TraceSegmentCarriedState carried = resolve(trace);
         applyRunState(carried, player);
+        if ("s2".equals(trace.metadata().game())) {
+            applyS2EmeraldCount(carried);
+        }
         return carried;
+    }
+
+    /** At a native-placement standalone entry, only import the S2-family run counter. */
+    static void importS2EmeraldsAtNativeSegmentEntry(TraceData trace) {
+        if ("s2".equals(trace.metadata().game())) {
+            applyS2EmeraldCount(resolve(trace));
+        }
+    }
+
+    private static void applyS2EmeraldCount(TraceSegmentCarriedState carried) {
+        var gameState = GameServices.gameStateOrNull();
+        if (gameState != null && carried.chaosEmeraldCount() != null) {
+            // loc_36172 (s2.asm:72583-72593) increments Emerald_count separately
+            // from Got_Emeralds_array. Sonic_CheckGoSuper (s2.asm:37456-37462)
+            // reads that retained count. The manifest samples only the count.
+            NativeGameStateOps.restoreEmeraldCount(gameState, carried.chaosEmeraldCount());
+        }
     }
 
     /**
