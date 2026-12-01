@@ -21,6 +21,8 @@ under the matching area heading; see the
 
 - Native riders regain movement at the end of automatic tunnels. Sonic's
   landing animation can replace his Super transformation pose on the same frame.
+  Super Sonic's palette fade releases movement before the next object pass,
+  keeping late solid contacts out of the transformation frame.
 
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD

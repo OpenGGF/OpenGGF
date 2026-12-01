@@ -125709,3 +125709,43 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dopenggf.surefire.reports=target/surefire-l11-lbz-fbz \
   -Dopenggf.trace.reports=target/trace-l11-lbz-fbz test -B
 ```
+
+## 2026-12-01 — L11 Launch Base Super palette release
+
+Compared the candidate over `02f6392475` on `bugfix/ai-trace-s3k-icz-lbz-fbz`
+with that checkpoint. All three comparison gates completed with identical
+coverage and zero warnings.
+
+| Replay | First baseline error | First candidate error | Grouped errors | Gameplay rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kSonicTailsLbzSegmentTraceReplay` | f1171 `x` ($04BC/$04A9) | f2175 `tails_cpu_target_x` ($135D/$0000) | 4,940 → 6,794 | 32,581 |
+| `TestS3kLbzZoneSliceTraceReplay` | f37859 `x` ($3AD4/$3AD5) | identical spans | 1,194 → 1,194 | 46,075 |
+| `TestS3kSonicTailsFbzSegmentTraceReplay` | f8452 `tails_y_speed` ($0000/-$014F) | identical spans | 3,911 → 3,911 | 33,712 |
+
+`Sonic_Transform` (sonic3k.asm:23521-23527) arms the fade during player
+dispatch. `LevelLoop` (sonic3k.asm:7916-7926) calls the palette pass before
+the object pass. `SuperHyper_PalCycle_FadeIn` (sonic3k.asm:4664-4672) clears
+control on the sixth fade step. Native control stays $81 through row 1171
+and clears on row 1172. The preceding player tick had exposed Sonic to
+the smashing pillar before its slot ran on row 1171. The focused LBZ1
+case checks that control stays locked through 25 passes and releases
+before player dispatch on pass 26.
+
+The LBZ segment removed 145,235 divergent frame/field pairs and added
+90,481. Added pairs begin at row 4283, after both the original and new
+frontiers. The later divergence splits into more spans despite the
+reduction of 54,754 divergent pairs.
+
+The Java 25 wrapper found the verified S3K ROM. All 110 focused cases
+passed, including the new regression, ending and rewind cases, and the
+keep-green selection. The three replay assertions above failed after
+comparison completion. Zero harness errors or skips. The machine and
+Maven slot waits were approximately 40 minutes and 301 seconds
+respectively. Maven reported 2 minutes 26 seconds of build/test time.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsFbzSegmentTraceReplay,TestSonic3kTransformationPalettePhase,TestSonic3kSuperStateRewind,TestSonic3kSuperTransformationEligibility,TestSonic3kEndingSuperState,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/surefire-l11-lbz-pal \
+  -Dopenggf.trace.reports=target/trace-l11-lbz-pal test -B
+```

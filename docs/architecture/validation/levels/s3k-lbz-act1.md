@@ -143,3 +143,13 @@ rebuild witness, and focused rewind/consumer verification. This local obligation
 does not certify additional viewport, donor, roster or full-route coverage.
 The smoke correction also witnesses the directed initial-process-sprites scroll
 load before ScreenInit, native/tall immutable sampling, and restore-failure propagation.
+
+## Super transformation release — 2026-12-01
+
+`TestSonic3kTransformationPalettePhase` loads LBZ1, starts Sonic's transform
+after the palette pass, and checks that control stays locked through 25
+gameplay passes. The 26th palette pass releases control before player
+dispatch. The complete-emerald Sonic and Tails segment also matches the
+smashing-pillar contact window through row 2174. The existing viewport,
+donor, roster and full-route obligations remain open. See the
+[replay results](../../../status/trace-frontier-log.md#2026-12-01--l11-launch-base-super-palette-release).

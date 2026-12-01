@@ -14,6 +14,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.Knuckles;
 import com.openggf.sprites.playable.SuperState;
 import com.openggf.sprites.playable.SuperStateController;
+import com.openggf.sprites.playable.SuperStateInternalAccess;
 import com.openggf.sprites.playable.Tails;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
 
@@ -102,8 +103,6 @@ public class Sonic3kSuperStateController extends SuperStateController implements
      * snapshot's transformation word as {@link #DOOMSDAY_FORM_SNAPSHOT_BIT}.
      */
     private boolean doomsdayForm;
-    /** Transient call-site marker for the AnPal_Load pass; never spans a frame. */
-    private boolean doomsdayAnPalPass;
     private static final int DOOMSDAY_FORM_SNAPSHOT_BIT = 0x100;
     /** Native ending-script ownership, distinct from gameplay and Doomsday. */
     private boolean endingSceneForm;
@@ -224,38 +223,49 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     }
 
     /**
+     * {@code AnPal_Load} (sonic3k.asm:3137-3138) advances the fade before
+     * the object pass in {@code LevelLoop} (sonic3k.asm:7916-7926). This keeps
+     * {@code object_control} set for the entire preceding object pass.
+     * The active Doomsday cycle also runs here and uses only Super_palette_status
+     * (SuperHyper_PalCycle, sonic3k.asm:4640-4645). Palette_rotation_disable
+     * gates Run_PalRotationScript (sonic3k.asm:180167-180170).
+     */
+    void advanceSuperPaletteAtAnPal() {
+        if (doomsdayForm && paletteState == -1) {
+            updateActivePaletteCycle();
+            return;
+        }
+        if (getState() != SuperState.TRANSFORMING) return;
+        if (!doomsdayForm) {
+            var animation = levelTransformationPalettePhase();
+            // Animate_Palette (sonic3k.asm:5050-5063) calls AnPal_Load at fade timer zero.
+            if (animation == null || animation.paletteFadeTimerRunning()) return;
+        }
+        if (advanceTransformationPalette()) {
+            transformationPaletteAdvancedThisFrame = true;
+            SuperStateInternalAccess.finishNativeTransformationAfterPalette(this);
+        }
+    }
+
+    private Sonic3kLevelAnimationManager levelTransformationPalettePhase() {
+        if (endingSceneForm || !usesSonicFormPresentation()) return null;
+        LevelManager level = player.currentLevelManagerIfAvailable();
+        var sprites = GameServices.spritesOrNull();
+        if (level != null && level.getCurrentLevel() != null
+                && level.getGameModule() instanceof Sonic3kGameModule
+                && level.getAnimatedPatternManager() instanceof Sonic3kLevelAnimationManager animation
+                && sprites != null && sprites.getMainPlayable() == player) {
+            return animation;
+        }
+        return null;
+    }
+
+    /**
      * ROM {@code sub_5FCCE} (sonic3k.asm:126710-126714) as {@code loc_8167C} calls it: set
      * {@code Super_Sonic_Knux_flag} to -1, restart {@code Palette_frame} at 0 with the fade marked
      * done and {@code Palette_timer} 0, then install {@code Obj_HyperSonic_Stars} and the after-image
      * trail.
      */
-    /**
-     * {@code SuperHyper_PalCycle} for the {@code loc_8160A} form, at its native
-     * {@code AnPal_Load} position before {@code Process_Sprites} (LevelLoop,
-     * sonic3k.asm:7923-7926; AnPal_Load, sonic3k.asm:3137-3138). That object writes
-     * {@code Palette_timer} after Player_1's pass, so the player-tick pass below
-     * would release {@code object_control} after the player's movement instead of
-     * before it. The active cycle also runs here and uses only Super_palette_status
-     * (SuperHyper_PalCycle, sonic3k.asm:4640-4645). Palette_rotation_disable
-     * gates Run_PalRotationScript (sonic3k.asm:180167-180170).
-     */
-    void advanceDoomsdayPaletteAtAnPal() {
-        if (!doomsdayForm) return;
-        if (paletteState == -1) {
-            updateActivePaletteCycle();
-            return;
-        }
-        if (getState() != SuperState.TRANSFORMING) return;
-        doomsdayAnPalPass = true;
-        try {
-            if (updateTransformationAnimation()) {
-                com.openggf.sprites.playable.SuperStateInternalAccess.finishNativeTransformationAfterPalette(this);
-            }
-        } finally {
-            doomsdayAnPalPass = false;
-        }
-    }
-
     public void upgradeDoomsdayFormToHyper() {
         if (!isSuper() || player instanceof Tails || player instanceof Knuckles) {
             return;
@@ -1030,21 +1040,17 @@ public class Sonic3kSuperStateController extends SuperStateController implements
      * {@code object_control}. {@code Palette_timer} counts down from {@code $F}; each expiry reloads
      * it with 1. Tails and Knuckles (Player_mode 2 and 3) finish on the first expiry. Sonic applies
      * one {@code PalCycle_SuperSonic} fade frame per expiry and finishes on the one that brings
-     * {@code Palette_frame} to {@code $24}. The ROM runs it from {@code AnPal_Load}
-     * (sonic3k.asm:3137-3138), before the next frame's {@code Process_Sprites}; the engine runs it
-     * at the end of the preceding player tick. Either way the release is first visible to the
-     * next player update. The {@code loc_8160A} form, whose object writes {@code Palette_timer}
-     * after that tick, runs the pass at the AnPal position instead.
+     * {@code Palette_frame} to {@code $24}. Native Sonic's fade runs from the level's
+     * AnPal phase. The player tick still serves controllers outside that phase.
      */
     @Override
     protected boolean updateTransformationAnimation() {
-        // The loc_8160A form owns its AnPal_Load pass (advanceDoomsdayPaletteAtAnPal).
-        if (doomsdayForm && !doomsdayAnPalPass) return false;
-        // SuperHyper_PalCycle is a separate ROM routine from
-        // SonicKnux_SuperHyper. This method owns its one palette pass for the
-        // transformation tick; updateSuperPalette must not run it again after
-        // the base controller advances TRANSFORMING to SUPER.
+        if (doomsdayForm || levelTransformationPalettePhase() != null) return false;
         transformationPaletteAdvancedThisFrame = true;
+        return advanceTransformationPalette();
+    }
+
+    private boolean advanceTransformationPalette() {
         if (!usesSonicFormPresentation()) {
             paletteTimer--;
             if (paletteTimer >= 0) {

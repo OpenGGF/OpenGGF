@@ -6957,3 +6957,15 @@ the catch-up marker routine during traversal. `sub_13ECA`
 the remaining path movements. An engine ownership-generation check can leave
 ordinary physics frozen after release. Native final dispatch and cleanup on
 engine unload or roster change need their own release semantics.
+
+## Keep a palette-owned release outside the preceding object pass
+
+`Sonic_Transform` (sonic3k.asm:23521-23527) arms the palette countdown and
+writes `object_control=$81` during player dispatch. `LevelLoop`
+(sonic3k.asm:7916-7926) calls `Animate_Palette` before the object pass, and
+`SuperHyper_PalCycle_FadeIn` (sonic3k.asm:4664-4672) clears the control byte
+on its sixth fade step. Advancing the fade at the tail of the preceding
+player update can preserve the next player dispatch's input timing while
+allowing a later solid slot to move Sonic one frame early. The LBZ smashing
+pillar exposes this difference. Check control both after the last locked
+object pass and before the first unlocked player dispatch.
