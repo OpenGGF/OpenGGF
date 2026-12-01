@@ -125613,6 +125613,79 @@ checks with no neutral-tail alignment.
   run test had zero comparison errors through BK2 row 7399 for Act clear and
   row 7999 for both warps. It admitted the recorded loads at 6948, 4859 and 4843.
 
+## 2026-12-01 — S2 Hill Top Spiker initialization
+
+The L5 checkpoint on `bugfix/ai-trace-s2-arz-cnz-htz` compares against
+`a577d88513` with the verified REV01 ROM. In the HTZ1 standalone segment the
+recording first places Spiker at frame 369. `Level_MainLoop` (s2.asm:5088-5112)
+places new objects after the object pass. `Obj92_Init` (s2.asm:73993-73998)
+returns after setting up the patrol. `loc_36F3C` (s2.asm:74001-74011) first
+moves on the following dispatch. The recorded patrol then arms its throw at
+frame 596 and stays at X `$04F7` through 604. Constructor-only initialization
+advanced the engine's patrol before the ROM did, leaving it at `$04F8`.
+
+At frame 605 Sonic rolls at X `$04E7`. The inclusive right edge of
+`Touch_CheckCollision` (s2.asm:85225-85256) admits the native contact.
+`loc_3F844` (s2.asm:85550-85554) adds `$100` to Sonic's upward velocity.
+The regression exercises Spiker's collision publication and first whole-pixel
+step. Against baseline production code it failed at the second dispatch with
+X `$0101` instead of `$0100`.
+
+The replay and focused check ran with Java 25 and zero skips:
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtrace.print.summary=true \
+  -Dopenggf.surefire.reports=target/l5-spiker-candidate/surefire \
+  -Dopenggf.trace.reports=target/l5-spiker-candidate/trace \
+  '-Dtest=TestS2CompleteEmeraldsSeg16Htz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg17Htz2SegmentTraceReplay,TestSonic2SpikerBadnikInstance,TestScalarOnlyCodecDeletion#s2BadnikScalarRecreateClassesRoundTripPassedWithoutCodec+s2BadnikScalarRecreateFieldsAreMutableForCompactRestore' test -B
+```
+
+| Segment | Comparison gate | Grouped errors | First error before → after |
+| --- | ---: | ---: | --- |
+| HTZ1 | 7,535 rows | 18,690 → 18,689 | 605 `y_speed` (`$00B1` / `-$004F`) → 3,226 `x_speed` (`$0255` / `$020D`) |
+| HTZ2 | 8,460 rows | 18,001 → 18,001 | 4,676 `x_speed` (`$024D` / `$0205`) unchanged |
+
+Both trace methods reached their comparison gates and remained red. HTZ1
+removed the two-row `y_speed` span. All remaining spans match the baseline
+apart from diagnostic cascade labels. HTZ2's spans match exactly. The three
+Spiker unit tests and two S2 rewind checks passed. HTZ1's next divergence
+coincides with native transformation animation `$1F` and immediate ring drain.
+
+## 2026-12-01 — S2-family standalone emerald progression
+
+L5 candidate on `9153c69c4b`. The carried-state contract already authorizes
+the count recorded in the run manifest. The resolver supplies it on both S2
+and KiS2, and the entry importer now applies the independent count byte.
+`loc_36172` (s2.asm:72583-72593) increments it separately from collection
+flags. `Sonic_CheckGoSuper` (s2.asm:37456-37462) reads it before writing
+the Super acceleration. The once-at-entry rule also covers native
+start-table placement. Continuous run-chain traversal keeps its live count.
+
+Queued `tools/testing/maven_queue.py -Dmse=off -Ptrace-replay` on Java 25
+with the eight leaves below plus `TestTraceSegmentCarriedEmeraldCount`,
+`TestTraceSegmentCarriedStateResolution`, `TestSonic2SuperSpeedConstantOwnership`
+and `TestKis2SuperStateController`. Both verified cartridges were available.
+All eight leaves reached their comparison gates. The 22 focused tests
+passed and the run had zero skips or harness errors.
+
+| Leaf | First error before → after | Grouped errors |
+| --- | --- | ---: |
+| S2 Seg12Arz1 | 0 tails_y_sub → same | 8,528 → 6,473 |
+| S2 Seg13Arz2 | 2,175 x_speed → 5,512 x | 9,130 → 126 |
+| S2 Seg14Cnz1 | 4,089 x_speed → 4,494 x_speed | 17,841 → 29,420 |
+| S2 Seg15Cnz2 | 5,719 x_speed → green (13,045 rows) | 27,837 → 0 |
+| S2 Seg16Htz1 | 3,226 x_speed → 5,360 tails_g_speed | 18,689 → 8,781 |
+| S2 Seg17Htz2 | 4,676 x_speed → 6,920 tails_y_speed | 18,001 → 6,980 |
+| KiS2 Seg19Mcz1 | 4,700 y_speed → 5,296 x_speed | 1,850 → 760 |
+| KiS2 Seg20Mcz2 | 2,555 y → 2,630 dynamic art | 7,662 → 6,413 |
+
+CNZ1 now matches the transformation and first diverges after a shoes pickup.
+The engine reports shoes active and acceleration `$30`. The native
+`super_shoes` routine (s2.asm:25927-25938) writes `$18` even during Super.
+The later divergence compounds through the rest of the segment and raises
+the error count. This checkpoint establishes the count import and preserves
+the later speed-bank discrepancy for its own investigation.
+
 ## 2026-12-01 — KiS2 campaign start-table history
 
 L4 branch `bugfix/ai-trace-s2-bootstrap-history` from `a577d88513`.

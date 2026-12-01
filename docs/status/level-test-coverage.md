@@ -2999,3 +2999,10 @@ simultaneous AIZ1 hollow-tree ride, new direction presses with overlapping
 inputs during HCZ1 Mega Chopper capture, and DEZ2 collision path selection
 with synthetic spring subtypes. The DEZ2 cartridge placements all use
 subtype $02. Existing team, width, donor and route obligations still apply.
+
+S2 Hill Top Spiker dispatch (2026-12-01) covers init, first patrol movement,
+nearest-player throw targeting and scalar rewind with focused tests. The
+[native HTZ1 and HTZ2 replay results](trace-frontier-log.md#2026-12-01--s2-hill-top-spiker-initialization)
+cover the recovered HTZ1 contact and the unchanged HTZ2 comparison. Inherited
+gaps include the later campaign transformations, route completion and the
+wider team, donor and viewport matrix.

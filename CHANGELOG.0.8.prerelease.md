@@ -37,6 +37,9 @@ under the matching area heading; see the
 - **Sonic CD time warps** preserve the original landing height when Sonic
   arrives curled and lands in the destination period.
 
+- **Sonic 2 Spiker** initializes before starting its patrol, preserving the
+  original timing of drill throws and player contact.
+
 - Preserve the native title-card owner and its four child slots during cold
   Sonic 3 & Knuckles starts that omit the title presentation.
 
@@ -1081,6 +1084,9 @@ under the matching area heading; see the
     tally to end the run, so a finisher used to stay on the finish screen.
 
 ## Modding and tools
+
+- Standalone Sonic 2 and Knuckles in Sonic 2 run segments carry the recorded
+  emerald count into the level so Super transformations can occur on cue.
 
 - Stageplay routes can qualify a single hit or a named hit phase on a target.
 
