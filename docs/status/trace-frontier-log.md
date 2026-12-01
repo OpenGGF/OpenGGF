@@ -125731,6 +125731,35 @@ and expected its first iteration at 15059. Both canonical warps passed
 in that invocation. The canonical run and strict R11A/R51A checks also
 passed on the baseline and the boss-boundary worktree.
 
+## 2026-12-01 - Sonic CD backup-RAM Continue through Quartz Quadrant
+
+The approved startup path opens the hash-verified BK2 image through the
+session-local `CdBackupRam` host and uses IPX `LoadGame` (IPX.asm:137-154).
+TraceChaser `c92f4382` recorded R51A from BK2 2212 through 6967 and R52A
+from 7318 through 9697. Replay held the prepared stage for the 350 gap
+rows and serviced the two R51A lost V-INTs and the one R52A lost V-INT.
+
+On the SaveRAM worktree over `b361c6bc`, queued `TestSonicCdRunChain`
+with the full scratch run under `NONE` and `PROFILED` each reported its
+first gameplay error at BK2 9323, native one ring against engine two.
+R52A's first comparable clock was 47 native and 22 or 69 in the engine.
+Opcode-checked native traces found one additional pre-PLC routine-zero
+interrupt on Stage Select, with identical PLC and fade service counts.
+`LostRingMain` tests the absolute clock plus the slot before checking the
+floor (objects/ring.asm:401-417).
+
+On the merged title base `e1615f8c`, the unseeded production Continue
+enters R51A on input row 944. Native first samples R51A on row 2212.
+The title prefix remains open. The focused candidate starts comparison
+at that native stage offset with a production clock of 48 on both sides,
+replays the R52A handoff at 7318 and compares through row 8999. R52A's
+absolute entry clock remains 47 on native and 69 in the engine.
+
+Removing R51A lost V-INT 1369 reported native 1417 against engine 1418
+at BK2 row 3582. Moving R52A readiness from 7318 to 7317 reported early
+entry at 7317. The full movie remains the optional failing witness.
+See the [startup contract and witness command](../architecture/plans/2026-11-30-sonic-cd-trace-parity.md#sonic-cd-v5-movie-backup-ram-start).
+
 ## 2026-12-01 — Sonic CD SPMM results setup and R12A return
 
 The merged fade-lag replay stopped at results entry on BK2 14267 / 11243

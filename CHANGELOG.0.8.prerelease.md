@@ -1090,6 +1090,10 @@ under the matching area heading; see the
   production stage-load boundary.
   The trace suite includes a native USA movie covering this boundary.
 
+- Sonic CD campaign traces can begin with a verified internal backup-RAM
+  image in the BK2. Replay lets Continue select the stage and keeps save
+  changes within that replay session.
+
 - Sonic CD campaign capture recognizes giant-ring entry, special-stage gameplay
   and results, and the return to the next act. The trace suite includes the
   failed and won Palmtree Panic campaign movies through the R12A return. It

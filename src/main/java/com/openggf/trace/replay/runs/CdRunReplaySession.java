@@ -15,7 +15,9 @@ import com.openggf.game.soniccd.special.CdSpecialStageResults;
 import com.openggf.game.soniccd.special.CdSpecialStageResultsSetup;
 import com.openggf.game.soniccd.special.CdSpecialStageProvider;
 import com.openggf.game.soniccd.special.CdSpecialStageSession;
+import com.openggf.game.soniccd.backupram.CdBackupRamHost;
 import com.openggf.game.soniccd.media.CdHostedMedia;
+import com.openggf.game.soniccd.program.CdSceneCoordinator;
 import com.openggf.game.soniccd.timetravel.CdTimeZone;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceRunManifest;
@@ -56,6 +58,7 @@ public final class CdRunReplaySession {
     }
     private final HardwareTimingSchedule readiness;
     private final SpecialResultsSetupTimingPort resultsSetupTiming;
+    private final CdBackupRamHost startupBackupRam;
     private CdSpecialStageProvider resultsSetupOwner;
     private HardwareTimingReplayPort readinessPort;
     private GameplayModeContext readinessRuntime;
@@ -64,13 +67,14 @@ public final class CdRunReplaySession {
 
     private CdRunReplaySession(TraceRunManifest manifest, List<Program> programs,
                                HardwareTimingSchedule readiness, SpecialResultsSetupTimingPort resultsSetupTiming,
-                               CdTitleReplay title, CdTitleLagTimingPort titleLag) {
+                               CdTitleReplay title, CdTitleLagTimingPort titleLag, CdBackupRamHost startupBackupRam) {
         this.manifest = manifest;
         this.programs = List.copyOf(programs);
         this.readiness = readiness;
         this.resultsSetupTiming = resultsSetupTiming;
         this.title = title;
         this.titleLag = titleLag;
+        this.startupBackupRam = startupBackupRam;
         this.firstLevelIndex = title == null ? 0 : 1;
         this.movieRow = manifest.segments().getFirst().bk2FrameOffset();
     }
@@ -97,6 +101,7 @@ public final class CdRunReplaySession {
         String movieSha256 = null;
         Path titleDirectory = null;
         CdTitleLagTimingPort titleLag = null;
+        CdBackupRamHost startupBackupRam = null;
         for (TraceRunManifest.Segment member : manifest.segments()) {
             Path directory = root.resolve(member.dir()).toRealPath();
             if (!directory.startsWith(root) || directory.equals(root)) {
@@ -123,7 +128,17 @@ public final class CdRunReplaySession {
             if (stageMovieSha256 == null) {
                 throw new IOException("Sonic CD run segment has no source BK2 hash: " + member.dir());
             }
-            if (movieSha256 == null) movieSha256 = stageMovieSha256;
+            if (movieSha256 == null) {
+                movieSha256 = stageMovieSha256;
+                var hash = JSON.readTree(directory.resolve("metadata.json").toFile()).get("source_bk2_saveram_sha256");
+                if (hash != null && (!hash.isTextual() || !hash.textValue().matches("[0-9a-f]{64}"))) {
+                    throw new IOException("Invalid Sonic CD movie SaveRAM SHA-256");
+                }
+                startupBackupRam = CdBk2SaveStart.read(movie, hash == null ? null : hash.textValue()).orElse(null);
+                if (titleDirectory != null && startupBackupRam != null) {
+                    throw new IOException("Recorded Sonic CD New Game title requires a blank movie start");
+                }
+            }
             TraceData trace = TraceData.load(directory);
             var stage = CdStageReplaySession.prepare(trace, movie, host);
             var key = stage.payload().stage();
@@ -162,7 +177,7 @@ public final class CdRunReplaySession {
         }
         var title = titleDirectory == null ? null : CdTitleReplay.load(titleDirectory, manifest.segments().getFirst(),
                 manifest.sourceBk2(), movieSha256);
-        return new CdRunReplaySession(manifest, programs, readiness, resultsSetupTiming, title, titleLag);
+        return new CdRunReplaySession(manifest, programs, readiness, resultsSetupTiming, title, titleLag, startupBackupRam);
     }
 
     /** Bind the prepared-load port before New Game or after standalone stage bootstrap. */
@@ -239,6 +254,22 @@ public final class CdRunReplaySession {
     public CdStageReplaySession firstStage() { return programs.get(firstLevelIndex).stage(); }
     public boolean startsAtTitle() { return title != null; }
     private boolean inTitle() { return title != null && segment == 0; }
+    public boolean startsFromBackupRam() { return startupBackupRam != null; }
+
+    /** Attach the verified session save before IPX initializes the title or opens backup RAM. */
+    public void prepareFirstStageLoad(GameModule host, CdDiscDataSource disc) throws IOException {
+        if (startsAtTitle()) {
+            throw new IllegalStateException("The recorded New Game title owns its first-stage load");
+        }
+        if (startupBackupRam == null) {
+            firstStage().prepareStageLoad(host, disc);
+            return;
+        }
+        // Continue runs the production LevelStart, including its clock clear and load services.
+        CdHostedMedia.requireUsa(disc);
+        host.getGameService(CdSceneCoordinator.class).attachBackupRamHost(startupBackupRam, 0);
+    }
+
     public int movieRow() { return movieRow; }
     public CdStageReplaySession stage() { return programs.get(segment).stage(); }
     public CdStageReplaySession destinationStage() { return nextProgram().stage(); }

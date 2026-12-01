@@ -16,11 +16,15 @@ import com.openggf.game.soniccd.special.CdSpecialStageSession;
 import com.openggf.game.soniccd.title.CdTitleScreen;
 import com.openggf.tools.HeadlessGameBoot;
 import com.openggf.tools.RecordingFrameDriver;
+import com.openggf.trace.ToleranceConfig;
+import com.openggf.trace.TraceBinder;
 import com.openggf.trace.TraceRunManifest;
 import com.openggf.trace.replay.CdStageReplaySession.Admission;
 import com.openggf.trace.replay.CdStageTraceComparison;
 import com.openggf.trace.replay.runs.CdRunReplaySession;
+import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -35,6 +39,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -137,6 +142,16 @@ class TestSonicCdRunChain {
         return directory == null ? runRoot().resolve("title-new-game") : Path.of(directory);
     }
 
+    @TestFactory
+    Stream<DynamicTest> savedCampaignMovie() {
+        String configured = System.getProperty("soniccd.saved.run.directory");
+        if (configured == null) return Stream.empty();
+        Path run = Path.of(configured);
+        return Stream.of(DynamicTest.dynamicTest(run.getFileName().toString(), () -> replayCampaign(run,
+                CdTestMedia.optionalUsaDisc().orElseThrow(() ->
+                        new IOException("A verified USA Sonic CD disc is required for a saved run")))));
+    }
+
     private static Path runRoot() {
         return Path.of(System.getProperty("soniccd.run.root", "src/test/resources/traces/scd/runs"));
     }
@@ -181,27 +196,37 @@ class TestSonicCdRunChain {
         var module = new SonicCdGameModule();
         var replay = CdRunReplaySession.prepare(directory, movie, module);
         var first = replay.firstStage();
-        assertEquals(CdStagePayload.R11A, first.payload(), "New Game's first stage");
+        boolean recordedTitle = replay.startsAtTitle();
+        boolean savedRun = replay.startsFromBackupRam();
+        if (!savedRun) {
+            assertEquals(CdStagePayload.R11A, first.payload(), "New Game's first stage");
+        }
         GameServices.configuration().setSessionOverride(SonicConfiguration.AUDIO_ENABLED, false);
         GameServices.configuration().setSessionOverride(SonicConfiguration.LOAD_TIME_SIMULATION,
-                replay.startsAtTitle() ? "PROFILED" : "NONE");
+                recordedTitle || savedRun ? "PROFILED" : "NONE");
+        if (savedRun) {
+            GameServices.configuration().setSessionOverride(SonicConfiguration.LEVEL_SELECT_ON_STARTUP, false);
+        }
         try (var disc = CdDiscDataSource.open(discPath);
              var boot = new HeadlessGameBoot(320, 224)) {
-            if (replay.startsAtTitle()) {
-                boot.setBootToTitle(true);
-            } else {
+            boot.setBootToTitle(recordedTitle || savedRun);
+            if (!recordedTitle) {
                 boot.setModuleDecorator(host -> {
                     try {
-                        first.prepareStageLoad(host, disc);
+                        replay.prepareFirstStageLoad(host, disc);
                         return host;
                     } catch (java.io.IOException e) {
                         throw new java.io.UncheckedIOException(e);
                     }
                 });
             }
-            var loop = boot.boot(disc, module, first.level().zone(), first.level().act());
+            var loop = savedRun ? boot.boot(disc, module, 0, 0)
+                    : boot.boot(disc, module, first.level().zone(), first.level().act());
             var activeModule = GameServices.module();
-            if (!replay.startsAtTitle()) {
+            if (savedRun) {
+                stepSavedMovieTitle(loop, first, activeModule.getGameService(CdSceneCoordinator.class));
+                first.validateLoadedStage();
+            } else if (!recordedTitle) {
                 first.validateLoadedStage();
                 // Stand in for the already-completed title selection on legacy cold-stage runs.
                 HostedGameMedia.of(activeModule).declareRunPastTrace(activeModule);
@@ -209,15 +234,18 @@ class TestSonicCdRunChain {
             }
             replay.installStageReadiness(com.openggf.game.session.SessionManager.getCurrentGameplayMode());
             try (var ignored = RecordedInputOwnership.acquire(loop.getInputHandler())) {
-                var binder = CdStageTraceComparison.binder();
+                var binder = savedRun ? new TraceBinder(ToleranceConfig.DEFAULT)
+                        : CdStageTraceComparison.binder();
                 var movieInputs = first.movie();
-                Bk2FrameInput previous = replay.startsAtTitle() || replay.movieRow() == 0 ? null
+                Bk2FrameInput previous = recordedTitle || replay.movieRow() == 0 ? null
                         : movieInputs.getFrame(replay.movieRow() - 1);
                 CdLevel current = level();
-                RecordingFrameDriver stageDriver = replay.startsAtTitle() ? null
+                RecordingFrameDriver stageDriver = recordedTitle ? null
                         : stageDriver(first.movie(), first.movieOffset());
                 String firstMismatch = null;
                 int gapRows = 0;
+                int loadClockDifference = 0;
+                int lostVInts = 0;
                 var scene = activeModule.getGameService(CdSceneCoordinator.class);
                 while (!replay.isComplete()) {
                     int cursor = replay.movieRow();
@@ -293,6 +321,27 @@ class TestSonicCdRunChain {
                         assertEquals(CdStageTraceComparison.expected(stage.trace(), row).rings(),
                                 sonic.getRingCount(), stage.payload() + " entry rings");
                     }
+                    if (savedRun) {
+                        int nativeClock = row.raw().vblankCounter();
+                        int engineClock = GameServices.level().getObjectManager().getVblaCounter();
+                        if (row.index() == 0) {
+                            assertTrue(stage.timingObserved(), stage.payload() + " must observe V-INT entries");
+                            System.out.printf("%s first V-INT at BK2 %d: native=%d engine=%d%n",
+                                    stage.payload(), cursor, nativeClock, engineClock);
+                            loadClockDifference = nativeClock - engineClock;
+                            lostVInts = 0;
+                        } else if (nativeClock != stage.trace().getFrame(row.index() - 1).vblankCounter()) {
+                            // Counter comparison starts at each stage's first completed iteration.
+                            // Native can sample before VInt_Done on a plateau.
+                            assertEquals(nativeClock, (engineClock + loadClockDifference) & 0xFFFF,
+                                    stage.payload() + " completed V-INT counter at BK2 row " + cursor);
+                        }
+                        if (row.admission() == Admission.UNSERVICED_VBLANK) lostVInts++;
+                        if (stage.isComplete()) {
+                            System.out.printf("%s consumed %d physical rows and observed %d lost V-INTs%n",
+                                    stage.payload(), stage.trace().frameCount(), lostVInts);
+                        }
+                    }
                     var comparison = CdStageTraceComparison.compareRow(binder, stage.trace(), row, sonic);
                     if (comparison != null && comparison.hasError() && firstMismatch == null) {
                         firstMismatch = stage.payload() + " at BK2 row " + cursor + " " + comparison.divergentFields();
@@ -306,6 +355,25 @@ class TestSonicCdRunChain {
                         name, replay.movieRow() - manifest.segments().getFirst().bk2FrameOffset());
             }
         }
+    }
+
+    private static void stepSavedMovieTitle(com.openggf.GameLoop loop,
+                                            com.openggf.trace.replay.CdStageReplaySession first,
+                                            CdSceneCoordinator scene) {
+        int row = 0;
+        try (var ignored = RecordedInputOwnership.acquire(loop.getInputHandler())) {
+            Bk2FrameInput previous = null;
+            for (; row < first.movieOffset() && loop.getCurrentGameMode() != GameMode.LEVEL; row++) {
+                Bk2FrameInput input = first.movie().getFrame(row);
+                stepProgram(loop, input, previous);
+                previous = input;
+            }
+        }
+        assertEquals(GameMode.LEVEL, loop.getCurrentGameMode(), "Saved movie must reach its first stage through the title");
+        assertTrue(scene.route().contains("title exit " + com.openggf.game.soniccd.program.CdProgramFlow.EXIT_LOAD_GAME),
+                "Saved movie must choose Continue");
+        System.out.printf("Sonic CD Continue entered %s on engine BK2 row %d (first native sample %d)%n",
+                first.payload(), row - 1, first.movieOffset());
     }
 
     private static void stepProgram(com.openggf.GameLoop loop, Bk2FrameInput input, Bk2FrameInput previous) {
