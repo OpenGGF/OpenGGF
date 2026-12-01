@@ -63,6 +63,72 @@ The paired USA CUE/BIN census used Java 25, `maven_queue.py -Dmse=off`, and the 
 
 Lane C owns continuous transition admission and carried state. Lanes D and F own the interactive scheduler and hosted capture integration, including their presentation, playback-tail and teardown checks.
 
+### Lane C stage-to-stage qualification
+
+A Sonic CD V5 run records each comparable stage as a `level` member with
+`trace_profile: scd_stage` and its disc `stage_file`. Its physical BK2 span is
+`[bk2_frame_offset, bk2_frame_offset + trace_frame_count)`. For an act
+advance or time warp, the outgoing span ends at `mode_change_bk2_frame`;
+subsequent unrepresented rows run to the first comparable iteration of the
+destination. The headless consumer compares the production load's payload and
+row against the manifest, and sends represented stage rows through Lane B's
+stage admission. Exact physical replay treats an early or late load as a
+boundary discrepancy. The opt-in headless comparison can instead retain the
+first iteration of an already-loaded, matching production destination and
+consume an entirely neutral remainder up to its recorded row zero. This is
+a comparison alignment, like deferring ordinary run destination admission
+until its first recorded row exists. It executes no production iteration in
+that remainder and grants no readiness, counter or carry authority. Active
+inputs in the remainder, a foreign payload or a late load fail comparison.
+Keep exact mode as the default pending review of the CD gap model.
+
+The native distinction comes from IPX `RunLevel` (IPX.asm:549–602). It tests
+bit 7 of `timeZone`, runs `SCMD_WARP`, then chooses the period's file for
+the same act. Its normal exit considers `specialStage` before reaching the
+next act. Lane C observes the warp flag while the source still owns RAM and
+checks that the stage program changed during a warp gap. On the engine side,
+`CdProgramFlow.stageEnded`, `CdSceneCoordinator` and the production
+level loader own both paths. A warp keeps the live `CdWarpRequest` and its
+carry until the destination load. No continuation calls the standalone
+carried-state importer.
+
+The private USA candidates cross these boundaries from a single input log:
+
+| Edge | Source BK2 span | Gap BK2 span | Destination BK2 span |
+| --- | ---: | ---: | ---: |
+| R11A → R12A, act clear | [2388, 6608) | [6608, 6948) | [6948, 7400) |
+| R11A → R11B, Past warp | [2388, 4157) | [4157, 4859) | [4859, 8000) |
+| R11A → R11D, Future warp | [2388, 4136) | [4136, 4843) | [4843, 8000) |
+
+Recorded payloads reproduced byte-for-byte in a second native capture. The
+independent flow and time-travel probes agree on player position and
+subpixels, velocities, flags, rings, camera position and `levelFrames`
+across both spans of each movie. The act-clear schedule combines the
+New Game opening with the R11A full-act input sequence shifted by the
+difference in native stage entry rows. The cold native run and independent
+probe use controller input alone.
+
+With the existing trace bootstrap and load-time simulation `NONE`, the
+production loads appear at BK2 rows 6631, 4578 and 4557 respectively, 317,
+281 and 286 rows earlier than native. The first comparable act-clear state
+matches. The initial Past and Future comparisons differed in `oAnim`
+($02 instead of $00). `LevelStart .ClearObjects` (Level/Main.asm:186–192)
+clears the player slot, `LoadTimeWarpData` restores `oFlags` without an
+animation byte, and `ObjSonic_Init` returns before normal animation
+(Level/_Objects/Sonic/Main.asm:135–155). The engine now preserves that
+initial animation independently of the restored rolling flag.
+
+No new cold-entry analogue is authorized by these observations. A future
+standalone warp import would need a separate pre-load export of the bank
+written by `SaveTimeWarpData` (Level/_Objects/Sonic/Main.asm:532–567) and a
+field-by-field check of `LoadTimeWarpData` (Level/Load Saved Data.asm:7–40).
+The destination physics rows and live ring/time counters cannot supply that
+bank. Any proposal to align native load or interstitial program durations
+needs its own production owner, phase observations and approval under the
+[hardware timing contract](../designs/2026-07-27-cross-game-hardware-timing-trace-contract.md).
+The first cold stage uses the existing Lane B entry base. Comparable stage
+rows retain the existing lost-V-INT admission.
+
 ## Migration and acceptance
 
 - **Migrate reusable mechanics.** Move disc-backed bootstrap, BK2 cursor and phase admission, comparison row selection, and field comparison from `CdFixtureReplay` to the shared session. Leave a thin adapter for legacy paths and per-row hooks until remaining callers migrate. Move `HostedTraceCapture.Replay` onto the same session and retain its capture-only presentation and tail logic. Avoid copying region/stage identity policy to the launcher or catalog.

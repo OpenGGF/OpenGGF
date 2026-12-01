@@ -1021,6 +1021,12 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Sonic CD trace tooling can record consecutive stage programs from one native
+  BK2 and compare their boundaries against the engine's production campaign
+  flow. Stage identities distinguish Past, Present, and both Futures.
+  Warp arrivals start with the original player's cleared animation and retain
+  the saved rolling status.
+
 - Mutator Lab adds **Beta Flight** for Knuckles in Sonic 3 & Knuckles. It replaces
   his glide with the flight found in the unused Knuckles object of the Sonic 3 Winter
   CES cartridge (Dec 22, 1993): an untimed, Tails-style flap whose left and right only
