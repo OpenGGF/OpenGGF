@@ -138,6 +138,54 @@ class TestMhzTwistedVineObjectInstance {
     }
 
     @Test
+    void fastRightwardUpperVineEntryPreservesTheTimer() {
+        var vine = new MhzTwistedVineObjectInstance(new ObjectSpawn(
+                0x2000, 0x0600, MHZ_TWISTED_VINE, 0, 1, false, 0));
+        var player = groundedPlayer(0x1FC8, 0x0618, 0x0600);
+        player.setMoveLockTimer(7);
+
+        vine.update(0, player);
+
+        assertTrue(player.isOnObject());
+        assertEquals(0x0600, player.getGSpeed());
+        assertEquals(7, player.getMoveLockTimer());
+    }
+
+    @Test
+    void slowRightwardUpperVineEntryLocksWhenItRaisesTheSpeed() {
+        var vine = new MhzTwistedVineObjectInstance(new ObjectSpawn(
+                0x2000, 0x0600, MHZ_TWISTED_VINE, 0, 1, false, 0));
+        var player = groundedPlayer(0x1FC8, 0x0618, 0x05FF);
+
+        vine.update(0, player);
+
+        assertTrue(player.isOnObject());
+        assertEquals(0x0600, player.getGSpeed());
+        assertEquals(20, player.getMoveLockTimer());
+    }
+
+    @Test
+    void alwaysLockEntriesReplaceAnExistingTimerEvenAtHighSpeed() {
+        var upper = new MhzTwistedVineObjectInstance(new ObjectSpawn(
+                0x2000, 0x0600, MHZ_TWISTED_VINE, 0, 1, false, 0));
+        var leftward = groundedPlayer(0x2038, 0x05D8, -0x0800);
+        leftward.setMoveLockTimer(27);
+        upper.update(0, leftward);
+        assertTrue(leftward.isOnObject());
+        assertEquals(-0x0800, leftward.getGSpeed());
+        assertEquals(20, leftward.getMoveLockTimer(), "fast leftward upper-vine entry");
+
+        var lower = new MhzTwistedVineObjectInstance(new ObjectSpawn(
+                0x2000, 0x0600, MHZ_TWISTED_VINE, 0, 0, false, 0));
+        var rightward = groundedPlayer(0x1FC8, 0x05D8, 0x0800);
+        rightward.setMoveLockTimer(27);
+        lower.update(0, rightward);
+        assertTrue(rightward.isOnObject());
+        assertEquals(0x0800, rightward.getGSpeed());
+        assertEquals(20, rightward.getMoveLockTimer(), "fast rightward lower-vine entry");
+    }
+
+    @Test
     void activeLowerVineUpdatesPlayerYAndFlipAngleFromRomSinePath() {
         Sonic3kObjectRegistry registry = new ZoneForTestRegistry(Sonic3kZoneIds.ZONE_MHZ);
         ObjectInstance vine = registry.create(new ObjectSpawn(
