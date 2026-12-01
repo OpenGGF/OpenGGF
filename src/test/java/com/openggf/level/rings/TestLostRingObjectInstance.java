@@ -772,6 +772,63 @@ class TestLostRingObjectInstance {
     }
 
     @Test
+    void s3kPlayerTouchPublishesTheSpillBeforeTheNextSidekickScan() throws Exception {
+        var level = GameServices.level();
+        var camera = mock(Camera.class);
+        when(camera.getWidth()).thenReturn((short) 320);
+        when(camera.getHeight()).thenReturn((short) 224);
+        var table = mock(com.openggf.level.objects.TouchResponseTable.class);
+        when(table.getWidthRadius(anyInt())).thenReturn(8);
+        when(table.getHeightRadius(anyInt())).thenReturn(8);
+        var sonic = new SpawnTestPlayableSprite((short) 100, (short) 100);
+        sonic.setRingCount(3);
+        var tails = mock(AbstractPlayableSprite.class);
+        when(tails.getCentreX()).thenReturn((short) 100);
+        when(tails.getCentreY()).thenReturn((short) 100);
+        when(tails.getYRadius()).thenReturn((short) 19);
+        when(tails.isCpuControlled()).thenReturn(true);
+        var sprites = mock(com.openggf.sprites.managers.SpriteManager.class);
+        when(sprites.getMainPlayable()).thenReturn(sonic);
+        when(sprites.getAllSprites()).thenReturn(List.of(sonic, tails));
+        var services = new com.openggf.level.objects.TestObjectServices() {
+            @Override
+            public void spawnLostRingsAfterCurrentFrame(com.openggf.game.PlayableEntity player, int frameCounter) {
+                level.spawnLostRingsAfterCurrentFrame((AbstractPlayableSprite) player, frameCounter);
+            }
+        };
+        services.withLevelManager(level).withCamera(camera).withSpriteManager(sprites)
+                .withDebugOverlay(mock(com.openggf.debug.DebugOverlayManager.class));
+        var objects = new ObjectManager(List.of(), new NoOpObjectRegistry(ObjectSlotLayout.SONIC_3K),
+                0, null, table, GraphicsManager.getInstance(), camera, services);
+        services.withDirectObjectManager(objects);
+        setField(level, "objectManager", objects);
+        setField(level, "ringManager", buildRingManagerWithLevelManager(level));
+
+        class Hazard extends AbstractObjectInstance implements com.openggf.level.objects.TouchResponseProvider {
+            Hazard() { super(new ObjectSpawn(100, 100, 0x52, 0, 0, false, 0), "Hazard"); }
+            @Override public void appendRenderCommands(List<com.openggf.graphics.GLCommand> commands) {}
+            @Override public void update(int clock, com.openggf.game.PlayableEntity player) {}
+            @Override public int getCollisionFlags() { return 0x87; }
+            @Override public int getCollisionProperty() { return 0; }
+        }
+        objects.addDynamicObjectAtSlot(new Hazard(), 12);
+        objects.publishRepresentedInitialCollisionResponseList();
+        objects.snapshotTouchResponseState(true);
+        objects.runTouchResponsesForPlayer(sonic, 1, true);
+        var pending = objects.activeObjectsOfType(LostRingObjectInstance.class);
+        assertEquals(1, pending.size(), "player touch admits only the native spill owner");
+        assertTrue(pending.getFirst().isPendingSpillOwner());
+
+        objects.update(0, sonic, List.of(tails), 1, false);
+        objects.snapshotTouchResponseState(true);
+        var rings = objects.activeObjectsOfType(LostRingObjectInstance.class);
+        assertEquals(List.of(4, 5, 6), rings.stream().map(AbstractObjectInstance::getSlotIndex).toList());
+        objects.runTouchResponsesForPlayer(tails, 2, true);
+        assertFalse(rings.getFirst().isCollected(), "Sonic's timer blocks recollection");
+        verify(tails, never()).applyHurt(anyInt());
+    }
+
+    @Test
     void s3kSpawnUsesPreallocatedObj37OwnerSlot() throws Exception {
         LevelManager levelManager = GameServices.level();
         ObjectManager objectManager = new ObjectManager(List.of(),

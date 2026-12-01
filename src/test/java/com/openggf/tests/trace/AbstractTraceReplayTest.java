@@ -4,8 +4,12 @@ import com.openggf.Engine;
 import com.openggf.debug.DebugOverlayToggle;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.GameId;
 import com.openggf.game.GameMode;
+import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
+import com.openggf.game.session.EngineServices;
+import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.Sonic2ZoneFeatureProvider;
 import com.openggf.game.sonic2.objects.TornadoObjectInstance;
 import com.openggf.game.sonic2.slotmachine.CNZSlotMachineManager;
@@ -26,6 +30,8 @@ import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.tests.HeadlessTestFixture;
+import com.openggf.tests.HeadlessTestRunner;
+import com.openggf.tests.TestTempFiles;
 import com.openggf.tests.SharedLevel;
 import com.openggf.tests.SessionInvocationExtension;
 import com.openggf.tests.TestSessionOutputPaths;
@@ -56,12 +62,15 @@ import com.openggf.trace.TraceFrame;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceReplayBootstrap;
 import com.openggf.trace.TraceVerificationScope;
+import com.openggf.trace.live.LiveTraceComparator;
+import com.openggf.trace.replay.CdStageReplaySession;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 import com.openggf.trace.replay.TraceSegmentCarriedState;
 import com.openggf.trace.DivergenceReport.CarriedEntryDiagnostics;
 import com.openggf.trace.replay.TraceReplayEngineSnapshot;
 import com.openggf.tests.trace.s3k.S3kRequiredCheckpointGuard;
 import com.openggf.tests.trace.s3k.S3kReplayCheckpointDetector;
+import com.openggf.physics.GroundSensor;
 import com.openggf.physics.Sensor;
 import com.openggf.physics.SensorResult;
 import org.junit.jupiter.api.Assumptions;
@@ -106,8 +115,12 @@ public abstract class AbstractTraceReplayTest {
      */
     private SlotOccupancyProbe slotOccupancyProbe;
 
-    /** Which game ROM this test requires. */
-    protected abstract SonicGame game();
+    /** Which cartridge this test requires. Hosted suites provide their media game instead. */
+    protected SonicGame game() {
+        throw new UnsupportedOperationException("A cartridge replay must declare its game");
+    }
+
+    protected GameId hostedGame() { return null; }
 
     private static void quietJavaUtilLogging() {
         Logger root = Logger.getLogger("");
@@ -341,6 +354,10 @@ public abstract class AbstractTraceReplayTest {
         Path bk2Path = resolveBk2File(traceDir, meta);
         Assumptions.assumeTrue(bk2Path != null,
                 "No BK2 found for " + traceDir + " (no _movies/<source_bk2> and no .bk2 in dir)");
+        if (hostedGame() != null) {
+            replayHostedStage(trace, bk2Path, reportDirectory, verificationScope);
+            return;
+        }
         boolean requiresFreshLevelLoad =
                 TraceReplayBootstrap.requiresFreshLevelLoadForTraceReplay(trace)
                         || trace.hardwareTimingSchedule().hasRecordedInput();
@@ -573,6 +590,48 @@ public abstract class AbstractTraceReplayTest {
                 throw new AssertionError("unexpected report publication failure", reportFailure);
             }
         }
+    }
+
+    private void replayHostedStage(TraceData trace, Path movie, Path reportDirectory,
+                                   TraceVerificationScope verificationScope) throws Exception {
+        var host = GameModuleRegistry.createStockModule(hostedGame());
+        var session = CdStageReplaySession.prepare(trace, movie, host);
+        assertEquals(zone(), session.level().zone(), "Hosted trace zone mismatch");
+        assertEquals(act(), session.level().act(), "Hosted trace act mismatch");
+
+        var previous = EngineServices.current();
+        List<FrameComparison> comparisons = new ArrayList<>();
+        var source = TraceReplayRomCatalogueExtension.openHostedMedia(host);
+        try (AutoCloseable closeSource = () -> { if (source instanceof AutoCloseable c) c.close(); }) {
+            TestEnvironment.resetAll();
+            try {
+                var sprite = HostedTraceTestBoot.boot(
+                        TestTempFiles.createTempDirectory("hosted-trace-"), host, source, session.level(), "NONE",
+                        loadHost -> session.prepareStageLoad(loadHost, source));
+                session.validateLoadedStage();
+                var runner = new HeadlessTestRunner(sprite);
+                runner.setBk2Movie(session.movie(), session.movieOffset());
+                var comparator = LiveTraceComparator.forCdStage(session, () -> sprite, null, comparisons::add);
+                while (!session.isComplete()) {
+                    var row = session.step(runner::stepFrameFromRecording, runner::skipFrameFromRecording,
+                            runner::consumeRecordingFrameInputOnly);
+                    comparator.acceptCdStageRow(row);
+                }
+                assertTrue(comparator.isComplete(), "Hosted trace comparison cursor did not reach the end");
+            } finally {
+                GroundSensor.setLevelManager(null);
+                SessionManager.clear();
+                GameModuleRegistry.reset();
+                if (previous != null) EngineServices.configure(previous);
+                TestEnvironment.resetAll();
+            }
+        }
+        var report = new DivergenceReport(comparisons, trace);
+        TraceReportWriter.assertGroupAccountingHolds(report);
+        writeReport(reportDirectory, report, trace.metadata(),
+                new ReplayGate(trace.frameCount(), true, verificationScope), null);
+        TraceReplayConsole.printSummary(report, verificationScope);
+        assertReportHasNoReleaseBlockingDivergences(report, verificationScope);
     }
 
     protected void assertReportHasNoReleaseBlockingDivergences(

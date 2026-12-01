@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.specialstage;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.graphics.GLCommandable;
 import com.openggf.graphics.GraphicsManager;
@@ -21,7 +22,6 @@ import com.openggf.level.PatternDesc;
 import com.openggf.level.render.SpritePieceRenderer;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import com.openggf.util.FboHelper;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.lwjgl.BufferUtils;
@@ -58,7 +58,7 @@ class TestSonic2SpecialStageTerrainPass {
     void headlessCleanupClosesEveryCpuConstructionScopeAndRestoresTheExactProjectionTuple() throws Exception {
         var graphics = new GraphicsManager();
         graphics.initHeadless();
-        float[] priorMatrix = new Matrix4f().ortho2D(0, 400, 0, 333).get(new float[16]);
+        float[] priorMatrix = OrthoMatrix.ortho2D(0, 400, 0, 333);
         RenderProjection priorSource = new RenderProjection() {
             @Override public float[] getProjectionMatrixBuffer() { return priorMatrix; }
             @Override public boolean isFBOProjectionActive() { return true; }
@@ -264,7 +264,7 @@ class TestSonic2SpecialStageTerrainPass {
     void submissionAndRenderingPreserveDistinctReadDrawTargetsAndForeignRasterState() throws Exception {
         assumeTrue(PresentationOffscreenTestContext.requested(), "requires owned surfaceless EGL");
         try (Fixture fixture = new Fixture()) {
-            float[] foreignMatrix = new Matrix4f().ortho2D(0, 400, 0, 333).get(new float[16]);
+            float[] foreignMatrix = OrthoMatrix.ortho2D(0, 400, 0, 333);
             RenderProjection foreignProjection = new RenderProjection() {
                 @Override public float[] getProjectionMatrixBuffer() { return foreignMatrix; }
                 @Override public boolean isFBOProjectionActive() { return true; }
@@ -578,7 +578,7 @@ class TestSonic2SpecialStageTerrainPass {
             try {
                 graphics.init("shaders/shader_the_hedgehog.glsl");
                 graphics.setViewport(0, 0, 400, 224);
-                graphics.setProjectionMatrixBuffer(new Matrix4f().ortho2D(0, 400, 0, 224).get(new float[16]));
+                graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, 400, 0, 224));
                 graphics.setBatchingEnabled(false);
                 palettes[0].getColor(1).fromSegaFormat((2 << 9) | (3 << 5) | (6 << 1));
                 palettes[0].getColor(2).fromSegaFormat((4 << 9) | (6 << 5) | (2 << 1));

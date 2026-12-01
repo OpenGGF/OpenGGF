@@ -1,5 +1,6 @@
 package com.openggf.mods.scene.host;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.mods.scene.SceneMouse;
@@ -7,7 +8,6 @@ import com.openggf.tools.PresentationOffscreenTestContext;
 import openggf.timeattack.mp.InviteCodeView;
 import openggf.timeattack.mp.RoomAccessView;
 import openggf.timeattack.ui.FakeViewInput;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 
@@ -171,7 +171,7 @@ class TestPrivateLobbyScreenRendering {
         glClear(GL_COLOR_BUFFER_BIT);
         RecordingCanvas canvas = new RecordingCanvas(width, 224, font);
         draw.accept(canvas);
-        float[] projection = new Matrix4f().ortho(0, width, 0, 224, -1, 1).get(new float[16]);
+        float[] projection = OrthoMatrix.ortho2D(0, width, 0, 224);
         renderer.render(canvas.ops(), projection, width, 224, new int[]{0, 0, width, 224});
         return ScreenshotCapture.captureFramebuffer(width, 224);
     }

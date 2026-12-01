@@ -584,26 +584,26 @@ Stock defaults:
 | `LAUNCH_CD_CROSS_GAME_SOURCE` | `launch.cd.crossGameSource` | enum | `"off"` | Cartridge donor: off, s1, s2 or s3k. |
 | `LAUNCH_CD_DEBUG_TOOLS` | `launch.cd.debugTools` | enum | `"global"` | CD debug tools follow the global preference unless on/off is selected. |
 | `LAUNCH_CD_ASPECT` | `launch.cd.aspect` | enum | `"global"` | CD display aspect follows the global preference by default. |
-| `LAUNCH_CD_MAIN_CHARACTER` | `launch.cd.mainCharacter` | enum | `"sonic"` | Character supplied by the selected donor; native CD supports Sonic. |
-| `LAUNCH_CD_SIDEKICK` | `launch.cd.sidekick` | enum | `"none"` | Sidekick supplied by the donor; none disables spawning. |
+| `LAUNCH_CD_MAIN_CHARACTER` | `launch.cd.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
+| `LAUNCH_CD_SIDEKICK` | `launch.cd.sidekick` | string | `"none"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S1_REWIND` | `launch.s1.rewind` | enum | `"global"` | Live rewind for manual Sonic 1 launches: `"global"` follows `rewind.liveEnabled`; `"on"`/`"off"` override it. |
 | `LAUNCH_S1_CROSS_GAME_SOURCE` | `launch.s1.crossGameSource` | enum | `"off"` | Cross-game donor for manual Sonic 1 launches: `"off"`, `"s2"`, or `"s3k"`. |
 | `LAUNCH_S1_DEBUG_TOOLS` | `launch.s1.debugTools` | enum | `"global"` | Debug tools for manual Sonic 1 launches: `"global"` follows `debug.flags.debugView`; `"on"`/`"off"` override it. |
 | `LAUNCH_S1_ASPECT` | `launch.s1.aspect` | enum | `"global"` | Display aspect for manual Sonic 1 launches: `"global"` or a `display.aspect` preset. |
-| `LAUNCH_S1_MAIN_CHARACTER` | `launch.s1.mainCharacter` | enum | `"sonic"` | Main character for manual Sonic 1 launches. |
-| `LAUNCH_S1_SIDEKICK` | `launch.s1.sidekick` | enum | `"none"` | Sidekick for manual Sonic 1 launches; `"none"` disables sidekick spawning. |
+| `LAUNCH_S1_MAIN_CHARACTER` | `launch.s1.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
+| `LAUNCH_S1_SIDEKICK` | `launch.s1.sidekick` | string | `"none"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S2_REWIND` | `launch.s2.rewind` | enum | `"global"` | Live rewind for manual Sonic 2 launches: `"global"` follows `rewind.liveEnabled`; `"on"`/`"off"` override it. |
 | `LAUNCH_S2_CROSS_GAME_SOURCE` | `launch.s2.crossGameSource` | enum | `"off"` | Cross-game donor for manual Sonic 2 launches: `"off"`, `"s1"`, or `"s3k"`. |
 | `LAUNCH_S2_DEBUG_TOOLS` | `launch.s2.debugTools` | enum | `"global"` | Debug tools for manual Sonic 2 launches: `"global"` follows `debug.flags.debugView`; `"on"`/`"off"` override it. |
 | `LAUNCH_S2_ASPECT` | `launch.s2.aspect` | enum | `"global"` | Display aspect for manual Sonic 2 launches: `"global"` or a `display.aspect` preset. |
-| `LAUNCH_S2_MAIN_CHARACTER` | `launch.s2.mainCharacter` | enum | `"sonic"` | Main character for manual Sonic 2 launches. |
-| `LAUNCH_S2_SIDEKICK` | `launch.s2.sidekick` | enum | `"tails"` | Sidekick for manual Sonic 2 launches; `"none"` disables sidekick spawning. |
+| `LAUNCH_S2_MAIN_CHARACTER` | `launch.s2.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
+| `LAUNCH_S2_SIDEKICK` | `launch.s2.sidekick` | string | `"tails"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S3K_REWIND` | `launch.s3k.rewind` | enum | `"global"` | Live rewind for manual Sonic 3&K launches: `"global"` follows `rewind.liveEnabled`; `"on"`/`"off"` override it. |
 | `LAUNCH_S3K_CROSS_GAME_SOURCE` | `launch.s3k.crossGameSource` | enum | `"off"` | Cross-game donor for manual Sonic 3&K launches: `"off"`, `"s1"`, or `"s2"`. |
 | `LAUNCH_S3K_DEBUG_TOOLS` | `launch.s3k.debugTools` | enum | `"global"` | Debug tools for manual Sonic 3&K launches: `"global"` follows `debug.flags.debugView`; `"on"`/`"off"` override it. |
 | `LAUNCH_S3K_ASPECT` | `launch.s3k.aspect` | enum | `"global"` | Display aspect for manual Sonic 3&K launches: `"global"` or a `display.aspect` preset. |
-| `LAUNCH_S3K_MAIN_CHARACTER` | `launch.s3k.mainCharacter` | enum | `"sonic"` | Main character for manual Sonic 3&K launches. |
-| `LAUNCH_S3K_SIDEKICK` | `launch.s3k.sidekick` | enum | `"tails"` | Sidekick for manual Sonic 3&K launches; `"none"` disables sidekick spawning. |
+| `LAUNCH_S3K_MAIN_CHARACTER` | `launch.s3k.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
+| `LAUNCH_S3K_SIDEKICK` | `launch.s3k.sidekick` | string | `"tails"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 
 Allowed launch profile enums:
 

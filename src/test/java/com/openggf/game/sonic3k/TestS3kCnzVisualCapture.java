@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.EngineServices;
 import com.openggf.tests.TestEnvironment;
@@ -36,7 +37,6 @@ import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -107,7 +107,6 @@ public class TestS3kCnzVisualCapture {
     private static long window = NULL;
     private static boolean initialized;
     private static Rom rom;
-    private static final Matrix4f PROJECTION = new Matrix4f();
     private static final float[] MATRIX_BUFFER = new float[16];
 
     @BeforeAll
@@ -150,8 +149,7 @@ public class TestS3kCnzVisualCapture {
             glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
             glMatrixMode(GL_PROJECTION);
             glLoadIdentity();
-            PROJECTION.identity().ortho2D(0, SCREEN_WIDTH, 0, SCREEN_HEIGHT);
-            PROJECTION.get(MATRIX_BUFFER);
+            OrthoMatrix.ortho2D(MATRIX_BUFFER, 0, SCREEN_WIDTH, 0, SCREEN_HEIGHT);
             glLoadMatrixf(MATRIX_BUFFER);
             graphics.setProjectionMatrixBuffer(MATRIX_BUFFER.clone());
 

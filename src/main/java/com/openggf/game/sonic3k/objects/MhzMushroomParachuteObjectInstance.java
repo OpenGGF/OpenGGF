@@ -14,8 +14,8 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.Direction;
+import com.openggf.physics.BackgroundPlaneCollisionProvider;
 import com.openggf.physics.ObjectTerrainUtils;
-import com.openggf.physics.TerrainCheckResult;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -51,6 +51,7 @@ public final class MhzMushroomParachuteObjectInstance extends AbstractObjectInst
     private static final int ROLL_X_RADIUS = 7;
     private static final int ROLL_Y_RADIUS = 0x0E;
     private static final int WALL_SENSOR_X_RADIUS = 0x20;
+    private static final int WALL_SENSOR_Y_RADIUS = 0x18;
     private static final int[] CARRIED_PLAYER_FRAMES = {
             0xE4, 0xE5, 0xE6, 0xE6, 0xE7, 0xE6, 0xE6, 0xE5,
             0xE4, 0xE5, 0xE6, 0xE6, 0xE7, 0xE6, 0xE6, 0xE5
@@ -282,23 +283,29 @@ public final class MhzMushroomParachuteObjectInstance extends AbstractObjectInst
         }
     }
 
-    /**
-     * Port of ROM {@code sub_3F7AE}: two horizontal terrain sensors at the parachute's
-     * left/right x_radius ($20) that push x_pos out of a wall. Runs after
-     * {@link SubpixelMotion#moveSprite2} applies the frame's velocity, per
-     * {@code loc_3F51C} (sub_3F7E2 -> MoveSprite2 -> sub_3F7AE -> sub_3F5AA).
-     */
     private void resolveWallCollision() {
-        TerrainCheckResult leftWall = ObjectTerrainUtils.checkLeftWallDist(motion.x - WALL_SENSOR_X_RADIUS, motion.y);
-        if (leftWall.foundSurface() && leftWall.distance() < 0) {
-            // ROM: sub.w d1,x_pos(a0) — a negative left-wall distance pushes x_pos away from
-            // the wall (increases it), unlike the right-wall branch below.
-            motion.x -= leftWall.distance();
+        var services = tryServices();
+        var level = services == null ? null : services.levelManager();
+        if (level == null) {
+            return;
         }
-        TerrainCheckResult rightWall = ObjectTerrainUtils.checkRightWallDist(motion.x + WALL_SENSOR_X_RADIUS, motion.y);
-        if (rightWall.foundSurface() && rightWall.distance() < 0) {
-            motion.x += rightWall.distance();
-        }
+        // sub_3F7AE (sonic3k.asm:84130-84149) selects the secondary collision
+        // array for the parachute's unset lrb_solid_bit, then calls left and right
+        // in that order. Both FindWall calls still use solid bit $D.
+        var plane = BackgroundPlaneCollisionProvider.FOREGROUND_ONLY;
+        int topY = motion.y - WALL_SENSOR_Y_RADIUS;
+        int bottomY = motion.y + WALL_SENSOR_Y_RADIUS;
+        // sub_FD32 (sonic3k.asm:20502-20535) samples both ends of the left edge.
+        int leftX = motion.x - WALL_SENSOR_X_RADIUS;
+        int left = Math.min(ObjectTerrainUtils.checkLeftWallDist(level, plane, true, leftX, topY).distance(),
+                ObjectTerrainUtils.checkLeftWallDist(level, plane, true, leftX, bottomY).distance());
+        motion.x -= Math.min(0, left);
+
+        // sub_FA1A (sonic3k.asm:20187-20217) samples the right edge after left correction.
+        int rightX = motion.x + WALL_SENSOR_X_RADIUS;
+        int right = Math.min(ObjectTerrainUtils.checkRightWallDist(level, plane, true, rightX, topY).distance(),
+                ObjectTerrainUtils.checkRightWallDist(level, plane, true, rightX, bottomY).distance());
+        motion.x += Math.min(0, right);
     }
 
     private void storeCarriedVelocity() {

@@ -6,7 +6,6 @@ import com.openggf.level.Pattern;
 import com.openggf.level.PatternDesc;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import com.openggf.util.FboHelper;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.lwjgl.BufferUtils;
@@ -274,7 +273,7 @@ class TestGraphicsProjectionScope {
     }
 
     private static float[] ortho(int height) {
-        return new Matrix4f().ortho(0, 320, 0, height, -1, 1).get(new float[16]);
+        return OrthoMatrix.ortho2D(0, 320, 0, height);
     }
 
     private static void drawRowZero(GraphicsManager graphics, int viewportHeight) {

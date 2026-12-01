@@ -1,12 +1,12 @@
 package com.openggf.level;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.data.Rom;
 import com.openggf.graphics.*;
 import com.openggf.level.render.SpritePresentationRenderer;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.lwjgl.system.MemoryUtil;
@@ -27,7 +27,7 @@ class TestScopedPalettePresentationRewind {
             assertTrue(rom.open(RomTestUtils.ensureSonic3kRomAvailable().getAbsolutePath()));
             graphics.init("shaders/shader_the_hedgehog.glsl");graphics.setBatchingEnabled(true);glDisable(GL_DITHER);
             graphics.setViewport(0,0,320,224);graphics.setProjectionWidth(320);
-            graphics.setProjectionMatrixBuffer(new Matrix4f().ortho(0,320,0,224,-1,1).get(new float[16]));
+            graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, 320, 0, 224));
             var sentinel=new Palette();for(int i=1;i<16;i++)sentinel.colors[i]=new Palette.Color((byte)0,(byte)255,(byte)0);
             for(int line=0;line<4;line++)graphics.cachePaletteTexture(sentinel,line);
             Palette[] nativeGhost=new Palette[4];
@@ -97,7 +97,7 @@ class TestScopedPalettePresentationRewind {
             assertTrue(rom.open(RomTestUtils.ensureSonic3kRomAvailable().getAbsolutePath()));
             graphics.init("shaders/shader_the_hedgehog.glsl");graphics.setBatchingEnabled(true);glDisable(GL_DITHER);
             graphics.setViewport(0,0,320,224);graphics.setProjectionWidth(320);
-            graphics.setProjectionMatrixBuffer(new Matrix4f().ortho(0,320,0,224,-1,1).get(new float[16]));
+            graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, 320, 0, 224));
             graphics.setUseSpritePriorityShader(true);graphics.setWaterEnabled(true);
             graphics.setWaterlineScreenY(40);graphics.setWindowHeight(224);graphics.setScreenHeight(224);
             Palette[] water=new Palette[4];Palette normal=new Palette();

@@ -256,7 +256,10 @@ public final class MhzPulleyLiftObjectInstance extends AbstractObjectInstance
 
     private void updateGrabbedHandle(HandleState handle, PlayerHoldState hold,
             AbstractPlayableSprite player) {
-        if (player == null || player.getDead() || player.isHurt() || player.isDebugMode()) {
+        // sub_3E508 (sonic3k.asm:82612-82621) tests the previous Draw_Sprite
+        // visibility bit before processing control or moving a rider.
+        if (player == null || player.getDead() || player.isHurt() || player.isDebugMode()
+                || (player.hasRenderFlagOnScreenState() && !player.isRenderFlagOnScreen())) {
             releaseHandle(hold, player, false);
             return;
         }

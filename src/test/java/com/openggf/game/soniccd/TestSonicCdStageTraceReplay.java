@@ -1,0 +1,88 @@
+package com.openggf.game.soniccd;
+
+import com.openggf.game.GameId;
+import com.openggf.tests.TestSessionOutputPaths;
+import com.openggf.tests.trace.AbstractTraceReplayTest;
+import com.openggf.trace.TraceData;
+import com.openggf.trace.replay.CdStageReplaySession;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Quartz Quadrant act 2 Past enters the same fixture and report path as the cartridge suite. */
+class TestSonicCdStageTraceReplay extends AbstractTraceReplayTest {
+    private static final CdStagePayload PAYLOAD = CdStagePayload.R52B;
+    private static final String FIXTURE = "rehost-fixtures/R52B/";
+
+    @TempDir Path tempDir;
+    private Path changedTrace;
+    private Path publishedReport;
+
+    @Override
+    protected void onReportPublished(TestSessionOutputPaths.ReportAllocation allocation) {
+        publishedReport = allocation.physicalPath();
+    }
+
+    @Override protected GameId hostedGame() { return GameId.SCD; }
+    @Override protected int zone() { return SonicCdZoneRegistry.zoneIndex(PAYLOAD); }
+    @Override protected int act() { return SonicCdZoneRegistry.actIndex(PAYLOAD); }
+
+    @Override
+    protected Path traceDirectory() {
+        // The native data is optional and lives outside the repository.
+        return changedTrace == null ? CdTestMedia.nativeFile(FIXTURE + "trace/metadata.json").getParent()
+                : changedTrace;
+    }
+
+    @Override
+    protected Path findBk2File(Path dir) {
+        return CdTestMedia.nativeFile(FIXTURE + "movie.bk2");
+    }
+
+    @Test
+    void changedCompletedSampleFailsJUnitAndPublishesPhysicalRow() throws Exception {
+        Path source = traceDirectory();
+        changedTrace = Files.createDirectory(tempDir.resolve("changed"));
+        Files.copy(source.resolve("metadata.json"), changedTrace.resolve("metadata.json"));
+        Files.copy(source.resolve("aux_state.jsonl"), changedTrace.resolve("aux_state.jsonl"));
+        var rows = Files.readAllLines(source.resolve("physics.csv"));
+        // The initial iteration is sampled twice. Change X only on the
+        // completed sample (row 1) and expect the comparison on physical row 0.
+        var first = rows.get(1).split(",", -1);
+        var completed = rows.get(2).split(",", -1);
+        assertEquals(first[5], completed[5], "The load's iteration spans a counter plateau");
+        completed[9] = "%04X".formatted((Integer.parseInt(completed[9], 16) + 64) & 0xffff);
+        rows.set(2, String.join(",", completed));
+        Files.write(changedTrace.resolve("physics.csv"), rows);
+        AssertionError failure = assertThrows(AssertionError.class, super::replayMatchesTrace);
+        assertTrue(failure.getMessage().contains("First error: frame 0 -- x mismatch"), failure::getMessage);
+        assertTrue(failure.getMessage().contains("Totals: 1 error,"), failure::getMessage);
+        assertNotNull(publishedReport);
+        String contextName = publishedReport.getFileName().toString().replaceFirst("(_report)?\\.json$", "_context.txt");
+        String context = Files.readString(publishedReport.resolveSibling(contextName));
+        assertTrue(context.contains("raw_row=0 expected_row=1"), context);
+    }
+
+    @Test
+    void rejectsWrongMovieAndDiscBeforePreparingAnyRow() throws Exception {
+        var trace = TraceData.load(traceDirectory());
+        var host = new SonicCdGameModule();
+        var wrongMovie = CdTestMedia.nativeFile("rehost-fixtures/R52A/movie.bk2");
+        IOException wrongMovieFailure = assertThrows(IOException.class,
+                () -> CdStageReplaySession.prepare(trace, wrongMovie, host));
+        assertTrue(wrongMovieFailure.getMessage().contains("source_bk2_sha256"));
+
+        var session = CdStageReplaySession.prepare(trace, findBk2File(traceDirectory()), host);
+        try (var wrongDisc = CdDiscDataSource.open(CdTestMedia.regionCue("Japan"))) {
+            IOException wrongDiscFailure = assertThrows(IOException.class,
+                    () -> session.prepareStageLoad(host, wrongDisc));
+            assertTrue(wrongDiscFailure.getMessage().contains("JAPAN"));
+        }
+        assertEquals(0, session.nextIndex());
+    }
+}

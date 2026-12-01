@@ -125,7 +125,7 @@ publication and input/confirmation state; SuspendedSettings retains settings pol
 The reset hook clears a saved visit before parked-state retirement, then Engine
 finishes shared teardown. Application exit adds no separate suspension discard.
 
-Running the engine needs LWJGL (OpenGL/OpenAL/GLFW bindings) and JOML, both already in `pom.xml`.
+Running the engine needs LWJGL (OpenGL/OpenAL/GLFW bindings), already in `pom.xml`.
 
 Package names under `src/main/java/com/openggf` are mostly self-describing. The
 non-obvious placements:

@@ -173,6 +173,16 @@ public class LaunchProfileStore {
                 .isCharacterPairStandard(entry, patchMainCharacters(entry));
     }
 
+    public List<String> sidekickChoices(LaunchProfile profile, MasterTitleScreen.GameEntry entry) {
+        return profile.sidekickValues(entry, patchMainCharacters(entry)).stream()
+                .filter(code -> !"none".equals(code)).toList();
+    }
+
+    public String characterName(String code, MasterTitleScreen.GameEntry entry) {
+        return LaunchProfile.characterLabel(code, patchCharacterRegistries.getOrDefault(entry,
+                com.openggf.game.PlayableCharacterRegistry.empty()));
+    }
+
     public String displayValue(LaunchProfile profile, LaunchProfile.Row row,
                                MasterTitleScreen.GameEntry entry) {
         return Objects.requireNonNull(profile, "profile").displayValue(row, entry,

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.Engine;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
@@ -20,7 +21,6 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import com.openggf.util.PatternDecompressor;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,7 +54,7 @@ class TestSonic2PlcSharedArtRendering {
         graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
         graphics.setProjectionWidth(320);
         graphics.applyResolvedDisplayWidth(320);
-        graphics.setProjectionMatrixBuffer(new Matrix4f().ortho2D(0, 320, 0, 224).get(new float[16]));
+        graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, 320, 0, 224));
         graphics.setViewport(0, 0, 320, 224);
         glViewport(0, 0, 320, 224);
         glDisable(GL_DITHER);

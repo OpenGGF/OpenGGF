@@ -7,7 +7,13 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.game.sonic3k.objects.TensionBridgeObjectInstance;
+import com.openggf.camera.Camera;
+import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectPlayerQuery;
+import com.openggf.level.objects.StubObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.tools.Sonic3kObjectProfile;
@@ -40,19 +46,75 @@ class TestS3kTensionBridgeObject {
         com.openggf.level.objects.AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
         for (int[] position : new int[][]{{640, 100}, {160, 300}}) {
             var bridge = drawingBridge(position[0], position[1], renderer);
-            bridge.appendRenderCommands(new java.util.ArrayList<>());
+            drawBridgeGroups(bridge);
         }
         org.mockito.Mockito.verify(renderer, org.mockito.Mockito.never()).drawFrameIndex(
                 org.mockito.Mockito.anyInt(), org.mockito.Mockito.anyInt(), org.mockito.Mockito.anyInt(),
                 org.mockito.Mockito.anyBoolean(), org.mockito.Mockito.anyBoolean());
         var edge = drawingBridge(8, 100, renderer);
-        edge.appendRenderCommands(new java.util.ArrayList<>());
+        drawBridgeGroups(edge);
         org.mockito.Mockito.verify(renderer, org.mockito.Mockito.times(7)).drawFrameIndex(
                 org.mockito.Mockito.anyInt(), org.mockito.Mockito.anyInt(), org.mockito.Mockito.eq(100),
                 org.mockito.Mockito.eq(false), org.mockito.Mockito.eq(false));
         org.mockito.Mockito.verify(renderer, org.mockito.Mockito.never()).drawFrameIndex(
                 org.mockito.Mockito.anyInt(), org.mockito.Mockito.eq(-24), org.mockito.Mockito.eq(100),
                 org.mockito.Mockito.eq(false), org.mockito.Mockito.eq(false));
+    }
+
+    @Test
+    void allocatesDisplayGroupsInTheNextFreeSlots() {
+        var bridge = new TensionBridgeObjectInstance(
+                new ObjectSpawn(160, 100, Sonic3kObjectIds.TENSION_BRIDGE, 12, 0, false, 100));
+        var manager = admitBridge(bridge);
+        assertDisplayGroupSlots(manager);
+
+        var rewind = manager.rewindSnapshottable();
+        var beforeUnload = rewind.capture();
+        for (var actor : List.copyOf(manager.getActiveObjects())) {
+            manager.removeDynamicObject(actor);
+        }
+        assertTrue(manager.getActiveObjects().isEmpty());
+        rewind.restore(beforeUnload);
+        assertDisplayGroupSlots(manager);
+    }
+
+    private static void assertDisplayGroupSlots(ObjectManager manager) {
+        var groups = manager.getActiveObjects().stream()
+                .filter(object -> !(object instanceof TensionBridgeObjectInstance))
+                .map(AbstractObjectInstance.class::cast)
+                .sorted(java.util.Comparator.comparingInt(AbstractObjectInstance::getSlotIndex))
+                .toList();
+        assertEquals(List.of(41, 42), groups.stream().map(AbstractObjectInstance::getSlotIndex).toList());
+        assertEquals(List.of(120, 216), groups.stream().map(AbstractObjectInstance::getX).toList());
+    }
+
+    private static void drawBridgeGroups(TensionBridgeObjectInstance bridge) {
+        for (ObjectInstance object : admitBridge(bridge).getActiveObjects()) {
+            object.appendRenderCommands(new java.util.ArrayList<>());
+        }
+    }
+
+    private static ObjectManager admitBridge(TensionBridgeObjectInstance bridge) {
+        ObjectManager[] manager = new ObjectManager[1];
+        var services = new StubObjectServices() {
+            @Override
+            public ObjectManager objectManager() {
+                return manager[0];
+            }
+
+            @Override
+            public ObjectPlayerQuery playerQuery() {
+                return org.mockito.Mockito.mock(ObjectPlayerQuery.class);
+            }
+        };
+        var camera = org.mockito.Mockito.mock(Camera.class);
+        org.mockito.Mockito.when(camera.getWidth()).thenReturn((short) 320);
+        org.mockito.Mockito.when(camera.getHeight()).thenReturn((short) 224);
+        manager[0] = new ObjectManager(List.of(), null, 0, null, null,
+                GraphicsManager.getInstance(), camera, services);
+        manager[0].addDynamicObjectAtSlot(bridge, 40);
+        bridge.update(0, null);
+        return manager[0];
     }
 
     private static TensionBridgeObjectInstance drawingBridge(int x, int y,

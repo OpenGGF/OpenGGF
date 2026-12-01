@@ -1,11 +1,11 @@
 package com.openggf.game;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.graphics.*;
 import com.openggf.graphics.text.*;
 import com.openggf.i18n.UiMessages;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
@@ -38,7 +38,7 @@ class TestTranslatedMenuRendering {
             }).when(font).drawText(anyString(), anyFloat(), anyFloat(), anyFloat(), anyFloat(), anyFloat(), anyFloat(), anyFloat(), any(TextLanguage.class));
             try {
                 renderer.init();
-                renderer.setProjectionMatrix(new Matrix4f().ortho(0, 320, 0, 224, -1, 1).get(new float[16]));
+                renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, 320, 0, 224));
                 font.init(null, renderer);
                 var config = SonicConfigurationService.createStandalone(directory);
                 // Reuse the screen so this also exercises live wording and layout invalidation.

@@ -285,6 +285,10 @@ public class LostRingObjectInstance extends AbstractObjectInstance
 
     void clearMainPlayerRingsOnFirstUpdate(AbstractPlayableSprite owner) {
         clearMainPlayerRingsOnFirstUpdate();
+        captureNativeLossOwner(owner);
+    }
+
+    void captureNativeLossOwner(AbstractPlayableSprite owner) {
         nativeLossOwnerSlot = nativeSlotOf(owner);
     }
 
@@ -461,8 +465,12 @@ public class LostRingObjectInstance extends AbstractObjectInstance
             // ObjLostRing_Init on the owner's turn, then straight into ObjLostRing_Main (Ring/Main.asm:332-410).
             ObjectServices services = servicesOrNull();
             RingManager rings = services != null ? services.ringManager() : null;
-            if (rings == null || !(player instanceof AbstractPlayableSprite playable)) return;
-            RingManagerInternalAccess.spillFromPendingOwner(rings, this, playable, pendingSpillRings,
+            if (rings == null) return;
+            AbstractPlayableSprite lossOwner = nativeLossOwnerSlot >= 0
+                    ? nativeRosterForCapturedSlot().player(nativeLossOwnerSlot)
+                    : player instanceof AbstractPlayableSprite playable ? playable : null;
+            if (lossOwner == null) return;
+            RingManagerInternalAccess.spillFromPendingOwner(rings, this, lossOwner, pendingSpillRings,
                     resolveExecutedFrameCounter(vIntRunCount), pendingSpillX, pendingSpillY);
             if (pendingSpillRings > 0) return;
         }

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.specialstage;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.graphics.GraphicsManager;
@@ -11,7 +12,6 @@ import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -220,7 +220,7 @@ class TestSonic2SpecialStageBackgroundProjection {
     }
 
     private static float[] matrix(int width, int height) {
-        return new Matrix4f().ortho2D(0, width, 0, height).get(new float[16]);
+        return OrthoMatrix.ortho2D(0, width, 0, height);
     }
 
     private static ByteBuffer texturePixels(int texture) {

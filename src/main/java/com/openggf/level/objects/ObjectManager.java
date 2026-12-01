@@ -2259,6 +2259,10 @@ public class ObjectManager {
                 slotIndex, updating, currentExecSlot, population.slots);
     }
 
+    boolean isDispatchingObjectSlots() {
+        return updating && currentExecSlot >= 0 && currentExecSlot < population.executionOrder.length;
+    }
+
     /** Read-only retirement probe for the ring manager's legacy mirror. */
     public boolean hasLiveLostRingAtSlot(int slotIndex) {
         return ObjectInstanceQueries.hasLiveLostRingAtSlot(population.dynamic, slotIndex);

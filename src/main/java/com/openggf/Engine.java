@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.rewind.RewindPresentationProbeAccess;
 import com.openggf.game.nativemenu.NativeExtra;
 import com.openggf.architecture.CompositionRoot;
@@ -323,8 +324,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private StageplayWindowController stageplayWindowController;
 	private String displayScaling;
 
-	// JOML matrices for projection - accessible for shader uniforms
-	private final org.joml.Matrix4f projectionMatrix = new org.joml.Matrix4f();
+	// Projection matrix (column-major) - accessible for shader uniforms
 	private final float[] matrixBuffer = new float[16];
 
 	// Static instance for singleton access
@@ -3024,9 +3024,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		// Cache viewport dimensions in GraphicsManager
 		graphicsManager.setViewport(viewportX, viewportY, viewportWidth, viewportHeight);
 
-		// Setup orthographic projection using JOML - stored for shader access
-		projectionMatrix.identity().ortho2D(0, (float) projectionWidth, 0, (float) realHeight);
-		projectionMatrix.get(matrixBuffer);
+		// Setup orthographic projection - stored for shader access
+		OrthoMatrix.ortho2D(matrixBuffer, 0, (float) projectionWidth, 0, (float) realHeight);
 	}
 
 	static Integer computeIntegerScaleUpperBound(int nativeW, int nativeH, GLFWVidMode vidmode) {
@@ -3294,8 +3293,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
 
 		// Update projection matrix for current mode - stored for shader access
-		projectionMatrix.identity().ortho2D(0, (float) projectionWidth, 0, (float) realHeight);
-		projectionMatrix.get(matrixBuffer);
+		OrthoMatrix.ortho2D(matrixBuffer, 0, (float) projectionWidth, 0, (float) realHeight);
 
 		renderDispatcher.applyClearColor(getCurrentGameMode(), entryPresentation(),
 				clearActions);
@@ -4804,8 +4802,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
 
 		// Update projection matrix for overlay - stored for shader access
-		projectionMatrix.identity().ortho2D(0, (float) projectionWidth, 0, (float) realHeight);
-		projectionMatrix.get(matrixBuffer);
+		OrthoMatrix.ortho2D(matrixBuffer, 0, (float) projectionWidth, 0, (float) realHeight);
 
 		glEnable(GL_BLEND);
 		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -5006,14 +5003,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	/**
-	 * Gets the current projection matrix for use in shaders.
-	 * @return the projection matrix
-	 */
-	org.joml.Matrix4f getProjectionMatrix() {
-		return projectionMatrix;
-	}
-
-	/**
 	 * Gets the projection matrix data as a float array for shader uniforms.
 	 * @return the projection matrix as a 16-element float array
 	 */
@@ -5023,7 +5012,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	// FBO projection support - used when rendering to off-screen framebuffers
 	private boolean fboProjectionActive = false;
-	private final org.joml.Matrix4f fboProjectionMatrix = new org.joml.Matrix4f();
 	private final float[] fboMatrixBuffer = new float[16];
 	private int fboWidth = 256;
 	private int fboHeight = 256;
@@ -5038,8 +5026,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	public void beginFBOProjection(int width, int height) {
 		this.fboWidth = width;
 		this.fboHeight = height;
-		fboProjectionMatrix.identity().ortho2D(0, width, 0, height);
-		fboProjectionMatrix.get(fboMatrixBuffer);
+		OrthoMatrix.ortho2D(fboMatrixBuffer, 0, width, 0, height);
 		fboProjectionActive = true;
 	}
 

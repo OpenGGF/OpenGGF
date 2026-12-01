@@ -16,6 +16,18 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Dispatch the Mushroom Hill miniboss camera worker on its allocation frame when its
+  object slot is still ahead of the dispatch cursor.
+- **Sonic CD user recordings** restart from the selected act and time period.
+  Save the run as a BK2 and play it from the Playback Browser with per-frame
+  verification and a check against the original disc’s verified content.
+
+- **Sonic 3 & Knuckles tension bridges** draw from their own display objects and
+  preserve those objects’ slots through rewind.
+
+- **IceCap ice fragments** keep their object slots until the cartridge would
+  free them. Spilled rings use the resulting object slots for their floor checks.
+
 - **Angel Island's hollow tree** now uses the cartridge's Player 2 standing
   bit selection when Player 1 changes riding pose.
 
@@ -278,7 +290,17 @@ under the matching area heading; see the
   caps now run in their own slots, so a drill can release Sonic before the
   side cap checks his footing. Jumping off a mushroom parachute preserves
   Sonic’s position as the roll starts. A parachute with no remaining riders
-  drifts away without grabbing another player.
+  drifts away without grabbing another player. Carrying parachutes now check
+  terrain at the upper and lower corners of both sides. Spilled rings now wait
+  for their owner slot to dispatch before claiming slots for the rest of the spill.
+  Fast twisted-vine entries preserve the existing movement lock when the
+  cartridge skips writing a new one.
+  Swing-vine segments and handles now occupy their own object slots, which
+  preserves spilled-ring bounce timing.
+  Rings lost during the player touch pass enter the collision list before
+  the next pass, where their overlap can end the scan before a badnik.
+  Curled vines apply a new rider’s segment pressure after the first continued ride.
+  Pulleys release held riders when their last rendered visibility bit clears.
 
 - **Carnival Night Act 1:** Solo Sonic's temporary Tails starts at Sonic's
   position and takes flight on his first CPU dispatch. Tails keeps flying
@@ -1012,6 +1034,12 @@ under the matching area heading; see the
 - Pause and Start now open ordinary pause in Mutator Lab. Press and hold
   Player 1 Up from pause to open the catalogue. The pause plate shows the
   current Up binding and fills as you hold it.
+
+- Native route programmes can require signed approach speed, ground or air
+  state, and a takeoff window when planning or replaying a launch.
+  Landing goals explore different eligible takeoff rows and jump holds.
+  If a landing plan stops early, its diagnostic retains the highest-ranked unfinished flight.
+
 - Mutator Lab adds **Beta Flight** for Knuckles in Sonic 3 & Knuckles. It replaces
   his glide with the flight found in the unused Knuckles object of the Sonic 3 Winter
   CES cartridge (Dec 22, 1993): an untimed, Tails-style flap whose left and right only
@@ -1048,6 +1076,10 @@ under the matching area heading; see the
   through the normal override order and show a reason in the Mod Manager.
   S3K retail patch packages rebuild the song bank from the active cartridge
   and display a retail-derivation warning in the Mod Manager and log.
+
+- Game Setup shows mod characters and sidekicks by display name with their owning mod.
+  Focus either row to see the exact saved character ID. Open Sidekick to add,
+  reorder, or remove companions in follow order for that game.
 
 - **Sonic CD menu media:** show the native title emblem and Sonic's animation over
   the hub backdrop, display the saved Game Setup values as chips, including the
@@ -1430,6 +1462,14 @@ under the matching area heading; see the
 
 
 ## Maintenance and release preparation
+
+- **No more `sun.misc.Unsafe` warning at startup.** The engine builds its 2D
+  projection matrices itself and no longer depends on JOML, the maths library
+  whose use of that JDK-internal API caused the warning.
+
+- **Playable-art conversion reports bank cost without a warning label.**
+  `ggfmod convert art --playable` prints `Playable art bank cost=N patterns`.
+  The figure remains a VRAM budget for mod authors.
 
 - **Wayland launches no longer log GLFW errors.** The engine skips setting the
   window icon and centring the window on Wayland, which supports neither. The
