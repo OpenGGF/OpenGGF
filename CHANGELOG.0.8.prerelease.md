@@ -28,6 +28,9 @@ under the matching area heading; see the
   Save the run as a BK2 and play it from the Playback Browser with per-frame
   verification and a check against the original disc’s verified content.
 
+- **Sonic CD time warps** preserve the original landing height when Sonic
+  arrives curled and lands in the destination period.
+
 - **Sonic 3 & Knuckles tension bridges** draw from their own display objects and
   preserve those objects’ slots through rewind.
 
