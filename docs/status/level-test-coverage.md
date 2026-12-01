@@ -174,6 +174,10 @@ The executed rejection is missing phase admission; titleless terrain-load
 continuation and native initialization observations remain a shared load/timing
 owner obligation. No runtime fix or wider route qualification is claimed.
 
+The [ICZ2 tension-platform landing record](../architecture/validation/levels/s3k-icz-act2.md#tension-platform-landing-height--2026-12-01)
+covers the focused sidekick landing and continuing-ride checks plus the
+completed comparison of the two native contacts.
+
 ICZ2 rider-order maintenance (2026-11-05): the
 [Act2 matrix](../architecture/validation/levels/s3k-icz-act2.md#native-rider-impulse-order--2026-11-05)
 records deterministic native P1/P2 tension-platform impulses, existing extra

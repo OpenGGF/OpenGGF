@@ -1,5 +1,21 @@
 # S3K IceCap Act 2 coverage matrix
 
+## Tension platform landing height — 2026-12-01
+
+`Obj_ICZTensionPlatform` uses the incoming player radius on the upright
+landing pass. Its call at `sub_8BA1C` (sonic3k.asm:190430-190438) reaches
+`loc_1E45A` (sonic3k.asm:42044-42060), which writes the new centre before
+`Player_TouchFloor` can restore standing radii. The continuing ride then
+uses the live radius. The same provider keeps its existing reverse-gravity
+contact path and P1/P2 rider impulses.
+
+`TestSolidObjectManager#iczTensionPlatformSeatsIncomingRadiusBeforeStandingRide`
+drives both the first sidekick landing and the next solid checkpoint.
+`TestS3kSonicTailsIcz2SegmentTraceReplay` compares the two recorded sidekick
+landings at frames 2290 and 3325. Both now match. The completed replay still
+reports a later divergence. See the [frontier measurement](../../../status/trace-frontier-log.md#2026-12-01--s3k-icecap-2-tension-platform-landing-height)
+for the full comparison gate and focused controls.
+
 ## Native rider impulse order — 2026-11-05
 
 The [rider-order audit](../../audits/2026-11-05-icz-rider-order.md) qualifies

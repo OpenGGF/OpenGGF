@@ -125890,3 +125890,32 @@ two results are the replay assertions above. There were zero skips or
 execution errors. The isolated slab witness failed on the old code at the
 collapse-pass landing assertion. Reports are under
 `target/l1-lrz-slab-crusher`.
+
+## 2026-12-01 — S3K IceCap 2 tension platform landing height
+
+`TestS3kSonicTailsIcz2SegmentTraceReplay` moves from frame 2290
+`tails_y` (`$05FC/$05FB`) to frame 4313
+`camera_y` (`$064D/$064A`). The corresponding frame 3325
+`tails_y` now matches `$0551`. `sub_8BA1C`
+(sonic3k.asm:190430-190438) passes the $0B top surface into
+`SolidObjectTop`. Its `loc_1E45A` path (sonic3k.asm:42044-42060)
+positions an upright landing using the incoming radius before
+`Player_TouchFloor`. The object now preserves that placement on the
+landing pass and continues to seat riders with the live radius.
+
+The completed gate reports 6,263 compared rows from 6,401 planned.
+Grouped errors change from 450 to 448 in a matched comparison to
+`72ccda0698`.
+Frames 2290 and 3325 are the only removed field/row pairs. The comparison adds zero pairs.
+No coverage, tolerance or replay input rules changed.
+
+The queued Java 25 `-Dmse=off -Ptrace-segments` run used the verified
+cartridge and surfaceless EGL. It selected the trace above plus
+`TestSolidObjectManager`, `TestS3kIczTensionPlatformObject`,
+`TestS3kNestedHurtboxGraphRewind`, `TestS3kAiz1SkipHeadless`,
+`TestSonic3kLevelLoading`, `TestSonic3kBootstrapResolver` and
+`TestSonic3kDecodingUtils`. All 166 focused cases passed,
+including the new landing and continuing-ride witness. The witness fails on
+parent `72ccda0698` at the initial Y assertion. The only failure in the
+queued run is the later replay assertion. Reports are in
+`target/l1-icz2-platform`.

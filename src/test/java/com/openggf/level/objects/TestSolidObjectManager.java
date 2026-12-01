@@ -19,6 +19,7 @@ import com.openggf.game.sonic3k.objects.CnzCylinderInstance;
 import com.openggf.game.sonic1.objects.Sonic1CollapsingLedgeObjectInstance;
 import com.openggf.game.sonic3k.objects.AizTransitionFloorObjectInstance;
 import com.openggf.game.sonic3k.objects.CnzTrapDoorInstance;
+import com.openggf.game.sonic3k.objects.IczTensionPlatformObjectInstance;
 import com.openggf.game.sonic3k.objects.LrzCollapsingBridgeInstance;
 import com.openggf.game.sonic3k.objects.SozSpawningSandBlocksObjectInstance;
 import com.openggf.graphics.GLCommand;
@@ -2865,6 +2866,34 @@ public class TestSolidObjectManager {
 
         assertTrue(player.isOnObject());
         assertEquals(block.getY() - 13 - player.getYRadius(), player.getCentreY());
+    }
+
+    @Test
+    void iczTensionPlatformSeatsIncomingRadiusBeforeStandingRide() {
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        var platform = new IczTensionPlatformObjectInstance(
+                new ObjectSpawn(100, 160, 0xBA, 0, 0, false, 0));
+        var manager = buildManager(platform);
+        var lead = topWindowPlayer();
+        var rider = topWindowPlayer();
+        lead.setCentreX((short) 0);
+        int incomingRadius = 14;
+        int surfaceY = platform.getY() - 0x0B;
+        rider.applyCustomRadii(7, incomingRadius);
+        rider.setCentreY((short) (surfaceY - incomingRadius));
+        platform.snapshotPreUpdatePosition();
+
+        manager.processImmediateInlineSolidCheckpoint(platform, lead, List.of(rider));
+
+        assertTrue(manager.isRidingObject(rider, platform));
+        assertFalse(rider.getAir());
+        assertEquals(19, rider.getYRadius());
+        assertEquals(surfaceY - incomingRadius - 1, rider.getCentreY());
+
+        manager.processImmediateInlineSolidCheckpoint(platform, lead, List.of(rider));
+
+        assertTrue(manager.isRidingObject(rider, platform));
+        assertEquals(surfaceY - rider.getYRadius(), rider.getCentreY());
     }
 
     @Test
