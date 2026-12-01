@@ -345,7 +345,8 @@ public class Sonic2ObjectRegistry extends AbstractObjectRegistry implements com.
         registerFactory(Sonic2ObjectIds.LAUNCHER_BALL,
                 (spawn, registry) -> new LauncherBallObjectInstance(spawn, registry.getPrimaryName(spawn.objectId())));
         registerFactory(Sonic2ObjectIds.FAN,
-                (spawn, registry) -> new FanObjectInstance(spawn, registry.getPrimaryName(spawn.objectId())));
+                (spawn, registry) -> new FanObjectInstance(spawn, registry.getPrimaryName(spawn.objectId()),
+                        behavior.verticalFanCancelsGlide()));
         registerFactory(Sonic2ObjectIds.OOZ_POPPING_PLATFORM,
                 (spawn, registry) -> new OOZPoppingPlatformObjectInstance(spawn, registry.getPrimaryName(spawn.objectId())));
         registerFactory(Sonic2ObjectIds.SLIDING_SPIKE,

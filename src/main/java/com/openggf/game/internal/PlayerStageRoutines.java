@@ -119,6 +119,9 @@ public interface PlayerStageRoutines {
     /** Whether this dispatch reaches the native midair ability branch. */
     default boolean allowsMidairAbility(AbstractPlayableSprite player) { return true; }
 
+    /** Whether falling from a glide continues to use the glide terrain probes. */
+    default boolean fallFromGlideUsesGlideProbes() { return false; }
+
     /** Applies the native unconditional horizontal cap inside the air-steering branch. */
     default boolean alwaysCapsAirSpeed(AbstractPlayableSprite player) { return false; }
 

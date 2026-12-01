@@ -1209,8 +1209,18 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			// before Knux_TouchFloor restores the radii. Our collision callback
 			// performs that restoration, so retain the pre-collision word here.
 			int fallRadiusDelta = sprite.getYRadius() - sprite.getStandYRadius();
-			doLevelCollision(sprite.isForceFloorCheck());
-			if (wasAirBeforeFallCollision && !sprite.getAir()) {
+			PlayerStageRoutines routines = stageRoutinesOrNull();
+			boolean usesGlideProbes = routines != null && routines.fallFromGlideUsesGlideProbes();
+			boolean landed;
+			if (usesGlideProbes) {
+				// Knuckles_DoLevelCollision2 returns temporary contact flags and
+				// leaves inertia intact on wall contact. React only to its floor flag.
+				landed = (collectGlideCollision() & GLIDE_COLLISION_LAND) != 0;
+			} else {
+				doLevelCollision(sprite.isForceFloorCheck());
+				landed = wasAirBeforeFallCollision && !sprite.getAir();
+			}
+			if (landed) {
 				NativePositionOps.addYPosPreserveSubpixel(sprite,
 						ReverseGravity.mirrorYDelta(isReverseGravityActive(), fallRadiusDelta));
 				// Knuckles_Fall_From_Glide landing (sonic3k.asm:30953-30980):
@@ -1219,7 +1229,11 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				sprite.setGSpeed((short) 0);
 				sprite.setXSpeed((short) 0);
 				sprite.setYSpeed((short) 0);
-				com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.GLIDE_LAND, audioManager);
+				if (usesGlideProbes) {
+					resetFallingGlideFloorState();
+				} else {
+					com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.GLIDE_LAND, audioManager);
+				}
 				int hexAngle = sprite.getAngle() & 0xFF;
 				int adjusted = (hexAngle + 0x20) & 0xC0;
 				if (adjusted == 0) {
@@ -2173,7 +2187,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		sprite.setDoubleJumpProperty(dirProp);
 
 		sprite.setDoubleJumpFlag(1);
+		// Knux_Test_For_Glide (sonic3k.asm:32614-32624) and KiS2
+		// Knuckles_BeginGlide clear the angle and flip_angle word together.
 		sprite.setAngle((byte) 0);
+		sprite.setFlipAngle(0);
 
 		// Set glide animation — uses the standard walk anim slot
 		// which Knuckles' animation table maps to glide frames
@@ -2939,6 +2956,19 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		}
 	}
 
+
+	private void resetFallingGlideFloorState() {
+		// KiS2 c336fede Sonic_ResetOnFloor_Part2/Part3, s2.asm lines 40963–41023.
+		com.openggf.sprites.playable.PlayableSpriteInternalAccess.landForNativeFloorReset(sprite);
+		sprite.setPushing(false);
+		sprite.setFlipAngle(0);
+		sprite.setFlipTurned(false);
+		sprite.setFlipsRemaining(0);
+		sprite.setLookDelayCounter((short) 0);
+		if ((sprite.getAnimationId() & 0xFF) >= 0x20) {
+			sprite.setAnimationId(0);
+		}
+	}
 
 	/** Collision corrections only; packed flags plus the native d5/path continuation. */
 	private int collectGlideCollision() {

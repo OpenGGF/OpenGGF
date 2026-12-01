@@ -3878,6 +3878,10 @@ Read every routine's proximity call: `loc_3D2A6` (s2.asm:82505-82517) runs
 `loc_3D416` during each nonnegative pause countdown pass, including zero.
 Sharing the walking proximity helper preserves its saved prior routine;
 turning at zero or omitting the paused check changes the later touch category.
+`ObjC8_Init` (s2.asm:82476-82487) returns before the walking pass. Taking one
+leftward `$20` step early can leave a whole-pixel error after Crawl stops to
+raise its shield. That changes whether the player reaches the collision box
+on the same pass.
 Validate both phases and compare the already-clean trace prefix, not only the
 later successful kill. See the [handoff audit](../../../docs/architecture/audits/2026-11-06-s2-crawl-enemy-handoff.md).
 

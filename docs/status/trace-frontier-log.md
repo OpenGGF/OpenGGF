@@ -125770,3 +125770,95 @@ checkpoint should be applied before retesting this frontier. CNZ2 removes
 45,026 divergent frame and field pairs and adds 22,193 starting at row 689.
 The engine now takes Crawl's hurt contact at row 689. The cartridge keeps
 14 rings until row 690, when it applies the same hurt velocity.
+
+## 2026-12-01 — KiS2 Crawl dispatch, Oil Ocean glide and Metropolis ring spill
+
+Lane L3, `bugfix/ai-trace-kis2-late-segments`, based on `3bcfc0d2e8`.
+Local verification composed L5's carried Emerald_count commit `f2453c2424`
+as `b19cd9bc09`. The source checkpoint contains only L3 changes.
+
+Casino Night 2's Crawl calls `ObjC8_Init` on its first dispatch. The
+init routine restores the canonical badnik state and returns before walking
+or checking proximity. Previously the engine moved one pass early, froze
+one pixel closer to Knuckles when it attacked, and published hurt contact
+one pass before the cartridge. The check now exercises the init-only
+dispatch, ordinary movement and the later proximity response independently.
+[KiS2 ObjC8_Init](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L85734-L85745).
+
+In Oil Ocean 1, `Knuckles_BeginGlide` clears angle and flip angle as one
+word. Later in the object pass, `loc_2A990` clears the glide routine,
+sets Walk and starts the vertical fan's tumble with zero Y speed and inertia
+one. The already selected mapping remains valid for that pass. The KiS2
+fan behavior does the same, and the glide-entry word clear also applies to
+S3K per `Knux_Test_For_Glide` (sonic3k.asm:32614-32624).
+[KiS2 glide-entry reset](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L40125-L40134).
+[KiS2 vertical fan](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L61139-L61152).
+
+In Oil Ocean 2, `Knuckles_FallingFromGlide` uses
+`Knuckles_DoLevelCollision2`. The wall branch clears X velocity and leaves
+inertia at `$0464`. The generic airborne path copied Y speed `$01F8` into
+inertia. The KiS2 fall routine now uses the existing glide collision probe
+path and consumes its floor-contact flag to reset the player and exit the fall.
+[KiS2 Knuckles_FallingFromGlide](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L38362-L38405).
+[KiS2 glide wall branch](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L40706-L40713).
+
+The matched Metropolis 1 slot observer found the earlier projectile
+lifetime difference at the ring spill. At frame 2419 the cartridge still
+holds Asteron's Spike in slot 41; the old engine freed it on its previous
+movement pass. At frame 2420 the native spill owner claims slot 42 and its
+first mirrored child occupies newly freed lower slot 41, which has already
+missed its movement pass. With that slot prematurely free, the engine
+put the owner in 41 and advanced the child in 42. At frame 2526 native
+ring coordinates are `$08BE,$010C`; the extra movement yields
+`$08BF,$0112` and misses Knuckles on the next touch pass by one pixel.
+`Obj98_Main` now checks the previously published on-screen bit before
+moving, with native width four and standard approximate Y bounds.
+The object manager still performs the native horizontal range check
+after movement.
+[KiS2 Obj98_Main](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L78006-L78011).
+[KiS2 ObjA4_SubObjData2](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L78075-L78076).
+[KiS2 BuildSprites_ApproxYCheck](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L32125-L32134).
+
+Queued Java 25 verification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=$(cat target/kis2-late-qualified-selectors.txt)" -Dtrace.context.diagnosticChars=full -Dopenggf.surefire.reports=target/surefire-kis2-late-qualified -Dopenggf.trace.reports=target/trace-kis2-late-qualified test -B`.
+The selector was KiS2 Complete Emeralds segment replay classes 15, 16 and
+21–25 plus `TestCrawlBadnikInstance`, `TestFanObjectInstance`,
+`TestAsteronBadnikInstance`, `TestKnucklesGlidePreludeContract`,
+`TestKnucklesGlideCollisionContract`, `TestKnucklesWallClimbVerticalContract`,
+`TestKis2MovementRules`, `TestTraceSegmentCarriedEmeraldCount`,
+`TestS3kAiz1SkipHeadless`, `TestSonic3kLevelLoading`,
+`TestSonic3kBootstrapResolver` and `TestSonic3kDecodingUtils`.
+The wrapper located all required ROMs. All 317 focused cases passed. Seven
+replay assertions still failed after complete comparison gates. All reports
+had zero bootstrap errors, comparison warnings, execution errors or skips.
+Maven took 2 minutes 5 seconds after about 49 minutes of machine admission
+and 125 seconds of repository admission.
+
+| Segment | Compared rows | Error groups before → after | Changed frame/field pairs removed / added | First error before → after |
+| --- | ---: | ---: | ---: | --- |
+| 15 CNZ1, composed control | 8,294 | 3,969 → 3,969 | 0 / 0 | 4798 `x_speed` `$040C/$0404` → same |
+| 16 CNZ2 | 11,564 | 5,108 → 4,202 | 88,773 / 11,410 | 689 `x_speed` → 6886 `cnz_slot.slot3_routine` `$00/$04` |
+| 21 OOZ1 | 12,332 | 5,633 → 6,497 | 50,371 / 9,394 | 699 `player_animation_id` → 3106 `air` `0/1` |
+| 22 OOZ2 | 15,141 | 1,412 → 825 | 17,362 / 1,746 | 1661 `g_speed` → 5574 `rings` `28/38` |
+| 23 MTZ1 | 11,358 | 6,672 → 6,672 | 318 / 0 | 2527 `rings` → 2792 `x_speed` `-$07E8/-$0800` |
+| 24 MTZ2 | 11,893 | 5,446 → 5,943 | 18,849 / 4,670 | 2766 `x` `$0635/$063B` → same |
+| 25 MTZ3 | 13,804 | 8,665 → 5,980 | 35,663 / 15,781 | 4486 `dynamic_art.edge[0].mapping_frame` `$56/$A1` → same |
+
+The CNZ1 control advanced from 4551 `camera_y` after the local count
+import. The next comparison needs L7's published Super glide speed
+checkpoint `be901d89cc` as well. CNZ2's third reel selects Eggman from
+the KiS2 `SlotSequence1` overflow byte at `$325AE0`. The engine
+selects Bar using the stock address path. OOZ1 next differs when
+`Obj1F_Main` creates fragments before its usual solid checkpoint.
+OOZ2's ring monitor allocates its contents into already-passed slot 31
+on the cartridge and a later dispatch slot in the engine. MTZ1 next
+differs after the spring-wall contact. MTZ3 still awaits L6's separate
+`Obj6E` balance-width change.
+
+The rejected `Obj64` experiment brought its steady cycle from 198 to
+197 passes but advanced the first extension into the creation pass.
+It introduced new contacts at MTZ2 frame 2765 and MTZ3 frame 2251 and
+was removed before this verification. The cartridge's placed objects
+hold base Y when created at MTZ2 frame 2172 and MTZ3 frame 2054, with
+extension beginning on the next dispatch. A follow-up needs to exercise
+that manager boundary and retain the stock MTZ3 control.
