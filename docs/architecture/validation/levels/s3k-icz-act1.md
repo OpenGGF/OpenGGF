@@ -828,3 +828,17 @@ the cube's native balance width alongside its collision and landing extents.
 The two Sonic-and-Tails ICZ replays exercise these paths during recorded
 gameplay. Cold routes with other rosters, donors and viewports, native pixel
 comparisons and rewind at the short-swing reset remain open.
+
+## Fresh swing landings and Star Pointer activation (2026-12-01)
+
+`TestS3kIczSwingingPlatformObject` checks that the lower piece keeps the
+`word_8B158` (sonic3k.asm:189497-189499) landing width before and during
+the swing. Its broader continued contact still uses the `SolidObjectFull`
+operand. The standalone segment exercises the airborne exit at the edge.
+
+`TestStarPointerBadnikInstance` checks that the offscreen wait restores
+the initializer, then the initializer submits one set of points before
+the first parent move. The slice checks a launched point's touch timing.
+The slice qualification uses the local tension-bridge rewind prerequisite
+from `a46c646a08`. Cold routes, roster breadth and native presentation
+remain open.

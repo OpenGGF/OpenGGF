@@ -107,8 +107,10 @@ class TestS3kIczSwingingPlatformObject {
         when(player.getXSpeed()).thenReturn((short) 0x1000);
 
         platform.onPieceContact(0, player, standingContact(), 0);
-        assertEquals(0x2B, platform.getPieceLandingHalfWidth(0),
-                "the armed child keeps its broad continued-contact window while its standing bit owns the rider");
+        assertEquals(0x20, platform.getPieceLandingHalfWidth(0),
+                "a fresh landing still reads the lower child width_pixels after arming");
+        assertEquals(0x2B, platform.getPieceParams(0).halfWidth(),
+                "the armed child still passes the wider d1 to SolidObjectFull");
         platform.update(1, player);
 
         assertEquals(0x1200, platform.getX(),
@@ -117,6 +119,8 @@ class TestS3kIczSwingingPlatformObject {
         platform.update(2, player);
 
         assertTrue(platform.getX() > 0x1200);
+        assertEquals(0x20, platform.getPieceLandingHalfWidth(0),
+                "swing movement leaves the lower child width_pixels intact");
         verify(player).setXSpeed((short) 0x0800);
         verify(player).setGSpeed((short) 0x0800);
     }

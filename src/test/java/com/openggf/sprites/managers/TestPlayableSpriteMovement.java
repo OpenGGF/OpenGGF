@@ -4,6 +4,7 @@ import com.openggf.camera.Camera;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
+import com.openggf.game.PhysicsProfile;
 import com.openggf.game.ShieldType;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
@@ -194,6 +195,38 @@ public class TestPlayableSpriteMovement {
                 for (int i = 0; i < 7; i++) {
                         GameServices.gameState().markSuperEmeraldCollected(i);
                 }
+        }
+
+        @Test
+        public void s3kPoweredSonicUsesSingleBalancePoseAtPrecariousTerrainEdge() throws Exception {
+                setGameRulesForTest(GameRules.SONIC_3K);
+                mockSprite.setAir(false);
+                mockSprite.setOnObject(false);
+                mockSprite.setAngle((byte) 0);
+                mockSprite.setGSpeed((short) 0);
+                mockSprite.setDirection(Direction.RIGHT);
+                Sensor left = new Sensor(mockSprite, Direction.DOWN, (byte) -9, (byte) 19, true) {
+                        @Override
+                        protected SensorResult doScan(short dx, short dy) {
+                                return new SensorResult((byte) 3, (byte) 16, 0, Direction.DOWN);
+                        }
+                };
+                Sensor right = new Sensor(mockSprite, Direction.DOWN, (byte) 9, (byte) 19, true) {
+                        @Override
+                        protected SensorResult doScan(short dx, short dy) {
+                                return new SensorResult((byte) 3, (byte) 16, 0, Direction.DOWN);
+                        }
+                };
+                mockSprite.setGroundSensors(new Sensor[]{left, right});
+                setMovementField("latchedNextTilt", 3);
+                setMovementField("latchedTilt", 0);
+                mockSprite.applyExternalPhysicsProfile(PhysicsProfile.SONIC_3K_SONIC_INIT);
+                invokeUpdateBalanceState(manager);
+                assertEquals(2, mockSprite.getBalanceState(), "ordinary Sonic uses the precarious pose");
+
+                mockSprite.applyExternalPhysicsProfile(PhysicsProfile.SONIC_3K_SUPER_SONIC);
+                invokeUpdateBalanceState(manager);
+                assertEquals(1, mockSprite.getBalanceState(), "loc_1126E selects powered Sonic's single pose");
         }
 
         @Test

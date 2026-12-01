@@ -789,3 +789,11 @@ animation dispatch and rewind while the palette fade is active.
 `TestS3kSonicTailsFbzSegmentTraceReplay` supplies a recorded landing on the
 transformation frame. Other transformation routes, configurations and
 native pixel comparisons remain open.
+
+## Powered edge balance (2026-12-01)
+
+`TestPlayableSpriteMovement` checks the terrain edge where ordinary Sonic
+uses the precarious balance pose. Super and Hyper Sonic share the profile
+that selects the single pose from `loc_1126E` (sonic3k.asm:22645-22647).
+The Sonic+Tails FBZ segment checks the raw animation after Super Sonic
+stops at the ledge. Wider route and presentation obligations remain open.

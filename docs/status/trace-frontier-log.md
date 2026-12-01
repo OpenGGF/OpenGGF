@@ -125859,3 +125859,52 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dopenggf.surefire.reports=target/surefire-l11-lbz-platform \
   -Dopenggf.trace.reports=target/trace-l11-lbz-platform test -B
 ```
+
+
+## 2026-12-01 — L11 powered balance and IceCap object dispatch
+
+The candidate over `7ccab30740` uses the single powered Sonic balance from
+`SuperSonic_Balance` (sonic3k.asm:22512-22517) and `loc_1126E`
+(sonic3k.asm:22645-22647). Native Super Sonic publishes animation $06 before
+the FBZ spikes reassert push, with mapping $A1 on the first corrected row.
+
+IceCap's swinging platform preserves the lower piece's $20 fresh landing
+width from `word_8B158` (sonic3k.asm:189497-189499). The wider $2B contact
+operand remains in force on continued rides. At frame 4744 Sonic is airborne
+with Y velocity $38 after clearing the standing window on the prior frame.
+
+`loc_85B02` (sonic3k.asm:180362-180394) restores the Star Pointer initializer,
+which submits its children at the next object pass. Parent movement still
+starts at f15674. The subtype-$04 point now launches at f15929 from $0C44.00
+and enters the f15940 touch scan at $0C3F, with its left edge one pixel beyond
+Tails' right side.
+
+| Replay | Previous first error | Candidate first error | Grouped errors | Compared gameplay rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kSonicTailsFbzSegmentTraceReplay` | f11163 `player_animation_id` ($06/$0C) | f11273 `x_speed` ($0000/$0B00) | 4,177 → 4,173 | 33,712 |
+| `TestS3kSonicTailsIczSegmentTraceReplay` | f4744 `y_speed` ($0038/$0000) | f4758 `status_byte` ($20/$00) | 1,764 → 1,292 | 17,947 |
+| `TestS3kIczZoneSliceTraceReplay` | f15940 `tails_x_speed` (−$001A/−$0200) | f23189 `x` ($4480/$447F) | 805 partial → 926 complete | 19,990 → 25,245 |
+
+All candidate gates completed with zero warnings. FBZ removes 33 divergent
+frame/field pairs and adds zero. The ICZ segment removes 75,027 pairs and
+adds 11,751 from f7398. The ICZ slice removes 20,647 pairs with zero added
+over the previous comparison range ending before f20006. Its later errors
+come from the newly compared suffix. The run temporarily applied the exact
+runtime patch from L1's `a46c646a08` for the slice and restored the file at
+exit.
+
+The Java 25 wrapper found the verified S3K ROM. Three narrow component
+witnesses failed on the parent at their target assertions and passed with
+the candidate. The 338 focused cases relevant to this checkpoint passed,
+including 60 S3K keep-green cases. The combined invocation also measured
+the LBZ projectile candidate, which exposed a later rewind closure error and
+an incorrect new test setup. The full output was 366 passes, five assertions,
+one execution error and zero skips.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kIczZoneSliceTraceReplay,TestLbzEndBossInstance,TestS3kLbzEndBossChildLinksRewind,TestLbzEndBossLaunchRewind,TestPlayableSpriteMovement,TestS3kSuperProfiles,TestEdgeBalance,TestScriptedVelocityAnimationProfile,TestS3kIczSwingingPlatformObject,TestStarPointerBadnikInstance,TestS3kTensionBridgeObject,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dtrace.print.summary=true \
+  -Dopenggf.surefire.reports=target/surefire-l11-lbz-fbz-icz \
+  -Dopenggf.trace.reports=target/trace-l11-lbz-fbz-icz test -B
+```

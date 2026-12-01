@@ -194,7 +194,7 @@ public record PhysicsProfile(
             (short) 19,    // standYRadius
             (short) 7,     // rollXRadius
             (short) 14,    // rollYRadius
-            false,          // singleFacingBalance
+            true,           // SuperSonic_Balance (sonic3k.asm:22512-22517), loc_1126E (sonic3k.asm:22645-22647)
             (short) 2      // onObjectBalanceShift (SuperSonic_Balance shares Sonic shift)
     );
 
