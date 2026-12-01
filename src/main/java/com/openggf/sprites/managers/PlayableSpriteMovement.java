@@ -2218,7 +2218,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			// Medium speed: accelerate by 4 (only if not turning)
 			byte prop = sprite.getDoubleJumpProperty();
 			if ((prop & 0x7F) == 0) {
-				gSpeed += 4;
+				// KiS2 Knuckles_GlideSpeedControl (docs/kis2disasm/s2.asm:38912-38931)
+				// and S3K Knuckles_Move_Glide (sonic3k.asm:31652-31671) add
+				// another $8 on this branch while Super or Hyper.
+				gSpeed += sprite.isSuperSonic() ? 12 : 4;
 			}
 		}
 		sprite.setGSpeed((short) gSpeed);

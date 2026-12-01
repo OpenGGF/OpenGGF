@@ -125613,6 +125613,51 @@ checks with no neutral-tail alignment.
   run test had zero comparison errors through BK2 row 7399 for Act clear and
   row 7999 for both warps. It admitted the recorded loads at 6948, 4859 and 4843.
 
+## 2026-12-01 — KiS2 ARZ2 death restart carries checkpoint rings
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `a577d88513`. The V5 manifest
+records a star-post death restart into `seg14_arz2` with 10 rings before the
+reload and 7 when the destination arms. The KiS2 revision of `Obj79_LoadData`
+restores the saved count (docs/kis2disasm/s2.asm:47974-47985). Stock S2's
+`Obj79_LoadData` clears it (docs/s2disasm/s2.asm:44776-44783). The standalone
+resolver now accepts the destination count on this kind of checkpoint restart
+and leaves start-table restarts outside the import.
+
+- Baseline against that SHA plus the new regression test:
+  `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestKis2CompleteEmeraldsSeg14Arz2SegmentTraceReplay,TestTraceSegmentCarriedStateResolution test -B`.
+  The regression resolved no rings instead of 7. The replay reached the
+  comparison gate with 5,183 rows, 2,118 errors, zero warnings and zero skips.
+  The first error was frame 0, `rings` (7 expected, 0 actual).
+- Candidate:
+  `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestKis2CompleteEmeraldsSeg14Arz2SegmentTraceReplay,TestTraceSegmentCarriedStateResolution,TestKis2PhysicsProvider,TestTraceReplayInvariantGuard test -B`.
+  The resolver, KiS2 physics policy and trace invariant guard passed
+  34 tests. The replay reached the same 5,183-row comparison gate with 2,107
+  grouped errors, zero warnings and zero skips. Its first error moved to
+  frame 2481, `y_speed` ($01EC expected, -$01EC actual). This is the first
+  non-ring disagreement in the baseline report as well.
+
+## 2026-12-01 — Super Knuckles straight-glide acceleration
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `d25c6c143b`. The straight
+medium-speed branch adds $04 inertia and another $08 while powered.
+The KiS2 source is `Knuckles_GlideSpeedControl` (docs/kis2disasm/s2.asm:38912-38931).
+The S3K source is `Knuckles_Move_Glide` (sonic3k.asm:31652-31671).
+
+- Mystic Cave Act 1 comparisons used the same local carried-emerald
+  count prerequisite before and after the glide fix. L5's independent
+  restoration at `f2453c2424` reproduced the prerequisite-only frontier
+  at frame 5296, `x_speed` ($040C expected, $0404 actual). With the glide
+  fix the first error moved to frame 6406, `dynamic_art.edge[1].mapping_frame`
+  ($21 expected, $24 actual), and the comparison returned 5 grouped errors
+  instead of 760 across 7,009 rows. The carried-emerald prerequisite was
+  applied locally for this measurement.
+- `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestKis2CompleteEmeraldsSeg14Arz2SegmentTraceReplay,TestKis2CompleteEmeraldsSeg19Mcz1SegmentTraceReplay,TestKnucklesGlidePreludeContract,TestKis2MovementRules,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils test -B`
+  ran 226 tests with 224 passes, two trace assertions and zero skips.
+  The ARZ2 comparison report matched the previous checkpoint byte for byte.
+  The glide tests exercise normal, powered, low-speed, turning and
+  speed-limit cases through the movement manager in both games. The run
+  also enabled a local read-only RNG journal for the ARZ2 comparison.
+
 ## 2026-12-01 — S2 Mystic Cave Act 2 drawbridge rider balance
 
 Lane L6, `bugfix/ai-trace-s2-late-zones` over `a577d88513`. In the

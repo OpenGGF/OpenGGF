@@ -365,6 +365,14 @@ result-screen counts are excluded because its next level clears them. Missing
 records stay unresolved. This changes no continuous-chain state or later row.
 The resolver test covers the stock zero and lock-on retained record explicitly.
 
+The import also consumes S2-family `rings_after` on a `death_restart` with a
+recorded nonzero `last_star_post_hit`. The recorder samples the checkpoint byte
+at the reload boundary and the live ring count when the destination arms.
+`Obj79_LoadData` (docs/kis2disasm/s2.asm:47974-47985) restores the checkpoint's
+saved count in KiS2. Stock S2 clears it in `Obj79_LoadData`
+(docs/s2disasm/s2.asm:44776-44783). A restart from the level start table carries
+no checkpoint rings. No player state is taken from later rows.
+
 ## S2-family emerald count
 
 `loc_36172` (s2.asm:72583-72593) awards the emerald and increments the
