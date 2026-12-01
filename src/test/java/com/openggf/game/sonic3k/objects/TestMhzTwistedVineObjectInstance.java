@@ -125,6 +125,7 @@ class TestMhzTwistedVineObjectInstance {
         TestablePlayableSprite player = groundedPlayer(0x347D, 0x06AE, -0x08BC);
         player.setGSpeed((short) 0x08BC);
         player.setYSpeed((short) 0x0120);
+        player.setMoveLockTimer(3);
 
         vine.update(0, player);
 
@@ -132,6 +133,8 @@ class TestMhzTwistedVineObjectInstance {
                 "RideObject_SetRide copies x_vel to ground_vel before sub_3DCD0 applies its $600 minimum");
         assertEquals((short) 0, player.getYSpeed(),
                 "RideObject_SetRide clears y_vel on the twisted-vine mount frame");
+        assertEquals(3, player.getMoveLockTimer(),
+                "loc_3DD48 preserves the existing lock when leftward speed already meets the minimum");
     }
 
     @Test
