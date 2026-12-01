@@ -36,7 +36,7 @@
   "special_stage_index": 5,
   "start_x": "0x8001",
   "start_y": "0x7ffe",
-  "trace_frame_count": 1,
+  "trace_frame_count": 29,
   "trace_profile": "scd_special_stage",
   "trace_schema": 5,
   "trace_type": "level",

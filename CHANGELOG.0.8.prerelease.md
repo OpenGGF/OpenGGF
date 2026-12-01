@@ -16,6 +16,12 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Game Speed smoothing:** Enable Display Interpolation to smooth motion at
+  fractional Game Speed settings in levels, including at 60 Hz and under vsync.
+  At 25% in NTSC, motion can trail the latest tick by up to about 67 ms.
+  `GameplayCaptureTool --interactive-pacing --interpolation` films the same
+  renderer at 60 fps.
+
 - **Angel Island Act 1 saved returns** select the post-intro resources and
   skip the plane cutscene.
 
@@ -428,6 +434,7 @@ under the matching area heading; see the
   graphics, replacing the title-card tiles after loading.
   The vertical tunnel doors in acts 1 and 2 now open from the left and block
   Sonic from the right while closed.
+  The camera holds its position from the moment Sonic enters a giant ring.
   Flowers finish growing, diagonal springs and monitor rewards use their proper
   graphics, and object names follow the current stage's object table. The
   Palmtree Panic Act 3 time-stop monitor holds palette cycling and selected
@@ -1070,7 +1077,9 @@ under the matching area heading; see the
 - Sonic CD campaign capture recognizes giant-ring entry, special-stage gameplay
   and results, and the return to the next act. The local replay diagnostic
   reports the first differing physical row and checks the Time Stone mask at
-  return. Exact campaign replay is pending special-stage fade pacing.
+  return. Replay now preserves serviced lag during the native entry fade.
+  The first gameplay update follows the final fade VSync in live play and
+  replay.
 
 - Pause and Start now open ordinary pause in Mutator Lab. Press and hold
   Player 1 Up from pause to open the catalogue. The pause plate shows the

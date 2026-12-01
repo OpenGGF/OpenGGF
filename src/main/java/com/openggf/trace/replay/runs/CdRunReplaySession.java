@@ -19,6 +19,7 @@ import com.openggf.game.session.GameplayModeContext;
 import com.openggf.trace.timing.HardwareTimingSchedule;
 import com.openggf.trace.timing.HardwareTimingStreamLoader;
 import com.openggf.trace.timing.HardwareTimingReplayPort;
+import com.openggf.trace.timing.SpecialStageFadeTimingPort;
 import com.openggf.trace.timing.TraceHardwareTimingBoundaryObserver;
 
 import java.io.IOException;
@@ -37,7 +38,8 @@ public final class CdRunReplaySession {
     private static final ObjectMapper JSON = new ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
     private final List<Program> programs;
 
-    private record Program(CdStageReplaySession stage, CdSpecialProgramReplay excursion, Integer returnedTimeStones) {
+    private record Program(CdStageReplaySession stage, CdSpecialProgramReplay excursion,
+                           Integer returnedTimeStones, SpecialStageFadeTimingPort fadeTiming) {
         int movieOffset() { return stage == null ? excursion.movieOffset() : stage.movieOffset(); }
         boolean isComplete() { return stage == null ? excursion.isComplete() : stage.isComplete(); }
         GameMode mode() { return stage == null ? excursion.mode() : GameMode.LEVEL; }
@@ -67,6 +69,7 @@ public final class CdRunReplaySession {
             throw new IOException("Expected a Sonic CD run manifest and its source BK2");
         }
         manifest.validate(root);
+        SpecialStageFadeTimingPort.load(root, 0, false);
         List<Program> programs = new ArrayList<>();
         CdStageReplaySession previousLevel = null;
         String movieSha256 = null;
@@ -75,10 +78,12 @@ public final class CdRunReplaySession {
             if (!directory.startsWith(root) || directory.equals(root)) {
                 throw new IOException("Sonic CD run segment escapes its directory: " + member.dir());
             }
+            var fadeTiming = SpecialStageFadeTimingPort.load(directory, member.traceFrameCount(),
+                    "special_stage".equals(member.kind()));
             if (!"level".equals(member.kind())) {
                 var excursion = CdSpecialProgramReplay.prepare(directory, member, manifest,
                         programs.getFirst().stage().movie(), movieSha256);
-                programs.add(new Program(null, excursion, null));
+                programs.add(new Program(null, excursion, null, fadeTiming));
                 continue;
             }
             String stageMovieSha256 = media.traceStage(directory).movieSha256();
@@ -111,7 +116,7 @@ public final class CdRunReplaySession {
                     returnedTimeStones = value.intValue();
                 }
             }
-            programs.add(new Program(stage, null, returnedTimeStones));
+            programs.add(new Program(stage, null, returnedTimeStones, fadeTiming));
             previousLevel = stage;
         }
         var last = programs.getLast().stage();
@@ -221,6 +226,20 @@ public final class CdRunReplaySession {
             throw new IllegalStateException("Sonic CD replay is outside a transition");
         }
         return programs.get(segment + 1);
+    }
+
+    /** Drive one already-entered special-program row on the physical movie cursor. */
+    public void stepSpecialProgramRow(CdSpecialStageSession stage, Runnable step) {
+        var program = programs.get(segment);
+        if (program.excursion() == null || program.isComplete()) {
+            throw new IllegalStateException("Sonic CD replay is outside a special-program row");
+        }
+        int row = movieRow - program.movieOffset();
+        if (program.fadeTiming().admitSpecialStageFadeLag(row, stage != null && stage.fadingIn())) {
+            stage.serviceRecordedFadeLag(step);
+        } else {
+            step.run();
+        }
     }
 
     public String commitSpecialProgramRow(CdSpecialStageSession stage, CdSpecialStageResults results) {

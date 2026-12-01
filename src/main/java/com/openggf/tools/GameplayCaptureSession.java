@@ -203,10 +203,11 @@ public final class GameplayCaptureSession implements AutoCloseable {
     private boolean showTitleCard;
     private boolean completeSpecialStage;
     private boolean interpolation;
+    private final LevelMotionAccess.Paced pacedMotion = new LevelMotionAccess.Paced();
 
     /**
      * Retains the production display-interpolation history ({@code display.interpolation}) after
-     * each direct gameplay step, as the live window's service does, so {@link #render(PictureSelection)}
+     * each direct gameplay step or interactive Game Speed tick, so {@link #render(PictureSelection)}
      * can draw pictures between the two newest logic frames. Off by default: captures stay exact.
      */
     public void enableInterpolation() {
@@ -570,8 +571,11 @@ public final class GameplayCaptureSession implements AutoCloseable {
     /** Optional interactive owner; one input-log row is one presentation, including menu and hold rows. */
     void stepPresentation(Bk2FrameInput input, MutatorGameplayCaptureTool.PresentationInput driver) {
         requireBooted();
+        pacedMotion.beginService(interpolation);
         try (var recordedInput = RecordedInputOwnership.acquire(loop.getInputHandler())) {
-            driver.step(loop, input, showTitleCard);
+            driver.step(loop, input, showTitleCard, () -> loop.stepPresentationFrameWithMotion(pacedMotion));
+        } finally {
+            pacedMotion.endService();
         }
         previousInput = input;
         if (startAtTitle) {
@@ -579,6 +583,11 @@ public final class GameplayCaptureSession implements AutoCloseable {
             if (focused != null) player = focused;
         }
         seedSidekickPosition();
+    }
+
+    PictureSelection presentationPicture() {
+        var picture = pacedMotion.picture(0);
+        return picture == null ? PictureSelection.LATEST : picture;
     }
 
     /** Renders the current frame through the gameplay renderer and reads it back. */
