@@ -54,6 +54,9 @@ under the matching area heading; see the
 - **Hydrocity's Mega Chopper** counts new directional presses while attached.
   Releasing one direction while holding the other no longer counts toward escape.
 
+- **Death Egg gravity teleporters** apply the native release offset according
+  to whether the midpoint gravity write changed direction.
+
 - **Death Egg retracting springs** honor the collision path selected by their
   subtype. Retail placements keep the rider's current path.
 
