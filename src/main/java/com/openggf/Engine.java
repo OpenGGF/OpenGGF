@@ -974,6 +974,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		failure = appendConfiguredHeadlessCleanupFailure(
 				failure, liveCaptureController::close);
 		failure = appendConfiguredHeadlessCleanupFailure(
+				failure, gameLoop::closeUserRecordingPlayback);
+		failure = appendConfiguredHeadlessCleanupFailure(
 				failure, com.openggf.game.save.SessionSaveRequests::flushPendingSaves);
 		failure = appendConfiguredHeadlessCleanupFailure(
 				failure, SessionManager::clear);

@@ -165,6 +165,13 @@ class TestSonicCdUserRecording {
             assertEquals(MISMATCH_FRAME, mismatch.firstMismatchFrame());
             assertEquals("p1CentreX", mismatch.firstMismatchField());
             assertEquals(UserRecordingPlaybackState.PAUSED_ON_DESYNC, replay.currentPlaybackState());
+            var playbackDebug = GameServices.playbackDebug();
+            assertTrue(playbackDebug.isDriving(GameMode.LEVEL));
+
+            playbackEngine.closeConfiguredHeadlessSession();
+            assertFalse(playbackDebug.isDriving(GameMode.LEVEL),
+                    "A closed headless session must release playback input");
+            assertEquals(UserRecordingPlaybackState.STOPPED, replay.currentPlaybackState());
         } finally {
             try {
                 if (engine != null) engine.closeConfiguredHeadlessSession();
