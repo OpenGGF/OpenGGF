@@ -2141,6 +2141,12 @@ or differs from the shared default, override `getBalanceWidthPixels()` using the
 ROM value. Keep this separate from collision half-widths when the object uses
 different data for `SolidObject` bounds versus player balance checks.
 
+Obj81_Init (s2.asm:57063-57071) sets `status.npc.no_balancing` on the solid
+drawbridge parent. Obj01_NotRight (s2.asm:36573-36589) selects Wait, then
+tests that flag before reading the width. Expose the flag through
+`suppressesObjectEdgeBalance()` so a stopped rider reaches the lookup
+logic without entering an edge-balance animation.
+
 **ROM citation.** S2 Sonic/Tails balance reads `width_pixels(a1)` in
 `docs/s2disasm/s2.asm:36287-36296` and `docs/s2disasm/s2.asm:39361-39368`;
 Tails' single-facing balance edge branch is `docs/s2disasm/s2.asm:39733-39743`.
