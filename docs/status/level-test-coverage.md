@@ -1211,6 +1211,14 @@ frontier. Track remaining mismatches in the
 [frontier log](trace-frontier-log.md#2026-12-01--kis2-crawl-dispatch-oil-ocean-glide-and-metropolis-ring-spill).
 Full-act lifecycle, viewport, donor, team and rewind coverage remain open.
 
+The follow-up checks the MTZ1 spring-wall glide exit through the stock and
+lock-on registries, the OOZ1 parent-to-fragment solid checkpoint, and the CNZ2
+fallback target through the KiS2 ROM and zone provider. Local composition
+with the S2 object-lifetime checkpoint also exercises the OOZ2 monitor and
+the MTZ3 balance boundary. See the
+[follow-up verification](trace-frontier-log.md#2026-12-01--kis2-spring-wall-glide-release-collapse-dispatch-and-reel-targets)
+for remaining mismatches and composition limits.
+
 FBZ integration verification (`f037a1218`, 2026-09-14): the full ordinary selection passes 20,281 tests with18 inspected skips and no failures/errors. Two structural-guard failures are unchanged from the baseline. This validates the implemented matrix obligations; the explicit strict replay prerequisite/SOZ entry and native SAT presentation gaps remain open. See the [completion record](../architecture/plans/2026-09-14-fbz-completion.md) for exact commands and limits.
 
 FBZ hanging-handle follow-up (2026-09-14): both act matrices now track invisible

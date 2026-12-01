@@ -5,7 +5,8 @@ public record Sonic2ObjectBehaviorProfile(
         boolean heldVinePinsPlayer,
         boolean propellerClearsAirAbility,
         boolean verticalFanCancelsGlide,
+        boolean springWallCancelsGlide,
         boolean fallingPillarAlwaysSquashesGroundedContact) {
     public static final Sonic2ObjectBehaviorProfile STOCK =
-            new Sonic2ObjectBehaviorProfile(false, false, false, false);
+            new Sonic2ObjectBehaviorProfile(false, false, false, false, false);
 }

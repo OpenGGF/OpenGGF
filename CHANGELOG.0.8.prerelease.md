@@ -912,7 +912,14 @@ under the matching area heading; see the
 
 - **Knuckles in Sonic 2 Oil Ocean:** vertical fans end Knuckles' glide and
   start the fan tumble. While falling from a released glide, Knuckles now
-  keeps his ground speed when he hits a wall.
+  keeps his ground speed when he hits a wall. Collapsing platforms keep
+  their riders supported on the pass that creates fragments.
+
+- **Knuckles in Sonic 2 Metropolis spring walls:** the bounce ends Knuckles'
+  glide and gives him back his normal airborne steering on the next pass.
+
+- **Knuckles in Sonic 2 Casino Night reels:** with the lock-on dump, the slot
+  machine reads its fallback reel target from the original lock-on table.
 
 - **S2 Asteron spikes:** spikes retire on the object pass after leaving the
   sprite bounds. In Metropolis this preserves the slot order and motion of

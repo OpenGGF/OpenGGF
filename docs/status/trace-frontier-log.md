@@ -125862,3 +125862,94 @@ was removed before this verification. The cartridge's placed objects
 hold base Y when created at MTZ2 frame 2172 and MTZ3 frame 2054, with
 extension beginning on the next dispatch. A follow-up needs to exercise
 that manager boundary and retain the stock MTZ3 control.
+
+## 2026-12-01 — KiS2 spring-wall glide release, collapse dispatch and reel targets
+
+Lane L3, `bugfix/ai-trace-kis2-late-segments`, based on `8491bac910`.
+
+In Metropolis 1, Knuckles hits the flipped `Obj66` spring wall in slot
+18 at `$0A88,$0140`. The native and engine bounce agree at frame 2791
+(`x_vel=y_vel=-$0800`, inertia -1). The lock-on routine clears
+`double_jump_flag` after selecting Walk, and the next player pass applies
+normal airborne right acceleration to reach `-$07E8`. The old engine
+retained glide control and kept `-$0800`. The KiS2 registry enables the
+object's glide cancellation and releases engine ability-owned animation
+without replacing the already selected mapping or changing the ability
+property or roll-jump state.
+[KiS2 Obj66 spring-wall exit](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L56663-L56682).
+
+At Oil Ocean 1 frame 3106 the player travels past the `$40` width of
+`Obj1F` on the same object pass that creates fragments. `Obj1F_Main`
+branches to `Obj1F_CreateFragments` before reaching `PlatformObject`.
+The player remains on the parent until the next pass runs
+`Obj1F_Fragment` and checks his position. The Java object now makes its
+manual checkpoint in the intact or solid-fragment routine that uses it.
+[KiS2 Obj1F_Main and fragment dispatch](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L24408-L24462).
+
+In Casino Night 2, `SlotMachine_Routine3` at V-int `$BB55` reaches
+the probability table's sentinel and reads `SlotSequence1+$1F`.
+The unmasked index is the shipped program's addressing behavior. The
+program's `lea` operand names lock-on address `$325AC1`, where the read
+returns `$32` and packs target `$3242`. The stock table yields `$7F`.
+After the first two reels settle, frame 6886's third reel waits for Eggman
+on the cartridge, while the old engine started approaching Bar. The KiS2
+zone feature provider supplies the chip byte source; stock and tier-one
+defaults still use the base ROM path.
+[KiS2 SlotMachine_Routine3](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L62684-L62716).
+
+The L3-only gate ran under Java 25 using
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=$(cat target/kis2-object-next-selectors.txt)" -Dtrace.context.diagnosticChars=full -Dopenggf.surefire.reports=target/surefire-kis2-object-next -Dopenggf.trace.reports=target/trace-kis2-object-next test -B`.
+The selector includes the seven KiS2 Complete Emeralds leaves 15, 16, and
+21–25 and eight nearby classes. The focused cases cover both spring-wall
+registries, the collapsing-platform fragment graph and routine cutover,
+the lock-on reel fallback, and stock CNZ RNG, scheduling and competition
+pictures. The wrapper found all required ROMs. All 87 focused cases
+passed. All seven trace assertions still have differences and reached
+their complete comparison gates, with zero errors in the test harness
+or bootstrap, zero comparison warnings and zero skips. Machine admission
+took about 34 minutes, repository admission took 54 seconds, and Maven
+took 2 minutes 5 seconds.
+
+| Segment | Compared rows | Groups before → after | First error before → after |
+| --- | ---: | ---: | --- |
+| 15 CNZ1, without L5 | 8,294 | 3,848 → 3,848 | 4551 `camera_y` → same |
+| 16 CNZ2 | 11,564 | 4,202 → 1,425 | 6886 third-reel routine → 9303 pending dynamic art |
+| 21 OOZ1, with L5 | 12,332 | 6,497 → 6,494 | 3106 `air` → 3782 `g_speed` `$040C/$0404` |
+| 22 OOZ2, with L5 and L6 | 15,141 | 825 → 824 | 5574 `rings` → 13617 `y_speed` `-$03A8/+$03A8` |
+| 23 MTZ1 | 11,358 | 6,672 → 3,957 | 2792 `x_speed` → 7338 `g_speed` at a Super transformation |
+| 24 MTZ2, without L5 | 11,893 | 5,446 → 5,446 | 2766 `x` → same |
+| 25 MTZ3, with L5 and L6 | 13,804 | 5,980 → 5,006 | 4486 mapping frame → 6487 `x_speed` `-$040C/-$0404` |
+
+The CNZ2 change removes 41,440 divergent frame-and-field comparisons
+and adds 2,635 from its next frontier. The Metropolis spring change
+removes 60,870 such differences and adds 8,240 from its next frontier.
+CNZ1, MTZ2 and MTZ3's uncomposed error lists are identical to the earlier
+uncomposed controls. OOZ1's L3-only gate reaches the omitted Emerald_count
+transform at frame 3044. The package-local control adds the two L5
+replay classes at the head of the classpath, using the same verified ROM
+and compiled L3 candidate. That run removes four frame-and-field
+errors and adds none. Its new 3782 mismatch also reaches L7's Super
+glide speed change. MTZ1's new frame 7338 is the corresponding
+Super activation at 68 rings.
+
+The local OOZ2 and MTZ3 slot observations include L5's earlier compiled
+replay state and the six runtime classes from L6 commit `8f4f435aa3`.
+In OOZ2, the cartridge keeps the `Obj43` pair placed at
+`$0DC0,$04B0` through frame 5003. The early retirement displaced the
+two launchers and the later fan and monitors. L6 restores the spike
+lifetime and puts the second monitor at slot 36. Its contents go into
+already-passed slot 31, delaying the first rise and the award to the
+native dispatch. Before composition, all slots 16–35 stayed occupied
+through the engine's monitor dispatch during the touch, so moving
+allocation from the touch response to that dispatch would still
+have picked slot 36. The initial OOZ2 ring award needs L6's
+checkpoint. MTZ3 reaches a separate published Super glide speed fix
+in L7 commit `be901d89cc`. These dependency commits stay off the L3
+branch.
+
+The native stock level-select MTZ3 control corroborates the open
+`Obj64` proposal. Slot 26 materializes at base height on frame 1443.
+Starting movement on dispatch at 1444 and repeating after 197 passes
+predicts the observed extension at 1641 and the first retract at
+1740. The worktree retains the draft outside branch scope pending
+actual stock and KiS2 engine control runs.

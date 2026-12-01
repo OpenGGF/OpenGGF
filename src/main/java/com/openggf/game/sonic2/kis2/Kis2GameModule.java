@@ -24,6 +24,7 @@ import com.openggf.game.sonic2.Sonic2ObjectArtProvider;
 import com.openggf.game.sonic2.Sonic2WaterDataProvider;
 import com.openggf.game.sonic2.continuescreen.Sonic2ContinueScreenProvider;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
+import com.openggf.game.sonic2.slotmachine.CNZSlotMachineManager;
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectArtKeys;
 
@@ -31,6 +32,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 /**
@@ -46,6 +48,10 @@ import java.util.logging.Logger;
 final class Kis2GameModule extends DelegatingGameModule implements com.openggf.game.internal.NativeRewindPublicationOwner {
 
     private static final Logger LOGGER = Logger.getLogger(Kis2GameModule.class.getName());
+
+    // SlotMachine_Routine3 (docs/kis2disasm/s2.asm:62699-62705):
+    // the fallback uses the unmasked index with this chip program's data address.
+    private static final int SLOT_SEQUENCE_1 = 0x325AC1;
 
     // loc_315780 (docs/kis2disasm/s2.asm:38234-38246) arms Sonic_Dust when air_left >= 12.
     // Obj08_SkidDust (docs/kis2disasm/s2.asm:45930-45957) allocates even underwater.
@@ -136,7 +142,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     @Override
     public com.openggf.level.objects.ObjectRegistry createObjectRegistry() {
         if (objectRegistry == null) objectRegistry = new com.openggf.game.sonic2.objects.Sonic2ObjectRegistry(
-                new com.openggf.game.sonic2.Sonic2ObjectBehaviorProfile(true, true, true, true));
+                new com.openggf.game.sonic2.Sonic2ObjectBehaviorProfile(true, true, true, true, true));
         return objectRegistry;
     }
 
@@ -150,9 +156,14 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     @Override
     public com.openggf.game.ZoneFeatureProvider getZoneFeatureProvider() {
         if (zoneFeatureProvider == null) {
+            var image = kis2Image();
+            Supplier<CNZSlotMachineManager> slotMachineFactory = image
+                    .<Supplier<CNZSlotMachineManager>>map(rom -> () ->
+                            new CNZSlotMachineManager(index -> rom.readU8(SLOT_SEQUENCE_1 + index)))
+                    .orElse(CNZSlotMachineManager::new);
             zoneFeatureProvider = new com.openggf.game.sonic2.Sonic2ZoneFeatureProvider(
                     new com.openggf.game.sonic2.Sonic2WindTunnelProfile(0x420, true, true),
-                    kis2Image().map(Kis2SlotArt::new).orElse(null));
+                    image.map(Kis2SlotArt::new).orElse(null), slotMachineFactory);
         }
         return zoneFeatureProvider;
     }

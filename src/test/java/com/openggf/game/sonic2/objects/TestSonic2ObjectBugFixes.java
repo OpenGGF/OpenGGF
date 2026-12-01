@@ -12,6 +12,8 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.DamageCause;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.solid.ObjectSolidExecutionContext;
+import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -40,6 +42,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -891,6 +894,44 @@ class TestSonic2ObjectBugFixes {
                 "ObjB3 ObjectMove should apply the negative fractional carry on the first frame");
         assertEquals(0xC000, motionState.xSub,
                 "ObjB3 must preserve the ROM 16.16 low word instead of truncating it to 8 bits");
+    }
+
+    @Test
+    void collapsingPlatformDefersItsNextSolidCallUntilTheFragmentRoutine() throws Exception {
+        var player = new TestablePlayableSprite("knuckles", (short) 0, (short) 0);
+        player.setAir(false);
+        player.setOnObject(true);
+        ObjectSolidExecutionContext solid = mock(ObjectSolidExecutionContext.class);
+        StubObjectServices services = new StubObjectServices() {
+            @Override
+            public ObjectSolidExecutionContext solidExecution() {
+                return solid;
+            }
+        };
+        var platform = ObjectConstructionContext.construct(services,
+                () -> new CollapsingPlatformObjectInstance(
+                        new ObjectSpawn(0x0110, 0x0200, Sonic2ObjectIds.COLLAPSING_PLATFORM, 0, 0, false, 0),
+                        "CollapsPform"));
+        platform.setServices(services);
+        setBooleanField(platform, "stoodOnFlag", true);
+        setIntField(platform, "delayCounter", 0);
+        when(solid.resolveSolidNowAll()).thenAnswer(call -> {
+            player.setOnObject(false);
+            player.setAir(true);
+            return new SolidCheckpointBatch(platform, Map.of());
+        });
+
+        platform.update(0, player);
+
+        verify(solid, never()).resolveSolidNowAll();
+        assertTrue(player.isOnObject());
+        assertFalse(player.getAir());
+
+        platform.update(1, player);
+
+        verify(solid).resolveSolidNowAll();
+        assertFalse(player.isOnObject());
+        assertTrue(player.getAir());
     }
 
     @Test
