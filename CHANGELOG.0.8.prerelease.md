@@ -16,6 +16,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Dispatch the Mushroom Hill miniboss camera worker on its allocation frame when its
+  object slot is still ahead of the dispatch cursor.
 - **Sonic CD user recordings** restart from the selected act and time period.
   Save the run as a BK2 and play it from the Playback Browser with per-frame
   verification and a check against the original disc’s verified content.
