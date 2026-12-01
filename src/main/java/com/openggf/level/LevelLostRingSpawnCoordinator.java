@@ -50,6 +50,16 @@ final class LevelLostRingSpawnCoordinator
         }
     }
 
+    void spawnFromNativePlayerTouch(AbstractPlayableSprite player, int scheduledFrame) {
+        if (levelManager.ringManager == null) return;
+        Scatter scatter = resolveScatter(player);
+        if (scatter.beyondNativeLimit()) {
+            queue(player, scheduledFrame, false);
+        } else if (scatter.count() > 0) {
+            RingManagerInternalAccess.admitNativeSpillOwner(levelManager.ringManager, player, scatter.count());
+        }
+    }
+
     void queue(AbstractPlayableSprite player, int scheduledFrame, boolean deferOwnerRingClear) {
         if (player == null || levelManager.ringManager == null) {
             return;

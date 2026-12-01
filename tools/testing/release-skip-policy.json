@@ -15,6 +15,34 @@
   },
   "rules": [
     {
+      "match": "com.openggf.game.soniccd.TestSonicCdR11ACanonicalTrace#replayMatchesTrace",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Canonical R11A replay requires the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdR51ACanonicalTrace#replayMatchesTrace",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Canonical R51A replay requires the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.TestSonicCdTraceBrowser#launchesFromBrowserAndComparesEveryPhysicalRow(CdStagePayload)[1]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/TestSonicCdTraceBrowser.java:59",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Live canonical R11A replay requires the user-supplied USA disc through CdTestMedia.usaCue."
+    },
+    {
+      "match": "com.openggf.TestSonicCdTraceBrowser#launchesFromBrowserAndComparesEveryPhysicalRow(CdStagePayload)[2]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/TestSonicCdTraceBrowser.java:59",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Live canonical R51A replay requires the user-supplied USA disc through CdTestMedia.usaCue."
+    },
+    {
       "match": "com.openggf.game.TestMenuGameOnboarding#identifiesRealDiscAtItsExistingPath",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/TestMenuGameOnboarding.java:53",
@@ -27,6 +55,20 @@
       "evidence": "src/test/java/com/openggf/TestSonicCdUserRecording.java:60",
       "allowed_when_absent": "soniccd_disc",
       "note": "user's Sonic CD disc"
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#candidateCampaignMovieIncludesSpecialStage",
+      "category": "opt-in-diagnostic",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:52",
+      "allowed_when_absent": null,
+      "note": "soniccd.special.run.directory names an unapproved local special-stage run candidate"
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#alteredCandidateReportsSpecialStageObservation",
+      "category": "opt-in-diagnostic",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:59",
+      "allowed_when_absent": null,
+      "note": "soniccd.special.run.altered.directory names an unapproved local special-stage run candidate"
     },
     {
       "match": "com.openggf.game.rewind.TestRewindTorture#tortureProgressiveLongRewinds",
@@ -183,14 +225,14 @@
     {
       "match": "com.openggf.game.sonic3k.TestS3kCnzVisualCapture#captureCnzReferenceFrames",
       "category": "gl-context",
-      "evidence": "src/test/java/com/openggf/game/sonic3k/TestS3kCnzVisualCapture.java:206",
+      "evidence": "src/test/java/com/openggf/game/sonic3k/TestS3kCnzVisualCapture.java:204",
       "allowed_when_absent": "gl",
       "note": "visual capture environment (GLFW)"
     },
     {
       "match": "com.openggf.game.sonic3k.TestS3kCnzVisualCapture#captureTraversalObjectReferenceFrames",
       "category": "gl-context",
-      "evidence": "src/test/java/com/openggf/game/sonic3k/TestS3kCnzVisualCapture.java:223",
+      "evidence": "src/test/java/com/openggf/game/sonic3k/TestS3kCnzVisualCapture.java:221",
       "allowed_when_absent": "gl",
       "note": "visual capture environment (GLFW)"
     },
@@ -414,7 +456,7 @@
     {
       "match": "com.openggf.editor.project.TestStageplayRouteOverlayPictures#captureProposedFailedAndAppliedRoutePlayback",
       "category": "opt-in-capture",
-      "evidence": "src/test/java/com/openggf/editor/project/TestStageplayRouteOverlayPictures.java:40",
+      "evidence": "src/test/java/com/openggf/editor/project/TestStageplayRouteOverlayPictures.java:41",
       "allowed_when_absent": null,
       "note": "openggf.stageplay.hudPictures=true; explicit guide-picture refresh"
     },
@@ -865,6 +907,27 @@
       "evidence": "src/test/java/com/openggf/game/soniccd/TestMmzPlayerMovies.java:72",
       "allowed_when_absent": "soniccd_native",
       "note": "Sonic CD disc and native captures"
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#campaignMovieCrossesItsNativeBoundary(String)[1]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:39",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Opens the user's USA Sonic CD disc for a checked-in run."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#campaignMovieCrossesItsNativeBoundary(String)[2]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:39",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Opens the user's USA Sonic CD disc for a checked-in run."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#campaignMovieCrossesItsNativeBoundary(String)[3]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:39",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Opens the user's USA Sonic CD disc for a checked-in run."
     },
     {
       "match": "com.openggf.game.soniccd.flow.TestCdStageLoadRewind#heldRewindStopsAtTimeWarpArrival",
@@ -2097,6 +2160,13 @@
       "evidence": "src/test/java/com/openggf/tools/TestRouteFrameBudgetProbe.java:34",
       "allowed_when_absent": "soniccd_disc",
       "note": "user's Sonic CD disc"
+    },
+    {
+      "match": "com.openggf.tools.TestSonicCdCaptureTools#verifyUsesTheHeadlessR11aK2ComparisonAndReportsAnAlteredObservation",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/tools/TestSonicCdCaptureTools.java:71",
+      "allowed_when_absent": "soniccd_native",
+      "note": "Sonic CD disc and R11A K2 native capture"
     },
     {
       "match": "com.openggf.tools.TestSonicCdCaptureTools#traceCaptureFilmsAFixtureWhoseFramesFollowTheNativeTrace",
@@ -8121,7 +8191,7 @@
     {
       "match": "com.openggf.graphics.TestPaletteDrawProjectionPixels#normalWaterAndPrivateRowsUseTheProjectionAndRestoreAfterFailure",
       "category": "gl-context",
-      "evidence": "src/test/java/com/openggf/graphics/TestPaletteDrawProjectionPixels.java:16",
+      "evidence": "src/test/java/com/openggf/graphics/TestPaletteDrawProjectionPixels.java:15",
       "allowed_when_absent": "gl",
       "note": "Explicit surfaceless-egl opt-in; configured EGL must execute or fail without a desktop fallback."
     },

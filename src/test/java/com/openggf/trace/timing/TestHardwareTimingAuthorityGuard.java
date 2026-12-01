@@ -642,6 +642,41 @@ class TestHardwareTimingAuthorityGuard {
                 "import com.openggf.game.internal.NativeLevelLoadPhaseAdmission;"));
     }
 
+    @Test
+    void cdStageReadinessStaysInTheRunCoordinatorAndPreparedLoadBoundary() throws IOException {
+        var violations = new ArrayList<String>();
+        for (var source : productionSources()) {
+            violations.addAll(scanCdStageReadinessAccess(source.relativePath(), source.content()));
+        }
+        assertEquals(List.of(), violations);
+        assertDetected(scanCdStageReadinessAccess("com/openggf/GameLoop.java",
+                "class T { void step() { observer.stageLoadEntryOnly(); } }"));
+        assertDetected(scanCdStageReadinessAccess("com/openggf/trace/TraceBinder.java",
+                "class T { void load() { HardwareTimingStreamLoader.loadStageEntries(dir, manifest); } }"));
+        assertDetected(scanCdStageReadinessAccess("com/openggf/game/soniccd/CdLevelVIntCounter.java",
+                "class T { void tick() { runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.STAGE_LOAD_ENTRY); } }"));
+    }
+
+    private static List<String> scanCdStageReadinessAccess(String relative, String source) {
+        var code = stripCommentsAndStrings(source);
+        var violations = new ArrayList<String>();
+        if (!Set.of("com/openggf/trace/replay/runs/CdRunReplaySession.java",
+                "com/openggf/trace/timing/HardwareTimingStreamLoader.java",
+                "com/openggf/trace/timing/TraceHardwareTimingBoundaryObserver.java",
+                "com/openggf/trace/timing/HardwareTimingReplayPort.java").contains(relative)) {
+            violations.addAll(scanAccess(relative, code,
+                    Pattern.compile("\\b(?:loadStageEntries|stageLoadEntryOnly|verifyStageEntryRow|stageEntryDue)\\s*\\("),
+                    " reaches CD run readiness outside its timing port and run coordinator"));
+        }
+        if (!Set.of("com/openggf/game/soniccd/SonicCdLevelInitProfile.java",
+                "com/openggf/game/soniccd/special/CdSpecialStageProvider.java").contains(relative)) {
+            violations.addAll(scanAccess(relative, code,
+                    Pattern.compile("\\bserviceHardwareTimingBoundary\\s*\\(\\s*(?:HardwareServiceBoundary\\.)?STAGE_LOAD_ENTRY"),
+                    " services CD stage entry outside the prepared load"));
+        }
+        return violations;
+    }
+
     /**
      * The lost-V-INT admission (contract 2026-11-13 extension): {@code vint_service_timing.jsonl} is named only by its
      * loader, and its loader, schedule and port are reached only from the timing package and the replay's one
@@ -679,6 +714,8 @@ class TestHardwareTimingAuthorityGuard {
                 "enum B { VINT_SERVICE(\"vint_service\") }"));
         assertDetected(scanVIntServiceAccess("com/openggf/trace/TraceData.java",
                 "class T { String f = \"vint_\" + \"service_timing.jsonl\"; }"));
+        assertDetected(scanVIntServiceAccess("com/openggf/GameLoop.java",
+                "import com.openggf.trace.replay.TraceVIntServiceCoordinator;"));
         assertDetected(scanVIntServicePortDependencies("import com.openggf.trace.TraceData;"));
         assertDetected(scanVIntServicePortDependencies("import com.openggf.game.GameServices;"));
         assertDetected(scanVIntServiceCoordinator("class C { void x() { GameServices.level(); } }"));
@@ -706,6 +743,12 @@ class TestHardwareTimingAuthorityGuard {
         if (!VINT_SERVICE_READERS.contains(relative)) {
             violations.addAll(scanAccess(relative, stripCommentsAndStrings(source), VINT_SERVICE_TYPES,
                     " reaches the lost-V-INT stream outside the timing port and its coordinator"));
+        }
+        if (!relative.equals("com/openggf/trace/replay/TraceVIntServiceCoordinator.java")
+                && !relative.equals("com/openggf/trace/replay/CdStageReplaySession.java")) {
+            violations.addAll(scanAccess(relative, stripCommentsAndStrings(source),
+                    Pattern.compile("\\bTraceVIntServiceCoordinator\\b"),
+                    " attempts lost-V-INT admission outside the hosted stage replay session"));
         }
         return violations;
     }

@@ -3,6 +3,7 @@ package com.openggf.game.soniccd;
 import com.openggf.data.Rom;
 import com.openggf.game.GameDataSource;
 import com.openggf.game.soniccd.media.CdProgramAssets;
+import com.openggf.game.timing.HardwareSubmissionFingerprint;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -33,6 +34,17 @@ public final class CdDiscDataSource implements GameDataSource, java.io.Closeable
 
     public CdProgramAssets assets() {
         return assets;
+    }
+
+    /** Read-only disc identity check before a stage readiness replay starts. */
+    public String stageEntryFingerprint(CdStagePayload payload) throws IOException {
+        return programEntryFingerprint(payload.file());
+    }
+
+    public String programEntryFingerprint(CdNativeFile file) throws IOException {
+        var program = assets.entry(file);
+        return HardwareSubmissionFingerprint.computeCdStageEntry(
+                Math.toIntExact(program.extentBlock()), Math.toIntExact(program.size()));
     }
 
     /** Reads one complete program file from the disc. */

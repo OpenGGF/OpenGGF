@@ -16,17 +16,31 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic CD stage traces** show the recorded payload and time period in the
+  Playback Browser. Replay with a verified USA disc and open the trace HUD
+  details to inspect comparison discrepancies. The trace library includes
+  Palmtree Panic and Quartz Quadrant Present replays.
+
 - **Sonic CD user recordings** restart from the selected act and time period.
   Save the run as a BK2 and play it from the Playback Browser with per-frame
   verification and a check against the original disc’s verified content.
   Closing a headless session releases its replay input, including after a
   verification mismatch, so the next session can use live controls.
 
+- **Sonic CD time warps** preserve the original landing height when Sonic
+  arrives curled and lands in the destination period.
+
+- Preserve the native title-card owner and its four child slots during cold
+  Sonic 3 & Knuckles starts that omit the title presentation.
+
 - **Sonic 3 & Knuckles tension bridges** draw from their own display objects and
   preserve those objects’ slots through rewind.
 
 - **IceCap ice fragments** keep their object slots until the cartridge would
   free them. Spilled rings use the resulting object slots for their floor checks.
+
+- **Sky Sanctuary** now matches the cartridge's diagonal bridge release,
+  rotating-platform jump, retracting-spring contact, arena-camera bounds and GHZ replica chain timing.
 
 - **Angel Island's hollow tree** now uses the cartridge's Player 2 standing
   bit selection when Player 1 changes riding pose.
@@ -290,7 +304,19 @@ under the matching area heading; see the
   caps now run in their own slots, so a drill can release Sonic before the
   side cap checks his footing. Jumping off a mushroom parachute preserves
   Sonic’s position as the roll starts. A parachute with no remaining riders
-  drifts away without grabbing another player.
+  drifts away without grabbing another player. Carrying parachutes now check
+  terrain at the upper and lower corners of both sides. Spilled rings now wait
+  for their owner slot to dispatch before claiming slots for the rest of the spill.
+  Fast twisted-vine entries preserve the existing movement lock when the
+  cartridge skips writing a new one.
+  Swing-vine segments and handles now occupy their own object slots, which
+  preserves spilled-ring bounce timing.
+  Rings lost during the player touch pass enter the collision list before
+  the next pass, where their overlap can end the scan before a badnik.
+  Curled vines apply a new rider’s segment pressure after the first continued ride.
+  Pulleys release held riders when their last rendered visibility bit clears.
+  The miniboss camera worker runs on its allocation frame when its object slot
+  is still ahead of the dispatch cursor.
 
 - **Carnival Night Act 1:** Solo Sonic's temporary Tails starts at Sonic's
   position and takes flight on his first CPU dispatch. Tails keeps flying
@@ -592,9 +618,10 @@ under the matching area heading; see the
   the V-INTs the console dropped, under two timing-contract extensions the
   owner approved on 2026-11-13. A checkpoint or time-warp load uses the graphics list
   selected by its stage program when looking up measured timings. The capture tools can film Sonic CD
-  (`--no-hud` leaves the HUD out; a trace clip may run past the recording's
-  last row into the game's own flow, such as a time warp; lag-free clips retain
-  every replayed gameplay step). Queued test runs
+  by trace name, catalog index or path. Video export and no-GL `--verify` use
+  the same stage replay and comparison as the headless tests. `--no-hud` hides
+  the HUD, and a clip can continue past the trace into the game's own flow,
+  such as a time warp. Queued test runs
   pass a USA CHD found in the project folder as `-Dsoniccd.disc.path`
   (identified by its CHD header; the disc is verified whole when opened), so the
   single-disc Sonic CD tests run without a hand-set media root; the regional
@@ -661,6 +688,13 @@ under the matching area heading; see the
   out again it waits and retries. Where the walk-in already worked it is unchanged.
   This is an engine extension; see "Multi-Sidekick Daisy Chain" in
   [known discrepancies](docs/status/known-discrepancies.md#multi-sidekick-daisy-chain).
+
+- **Custom team object interactions.** Extra CPU partners can now ride Sonic 2
+  conveyors, use path switches in Sonic 2 and Sonic 3 & Knuckles, and launch
+  from Sky Sanctuary's retracting springs. Grounder can detect and face the
+  nearest teammate. Each spring rider keeps an independent launch sequence
+  through rewind. Controller 2 and dedicated native P2 slots still belong to the
+  first partner.
 
 - **Crash page:** an engine fault during play or on a menu no longer closes
   OpenGGF. The game that failed is torn down to the game shelf and a crash page
@@ -1020,6 +1054,30 @@ under the matching area heading; see the
     tally to end the run, so a finisher used to stay on the finish screen.
 
 ## Modding and tools
+
+- Stageplay routes can qualify a single hit or a named hit phase on a target.
+
+- Sonic CD trace tooling can record consecutive stage programs from one native
+  BK2 and compare their boundaries against the engine's production campaign
+  flow. Continuous replay uses recorded stage-entry readiness to compare
+  at the exact physical BK2 row across disc-loading gaps. Stage identities
+  distinguish Past, Present, and both Futures.
+  Warp arrivals start with the original player's cleared animation and retain
+  the saved rolling status.
+
+- Sonic CD campaign capture recognizes giant-ring entry, special-stage gameplay
+  and results, and the return to the next act. The local replay diagnostic
+  reports the first differing physical row and checks the Time Stone mask at
+  return. Exact campaign replay is pending special-stage fade pacing.
+
+- Pause and Start now open ordinary pause in Mutator Lab. Press and hold
+  Player 1 Up from pause to open the catalogue. The pause plate shows the
+  current Up binding and fills as you hold it.
+
+- Native route programmes can require signed approach speed, ground or air
+  state, and a takeoff window when planning or replaying a launch.
+  Landing goals explore different eligible takeoff rows and jump holds.
+  If a landing plan stops early, its diagnostic retains the highest-ranked unfinished flight.
 
 - Mutator Lab adds **Beta Flight** for Knuckles in Sonic 3 & Knuckles. It replaces
   his glide with the flight found in the unused Knuckles object of the Sonic 3 Winter
@@ -1405,6 +1463,9 @@ under the matching area heading; see the
   trials. The desktop editor's side of this lives in the separate
   OpenGGF-Editor repository.
 
+- **Stageplay route planning:** airborne Motion legs can try a fresh jump
+  press while an object holds the player, such as when leaving a pulley.
+
 - **Recording audio recovery:** viewport recording retains the real audio lease
   when detach is refused, even after switching to silence. Stopping or restarting
   retries that lease before acquiring another, avoiding an orphaned audio tap.
@@ -1462,6 +1523,14 @@ under the matching area heading; see the
 
 
 ## Maintenance and release preparation
+
+- **No more `sun.misc.Unsafe` warning at startup.** The engine builds its 2D
+  projection matrices itself and no longer depends on JOML, the maths library
+  whose use of that JDK-internal API caused the warning.
+
+- **Playable-art conversion reports bank cost without a warning label.**
+  `ggfmod convert art --playable` prints `Playable art bank cost=N patterns`.
+  The figure remains a VRAM budget for mod authors.
 
 - **Wayland launches no longer log GLFW errors.** The engine skips setting the
   window icon and centring the window on Wayland, which supports neither. The

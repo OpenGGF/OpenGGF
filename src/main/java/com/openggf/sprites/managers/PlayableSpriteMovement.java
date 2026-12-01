@@ -5058,8 +5058,11 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				}
 				sprite.setCentreYPreserveSubpixel((short) (oldCentreY + radiusDelta));
 			} else {
-				sprite.setRolling(false);
-				sprite.setY((short) (sprite.getY() - sprite.getRollHeightAdjustment()));
+				PlayerStageRoutines routines = stageRoutinesOrNull();
+				if (routines == null || !routines.clearRollingOnTerrainLanding(sprite)) {
+					sprite.setRolling(false);
+					sprite.setY((short) (sprite.getY() - sprite.getRollHeightAdjustment()));
+				}
 			}
 			// Retail S1 writes id_Walk inside Sonic_ResetOnFloor's Status_Roll
 			// branch before the word-only Y lift. Object/platform landings call

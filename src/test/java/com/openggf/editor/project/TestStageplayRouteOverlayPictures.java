@@ -1,5 +1,6 @@
 package com.openggf.editor.project;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.stageplay.StageplayDocument.Facing;
 
 import com.openggf.audio.AudioManager;
@@ -93,7 +94,7 @@ class TestStageplayRouteOverlayPictures {
                     draw(chrome,session,workspace);
                     glViewport(0,0,WIDTH,HEIGHT);
                     int menuWidth=Math.round(WIDTH*224f/HEIGHT);
-                    modal.render(workspace.menu(),new org.joml.Matrix4f().ortho2D(0,menuWidth,0,224).get(new float[16]),menuWidth);
+                    modal.render(workspace.menu(),OrthoMatrix.ortho2D(0, menuWidth, 0, 224),menuWidth);
                     video.frame(i==0?output.resolve("engine-motion-settings.png"):null);
                 }
                 workspace.menu().submit();assertNull(workspace.menu().error());
@@ -108,10 +109,10 @@ class TestStageplayRouteOverlayPictures {
                 assertEquals("Route proposed",workspace.routeOverlay().title());
                 workspace.invoke(StageplayWorkspace.Action.ROUTE_HELPER);
                 draw(chrome,session,workspace);glViewport(0,0,WIDTH,HEIGHT);
-                modal.render(workspace.menu(),new org.joml.Matrix4f().ortho2D(0,WIDTH*224f/HEIGHT,0,224).get(new float[16]),Math.round(WIDTH*224f/HEIGHT));
+                modal.render(workspace.menu(),OrthoMatrix.ortho2D(0, WIDTH*224f/HEIGHT, 0, 224),Math.round(WIDTH*224f/HEIGHT));
                 video.frame(output.resolve("engine-route-ready-menu.png"));
                 workspace.menu().openDetails();draw(chrome,session,workspace);glViewport(0,0,WIDTH,HEIGHT);
-                modal.render(workspace.menu(),new org.joml.Matrix4f().ortho2D(0,WIDTH*224f/HEIGHT,0,224).get(new float[16]),Math.round(WIDTH*224f/HEIGHT));
+                modal.render(workspace.menu(),OrthoMatrix.ortho2D(0, WIDTH*224f/HEIGHT, 0, 224),Math.round(WIDTH*224f/HEIGHT));
                 video.frame(output.resolve("engine-route-found-details.png"));
                 workspace.menu().close();
                 for(int i=0;i<60;i++){draw(chrome,session,workspace);video.frame(i==0?output.resolve("engine-proposed.png"):null);}
@@ -151,18 +152,18 @@ class TestStageplayRouteOverlayPictures {
                 Files.writeString(output.resolve("engine-failed-result.json"),StageplayRouteProtocol.encodeResult(failed));
                 workspace.invoke(StageplayWorkspace.Action.ROUTE_HELPER);
                 draw(chrome,session,workspace);glViewport(0,0,WIDTH,HEIGHT);
-                modal.render(workspace.menu(),new org.joml.Matrix4f().ortho2D(0,WIDTH*224f/HEIGHT,0,224).get(new float[16]),Math.round(WIDTH*224f/HEIGHT));
+                modal.render(workspace.menu(),OrthoMatrix.ortho2D(0, WIDTH*224f/HEIGHT, 0, 224),Math.round(WIDTH*224f/HEIGHT));
                 video.frame(output.resolve("engine-route-failed-menu.png"));
                 workspace.menu().openDetails();
                 draw(chrome,session,workspace);glViewport(0,0,WIDTH,HEIGHT);
-                modal.render(workspace.menu(),new org.joml.Matrix4f().ortho2D(0,WIDTH*224f/HEIGHT,0,224).get(new float[16]),Math.round(WIDTH*224f/HEIGHT));
+                modal.render(workspace.menu(),OrthoMatrix.ortho2D(0, WIDTH*224f/HEIGHT, 0, 224),Math.round(WIDTH*224f/HEIGHT));
                 video.frame(output.resolve("engine-route-details.png"));
                 var detailInput=new InputHandler();
                 detailInput.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_UP,1);detailInput.refreshLogicalSnapshot();workspace.menu().update(detailInput);detailInput.update();
                 detailInput.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_UP,0);detailInput.update();
                 detailInput.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER,1);detailInput.refreshLogicalSnapshot();workspace.menu().update(detailInput);detailInput.update();
                 draw(chrome,session,workspace);glViewport(0,0,WIDTH,HEIGHT);
-                modal.render(workspace.menu(),new org.joml.Matrix4f().ortho2D(0,WIDTH*224f/HEIGHT,0,224).get(new float[16]),Math.round(WIDTH*224f/HEIGHT));
+                modal.render(workspace.menu(),OrthoMatrix.ortho2D(0, WIDTH*224f/HEIGHT, 0, 224),Math.round(WIDTH*224f/HEIGHT));
                 video.frame(output.resolve("engine-route-more-details.png"));
                 workspace.menu().close();
                 for(int i=0;i<60;i++){draw(chrome,session,workspace);video.frame(i==0?output.resolve("engine-failed.png"):null);}

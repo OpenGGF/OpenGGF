@@ -933,11 +933,15 @@ public final class HardwareTimingService
         for (HardwareWorkKind kind : HardwareWorkKind.values()) {
             HardwareReadinessAdmissionPolicy policy = policies.get(kind);
             if (!kind.recordable()) {
-                // Normal-play load kinds have no recorded stream: they stay live under any policy.
+                // The video seek kind has no recorded stream.
                 if (policy == HardwareReadinessAdmissionPolicy.RECORDED) {
                     throw new IllegalArgumentException(
                             "normal-play hardware work cannot use recorded admission: " + kind);
                 }
+                checked.put(kind, HardwareReadinessAdmissionPolicy.LIVE);
+                continue;
+            }
+            if (policy == null && kind == HardwareWorkKind.SCD_STAGE_LOAD) {
                 checked.put(kind, HardwareReadinessAdmissionPolicy.LIVE);
                 continue;
             }
@@ -970,7 +974,7 @@ public final class HardwareTimingService
         EnumMap<HardwareWorkKind, HardwareReadinessAdmissionPolicy> policies =
                 new EnumMap<>(HardwareWorkKind.class);
         for (HardwareWorkKind kind : HardwareWorkKind.values()) {
-            policies.put(kind, kind.recordable()
+            policies.put(kind, kind.recordable() && kind != HardwareWorkKind.SCD_STAGE_LOAD
                     ? HardwareReadinessAdmissionPolicy.RECORDED
                     : HardwareReadinessAdmissionPolicy.LIVE);
         }

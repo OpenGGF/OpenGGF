@@ -1,6 +1,12 @@
 package com.openggf.game.session;
 
+import com.openggf.GameLoop;
+import com.openggf.InputBindingFactory;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
+import com.openggf.control.RecordedInputOwnership;
 import com.openggf.game.*;
 import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.sonic1.Sonic1GameModule;
@@ -9,6 +15,7 @@ import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.mods.*;
 import com.openggf.mods.code.ModFaultBoundary;
 import com.openggf.mods.mutators.*;
+import com.openggf.mods.mutators.MutatorPauseMenuAccess;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
@@ -25,6 +32,7 @@ import static org.lwjgl.glfw.GLFW.*;
 class TestMutatorCatalogueScreen {
     @TempDir Path temp;
     String oldRoot;
+    private MutatorConfigurationScreen levelScreen;
     @BeforeEach void setup() {
         EngineServices.configure(EngineContext.fromLegacySingletonsForBootstrap());
         SessionManager.clear();
@@ -34,6 +42,165 @@ class TestMutatorCatalogueScreen {
     @AfterEach void cleanup() {
         SessionManager.clear(); GameModuleRegistry.setCurrent(new Sonic2GameModule());
         if(oldRoot==null) System.clearProperty("openggf.saveRoot"); else System.setProperty("openggf.saveRoot",oldRoot);
+    }
+
+    @Test
+    void pauseKeyFreezesGameplayAndPausesAudioBeforeOpeningCatalogue() throws Exception {
+        var input = liveKeyboard();
+        var loop = installLevelScreen(input);
+        var state = SessionManager.getCurrentGameplayMode();
+        int worldFrame = state.getSpriteManager().getFrameCounter();
+        var audio = org.mockito.Mockito.mock(com.openggf.audio.AudioManager.class);
+        var audioField = GameLoop.class.getDeclaredField("audioManager");
+        audioField.setAccessible(true);
+        audioField.set(loop, audio);
+        int pause = pauseKey();
+
+        tap(loop, input, pause);
+        assertTrue(loop.isUserPaused());
+        org.mockito.Mockito.verify(audio).pause();
+        assertEquals(worldFrame, state.getSpriteManager().getFrameCounter());
+        assertFalse(levelScreen.pausesGameplay());
+        assertNotNull(MutatorPauseMenuAccess.prompt(levelScreen, input));
+
+        input.handleKeyEvent(pause, GLFW_PRESS);
+        loop.step();
+        assertFalse(loop.isUserPaused());
+        assertFalse(levelScreen.pausesGameplay());
+        org.mockito.Mockito.verify(audio).resume();
+    }
+
+    @Test
+    void freshKeyboardHoldOpensAtThresholdAndResumeReturnsToPlay() {
+        var bindings = SonicConfigurationService.createStandalone(temp);
+        bindings.setConfigValue(SonicConfiguration.UP, GLFW_KEY_W);
+        var input = new InputHandler(InputBindingFactory.supplier(bindings));
+        var loop = installLevelScreen(input);
+        tap(loop, input, pauseKey());
+        assertEquals("MUTATORS: HOLD W", MutatorPauseMenuAccess.prompt(levelScreen, input).note());
+        input.handleKeyEvent(GLFW_KEY_W, GLFW_PRESS);
+        int partialHold = MutatorPauseMenuAccess.HOLD_UP_FRAMES - 1;
+        step(loop, partialHold);
+        assertTrue(loop.isUserPaused());
+        assertFalse(levelScreen.pausesGameplay());
+        assertEquals(partialHold * 100 / MutatorPauseMenuAccess.HOLD_UP_FRAMES,
+                MutatorPauseMenuAccess.prompt(levelScreen, input).progressPercent());
+        loop.step();
+        assertFalse(loop.isUserPaused());
+        assertTrue(loop.isPaused());
+        assertTrue(levelScreen.pausesGameplay());
+        assertNull(MutatorPauseMenuAccess.prompt(levelScreen, input));
+
+        input.handleKeyEvent(GLFW_KEY_W, GLFW_RELEASE);
+        loop.step();
+        for (int i = 0; i < 11; i++) tap(loop, input, GLFW_KEY_DOWN);
+        tap(loop, input, GLFW_KEY_ENTER);
+        assertFalse(loop.isPaused());
+        assertFalse(levelScreen.pausesGameplay());
+    }
+
+    @Test
+    void releasingUpEarlyClearsProgressAndTheNextHoldStartsOver() {
+        var input = liveKeyboard();
+        var loop = installLevelScreen(input);
+        tap(loop, input, pauseKey());
+        input.handleKeyEvent(upKey(), GLFW_PRESS);
+        step(loop, MutatorPauseMenuAccess.HOLD_UP_FRAMES - 1);
+        input.handleKeyEvent(upKey(), GLFW_RELEASE);
+        loop.step();
+        assertEquals(-1, MutatorPauseMenuAccess.prompt(levelScreen, input).progressPercent());
+        input.handleKeyEvent(upKey(), GLFW_PRESS);
+        loop.step();
+        assertFalse(levelScreen.pausesGameplay());
+        step(loop, MutatorPauseMenuAccess.HOLD_UP_FRAMES - 1);
+        assertTrue(levelScreen.pausesGameplay());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void upHeldThroughThePausePressRequiresRelease(boolean alreadyHeld) {
+        var input = liveKeyboard();
+        var loop = installLevelScreen(input);
+        input.handleKeyEvent(upKey(), GLFW_PRESS);
+        if (alreadyHeld) input.update();
+        tap(loop, input, pauseKey());
+        step(loop, MutatorPauseMenuAccess.HOLD_UP_FRAMES);
+        assertTrue(loop.isUserPaused());
+        assertFalse(levelScreen.pausesGameplay());
+        assertEquals(-1, MutatorPauseMenuAccess.prompt(levelScreen, input).progressPercent());
+
+        input.handleKeyEvent(upKey(), GLFW_RELEASE);
+        loop.step();
+        input.handleKeyEvent(upKey(), GLFW_PRESS);
+        step(loop, MutatorPauseMenuAccess.HOLD_UP_FRAMES);
+        assertTrue(levelScreen.pausesGameplay());
+    }
+
+    @Test
+    void gamepadStartPausesAndDpadUpOpensCatalogue() {
+        boolean[] buttons = new boolean[GLFW_GAMEPAD_BUTTON_LAST + 1];
+        var input = new InputHandler(InputBindingFactory.supplier(GameServices.configuration()),
+                () -> List.of(GamepadStateSource.DeviceState.connected(0, "Xbox", buttons, 0, 0)));
+        var loop = installLevelScreen(input);
+        buttons[GLFW_GAMEPAD_BUTTON_START] = true;
+        loop.step();
+        assertTrue(loop.isUserPaused());
+        assertFalse(levelScreen.pausesGameplay());
+        assertTrue(MutatorPauseMenuAccess.prompt(levelScreen, input).note().contains("D-PAD UP"));
+        buttons[GLFW_GAMEPAD_BUTTON_START] = false;
+        loop.step();
+        buttons[GLFW_GAMEPAD_BUTTON_DPAD_UP] = true;
+        step(loop, MutatorPauseMenuAccess.HOLD_UP_FRAMES);
+        assertTrue(levelScreen.pausesGameplay());
+    }
+
+    @Test
+    void recordedCaptureInputCannotAccumulateTheHoldOrShowThePrompt() {
+        var input = liveKeyboard();
+        var loop = installLevelScreen(input);
+        tap(loop, input, pauseKey());
+        input.handleKeyEvent(upKey(), GLFW_PRESS);
+        try (var capture = RecordedInputOwnership.acquire(input)) {
+            step(loop, MutatorPauseMenuAccess.HOLD_UP_FRAMES);
+            assertNull(MutatorPauseMenuAccess.prompt(levelScreen, input));
+            assertFalse(levelScreen.pausesGameplay());
+        }
+        step(loop, MutatorPauseMenuAccess.HOLD_UP_FRAMES);
+        assertFalse(levelScreen.pausesGameplay());
+        assertEquals(-1, MutatorPauseMenuAccess.prompt(levelScreen, input).progressPercent());
+    }
+
+    private GameLoop installLevelScreen(InputHandler input) {
+        levelScreen = new MutatorConfigurationScreen(open("s2"), "Catalogue", null, cue -> {});
+        levelScreen.initialize();
+        var gameplay = SessionManager.getCurrentGameplayMode();
+        gameplay.getCamera().setFocusedSprite(new com.openggf.sprites.playable.Sonic("sonic", (short) 0, (short) 0));
+        var loop = new GameLoop(input);
+        loop.setGameMode(GameMode.LEVEL);
+        return loop;
+    }
+
+    private static InputHandler liveKeyboard() {
+        return new InputHandler(InputBindingFactory.supplier(GameServices.configuration()));
+    }
+
+    private static int pauseKey() {
+        return GameServices.configuration().getInt(SonicConfiguration.PAUSE_KEY);
+    }
+
+    private static int upKey() {
+        return GameServices.configuration().getInt(SonicConfiguration.UP);
+    }
+
+    private static void step(GameLoop loop, int frames) {
+        for (int i = 0; i < frames; i++) loop.step();
+    }
+
+    private static void tap(GameLoop loop, InputHandler input, int key) {
+        input.handleKeyEvent(key, GLFW_PRESS);
+        loop.step();
+        input.handleKeyEvent(key, GLFW_RELEASE);
+        loop.step();
     }
 
     @ParameterizedTest @ValueSource(strings={"s1","s2","s3k"})
@@ -224,7 +391,7 @@ class TestMutatorCatalogueScreen {
         var state=MutatorWorldAccess.state(world);
         var screen=new MutatorConfigurationScreen(world,"Catalogue",null,c->{});screen.initialize();
         var input=new InputHandler();
-        press(screen,input,GameServices.configuration().getInt(com.openggf.configuration.SonicConfiguration.PAUSE_KEY),true);
+        openFromPause(screen, input);
         press(screen,input,GLFW_KEY_RIGHT,true);
         var rows=MutatorConfigurationScreen.class.getDeclaredMethod("rows");rows.setAccessible(true);
         var first=((List<?>)rows.invoke(screen)).getFirst();
@@ -239,7 +406,7 @@ class TestMutatorCatalogueScreen {
         assertFalse(state.admitted().get("catalogue:monitors").enabled());
         assertTrue(state.pending().stream().anyMatch(p->p.key().equals("catalogue:monitors") && p.scope()==MutatorScope.LOAD));
         screen.commandQueued(false);
-        press(screen,input,GameServices.configuration().getInt(com.openggf.configuration.SonicConfiguration.PAUSE_KEY),true);
+        openFromPause(screen, input);
         for(int i=0;i<12;i++) press(screen,input,GLFW_KEY_DOWN,true);
         press(screen,input,GLFW_KEY_ENTER,true);
         assertEquals(LevelInputOverlay.Command.FULL_RESTART,screen.consumeCommand());
@@ -255,7 +422,7 @@ class TestMutatorCatalogueScreen {
         var world=open("s2");
         var screen=new MutatorConfigurationScreen(world,"Catalogue",null,c->{});screen.initialize();
         var input=new InputHandler();
-        press(screen,input,GameServices.configuration().getInt(com.openggf.configuration.SonicConfiguration.PAUSE_KEY),true);
+        openFromPause(screen, input);
         var reason=MutatorConfigurationScreen.class.getDeclaredMethod("leaderHeadPresentationReason");reason.setAccessible(true);
         var draft=MutatorWorldAccess.state(world).requested();
         var sprites=GameServices.sprites();
@@ -386,7 +553,7 @@ class TestMutatorCatalogueScreen {
         var settings=MutatorWorldAccess.state(world);
         var screen=new MutatorConfigurationScreen(world,"Catalogue",null,cue->{});screen.initialize();
         var input=new InputHandler();
-        press(screen,input,GameServices.configuration().getInt(com.openggf.configuration.SonicConfiguration.PAUSE_KEY),true);
+        openFromPause(screen, input);
         press(screen,input,GLFW_KEY_RIGHT,true);
         for(int i=0;i<11;i++)press(screen,input,GLFW_KEY_DOWN,true);
         var requested=settings.requested();var admitted=settings.admitted();
@@ -510,8 +677,10 @@ class TestMutatorCatalogueScreen {
     private WorldSession open(String game, GameModule root, List<OwnedMutator> definitions) {
         var faults=new ModFaultBoundary(Map.of(),new ModRuntimeFindingStore(),owners->new ModStateSaveResult.Saved(),owners->{});
         var catalogue=new MutatorCatalog(definitions,faults);
+        var callbacks = new com.openggf.mods.runtime.OwnerBoundCallbacks("catalogue", faults, 8, Map.of());
         var resolved=new DelegatingGameModule(root,"catalogue:lab") {
             @Override public <T> T getGameService(Class<T> type) {
+                if(type==LevelInputOverlay.class) return type.cast(callbacks.bind(LevelInputOverlay.class, levelScreen));
                 if(type==WorldSessionPolicyProvider.class) return type.cast(new MutatorWorldProvider(catalogue));
                 if(type==MutatorSupportProfile.class) return type.cast(new MutatorSupportProfile() {
                     public Set<MutatorCapability> capabilities(int z,int a) {
@@ -566,6 +735,18 @@ class TestMutatorCatalogueScreen {
         }
         input.handleKeyEvent(GLFW_KEY_LEFT,GLFW_RELEASE);input.update();
         assertTrue(pulses>3);
+    }
+
+    private static void openFromPause(MutatorConfigurationScreen screen, InputHandler input) {
+        input.handleKeyEvent(GLFW_KEY_UP, GLFW_PRESS);
+        for (int i = 0; i < MutatorPauseMenuAccess.HOLD_UP_FRAMES; i++) {
+            input.refreshLogicalSnapshot();
+            MutatorPauseMenuAccess.handle(screen, input, true);
+            input.update();
+        }
+        input.handleKeyEvent(GLFW_KEY_UP, GLFW_RELEASE);
+        input.update();
+        assertTrue(screen.pausesGameplay());
     }
 
     private static void press(MutatorConfigurationScreen screen,InputHandler input,int key,boolean overlay) {

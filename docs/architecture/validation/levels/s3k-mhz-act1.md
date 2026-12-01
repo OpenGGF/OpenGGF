@@ -238,6 +238,39 @@ owns integration and guard evidence. Full paired Act2 completion, wider/donor
 routes and remaining native presentation/interaction obligations remain open.
 
 
+## Paired route requalification
+
+The original native-320 pair inputs die on `Obj_Spikes` at input 25,848 in
+BizHawk 2.11 from the same Data Select inlet. The top-solid accuracy change
+`42821ffe33` binds new contacts to the 1–16 pixel window in `loc_1E45A`
+(sonic3k.asm:42044-42055). The subsequent MHZ parity work established the
+paired inlet and early route behavior
+([#603](https://github.com/OpenGGF/OpenGGF/pull/603),
+[#605](https://github.com/OpenGGF/OpenGGF/pull/605),
+[#606](https://github.com/OpenGGF/OpenGGF/pull/606),
+[#607](https://github.com/OpenGGF/OpenGGF/pull/607),
+[#608](https://github.com/OpenGGF/OpenGGF/pull/608),
+[#609](https://github.com/OpenGGF/OpenGGF/pull/609),
+[#610](https://github.com/OpenGGF/OpenGGF/pull/610),
+[#611](https://github.com/OpenGGF/OpenGGF/pull/611),
+[#613](https://github.com/OpenGGF/OpenGGF/pull/613)).
+
+The replacement retains inputs 0–25,628, then freezes the shared
+`StageplayRoutePlanner` suffix into the script and BK2 for 31,375 rows.
+The native replay reaches early traversal (1,500), swing bars (10,337), pulley
+(11,672), sticky vine (26,146), upper launch (28,467), first hit (29,607),
+last-hit approach (30,137), and defeat (30,169). The final attack keeps all
+18 rings and clears the armed flame envelopes by at least four pixels
+throughout the revised attack segment. Defeat replaces the miniboss dispatch
+with `Wait_FadeToLevelMusic` at `loc_75DCC` (sonic3k.asm:156797-156806).
+
+The ROM enters Act 2 at X=449, reaches free movement past X=700 at input
+31,347, and ends at X=784 on input 31,374. A sustained rightward leg and
+22 neutral inputs give the player time to finish the movement milestone on
+both implementations. The route test retains all nine milestone and rewind
+checks, the paired roster and survival checks, and the post-handoff movement
+assertion. The paired Act 2 incoming fixture remains a separate route.
+
 ## 2026-09-27 widescreen admission and inherited results lock
 
 Integrated `a2fad9a79`, from base `5ff400010`: the cold 800px Sonic

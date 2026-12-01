@@ -205,11 +205,11 @@ means the wrapper did not find your Sonic 2 ROM; read its `ROM properties found=
 </details>
 
 <details>
-<summary>The converter's bank-cost warning</summary>
+<summary>The converter's bank-cost report</summary>
 
-The build prints `WARNING generated trivial full-frame DPLC runs; bank cost=470 patterns`.
+The build prints `Playable art bank cost=470 patterns (one full-frame DPLC run per frame)`.
 Each frame's tiles are uploaded whole when it is shown, and the engine reserves a
-pattern bank for every player. The warning reports that bank's size. The converter
+pattern bank for every player. The report gives that bank's size. The converter
 rejects a sheet whose frames do not fit; 470 patterns is well within budget. See
 [baked playable art](../../characters.md#baked-playable-art).
 

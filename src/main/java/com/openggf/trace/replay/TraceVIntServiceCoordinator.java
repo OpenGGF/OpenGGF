@@ -45,6 +45,11 @@ public final class TraceVIntServiceCoordinator {
         return port.recorded();
     }
 
+    /** Restore a stage cursor only after its engine and movie state have been rewound. */
+    void rewindToBeforeRow(int row) {
+        port.rewindToBeforeRow(row);
+    }
+
     /** Whether row {@code row}'s VBlank is serviced; ask each replayed row once, in order. */
     public boolean vBlankServiced(int row) {
         return port.vBlankServiced(row);

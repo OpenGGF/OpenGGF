@@ -35,6 +35,7 @@ import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -80,8 +81,10 @@ import static org.junit.jupiter.api.Assertions.fail;
  * <p>Consequently the guard demands an exact 100% at the published offset, and
  * separately demands that the published offset strictly beat both neighbours
  * wherever the movie window is not constant. A window with no input changes
- * (a few short S1 title-card segments) cannot discriminate at all; those are
- * exempted from the neighbour check by measurement of the movie, never by name.
+ * across the available rows of the three candidate offsets cannot discriminate.
+ * A neighbour that falls partially outside the movie has fewer available rows,
+ * but its missing row is not evidence of an input change. The complete
+ * published window is still required to match.
  *
  * <p>Fixtures with no committed source BK2 are skipped — a movie is a large
  * binary and not every fixture ships one — so the guard also asserts a floor on
@@ -152,12 +155,8 @@ class TestTraceFixtureMovieAlignmentGuard {
 
             int before = matches(rowInputs, movie, segment.offset() - 1);
             int after = matches(rowInputs, movie, segment.offset() + 1);
-            if (before == atOffset && after == atOffset) {
-                // A window in which the recorded input never changes matches at
-                // every shift; it carries no alignment evidence either way.
-                continue;
-            }
-            if (before >= atOffset || after >= atOffset) {
+            if ((before == atOffset || after == atOffset)
+                    && !constantMovieWindow(movie, segment.offset(), rowInputs.length)) {
                 failures.add(segment.label() + ": a neighbouring offset explains the input"
                         + " column at least as well as the published one"
                         + " (minus one=" + before + ", offset=" + atOffset
@@ -174,6 +173,17 @@ class TestTraceFixtureMovieAlignmentGuard {
                 "Alignment guard covered only " + covered + " segments, below the "
                         + MINIMUM_COVERED_SEGMENTS + " it covered when it landed — fixtures or"
                         + " their movies moved and the guard has stopped guarding.");
+    }
+
+    @Test
+    void constantInputWindowUsesOnlyAvailableMovieRows() {
+        var neutral = new Bk2FrameInput(0, 0, 0, false, "");
+        var right = new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "");
+        var constantMovie = List.of(neutral, neutral, neutral);
+        assertTrue(constantMovieWindow(constantMovie, 0, 2));
+        assertTrue(constantMovieWindow(constantMovie, 1, 2));
+        assertFalse(constantMovieWindow(List.of(neutral, neutral, right), 0, 2));
+        assertFalse(constantMovieWindow(List.of(right, neutral, neutral), 1, 2));
     }
 
     // ---------------------------------------------------------------- (b)
@@ -649,6 +659,19 @@ class TestTraceFixtureMovieAlignmentGuard {
             }
         }
         return -1;
+    }
+
+    /** The union of the published window and its immediate neighbours, clipped to the movie. */
+    private static boolean constantMovieWindow(List<Bk2FrameInput> movie, int offset, int rows) {
+        int first = Math.max(0, offset - 1);
+        int end = Math.min(movie.size(), offset + rows + 1);
+        int input = alignmentKey(movie.get(first));
+        for (int index = first + 1; index < end; index++) {
+            if (alignmentKey(movie.get(index)) != input) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

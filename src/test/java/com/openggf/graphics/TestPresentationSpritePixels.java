@@ -6,7 +6,6 @@ import com.openggf.level.Pattern;
 import com.openggf.level.Palette;
 import com.openggf.level.render.SpritePresentationRenderer;
 import com.openggf.mods.mutators.SpritePresentationPolicy;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.lwjgl.opengl.GL;
@@ -34,7 +33,7 @@ class TestPresentationSpritePixels {
                 graphics.cachePaletteTexture(palette, 0);
                 for (int width : new int[]{320, 640}) {
                     graphics.setViewport(0, 0, width, 224); graphics.setProjectionWidth(width);
-                    float[] projection = new Matrix4f().ortho(0, width, 0, 224, -1, 1).get(new float[16]);
+                    float[] projection = OrthoMatrix.ortho2D(0, width, 0, 224);
                     graphics.setProjectionMatrixBuffer(projection);
                     var source = picture(10, 20, false, false, 1);
                     var tiles = new ArrayList<Tile>();
@@ -85,7 +84,7 @@ class TestPresentationSpritePixels {
                 graphics.init("shaders/shader_the_hedgehog.glsl");
                 graphics.setViewport(0, 0, 320, 224);
                 graphics.setProjectionWidth(320);
-                graphics.setProjectionMatrixBuffer(new Matrix4f().ortho(0, 320, 0, 224, -1, 1).get(new float[16]));
+                graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, 320, 0, 224));
                 var palette = new Palette();
                 palette.setColor(1, new Palette.Color((byte)255, (byte)40, (byte)80));
                 palette.setColor(2, new Palette.Color((byte)20, (byte)255, (byte)80));
@@ -140,7 +139,7 @@ class TestPresentationSpritePixels {
                 graphics.setBatchingEnabled(false);
                 graphics.setViewport(0, 0, 320, 224);
                 graphics.setProjectionWidth(320);
-                graphics.setProjectionMatrixBuffer(new Matrix4f().ortho(0, 320, 0, 224, -1, 1).get(new float[16]));
+                graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, 320, 0, 224));
                 Palette palette = new Palette();
                 palette.setColor(1, new Palette.Color((byte) 149, (byte) 87, (byte) 227));
                 graphics.cachePaletteTexture(palette, 0);
@@ -230,7 +229,7 @@ class TestPresentationSpritePixels {
             for(int line=0;line<4;line++)graphics.cachePaletteTexture(palette,line);
             for(int width:new int[]{320,640}) {
                 graphics.setViewport(0,0,width,224);graphics.setProjectionWidth(width);
-                graphics.setProjectionMatrixBuffer(new Matrix4f().ortho(0,width,0,224,-1,1).get(new float[16]));
+                graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, width, 0, 224));
                 for(boolean h:new boolean[]{false,true})for(boolean v:new boolean[]{false,true}) {
                     Frame source=picture(20,30,h,v,0);
                     byte[] nativePixels=render(graphics,source,null,width);

@@ -1,5 +1,6 @@
 package com.openggf.tests.reel;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.annotation.PropertyAccessor;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -24,7 +25,6 @@ import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
@@ -108,7 +108,7 @@ public final class S2ComponentTestReel implements AutoCloseable {
         graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
         glViewport(0, 0, 320, 224); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         graphics.setProjectionWidth(320); graphics.applyResolvedDisplayWidth(320);
-        graphics.setProjectionMatrixBuffer(new Matrix4f().ortho2D(0, 320, 0, 224).get(new float[16]));
+        graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, 320, 0, 224));
         graphics.setViewport(0, 0, 320, 224);
         rom = new Rom(); rom.open(Objects.requireNonNull(System.getProperty("sonic2.rom.path"), "S2 ROM required for component art"));
         var reader = RomByteReader.fromRom(rom);

@@ -160,6 +160,20 @@ public final class HardwareTimingReplayPort
         enterUnrepresentedGap();
     }
 
+    boolean stageEntryDue() {
+        var edge = nextEdge();
+        return rawFrameLatch != null && edge != null && edge.rawFrame() == rawFrameLatch
+                && edge.boundary() == HardwareServiceBoundary.STAGE_LOAD_ENTRY;
+    }
+
+    /** Finish the physical row before letting the CD run compare or move its cursor. */
+    public void verifyStageEntryRow() {
+        requireActive();
+        if (stageEntryDue()) {
+            reportUnconsumedEdge("at stage-entry boundary", nextEdge());
+        }
+    }
+
     public void apply(HardwareServiceBoundary boundary) {
         requireActive();
         Objects.requireNonNull(boundary, "boundary");
@@ -245,6 +259,10 @@ public final class HardwareTimingReplayPort
                             next.submissionFingerprint());
                 }
             } catch (UnmatchedRecordedCompletionException failure) {
+                if (boundary == HardwareServiceBoundary.STAGE_LOAD_ENTRY) {
+                    consumedIdentities.remove(identity);
+                    throw failure;
+                }
                 // Severity demotion only. An unmatched recorded completion is
                 // ambiguous: in a converged run it is a contract violation, in
                 // a diverged run it is a downstream symptom of the engine
@@ -586,6 +604,9 @@ public final class HardwareTimingReplayPort
      * {@link #requireNoUndrainedUnmatchedCompletions()}. It cannot vanish.
      */
     private void reportUnconsumedEdge(String where, HardwareCompletionEdge edge) {
+        if (edge.boundary() == HardwareServiceBoundary.STAGE_LOAD_ENTRY) {
+            throw new IllegalStateException("Unconsumed stage readiness " + where + ": " + describe(edge));
+        }
         unmatchedCompletions.add(
                 describe(edge) + ": unconsumed hardware completion edge "
                         + where + "; " + productionStateFor(edge));

@@ -1,5 +1,6 @@
 package com.openggf.tests.reel;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.annotation.PropertyAccessor;
@@ -32,7 +33,6 @@ import com.openggf.tools.PresentationOffscreenTestContext;
 import com.openggf.tools.GameplayCaptureSession;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.tests.RomTestUtils;
-import org.joml.Matrix4f;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -265,7 +265,7 @@ public final class S3kTestReelPresentation implements AutoCloseable {
         graphics.setHeadlessMode(false); graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
         glViewport(0,0,320,224); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         graphics.setProjectionWidth(320); graphics.applyResolvedDisplayWidth(320);
-        graphics.setProjectionMatrixBuffer(new Matrix4f().ortho2D(0,320,0,224).get(new float[16]));
+        graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, 320, 0, 224));
         graphics.setViewport(0,0,320,224);
     }
 

@@ -37,7 +37,7 @@ class TestS3kMhzTeamAuthoredRoute {
         assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
         var movie = new Bk2MovieLoader().loadMovieOrInputLog(Path.of(
                 "src/test/resources/routes/s3k/mhz1-team-cold-complete-320.bk2"));
-        assertEquals(27985, movie.getFrameCount());
+        assertEquals(31375, movie.getFrameCount());
         fixture.runner().primeInputState(movie.getFrame(0));
         var checked = new HashSet<String>();
         int firstActTwoX = -1;

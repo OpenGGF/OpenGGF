@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.ContentImportScreen;
 import com.openggf.ContentImportScreenRenderer;
 import com.openggf.ContentImportService;
@@ -168,7 +169,7 @@ public final class MenuDesignCaptureTool {
                 glfwMakeContextCurrent(window);
             }
             GL.createCapabilities();
-            float[] projection = new org.joml.Matrix4f().ortho2D(0, width, 0, 224).get(new float[16]);
+            float[] projection = OrthoMatrix.ortho2D(0, width, 0, 224);
 
             for (Scene scene : hubScenes) {
                 Path temp = owned(Files.createTempDirectory("menu-design-capture"));

@@ -20,7 +20,7 @@ import static org.mockito.Mockito.*;
 class TestS2ConveyorNativePlayers {
     @AfterEach void cleanup() { TestEnvironment.resetAll(); }
     @ParameterizedTest @ValueSource(booleans={false,true})
-    void bothNativeSlotsMoveOnceWithoutChangingFractionOrVelocity(boolean cpu) throws Exception {
+    void allTeamMembersMoveOnceWithoutChangingFractionOrVelocity(boolean cpu) throws Exception {
         var bytes=RomByteReader.fromRom(TestEnvironment.currentRom());
         // Obj72_Main (s2.asm:55421-55426) explicitly loads both actor addresses.
         assertEquals(0x43F8,bytes.readU16BE(0x28980));assertEquals(0xB000,bytes.readU16BE(0x28982));
@@ -30,15 +30,14 @@ class TestS2ConveyorNativePlayers {
         for(int flip=0;flip<2;flip++) {
             var first=actor(new Sonic("sonic",(short)0,(short)0));
             var second=actor(new Tails("tails",(short)0,(short)0));second.setCpuControlled(cpu);
-            var extra=actor(new Tails("extra",(short)0,(short)0));
+            var extra=actor(new Tails("extra",(short)0,(short)0));extra.setCpuControlled(true);
             var belt=belt(flip,first,second,extra);
             belt.update(17,first);
             int expected=1000+(flip==0?2:-2);
-            for(var player:List.of(first,second)) {
+            for(var player:List.of(first,second,extra)) {
                 assertEquals(expected,player.getCentreX());assertEquals(0x7F00,player.getXSubpixelRaw());
                 assertEquals(0x300,player.getXSpeed());assertEquals(0x400,player.getGSpeed());
             }
-            assertEquals(1000,extra.getCentreX(),"ROM visits only the two native slots");
         }
     }
     @Test void sidekickAdmissionDoesNotDependOnTheLeaderBeingInside() {

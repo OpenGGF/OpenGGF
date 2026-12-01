@@ -1,0 +1,250 @@
+package com.openggf.trace.replay.runs;
+
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.game.GameMode;
+import com.openggf.game.GameModule;
+import com.openggf.game.internal.HostedGameMedia;
+import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.CdNativeFile;
+import com.openggf.game.soniccd.special.CdSpecialStageResults;
+import com.openggf.game.soniccd.special.CdSpecialStageSession;
+import com.openggf.game.soniccd.media.CdHostedMedia;
+import com.openggf.game.soniccd.timetravel.CdTimeZone;
+import com.openggf.trace.TraceData;
+import com.openggf.trace.TraceRunManifest;
+import com.openggf.trace.replay.CdStageReplaySession;
+import com.openggf.game.session.GameplayModeContext;
+import com.openggf.trace.timing.HardwareTimingSchedule;
+import com.openggf.trace.timing.HardwareTimingStreamLoader;
+import com.openggf.trace.timing.HardwareTimingReplayPort;
+import com.openggf.trace.timing.TraceHardwareTimingBoundaryObserver;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Physical BK2 cursor for a Sonic CD run. Its stages use the shared stage
+ * admission policy. The caller runs the actual transition owners during a gap
+ * and reports when a replacement level's load produced its first iteration.
+ */
+public final class CdRunReplaySession {
+    private final TraceRunManifest manifest;
+    private static final ObjectMapper JSON = new ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
+    private final List<Program> programs;
+
+    private record Program(CdStageReplaySession stage, CdSpecialProgramReplay excursion, Integer returnedTimeStones) {
+        int movieOffset() { return stage == null ? excursion.movieOffset() : stage.movieOffset(); }
+        boolean isComplete() { return stage == null ? excursion.isComplete() : stage.isComplete(); }
+        GameMode mode() { return stage == null ? excursion.mode() : GameMode.LEVEL; }
+    }
+    private final HardwareTimingSchedule readiness;
+    private HardwareTimingReplayPort readinessPort;
+    private GameplayModeContext readinessRuntime;
+    private int segment;
+    private int movieRow;
+
+    private CdRunReplaySession(TraceRunManifest manifest, List<Program> programs,
+                               HardwareTimingSchedule readiness) {
+        this.manifest = manifest;
+        this.programs = List.copyOf(programs);
+        this.readiness = readiness;
+        this.movieRow = firstStage().movieOffset();
+    }
+
+    /** Validate the manifest, every stage and the movie spans before stepping the engine. */
+    public static CdRunReplaySession prepare(Path runDirectory, Path movie, GameModule host) throws IOException {
+        if (!(HostedGameMedia.of(host) instanceof CdHostedMedia media)) {
+            throw new IllegalArgumentException("Sonic CD runs require Sonic CD hosted media");
+        }
+        Path root = runDirectory.toRealPath();
+        TraceRunManifest manifest = TraceRunManifest.load(root.resolve("run_manifest.json"));
+        if (!"scd".equals(manifest.game()) || !movie.getFileName().toString().equals(manifest.sourceBk2())) {
+            throw new IOException("Expected a Sonic CD run manifest and its source BK2");
+        }
+        manifest.validate(root);
+        List<Program> programs = new ArrayList<>();
+        CdStageReplaySession previousLevel = null;
+        String movieSha256 = null;
+        for (TraceRunManifest.Segment member : manifest.segments()) {
+            Path directory = root.resolve(member.dir()).toRealPath();
+            if (!directory.startsWith(root) || directory.equals(root)) {
+                throw new IOException("Sonic CD run segment escapes its directory: " + member.dir());
+            }
+            if (!"level".equals(member.kind())) {
+                var excursion = CdSpecialProgramReplay.prepare(directory, member, manifest,
+                        programs.getFirst().stage().movie(), movieSha256);
+                programs.add(new Program(null, excursion, null));
+                continue;
+            }
+            String stageMovieSha256 = media.traceStage(directory).movieSha256();
+            if (stageMovieSha256 == null) {
+                throw new IOException("Sonic CD run segment has no source BK2 hash: " + member.dir());
+            }
+            if (movieSha256 == null) movieSha256 = stageMovieSha256;
+            TraceData trace = TraceData.load(directory);
+            var stage = CdStageReplaySession.prepare(trace, movie, host);
+            var key = stage.payload().stage();
+            if (!member.stageFile().equals(stage.payload().name())
+                    || member.bk2FrameOffset() != stage.movieOffset()
+                    || member.traceFrameCount() != trace.frameCount()
+                    || !member.traceProfile().equals(trace.metadata().traceProfile())
+                    || !Objects.equals(manifest.sourceBk2(), trace.metadata().sourceBk2())
+                    || !member.zoneId().equals(trace.metadata().zoneId())
+                    || member.act() != key.actNumber()) {
+                throw new IOException("Sonic CD run segment disagrees with its payload metadata: " + member.dir());
+            }
+            Integer returnedTimeStones = null;
+            if (previousLevel != null) {
+                var edge = manifest.transitions().get(programs.size() - 1);
+                validateEdge(edge, previousLevel.payload(), stage.payload());
+                if ("stage_exit".equals(edge.entryKind())) {
+                    var value = JSON.readTree(directory.resolve("metadata.json").toFile()).path("time_stones");
+                    if (!value.isIntegralNumber() || !value.canConvertToInt()
+                            || value.intValue() < 0 || value.intValue() > 0x7F) {
+                        throw new IOException("Invalid returning Sonic CD Time Stones observation: " + member.dir());
+                    }
+                    returnedTimeStones = value.intValue();
+                }
+            }
+            programs.add(new Program(stage, null, returnedTimeStones));
+            previousLevel = stage;
+        }
+        var last = programs.getLast().stage();
+        if (last.movieOffset() + last.trace().frameCount() != programs.getFirst().stage().movie().getFrameCount()) {
+            throw new IOException("Sonic CD run must end on the final BK2 row");
+        }
+        var readiness = HardwareTimingStreamLoader.loadStageEntries(root, manifest);
+        if (!readiness.hasRecordedInput()) {
+            throw new IOException("Sonic CD continuous replay requires recorded stage readiness: " + root);
+        }
+        return new CdRunReplaySession(manifest, programs, readiness);
+    }
+
+    /** After standalone bootstrap, start the run-local ordinal namespace. */
+    public void installStageReadiness(GameplayModeContext runtime) throws IOException {
+        if (readinessPort != null) throw new IllegalStateException("Stage readiness is already installed");
+        if (!(runtime.getWorldSession().getDataSource() instanceof CdDiscDataSource disc)) {
+            throw new IOException("Recorded stage readiness requires the opened disc");
+        }
+        int ordinal = 0;
+        for (var transition : manifest.transitions()) {
+            if ("special_results".equals(transition.entryKind())) continue;
+            var edge = readiness.edges().get(ordinal++);
+            var destination = programs.get(transition.toSegment());
+            var fingerprint = destination.stage() == null
+                    ? disc.programEntryFingerprint(CdNativeFile.SPECMAIN)
+                    : disc.stageEntryFingerprint(destination.stage().payload());
+            if (!fingerprint.equals(edge.submissionFingerprint())) {
+                throw new IOException("CD stage readiness has no matching disc program at ordinal " + edge.ordinal());
+            }
+        }
+        readinessPort = new HardwareTimingReplayPort(runtime.activateRecordedHardwareAdmission());
+        readinessPort.install(readiness);
+        runtime.setHardwareTimingBoundaryObserver(
+                new TraceHardwareTimingBoundaryObserver(readinessPort).stageLoadEntryOnly());
+        readinessRuntime = runtime;
+    }
+
+    /** The physical movie cursor owns the gap's dedicated readiness latch. */
+    public void beginTransitionRow() {
+        nextProgram();
+        if (readinessPort == null) throw new IllegalStateException("Stage readiness is not installed");
+        readinessPort.beginRawFrame(movieRow);
+    }
+
+    public void verifyStageReadinessComplete() {
+        if (!isComplete()) throw new IllegalStateException("Sonic CD run is incomplete");
+        if (readinessPort != null) {
+            try {
+                readinessPort.verifyRunComplete();
+            } finally {
+                readinessRuntime.setHardwareTimingBoundaryObserver(null);
+            }
+        }
+    }
+
+    private static void validateEdge(TraceRunManifest.Transition edge, CdStagePayload source,
+                                     CdStagePayload destination) throws IOException {
+        var from = source.stage();
+        var to = destination.stage();
+        boolean warp = "time_warp".equals(edge.entryKind());
+        boolean matchingAct = to.actNumber() == from.actNumber() + (warp ? 0 : 1);
+        boolean changedPeriod = CdTimeZone.of(from.period()) != CdTimeZone.of(to.period());
+        if (from.zone() != to.zone() || !matchingAct || (warp && !changedPeriod)) {
+            throw new IOException("Sonic CD " + edge.entryKind() + " disagrees with " + source + " -> " + destination);
+        }
+    }
+
+    public CdStageReplaySession firstStage() { return programs.getFirst().stage(); }
+    public int movieRow() { return movieRow; }
+    public CdStageReplaySession stage() { return programs.get(segment).stage(); }
+    public CdStageReplaySession destinationStage() { return nextProgram().stage(); }
+    public boolean isComplete() { return segment == programs.size() - 1 && segmentComplete(); }
+    public boolean segmentComplete() { return programs.get(segment).isComplete(); }
+    public GameMode mode() { return programs.get(segment).mode(); }
+    public int destinationMovieOffset() { return nextProgram().movieOffset(); }
+
+    /**
+     * Observe the next program's first production iteration. A prepared load,
+     * an unserviced fade, or a results object that has yet to update has no entry.
+     */
+    public boolean consumeTransitionRow(CdStagePayload loaded, GameMode programEntered) throws IOException {
+        var next = nextProgram();
+        readinessPort.verifyStageEntryRow();
+        int expectedRow = next.movieOffset();
+        GameMode observed = loaded != null ? GameMode.LEVEL : programEntered;
+        if (observed != null && (observed != next.mode()
+                || observed == GameMode.LEVEL && loaded != next.stage().payload())) {
+            throw new IllegalStateException("Unexpected production entry " + observed + " " + loaded
+                    + " at BK2 row " + movieRow + "; expected " + next.mode());
+        }
+        if (movieRow < expectedRow && observed == null) {
+            movieRow++;
+            return false;
+        }
+        if (movieRow != expectedRow || observed == null) {
+            throw new IllegalStateException("BK2 row " + movieRow + " observed " + observed
+                    + "; expected " + next.mode() + " first iteration at BK2 row " + expectedRow);
+        }
+        if (next.stage() != null) next.stage().validateLoadedStage();
+        segment++;
+        return true;
+    }
+
+    private Program nextProgram() {
+        if (isComplete() || !segmentComplete()) {
+            throw new IllegalStateException("Sonic CD replay is outside a transition");
+        }
+        return programs.get(segment + 1);
+    }
+
+    public String commitSpecialProgramRow(CdSpecialStageSession stage, CdSpecialStageResults results) {
+        var mismatch = programs.get(segment).excursion().compareNext(stage, results);
+        movieRow++;
+        return mismatch;
+    }
+
+    public String compareTimeStonesAtReturn(int timeStones) {
+        return compareReturnedTimeStones(movieRow, programs.get(segment).returnedTimeStones(), timeStones);
+    }
+
+    static String compareReturnedTimeStones(int bk2Row, Integer expected, int observed) {
+        return expected == null || expected == observed ? null
+                : "Return at BK2 row " + bk2Row + " time_stones expected 0x%02X, actual 0x%02X"
+                        .formatted(expected, observed);
+    }
+
+    /** Advance the physical cursor after the caller drove and consumed the stage row. */
+    public void commitStageRow(CdStageReplaySession.Row row, int input) {
+        if (stage().movieOffset() + row.index() != movieRow) {
+            throw new IllegalStateException("Sonic CD stage row disagrees with the physical BK2 cursor");
+        }
+        stage().commitRow(row, input);
+        movieRow++;
+    }
+}

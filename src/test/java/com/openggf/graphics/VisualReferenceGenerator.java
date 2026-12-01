@@ -1,6 +1,5 @@
 package com.openggf.graphics;
 
-import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.opengl.GL;
 import com.openggf.Engine;
@@ -59,8 +58,6 @@ public class VisualReferenceGenerator {
     private long window;
     private Rom rom;
 
-    // JOML matrix for projection
-    private final Matrix4f projectionMatrix = new Matrix4f();
     private final float[] matrixBuffer = new float[16];
 
     public static void main(String[] args) {
@@ -121,11 +118,10 @@ public class VisualReferenceGenerator {
         // Set viewport
         glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
-        // Set up projection matrix using JOML
+        // Set up projection matrix
         glMatrixMode(GL_PROJECTION);
         glLoadIdentity();
-        projectionMatrix.identity().ortho2D(0, SCREEN_WIDTH, 0, SCREEN_HEIGHT);
-        projectionMatrix.get(matrixBuffer);
+        OrthoMatrix.ortho2D(matrixBuffer, 0, SCREEN_WIDTH, 0, SCREEN_HEIGHT);
         glLoadMatrixf(matrixBuffer);
 
         // Provide projection matrix to GraphicsManager for shader-based rendering

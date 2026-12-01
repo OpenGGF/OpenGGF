@@ -1,10 +1,8 @@
 package com.openggf.game.timing;
 
 /**
- * Hardware work classes. The first three may have their final readiness recorded for replay; the
- * Sonic CD kinds are normal-play load pacing only and never appear in a trace stream (contract
- * section "2026-11-13 extension: Sonic CD normal-play load kinds",
- * docs/architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md).
+ * Hardware work classes for normal-play pacing and recorded readiness. See the timing contract
+ * in docs/architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md.
  */
 public enum HardwareWorkKind {
     KOS_MODULE_QUEUE,
@@ -19,7 +17,7 @@ public enum HardwareWorkKind {
     /**
      * A Sonic CD stage load: {@code LevelStart} from {@code .ClearFlowers} to {@code Level_MainLoop}'s first
      * {@code VSync} (Level/Main.asm:182-333), keyed by the stage program file and the art list
-     * {@code LoadLevelData} queues for the entry. Normal-play pacing only.
+     * {@code LoadLevelData} queues for live pacing. RunMMD admission uses the disc extent and size.
      */
     SCD_STAGE_LOAD,
     /**
@@ -30,11 +28,10 @@ public enum HardwareWorkKind {
     CD_READ_READY;
 
     /**
-     * Whether a trace stream may carry this kind's readiness. The Sonic CD kinds may not: trace replay
-     * never admits them, and recorded admission keeps them live.
+     * Whether a trace stream may carry this kind's readiness.
      */
     public boolean recordable() {
-        return this != SCD_STAGE_LOAD && this != CD_READ_READY;
+        return this != CD_READ_READY;
     }
 
     public static HardwareWorkKind fromWireName(String wireName) {

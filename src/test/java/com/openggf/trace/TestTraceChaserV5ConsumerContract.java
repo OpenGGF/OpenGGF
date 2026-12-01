@@ -18,6 +18,7 @@ import com.openggf.trace.TraceRunManifest;
 import com.openggf.tests.TraceChaserTestSupport;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.trace.replay.TraceVIntServiceCoordinator;
+import com.openggf.trace.timing.HardwareTimingStreamLoader;
 import java.io.Closeable;
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -76,7 +77,7 @@ class TestTraceChaserV5ConsumerContract {
             tests.add(DynamicTest.dynamicTest(testCase.path("id").asText(),
                     () -> executeCase(testCase)));
         }
-        assertEquals(35, tests.size());
+        assertEquals(36, tests.size());
         return tests.stream();
     }
 
@@ -687,11 +688,64 @@ class TestTraceChaserV5ConsumerContract {
         }
     }
 
+    @Test
+    void rejectsStageReadinessOutsideItsPhaseAndIdentityBeforeReplay() throws IOException {
+        var accepted = PACK.resolve("fixtures/accept-cd-entry");
+        var manifest = TraceRunManifest.load(accepted.resolve("run_manifest.json"));
+        manifest.validate(accepted);
+
+        var root = Files.createDirectory(temporaryDirectory.resolve("invalid-cd-entry"));
+        var path = root.resolve("hardware_timing.jsonl");
+        String edge = """
+                {"event":"hardware_work_completed","raw_frame":15,"boundary":"stage_load_entry","kind":"scd_stage_load","ordinal":0,"submission_fingerprint":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+                """;
+        String returning = edge.replace("raw_frame\":15", "raw_frame\":35")
+                .replace("ordinal\":0", "ordinal\":1");
+        String results = returning.replace("raw_frame\":35", "raw_frame\":25");
+        assertStageReadinessRejected(manifest, path, edge.replace("raw_frame\":15", "raw_frame\":5") + returning,
+                "outside its load phase at ordinal 0");
+        assertStageReadinessRejected(manifest, path, edge + returning.replace("ordinal\":1", "ordinal\":2"),
+                "outside its load phase at ordinal 1");
+        assertStageReadinessRejected(manifest, path, edge.replace("stage_load_entry", "vint_service") + returning,
+                "requires a matching CD run-root stage_load_entry kind and boundary");
+        assertStageReadinessRejected(manifest, path, edge + returning.replace("raw_frame\":35", "raw_frame\":14"),
+                "events must use canonical ordering");
+        assertStageReadinessRejected(manifest, path, edge + results,
+                "outside its load phase at ordinal 1");
+        assertStageReadinessRejected(manifest, path, edge + results + returning.replace("ordinal\":1", "ordinal\":2"),
+                "expected one stage readiness edge for each disc program load");
+    }
+
+    @Test
+    void rejectsSonicCdResultsWithAnotherSpecialStageIdentity() throws IOException {
+        var root = PACK.resolve("fixtures/accept-cd-entry");
+        var altered = JSON.readTree(root.resolve("run_manifest.json").toFile());
+        ((com.fasterxml.jackson.databind.node.ObjectNode) altered.path("segments").get(2)).put("special_stage_index", 1);
+        var path = temporaryDirectory.resolve("run_manifest.json");
+        JSON.writeValue(path.toFile(), altered);
+        var manifest = TraceRunManifest.load(path);
+        var failure = assertThrows(IllegalStateException.class, () -> manifest.validate(root));
+        assertEquals("Invalid Sonic CD transition at segment 1", failure.getMessage());
+    }
+
+    private static void assertStageReadinessRejected(TraceRunManifest manifest, Path path, String stream,
+                                                     String diagnostic) throws IOException {
+        Files.writeString(path, stream);
+        var failure = assertThrows(IOException.class,
+                () -> HardwareTimingStreamLoader.loadStageEntries(path.getParent(), manifest));
+        assertTrue(failure.getMessage().contains(diagnostic), failure::getMessage);
+    }
+
     private Object parse(String entry, Path root) throws IOException {
         return switch (entry) {
             case "com.openggf.trace.TraceData.load" -> TraceData.load(root);
             // The portable pack names the stream parser. Exercise it through replay's coordinator.
             case "com.openggf.trace.timing.VIntServiceTimingStreamLoader.load" -> readVIntService(root);
+            case "com.openggf.trace.timing.HardwareTimingStreamLoader.loadStageEntries" -> {
+                var manifest = TraceRunManifest.load(root.resolve("run_manifest.json"));
+                manifest.validate(root);
+                yield HardwareTimingStreamLoader.loadStageEntries(root, manifest);
+            }
             case "com.openggf.trace.TraceRunManifest.load+validate" -> {
                 TraceRunManifest manifest = TraceRunManifest.load(root.resolve("run_manifest.json"));
                 manifest.validate(root);

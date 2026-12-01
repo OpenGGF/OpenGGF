@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.dataselect;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.Engine;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -23,7 +24,6 @@ import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -83,7 +83,7 @@ class TestS3kCustomTeamPortraitFit {
                 graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
                 glViewport(0, 0, W, H);
                 float[] projection = new float[16];
-                new Matrix4f().ortho2D(0, W, 0, H).get(projection);
+                OrthoMatrix.ortho2D(projection, 0, W, 0, H);
                 graphics.setProjectionMatrixBuffer(projection);
                 glEnable(GL_BLEND);
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);

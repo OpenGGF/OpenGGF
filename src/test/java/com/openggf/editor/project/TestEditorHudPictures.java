@@ -1,5 +1,6 @@
 package com.openggf.editor.project;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.Engine;
 import com.openggf.InputBindingFactory;
 import com.openggf.configuration.SonicConfiguration;
@@ -28,7 +29,6 @@ import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Level;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.lwjgl.system.MemoryUtil;
@@ -90,7 +90,7 @@ class TestEditorHudPictures {
                     graphics.setHeadlessMode(false);
                     graphics.init("shaders/shader_the_hedgehog.glsl");
                     graphics.setBatchingEnabled(false);
-                    float[] projection = new Matrix4f().ortho2D(0, LOGICAL_WIDTH, 0, LOGICAL_HEIGHT).get(new float[16]);
+                    float[] projection = OrthoMatrix.ortho2D(0, LOGICAL_WIDTH, 0, LOGICAL_HEIGHT);
 
                     var engine = new Engine();
                     engine.setInputHandler(fixture.input);
@@ -454,7 +454,7 @@ class TestEditorHudPictures {
         resetState();
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-        projects.render(menu, new Matrix4f().ortho2D(0, width, 0, 224).get(new float[16]), width);
+        projects.render(menu, OrthoMatrix.ortho2D(0, width, 0, 224), width);
         glFinish();
         ByteBuffer pixels = MemoryUtil.memAlloc(width * 224 * 4);
         try {

@@ -175,7 +175,9 @@ public final class MhzCurledVineObjectInstance extends AbstractObjectInstance
         // (segmentY - 8 - y_radius) even on the establishing frame, so own the Y
         // here to reproduce loc_1E45A's -1 on the landing frame exactly.
         boolean continuedRide = standingSegmentIndices.containsKey(sprite);
-        standingSegmentIndices.put(sprite, segmentIndex);
+        // loc_3EA1E (sonic3k.asm:83021-83037) latches the new rider but leaves
+        // $36/$37 at zero. Only loc_3E9FA writes the sampled segment byte.
+        standingSegmentIndices.put(sprite, continuedRide ? segmentIndex : 0);
         int surfaceY = segmentYs[segmentIndex] - 8;
         int contourY = surfaceY - sprite.getYRadius() - (continuedRide ? 0 : 1);
         NativePositionOps.writeYPosPreserveSubpixel(sprite, contourY);

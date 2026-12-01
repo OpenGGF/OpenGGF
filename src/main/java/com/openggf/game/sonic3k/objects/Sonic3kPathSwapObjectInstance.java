@@ -41,12 +41,11 @@ public final class Sonic3kPathSwapObjectInstance extends AbstractObjectInstance
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         // Obj_PathSwap executes in its SST slot. Earlier slots in the same pass
         // must still observe the old path bits (sonic3k.asm:39804-39927).
-        services().objectManager().applyInlinePlaneSwitcher(getSpawn(), playerEntity);
-        ObjectPlayerQuery query = services().playerQuery();
-        PlayableEntity playerTwo = new ObjectPlayerQuery(() -> playerEntity, query::sidekicks)
-                .nativeP2OrNull();
-        if (playerTwo != null && playerTwo != playerEntity) {
-            services().objectManager().applyInlinePlaneSwitcher(getSpawn(), playerTwo);
+        // loc_1CD8A (sonic3k.asm:39809-39818) calls the same crossing routine
+        // with a separate latch for each player. The controller owns those latches.
+        ObjectPlayerQuery query = new ObjectPlayerQuery(() -> playerEntity, services().playerQuery()::sidekicks);
+        for (PlayableEntity participant : query.playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
+            services().objectManager().applyInlinePlaneSwitcher(getSpawn(), participant);
         }
     }
 
