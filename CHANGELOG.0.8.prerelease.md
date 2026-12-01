@@ -25,6 +25,12 @@ under the matching area heading; see the
 - **Angel Island Act 1 saved returns** select the post-intro resources and
   skip the plane cutscene.
 
+- **Pachinko orbs** leave the board's active object slots when the camera
+  moves past their vertical range, freeing the slots for later objects.
+  Magnet orbs release riders into normal airborne roll. Flippers set the
+  original roll position on contact and release riders as soon as they ride
+  off the edge.
+
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
   details to inspect comparison discrepancies. The trace library includes
