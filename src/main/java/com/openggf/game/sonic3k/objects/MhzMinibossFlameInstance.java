@@ -21,6 +21,7 @@ final class MhzMinibossFlameInstance extends AbstractObjectInstance
         implements TouchResponseProvider, RewindRecreatable {
     private static final int COLLISION_FLAGS = 0x9A;
     private static final int COLLISION_PROPERTY = 0x16;
+    private static final int FLAME_SHIELD_REACTION = 1 << 4;
     private static final int[] RAW_MAPPING_FRAME = {
             0x16, 0x16, 0x16, 0x16, 0x16, 0x17, 0x16, 0x16, 0x16, 0x16, 0x16,
             0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16
@@ -109,6 +110,12 @@ final class MhzMinibossFlameInstance extends AbstractObjectInstance
     @Override
     public int getCollisionProperty() {
         return COLLISION_PROPERTY;
+    }
+
+    @Override
+    public int getShieldReactionFlags() {
+        // loc_757C0 (sonic3k.asm:156160-156164) sets shield_reaction bit 4.
+        return FLAME_SHIELD_REACTION;
     }
 
     @Override

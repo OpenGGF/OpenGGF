@@ -16,6 +16,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Mushroom Hill's Act 1 miniboss flames** respect Flame Shield immunity.
+
 - **Mushroom Hill's falling mushroom platforms** start their drop timer on
   landing and carry riders down until terrain causes them to detach.
 

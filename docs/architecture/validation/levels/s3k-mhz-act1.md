@@ -806,3 +806,12 @@ standalone Sonic/Tails MHZ3 segment matches the movement and camera on the
 platform through to its inherited Hidden Palace load mismatch. This
 covers the selected Act 1 placement and focused drop cases. Cold routes,
 other viewports and teams, native pixels and the shrine load remain open.
+
+### Miniboss flame shield reaction — 2026-12-01
+
+`TestMhzBossObjects#mhzMinibossSetupSpawnsAndRendersRomFlameChildren`
+checks both flame children advertise the native Flame Shield reaction while
+their visible pass still publishes the hurt collision. The Sonic/Tails MHZ6
+standalone replay exercises the shielded overlap at frame 616 and agrees
+through frame 1078. Full act, other teams and widths, native pixels and
+broader boss lifecycle coverage remain inherited obligations.

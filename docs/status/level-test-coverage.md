@@ -2999,3 +2999,8 @@ MHZ1 falling mushroom platform (2026-12-01): the
 records post-contact countdown, terrain release, rewind and the standalone
 Sonic/Tails trace. Broader route, character, viewport and pixel coverage
 remains open.
+
+MHZ1 miniboss flame immunity (2026-12-01): the
+[Act 1 matrix](../architecture/validation/levels/s3k-mhz-act1.md#miniboss-flame-shield-reaction--2026-12-01)
+records both flame child checks and the shielded Sonic/Tails replay.
+Broader boss lifecycle, team, viewport and pixel coverage remains open.

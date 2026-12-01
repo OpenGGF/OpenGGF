@@ -4028,6 +4028,8 @@ class TestMhzBossObjects {
             flame.update(0, null);
             assertEquals(0x9A, flame.getCollisionFlags(),
                     "loc_757D6 reaches Child_DrawTouch_Sprite on the visible phase");
+            assertEquals(0x10, flame.getShieldReactionFlags(),
+                    "loc_757C0 makes this damaging flame harmless to the Flame Shield");
             flame.appendRenderCommands(new ArrayList<>());
             flame.update(1, null);
             assertEquals(0, flame.getCollisionFlags(),

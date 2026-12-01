@@ -125681,3 +125681,31 @@ That boundary still compares routine and P2 presence, now reports rings
 `85/0` on the destination row, and retains the same eight unmatched
 Kosinski completion groups. The MHZ5, MHZ6, MHZ9 and ZoneSlice report
 bodies matched the previous checkpoint exactly.
+
+### 2026-12-01 — MHZ6 miniboss flame immunity
+
+At frame 616 the engine's slot 14 flame touched Sonic. The trace's native
+Player 1 `status_secondary=$11` still includes the Flame Shield. The flame
+child's `loc_757C0` (sonic3k.asm:156160-156164) sets shield reaction bit 4.
+`Touch_ChkHurt` (sonic3k.asm:21039-21052) consults that bit when checking
+immunity. The child now supplies this flag through the existing S3K touch path.
+
+On `bugfix/ai-trace-s3k-mhz-segments`, base `943abba691`, the queued Java 25
+verification used the verified S3K ROM:
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsMhz6SegmentTraceReplay,TestS3kMhzZoneSliceTraceReplay,TestMhzBossObjects#mhzMinibossSetupSpawnsAndRendersRomFlameChildren,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/surefire-l10-flame \
+  -Dopenggf.trace.reports=target/trace-l10-flame test -B
+```
+
+61 focused checks passed, including collision admission and Flame Shield
+reaction for both children. The two traces reached their comparison gates
+with zero execution errors and skips. MHZ6 compares the same 4,442 of 4,516
+planned rows. Its first divergence moved from frame 616 (`x_speed`,
+`$0000/$0200`) to a one-frame X and pushing mismatch on frame 1079
+(X `$4396/$438F`, status `$00/$20`). The baseline already disagreed on
+position fractions at 1079. Grouped errors decreased from 525 to 413. The
+ZoneSlice report is identical to the previous checkpoint, including its
+miniboss queue mismatch at 10630.
