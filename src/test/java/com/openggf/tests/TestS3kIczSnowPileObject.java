@@ -1,8 +1,10 @@
 package com.openggf.tests;
 
-import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameServices;
 import com.openggf.game.rules.GameRules;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.IczSnowPileObjectInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -12,10 +14,8 @@ import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.StubObjectServices;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
-import com.openggf.tools.GameplayCaptureSession;
 import com.openggf.tools.Sonic3kObjectProfile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -134,16 +134,26 @@ class TestS3kIczSnowPileObject {
 
     @Test
     @RequiresRom(SonicGame.SONIC_3K)
-    void sonic1DonorGroundRollBreaksPlacedSnowPileWithShortRunUp() throws Exception {
+    void sonic1DonorGroundRollBreaksPlacedSnowPileWithShortRunUp() {
         int pileX = 0x131D;
         int pileY = 0x05DE;
         var donorRom = RomTestUtils.ensureSonic1RomAvailable();
         assertNotNull(donorRom, "The Sonic 1 donor requires its cartridge ROM");
-        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "s1",
-                donorRom.toPath(), pileX - 56, pileY - 22);
-        try (var session = new GameplayCaptureSession(settings)) {
-            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 5, 1, settings);
-            var player = session.player();
+        var config = GameServices.configuration();
+        config.setSessionOverride(SonicConfiguration.SONIC_1_ROM, donorRom.getAbsolutePath());
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+        config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, true);
+        config.setSessionOverride(SonicConfiguration.CROSS_GAME_SOURCE, "s1");
+        try {
+            var fixture = HeadlessTestFixture.builder()
+                    .withZoneAndAct(Sonic3kZoneIds.ZONE_ICZ, 1)
+                    .withCrossGameDonation("s1")
+                    .withSkippedZoneIntro()
+                    .startPosition((short) (pileX - 80), (short) (pileY - 22))
+                    .startPositionIsCentre()
+                    .build();
+            var player = fixture.sprite();
             var manager = GameServices.level().getObjectManager();
             assertFalse(player.getGameRules().playerCapability().spindashEnabled());
             assertFalse(player.getGameRules().playerCapability().timedChargeMoves());
@@ -153,12 +163,14 @@ class TestS3kIczSnowPileObject {
             IczSnowPileObjectInstance pile = null;
             boolean rollRequested = false;
             for (int frame = 0; frame < 90 && (pile == null || !pile.isDestroyed()); frame++) {
-                // Release Right before Down, as Sonic's ordinary roll entry requires.
+                // Build up roll-entry speed before the pile can slow an upright player.
                 boolean pressDown = !rollRequested && !player.getAir() && player.getCentreX() >= pileX - 43;
                 rollRequested |= pressDown;
-                int input = pressDown ? AbstractPlayableSprite.INPUT_DOWN : AbstractPlayableSprite.INPUT_RIGHT;
-                session.step(new Bk2FrameInput(frame, input, 0, false, ""));
-                session.renderFrame();
+                fixture.stepFrame(false, pressDown, false, !pressDown, false);
+                if (pressDown) {
+                    assertTrue(player.getRolling(),
+                            () -> "Down must start the roll before pile contact at ground speed " + player.getGSpeed());
+                }
                 if (pile == null) {
                     pile = manager.activeObjectsOfType(IczSnowPileObjectInstance.class).stream()
                             .filter(candidate -> candidate.getSpawn().x() == pileX).findFirst().orElse(null);
@@ -169,6 +181,9 @@ class TestS3kIczSnowPileObject {
             assertTrue(player.getRolling());
             assertFalse(player.getAir());
             assertTrue(player.getXSpeed() > 0 && player.getXSpeed() < 0x600);
+        } finally {
+            CrossGameFeatureProvider.getInstance().resetState();
+            config.clearSessionOverrides();
         }
     }
 
