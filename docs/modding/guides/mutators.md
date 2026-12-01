@@ -63,6 +63,11 @@ options page.
 
 ## Admit settings at a real boundary
 
+During live play, press Pause or Start for the ordinary pause. With a mutator
+catalogue available, press and hold Player 1 Up from the pause screen for about
+half a second. The pause plate names your Up binding and shows the hold progress.
+Choose **Resume play** to apply live changes and return to gameplay.
+
 Requested preferences, admission targets, admitted values and effective immutable
 policies serve different purposes. Editing an inactive mutator or toggling it
 cannot promote deferred option values. LIVE means explicit configuration Resume
@@ -303,8 +308,8 @@ timers use native ticks, while the scheduler's lease uses active presentations.
 3. Run the builder with `--run`, or install/enable/trust the jar in the JVM Mod
    Manager and restart. Select a native game with Sonic as leader. Open How to
    play, configure Gravity at 50%, enable it, then start that game's opening act.
-4. Jump/run through real terrain; Pause, enable Stealth, and Resume. Collision,
-   rings, targeting and sound remain. Pause, turn effects off, Resume; restart
+4. Jump/run through real terrain; Pause, hold Up, enable Stealth, and Resume. Collision,
+   rings, targeting and sound remain. Pause, hold Up, turn effects off, Resume; restart
    clears the checkpoint and uses a full assembly. Return to the hub and relaunch.
 5. Verify schema/invalid graphs and mixed scopes with `TestMutatorSessionState`,
    `TestMutatorPreferenceStore`, `TestMutatorRegistration`; verify native hooks

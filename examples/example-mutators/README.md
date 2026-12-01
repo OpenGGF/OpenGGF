@@ -255,7 +255,8 @@ cue, synthetic screenshot or nonzero audio amplitude alone is not audible proof.
 | --- | --- | --- |
 | Title/configuration | Arrows choose/change; Enter select; Esc back/hub | D-pad; displayed confirm/back buttons |
 | Native play | Left/Right move; Space jump | Native mapped movement and A/B/C |
-| Open configuration | Enter (Pause), or Backspace (Start) | Start |
+| Pause / unpause | Enter (Pause or Start) | Start |
+| Open configuration while paused | Press and hold the bound Up key | Press and hold D-pad Up |
 | Apply live edits | Choose Resume play | Same |
 | Apply load edits | Choose Restart from act start | Same |
 | Leave | Choose Return to game hub | Same |
@@ -265,6 +266,8 @@ moves ten (and, on very long sliders, a hundred or a thousand) steps at a time;
 single presses always move one step. The 570-second time slider sweeps end to end
 in about five seconds.
 
+The pause plate shows which Up control to hold and fills a short meter. Release
+Up if it was already down when you paused, then hold it for about half a second.
 How to play quotes your actual bindings. Esc inside gameplay configuration backs
 out of options and keeps play held. Simultaneous cancel/confirm cancels. Native
 fade commands stay visibly queued until the fade completes. Resume releases user

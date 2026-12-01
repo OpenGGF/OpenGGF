@@ -3935,11 +3935,16 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 	}
 
+	private com.openggf.game.presentation.TransportHud.Message userPausePlate() {
+		var prompt = GameLoopPauseInput.mutatorPausePrompt(getCurrentGameMode(), inputHandler);
+		return prompt == null ? USER_PAUSE_PLATE : prompt;
+	}
+
 	private void renderUserPauseIndicator() {
 		traceHudTextRenderer.setProjectionMatrix(getProjectionMatrixBuffer());
 		boolean videoPlate = liveCaptureController.indicatorVisible() || liveCaptureInterruption != null;
 		com.openggf.game.presentation.TransportHud.render(traceHudTextRenderer, graphicsManager, (int) projectionWidth,
-				userPausePlacement(videoPlate), USER_PAUSE_PLATE);
+				userPausePlacement(videoPlate), userPausePlate());
 	}
 
 	/**
@@ -4155,7 +4160,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		if (shouldRenderUserPauseIndicator(gameLoop.isUserPaused(), now, userPauseIndicatorHiddenUntilNanos)) {
 			plates.add(com.openggf.game.presentation.TransportHud.bounds(traceHudTextRenderer, width,
-					userPausePlacement(videoPlate), USER_PAUSE_PLATE));
+					userPausePlacement(videoPlate), userPausePlate()));
 		}
 		return plates;
 	}

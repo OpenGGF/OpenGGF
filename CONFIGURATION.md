@@ -1507,6 +1507,9 @@ The [bundled template](src/main/resources/config.yaml), also written to
 The JVM [Mutator Lab](examples/example-mutators/README.md) keeps requested choices
 in `<openggf.saveRoot>/mutators/mutator-preferences-s2.json` (`saves/` by default).
 The developer builder uses its own `target/example-mutators/player-settings` root.
+In live gameplay, press Pause or Start, then press and hold the bound Player 1
+Up control for about half a second to open the catalogue. The pause plate shows
+the binding and the hold progress when mutators are available.
 These preferences are independent of historical rewind state. Resume admits LIVE
 edits; qualifying full rebuilds admit LOAD; a new game session admits LAUNCH.
 The current playable examples only expose LIVE edits. Unsupported or unsafe

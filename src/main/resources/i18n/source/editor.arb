@@ -5962,6 +5962,21 @@
       }
     }
   },
+  "mutator.pause.help": "Pause with {pause}, then hold {key} to open Mutators.",
+  "@mutator.pause.help": {
+    "description": "Mutator Lab help for opening the in-game menu after pausing.",
+    "placeholders": {
+      "pause": { "type": "String", "example": "Enter" },
+      "key": { "type": "String", "example": "Up" }
+    }
+  },
+  "mutator.pause.hold_up": "Hold {key} Mutators",
+  "@mutator.pause.hold_up": {
+    "description": "Short prompt on the pause plate for opening Mutators. Leave room for the key binding.",
+    "placeholders": {
+      "key": { "type": "String", "example": "Up" }
+    }
+  },
   "mutator.mutator_configuration_screen.applying_edits_m0o76l": "Applying edits",
   "@mutator.mutator_configuration_screen.applying_edits_m0o76l": {
     "description": "mutator_configuration_screen host UI: Applying edits"

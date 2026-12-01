@@ -1009,6 +1009,9 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Pause and Start now open ordinary pause in Mutator Lab. Press and hold
+  Player 1 Up from pause to open the catalogue. The pause plate shows the
+  current Up binding and fills as you hold it.
 - Mutator Lab adds **Beta Flight** for Knuckles in Sonic 3 & Knuckles. It replaces
   his glide with the flight found in the unused Knuckles object of the Sonic 3 Winter
   CES cartridge (Dec 22, 1993): an untimed, Tails-style flap whose left and right only
