@@ -629,3 +629,11 @@ The planner generates controller rows and replay checks the observed motion.
 The desktop and HUD editors still need structured controls for the speed
 source, threshold, direction, stance and takeoff window, plus a preview of
 both rectangles. The route manifest can express these goals now.
+
+Add an optional `landingRegion` rectangle to a motion goal with a
+`takeoffWindow` to keep that leg active until the resulting flight lands.
+Touching down outside the rectangle requires a fresh qualified takeoff. The
+planner tries the first eligible takeoff row and up to four later eligible rows
+with different jump holds. It ranks partial attempts by their progress toward
+the landing rectangle. Both editor forms will also need a landing rectangle
+control.

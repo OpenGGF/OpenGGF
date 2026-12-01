@@ -17,7 +17,14 @@ public sealed interface RouteGoal {
 
     /** A signed motion threshold in raw 8.8 units. The optional window qualifies the takeoff row. */
     record Motion(PlayerSlot player, Region region, Speed speed, int minimumSpeed,
-                  Direction direction, Stance stance, Optional<Region> takeoffWindow) implements RouteGoal {
+                  Direction direction, Stance stance, Optional<Region> takeoffWindow,
+                  Optional<Region> landingRegion) implements RouteGoal {
+        enum Flight { APPROACH, AIRBORNE, COMPLETE }
+
+        public Motion(PlayerSlot player, Region region, Speed speed, int minimumSpeed,
+                      Direction direction, Stance stance, Optional<Region> takeoffWindow) {
+            this(player, region, speed, minimumSpeed, direction, stance, takeoffWindow, Optional.empty());
+        }
         public enum Speed { HORIZONTAL, INERTIA }
         public enum Direction { LEFT, RIGHT }
         public enum Stance { GROUNDED, AIRBORNE }
@@ -29,6 +36,9 @@ public sealed interface RouteGoal {
             Objects.requireNonNull(direction, "direction");
             Objects.requireNonNull(stance, "stance");
             Objects.requireNonNull(takeoffWindow, "takeoffWindow");
+            Objects.requireNonNull(landingRegion, "landingRegion");
+            if (landingRegion.isPresent() && takeoffWindow.isEmpty())
+                throw new IllegalArgumentException("a landing region requires a takeoff window");
             if (minimumSpeed < 0 || minimumSpeed > 0x8000)
                 throw new IllegalArgumentException("minimum speed must fit signed 8.8 magnitude");
             if (takeoffWindow.isPresent() && stance != Stance.AIRBORNE)
@@ -42,6 +52,19 @@ public sealed interface RouteGoal {
 
         boolean windowContains(PlayerView actor) {
             return takeoffWindow.orElse(region).contains(actor.centreX(), actor.centreY());
+        }
+
+        Flight advance(Flight flight, RouteSample before, RouteSample now) {
+            if (landingRegion.isPresent() && flight == Flight.AIRBORNE) {
+                if (before == null || before.epoch() != now.epoch()
+                        || (player == PlayerSlot.P2 && now.p2().isEmpty())) return Flight.APPROACH;
+                var actor = now.player(player);
+                if (actor.air()) return Flight.AIRBORNE;
+                return landingRegion.get().contains(actor.centreX(), actor.centreY())
+                        ? Flight.COMPLETE : Flight.APPROACH;
+            }
+            if (!achieved(before, now)) return Flight.APPROACH;
+            return landingRegion.isPresent() ? Flight.AIRBORNE : Flight.COMPLETE;
         }
 
         boolean achieved(RouteSample before, RouteSample now) {

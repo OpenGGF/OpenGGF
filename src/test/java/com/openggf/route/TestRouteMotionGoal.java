@@ -53,6 +53,66 @@ class TestRouteMotionGoal {
                 RouteGoal.Motion.Stance.GROUNDED, Optional.of(TAKEOFF)));
     }
 
+    @Test
+    void landingRequiresTheSameFlightToTouchDownInsideTheRegion() throws Exception {
+        var goal = landingGoal();
+        var program = GoalProgram.of(Guard.NONE, Leg.of("land", goal, 30));
+        assertEquals(program, RouteCodec.parseGoals(RouteCodec.formatGoals(program)));
+        var cursor = program.cursor();
+        var approach = sample(18, 99, 0x400, 0, 0, false);
+        var takeoff = sample(21, 95, 0x400, 0, -8, true);
+        var onPlatform = sample(43, 86, 0x400, 0, 0, false);
+        cursor.begin(approach);
+        assertNull(cursor.afterRow(0, takeoff));
+        assertEquals(0, cursor.completedLegs());
+        assertNull(cursor.afterRow(1, sample(43, 85, 0x400, 0, 5, true)));
+        assertEquals(0, cursor.completedLegs());
+        assertNull(cursor.afterRow(2, sample(32, 94, 0x400, 0, 0, false)));
+        assertNull(cursor.afterRow(3, onPlatform));
+        assertEquals(0, cursor.completedLegs(), "walking into the region after a missed landing cannot qualify");
+
+        cursor = program.cursor();
+        cursor.begin(approach);
+        assertNull(cursor.afterRow(0, takeoff));
+        assertNull(cursor.afterRow(1, onPlatform));
+        assertEquals(1, cursor.completedLegs());
+    }
+
+    @Test
+    void policiesBranchOnEligibleRowsAndKeepIndependentJumpHolds() {
+        var goal = landingGoal();
+        var expander = new GoalExpander(GoalProgram.of(Guard.NONE, Leg.of("land", goal, 30)), 0);
+        var early = expander.motionSteering(goal, 6, 0);
+        var late = expander.motionSteering(goal, 12, 2);
+        var eligible = sample(17, 99, 0x400, 0, 0, false);
+        var tooSlow = sample(18, 99, 0x200, 0, 0, false);
+        int jump = PhysicalButton.A.bit();
+        assertNotEquals(0, early.row(0, eligible, PadRow.NEUTRAL).p1() & jump);
+        assertEquals(0, late.row(0, eligible, PadRow.NEUTRAL).p1() & jump);
+        assertEquals(0, late.row(1, tooSlow, PadRow.NEUTRAL).p1() & jump);
+        assertEquals(0, late.row(2, eligible, PadRow.NEUTRAL).p1() & jump);
+        assertNotEquals(0, late.row(3, eligible, PadRow.NEUTRAL).p1() & jump);
+        var airborne = sample(25, 89, 0x400, 0, -4, true);
+        assertEquals(0, early.row(6, airborne, PadRow.NEUTRAL).p1() & jump);
+        assertNotEquals(0, late.row(14, airborne, PadRow.NEUTRAL).p1() & jump);
+        assertEquals(0, late.row(15, airborne, PadRow.NEUTRAL).p1() & jump);
+    }
+
+    @Test
+    void landingRankingUsesBothAxesAndTheLandingRectangle() {
+        var goal = landingGoal();
+        var close = sample(39, 86, 0x400, 0, 0, true);
+        var below = sample(43, 100, 0x400, 0, 0, true);
+        assertTrue(GoalExpander.landingProgress(goal, close) > GoalExpander.landingProgress(goal, below));
+        assertEquals(0.0, GoalExpander.landingProgress(goal, sample(43, 87, 0, 0, 0, false)), 0.0);
+    }
+
+    private static RouteGoal.Motion landingGoal() {
+        return new RouteGoal.Motion(PlayerSlot.P1, TARGET, RouteGoal.Motion.Speed.HORIZONTAL,
+                0x400, RouteGoal.Motion.Direction.RIGHT, RouteGoal.Motion.Stance.AIRBORNE,
+                Optional.of(TAKEOFF), Optional.of(new Region(40, 84, 48, 88)));
+    }
+
     private static RouteSample sample(int x, int y, int vx, int inertia, int vy, boolean air) {
         var actor = new PlayerView(x, y, 0, 0, vx, vy, inertia, 0, air, false, false, false, false, false,
                 0, false, false, false, PlayerView.Motion.NONE);
