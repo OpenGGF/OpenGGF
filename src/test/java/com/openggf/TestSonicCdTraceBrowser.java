@@ -45,7 +45,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.lwjgl.glfw.GLFW.*;
 import static org.lwjgl.opengl.GL11.*;
 
@@ -58,7 +57,6 @@ class TestSonicCdTraceBrowser {
     void launchesFromBrowserAndComparesEveryPhysicalRow(CdStagePayload payload) throws Exception {
         Path fixture = CanonicalCdStageTrace.require(payload);
         CdTestMedia.usaCue();
-        assumeTrue(PresentationOffscreenTestContext.requested(), "Select surfaceless EGL for CD browser replay");
         try (var context = PresentationOffscreenTestContext.openConfigured(320, 224,
                 PresentationOffscreenTestContext.LegacyProfile.CORE_41);
              var live = new LiveBrowser()) {
@@ -166,9 +164,12 @@ class TestSonicCdTraceBrowser {
         }
 
         LiveTraceComparator play(Path fixture, CdStagePayload payload) throws Exception {
-            var library = PlaybackLibrary.scan(workspace, fixture.getParent().getParent(), null, AppVersion.identity());
-            var selected = library.entries().stream().filter(entry -> entry.path().equals(fixture.toAbsolutePath()))
-                    .findFirst().orElseThrow();
+            Path absoluteFixture = fixture.toAbsolutePath().normalize();
+            var library = PlaybackLibrary.scan(workspace, absoluteFixture.getParent().getParent(),
+                    null, AppVersion.identity());
+            var selected = library.entries().stream().filter(entry -> entry.path().equals(absoluteFixture))
+                    .findFirst().orElseThrow(() -> new AssertionError(
+                            "Fixture missing from the playback library: " + absoluteFixture + " " + library.issues()));
             var entry = assertInstanceOf(PlaybackEntry.Trace.class, selected);
             assertTrue(entry.availability().ready(), () -> entry.availability().reason());
             assertTrue(PlaybackFacts.traceStart(entry.trace()).contains(payload.name()));

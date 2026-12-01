@@ -18,7 +18,8 @@ under the matching area heading; see the
 
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
-  details to inspect comparison discrepancies.
+  details to inspect comparison discrepancies. The trace library includes
+  Palmtree Panic and Quartz Quadrant Present replays.
 
 - **Sonic CD user recordings** restart from the selected act and time period.
   Save the run as a BK2 and play it from the Playback Browser with per-frame

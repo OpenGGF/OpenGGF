@@ -15,6 +15,34 @@
   },
   "rules": [
     {
+      "match": "com.openggf.game.soniccd.TestSonicCdR11ACanonicalTrace#replayMatchesTrace",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Canonical R11A replay requires the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdR51ACanonicalTrace#replayMatchesTrace",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Canonical R51A replay requires the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.TestSonicCdTraceBrowser#launchesFromBrowserAndComparesEveryPhysicalRow(CdStagePayload)[1]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/TestSonicCdTraceBrowser.java:59",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Live canonical R11A replay requires the user-supplied USA disc through CdTestMedia.usaCue."
+    },
+    {
+      "match": "com.openggf.TestSonicCdTraceBrowser#launchesFromBrowserAndComparesEveryPhysicalRow(CdStagePayload)[2]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/TestSonicCdTraceBrowser.java:59",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Live canonical R51A replay requires the user-supplied USA disc through CdTestMedia.usaCue."
+    },
+    {
       "match": "com.openggf.game.TestMenuGameOnboarding#identifiesRealDiscAtItsExistingPath",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/TestMenuGameOnboarding.java:53",
