@@ -107,6 +107,55 @@ class TestRouteMotionGoal {
         assertEquals(0.0, GoalExpander.landingProgress(goal, sample(43, 87, 0, 0, 0, false)), 0.0);
     }
 
+    @Test
+    void stoppedPlanExportsTheBestMissedFlight() {
+        class FlightWorld implements RouteWorld {
+            int row;
+            int launch = -1;
+            int hold;
+
+            @Override public RecordedStep step(PadRow input) {
+                if (input.held(PlayerSlot.P1, PhysicalButton.A)) {
+                    if (launch < 0) launch = row;
+                    hold++;
+                }
+                row++;
+                return new RecordedStep(input, observe());
+            }
+
+            @Override public RouteSample observe() {
+                int elapsed = row - launch;
+                if (launch < 0) return sample(17, 99, 0x400, 0, 0, false);
+                if (elapsed <= 24) return sample(21, 95, 0x400, 0, -8, true);
+                return sample(hold == 12 && launch == 0 ? 39 : 29, 86, 0x400, 0, 0, false);
+            }
+
+            record Saved(int row, int launch, int hold) implements WorldCheckpoint {}
+
+            @Override public WorldCheckpoint capture() { return new Saved(row, launch, hold); }
+            @Override public void restore(WorldCheckpoint checkpoint) {
+                var saved = (Saved) checkpoint;
+                row = saved.row();
+                launch = saved.launch();
+                hold = saved.hold();
+            }
+            @Override public int rowsOffered() { return row; }
+            @Override public void close() {}
+        }
+        var hosts = new RouteWorldFactory() {
+            @Override public RouteWorld openSearch(LaunchContract launch) { return new FlightWorld(); }
+            @Override public ReplayWorld openColdReplay(LaunchContract launch) { return new FlightWorld(); }
+            @Override public String environment() { return "unfinished-flight"; }
+        };
+        var goals = GoalProgram.of(Guard.NONE, Leg.of("land", landingGoal(), 30));
+        var task = new RouteTask.Author(SyntheticRouteWorlds.launch(), InputTape.empty(), goals,
+                new SearchBudget(1, 1000, 1, 0));
+        var stopped = assertInstanceOf(PlanResult.Stopped.class, new RoutePlanner(hosts).plan(task, Cancellation.NONE));
+        assertEquals(25, stopped.bestDraft().size(), "the diagnostic ends at the missed touchdown");
+        assertEquals(12, stopped.bestDraft().rows().stream()
+                .filter(row -> row.held(PlayerSlot.P1, PhysicalButton.A)).count());
+    }
+
     private static RouteGoal.Motion landingGoal() {
         return new RouteGoal.Motion(PlayerSlot.P1, TARGET, RouteGoal.Motion.Speed.HORIZONTAL,
                 0x400, RouteGoal.Motion.Direction.RIGHT, RouteGoal.Motion.Stance.AIRBORNE,

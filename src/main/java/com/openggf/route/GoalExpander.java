@@ -185,6 +185,9 @@ final class GoalExpander implements PrefixSearch.Expander {
         var committedFlight = flight;
         var motion = leg.goal() instanceof RouteGoal.Motion m ? m : null;
         double landingScore = Double.NEGATIVE_INFINITY;
+        int flightRows = 0;
+        boolean flightHurt = false;
+        RouteSample flightSample = null;
         int completedAt = -1;
         int committedRows = 0;
         boolean boundaryLeg = leg.goal() instanceof RouteGoal.EnterBoundary;
@@ -213,6 +216,9 @@ final class GoalExpander implements PrefixSearch.Expander {
                     double progress = landingProgress(motion, now);
                     landingScore = flight == RouteGoal.Motion.Flight.AIRBORNE
                             ? Math.max(landingScore, progress) : progress;
+                    flightRows = t + 1;
+                    flightHurt = hurt;
+                    flightSample = now;
                 }
                 done = flight == RouteGoal.Motion.Flight.COMPLETE;
             } else {
@@ -232,9 +238,16 @@ final class GoalExpander implements PrefixSearch.Expander {
             }
             previous = now;
         }
+        InputTape trialRows = rows.build();
+        if (completedAt < 0 && flightSample != null) {
+            int progress = state.leg() * 1000;
+            long rank = Math.round((landingScore - (flightHurt ? 100 : 0)) * 1000);
+            search.retainUnfinishedFlight(search.node(node, trialRows.slice(0, flightRows),
+                    new PrefixSearch.Origin.Authored(flightRows), progress, rank, 0, progress, null, flightSample));
+        }
         if (commitSample == null) return null;
         int keep = completedAt >= 0 ? completedAt + 1 : committedRows;
-        InputTape edge = rows.build().slice(0, keep);
+        InputTape edge = trialRows.slice(0, keep);
         double value;
         State next;
         if (completedAt >= 0) {
@@ -299,15 +312,15 @@ final class GoalExpander implements PrefixSearch.Expander {
             int y = region.map(r -> (r.top() + r.bottom()) / 2).orElse(targetY);
             distance += Math.abs(x - actor.centreX()) + Math.abs(y - actor.centreY());
         }
-        // Copied numeric facts can express a deliberate wait for an owner's counter.
-        // This ranks bounded candidates only; the exact predicate and linear replay
-        // still decide completion, and missing facts are never inferred.
         if (leg.goal() instanceof RouteGoal.Motion motion &&
                 (motion.player() == PlayerSlot.P1 || end.p2().isPresent())) {
             var actor = end.player(motion.player());
             distance += Math.max(0, Math.max(1, motion.minimumSpeed()) - motion.signedSpeed(actor)) / 16.0;
             if (actor.air() != (motion.stance() == RouteGoal.Motion.Stance.AIRBORNE)) distance += 32;
         }
+        // Copied numeric facts can express a deliberate wait for an owner's counter.
+        // This ranks bounded candidates only; the exact predicate and linear replay
+        // still decide completion, and missing facts are never inferred.
         if (leg.goal() instanceof RouteGoal.Achieve a) distance += factDistance(a.condition(), end);
         return -distance - (hurt ? 100 : 0);
     }

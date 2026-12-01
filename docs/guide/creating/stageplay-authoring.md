@@ -615,7 +615,8 @@ This remains a bounded authoring preview; see the
 
 A route manifest can use a `motion` goal to require a signed minimum velocity
 at a region. Set `speed` to `INERTIA` for ground speed or `HORIZONTAL` for X
-velocity. `minimumSpeed` is a raw 8.8 magnitude. `direction` is `LEFT` or
+velocity. `minimumSpeed` is a raw 8.8 magnitude. Zero is treated as 1 so a
+stationary actor cannot satisfy a direction. `direction` is `LEFT` or
 `RIGHT` and refers to the signed velocity. Use `stance` to require
 `GROUNDED` or `AIRBORNE` at the destination.
 
