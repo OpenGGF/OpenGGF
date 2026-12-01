@@ -1496,6 +1496,9 @@ under the matching area heading; see the
 
 ## Maintenance and release preparation
 
+- Standalone Sonic 2 trace segments carry the recorded checkpoint ring count
+  across death restarts, including rings retained by Knuckles in Sonic 2.
+
 - **No more `sun.misc.Unsafe` warning at startup.** The engine builds its 2D
   projection matrices itself and no longer depends on JOML, the maths library
   whose use of that JDK-internal API caused the warning.

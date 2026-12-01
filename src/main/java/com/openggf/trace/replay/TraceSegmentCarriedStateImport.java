@@ -196,6 +196,13 @@ public final class TraceSegmentCarriedStateImport {
                     && ("s3k".equals(run.manifest().game())
                     || "s2".equals(run.manifest().game()))) {
                 rings = inbound.ringsAfter();
+            } else if ("s2".equals(run.manifest().game())
+                    && "death_restart".equals(inbound.entryKind())
+                    && inbound.lastStarPostHit() != null && inbound.lastStarPostHit() != 0) {
+                // Obj79_LoadData (docs/kis2disasm/s2.asm:47974-47985) restores
+                // Saved_Ring_count. Stock S2 clears it (docs/s2disasm/s2.asm:44776-44783).
+                // The recorder samples the live destination count after the restore.
+                rings = inbound.ringsAfter();
             } else if ("s3k".equals(run.manifest().game())
                     && "bonus_stage".equals(segment.kind())) {
                 // Load_Starpost_Settings (sonic3k.asm:61784-61851)

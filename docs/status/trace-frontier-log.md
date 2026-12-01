@@ -125612,3 +125612,26 @@ checks with no neutral-tail alignment.
   passed 211 tests with zero skips using the verified USA disc. The canonical
   run test had zero comparison errors through BK2 row 7399 for Act clear and
   row 7999 for both warps. It admitted the recorded loads at 6948, 4859 and 4843.
+
+## 2026-12-01 — KiS2 ARZ2 death restart carries checkpoint rings
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `a577d88513`. The V5 manifest
+records a star-post death restart into `seg14_arz2` with 10 rings before the
+reload and 7 when the destination arms. The KiS2 revision of `Obj79_LoadData`
+restores the saved count (docs/kis2disasm/s2.asm:47974-47985). Stock S2's
+`Obj79_LoadData` clears it (docs/s2disasm/s2.asm:44776-44783). The standalone
+resolver now accepts the destination count on this kind of checkpoint restart
+and leaves start-table restarts outside the import.
+
+- Baseline against that SHA plus the new regression test:
+  `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestKis2CompleteEmeraldsSeg14Arz2SegmentTraceReplay,TestTraceSegmentCarriedStateResolution test -B`.
+  The regression resolved no rings instead of 7. The replay reached the
+  comparison gate with 5,183 rows, 2,118 errors, zero warnings and zero skips.
+  The first error was frame 0, `rings` (7 expected, 0 actual).
+- Candidate:
+  `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestKis2CompleteEmeraldsSeg14Arz2SegmentTraceReplay,TestTraceSegmentCarriedStateResolution,TestKis2PhysicsProvider,TestTraceReplayInvariantGuard test -B`.
+  The resolver, KiS2 physics policy and trace invariant guard passed
+  34 tests. The replay reached the same 5,183-row comparison gate with 2,107
+  grouped errors, zero warnings and zero skips. Its first error moved to
+  frame 2481, `y_speed` ($01EC expected, -$01EC actual). This is the first
+  non-ring disagreement in the baseline report as well.
