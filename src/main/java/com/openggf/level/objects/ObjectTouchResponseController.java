@@ -787,7 +787,7 @@ final class ObjectTouchResponseController {
             int height = table.getHeightRadius(sizeIndex);
             TouchCategory category = decodeCategory(flags, profile);
 
-            boolean overlap = isOverlappingXY(playerX, playerY, playerHeight,
+            boolean overlap = isOverlapping(playerX, playerY, playerHeight,
                     region.x(), region.y(), width, height, playerWidth);
             if (debugState.isEnabled()) {
                 int slotIndex = instance instanceof AbstractObjectInstance aoi
@@ -990,29 +990,20 @@ final class ObjectTouchResponseController {
         sidekick.applyHurt(sourceX);
     }
 
-    private boolean isOverlapping(int playerX, int playerY, int playerHeight,
+    private static boolean isOverlapping(int playerX, int playerY, int playerHeight,
             int objectX, int objectY, int objectWidth, int objectHeight, int playerWidth) {
-        int dx = objectX - objectWidth - playerX;
-        if (dx < 0) {
-            int sum = (dx & 0xFFFF) + ((objectWidth * 2) & 0xFFFF);
-            if (sum <= 0xFFFF) {
-                return false;
-            }
-        } else if (dx > playerWidth) {
-            return false;
-        }
+        return overlapsWordAxis(playerX, playerWidth, objectX, objectWidth)
+                && overlapsWordAxis(playerY, playerHeight, objectY, objectHeight);
+    }
 
-        int dy = objectY - objectHeight - playerY;
-        if (dy < 0) {
-            int sum = (dy & 0xFFFF) + ((objectHeight * 2) & 0xFFFF);
-            if (sum <= 0xFFFF) {
-                return false;
-            }
-        } else if (dy > playerHeight) {
-            return false;
-        }
-
-        return true;
+    private static boolean overlapsWordAxis(int playerEdge, int playerSize, int objectCentre, int objectRadius) {
+        // Touch_CheckCollision (s2.asm:85225-85266), React_CheckHitboxOverlap
+        // (_incObj/Sonic ReactToItem.asm:136-176), and Touch_Width
+        // (sonic3k.asm:20710-20747) branch on the unsigned WORD borrow.
+        int distance = ((objectCentre - objectRadius) & 0xFFFF) - (playerEdge & 0xFFFF);
+        return distance < 0
+                ? (distance & 0xFFFF) + 2 * objectRadius > 0xFFFF
+                : distance <= playerSize;
     }
 
     private boolean isRectOverlapping(int playerLeft, int playerTop, int playerWidth, int playerHeight,
@@ -1027,35 +1018,6 @@ final class ObjectTouchResponseController {
                 && playerLeft <= objectRight
                 && playerBottom >= objectTop
                 && playerTop <= objectBottom;
-    }
-
-    /**
-     * Overlap check using raw x/y coordinates instead of ObjectSpawn.
-     * Used by multi-region touch collision.
-     */
-    private boolean isOverlappingXY(int playerX, int playerY, int playerHeight,
-            int objX, int objY, int objectWidth, int objectHeight, int playerWidth) {
-        int dx = objX - objectWidth - playerX;
-        if (dx < 0) {
-            int sum = (dx & 0xFFFF) + ((objectWidth * 2) & 0xFFFF);
-            if (sum <= 0xFFFF) {
-                return false;
-            }
-        } else if (dx > playerWidth) {
-            return false;
-        }
-
-        int dy = objY - objectHeight - playerY;
-        if (dy < 0) {
-            int sum = (dy & 0xFFFF) + ((objectHeight * 2) & 0xFFFF);
-            if (sum <= 0xFFFF) {
-                return false;
-            }
-        } else if (dy > playerHeight) {
-            return false;
-        }
-
-        return true;
     }
 
     /** The native touch category for {@code flags}, as this controller would dispatch them. */

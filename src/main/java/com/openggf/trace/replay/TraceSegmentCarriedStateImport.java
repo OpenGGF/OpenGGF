@@ -84,10 +84,15 @@ public final class TraceSegmentCarriedStateImport {
      * entry. Called once, from the declared-position entry path, before the
      * camera, level events and first driven row.
      *
-     * @return the state that was imported (for reports and probes)
+     * @return the carried-state observations considered by the import
      */
     public static TraceSegmentCarriedState importAtSegmentEntry(
             TraceData trace, AbstractPlayableSprite player) {
+        return importAtSegmentEntry(trace, player, false);
+    }
+
+    static TraceSegmentCarriedState importAtSegmentEntry(
+            TraceData trace, AbstractPlayableSprite player, boolean nativeCheckpointLoaded) {
         Objects.requireNonNull(trace, "trace");
         if ("scd".equals(trace.metadata().game())) {
             return TraceSegmentCarriedState.none(NO_CD_CARRY);
@@ -98,7 +103,11 @@ public final class TraceSegmentCarriedStateImport {
         applyRecordedSolidBits(trace, player);
         applyRecordedCameraXFraction(trace);
         TraceSegmentCarriedState carried = resolve(trace);
-        applyRunState(carried, player);
+        // Obj79_LoadData (s2.asm:44776-44783) clears the stock ring bank.
+        // The manifest's unlock count can already include a title-pass pickup.
+        boolean importRings = !nativeCheckpointLoaded
+                || GameServices.module().getPolicies().rules().ring().checkpointRestoresSavedRings();
+        applyRunState(carried, player, importRings);
         return carried;
     }
 
@@ -798,9 +807,9 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     private static void applyRunState(TraceSegmentCarriedState carried,
-                                      AbstractPlayableSprite player) {
+                                      AbstractPlayableSprite player, boolean importRings) {
         var level = GameServices.levelOrNull();
-        if (carried.ringCount() != null && level != null) {
+        if (importRings && carried.ringCount() != null && level != null) {
             level.getLevelGamestate().setRings(carried.ringCount());
         }
         TraceSegmentCarriedState.LevelEntryRestore restore = carried.entryRestore();

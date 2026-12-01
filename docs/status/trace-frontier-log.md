@@ -125858,3 +125858,149 @@ to 23,132 in Seg26. Their first newly failing field-frame pairs are
 Seg25 Y speed at 3330 and Seg26 ground speed at 2918. The KiS2 EHZ2
 expanded count falls from 1,055 to 91 with no new failing pairs. The
 standalone WFZ result has the same failing pairs as the baseline.
+
+## 2026-12-01 - S2 checkpoint rings, Sky Chase contacts and boss slot order
+
+The same-BK2 native Seg4 EHZ1 capture records `starpost_restore` and post 3.
+Its run manifest and decompressed physics and auxiliary payloads match the
+committed fixture byte for byte. Only the two placement provenance fields
+were published. The production checkpoint resolves the post centre from
+ROM-loaded Obj79 and clears the ring bank in `Obj79_LoadData`
+(s2.asm:44776-44783). The title loop then picks up the first ordinary ring.
+The standalone importer preserves that native clear on the stock branch.
+The KiS2 ring policy still admits its carried ring bank.
+
+In Sky Chase Seg25, Sonic's native touch top at frame 3330 is `$FFFE`.
+`Touch_CheckCollision` (s2.asm:85225-85266) takes the borrow branch against
+Nebula's top `$000B`; adding the diameter `$20` produces no carry, so the
+hit misses. Both single- and multi-region scans use that word arithmetic.
+The same operations appear in S1 `React_CheckHitboxOverlap`
+(_incObj/Sonic ReactToItem.asm:136-176) and S3K `Touch_Width`
+(sonic3k.asm:20710-20747).
+
+In Seg26 the airborne player still has the roll flag with radius `$13`.
+`PlatformObject_ChkYRange` (s2.asm:35968-35985) snaps using the live radius
+and platform's d3 height. `Sonic_ResetOnFloor_Part2` (s2.asm:38128-38144)
+subtracts five after that snap. The engine already resolved `$0039`, then
+its compatibility height override rewrote `$003E`. The Turtloid opts out
+of that override through its placement policy. The first shared candidate
+changed the S3K reverse-gravity landing check by one pixel.
+
+With the existing L5 emerald-count import `f2453c2424` applied in a scratch
+classpath overlay, the Wing Fortress campaign reaches frame 5570, where
+Y is `$04CA/$04CB`. `ObjC5_HandleHits` (s2.asm:82140-82167) restores
+collision when the `$20` flash expires in the open phase. The base hit
+timer already owns that interval. The first probe removing every other
+collision gate reproduced the stock level-select regression of `e8166ac33`
+at frame 12530. The engine opens the case on 12529, while native enables
+collision on 12538. The bounded hit-flash change preserves the existing
+open-transition gate and keeps the stock level-select probe green. The
+separate timing difference and the L5 integration dependency remain open.
+
+In KiS2 EHZ2 the final Flicky spawns at `$2B55,$0422`. Its slot precedes
+the native capsule checker. It initializes on the next dispatch and hits
+the floor at frame 2522, so the V-int bit read by `Obj28_Main`
+(s2.asm:24641-24667) sends it right. Its engine counterpart initially
+dispatched during spawn, hit the floor at frame 2521, and flew left. Three
+independent slot decisions restore the native order. The dormant broken
+capsule slot returns directly from `loc_3F3A8` (s2.asm:85096-85100) and
+survives body unload. The button keeps its independent lifetime from
+`loc_3F354` (s2.asm:85052-85065) and clears its body reference on unload.
+`Obj56_Init` (s2.asm:63372-63441) allocates vehicles,
+wheels and spike after the reserved boss body, then allocates the propeller.
+Detached foreground wheels run the last active step at `loc_2F746`
+(s2.asm:63986-64016) and leave via the coarse `MarkObjGone` tail at
+`loc_2F7D2` (s2.asm:64030-64042). Both EHZ2 probes reach the same capsule
+results boundary after these changes.
+
+The read-only BizHawk witness used the original BK2 movies from power-on,
+S2 REV01 SHA-1 `8bca5dce…`, and KiS2 MD5 `3e5e4b18…`. At WFZ campaign
+frame 5546 the native ObjC5 has collision `$06` and seven hits left. The
+next frame clears collision, drops the count to six and leaves flash
+timer `$1F`. At SCZ Seg26 frame 1640 the native radius remains `$13` and
+Sonic lands at `$0039`. In KiS2 EHZ2 the last Flicky reaches `$2BFA` with
+its render bit clear on frame 2577, then leaves on 2578 before Obj3A
+appears and the results queue prepares.
+
+Focused replay verification ran over `91ca13429c` in the L4 worktree.
+
+```bash
+selectors=(
+  TestS2CompleteEmeraldsSeg4Ehz1SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg25Scz1SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg26Scz1SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg27Wfz1SegmentTraceReplay
+  TestKis2CompleteEmeraldsSeg8Ehz2SegmentTraceReplay
+  TestS2SczLevelSelectTraceReplay TestS2WfzLevelSelectTraceReplay
+  TestS2NativeEntryHistory TestTouchResponseManager
+  TestTraceSegmentCarriedStateResolution TestTraceReplayInvariantGuard
+)
+selected=$(IFS=,; printf '%s' "${selectors[*]}")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl -Dsurefire.forkCount=1 \
+  -Dopenggf.surefire.reports=target/l4-native-contact/surefire \
+  -Dopenggf.trace.reports=target/l4-native-contact/trace-reports \
+  "-Dtest=$selected" test -B
+```
+
+All eight trace comparison gates completed with zero bootstrap errors.
+The batch had 127 passes and three campaign assertion failures, with
+zero execution errors or skips. Stock EHZ2 and both level-select controls
+remain green.
+
+| Campaign segment | Compared rows | Grouped errors before → after | First remaining error |
+| --- | ---: | ---: | --- |
+| S2 Seg4Ehz1 | 1,288 | 1 → 0 | Pass |
+| KiS2 Seg8Ehz2 | 3,222 | 9 → 0 | Pass |
+| S2 Seg25Scz1 | 4,707 | 1,467 → 224 | 3485 Y `$0073/$0074` |
+| S2 Seg26Scz1 | 7,611 | 6,076 → 1,501 | 3329 Y `$007C/$007B` |
+| S2 Seg27Wfz1, L4 branch | 9,667 | 3,912 → 3,912 | 1544 X speed `$02D6/$028E` |
+
+Sky Chase Seg25's expanded failing field-frame pairs drop from 8,568 to
+1,969 and Seg26's from 23,132 to 6,203. The first new pairs are Y at frame
+3485 in Seg25 and air, ground speed, and animation at 7038 in Seg26. The
+standalone WFZ pairs match the baseline. The WFZ frame-5570 observation
+uses the L5 composition described above.
+
+Focused collision, boss and capsule checks use the lean runner.
+
+```bash
+selectors=(
+  TestSolidObjectManager TestWFZBoss TestS2WfzBossGraphRewind
+  TestS2WfzBossLaserWall TestS2EhzBossGraphRewind
+  TestEggPrisonNativeAllocation TestTasS2VerticalCamera
+)
+selected=$(IFS=,; printf '%s' "${selectors[*]}")
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py --lean \
+  -Dmse=off -Dopenggf.headless.gl=surfaceless-egl \
+  -Dopenggf.surefire.reports=target/l4-native-contact/units \
+  "-Dtest=$selected" test -B
+```
+
+The initial lean run caught the broad d3 policy in the S3K reverse-gravity
+control. The final production candidate restores that control, moves the
+policy to the Turtloid, and detaches the capsule button on body unload.
+A combined rerun of the replay and unit selectors above, with
+`TestTurtloidBadnikInstance` added, used `env -u JAVA_TOOL_OPTIONS`,
+`-Ptrace-replay`, one Surefire fork, and report directories
+`target/l4-native-contact/final-surefire` and
+`target/l4-native-contact/final-traces`. It reproduced all eight trace
+outcomes with three remaining campaign assertions. Of 259 cases, 255
+passed. The fourth assertion came from the new Turtloid unit setup,
+which omitted the position snapshot and was blocked by the first-dispatch
+gate. There were zero execution errors or skips. The follow-up reruns
+`TestSolidObjectManager` after that fixture-only correction.
+
+```bash
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py --lean \
+  -Dmse=off -Dopenggf.headless.gl=surfaceless-egl \
+  -Dopenggf.surefire.reports=target/l4-native-contact/solid-recheck \
+  -Dtest=TestSolidObjectManager test -B
+```
+
+All 89 solid-contact cases passed after the setup correction. Across the
+259 selected cases, the final outcomes are 256 passes, the three campaign
+assertions above, zero execution errors, and zero skips. A direct contact
+probe with a rolling height of 28 and standing radius 19 independently
+lands at Y 61 with the new policy and Y 66 with the old override.

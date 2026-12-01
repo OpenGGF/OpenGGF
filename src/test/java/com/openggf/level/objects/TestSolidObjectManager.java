@@ -13,6 +13,7 @@ import com.openggf.game.solid.PlayerSolidContactResult;
 import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.game.sonic2.objects.EggPrisonObjectInstance;
+import com.openggf.game.sonic2.objects.badniks.TurtloidBadnikInstance;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.objects.CnzCylinderInstance;
 import com.openggf.game.sonic1.objects.Sonic1CollapsingLedgeObjectInstance;
@@ -2608,6 +2609,30 @@ public class TestSolidObjectManager {
         } finally {
             GameModuleRegistry.setCurrent(previous);
         }
+    }
+
+    @Test
+    void s2TurtloidLandingKeepsTheRollClearLiftWithStandingRadii() {
+        var platform = new TurtloidBadnikInstance(new ObjectSpawn(100, 100, 0x9A, 0, 0, false, 0));
+        ObjectManager manager = buildManager(platform);
+        platform.snapshotPreUpdatePosition();
+        TestPlayableSprite player = new TestPlayableSprite((short) 0, (short) 0);
+        player.useGameRules(GameRules.SONIC_2);
+        player.setWidth(20);
+        player.setHeight(28);
+        player.applyStandingRadii(false);
+        player.setCentreX((short) 100);
+        player.setCentreY((short) 64);
+        player.setAir(true);
+        player.setYSpeed((short) 0x100);
+        player.setRollingFlagPreserveRadii(true);
+        assertEquals(19, player.getYRadius());
+
+        runObjectPass(manager, player);
+
+        assertTrue(player.isOnObject());
+        assertFalse(player.getRolling());
+        assertEquals(61, player.getCentreY(), "RideObject_SetRide keeps the five-pixel roll-clear lift");
     }
 
     @Test

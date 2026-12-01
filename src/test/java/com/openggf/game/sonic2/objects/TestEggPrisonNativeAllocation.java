@@ -79,6 +79,26 @@ class TestEggPrisonNativeAllocation {
     }
 
     @Test
+    void dormantEndCheckerKeepsItsSlotAcrossBodyUnloadAndRewind() {
+        Harness h = harness(Set.of(41, 42, 43));
+        h.manager.setRewindInPlaceRestoreEnabledForTest(false);
+        h.step(0);
+        h.manager.removeDynamicObject(h.prison);
+        h.step(1);
+        assertEquals(43, componentSlot(h.manager, "EggPrisonBrokenSlotChild"));
+
+        RewindRegistry registry = new RewindRegistry();
+        registry.register(h.manager.rewindSnapshottable());
+        var detached = registry.capture();
+        var checker = h.manager.getActiveObjects().stream()
+                .filter(o -> o.getName().equals("EggPrison Broken Slot")).findFirst().orElseThrow();
+        h.manager.removeDynamicObject(checker);
+        registry.restore(detached);
+        h.step(2);
+        assertEquals(43, componentSlot(h.manager, "EggPrisonBrokenSlotChild"));
+    }
+
+    @Test
     void lowerLockFirstMovesOnThePassAfterTheBodyArmsIt() throws Exception {
         assertLockArming(Set.of(16, 20, 35), 0);
     }

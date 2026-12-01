@@ -54,8 +54,12 @@ under the matching area heading; see the
 
 - **Sonic 2:** Sky Chase Turtloids use the cartridge's landing window.
   Their shots launch from the body and expire using sprite visibility.
+  Platform landings preserve the roll-clear lift, and enemy contacts use
+  the cartridge's coordinate word checks at the screen top. The Wing
+  Fortress boss can take another hit after its flash within an open phase.
   Emerald Hill 2 keeps its camera and Tails bounds moving forward after
-  the boss is defeated.
+  the boss is defeated. Eggmobile wheels and capsule components keep
+  their cartridge allocation and retirement order through the stage clear.
 
 - **ROM item placement in Sonic 1, Sonic 3 & Knuckles and Sonic CD.** Unlock
   each game's original debug cheat to move the cursor, cycle the current
@@ -1799,6 +1803,7 @@ under the matching area heading; see the
   Fresh KiS2 campaign entries record the ROM's placement branch so replay
   fills the player-history buffer before the initial terrain probe.
   S2 and KiS2 checkpoint returns and Tornado starts replay the locked title
-  passes from native placement. Sky Chase initializes the Tornado's velocity
-  before the first object pass, and Wing Fortress moves the plane on the
-  last tick of its opening countdown.
+  passes from native placement. Stock checkpoint returns clear the ring
+  bank before a pickup during those passes. Sky Chase initializes the
+  Tornado's velocity before the first object pass, and Wing Fortress moves
+  the plane on the last tick of its opening countdown.

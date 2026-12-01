@@ -309,6 +309,14 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
     }
 
     @Override
+    public boolean usesPlatformObjectLandingSnap() {
+        // With d3 as the contact height, the relative snap already matches
+        // PlatformObject_ChkYRange (s2.asm:35968-35985). A second snap after
+        // RideObject_SetRide (s2.asm:36016-36030) would erase the roll-clear lift.
+        return false;
+    }
+
+    @Override
     public boolean rejectsZeroDistanceTopSolidLanding() {
         // PlatformObject_ChkYRange (s2.asm:35968-35977) accepts only
         // -$10 through -1 after subtracting the player's bottom plus four.

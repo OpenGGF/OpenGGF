@@ -672,10 +672,9 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
 
     @Override
     protected void onHitTaken(int remainingHits) {
-        // Touch_Enemy_Part2 clears collision_flags. ObjC5_HandleHits only
-        // restores them after the laser-shot status bit is set.
-        collisionActive = false;
-        collisionSuppressedAfterHit = true;
+        // ObjC5_HandleHits (s2.asm:82140-82167) restores collision when the
+        // $20 flash expires within the open phase. The base hit timer masks
+        // the flags during that interval and leaves the phase gate intact.
     }
 
     @Override

@@ -27,6 +27,14 @@ The positioned propeller and early thruster are controlled witnesses. In both
 stock WFZ traces the thruster child arrives after its cue drains. The tests
 leave full-route pixel parity and other preloaded sprite sheets open.
 
+S2 checkpoint and contact maintenance uses the stock EHZ1 return, both EHZ2
+boss-to-results routes, both Sky Chase campaign segments and the Wing Fortress
+level-select control. Focused fixtures cover the boss child slots, dormant
+capsule checker rewind, landing lift and hit-flash collision restore. The
+[frontier log](trace-frontier-log.md#2026-12-01---s2-checkpoint-rings-sky-chase-contacts-and-boss-slot-order)
+records the remaining campaign comparisons. Continuous run-chain replay,
+whole-route rewind and additional viewport and team combinations remain open.
+
 HCZ1 badnik score allocation (2026-11-22): the [HCZ1 matrix](../architecture/validation/levels/s3k-hcz1-sonic.md#badnik-score-popup-dispatch-2026-11-22)
 records the native slot and movement on rows 417–418. Manager tests cover
 both dispatch orders, a full object table and recreation between passes.

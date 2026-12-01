@@ -532,7 +532,7 @@ public final class TraceReplaySessionBootstrap {
 
         var loop = loopFactory.get();
         TraceSegmentCarriedState carried =
-                TraceSegmentCarriedStateImport.importAtSegmentEntry(trace, fixture.sprite());
+                TraceSegmentCarriedStateImport.importAtSegmentEntry(trace, fixture.sprite(), post != null);
         if (post != null) {
             level.consumeTitleCardRequest();
             loop.enterTitleCard(zone, act);
