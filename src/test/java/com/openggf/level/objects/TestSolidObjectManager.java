@@ -798,6 +798,41 @@ public class TestSolidObjectManager {
     }
 
     @Test
+    public void foldedSolidTopWidthRejectionRetainsOnlyThePushingPiecesLatch() {
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        for (boolean samePiece : new boolean[] {true, false}) {
+            var object = new NarrowLandingMultiPieceSolid();
+            ObjectManager manager = buildManager(object);
+            var player = new TestPlayableSprite((short) 0, (short) 0);
+            player.useGameRules(GameRules.SONIC_3K);
+            player.setWidth(20);
+            player.setHeight(20);
+            player.setAir(false);
+            player.setXSpeed((short) 0x100);
+            player.setCentreX((short) 59);
+            player.setCentreY((short) 97);
+            player.setAnimationId(5);
+            runObjectPass(manager, player);
+            assertTrue(player.getPushing(), "the first piece establishes its side-push latch");
+
+            int anchorX = object.getPieceX(samePiece ? 0 : 1);
+            player.setCentreX((short) (anchorX + 0x29));
+            player.setCentreY((short) (100 - 8 - player.getYRadius()));
+            runObjectPass(manager, player);
+            assertFalse(player.isOnObject(), "the player is outside the fresh-landing width");
+            assertEquals(samePiece, player.getPushing(), "only the first piece can retain its push");
+            assertEquals(samePiece, manager.hasObjectPushingBit(player));
+            assertEquals(samePiece ? 5 : 0, player.getAnimationId());
+
+            player.setCentreX((short) (anchorX + 0x2C));
+            runObjectPass(manager, player);
+            assertFalse(player.getPushing(), "the ordinary horizontal miss releases the push");
+            assertFalse(manager.hasObjectPushingBit(player));
+            assertEquals(0, player.getAnimationId());
+        }
+    }
+
+    @Test
     public void preservedMultiPieceRidingPushDoesNotPublishReleaseAnimationWord() {
         GameModuleRegistry.setCurrent(new Sonic2GameModule());
         SolidObjectParams params = new SolidObjectParams(16, 8, 8);
@@ -3085,6 +3120,37 @@ public class TestSolidObjectManager {
         public void setPlayerPushing(PlayableEntity player, boolean pushing) {
             lastPushingState = pushing;
             pushingStateChanges++;
+        }
+    }
+
+    private static final class NarrowLandingMultiPieceSolid extends TestMultiPieceSolidObject {
+        private NarrowLandingMultiPieceSolid() {
+            super(100, 100, new SolidObjectParams(0x2B, 8, 8));
+        }
+
+        @Override
+        public int getPieceCount() {
+            return 2;
+        }
+
+        @Override
+        public int getPieceX(int pieceIndex) {
+            return super.getPieceX(pieceIndex) + pieceIndex * 100;
+        }
+
+        @Override
+        public boolean usesPieceScopedStandingBits() {
+            return true;
+        }
+
+        @Override
+        public boolean usesPieceSpecificLandingHalfWidths() {
+            return true;
+        }
+
+        @Override
+        public int getPieceLandingHalfWidth(int pieceIndex) {
+            return 0x20;
         }
     }
 

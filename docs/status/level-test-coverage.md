@@ -19,6 +19,9 @@ and [spike-ball launch and finale rewind](../architecture/validation/levels/s3k-
 
 Additional focused checks cover [Flying Battery powered balance](../architecture/validation/levels/s3k-fbz-act1.md#powered-edge-balance-2026-12-01)
 and [IceCap swing landings and Star Pointer activation](../architecture/validation/levels/s3k-icz-act1.md#fresh-swing-landings-and-star-pointer-activation-2026-12-01).
+Replay and component checks also cover
+[Launch Base turret explosions and spilled rings](../architecture/validation/levels/s3k-lbz-act2.md#turret-explosion-timing-and-spilled-rings-2026-12-01)
+and [IceCap push state at the landing edge](../architecture/validation/levels/s3k-icz-act1.md#swing-platform-push-at-the-landing-edge-2026-12-01).
 
 S2 native debug placement uses focused EHZ1 controller, cursor acceleration,
 rewind and sidekick collision checks, a CPZ1 tube entry control, SCZ1 camera

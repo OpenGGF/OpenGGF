@@ -2158,6 +2158,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             return com.openggf.game.mutators.ObjectHeadRole.BOSS;
         }
         private transient S3kBossExplosionController controller;
+        private boolean dispatchInitialExplosion;
         private final com.openggf.game.rewind.RewindStateful<?> controllerRewind =
                 com.openggf.game.sonic3k.objects.S3kBossExplosionInternalAccess.rewindState(
                         () -> controller, value -> controller = value, () -> services().rng());
@@ -2169,6 +2170,10 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             super(new ObjectSpawn(x & 0xFFFF, y & 0xFFFF, OBJECT_ID, 0, 0, false, 0),
                     "LBZFinalBoss1ExplosionShower");
             this.controller = new S3kBossExplosionController(x & 0xFFFF, y & 0xFFFF, subtype, services().rng());
+            // Obj_CreateBossExplosion (sonic3k.asm:176750-176775) tail-calls Obj_Wait
+            // from a fresh slot, so its zero timer emits immediately. Subtype $04
+            // selects Obj_WaitForParent instead.
+            this.dispatchInitialExplosion = subtype == 0 || subtype == 0x0C;
         }
 
         @Override
@@ -2186,7 +2191,12 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
                 ObjectLifetimeOps.expireDynamic(this);
                 return;
             }
-            controller.tick();
+            if (dispatchInitialExplosion) {
+                dispatchInitialExplosion = false;
+                controller.dispatchCreation();
+            } else {
+                controller.tick();
+            }
             for (S3kBossExplosionController.PendingExplosion pending : controller.drainPendingExplosions()) {
                 if (pending.playSfx()) {
                     services().playSfx(Sonic3kSfx.EXPLODE.id);

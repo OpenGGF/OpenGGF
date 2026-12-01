@@ -314,3 +314,11 @@ after the boss retires. `loc_72BBC` (sonic3k.asm:152201-152214) allocates the
 helper independently, and the zone slice passes its first projectile hit
 and the finale rewind boundary. Wider route and presentation obligations
 remain open.
+
+## Turret explosion timing and spilled rings (2026-12-01)
+
+`TestLbzFinalBoss1Instance#explosionShowerConsumesHarnessRngStream` checks
+that the copied-position shower emits on its first slot dispatch and again
+three dispatches later. The zone slice exercises the resulting slot order when
+Sonic spills his rings during the turret fight. The first returning ring
+bounces in slot 47 on frame 43212 and is collected at 43213.

@@ -842,3 +842,11 @@ the first parent move. The slice checks a launched point's touch timing.
 The slice qualification uses the local tension-bridge rewind prerequisite
 from `a46c646a08`. Cold routes, roster breadth and native presentation
 remain open.
+
+## Swing platform push at the landing edge (2026-12-01)
+
+`TestSolidObjectManager#foldedSolidTopWidthRejectionRetainsOnlyThePushingPiecesLatch`
+checks the narrow landing rejection on the same piece that established
+the push, then on its sibling. The Sonic+Tails standalone segment exercises
+two rejected landings with the push state retained and its release when Sonic
+leaves the broad overlap.

@@ -18,8 +18,9 @@ under the matching area heading; see the
 
 - IceCap's swinging platforms return beneath their chain anchors after short swings,
   and riders on ice cubes use the original balance width. New landings keep
-  the lower swinging platform's original width. Star Pointer sets up its
-  orbiting points on the cartridge's initialization pass.
+  the lower swinging platform's original width, including the push state
+  when a landing just outside that width is rejected. Star Pointer sets up
+  its orbiting points on the cartridge's initialization pass.
 
 - Native riders regain movement at the end of automatic tunnels. Sonic's
   landing animation can replace his Super transformation pose on the same frame.
@@ -33,7 +34,9 @@ under the matching area heading; see the
 
 - Launch Base Act 2's linked boss platforms carry riders as they swing.
   The spike balls initialize before their first movement, and rewind can
-  capture Tails' control lock after the launch boss retires.
+  capture Tails' control lock after the launch boss retires. The turret's
+  defeat explosions start immediately, restoring the original timing of
+  nearby spilled rings.
 
 - Super and Hyper Sonic use the original single balance pose at ledges in
   Sonic 3 & Knuckles.

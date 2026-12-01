@@ -343,6 +343,7 @@ public final class ObjectSolidContactController {
     private int multiPieceEarlierPiecesResolvedUpTo = -1;
     private ObjectInstance multiPieceEarlierPiecesInstance;
     private boolean multiPieceEarlierPiecesPushing;
+    private boolean multiPieceEarlierPiecesPreservePushLatch;
 
     private record ProjectedPreMovementX(int centerX, int subpixel) {}
 
@@ -1035,6 +1036,7 @@ public final class ObjectSolidContactController {
         multiPieceEarlierPiecesResolvedUpTo = -1;
         multiPieceEarlierPiecesInstance = null;
         multiPieceEarlierPiecesPushing = false;
+        multiPieceEarlierPiecesPreservePushLatch = false;
 
         Ride state = contactState.rideFor(player);
         ObjectInstance ridingObject = state != null ? state.object() : null;
@@ -1165,7 +1167,10 @@ public final class ObjectSolidContactController {
                     provider.setPlayerPushing(player, true);
                     InitialObjectDispatchController.requireCurrent(initialDispatch);
                 }
-            } else if (contactState.clearObjectPushingBit(player, instance)) {
+            } else if (!result.preservesPushLatch()
+                    && !(instance == multiPieceEarlierPiecesInstance
+                         && multiPieceEarlierPiecesPreservePushLatch)
+                    && contactState.clearObjectPushingBit(player, instance)) {
                 boolean foldedSiblingNoCollisionRelease = result.standing()
                         && result.aggregateContact() != null
                         && !result.aggregateContact().touchSide();
@@ -1742,7 +1747,8 @@ public final class ObjectSolidContactController {
             boolean pushing,
             int pieceIndex,
             SolidContact aggregateContact,
-            int overridePieceIndex) {}
+            int overridePieceIndex,
+            boolean preservesPushLatch) {}
 
     /**
      * Resolve the side/push contact of the sibling pieces allocated before the
@@ -1760,6 +1766,7 @@ public final class ObjectSolidContactController {
         var initialDispatch = InitialObjectDispatchController.currentReservation(objectManager);
         boolean anyPushing = false;
         SolidRoutineProfile solidProfile = InitialObjectDispatchController.afterCallback(initialDispatch, multiPiece.getSolidRoutineProfile());
+        boolean pieceScoped = InitialObjectDispatchController.afterCallback(initialDispatch, multiPiece.usesPieceScopedStandingBits());
         for (int i = 0; i < ridingPieceIndex && i < InitialObjectDispatchController.afterCallback(initialDispatch, multiPiece.getPieceCount()); i++) {
             boolean standingBitWasSetAtEntry = contactState.hasObjectStandingBit(player, instance, i)
                     || contactState.wasObjectStandingBitSetThisFrame(player, instance, i);
@@ -1773,6 +1780,7 @@ public final class ObjectSolidContactController {
                 slopedAdapter = InitialObjectDispatchController.afterCallback(initialDispatch, SlopedSolidRoutineProfile.adapt(sloped));
                 slopeData = InitialObjectDispatchController.afterCallback(initialDispatch, slopedAdapter.getSlopeData());
             }
+            lastContactMissPreservesPushLatch = false;
             SolidContact contact;
             if (slopeData != null && shouldUseSlopeForContact(instance, slopedAdapter)) {
                 SolidContact probe = resolveSlopedContact(player, anchorX, anchorY, params.halfWidth(),
@@ -1784,6 +1792,9 @@ public final class ObjectSolidContactController {
             } else {
                 contact = resolveContact(player, anchorX, anchorY, params.halfWidth(), halfHeight,
                         solidProfile, useStickyBuffer, instance, i, true);
+            }
+            if (pieceScoped) {
+                multiPieceEarlierPiecesPreservePushLatch |= rememberMultiPiecePush(player, instance, i, contact);
             }
             if (contact != null) {
                 if (contact.pushing()) {
@@ -1807,6 +1818,7 @@ public final class ObjectSolidContactController {
         boolean anyTouchTop = false;
         boolean anyTouchBottom = false;
         boolean anyTouchSide = false;
+        boolean preservesPushLatch = false;
 
         int standingPieceIndex = -1;
         // ROM Solid_ResetFloor takeover: while the player rides one piece (held by
@@ -1903,6 +1915,7 @@ public final class ObjectSolidContactController {
                 slopeData = InitialObjectDispatchController.afterCallback(initialDispatch, slopedAdapter.getSlopeData());
             }
 
+            lastContactMissPreservesPushLatch = false;
             SolidContact contact;
             if (slopeData != null && shouldUseSlopeForContact(instance, slopedAdapter)) {
                 contact = resolveSlopedContact(player, anchorX, anchorY, params.halfWidth(),
@@ -1948,6 +1961,9 @@ public final class ObjectSolidContactController {
                 // Pass piece index so sticky buffer only applies to the piece being ridden
                 contact = resolveContact(player, anchorX, anchorY, params.halfWidth(), halfHeight,
                         solidProfile, useStickyBuffer, instance, i, true);
+            }
+            if (pieceScopedStanding) {
+                preservesPushLatch |= rememberMultiPiecePush(player, instance, i, contact);
             }
             if (contact == null) {
                 continue;
@@ -2025,7 +2041,15 @@ public final class ObjectSolidContactController {
         return new MultiPieceContactResult(
                 anyStanding, anyPushing,
                 standingPieceIndex, aggregateContact,
-                overridePieceIndex);
+                overridePieceIndex, preservesPushLatch);
+    }
+
+    private boolean rememberMultiPiecePush(PlayableEntity player, ObjectInstance instance,
+            int pieceIndex, SolidContact contact) {
+        // loc_1E198 (sonic3k.asm:41680-41681) returns without clearing this
+        // native slot's latch. A folded sibling cannot retain it for the owner.
+        return contactState.updatePiecePushingBit(player, instance, pieceIndex,
+                contact != null && contact.pushing(), contact == null && lastContactMissPreservesPushLatch);
     }
 
     /**
@@ -3128,7 +3152,9 @@ public final class ObjectSolidContactController {
                 // ROM loc_1E154 branches to loc_1E198 here. Unlike the ordinary
                 // no-overlap path at loc_1E0A2, this does not call sub_1E0C2, so
                 // a previously set native pushing bit remains authoritative.
-                lastContactMissPreservesPushLatch = true;
+                if (apply) {
+                    lastContactMissPreservesPushLatch = true;
+                }
                 return null;
             }
 

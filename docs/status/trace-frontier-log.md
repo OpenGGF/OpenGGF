@@ -125950,3 +125950,57 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dopenggf.surefire.reports=target/surefire-l11-lbz-post-results \
   -Dopenggf.trace.reports=target/trace-l11-lbz-post-results test -B
 ```
+
+## 2026-12-01 — L11 replay comparison count, turret explosions and IceCap push
+
+Reclassifying the 46,244 planned LBZ rows with the production replay phase
+and gameplay-admission functions gives 46,057 gameplay comparisons at both
+`7ccab30740` and `aa04cb7517`. The earlier report includes 18 additional
+`hardware_timing.unmatched_completions` entries on VBlank-only rows.
+`TraceBinder.compareRecordedHardwareCompletions` adds them to the report
+independently of gameplay comparison. The later report has zero unmatched
+completions, accounting for the full difference from 46,075 to 46,057.
+
+The Launch Base turret shower reaches `Obj_BossExpControl1` via the zeroed
+`Obj_Wait` on its first dispatch. `Obj_CreateBossExplosion`
+(sonic3k.asm:176750-176775) selects this path for the copied-position
+shower. In the slice, the first emission moves back to its native slot
+dispatch, which restores the occupied slots at the subsequent ring spill.
+The affected ring lands in slot 47 and runs its `loc_1A75C`
+(sonic3k.asm:35664-35682) floor probe at frame 43212, one frame before its
+previous engine bounce. Sonic collects it on frame 43213.
+
+The IceCap lower swing piece rejects a fresh top contact outside its
+`width_pixels` window. The `loc_1E154` (sonic3k.asm:41651-41661) exit
+through `loc_1E198` (sonic3k.asm:41680-41682) keeps the native slot's
+existing push latch. Folded solids now retain the latch only for the piece
+that owned it. The IceCap segment keeps Sonic pushing at frames 4758 and
+4759 and releases the latch on the first broad-overlap miss at 4760.
+
+The LBZ test checks the first explosion RNG draw on initial dispatch and the
+three-dispatch reload. The ICZ component test checks both the owning piece
+and a sibling. Both tests fail at their intended assertion with the parent
+runtime classes.
+
+| Replay | Prior first error | Candidate first error | Grouped errors | Compared / planned rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kLbzZoneSliceTraceReplay` | f43213 `rings` (1/0) | f45381 `player_mapping_frame` ($C4/$55) | 25 → 22 | 46,057 / 46,244 |
+| `TestS3kSonicTailsIczSegmentTraceReplay` | f4758 `status_byte` ($20/$00) | f6000 `camera_y` ($039E/$039F) | 1,292 → 1,288 | 17,947 / 18,043 |
+
+The compared and planned counts are identical to each baseline. The LBZ
+report removes six divergent frame/field pairs and the ICZ report removes
+nine. Neither report adds a pair or changes the recorded values in any
+remaining divergence group. All six replays completed the `all` gate with
+zero trace warnings. The standalone LBZ, opening AIZ, opening HCZ and HCZ2
+control reports are identical to their saved baselines.
+
+Java 25 with the verified S3K ROM ran 228 cases. All 222 component and
+required checks passed, including 60 S3K keep-green cases. The opening AIZ
+and HCZ replays also passed. Four residual replay assertions remained, with
+zero execution errors or skips. The two target residuals are recorded above.
+The LBZ standalone first error is f2835 `tails_air` and HCZ2 is f6640
+`player_animation_id`.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments '-Dtest=TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kSonicTailsIczSegmentTraceReplay,TestLbzFinalBoss1Instance,TestLbzFinalBoss1GraphRewind,TestLbzFinalBoss1FieldDisposition,TestSolidObjectManager,TestSolidContactMemory,TestSolidExecutionRewindSnapshot,TestS3kIczSwingingPlatformObject,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay' -Dopenggf.trace.reports=target/trace-l11-lbz-rings-icz-push -Dtrace.print.summary=true test -B
+```
