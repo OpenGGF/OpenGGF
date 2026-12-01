@@ -6,6 +6,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -18,12 +19,13 @@ import java.util.List;
  * {@code stage_layer} 1 for an {@code oSubtype2} 2 bomb).
  */
 @CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
-final class MmzBigbomPart extends MmzObject implements TouchResponseProvider, ObjectVisualFacing.NonDirectional {
+final class MmzBigbomPart extends MmzObject implements TouchResponseProvider, ObjectVisualFacing.NonDirectional,
+        SpawnRewindRecreatable {
     enum Kind { FUSE, EXPLOSION, DEBRIS }
 
-    private final Kind kind;
-    private final MmzBigbom controller;          // oVar3E
-    private final int sub2;
+    private Kind kind;
+    private int controllerSlot;                  // oVar3E of the fuse
+    private int sub2;
     private int routine;
     private int timer;                           // oVar2A of the fuse and explosion
     private int speedX;                          // oVar2A of the debris (16.16)
@@ -32,12 +34,18 @@ final class MmzBigbomPart extends MmzObject implements TouchResponseProvider, Ob
     private int mapFrame;
     private int spriteFlip;
     private boolean initialised;
-    private CdAnimator animator;
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
 
-    MmzBigbomPart(ObjectSpawn spawn, Kind kind, MmzBigbom controller, int sub2, int flip, int speedX, int speedY) {
+    private MmzBigbomPart(ObjectSpawn spawn) {
+        this(spawn, Kind.FUSE, -1, 0, 0, 0, 0);
+    }
+
+    MmzBigbomPart(ObjectSpawn spawn, Kind kind, int controllerSlot, int sub2, int flip, int speedX, int speedY) {
         super(spawn, "BigbomPart");
         this.kind = kind;
-        this.controller = controller;
+        this.controllerSlot = controllerSlot;
         this.sub2 = sub2;
         this.spriteFlip = flip;
         this.speedX = speedX;
@@ -74,7 +82,7 @@ final class MmzBigbomPart extends MmzObject implements TouchResponseProvider, Ob
                 animate("bigbomFuseAnimations");
             }
             default -> {                                                   // Routine6
-                if (!controller.isDestroyed()) controller.advanceRoutine();
+                if (slotOccupant(controllerSlot) instanceof MmzBigbom controller) controller.advanceRoutine();
                 setDestroyed(true);
             }
         }
