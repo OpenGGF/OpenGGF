@@ -20,7 +20,6 @@ import com.openggf.trace.TraceRunManifest;
 import com.openggf.trace.replay.CdStageReplaySession.Admission;
 import com.openggf.trace.replay.CdStageTraceComparison;
 import com.openggf.trace.replay.runs.CdRunReplaySession;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -135,8 +134,7 @@ class TestSonicCdRunChain {
 
     private static Path titleCandidate() {
         String directory = System.getProperty("soniccd.title.run.directory");
-        Assumptions.assumeTrue(directory != null, "Set soniccd.title.run.directory to the native title candidate");
-        return Path.of(directory);
+        return directory == null ? runRoot().resolve("title-new-game") : Path.of(directory);
     }
 
     private static Path runRoot() {

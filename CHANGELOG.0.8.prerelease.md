@@ -1079,6 +1079,7 @@ under the matching area heading; see the
   New Game and into Palmtree Panic Act 1. Headless replay can compare the title
   and first stage at their physical movie rows, including title lag and the
   production stage-load boundary.
+  The trace suite includes a native USA movie covering this boundary.
 
 - Sonic CD campaign capture recognizes giant-ring entry, special-stage gameplay
   and results, and the return to the next act. The trace suite includes the
