@@ -125703,3 +125703,52 @@ The follow-up `python3 tools/testing/maven_queue.py --lean -Dmse=off
 -Dopenggf.surefire.reports=target/l1-slots-presentation/surefire
 -Dtest=TestS3kSlotPresentationParity test -B` passed all seven cases, with
 zero skips. Across the batch and this rerun all 113 selected cases passed.
+
+## 2026-12-01 — IceCap Eggman monitor hurt
+
+IceCap's recorded Eggman monitor contents (slot 33) advance from routine
+`$02` to `$04` at the award apex. `loc_1D850` (sonic3k.asm:40777-40791)
+dispatches `Monitor_Give_Eggman` (sonic3k.asm:40808-40810), which calls
+`sub_24280` (sonic3k.asm:49245-49262). The hurt gate precedes subtraction
+of the live 8:8 Y velocity from the player's full 16:16 position. Here the
+post-gravity velocity is `$0338`. The subtraction and the subsequent rolling
+reset account for Sonic's native `$0948.8200` Y. The contents position also
+supplies the source of the knockback.
+
+Base `ee3c4219a9`, branch `bugfix/ai-trace-s3k-bridge-rewind`.
+`TestS3kSonicTailsIcz2SegmentTraceReplay` advanced from `y` at frame 483
+($0948 / $094B) to `tails_y` at frame 2290 ($05FC / $05FB). The gate
+completed with zero warnings and zero harness errors. Grouped errors fell
+from 1,724 on 6,282 compared rows to 450 on 6,263 compared rows, out of
+6,401 planned rows in each run. The reports remove 87,684 frame/field
+error pairs and add 1,110 pairs across the already-divergent rows 4739–6120.
+The replay assertion still fails on these later disagreements.
+
+Java 25, verified S3K ROM, surfaceless EGL and no process display connection.
+The comparison was taken in the combined lane run before the separate LRZ
+door change was handed to L2. ICZ uses the S3KL object set. The handed-off
+LRZ door belongs to the SKL object set.
+
+Command `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments
+-Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true
+-Dopenggf.surefire.reports=target/l1-icz-lrz/surefire
+-Dopenggf.trace.reports=target/l1-icz-lrz/trace -Dtest=<classes below> test -B`.
+
+- `TestS3kSonicTailsIcz2SegmentTraceReplay` and `TestS3kSonicTailsLrzSegmentTraceReplay`.
+- `TestSonic3kMonitorObjectInstance` (both packages), `TestS3kMonitorContentsLifecycle`,
+  `TestS3kMonitorGraphRewind`, `TestSolidObjectManager`, `TestSolidContactMemory`,
+  `TestLrzDoorsButtonsAndTriggers` and `TestLrzDoorButtonRewindSpots`.
+- `TestS3kAiz1SkipHeadless`, `TestSonic3kLevelLoading`,
+  `TestSonic3kBootstrapResolver` and `TestSonic3kDecodingUtils`.
+
+The initial batch ran 226 cases with four failures and zero skips. These were
+the two segment assertions and two monitor rewind cases whose mock depended
+on the previous damage-source X. Both new Eggman regressions passed.
+
+After the LRZ handoff, the monitor-only rerun
+`python3 tools/testing/maven_queue.py -Dmse=off
+-Dopenggf.headless.gl=surfaceless-egl
+-Dopenggf.surefire.reports=target/l1-icz-lrz-rewind/surefire
+-Dtest=TestS3kMonitorGraphRewind test -B` passed all 11 cases with zero
+skips. Its two Eggman witnesses now verify the contents position as the
+expected damage source and retain their payout and rewind assertions.

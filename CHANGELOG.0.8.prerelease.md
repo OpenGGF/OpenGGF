@@ -38,6 +38,9 @@ under the matching area heading; see the
 - **IceCap ice fragments** keep their object slots until the cartridge would
   free them. Spilled rings use the resulting object slots for their floor checks.
 
+- **Eggman monitors in Sonic 3 & Knuckles** roll back the player's vertical
+  movement before an accepted hit and knock the player away from the contents.
+
 - **Sky Sanctuary** now matches the cartridge's diagonal bridge release,
   rotating-platform jump, retracting-spring contact, arena-camera bounds and GHZ replica chain timing.
 
