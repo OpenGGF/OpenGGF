@@ -125612,3 +125612,23 @@ checks with no neutral-tail alignment.
   passed 211 tests with zero skips using the verified USA disc. The canonical
   run test had zero comparison errors through BK2 row 7399 for Act clear and
   row 7999 for both warps. It admitted the recorded loads at 6948, 4859 and 4843.
+
+## 2026-12-01 - Sonic CD special-stage campaign observations
+
+Native capture on the Sonic CD USA disc produced a won and a failed
+controller-only excursion through the R11A giant ring. Both first enter
+Special Stage 1 at BK2 row 9108. The failed results and R12A begin at 14289
+and 15244. The win's results and R12A begin at 11265 and 12219. Native carries
+Time Stones masks $00 and $01 into the respective returning levels. The two
+payload inventories await owner approval outside Git.
+
+The OpenGGF baseline is `32d5f03059`. The special-stage disc entry reached
+the native physical row in replay. The engine's white fade advances on every
+physical row, while SPMM's `VInterrupt` diverts to `VInt_Lag` on 16 rows
+while the palette routine has yet to request another `VSync` (Special
+Stage/Main.asm:884–890,2493–2564). The read-only hook confirmed entry on each
+of those rows with the wait bit clear. Native's first main-loop update is
+at 9149. This is a scheduling gap inside the loaded program. Recorded
+disc readiness releases the prepared session once at entry, and the
+subsequent comparison exposes the fade divergence. See the
+[Lane C special-stage evidence](../architecture/plans/2026-11-30-sonic-cd-trace-parity.md#lane-c-special-stage-excursion).

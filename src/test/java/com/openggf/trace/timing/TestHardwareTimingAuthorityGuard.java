@@ -668,7 +668,8 @@ class TestHardwareTimingAuthorityGuard {
                     Pattern.compile("\\b(?:loadStageEntries|stageLoadEntryOnly|verifyStageEntryRow|stageEntryDue)\\s*\\("),
                     " reaches CD run readiness outside its timing port and run coordinator"));
         }
-        if (!relative.equals("com/openggf/game/soniccd/SonicCdLevelInitProfile.java")) {
+        if (!Set.of("com/openggf/game/soniccd/SonicCdLevelInitProfile.java",
+                "com/openggf/game/soniccd/special/CdSpecialStageProvider.java").contains(relative)) {
             violations.addAll(scanAccess(relative, code,
                     Pattern.compile("\\bserviceHardwareTimingBoundary\\s*\\(\\s*(?:HardwareServiceBoundary\\.)?STAGE_LOAD_ENTRY"),
                     " services CD stage entry outside the prepared load"));

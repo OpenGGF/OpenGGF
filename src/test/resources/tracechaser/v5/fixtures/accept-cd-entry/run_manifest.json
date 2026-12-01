@@ -16,8 +16,24 @@
       "zone_id": 1
     },
     {
-      "act": 2,
       "bk2_frame_offset": 15,
+      "dir": "special",
+      "kind": "special_stage",
+      "special_stage_index": 0,
+      "trace_frame_count": 1,
+      "trace_profile": "scd_special_stage"
+    },
+    {
+      "bk2_frame_offset": 25,
+      "dir": "results",
+      "kind": "special_stage_results",
+      "special_stage_index": 0,
+      "trace_frame_count": 1,
+      "trace_profile": "scd_special_results"
+    },
+    {
+      "act": 2,
+      "bk2_frame_offset": 35,
       "dir": "seg1",
       "kind": "level",
       "stage_file": "R12A",
@@ -30,10 +46,22 @@
   "trace_schema": 5,
   "transitions": [
     {
-      "entry_kind": "level_advance",
+      "entry_kind": "giant_ring",
       "from_segment": 0,
       "mode_change_bk2_frame": 6,
       "to_segment": 1
+    },
+    {
+      "entry_kind": "special_results",
+      "from_segment": 1,
+      "mode_change_bk2_frame": 16,
+      "to_segment": 2
+    },
+    {
+      "entry_kind": "stage_exit",
+      "from_segment": 2,
+      "mode_change_bk2_frame": 26,
+      "to_segment": 3
     }
   ]
 }

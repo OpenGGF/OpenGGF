@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -44,10 +45,10 @@ public record TraceRunManifest(
     private static final Set<String> REMOVED_VERSION_FIELDS = Set.of(
             "run_schema", "lua_script_version", "csv_version",
             "ss_csv_version", "hardware_timing_schema");
-    public static final Set<String> SEGMENT_KINDS = Set.of("level", "special_stage", "bonus_stage");
+    public static final Set<String> SEGMENT_KINDS = Set.of("level", "special_stage", "bonus_stage", "special_stage_results");
     public static final Set<String> ENTRY_KINDS =
         Set.of("giant_ring", "starpost_special", "starpost_bonus", "stage_exit",
-            "death_restart", "level_advance", "time_warp");
+            "death_restart", "level_advance", "time_warp", "special_results");
 
     public TraceRunManifest {
         terminalAdmissionRuns = terminalAdmissionRuns == null ? null : List.copyOf(terminalAdmissionRuns);
@@ -393,7 +394,8 @@ public record TraceRunManifest(
         Set<String> segmentDirs = new HashSet<>();
         for (int i = 0; i < segments.size(); i++) {
             Segment seg = segments.get(i);
-            if (!SEGMENT_KINDS.contains(seg.kind())) {
+            if (!SEGMENT_KINDS.contains(seg.kind())
+                    || "special_stage_results".equals(seg.kind()) && !"scd".equals(game)) {
                 throw new IllegalStateException(
                     "Segment " + i + " has unknown kind '" + seg.kind() + "'");
             }
@@ -417,7 +419,7 @@ public record TraceRunManifest(
                 throw new IllegalStateException(
                     "Segment " + i + " is bonus_stage but has no bonus_stage_type");
             }
-            if ("special_stage".equals(seg.kind()) && seg.specialStageIndex() == null) {
+            if (("special_stage".equals(seg.kind()) || "special_stage_results".equals(seg.kind())) && seg.specialStageIndex() == null) {
                 throw new IllegalStateException(
                     "Segment " + i + " is special_stage but has no special_stage_index");
             }
@@ -437,7 +439,7 @@ public record TraceRunManifest(
             for (int i = 0; i < transitions.size(); i++) {
                 Transition t = transitions.get(i);
                 if (!ENTRY_KINDS.contains(t.entryKind())
-                        || "time_warp".equals(t.entryKind()) && !"scd".equals(game)) {
+                        || Set.of("time_warp", "special_results").contains(t.entryKind()) && !"scd".equals(game)) {
                     throw new IllegalStateException(
                         "Transition " + i + " has unknown entry_kind '" + t.entryKind() + "'");
                 }
@@ -469,20 +471,39 @@ public record TraceRunManifest(
                 || expectedMovieEndMode != ExpectedMovieEndMode.UNSPECIFIED) {
             throw new IllegalStateException("Sonic CD stage run requires only adjacent stage transitions");
         }
+        if (!"level".equals(segments.getFirst().kind()) || !"level".equals(segments.getLast().kind())) {
+            throw new IllegalStateException("Sonic CD runs start and end in levels");
+        }
         for (int i = 0; i < segments.size(); i++) {
             Segment segment = segments.get(i);
-            if (!"level".equals(segment.kind()) || !"scd_stage".equals(segment.traceProfile())
-                    || segment.stageFile() == null || segment.zoneId() == null || segment.act() == null
-                    || segment.traceFrameCount() == 0 || segment.specialStageIndex() != null
-                    || segment.bonusStageType() != null
+            boolean validIdentity = switch (segment.kind()) {
+                case "level" -> "scd_stage".equals(segment.traceProfile()) && segment.stageFile() != null
+                        && segment.zoneId() != null && segment.act() != null && segment.specialStageIndex() == null;
+                case "special_stage", "special_stage_results" -> ("special_stage".equals(segment.kind()) ? "scd_special_stage" : "scd_special_results")
+                        .equals(segment.traceProfile())
+                        && segment.stageFile() == null && segment.zoneId() == null && segment.act() == null
+                        && segment.specialStageIndex() != null && segment.specialStageIndex() >= 0
+                        && segment.specialStageIndex() < 7;
+                default -> false;
+            };
+            if (!validIdentity || segment.traceFrameCount() == 0 || segment.bonusStageType() != null
                     || !segment.dynamicArtInitialLedgerDescriptors().isEmpty()) {
-                throw new IllegalStateException("Invalid Sonic CD level segment " + i);
+                throw new IllegalStateException("Invalid Sonic CD program segment " + i);
             }
             if (i == transitions.size()) break;
             Transition edge = transitions.get(i);
-            if (edge.fromSegment() != i || edge.modeChangeBk2Frame()
+            Segment destination = segments.get(i + 1);
+            boolean validEdge = switch (edge.entryKind()) {
+                case "level_advance", "time_warp" -> "level".equals(segment.kind()) && "level".equals(destination.kind());
+                case "giant_ring" -> "level".equals(segment.kind()) && "special_stage".equals(destination.kind());
+                case "special_results" -> "special_stage".equals(segment.kind())
+                        && "special_stage_results".equals(destination.kind())
+                        && Objects.equals(segment.specialStageIndex(), destination.specialStageIndex());
+                case "stage_exit" -> "special_stage_results".equals(segment.kind()) && "level".equals(destination.kind());
+                default -> false;
+            };
+            if (!validEdge || edge.fromSegment() != i || edge.modeChangeBk2Frame()
                     != segment.bk2FrameOffset() + segment.traceFrameCount()
-                    || !("time_warp".equals(edge.entryKind()) || "level_advance".equals(edge.entryKind()))
                     || edge.gapAdmissionRuns != null
                     || edge.specialBonusEntryFlag() != null || edge.savedXPos() != null || edge.savedYPos() != null
                     || edge.lastStarPostHit() != null || edge.ringsBefore() != null || edge.ringsAfter() != null

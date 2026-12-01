@@ -38,7 +38,11 @@ public final class CdDiscDataSource implements GameDataSource, java.io.Closeable
 
     /** Read-only disc identity check before a stage readiness replay starts. */
     public String stageEntryFingerprint(CdStagePayload payload) throws IOException {
-        var program = assets.entry(payload.file());
+        return programEntryFingerprint(payload.file());
+    }
+
+    public String programEntryFingerprint(CdNativeFile file) throws IOException {
+        var program = assets.entry(file);
         return HardwareSubmissionFingerprint.computeCdStageEntry(
                 Math.toIntExact(program.extentBlock()), Math.toIntExact(program.size()));
     }

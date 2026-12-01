@@ -10,7 +10,14 @@ import com.openggf.game.SpecialStageViewport;
 import com.openggf.game.internal.SpecialStageStartInput;
 import com.openggf.game.nativemenu.NativeMenuSpecialStage;
 import com.openggf.game.rewind.RewindSnapshottable;
+import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdLoadTiming;
+import com.openggf.game.soniccd.CdNativeFile;
+import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
+import com.openggf.game.timing.HardwareServiceBoundary;
+import com.openggf.game.timing.HardwareWorkHandle;
+import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
 
 import java.io.IOException;
@@ -29,6 +36,7 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
     private final Supplier<CdDiscDataSource> disc;
     private CdSpecialStageAssets assets;
     private CdSpecialStageSession session;
+    private HardwareWorkHandle entryLoad;
     /** Draws the program's picture ({@link CdSpecialStageScreen}): planes, HUD, sprites and fades. */
     private final CdProgramScreenRenderer renderer = new CdProgramScreenRenderer();
     private final CdSpecialStageFloorSidesRenderer floorSidesRenderer = new CdSpecialStageFloorSidesRenderer();
@@ -93,8 +101,18 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
         CdSpecialStageEntry entry = visit != null ? visit.entry()
                 : pending != null && pending.stageId() == stageIndex ? pending
                 : CdSpecialStageEntry.normal(stageIndex, timeStones);
+        boolean pendingCampaignLoad = pending != null && pending.stageId() == stageIndex;
         pending = null;
         session = new CdSpecialStageSession(assets, entry, GameServices.graphics().getProjectionWidth());
+        var runtime = SessionManager.getCurrentGameplayMode();
+        if (visit == null && pendingCampaignLoad && runtime != null
+                && runtime.hardwareTiming().admissionPolicyFor(HardwareWorkKind.SCD_STAGE_LOAD)
+                == HardwareReadinessAdmissionPolicy.RECORDED) {
+            // SPCmd_LoadSpecStage (SPX.asm:1468-1494) loads both programs before
+            // the first startup fade wait (scddisasm/src/Special Stage/Main.asm:162-166).
+            var program = disc.get().assets().entry(CdNativeFile.SPECMAIN);
+            entryLoad = runtime.hardwareTiming().submit(CdLoadTiming.stageEntry(program));
+        }
         activeVisit = visit;
         renderer.reset();
         floorSidesRenderer.reset();
@@ -107,6 +125,13 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
     @Override
     public void update() {
         if (session == null) return;
+        if (entryLoad != null) {
+            var runtime = SessionManager.getCurrentGameplayMode();
+            runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.STAGE_LOAD_ENTRY);
+            if (!runtime.hardwareTiming().isReady(entryLoad)) return;
+            runtime.hardwareTiming().claim(entryLoad);
+            entryLoad = null;
+        }
         session.frame(held, GameServices.graphics().getProjectionWidth());
         // PlaySubFMSounds: the update's FM requests reach the driver when its output is collected
         // (Main.asm:3233, 2686-2696). They are requested by native FM ID.
@@ -151,6 +176,7 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
     @Override
     public void reset() {
         session = null;
+        entryLoad = null;
         activeVisit = null;
     }
 
@@ -158,6 +184,7 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
     public boolean ownsStartInput() {
         return session != null && !session.ended() && session.stage().flags().temporary();
     }
+    @Override public boolean isEntryPresentationReady() { return entryLoad == null; }
     @Override public boolean isInitialized() { return session != null; }
     @Override public boolean hasSpecialStages() { return true; }
     @Override public SpecialStageAccessType getAccessType() { return SpecialStageAccessType.GIANT_RING; }
@@ -220,7 +247,7 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
 
     State capture() {
         return new State(session, session == null ? null : session.capture(), pending, timeStones,
-                held, reported, ended);
+                held, reported, ended, entryLoad);
     }
 
     void restore(State s) {
@@ -231,11 +258,12 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
         held = s.held();
         reported = s.reported();
         ended = s.ended();
+        entryLoad = s.entryLoad();
         renderer.reset(); // the restored screen re-uploads every tile
         floorSidesRenderer.reset();
     }
 
     record State(CdSpecialStageSession owner, CdSpecialStageSession.State session,
                  CdSpecialStageEntry pending, int timeStones, int held,
-                 boolean reported, CdSpecialStageResult ended) { }
+                 boolean reported, CdSpecialStageResult ended, HardwareWorkHandle entryLoad) { }
 }

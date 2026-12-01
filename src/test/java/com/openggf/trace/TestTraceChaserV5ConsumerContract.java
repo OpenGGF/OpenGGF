@@ -699,15 +699,33 @@ class TestTraceChaserV5ConsumerContract {
         String edge = """
                 {"event":"hardware_work_completed","raw_frame":15,"boundary":"stage_load_entry","kind":"scd_stage_load","ordinal":0,"submission_fingerprint":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
                 """;
-        assertStageReadinessRejected(manifest, path, edge.replace("raw_frame\":15", "raw_frame\":5"),
+        String returning = edge.replace("raw_frame\":15", "raw_frame\":35")
+                .replace("ordinal\":0", "ordinal\":1");
+        String results = returning.replace("raw_frame\":35", "raw_frame\":25");
+        assertStageReadinessRejected(manifest, path, edge.replace("raw_frame\":15", "raw_frame\":5") + returning,
                 "outside its load phase at ordinal 0");
-        assertStageReadinessRejected(manifest, path, edge.replace("ordinal\":0", "ordinal\":1"),
-                "outside its load phase at ordinal 0");
-        assertStageReadinessRejected(manifest, path, edge.replace("stage_load_entry", "vint_service"),
+        assertStageReadinessRejected(manifest, path, edge + returning.replace("ordinal\":1", "ordinal\":2"),
+                "outside its load phase at ordinal 1");
+        assertStageReadinessRejected(manifest, path, edge.replace("stage_load_entry", "vint_service") + returning,
                 "requires a matching CD run-root stage_load_entry kind and boundary");
-        assertStageReadinessRejected(manifest, path, edge + edge.replace("raw_frame\":15", "raw_frame\":14")
-                        .replace("ordinal\":0", "ordinal\":1"), "events must use canonical ordering");
-        assertStageReadinessRejected(manifest, path, "", "expected one stage readiness edge for each run transition");
+        assertStageReadinessRejected(manifest, path, edge + returning.replace("raw_frame\":35", "raw_frame\":14"),
+                "events must use canonical ordering");
+        assertStageReadinessRejected(manifest, path, edge + results,
+                "outside its load phase at ordinal 1");
+        assertStageReadinessRejected(manifest, path, edge + results + returning.replace("ordinal\":1", "ordinal\":2"),
+                "expected one stage readiness edge for each disc program load");
+    }
+
+    @Test
+    void rejectsSonicCdResultsWithAnotherSpecialStageIdentity() throws IOException {
+        var root = PACK.resolve("fixtures/accept-cd-entry");
+        var altered = JSON.readTree(root.resolve("run_manifest.json").toFile());
+        ((com.fasterxml.jackson.databind.node.ObjectNode) altered.path("segments").get(2)).put("special_stage_index", 1);
+        var path = temporaryDirectory.resolve("run_manifest.json");
+        JSON.writeValue(path.toFile(), altered);
+        var manifest = TraceRunManifest.load(path);
+        var failure = assertThrows(IllegalStateException.class, () -> manifest.validate(root));
+        assertEquals("Invalid Sonic CD transition at segment 1", failure.getMessage());
     }
 
     private static void assertStageReadinessRejected(TraceRunManifest manifest, Path path, String stream,

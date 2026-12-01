@@ -1059,6 +1059,11 @@ under the matching area heading; see the
   Warp arrivals start with the original player's cleared animation and retain
   the saved rolling status.
 
+- Sonic CD campaign capture recognizes giant-ring entry, special-stage gameplay
+  and results, and the return to the next act. The local replay diagnostic
+  reports the first differing physical row and checks the Time Stone mask at
+  return. Exact campaign replay is pending special-stage fade pacing.
+
 - Pause and Start now open ordinary pause in Mutator Lab. Press and hold
   Player 1 Up from pause to open the catalogue. The pause plate shows the
   current Up binding and fills as you hold it.

@@ -44,7 +44,7 @@ public final class CdLoadTiming {
     }
 
     /** Disc program identity for a prepared RunMMD continuation at stage entry. */
-    static HardwareWorkSubmission stageEntry(Iso9660FileSystem.Entry stageFile) {
+    public static HardwareWorkSubmission stageEntry(Iso9660FileSystem.Entry stageFile) {
         return new HardwareWorkSubmission(HardwareWorkKind.SCD_STAGE_LOAD, (int) stageFile.extentBlock(),
                 (int) stageFile.size(), 0, 0, HardwareSubmissionFingerprint.CD_STAGE_ENTRY_VARIANT, 0, false, new Ready());
     }
