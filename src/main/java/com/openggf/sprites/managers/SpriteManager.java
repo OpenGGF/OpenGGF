@@ -2416,12 +2416,16 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// keep their existing status-tail phase.
 		boolean nativeSuperControlPhase = playable.getSuperStateController() instanceof
 				com.openggf.game.internal.NativeSuperStateBeforeAnimation;
+		com.openggf.game.internal.OrdinarySuperControl ordinarySuperControl = null;
 		if (nativeSuperControlPhase && !hurtAtTickStart && !deadAtTickStart) {
 			playable.tickInvulnerabilityDisplayTimerBeforeTouchResponse();
 			com.openggf.sprites.playable.PlayableSpriteInternalAccess.tickNativeDisplayInvincibility(playable);
 			tickDisplayPhaseTimers(playable);
             ((com.openggf.game.internal.NativeSuperStateBeforeAnimation)
                     playable.getSuperStateController()).updateNativeControlBeforeAnimation();
+		} else if (!hurtAtTickStart && !deadAtTickStart) {
+			ordinarySuperControl = com.openggf.sprites.playable.SuperStateInternalAccess
+					.advanceOrdinaryControlBeforeAnimation(playable.getSuperStateController());
 		}
 		playable.recordFollowerHistoryForTick();
 		if (levelManager != null && !hurtAtTickStart && !deadAtTickStart) {
@@ -2458,7 +2462,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 			levelManager.applyTouchResponses(playable);
 		}
 		levelManager.applyPlaneSwitchers(playable);
-		playable.tickStatus();
+		com.openggf.sprites.playable.PlayableSpriteInternalAccess.tickStatus(playable, ordinarySuperControl);
 		playable.endOfTick();
 	}
 

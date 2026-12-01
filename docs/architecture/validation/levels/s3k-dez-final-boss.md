@@ -92,7 +92,7 @@ level and dies at frame 98. No title card is drawn. Capture:
 | OBJECT: floor and falling blocks | `Obj_5A7C8`, `Obj_5A872`, `Obj_5A8E6`, `Obj_5A922`, `Obj_5A94C` | Native components; five-width entry | `TestDezFinalArenaFloor`, `TestDezFinalScreenEntry` | connected, native camera words retained | focused passes | Chase traversal and lifecycle breadth |
 | BOSS: final phases and chase | `Obj_DEZ3_Boss` and children | Component graphs; solo controller frontier | `TestDezFinalBossController`, `TestDezFinalHand`, `TestDezFinalCore`, `TestDezFinalMouthSequence` | connected | component passes; six fingers and eight core hits | Complete controller fight and breadth |
 | EXIT: `loc_803D6` branches | Character/emerald DDZ, ending or title branch | Component character/emerald cases | `TestDezFinalEscapeShip.fadeUsesExactCompletionAndChoosesNativeCharacterEmeraldExit` | implemented | focused passes | Real incoming DDZ/ending handoff |
-| ORACLE: Sonic + Tails arena | `dez23_8`, zone 23 act 0, 5181 planned rows, offset 509032 | Standalone segment | `TestS3kSonicTailsDez238SegmentTraceReplay` | Connected | Comparison gate reached, 5105 rows compared. Startup cleared. | One animation span at frames 3255–3258 |
+| ORACLE: Sonic + Tails arena | `dez23_8`, zone 23 act 0, 5181 planned rows, offset 509032 | Standalone segment | `TestS3kSonicTailsDez238SegmentTraceReplay` | Connected | Comparison gate reached. All 5105 compared rows match. | Standalone segment only |
 | ORACLE: Tails arena | Full-chain `dez23_8`, 5550 rows | Historical trace | `TestS3kTailsFullChainDez238SegmentTraceReplay` | — | 339 errors, first frame 0 `camera_y` expected `0x0010`, actual `0x0020` at `035e48a58` | Unrerun; not current certification |
 
 ## Fresh final-arena assembly (2026-12-01)

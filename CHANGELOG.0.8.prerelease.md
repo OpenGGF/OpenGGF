@@ -25,6 +25,9 @@ under the matching area heading; see the
   floor supports initialize. The boss then places Sonic and Tails at the
   entrance before their first forced step.
 
+- **Sonic 3 & Knuckles** updates Super reversion before the player animates,
+  so a stopped timer restarts the roll animation on the same frame.
+
 - **Lava Reef's boss approach** clears Tails' inputs during the autoscroll
   flash and restores the lava surface when placement is rebuilt.
 - **Sky Sanctuary** uses the eased arena boundary for Tails' next update.

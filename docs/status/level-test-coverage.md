@@ -3007,3 +3007,8 @@ Focused regressions check the [autoscroll controller and lava surface](../archit
 and the [eased Tails death plane](../architecture/validation/levels/s3k-ssz-act1.md#final-arena-sidekick-death-plane-2026-12-01).
 All three affected standalone replays advance. The remaining Tails movement,
 deferred-art and wider route obligations stay recorded in their matrices.
+
+Death Egg final-arena roll reversion (2026-12-01). The boss-arena regression
+checks the first ordinary roll frame after the HUD timer stops. The
+[Sonic+Tails final-arena segment](../architecture/validation/levels/s3k-dez-final-boss.md)
+has zero divergences across 5,105 compared rows.

@@ -345,6 +345,15 @@ public final class PlayableSpriteInternalAccess {
         sprite.tickInvincibilityDisplayTimer();
     }
 
+    public static void tickStatus(AbstractPlayableSprite sprite,
+            com.openggf.game.internal.OrdinarySuperControl ordinarySuperControl) {
+        if (ordinarySuperControl == null) {
+            sprite.tickStatus();
+        } else {
+            sprite.tickStatus(ordinarySuperControl);
+        }
+    }
+
     /**
      * Publishes the fluid bank selected by a native speed-constant writer.
      * Status_Underwater, gravity, jump force and water-transition history are

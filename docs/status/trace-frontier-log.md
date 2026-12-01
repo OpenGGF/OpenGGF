@@ -125839,3 +125839,42 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/l12/dez-roll-late-zones-verified \
   -Dopenggf.trace.reports=target/l12/dez-roll-late-zone-verified-traces test -B
 ```
+
+## S3K Super control before animation (2026-12-01)
+
+Fleet L12 on `6c1ff75300`. `loc_10C36` (sonic3k.asm:22030-22046)
+runs `Sonic_Display` and `SonicKnux_SuperHyper` before recording player
+history, checking water, and selecting the animation frame. Knuckles and
+Tails use the equivalent control order. `.revertToNormal`
+(sonic3k.asm:23650-23666) writes `prev_anim=$01`. With the HUD timer
+stopped, an airborne roll therefore starts its mapping script from the
+first frame during that same player pass.
+
+Ordinary S3K Super control now runs after movement and before animation.
+The player display step advances the previous invincibility timer before
+reversion can install the new one. The separate status tail still advances
+palette and transformation presentation. The focused boss-arena test
+boots through entry, positions airborne rolling Sonic, then stops the
+timer. The original controller publishes roll mapping `$99` with cursor
+6 and the candidate publishes `$96` with cursor 1. The new invincibility
+timer stays at 1 on that pass.
+
+
+The Dez238 standalone segment clears the frame 3255–3258 mapping span and
+reaches the same complete gate with 5,105 of 5,181 planned rows compared.
+The DDZ segment still matches on all 14,825 comparisons. A matched class
+overlay against the exact lane parent produced identical reports for the
+five Knuckles Super AIZ and seven HCZ segments, as well as the early AIZ
+and HCZ Sonic+Tails controls.
+
+The queued run below passed 128 of 142 cases with zero skips or execution
+errors. It includes 123 focused cases, the S3K keep-green set and the Mod API
+signature checks. The 11 inherited Knuckles Super assertions and three
+inherited HPZ assertions account for all failures.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay-r7 \
+  "-Dtest=TestS3kSonicTailsDez238SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsHpz3SegmentTraceReplay,TestS3kKnucklesSuperAiz*SegmentTraceReplay,TestS3kKnucklesSuperHcz*SegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestDezFinalCore,TestSonic3kSuperStateRewind,TestSonic3kEndingSuperState,TestSuperStateController,TestModApiSignatureSurface,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils" \
+  -Dopenggf.surefire.reports=target/l12/dez-native-reversion \
+  -Dopenggf.trace.reports=target/l12/dez-native-reversion-traces test -B
+```

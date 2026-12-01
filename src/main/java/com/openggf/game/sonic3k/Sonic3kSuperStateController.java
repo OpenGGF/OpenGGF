@@ -6,6 +6,7 @@ import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameServices;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.ShieldType;
+import com.openggf.game.internal.OrdinarySuperControl;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.sprites.animation.SpriteAnimationSet;
@@ -14,6 +15,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.Knuckles;
 import com.openggf.sprites.playable.SuperState;
 import com.openggf.sprites.playable.SuperStateController;
+import com.openggf.sprites.playable.SuperStateInternalAccess;
 import com.openggf.sprites.playable.Tails;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
 
@@ -47,7 +49,7 @@ import java.util.logging.Logger;
  *   <li>2 = fading out (reverting) - timer 3, retreat 6 bytes, stop at 0</li>
  * </ul>
  */
-public class Sonic3kSuperStateController extends SuperStateController implements com.openggf.game.internal.RuntimeArtRefreshParticipant, com.openggf.game.internal.EndingFormController {
+public class Sonic3kSuperStateController extends SuperStateController implements com.openggf.game.internal.RuntimeArtRefreshParticipant, com.openggf.game.internal.EndingFormController, OrdinarySuperControl {
     private static final Logger LOGGER = Logger.getLogger(Sonic3kSuperStateController.class.getName());
 
     /** Palette fade state: 0=off, 1=fading in, -1=cycling, 2=fading out. */
@@ -164,7 +166,25 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     }
 
     @Override
+    public boolean runsBeforeAnimation() {
+        // loc_10C36 and loc_10C62 (sonic3k.asm:22030-22046) run
+        // SonicKnux_SuperHyper after Sonic_Display and before Animate_Sonic.
+        // Tails and Knuckles call the equivalent routine in their control body
+        // (sonic3k.asm:26278-26294, 30476-30492).
+        return !endingSceneForm && !doomsdayForm;
+    }
+
+    @Override
     public void update() {
+        update(false);
+    }
+
+    @Override
+    public void updateAfterControl() {
+        update(true);
+    }
+
+    private void update(boolean controlAlreadyRan) {
         if (endingSceneForm) {
             updateEndingForm();
             return;
@@ -173,7 +193,11 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             debugDeactivate();
             return;
         }
-        super.update();
+        if (controlAlreadyRan) {
+            SuperStateInternalAccess.updateStatusAfterOrdinaryControl(this);
+        } else {
+            super.update();
+        }
         if (isSuperTailsFormActive() && player instanceof Tails) {
             LevelManager levelManager = player.currentLevelManagerIfAvailable();
             ensureSuperTailsFlickies(
@@ -1185,6 +1209,9 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         paletteState = sonicRevert ? 2 : 0;
         paletteFrame = FADE_COMPLETE_OFFSET - BYTES_PER_FRAME;
         paletteTimer = 3;
+        // SonicKnux_SuperHyper.revertToNormal (sonic3k.asm:23650-23666)
+        // writes prev_anim before the ordinary animation dispatch.
+        player.publishRunAsPreviousAnimation();
         // ROM: move.b #1,invincibility_timer(a0). Besides the one-frame grace
         // period, this is how SonicKnux_SuperHyper.revertToNormal restores the
         // zone music: it plays none itself and lets Sonic_ChkInvin re-issue
