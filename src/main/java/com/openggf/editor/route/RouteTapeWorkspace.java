@@ -565,6 +565,8 @@ public final class RouteTapeWorkspace {
         for (var leg : program.legs()) {
             String goal = switch (leg.goal()) {
                 case com.openggf.route.RouteGoal.Achieve achieve -> predicateText(achieve.condition());
+                case com.openggf.route.RouteGoal.Motion motion -> motion.player() + " " + motion.stance()
+                        + " " + motion.direction() + " " + motion.speed() + " ≥ " + motion.minimumSpeed();
                 case com.openggf.route.RouteGoal.Wait wait -> "Wait " + wait.rows() + " neutral rows";
                 case com.openggf.route.RouteGoal.EnterBoundary ignored -> UiMessages.text("editor.route_tape.goal_boundary");
             };
