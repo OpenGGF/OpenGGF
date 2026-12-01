@@ -26,7 +26,6 @@ import com.openggf.physics.TerrainCheckResult;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
-import java.util.logging.Logger;
 
 /**
  * S3K SKL object $92 - MHZ Act 1 miniboss.
@@ -36,7 +35,6 @@ import java.util.logging.Logger;
  * signpost handoff while reusing the engine's shared boss touch-response path.
  */
 public final class MhzMinibossInstance extends AbstractBossInstance implements SpawnRewindRecreatable, ObjectVisualFacing.Source {
-    private static final Logger LOG = Logger.getLogger(MhzMinibossInstance.class.getName());
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The fixed frontal machine and its tree/axe attack geometry have no native horizontal-facing state.
         return ObjectVisualFacing.Basis.NON_DIRECTIONAL;
@@ -441,12 +439,6 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
     }
 
     private void queueMinibossArt(ObjectServices services) {
-        try {
-            if (services.kosinskiModuleQueue() == null) return;
-        } catch (UnsupportedOperationException unavailable) {
-            // Bare object fixtures do not host the native FIFO.
-            return;
-        }
         // loc_7529E (sonic3k.asm:155730-155738) submits body then log
         // before loading the explosion PLC and palette. The global FIFO
         // owns DMA and retirement independently of the boss slot.
@@ -462,7 +454,8 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
 
     private static void queueMinibossModule(ObjectServices services, int source, int tile) throws IOException {
         if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services, source, tile * 32)) {
-            LOG.warning(() -> "MHZ miniboss module FIFO rejected ROM source $" + Integer.toHexString(source));
+            throw new IllegalStateException("MHZ miniboss module FIFO rejected ROM source $"
+                    + Integer.toHexString(source));
         }
     }
 

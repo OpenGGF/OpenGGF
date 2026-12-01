@@ -332,8 +332,7 @@ class TestMhzBossObjects {
         camera.setY((short) 0x0500);
 
         RecordingPaletteServices services = new RecordingPaletteServices();
-        services.withRom(new OffsetReadRom().with(Sonic3kConstants.PAL_MHZ_MINIBOSS_ADDR, paletteLine));
-        services.withKosinskiModuleQueue(null);
+        services.withRom(MhzMinibossTestServices.romWithPalette(paletteLine));
         services.withCamera(camera);
         services.registry.beginFrame();
         MhzMinibossInstance miniboss = new MhzMinibossInstance(new ObjectSpawn(
@@ -341,6 +340,12 @@ class TestMhzBossObjects {
         miniboss.setServices(services);
 
         miniboss.update(0, null);
+        var queue = services.kosinskiModuleQueue();
+        assertEquals(2, queue.queuedArchiveCount(), "setup must submit both art archives before writing the palette");
+        for (int dispatch = 0; dispatch < 4; dispatch++) {
+            queue.processNativeFrame();
+        }
+        assertTrue(queue.isIdle(), "the test ROM archives are real, decodable FIFO entries");
         services.registry.resolveInto(services.level.palettes(), null, null, null);
 
         assertEquals(S3kPaletteOwners.MHZ_MINIBOSS, services.registry.ownerAt(PaletteSurface.NORMAL, 1, 0),
@@ -366,7 +371,7 @@ class TestMhzBossObjects {
             spawned.add(invocation.getArgument(0));
             return null;
         }).when(objectManager).addDynamicObject(any(ObjectInstance.class));
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -3928,7 +3933,7 @@ class TestMhzBossObjects {
         Camera camera = new Camera();
         camera.setX((short) 0x2D00);
         camera.setY((short) 0x0500);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -3958,7 +3963,7 @@ class TestMhzBossObjects {
         camera.setX((short) 0x2D00);
         camera.setY((short) 0x0500);
         Sonic3kLevelEventManager events = mocks.mock(Sonic3kLevelEventManager.class);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -3992,7 +3997,7 @@ class TestMhzBossObjects {
         PatternSpriteRenderer renderer = readyRenderer();
         ObjectRenderManager renderManager = mocks.mock(ObjectRenderManager.class);
         when(renderManager.getRenderer(Sonic3kObjectArtKeys.MHZ_MINIBOSS)).thenReturn(renderer);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -4031,6 +4036,8 @@ class TestMhzBossObjects {
                     "loc_757D6 reaches Child_DrawTouch_Sprite on the visible phase");
             assertEquals(0x10, flame.getShieldReactionFlags(),
                     "loc_757C0 makes this damaging flame harmless to the Flame Shield");
+            assertEquals(0x10, flame.getTouchResponseProfile().shieldReactionFlags(),
+                    "the production touch profile carries loc_757C0's immunity");
             flame.appendRenderCommands(new ArrayList<>());
             flame.update(1, null);
             assertEquals(0, flame.getCollisionFlags(),
@@ -4142,7 +4149,7 @@ class TestMhzBossObjects {
         PatternSpriteRenderer renderer = readyRenderer();
         ObjectRenderManager renderManager = mocks.mock(ObjectRenderManager.class);
         when(renderManager.getRenderer(Sonic3kObjectArtKeys.MHZ_MINIBOSS)).thenReturn(renderer);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -4197,7 +4204,7 @@ class TestMhzBossObjects {
         camera.setMaxX((short) 0x2D00);
         var audio = mocks.mock(com.openggf.audio.AudioManager.class);
         ObjectManager[] managerRef = new ObjectManager[1];
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override public com.openggf.audio.AudioManager audioManager() { return audio; }
             @Override public Camera camera() { return camera; }
             @Override public ObjectManager objectManager() { return managerRef[0]; }
@@ -4260,7 +4267,7 @@ class TestMhzBossObjects {
         Camera camera = new Camera();
         camera.setX((short) 0x2D00);
         camera.setY((short) 0x0500);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -4343,7 +4350,7 @@ class TestMhzBossObjects {
         Camera camera = new Camera();
         camera.setX((short) 0x2D00);
         camera.setY((short) 0x0500);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -4376,7 +4383,7 @@ class TestMhzBossObjects {
         ObjectRenderManager renderManager = mocks.mock(ObjectRenderManager.class);
         when(renderManager.getRenderer(Sonic3kObjectArtKeys.MHZ_MINIBOSS)).thenReturn(renderer);
         int[] lastSfx = {-1};
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -5063,7 +5070,7 @@ class TestMhzBossObjects {
     void mhzMinibossFinalEscapeCameraRiseSnapsToCameraThreshold() {
         Camera camera = new Camera();
         camera.setY((short) 0x0500);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -5117,7 +5124,7 @@ class TestMhzBossObjects {
         Camera camera = new Camera();
         camera.setX((short) 0x2D00);
         camera.setY((short) 0x0500);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -5593,7 +5600,7 @@ class TestMhzBossObjects {
         Camera camera = new Camera();
         camera.setX((short) cameraX);
         camera.setY((short) cameraY);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -5610,7 +5617,7 @@ class TestMhzBossObjects {
         Camera camera = new Camera();
         camera.setX((short) cameraX);
         camera.setY((short) cameraY);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;

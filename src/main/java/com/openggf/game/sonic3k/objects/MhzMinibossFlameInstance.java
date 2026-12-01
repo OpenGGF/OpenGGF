@@ -9,7 +9,13 @@ import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.TouchActorContextPolicy;
+import com.openggf.level.objects.TouchAttackBouncePolicy;
+import com.openggf.level.objects.TouchCategoryDecodeMode;
+import com.openggf.level.objects.TouchOverlapStopPolicy;
+import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseProvider;
+import com.openggf.level.objects.TouchShieldDeflectCapability;
 import com.openggf.level.render.PatternSpriteRenderer;
 
 import java.util.List;
@@ -21,7 +27,12 @@ final class MhzMinibossFlameInstance extends AbstractObjectInstance
         implements TouchResponseProvider, RewindRecreatable {
     private static final int COLLISION_FLAGS = 0x9A;
     private static final int COLLISION_PROPERTY = 0x16;
-    private static final int FLAME_SHIELD_REACTION = 1 << 4;
+    // loc_757C0 (sonic3k.asm:156160-156164) sets shield_reaction bit 4.
+    private static final TouchResponseProfile TOUCH_PROFILE = new TouchResponseProfile(
+            TouchCategoryDecodeMode.NORMAL, false, true, false,
+            TouchShieldDeflectCapability.NONE, 1 << 4, TouchAttackBouncePolicy.STANDARD_ENEMY_KILL,
+            TouchActorContextPolicy.MAIN_FULL_SIDEKICK_HURT_ONLY,
+            TouchOverlapStopPolicy.STOP_AFTER_FIRST_OVERLAP_FOR_ALL_ACTORS);
     private static final int[] RAW_MAPPING_FRAME = {
             0x16, 0x16, 0x16, 0x16, 0x16, 0x17, 0x16, 0x16, 0x16, 0x16, 0x16,
             0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16
@@ -114,8 +125,12 @@ final class MhzMinibossFlameInstance extends AbstractObjectInstance
 
     @Override
     public int getShieldReactionFlags() {
-        // loc_757C0 (sonic3k.asm:156160-156164) sets shield_reaction bit 4.
-        return FLAME_SHIELD_REACTION;
+        return TOUCH_PROFILE.shieldReactionFlags();
+    }
+
+    @Override
+    public TouchResponseProfile getTouchResponseProfile(boolean multiRegionSource) {
+        return TOUCH_PROFILE;
     }
 
     @Override

@@ -49,6 +49,22 @@ class TestS3kKosPatternPublication {
         rig.expected(0x16908C, 0x049F);
     }
 
+    @Test void mushroomHillMinibossSurfacesRejectedArtAdmission() throws Exception {
+        Rig rig = new Rig();
+        when(rig.services.camera()).thenReturn(new Camera());
+        for (int index = 0; index < KosinskiModuleQueue.CAPACITY; index++) {
+            assertTrue(rig.physical.enqueue(rig.rom, 0x1680CA, index * 32));
+        }
+        var miniboss = new MhzMinibossInstance(new ObjectSpawn(
+                0, 0, Sonic3kObjectIds.MHZ_MINIBOSS, 0, 0, false, 0));
+        miniboss.setServices(rig.services);
+
+        var failure = assertThrows(IllegalStateException.class, () -> miniboss.update(0, null));
+        assertTrue(failure.getMessage().contains("FIFO rejected ROM source $1680ca"));
+        assertEquals(KosinskiModuleQueue.CAPACITY, rig.physical.queuedArchiveCount());
+        assertTrue(rig.timing.pendingHandles().isEmpty(), "rejection creates no logical admission");
+    }
+
     @Test void residentArtCannotCompleteWhileItsNativeDirectChildHasNotBeenServiced() throws Exception {
         com.openggf.game.session.SessionManager.clear();
         TestEnvironment.activeGameplayMode();
