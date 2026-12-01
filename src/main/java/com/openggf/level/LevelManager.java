@@ -1030,6 +1030,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 camera,
                 buildObjectServices());
         objectManager.setRewindClassResolver(rewindClassResolver);
+        com.openggf.level.objects.ObjectManagerInternalAccess.configureStoredLayoutOrder(
+                objectManager, gameModule, level instanceof MutableLevel);
         objectManager.initRingFloorCheckCounterPhase(ringFloorCheckCounterPhase);
         if (nativeLoads.prefix) {
             objectManager.initVblaCounter(inheritedClock);
@@ -2594,6 +2596,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             return;
         }
         objectManager.resyncSpawnList(level.getObjects());
+        com.openggf.level.objects.ObjectManagerInternalAccess.configureStoredLayoutOrder(
+                objectManager, gameModule, level instanceof MutableLevel);
         com.openggf.level.rings.RingDrawInternalAccess.bindNativeSlots(ringManager);
     }
 
@@ -4168,6 +4172,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 camera,
                 buildObjectServices());
         objectManager.setRewindClassResolver(rewindClassResolver);
+        com.openggf.level.objects.ObjectManagerInternalAccess.configureStoredLayoutOrder(
+                objectManager, gameModule, level instanceof MutableLevel);
         objectManager.inheritRingFloorCheckCounterPhase(ringFloorCheckCounterPhase);
         var modulePolicies = gameModule.getPolicies();
         GameRules gameRules = modulePolicies != null ? modulePolicies.rules() : null;

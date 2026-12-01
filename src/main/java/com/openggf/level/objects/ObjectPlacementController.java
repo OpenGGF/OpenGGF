@@ -149,9 +149,8 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
 
     /**
      * ROM parity: tracks scroll direction from last Placement.update().
-     * S1 ObjPosLoad backward scan (camera scrolling left) processes objects
-     * in DESCENDING X order (a0 -= 6), while forward scan uses ascending X.
-     * syncActiveSpawnsLoad uses this to sort new spawns accordingly.
+     * The backward cursor walks the source list in reverse. Preserve the cursor's
+     * direction when materializing a batch through syncActiveSpawnsLoad.
      */
     private boolean lastScrollBackward;
     private Comparator<ObjectSpawn> forwardLoadOrder = Comparator
@@ -365,16 +364,20 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
     }
 
     /**
-     * The spawner walks the layout in stored order and loads, in that order, every entry it
-     * passes before the first one beyond the window: Sonic CD {@code SpawnObjects_Forward}
-     * ({@code addq.w #oeSize} walk, Object Spawner.asm:183-196), {@code SpawnObjects_Backward}
-     * ({@code subq.w #oeSize}, :125-142) and the first window after {@code SpawnObjects_Init}
-     * (:42-101, falling into the forward pass). No sort by X: an entry stored before one with a
-     * lower X is spawned, and takes its free slot, first. Call before the first window scan.
+     * Native cursors stop at the first record beyond the edge, even when a later
+     * record has a lower X. See OPL_MovedRight (_inc/ObjPosLoad.asm:185-201),
+     * ObjectsManager_GoingForward (s2.asm:33101-33117) and
+     * loc_1B8D2 (sonic3k.asm:37685-37704). Call before the next window reset.
      */
-    void useStoredLayoutOrder() {
-        retainStoredOrder(nativePlacementSource);
-        forwardLoadOrder = Comparator.comparingInt(this::getSpawnIndex);
+    void setStoredLayoutOrder(boolean storedOrder) {
+        if (storedOrder == usesStoredOrder()) {
+            return;
+        }
+        setStoredOrder(storedOrder);
+        replaceSpawns(nativePlacementSource);
+        forwardLoadOrder = storedOrder
+                ? Comparator.comparingInt(this::getSpawnIndex)
+                : Comparator.comparingInt(ObjectSpawn::x).thenComparingInt(this::getSpawnIndex);
         backwardLoadOrder = forwardLoadOrder.reversed();
     }
 
@@ -421,7 +424,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
      * The order a batch of newly admitted spawns is created in, so FindFreeObj hands out
      * ascending slots in the spawner's walk order: forward scans walk the layout forwards
      * ({@code a0 += 6}), backward scans backwards ({@code a0 -= 6}). By X, then by layout
-     * index, unless {@link #useStoredLayoutOrder()} keeps the stored order.
+     * index for sorted layouts. Stored layouts use their source indices.
      */
     Comparator<ObjectSpawn> newSpawnLoadOrder() {
         return lastScrollBackward ? backwardLoadOrder : forwardLoadOrder;
@@ -2349,15 +2352,18 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         if (postChunk == lastCameraChunk) {
             return; // Camera didn't cross a chunk boundary
         }
+        boolean storedLayout = usesStoredOrder();
         if (postChunk > lastCameraChunk) {
             int oldWindowEnd = getWindowEnd(lastCameraX);
-            int newWindowEnd = postChunk + getLoadAhead();
+            int newWindowEnd = getWindowEnd(postCameraX);
             for (int i = cursorIndex; i < spawns.size(); i++) {
                 int sx = spawns.get(i).x();
                 if (sx >= newWindowEnd) {
                     break;
                 }
-                if (sx >= oldWindowEnd) {
+                // On a stored layout the cursor can still be behind a blocker.
+                // Visit every eligible record after it, even below the previous edge.
+                if (storedLayout || sx >= oldWindowEnd) {
                     if (legacyNoCreate) {
                         trySpawn(i);
                     } else {
@@ -2366,6 +2372,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
                 }
             }
         } else {
+            if (storedLayout && rawLeftLoadEdge(postCameraX) < 0) {
+                return;
+            }
             int oldWindowStart = getWindowStart(lastCameraX);
             int newWindowStart = getWindowStart(postCameraX);
             for (int i = leftCursorIndex - 1; i >= 0; i--) {
@@ -2375,7 +2384,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
                 }
                 // The first backward pass stops on equality, so the catch-up
                 // gap includes objects exactly on the previous left edge.
-                if (sx <= oldWindowStart) {
+                if (storedLayout || sx <= oldWindowStart) {
                     if (legacyNoCreate) {
                         trySpawn(i);
                     } else {

@@ -20,32 +20,10 @@ public abstract class AbstractPlacementManager<T extends SpawnPoint> {
     protected List<T> spawns;
     private int identityMissCount;
 
-    /**
-     * ROM-faithful spawn ordering: by chunk-aligned X ({@code x & 0xFF80}),
-     * <em>stable</em> so objects within the same 0x80 chunk keep their source
-     * (ROM layout-table) order.
-     * <p>
-     * ROM ObjPosLoad (S1) / ObjectsManager_Main (S2/S3K) window objects against
-     * chunk-aligned spawn-window edges ({@code v_opl_screen & $FF80} ± $80/$280;
-     * docs/s1disasm/_inc/ObjPosLoad.asm OPL_Main/OPL_Next, s2.asm:33045-33117),
-     * so every object inside a single 0x80 column always loads in the same
-     * ObjPosLoad pass, and the forward/backward scans walk the layout table in
-     * stored order ({@code a0 += 6} / {@code a0 -= 6}). FindFreeObj then hands out
-     * ascending free slots in that order. A strict full-X sort reorders objects
-     * that the level data stores slightly out of X order within one chunk (e.g.
-     * SBZ2's 0x72@0x1594 stored before 0x15@0x1590 / Bomb@0x1590), which assigns
-     * those co-column objects the wrong FindFreeObj slots. Sorting by chunk keeps
-     * the within-chunk order equal to the source list's order, matching ROM.
-     * <p>
-     * For lists already sorted ascending by full X within each chunk (S2/S3K
-     * layout tables are authored that way), this is identical to the old full-X
-     * sort. The window/lowerBound math uses chunk-aligned edges
-     * (see {@link #getWindowStart}/{@link #getWindowEnd}), so within-chunk X
-     * wiggle never affects a boundary decision.
-     */
+    /** Stable streaming order for layouts whose producer does not provide cursor order. */
     private static final Comparator<SpawnPoint> CHUNK_GRANULAR_ORDER =
             Comparator.comparingInt(p -> p.x() & 0xFF80);
-    /** See {@link #retainStoredOrder(List)}: the list keeps its source order, never sorted. */
+    /** When set, placement must scan the layout in the order supplied by its producer. */
     private boolean storedOrder;
     protected final Set<T> active = new LinkedHashSet<>();
     protected final Collection<T> activeUnmodifiable = Collections.unmodifiableCollection(active);
@@ -101,16 +79,13 @@ public abstract class AbstractPlacementManager<T extends SpawnPoint> {
         }
     }
 
-    /**
-     * A spawner whose cursors walk the layout exactly as stored, stopping at the first entry
-     * beyond the window, keeps that order: entries a level stores out of X order (across
-     * chunks as well as within one) are visited, and given slots, in their stored order.
-     * Replaces the list with {@code source} in its own order; later replacements keep it.
-     * Call before the first window scan.
-     */
-    protected void retainStoredOrder(List<T> source) {
-        storedOrder = true;
-        replaceSpawns(source);
+    /** Selects the ordering used by the next replacement of the source list. */
+    protected final void setStoredOrder(boolean storedOrder) {
+        this.storedOrder = storedOrder;
+    }
+
+    protected final boolean usesStoredOrder() {
+        return storedOrder;
     }
 
     public List<T> getAllSpawns() {
@@ -229,6 +204,15 @@ public abstract class AbstractPlacementManager<T extends SpawnPoint> {
     }
 
     protected int lowerBound(int value) {
+        if (storedOrder) {
+            // Native initialization scans from the start and stops at the first blocker.
+            // A later record may be left of this edge, so binary search is invalid.
+            int index = 0;
+            while (index < spawns.size() && spawns.get(index).x() < value) {
+                index++;
+            }
+            return index;
+        }
         int low = 0;
         int high = spawns.size();
         while (low < high) {

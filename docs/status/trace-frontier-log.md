@@ -125684,3 +125684,28 @@ dispatch phases. `Obj01_Control` calls `Sonic_Super` before animation
   starting at frame 2630 on `dynamic_art.outstanding_transfer_ids`. Its
   animation and art spans changed from frame 7675 onward, with six fewer
   mismatching field-frames in the full report.
+
+## 2026-12-01 — Native cartridge placement cursor order
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `f59c76781d`. At KiS2
+ARZ2 frame 1844, `ObjectsManager_GoingForward` stops at the stored
+Obj74 record at ROM $0E3EFE, X=$1C20, before the Obj24 record at X=$1B99
+(docs/kis2disasm/s2.asm:34728-34747). At frame 1879 the edge reaches $1C80
+and the native batch allocates Obj24 into slot 48. The earlier sorted
+engine order admitted it into slot 51 and changed the RNG calls that
+eventually reached Whisp.
+
+S1 `OPL_MovedLeft` (_inc/ObjPosLoad.asm:123-159) and
+`OPL_MovedRight` (_inc/ObjPosLoad.asm:185-224), S2
+`ObjectsManager_Main` (s2.asm:33032-33136), and S3K
+`loc_1B892` and `loc_1B8D2` (sonic3k.asm:37649-37718) walk the original
+records. The forward edge is exclusive and backward admission requires
+X strictly greater than the left edge. The game providers retain their
+existing window, allocation, and vertical-pass behavior.
+
+The paired command was `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestS1Ghz1TraceReplay,TestS1Ghz3CompleteRunTraceReplay,TestS1Lz2CompleteRunTraceReplay,TestS1Sbz2CompleteRunTraceReplay,TestS2Ehz1TraceReplay,TestS2Arz2LevelSelectTraceReplay,TestS2Mcz2LevelSelectTraceReplay,TestS3kAizTraceReplay,TestS3kMgzTraceReplay,TestKis2CompleteEmeraldsSeg14Arz2SegmentTraceReplay test -B`.
+All 25 green base cases passed on the candidate. KiS2 Seg14Arz2 advanced
+from frame 2481, `y_speed`, and 2,107 grouped errors to zero divergences
+or warnings across all 5,183 rows. The candidate also passed the focused
+placement, ROM parser, S3K keep-green, and CD authored-order controls
+for 131 passes overall with zero skips.
