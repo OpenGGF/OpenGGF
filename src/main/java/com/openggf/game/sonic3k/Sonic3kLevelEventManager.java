@@ -903,6 +903,10 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     public void updateAfterCameraBoundaryEasing() {
         if (sszEvents != null && currentZone == Sonic3kZoneIds.ZONE_SSZ && currentAct == 0) {
             sszEvents.updateBoundsAfterCameraEasing();
+            // sub_575EA (sonic3k.asm:116244-116256) sets the arena target.
+            // After Do_ResizeEvents (sonic3k.asm:38806-38835) eases the live
+            // bound, Tails_Check_Screen_Boundaries reads it on the next pass.
+            syncSidekickBoundsToCamera();
         }
         ZoneRuntimeRegistry registry = GameServices.zoneRuntimeRegistryOrNull();
         LbzZoneRuntimeState state = registry != null
@@ -1381,6 +1385,9 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         }
         if (currentZone == Sonic3kZoneIds.ZONE_LBZ && currentAct == 0) {
             spawnLbz1GroundLaunchIntroForSetupPrelude();
+        }
+        if (lrzEvents != null) {
+            lrzEvents.restoreBossLavaSurfaceAfterPlacementReset();
         }
         if (currentZone == Sonic3kZoneIds.ZONE_FBZ && fbzEvents != null) {
             fbzEvents.restoreOutdoorMotionAfterPlacementReset();

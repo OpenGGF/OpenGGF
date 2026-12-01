@@ -666,3 +666,21 @@ records corrected native request IDs and/or level-restore selection affecting
 this route. Restoration selects the apparent playlist and P1 invincibility at
 the native boundary. These local checks do not requalify this matrix’s inherited
 route, viewport/donor/team, lifecycle or audible-comparison gaps.
+
+## Autoscroll controller and lava placement (2026-12-01)
+
+The autoscroll flash sets the signed controller locks and clears both logical
+controller words at `loc_78F82` (sonic3k.asm:160993-160998). The flash completion
+releases both locks at `loc_78FAE` (sonic3k.asm:161009-161014).
+`TestLrzAutoscrollGraphHeadless` checks Tails' held and pressed latches and both
+the gameplay and visual-direction release paths.
+
+`LRZ3_BackgroundInit` (sonic3k.asm:119492-119498) allocates the lava surface
+before sprite placement. The placement-reset witness checks that the same
+slot is recreated while the existing camera and screen state are retained.
+
+Both standalone Sonic+Tails segments reach their comparison gates. The
+first outstanding comparison is frame 769 in `hpz22` and frame 935 in
+`hpz22_2`. Normal continuation, other teams and the remaining Tails
+movement divergence retain their existing scope.
+[Trace measurements](../../../status/trace-frontier-log.md#2026-12-01--lava-reef-autoscroll-and-lava-placement)

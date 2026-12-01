@@ -25,6 +25,10 @@ under the matching area heading; see the
   floor supports initialize. The boss then places Sonic and Tails at the
   entrance before their first forced step.
 
+- **Lava Reef's boss approach** clears Tails' inputs during the autoscroll
+  flash and restores the lava surface when placement is rebuilt.
+- **Sky Sanctuary** uses the eased arena boundary for Tails' next update.
+
 - **Sonic 3 & Knuckles** preserves Tails' signed vertical position through his
   final death tick. The next control tick applies the normal level wrap.
 

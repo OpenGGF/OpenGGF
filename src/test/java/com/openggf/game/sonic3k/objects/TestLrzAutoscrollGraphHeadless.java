@@ -2,10 +2,13 @@ package com.openggf.game.sonic3k.objects;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
 import com.openggf.game.rewind.RewindSnapshotDiff;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
@@ -70,6 +73,48 @@ class TestLrzAutoscrollGraphHeadless {
         assertTrue(state.missilesReleased());
         roundTrip(fixture);
     }
+    @Test
+    void flashClearsTailsLogicalWordAndReleasesItsSignedLock() throws Exception {
+        var config = SonicConfigurationService.getInstance();
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(22, 0)
+                .withFreshLevelStartLifecycle().build();
+        var manager = GameServices.level().getObjectManager();
+        for (int frame = 0; frame < 150 && manager.activeObjectsOfType(LrzAutoscrollObjectInstance.class).isEmpty();
+                frame++) {
+            fixture.stepIdleFrames(1);
+        }
+        var root = manager.activeObjectsOfType(LrzAutoscrollObjectInstance.class).getFirst();
+        assertEquals(0x78F82, field(root, "code"));
+
+        var tails = GameServices.sprites().getRegisteredSidekicks().getFirst();
+        var cpu = tails.getCpuController();
+        cpu.setController2Input(AbstractPlayableSprite.INPUT_RIGHT, AbstractPlayableSprite.INPUT_RIGHT);
+        cpu.mirrorRawController2LogicalForEndingPose();
+        assertEquals(AbstractPlayableSprite.INPUT_RIGHT, cpu.getDiagnosticGeneratedHeldInput());
+        assertEquals(AbstractPlayableSprite.INPUT_RIGHT, cpu.getDiagnosticGeneratedPressedInput());
+
+        root.update(200, fixture.sprite());
+        assertTrue(tails.isControlLocked());
+        assertTrue(cpu.isController2SignedLocked());
+        assertEquals(0, cpu.getDiagnosticGeneratedHeldInput());
+        assertEquals(0, cpu.getDiagnosticGeneratedPressedInput());
+
+        root.releasePlayersForVisualDirection();
+        assertFalse(tails.isControlLocked());
+        assertFalse(cpu.isController2SignedLocked());
+        for (int i = 1; i < 60; i++) {
+            root.update(200 + i, fixture.sprite());
+        }
+        assertTrue(cpu.isController2SignedLocked());
+        var state = S3kRuntimeStates.currentLrz(GameServices.zoneRuntimeRegistry()).orElseThrow().bossAct();
+        state.publishFlashComplete();
+        root.update(260, fixture.sprite());
+        assertFalse(tails.isControlLocked());
+        assertFalse(cpu.isController2SignedLocked());
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {0, 1})
     void flashAllocationIsOneFirstFreeAttemptAndDoesNotUnlockOnFailure(int capacity) throws Exception {
@@ -163,6 +208,34 @@ class TestLrzAutoscrollGraphHeadless {
         var field = object.getClass().getDeclaredField(name);
         field.setAccessible(true);
         field.set(object, value);
+    }
+
+    @Test
+    void preludePlacementResetRestoresLavaWithoutReinitializingTheScreen() {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(22, 0)
+                .withFreshLevelStartLifecycle().build();
+        var manager = GameServices.level().getObjectManager();
+        var events = GameServices.module().getLevelEventProvider();
+        var state = S3kRuntimeStates.currentLrz(GameServices.zoneRuntimeRegistry()).orElseThrow();
+        assertTrue(state.bossAct().initialized());
+        var before = manager.activeObjectsOfType(LrzBossLavaSurfaceObjectInstance.class).getFirst();
+        int originalSlot = before.getSlotIndex();
+        int cameraX = fixture.camera().getX();
+        int cameraY = fixture.camera().getY();
+        byte[] screenState = state.captureBytes();
+
+        manager.resetForPreludeHydration(fixture.camera().getX());
+        assertTrue(manager.activeObjectsOfType(LrzBossLavaSurfaceObjectInstance.class).isEmpty());
+        events.restoreEventOwnedObjectsAfterPlacementReset();
+        var restored = manager.activeObjectsOfType(LrzBossLavaSurfaceObjectInstance.class).getFirst();
+        assertNotSame(before, restored);
+        assertEquals(originalSlot, restored.getSlotIndex());
+        assertEquals(cameraX, fixture.camera().getX());
+        assertEquals(cameraY, fixture.camera().getY());
+        assertArrayEquals(screenState, state.captureBytes());
+
+        events.restoreEventOwnedObjectsAfterPlacementReset();
+        assertEquals(java.util.List.of(restored), manager.activeObjectsOfType(LrzBossLavaSurfaceObjectInstance.class));
     }
 
     @Test

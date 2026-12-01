@@ -11,6 +11,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.*;
 import com.openggf.level.resources.PlcParser;
 import com.openggf.physics.SwingMotion;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
@@ -22,7 +23,9 @@ public final class LrzAutoscrollObjectInstance extends AbstractObjectInstance
     private final PlayerControlOwners visualControlOwners = new PlayerControlOwners();
 
     @Override public void releasePlayersForVisualDirection() {
-        for (var player : visualControlOwners.players()) player.setControlLocked(false);
+        for (var player : visualControlOwners.players()) {
+            applyPlayerLock(player, false);
+        }
         visualControlOwners.clear();
     }
 
@@ -397,14 +400,29 @@ public final class LrzAutoscrollObjectInstance extends AbstractObjectInstance
     private void lockPlayers(boolean locked) {
         for (var player : services().playerQuery().playersFor(
                      ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED))
-            if (player instanceof com.openggf.sprites.playable.AbstractPlayableSprite sprite) {
+            if (player instanceof AbstractPlayableSprite sprite) {
                 if (locked) visualControlOwners.add(sprite);
                 else visualControlOwners.remove(sprite);
-                sprite.setControlLocked(locked);
-                if (locked)
-                    sprite.clearLogicalInputState();
+                applyPlayerLock(sprite, locked);
             }
     }
+
+    private static void applyPlayerLock(AbstractPlayableSprite player, boolean locked) {
+        // loc_78F82 (sonic3k.asm:160993-160998) sets signed locks and clears
+        // both logical words. loc_78FAE (sonic3k.asm:161009-161014) releases the locks.
+        player.setControlLocked(locked);
+        if (locked) {
+            player.clearLogicalInputState();
+        }
+        var cpu = player.getCpuController();
+        if (cpu != null) {
+            cpu.setController2SignedLocked(locked);
+            if (locked) {
+                cpu.clearController2LogicalLatch();
+            }
+        }
+    }
+
     private void goDelete() {
         // Go_Delete_Sprite installs Delete_Current_Sprite: no later dispatch reads
         // parent3. Drop that unused Java link during the native one-frame retirement.

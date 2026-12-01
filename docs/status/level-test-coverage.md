@@ -3001,3 +3001,9 @@ The Sonic+Tails regression covers the assembly pass at
 and [the ending](../architecture/validation/levels/s3k-ending.md#standalone-entry-assembly-2026-12-01).
 The measurements cover native viewport startup. Route parity and the rest of
 each act's character, viewport and lifecycle matrix remain tracked separately.
+
+Lava Reef boss approach and Sky Sanctuary arena follow-up (2026-12-01).
+Focused regressions check the [autoscroll controller and lava surface](../architecture/validation/levels/s3k-lrz-boss.md#autoscroll-controller-and-lava-placement-2026-12-01)
+and the [eased Tails death plane](../architecture/validation/levels/s3k-ssz-act1.md#final-arena-sidekick-death-plane-2026-12-01).
+All three affected standalone replays advance. The remaining Tails movement,
+deferred-art and wider route obligations stay recorded in their matrices.

@@ -125792,3 +125792,50 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/l12/dez-assembly \
   -Dopenggf.trace.reports=target/l12/dez-assembly-traces test -B
 ```
+
+## 2026-12-01 — Lava Reef autoscroll and lava placement
+
+Fleet L12, branch `bugfix/ai-trace-s3k-late-zones`, based on `620ab9df40`.
+The LRZ3 autoscroll writes the signed controller locks and clears the
+logical input words in `loc_78F82` (sonic3k.asm:160993-160998).
+`loc_78FAE` (sonic3k.asm:161009-161014) releases those locks.
+`LRZ3_BackgroundInit` (sonic3k.asm:119492-119498) also owns the lava
+surface, so resetting placement now recreates that object before the
+initial sprite walk. Both behaviors have focused regressions in
+`TestLrzAutoscrollGraphHeadless`.
+
+In SSZ1, `Do_ResizeEvents` (sonic3k.asm:38806-38835) eases the target from
+`sub_575EA` (sonic3k.asm:116244-116256). The zone now publishes the live
+bound at the end of easing for the following `Tails_Check_Screen_Boundaries`
+(sonic3k.asm:28447-28483) dispatch. The regression checks this publication
+with Tails present.
+
+| Segment | Before | After | Grouped errors | Compared rows |
+| --- | --- | --- | --- | --- |
+| HPZ22 | f87 `tails_cpu_ctrl2_held` $0000/$0010 | f769 `tails_x_speed` $00B4/-$0200 | 384 → 380 | 1991/2132 |
+| HPZ222 | f889 `tails_g_speed` $0000/-$03E7 | f935 `tails_x_sub` $0000/$0C00 | 1756 → 2281 | 14592/14850 |
+| HPZ3 | f373 `tails_y` $0989/$0990 | f410 unmatched Kosinski completion | 299 → 288 | 3792/3937 |
+
+All gates completed. HPZ22 and HPZ3 remove 117 and 15 divergent
+frame/field pairs respectively, with none added. In HPZ222 the lava
+restoration matches the first hurt contact at frame 889. The later
+Tails catch-up transition diverges at frame 935 while the engine keeps
+Tails on the lava surface. The comparison removes 55,468 divergent
+pairs and adds 18,021 downstream. Together these reduce expanded
+mismatches from 363,076 to 325,629 despite the higher grouped count.
+
+The combined run passed 137 of 143 tests with zero skips or harness
+errors. The three HPZ trace assertions, HPZ control, Dez238 and SOZ2
+were the six failures. All focused regressions and S3K keep-green
+cases passed. The HPZ control and DDZ reports match their prior runs.
+The run also included a DEZ-only animation-byte candidate and the
+SOZ2 capsule candidate. The DEZ candidate left its comparison unchanged.
+SOZ2 was transferred to lane L8 with its result. Both candidates are
+excluded from this HPZ checkpoint.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsDez238SegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsHpz3SegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestS3kSonicTailsHpzSegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestSonic3kSuperStateRewind,TestSonic3kEndingSuperState,TestDezFinalCore,TestLrzAutoscrollGraphHeadless,TestLrzBossLavaSurface,TestS3kSszTeleporterPads,TestSozLightAndGhostsProduction,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/l12/dez-roll-late-zones-verified \
+  -Dopenggf.trace.reports=target/l12/dez-roll-late-zone-verified-traces test -B
+```
