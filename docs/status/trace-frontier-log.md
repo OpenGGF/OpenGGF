@@ -125712,3 +125712,47 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dopenggf.surefire.reports=target/l12/startup-final \
   -Dopenggf.trace.reports=target/l12/startup-final-traces test -B
 ```
+
+## 2026-12-01 — Ending reunion rings and credits art
+
+Fleet L12, branch `bugfix/ai-trace-s3k-late-zones`, based on `5762cc6ee7`.
+The Sonic+Tails `ddz` fixture represents the ending at `$0D01`. Its
+baseline reports two groups, starting with rings on frame 13693 and
+pending art on its closing row, 14824.
+
+`loc_5E39E` (sonic3k.asm:124549-124553) enables the HUD timer, and
+`Ending_Give_SuperSonic` (sonic3k.asm:181537-181544) silently adds 50
+rings and seeds the powered countdown to 60. The shipped signed branch
+in `SonicKnux_SuperHyper` (sonic3k.asm:23615-23652) drains after the
+counter passes zero. The reunion runs this clock in both the
+transformation and powered player dispatch. The palette stays under
+its existing AnPal owner.
+
+`sub_5B42A` (sonic3k.asm:121841-121937) submits the AND KNUCKLES art and
+dispatches the rest of the locked-on credits preload. In the paired
+probe the engine was missing the S3 logo module at this earlier call.
+Its late upload took ordinal 859 after the pose and Hyper stars had
+already borrowed the wrong ordinals. Moving the artwork to the
+credits scroll start gives the recorded native sequence. The observed
+logo is module 857, the reunion pose module 858, and the Hyper stars
+module 859. Their direct children complete at the represented boundaries
+and the engine claims all four formerly pending handles.
+
+The paired probe measured 50 rings after the reunion starts at frame
+13632 and still 50 at frame 13692. The candidate takes one at frame
+13693, another at 13754, and holds the observed 31 through the final
+row. The pre-fix controller holds 50 over the same range.
+
+The paired close probe counted 1,132 different ring rows, seven unmatched
+completion edges and four pending jobs before the change. The candidate
+closed with zero on all three measures. The queued comparison passed its
+full 14,825-row gate with zero errors and zero warnings. All 129 selected
+tests passed with zero skips, including the trace, ending regressions and
+S3K keep-green set.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsDdzSegmentTraceReplay,TestSonic3kEndingSuperState,TestS3kPostCredits,TestS3kCreditsState,TestS3kEndingTitleHandoff,TestS3kKnucklesEnding,TestS3kEndingFreshLevelTerrainWait,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/l12/ddz-reunion \
+  -Dopenggf.trace.reports=target/l12/ddz-reunion-traces test -B
+```

@@ -18,7 +18,8 @@ under the matching area heading; see the
 
 - **Death Egg act 1 and the Sonic 3 & Knuckles ending** dispatch their startup
   objects before the first gameplay tick when a standalone replay resets
-  object placement.
+  object placement. The ending queues its banner art at the credits scroll
+  and drains reunion rings every 61 player ticks.
 
 - **Sonic 3 & Knuckles** preserves Tails' signed vertical position through his
   final death tick. The next control tick applies the normal level wrap.

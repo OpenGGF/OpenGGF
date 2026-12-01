@@ -417,6 +417,8 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         }
         var levelState = player.currentLevelState();
         if (levelState != null) {
+            // loc_5E39E (sonic3k.asm:124549-124553) enables Update_HUD_timer.
+            levelState.resumeTimer();
             com.openggf.game.LevelRingDisplay.writeWithoutRefresh(levelState,
                     (levelState.getRings() + 50) & 0xFFFF);
         }
@@ -427,7 +429,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         player.setInvincibleFrames(0);
         player.setObjectMappingFrameControl(false); // object_control=$81 clears its bit-1 mapping gate.
         com.openggf.sprites.playable.ObjectControlState.nativeBit7FullControl().applyTo(player);
-        setEndingCoreState(SuperState.TRANSFORMING, 60);
+        setEndingCoreState(SuperState.TRANSFORMING, getInitialRingDrainCounter());
         installPoweredMappingPresentation();
         var level = player.currentLevelManagerIfAvailable();
         ObjectManager objects = level != null ? level.getObjectManager() : null;
@@ -444,11 +446,51 @@ public class Sonic3kSuperStateController extends SuperStateController implements
 
     private void updateEndingForm() {
         if(!endingPaletteUsesAnPalClock())advanceEndingPaletteAtAnPal();
+        if (endingReunionForm && isSuper()) {
+            updateReunionRingDrain();
+        }
         if (endingReunionForm && isSuperTailsFormActive()) {
             var level = player.currentLevelManagerIfAvailable();
             ensureSuperTailsFlickies(level != null ? level.getObjectManager() : null);
         }
         // P1 retains its ending auxiliary/form owners; AnPal owns the palette dispatch.
+    }
+
+    private void updateReunionRingDrain() {
+        var level = player.currentLevelState();
+        if (level == null) return;
+        int remaining = captureRewindState().ringDrainCounter();
+        if (!level.isTimerPaused()) {
+            // SonicKnux_SuperHyper (sonic3k.asm:23615-23652), also called by Tails_Super.
+            // FixBugs=0 uses bpl after the decrement, so a reload of 60 lasts 61 ticks.
+            // The fixed branch uses bhi and drains on the zero edge.
+            if (--remaining >= 0) {
+                setEndingCoreState(getState(), remaining);
+                return;
+            }
+            remaining = getRingDrainInterval();
+            if (level.getRings() != 0) {
+                level.setRings(level.getRings() - 1);
+            }
+            if (level.getRings() != 0) {
+                setEndingCoreState(getState(), remaining);
+                return;
+            }
+        }
+
+        // SonicKnux_SuperHyper.revertToNormal (sonic3k.asm:23652-23674)
+        // keeps the ending director's object_control and the current palette timer.
+        endingReunionForm = false;
+        player.setSuperSonic(false);
+        player.setForcedAnimationId(-1);
+        player.getAnimationManager().publishPreviousAnimationId(1);
+        player.setInvincibleFrames(1);
+        player.applyExternalPhysicsProfile(getNormalProfile());
+        restoreNormalMappingPresentation();
+        activeFormTier = S3kFormTier.NORMAL;
+        paletteState = 2;
+        paletteFrame = 0x1E;
+        setEndingCoreState(SuperState.NORMAL, remaining);
     }
 
     /** Native ending palettes/transformation release at AnPal_Load, before Process_Sprites. */

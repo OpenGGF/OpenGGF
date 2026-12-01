@@ -1106,3 +1106,13 @@ director dispatch precedes LevelLoop, establishes the player's `$0800`
 ground speed and retires the sidekick. The trace fixture names this ending
 segment `ddz`.
 [Trace results](../../../status/trace-frontier-log.md#2026-12-01--late-zone-startup-dispatch).
+
+## Reunion ring drain and credits art (2026-12-01)
+
+`TestSonic3kEndingSuperState` checks the silent 50-ring reunion grant, the
+first drain after 61 player ticks, and the subsequent reload.
+`TestS3kPostCredits` checks that the credits scroll submits the S3 banner
+behind the AND KNUCKLES art and that terminal allocation issues no duplicate.
+The Sonic+Tails standalone ending segment checks these owners together
+through its full recorded window.
+[Trace results](../../../status/trace-frontier-log.md#2026-12-01--ending-reunion-rings-and-credits-art).
