@@ -63,7 +63,7 @@ class TestCdSpecialStageResults {
         assertEquals(300, results.score());
         assertEquals(List.of(CdSpecialSound.TALLY), results.sounds());
         results.frame(false);
-        assertEquals(List.of(CdSpecialSound.TALLY, CdSpecialSound.KACHING), results.sounds());
+        assertEquals(List.of(CdSpecialSound.KACHING), results.sounds());
     }
 
     @Test
