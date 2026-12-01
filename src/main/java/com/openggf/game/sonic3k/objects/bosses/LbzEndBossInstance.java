@@ -1211,6 +1211,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         private int holdTimer;
         private int xFixed;
         private int yFixed;
+        private int solidCarryOriginX;
         private boolean hasRunBobGate;
         private boolean converted;
 
@@ -1224,6 +1225,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             // loc_73CD8: position set once at init from the (pre-rise) boss position.
             currentX = parent.getX() - 0x14;
             currentY = parent.getY() + 0x40;
+            solidCarryOriginX = currentX;
             xFixed = currentX << 16;
             yFixed = currentY << 16;
         }
@@ -1250,6 +1252,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
                 becomeDebris();
                 return;
             }
+            solidCarryOriginX = currentX;
             if (subtype == 0) {
                 updateLeaderPhase(boss);
             } else {
@@ -1266,6 +1269,13 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         @Override
         public boolean isTopSolidOnly() {
             return true;
+        }
+
+        @Override
+        public int tailCallD4(int routineEntryX) {
+            // sub_73FCE (sonic3k.asm:154075-154083) saves X before the platform moves.
+            // The parent has already moved this child by the time its solid slot runs.
+            return solidCarryOriginX;
         }
 
         @Override

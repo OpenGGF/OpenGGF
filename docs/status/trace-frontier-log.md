@@ -125824,3 +125824,38 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dopenggf.surefire.reports=target/surefire-l11-lbz-catch-up \
   -Dopenggf.trace.reports=target/trace-l11-lbz-catch-up test -B
 ```
+
+## 2026-12-01 — L11 Launch Base boss platform carry
+
+The Launch Base Act 2 platform chain now supplies the X saved before its
+parent-driven move to the child's later solid contact. `sub_73FCE`
+(sonic3k.asm:154075-154083) supplies that coordinate to `SolidObjectTop`.
+At slice row 37859 the platform moves from $3AE7 to $3AE6 and carries Sonic
+from $3AD5 to $3AD4. The adjacent invisible block then releases his push
+latch and animation. All three differences on that row clear.
+
+| Replay | Parent `34bb4dfc3e` first error | Candidate first error | Grouped errors | Compared rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kLbzZoneSliceTraceReplay` | f37859 `x` ($3AD4/$3AD5) | f37921 `tails_x_speed` ($00B0/−$0200) | 1,194 → 770 | 46,075 |
+| `TestS3kSonicTailsLbzSegmentTraceReplay` | f2835 `tails_air` (0/1) | identical report | 7,010 → 7,010 | 32,581 |
+
+Both comparison gates completed with equal coverage and zero warnings. The
+slice removed 19,993 discrepant frame/field pairs and added 61,685 from
+f37987 onward, a net increase of 41,692 in the later divergence. At f37921
+the trace keeps Tails in routine $02 with roll set, while the engine enters
+routine $04 with roll clear.
+
+The component regression failed with saved X $3AD6 versus sampled X $3AD5
+against the compiled parent. It passed with the platform change. The Java
+25 wrapper found the verified S3K ROM. All 86 focused cases passed, including
+21 boss cases, five child-link rewind cases, and 60 S3K keep-green cases. The
+two replay assertions failed at the frontiers above with zero execution
+errors and skips.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestLbzEndBossInstance,TestS3kLbzEndBossChildLinksRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dtrace.print.summary=true \
+  -Dopenggf.surefire.reports=target/surefire-l11-lbz-platform \
+  -Dopenggf.trace.reports=target/trace-l11-lbz-platform test -B
+```

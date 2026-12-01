@@ -29,6 +29,8 @@ under the matching area heading; see the
 
 - Tails can fly back to Super Sonic when the native catch-up timer allows it.
 
+- Launch Base Act 2's linked boss platforms carry riders as they swing.
+
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
   details to inspect comparison discrepancies. The trace library includes

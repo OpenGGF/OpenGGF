@@ -26,6 +26,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -208,6 +209,24 @@ class TestLbzEndBossInstance {
                 "observe admitted projectiles at submission, independently of later retirement");
         assertTrue(boss.getPlatformChildrenForTests().stream().anyMatch(LbzEndBossInstance.LbzEndBossPlatformChild::hasRunBobGateForTests),
                 "leader platform runs the parent bit1 bob gate before the next launch");
+    }
+
+    @Test
+    void parentDrivenPlatformKeepsPreMoveXForSolidContact() {
+        LbzEndBossInstance boss = constructBoss(new TestObjectServices().withCamera(cameraAt(0x3A20, 0x05A0)));
+        enterFireCycle(boss);
+        var follower = boss.getPlatformChildrenForTests().getLast();
+        int previousX = follower.getX();
+        int vIntRunCount = 0x1000;
+        while (vIntRunCount < 0x1100 && follower.getX() == previousX) {
+            boss.update(vIntRunCount++, null);
+        }
+        assertNotEquals(previousX, follower.getX(), "the boss dispatch moved the follower");
+
+        follower.update(vIntRunCount - 1, null);
+
+        assertEquals(previousX, follower.tailCallD4(follower.getX()),
+                "the follower's solid call carries from the X saved before its move");
     }
 
     @Test

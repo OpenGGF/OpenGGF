@@ -291,3 +291,13 @@ dispatch while the extension rider retains control acquired by another owner.
 `TestS3kLbzZoneSliceTraceReplay` exercises the native Player 2 exit with the
 sidekick CPU in its catch-up wait routine. Other rosters, donors, viewports
 and native presentation remain open.
+
+## Bobbing boss platform carry (2026-12-01)
+
+`TestLbzEndBossInstance` runs the parent-driven swing and checks that a
+follower's later solid contact uses the X saved by `sub_73FCE`
+(sonic3k.asm:154075-154083) before the move. `TestS3kLbzEndBossChildLinksRewind`
+exercises reconstruction of the platform chain. The Sonic+Tails zone slice
+exercises the carry while an adjacent invisible block owns Sonic's push state.
+Full-route parity and wider viewport, donor, roster and presentation cases
+remain open.
