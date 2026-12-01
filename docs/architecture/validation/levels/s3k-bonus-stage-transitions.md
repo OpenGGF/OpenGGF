@@ -2427,3 +2427,34 @@ to 487 across 2,907 compared rows. Pachinko 3 and the opening AIZ report
 bodies match the previous checkpoint. The run passed 76 of 78 cases with
 zero skips and zero execution errors. Machine admission took about 40
 minutes, Maven admission took 262 seconds, and Maven ran 1:42.
+
+## Pachinko retained ring touch order — 2026-12-01
+
+The item-orb tail `loc_4A31A` (`sonic3k.asm:96890-96897`) and the attracted-ring
+tail `loc_1A8C6` (`sonic3k.asm:35780-35787`) each publish their slot into the
+same response list. `Touch_Loop` (`sonic3k.asm:20696-20707`) resolves entries in
+order. At row 180 Sonic's touch box overlaps the earlier item orb and the
+attracted ring. `Touch_Special` (`sonic3k.asm:21198-21230`) returns on the orb.
+Sonic clears the orb on row 181, and `AttractedRing_GiveRing`
+(`sonic3k.asm:35813-35819`) awards the ring from its own slot.
+
+The engine now publishes attracted rings into the same bounded list as ordinary
+objects and retains the ring's position in that list across rewind. The
+ROM-backed test `earlierItemOrbPreemptsTheRetainedRingTouch` fails with the old
+owners because the ring accepts the blocked touch. With the corrected owners,
+it stays pending while the orb overlaps and accepts touch when the orb is gone.
+
+```bash
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true -Dtrace.context.diagnosticChars=full "-Dtest=TestS3kSonicTailsPachinkoBonusTraceReplay,TestS3kSonicTailsPachinko2BonusTraceReplay,TestS3kSonicTailsPachinko3BonusTraceReplay,TestS3kAizZoneSliceTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestAiz2ForestRingCameraGeneration,TestObjectManagerRewindSnapshot,TestObjectTouchResponseRewindCapture,TestInitialCollisionCallbackLifetime,TestInitialProcessSpritesPartialRewind,TestS3kAttractedRingNativeSlotBinding,TestS3kAttractedRingAwardPhase" -Dopenggf.surefire.reports=target/surefire-l8-attracted-order -Dopenggf.trace.reports=target/trace-reports/l8-attracted-order test -B
+```
+
+On the candidate over `f531715b50`, Pachinko 1 advances from row 180
+`rings` (262 / 263) to row 1602 `tails_x` (`$7F00` / `$0084`). The gate
+completes with 2,907 comparisons. The only difference from baseline is the
+removal of the row 180 ring mismatch (487 to 486 grouped errors). Pachinko 2,
+Pachinko 3, the opening AIZ replay, and the lane's AIZ zone slice have identical
+comparison errors and coverage to their baselines. The AIZ zone slice separately
+passes on the local L2 composition `ad0f143263` with 26,041 comparisons.
+The focused run passes 107 of 110 tests. The three assertion failures are the
+remaining Pachinko 1, Pachinko 2, and uncomposed AIZ slice frontiers. No tests
+were skipped, and there were zero execution errors.

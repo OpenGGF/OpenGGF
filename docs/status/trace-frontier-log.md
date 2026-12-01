@@ -125713,3 +125713,19 @@ tables that the ROM preserves on these returns.
 carried-state resolution suite, and the AIZ keep-green set. The other
 seven replay reports match baseline with zero skips or execution errors.
 See the [AIZ2 validation record](../architecture/validation/levels/s3k-aiz2.md#standalone-spike-startup--2026-12-01).
+
+## 2026-12-01 — Pachinko retained ring touch order
+
+Pachinko 1 moves from row 180 `rings` (262 / 263) to row 1602 `tails_x`
+(`$7F00` / `$0084`) against `f531715b50`. The gate completes with 2,907
+comparisons. The only change is the disappearance of the row 180 ring error
+(487 to 486 groups). Item orbs and attracted rings share the retained dynamic
+touch list in slot order, as published by `loc_4A31A`
+(`sonic3k.asm:96890-96897`) and `loc_1A8C6` (`sonic3k.asm:35780-35787`).
+The component regression checks the earlier orb's priority and release.
+
+107 of 110 focused checks passed without skips or execution errors. The AIZ
+opening and keep-green tests, AIZ2 forest loop, and rewind checks passed.
+Pachinko 2, Pachinko 3, and the AIZ zone slice reports match their lane baselines.
+A separate local run with L2's AIZ2 boss fixes cleared the zone slice with
+26,041 comparisons. See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-retained-ring-touch-order--2026-12-01).

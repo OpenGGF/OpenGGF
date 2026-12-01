@@ -24,6 +24,8 @@ under the matching area heading; see the
   Magnet orbs release riders into normal airborne roll. Flippers set the
   original roll position on contact and release riders as soon as they ride
   off the edge.
+  Attracted rings and item orbs share the slot-ordered touch scan. An earlier
+  orb can delay the ring pickup until the next frame.
 
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD

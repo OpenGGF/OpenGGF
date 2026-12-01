@@ -142,6 +142,7 @@ public class ObjectManager {
     // Presentation binding only. RingManager owns its live DTOs and rewind state.
     private IntFunction<SpriteSlotEmission> nativeSpriteExternalResolver;
     private NativeSpriteSubmissionAccess.ExternalSlotDispatch nativeSpriteExternalSlotDispatch;
+    private final List<Integer> attractedRingTouchSlotsThisPass = new ArrayList<>();
 
     NativeSpriteSubmissionQueue nativeSpriteSubmissions() {
         return nativeSpriteSubmissions;
@@ -157,8 +158,22 @@ public class ObjectManager {
     }
 
     private void beginNativeSpriteFrame() {
+        attractedRingTouchSlotsThisPass.clear();
         nativeSpriteSubmissions.beginFrame();
         if (nativeSpriteExternalSlotDispatch != null) nativeSpriteExternalSlotDispatch.beginPass();
+    }
+
+    void publishAttractedRingTouchSlot(int slot) {
+        if (initialDispatch.isActive()) {
+            ObjectInstance replacement = currentNativeSstOwner(slot);
+            if (replacement == null) {
+                collisionResponseList.addAttractedRingToCurrentBuild(slot);
+            } else {
+                publishInitialCollisionResponse(replacement);
+            }
+        } else if (touchUsesPreviousCollisionResponseList() && currentNativeSstOwner(slot) == null) {
+            attractedRingTouchSlotsThisPass.add(slot);
+        }
     }
 
     private void dispatchExternalSpriteSlot(int cameraX, PlayableEntity player) {
@@ -1684,6 +1699,10 @@ public class ObjectManager {
 
     boolean touchUsesPreviousCollisionResponseList() { return collisionResponseList.usesPrevious(); }
 
+    List<ObjectManagerSnapshot.AttractedRingTouchEntry> retainedAttractedRingTouchEntries() {
+        return collisionResponseList.playerRingReadView();
+    }
+
     /**
      * Publishes the {@code Collision_response_list} that a <em>represented</em>
      * (already-reconstructed, never dispatched) initial {@code Process_Sprites}
@@ -1715,7 +1734,8 @@ public class ObjectManager {
                         : cachedTouchResponseObjects.stream()
                                 .filter(object -> !stageplayDirection.suspended(object))
                                 .toList();
-        collisionResponseList.captureForNextFrame(touchObjects, objectCallbacks);
+        collisionResponseList.captureForNextFrame(touchObjects, attractedRingTouchSlotsThisPass, objectCallbacks);
+        attractedRingTouchSlotsThisPass.clear();
     }
 
     private void rebuildActiveObjectCaches() {

@@ -4,6 +4,7 @@ import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.OscillationManager;
 import com.openggf.game.PlayableEntity;
 import com.openggf.level.animation.StageRingAnimationFrameProvider;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.rings.RingManagerInternalAccess;
 
 /**
@@ -37,7 +38,11 @@ final class LevelFrameRuntimeUpdater {
 
     private void collectRingsForTouchResponse(PlayableEntity player) {
         if (levelManager.ringManager != null && player instanceof com.openggf.sprites.playable.AbstractPlayableSprite playable && !playable.getDead()) {
-            levelManager.ringManager.collectAttractedRing(playable, levelManager.frameCounter);
+            // S3K scans attracted rings with the retained dynamic objects.
+            // Placed rings still have their independent player-side test.
+            if (!ObjectManagerInternalAccess.usesRetainedTouchResponseList(levelManager.objectManager)) {
+                levelManager.ringManager.collectAttractedRing(playable, levelManager.frameCounter);
+            }
             levelManager.ringManager.attractStageRings(playable);
             if (!levelManager.ringManager.usesObjectTouchCollection()) {
                 levelManager.ringManager.collectStageRings(playable, levelManager.frameCounter);
