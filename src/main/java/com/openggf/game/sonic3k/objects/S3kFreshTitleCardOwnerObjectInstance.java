@@ -12,7 +12,7 @@ import java.util.List;
 
 /** Native fresh Obj_TitleCard SST owner; visual presentation remains optional. */
 public final class S3kFreshTitleCardOwnerObjectInstance extends AbstractObjectInstance
-        implements SpawnRewindRecreatable {
+        implements SpawnRewindRecreatable, com.openggf.level.objects.PositionedEntryRetainedObject {
     private boolean ownsRuntimeArtAdmission;
     private boolean levelLoopActive;
     private int wait2;

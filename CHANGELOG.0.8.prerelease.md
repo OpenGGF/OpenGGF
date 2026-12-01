@@ -65,6 +65,11 @@ under the matching area heading; see the
 - **Hydrocity's Mega Chopper** counts new directional presses while attached.
   Releasing one direction while holding the other no longer counts toward escape.
 
+- **Death Egg's act boss** reloads its defeat delay to $3F before the fall.
+- **Positioned S3K captures** retain the live native title-card graph while
+  resetting the previous screen's objects. Deferred zones initialize their
+  screen before loading placements. The first poll uses the native button mask.
+
 - **Death Egg gravity teleporters** apply the native release offset according
   to whether the midpoint gravity write changed direction.
 

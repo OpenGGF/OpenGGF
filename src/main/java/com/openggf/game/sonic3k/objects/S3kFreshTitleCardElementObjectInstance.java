@@ -11,7 +11,7 @@ import java.util.List;
 
 /** Obj_TitleCardElement/RedBanner SST with captured native parent2 and screen state. */
 public final class S3kFreshTitleCardElementObjectInstance extends AbstractObjectInstance
-        implements SpawnRewindRecreatable {
+        implements SpawnRewindRecreatable, com.openggf.level.objects.PositionedEntryRetainedObject {
     private S3kFreshTitleCardOwnerObjectInstance parent;
     private int x;
     private int y;

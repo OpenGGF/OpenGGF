@@ -129,6 +129,11 @@ public final class ObjectManagerInternalAccess {
 
 
     /** Rebuilds the object window and collision responses after the host repositions a loaded viewport. */
+    public static void resetPositionedEntry(ObjectManager manager, int cameraX,
+            PersistentRespawnState respawnState, boolean deferPlacement) {
+        manager.resetPositionedEntry(cameraX, respawnState, deferPlacement);
+    }
+
     public static void refreshPlacementAfterRelocation(ObjectManager manager) {
         manager.refreshPlacementAfterRelocation();
         manager.captureCollisionResponseListForNextFrame();

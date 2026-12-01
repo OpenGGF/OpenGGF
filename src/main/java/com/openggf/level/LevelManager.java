@@ -3162,8 +3162,14 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                             getFeatureZoneId(), getFeatureActId(), savedEntry);
                 }
             }
+            // loc_62B6 (sonic3k.asm:7762-7767) and loc_2D7AC (sonic3k.asm:62231-62245)
+            // install the title graph before loc_6468 loads the positioned
+            // layout. Reseeking its window must preserve those live SSTs.
+            boolean positionedNativeStart = !initializeLoadRegisters && objectManager != null
+                    && objectManager.usesTwoAxisCursorPlacement()
+                    && hasPendingInitialProcessSpritesPass() && getTransitions().isDeclaredNativeStart();
             if (!initializeLoadRegisters && !nativeLoads.prefix && objectManager != null
-                    && camera.getX() != preSnapCameraX && activeGameModule()
+                    && !positionedNativeStart && camera.getX() != preSnapCameraX && activeGameModule()
                             .getGameService(com.openggf.game.internal.SpawnerBeforeObjectPass.class) != null) {
                 com.openggf.level.objects.ObjectManagerInternalAccess
                         .refreshPlacementAfterRelocation(objectManager);
@@ -3184,9 +3190,12 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 // execute, reversing parent/child FindFreeObj allocation.
                 // S3K also needs this for its separate Y-camera placement pass.
                 LevelEventProvider levelEvents = activeGameModule().getLevelEventProvider();
-                if (levelEvents != null
-                        && levelEvents.defersInitialObjectPlacementUntilAfterLevelEvents(
-                                currentZone, currentAct)) {
+                boolean deferPlacement = levelEvents != null
+                        && levelEvents.defersInitialObjectPlacementUntilAfterLevelEvents(currentZone, currentAct);
+                if (positionedNativeStart) {
+                    com.openggf.level.objects.ObjectManagerInternalAccess.resetPositionedEntry(
+                            objectManager, camera.getX(), persistentRespawnState, deferPlacement);
+                } else if (deferPlacement) {
                     // The zone's ScreenInit owns one or more allocations before
                     // the first Load_Sprites pass. Clear and position the cursors,
                     // but let level-event initialization claim those SST slots
