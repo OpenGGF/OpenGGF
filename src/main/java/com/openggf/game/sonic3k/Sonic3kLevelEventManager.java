@@ -2242,7 +2242,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             // seamless handlers; native MGZ1 results does not retain it after
             // Load_Level, so clear that consumed transition signal here.
             GameServices.gameState().setEndOfLevelFlag(false);
-            mgzEvents.armAct2LevelSizeChange();
         }
 
         // Obj_EndSignControlAwaitStart (sonic3k.asm:180502-180508) calls
@@ -2252,6 +2251,9 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         boolean nativeControlOwnsRestore = objectManager != null
                 && objectManager.activeObjectsOfType(S3kBossDefeatSignpostFlow.class).stream()
                         .anyMatch(flow -> !flow.isDestroyed());
+        if (mgzEvents != null && !nativeControlOwnsRestore) {
+            mgzEvents.armAct2LevelSizeChange();
+        }
         PlayableEntity nativeP2 = playerQueryFromGameServices().nativeP2OrNull();
         AbstractPlayableSprite player = GameServices.camera().getFocusedSprite();
         if (player != null && !nativeControlOwnsRestore) {

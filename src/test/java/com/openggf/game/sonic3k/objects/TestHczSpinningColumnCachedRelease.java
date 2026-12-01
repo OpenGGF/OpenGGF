@@ -33,6 +33,30 @@ class TestHczSpinningColumnCachedRelease {
     private static final int Y = 0x400;
 
     @Test
+    void movingColumnKeepsItsSlotUntilTheSavedAnchorLeavesTheWindow() {
+        var fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_HCZ, 1)
+                .withSkippedZoneIntro().build();
+        var objects = GameServices.level().getObjectManager();
+        var factory = GameServices.module().createObjectRegistry();
+        var column = objects.createDynamicObject(() -> factory.create(new ObjectSpawn(
+                X, Y, Sonic3kObjectIds.HCZ_SPINNING_COLUMN, 0x41, 0, false, 0)));
+        assertNotNull(column);
+        fixture.camera().setFrozen(true);
+        fixture.camera().setX((short) (X + 0x80));
+        fixture.camera().setY((short) (Y - 0x80));
+        tickObjects(fixture);
+
+        assertTrue(column.getX() < X, "the moving art is behind the left retention edge");
+        assertTrue(objects.getActiveObjects().contains(column),
+                "Sprite_OnScreen_Test2 keeps the slot at the retained origin");
+        fixture.camera().setX((short) (X + 0x100));
+        tickObjects(fixture);
+        assertFalse(objects.getActiveObjects().contains(column),
+                "the next coarse camera block culls the anchor");
+    }
+
+    @Test
     void zeroXLeftSideStopsInertiaThroughFreshWorldRecreation() {
         assertSideStopAcrossRecreation(true, 0, false, 0);
     }

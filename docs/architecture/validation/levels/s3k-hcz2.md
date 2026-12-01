@@ -1350,3 +1350,17 @@ saw `$07D7`. `loc_1E45A` (sonic3k.asm:42038-42063) applies the incoming-radius
 snap, and `Tails_TouchFloor` (sonic3k.asm:29173-29210) adds the radius delta of
 `-1` while retaining `$EC00`. The corrected final Y is `$07BA`. The independent
 HCZ slice keeps its strict result. [Replay commands and residuals](../../../status/trace-frontier-log.md#2026-11-22--hcz-end-boss-platform-landing).
+
+## Saved-return object order (2026-12-01)
+
+`TestS3kFreshTitleCardSstGraph` checks the five title slots after the
+positioned saved return rebuilds its placement window.
+`TestHczSpinningColumnCachedRelease` checks that an oscillating column
+stays live when only its moving X crosses the coarse boundary, then
+retires when the camera passes its saved anchor.
+
+The Sonic+Tails HCZ4 segment matches the bridge and wall contact status at
+frame 570, then first differs at frame 940 on camera X. Both changes are
+bounded to the saved-return slot graph and column lifetime. Wider entry,
+roster and route obligations remain open.
+[Replay commands and residuals](../../../status/trace-frontier-log.md#2026-12-01--hcz-saved-return-slot-order-and-mgz-title-lifetime).

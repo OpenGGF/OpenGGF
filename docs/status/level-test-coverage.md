@@ -246,7 +246,14 @@ replay. Broader character, viewport, donor and team obligations remain open.
 The December 1 reveal and bomb checks in the same matrix cover the first
 rebound and later Tails hurt sequence in two Sonic+Tails movies. Both compare
 through the AIZ2 exit with zero mismatches. The full campaign remains open at
-the Hydrocity to Marble Garden transition.
+the Marble Garden to Carnival Night transition.
+
+HCZ saved returns and the MGZ results-to-title transition (2026-12-01)
+have focused slot and lifetime checks in the
+[HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#saved-return-object-order-2026-12-01)
+and [MGZ1 matrix](../architecture/validation/levels/s3k-mgz-act1.md#retained-act-2-title-and-camera-expansion-2026-12-01).
+Both standalone replays advance with their remaining wider route and
+configuration gaps still open.
 
 ## Shared act-reload shield ownership
 

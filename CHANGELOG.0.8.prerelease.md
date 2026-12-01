@@ -378,7 +378,13 @@ under the matching area heading; see the
 - **Hydrocity Zone Act 2:** the boss turbine starts the rising water platform
   on the correct frame, so rolling Tails lands at the original height. The
   water column can lift Super Sonic and players with the invincibility power
-  once their hurt timer has expired.
+  once their hurt timer has expired. Saved returns reserve the title card's
+  object slots before placement, and spinning columns use their original
+  anchor to retire. This preserves bridge and wall contact order.
+
+- **Marble Garden Zone Act 1:** the retained results object waits for its
+  title-card children to leave before the signpost starts the Act 2 camera
+  expansion.
 
 - **Frame interpolation background continuity:** vertical camera movement no longer
   mistakes parallax band crossings for horizontal teleports. The previous frozen

@@ -125791,3 +125791,60 @@ water-column controls, 12 boss terminal checks and four boss graph rewind
 cases. The chain is the sole assertion failure, with zero execution errors
 or skips. Machine admission took about 1,825 seconds, internal Maven
 admission 363 seconds, and Maven execution 125 seconds.
+
+### 2026-12-01 — HCZ saved-return slot order and MGZ title lifetime
+
+At HCZ4 saved entry, `loc_62B6` (`sonic3k.asm:7762-7767`) allocates
+the title parent before camera setup and `Obj_TitleCardCreate`
+(62209-62245) allocates its four children. `loc_6468` (7880-7887) then
+loads and dispatches placements. The standalone saved return rebuilt
+the placement window without reserving slots 8–12. Native objects used
+bridge slot 8 and re-entering wall slot 21. The old engine used bridge
+slot 19 and re-entering wall slot 7. The vacant title slots shifted
+bridge admission. Independently, `HCZSpinningColumn_Display` (68201-68203)
+uses saved X `$3780` in `Sprite_OnScreen_Test2` (37321-37333). Using the
+moving X `$3776` freed slot 7 early, so the wall's re-entry took that
+slot. Reserving the title graph and retaining the column through its
+native anchor boundary restores bridge-before-wall contact. The focused
+saved-return test failed on the baseline with a column in title slot 8.
+The candidate passes that test and the column anchor lifetime regression.
+
+In MGZ, `loc_2DD06` (62753-62765) converts the results slot to a title.
+The four real children retire by frame 13845. `Obj_TitleCardWait2`
+(62289-62324) publishes completion on frame 13846, then the earlier
+EndSign slot starts the real gradual size workers on frame 13847
+(180511-180515, 180671-180706). The previous dispatch-count proxy finished
+four frames late. The retained title graph follows the same native poll
+as the MHZ transition. The earlier fresh title graph and first controller
+poll belong to level initialization. The focused MGZ/LBZ witness checks
+the retained slot, four child retirements, the next completion poll and
+one art lease.
+
+Matched standalone runs used Java 25, the verified locked-on ROM and L8's
+standalone startup patch `f531715b50` applied locally over `33998d9fbb`.
+The startup patch remains a separate checkpoint.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kSonicTailsHcz3SegmentTraceReplay,TestS3kSonicTailsHcz4SegmentTraceReplay,TestS3kSonicTailsMgzSegmentTraceReplay,TestS3kFreshTitleCardSstGraph,TestSonic3kFreshTitleSelection,TestHczSpinningColumnCachedRelease,TestS3kMgzLbzCarriedResultsTitleOwnership,TestMgzMinibossInstance,TestS3kAizResultsNativeTitleGraph,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/l2-return-title-fix-reports \
+  -Dopenggf.trace.reports=target/l2-return-title-fix-traces test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dtest=TestS3kSonicTailsCompleteEmeraldRunChain,TestS3kSonicTailsCompleteEmeraldRunPrefix,TestS3kReplayReferenceClosureIntegration \
+  -Dopenggf.surefire.reports=target/l2-return-title-chain-reports \
+  -Dopenggf.trace.reports=target/l2-return-title-chain-traces test -B
+```
+
+| Standalone trace | Baseline first error | Candidate first error | Error groups | Planned rows |
+| --- | --- | --- | --- | --- |
+| HCZ3 | 1413 `tails_animation_id` `$0000/$0018` | 1413, same field and values | 10 → 10 | 5,393 |
+| HCZ4 | 570 `status_byte` `$28/$08` | 940 `camera_x` `$3941/$3940` | 243 → 242 | 3,687 |
+| MGZ | 13848 `camera_y` `$0813/$0810` | 18144 `tails_y` `$07A3/$07A2` | 762 → 761 | 30,973 |
+
+All three reach the comparison gate with zero warnings and bootstrap
+errors. HCZ4 removes one field/row error and MGZ removes sixteen. None of
+the three adds a field/row error. The segment selection passes 118 of
+121 cases. The replay selection passes all three prefix cases and reference
+closure. Its chain assertion persists at the Carnival Night admission row
+BK2 131870, with all four failing segment report bodies identical to the
+water checkpoint. Both selections have zero execution errors or skips.

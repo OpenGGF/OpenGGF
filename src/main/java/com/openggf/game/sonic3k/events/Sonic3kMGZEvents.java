@@ -2643,19 +2643,11 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
                         // and is the sole publisher after the reload.
                         .showInLevelTitleCard(false)
                         .resetLevelGamestateAtInLevelTitleCardDisplay(true)
-                        // The carried results parent mutates into Obj_TitleCard;
-                        // its six remaining child SST create/render entries precede
-                        // Obj_TitleCardWait's display-time gamestate reset. At
-                        // module phase 1, the title-card manager already owns
-                        // the final six-entry create/render handoff.
-                        .inLevelTitleCardResetAdditionalDispatches(6)
-                        .inLevelTitleCardResetPhaseOneDispatchOverlap(6)
-                        // The retained Obj_EndSignControl parent occupies an
-                        // earlier SST slot than Obj_TitleCardWait2. Three parent
-                        // dispatches remain after the visual children finish
-                        // before the completion flag reaches DoStart.
-                        .inLevelTitleCardExitAdditionalDispatches(3)
-                        .inLevelTitleCardExitPhaseOneDispatchOverlap(5)
+                        // loc_2DD06 keeps the results SST, then Obj_TitleCardWait
+                        // and Obj_TitleCardWait2 poll the real children before
+                        // publishing End_of_level_flag (sonic3k.asm:62753-62765).
+                        .inLevelTitleCardResetAdditionalDispatches(
+                                com.openggf.game.TitleCardResetGates.NATIVE_WAIT_GATE)
                         // Native code subtracts the offsets from the live camera
                         // and all four bounds; it does not recenter after Load_Level.
                         .preserveOffsetCameraPosition(true)

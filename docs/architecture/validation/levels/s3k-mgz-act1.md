@@ -759,3 +759,14 @@ and whole-manager malformed-payload rejection. The causal follow-up corrects
 end-boss waits and transition-object admission/first dispatch. All eleven replay
 JSON reports are exactly baseline-identical; 1792 focused/rewind/guard checks pass. The audit
 retains the inherited eight failing replay classes and wider coverage limits.
+
+## Retained Act 2 title and camera expansion (2026-12-01)
+
+`TestS3kMgzLbzCarriedResultsTitleOwnership` checks the retained results
+slot, its four real title children, the next parent completion poll and
+the single title-art lease. The Sonic+Tails MGZ segment matches the
+first Act 2 camera movement at frame 13848 and first differs at frame
+18144 on Tails' Y. The continuous replay retains its existing Marble
+Garden comparison and Carnival Night admission failure. Wider route,
+roster and presentation obligations remain open.
+[Replay commands and residuals](../../../status/trace-frontier-log.md#2026-12-01--hcz-saved-return-slot-order-and-mgz-title-lifetime).
