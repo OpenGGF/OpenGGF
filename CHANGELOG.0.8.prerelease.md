@@ -42,6 +42,9 @@ under the matching area heading; see the
 - **Sonic 2 monitors** use the cartridge's edge threshold when a player
   balances on top.
 
+- **Sonic 2 moving crates** keep their riders in place while the cartridge's
+  visibility check skips a carry step.
+
 - Preserve the native title-card owner and its four child slots during cold
   Sonic 3 & Knuckles starts that omit the title presentation.
 

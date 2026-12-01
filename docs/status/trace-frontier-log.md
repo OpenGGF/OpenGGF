@@ -125899,3 +125899,41 @@ excludes that boundary. `loc_27C7A` (s2.asm:54296-54307) checks the
 published render bit before it calls SolidObject, including its existing
 rider carry. On the next row the crate advances one pixel and native Tails
 holds height. The platform's solid-call admission is the next lead.
+
+## 2026-12-01 — S2 Obj6A render bit and rider carry
+
+At MCZ1 frame 3661, the ridden Obj6A crate in slot $19 is at Y=$0742,
+exactly $100 below the camera at $0642. `BuildSprites_ApproxYCheck`
+(s2.asm:30603-30612) excludes that lower boundary. On frame 3662, the
+crate moves down to $0743 and Tails holds Y=$0713 with the standing bit
+still set. `loc_27C7A` (s2.asm:54296-54307) reads the published render bit
+after the move and skips its entire SolidObject call when clear.
+`loc_27C3E` (s2.asm:54271-54282) applies the same gate to the MTZ form.
+
+Obj6A now owns its solid checkpoint and uses the published visibility
+bit to admit post-move contacts and carry. The checkpoint captures the
+entry X for d4, and `Obj6A_Init` (s2.asm:54165-54181) supplies the native
+$20 width used for visibility and balance. A focused test runs the actual
+object manager across the exclusive lower render edge, moves the camera
+before the next publication, observes the retained rider and standing
+state, then checks the resumed post-move seat. On the previous compiled
+composition that test failed with expected rider Y 716 and actual 717.
+The same test passed with the crate class overlay.
+
+Queued verification used Java 25, S2 REV01, local merge `7d1b8c8bda`,
+monitor patch `bb45d0426ea23702087914bc6a515b70a79313f6` and crate patch
+`a2510e92ef3136f8d83e773ba69b268601745b40`.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay '-Dtest=TestS2CompleteEmeraldRunChain,TestS2MczRotPformsLifecycle,TestS2MczRotPformsGraphRewind,TestSonic2NativeDisplayPhases,TestSonic2MtzObjectProfile,TestNativeDisplayVisibility' -Dopenggf.surefire.reports=target/l5-chain-crate/surefire -Dopenggf.trace.reports=target/l5-chain-crate/trace test -B
+```
+
+All 21 focused tests passed. The remaining strict chain assertion brought
+the total to 22 tests with zero execution errors or skips. The first
+non-camera mismatch advances from frame 3662 Tails Y ($0713/$0714) to
+frame 4439 Sonic airborne (0/1). MCZ1 drops from 57,497 to 36,804 grouped
+errors over the complete 6,213-row comparison. The other 25 comparison
+payloads are byte-identical. The walk still misses the MCZ2 transition
+at BK2 161600. The new first mismatch coincides with a rolling monitor
+break. Native Obj26 slot $13 publishes status zero before the break and
+creates the contents at frame 4439 while Sonic stays grounded.

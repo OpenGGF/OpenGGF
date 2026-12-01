@@ -3020,3 +3020,9 @@ and the focused Super Sonic monitor test cover the original monitor edge
 threshold. The focused test checks both sides of that threshold through
 ordinary player dispatch. The MCZ2 transition and the wider viewport, donor
 and team matrix remain open.
+
+The [Mystic Cave crate carry check](trace-frontier-log.md#2026-12-01--s2-obj6a-render-bit-and-rider-carry)
+covers skipped and resumed carry at the lower screen boundary. The focused
+run includes the crate graph rewind, native display and MTZ object profile
+checks. The MCZ2 transition and the broader viewport, donor and team matrix
+remain open.
