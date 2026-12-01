@@ -1791,3 +1791,5 @@ under the matching area heading; see the
   not establish player dispatch.
   Special-stage entry honors the recorded team and production lock-on module;
   the single entry-state import consumes S2-family manifest destination rings.
+  Fresh KiS2 campaign entries record the ROM's placement branch so replay
+  fills the player-history buffer before the initial terrain probe.

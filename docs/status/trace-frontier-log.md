@@ -125612,3 +125612,82 @@ checks with no neutral-tail alignment.
   passed 211 tests with zero skips using the verified USA disc. The canonical
   run test had zero comparison errors through BK2 row 7399 for Act clear and
   row 7999 for both warps. It admitted the recorded loads at 6948, 4859 and 4843.
+
+## 2026-12-01 — KiS2 campaign start-table history
+
+L4 branch `bugfix/ai-trace-s2-bootstrap-history` from `a577d88513`.
+`LevelSizeLoad` (s2.asm:14774-14792) places the player from the start table
+with `Last_star_pole_hit` clear. `Obj01_Init_Continued` (s2.asm:36201-36217)
+fills all 64 slots from that centre with `(-$20,+4)` and zeroes the
+input/status records before falling through into player physics.
+`Obj01_Control` (s2.asm:36224-36250) records the post-movement position on
+each locked title-card dispatch. The 26 writes leave slots 26–63 at the
+initial anchor. KiS2 retains these writes at `Obj01_Init_Continued` in
+c336fede0009, lines 37808–37824. Act advance clears the checkpoint before
+the next load at `loc_1429C` (s2.asm:27999-28004).
+
+The five campaign fixtures lacked placement provenance. Their legacy
+positioned entry filled from the post-title metadata Y, which had already
+settled against the floor. The pinned start-table Y words are `$028F`,
+`$02AF`, `$03EF`, `$06AF` and `$012D` for the five entries below.
+The native fill yields `$0293`, `$02B3`, `$03F3`, `$06B3` and `$0131`.
+The existing native replay path owns this fill once the recorder identifies
+`start_table`. The carried state import and bootstrap comparator required
+no changes.
+
+The pinned TraceChaser `216150cfc` captured the original 268,301-input
+KiS2 BK2 on BizHawk 2.11 and the verified lock-on ROM
+`6CD0537A3AEE0E012BB86D5837DDFF9342595004`. Run mode
+`--run-id kis2-full-run-all-emeralds` produced 36 segments and 35 transitions.
+The manifest is byte-identical and all 36 decompressed physics and auxiliary
+payloads match after line-ending normalization. The five fresh metadata
+files come directly from the capture. The additions are the observed
+placement branch, checkpoint byte and entry RAM, plus the capture date.
+`validate_trace_v5.py --require-frame-keyed-auxiliary` passed on the capture.
+TraceChaser's `test.sh --filter LevelEntryPlacement --jobs 1` passed all seven
+placement tests. The native capture took 13m36s.
+
+The focused `TestKis2SoloHistoryPrelude` run with original metadata failed
+the new regression at slot 26, decimal Y 659 expected and 660 actual.
+The existing test passed. Both ran with the verified S2 and KiS2 ROMs,
+with zero skips and zero errors.
+
+The candidate was measured with the following focused selection on Java 25,
+with display variables unset. The fleet baseline was `f875283ace`. The
+intervening merge changes route planning, which these standalone replays do
+not exercise.
+
+```bash
+selectors=TestKis2SoloHistoryPrelude,TestLevelEntryPlacementSource,TestS2ReplayBootstrapTailsFrame0,TestTraceFixtureCompressionGuard
+selectors="$selectors,TestKis2CompleteEmeraldsSeg1Ehz1SegmentTraceReplay,TestKis2CompleteEmeraldsSeg5Ehz2SegmentTraceReplay"
+selectors="$selectors,TestKis2CompleteEmeraldsSeg17Htz1SegmentTraceReplay,TestKis2CompleteEmeraldsSeg18Htz2SegmentTraceReplay,TestKis2CompleteEmeraldsSeg29Dez1SegmentTraceReplay"
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl -Dsurefire.forkCount=1 \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/l4-candidate/surefire \
+  -Dopenggf.trace.reports=target/l4-candidate/trace-reports "-Dtest=$selectors" test -B
+```
+
+| KiS2 segment | Compared rows | Errors before → after | First remaining error |
+| --- | ---: | ---: | --- |
+| Seg1Ehz1 | 3,180 | 38 → 0 | Pass |
+| Seg5Ehz2 | 3,561 | 38 → 0 | Pass |
+| Seg17Htz1 | 8,911 | 4,732 → 4,694 | 1548 Y `$0372/$0376` |
+| Seg18Htz2 | 8,373 | 3,540 → 3,502 | 4132 Y speed `-$0130/+$00D0` |
+| Seg29Dez1 | 9,331 | 2,962 → 2,924 | 3209 X speed `-$03DF/$0000` |
+
+All five reached their complete comparison gates. Each lost exactly 38
+bootstrap errors from `player_history.y[26..63]`. Remaining per-frame error
+spans are identical to the fleet baseline and all five have zero warnings.
+The focused command reports 18 passes, three later trace failures, zero
+errors and zero skips. The observed Maven execution was 47 seconds.
+
+At the Hill Top 1 frontier the ROM has just set rolling through Obj84 and
+takes the KiS2 `Obj01_MdJump` path, which uses ordinary airborne collision.
+The engine still shows the glide animation and airborne rolling status.
+At Hill Top 2 the native comparison shows Super transformation with 53
+rings while the engine starts a glide. The emerald-dependent branch is
+coordinated with lane L5. At Death Egg the engine reports the fatal touch
+against slot 28, the Death Egg Robot's back forearm. At player dispatch
+the engine reports the arm at `$0753,$0156`. The previous completed native
+row has it at `$075B,$0168`. Both the punch phase and fractional Y
+movement need attribution before changing the object.
