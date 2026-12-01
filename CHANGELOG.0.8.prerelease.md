@@ -1032,6 +1032,10 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Pause and Start now open ordinary pause in Mutator Lab. Press and hold
+  Player 1 Up from pause to open the catalogue. The pause plate shows the
+  current Up binding and fills as you hold it.
+
 - Native route programmes can require signed approach speed, ground or air
   state, and a takeoff window when planning or replaying a launch.
   Landing goals explore different eligible takeoff rows and jump holds.

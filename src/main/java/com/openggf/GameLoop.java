@@ -1127,7 +1127,10 @@ public class GameLoop {
         boolean specialStageOwnsStart = !userPaused && inputHandler.logical().player1().startPressed()
                 && specialStageLifecycle.ownsStartInput();
         boolean nativeOwnsStart = specialStageOwnsStart || demoOwnsInput();
-        boolean nextUserPaused = !ownership.hostPauseExit() && GameLoopPauseInput.nextUserPaused(currentGameMode, inputHandler,
+        // Once the catalogue owns the freeze, release host audio pause for menu feedback.
+        boolean nextUserPaused = !(ownership.ownsPause()
+                && GameLoopPauseInput.mutatorsOwnPause(ownership.configurationOverlay()))
+                && !ownership.hostPauseExit() && GameLoopPauseInput.nextUserPaused(currentGameMode, inputHandler,
                 configService, userPaused, ownership.ownsPause() || nativeOwnsStart, takeoverConsumedPausePress,
                 playbackDebugManager, userRecordingControls::handlePlaybackTakeoverRequest);
         if (nextUserPaused == userPaused) return;
@@ -1160,7 +1163,7 @@ public class GameLoop {
             ControlledLevelIteration.step(lifecycleContext, inputHandler, escapeToMasterTitleController,
                     userRecordingControls, liveRewindManager, playbackDebugManager,
                     new ControlledLevelIteration.HostPause(configService.getInt(SonicConfiguration.PAUSE_KEY),
-                            configService.getInt(SonicConfiguration.FRAME_STEP_KEY), this::isPaused,
+                            configService.getInt(SonicConfiguration.FRAME_STEP_KEY), this::isPaused, this::isUserPaused,
                             () -> handlePlaybackTakeoverBeforePlaybackInputBridge(inputHandler), this::toggleUserPause),
                     new ControlledLevelIteration.ConfigurationCommands(
                             () -> currentGameMode == GameMode.LEVEL && resolveGameplayModeContext() == lifecycleContext,

@@ -180,6 +180,12 @@ final class MutatorWorldState implements WorldSessionPolicyState, RewindSnapshot
         return support != null && !support.capabilities(world.getCurrentZone(), world.getCurrentAct()).isEmpty();
     }
     void ownScreen(com.openggf.mods.mutators.MutatorConfigurationScreen screen) { screens.add(screen); }
+    MutatorConfigurationScreen screenForOverlay(com.openggf.game.LevelInputOverlay overlay) {
+        for (var screen : screens) {
+            if (com.openggf.game.internal.NativeProviderDispatch.hasSource(overlay, screen)) return screen;
+        }
+        return null;
+    }
     @Override public void closeScreens() {
         temporary.clear();
         screens.forEach(com.openggf.mods.mutators.MutatorConfigurationScreen::close);
