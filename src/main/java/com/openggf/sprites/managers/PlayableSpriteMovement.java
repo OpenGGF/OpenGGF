@@ -5490,6 +5490,11 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	}
 
 	private void updatePushingOnDirectionChange(boolean left, boolean right) {
+		// Sonic_Move and Tails_Move skip their direction writes while sliding
+		// (s2.asm:36551-36565,39673-39685).
+		if (sprite.isSliding()) {
+			return;
+		}
 		short gSpeed = sprite.getGSpeed();
 		// S2/S3K MoveLeft/MoveRight clear Status_Push only after the
 		// opposite-direction deceleration path is skipped. With positive

@@ -4551,6 +4551,27 @@ public class TestPlayableSpriteMovement {
         }
 
         @Test
+        public void slidingBypassesGroundDirectionAnimationRestart() throws Exception {
+                setGameRulesForTest(GameRules.SONIC_2);
+                mockSprite.setAnimationProfile(new ScriptedVelocityAnimationProfile()
+                                .setWalkAnimId(0)
+                                .setRunAnimId(1));
+                mockSprite.setDirection(Direction.LEFT);
+                mockSprite.setAir(false);
+                mockSprite.setRolling(false);
+                mockSprite.setGSpeed((short) 0x0400);
+                mockSprite.setSliding(true);
+                mockSprite.getAnimationManager().publishPreviousAnimationId(0);
+
+                Method updatePush = PlayableSpriteMovement.class.getDeclaredMethod(
+                                "updatePushingOnDirectionChange", boolean.class, boolean.class);
+                updatePush.setAccessible(true);
+                updatePush.invoke(manager, false, true);
+
+                assertEquals(0, mockSprite.getAnimationManager().captureRewindState().lastAnimationId());
+        }
+
+        @Test
         public void slopeResistanceCrossingZeroRestartsWalkOnSameFrameAsFacingFlip() throws Exception {
                 setGameRulesForTest(GameRules.SONIC_1);
                 SpriteAnimationSet animations = new SpriteAnimationSet();

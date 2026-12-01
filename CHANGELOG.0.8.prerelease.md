@@ -349,7 +349,8 @@ under the matching area heading; see the
 
 - **Sonic 2 Oil Ocean:** the oil surface releases riders as soon as they become
   airborne. Sliding spike pairs stay active while either travel endpoint is
-  inside the cartridge's object window.
+  inside the cartridge's object window. Pressing a direction while sliding
+  preserves the running animation's progress.
 
 - **Sonic 2 Metropolis:** rotating platforms use their subtype width to decide
   when a rider balances at an edge. Spin tubes keep sampling the pad while

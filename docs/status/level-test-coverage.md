@@ -146,8 +146,10 @@ S2 Oil Ocean oil ($07) and sliding spikes ($43) have focused checks for
 [airborne release and continued carry](../../src/test/java/com/openggf/tests/TestOilSurfaceManager.java)
 and [paired retirement](../../src/test/java/com/openggf/game/sonic2/objects/TestOOZPlacedObjectGaps.java).
 The complete-emerald act replays exercise Tails crossing from the oil into
-air and the later horizontal fan pass. Donor, viewport and contact rewind
-coverage remain open.
+air and the later horizontal fan pass. A
+[ground movement check](../../src/test/java/com/openggf/sprites/managers/TestPlayableSpriteMovement.java)
+preserves the previous animation when a slide consumes directional movement.
+Donor, viewport and contact rewind coverage remain open.
 
 S2 Metropolis rotating platforms ($6E) have a
 [balance width check](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)

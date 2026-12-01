@@ -125777,3 +125777,78 @@ focused tests passed after correcting the oil-test expectation. Both runs
 had zero skips and zero execution errors. The 70 object tests include the
 Metropolis cog camera regression. MTZ3 was measured before adding Obj67
 and needs a combined run with the spin-tube change and L5's importer.
+
+## 2026-12-01 — S2 Oil Ocean slide animation and composed Super frontiers
+
+Lane L6 over `8f4f435aa3`. At OOZ1 frame 450, OilSlides still reads the
+previous neutral logical word while Sonic faces left and coasts right.
+Sonic_Move (s2.asm:36551-36565) follows the sliding traction branch and
+skips the MoveRight write to `prev_anim` (s2.asm:36946-36952).
+Tails_Move has the same sliding branch (s2.asm:39673-39685). The engine
+now skips the facing-change prelude when ordinary direction handling is
+bypassed. The regression checks that changing the pad during a slide
+preserves the previous animation byte.
+
+The measured checkout was detached `ed3b5eb417` plus the two slide
+files. This is an exact source cherry-pick of L5 `f2453c2424` onto
+`8f4f435aa3`, with both frontier-log entries preserved. The lane commit
+carries just the slide change. At the OOZ1 frame-450 witness there are
+seven rings, below Sonic_CheckGoSuper's threshold of 50
+(s2.asm:37456-37462). The first six Super witnesses and the full MTZ3
+rerun use the carried count together with the previously delivered
+object fixes and spin-tube input change.
+
+| Segment | Previous first error | Composed first error | Grouped errors | Rows | Field-row disagreements removed / added |
+| --- | --- | --- | ---: | ---: | ---: |
+| MCZ1 | 2294 art edge 1 present | 3428 animation $06/$05 | 15,262 → 9,128 | 6,213 | 87,451 / 14,892 |
+| MCZ2 | 2811 X speed | 3117 animation $00/$14 | 24,410 → 16,821 | 8,610 | 140,350 / 30,783 |
+| OOZ1 | 450 art edge 1 owner | 2896 outstanding art transfers | 23,190 → 30,825 | 11,557 | 109,684 / 70,704 |
+| OOZ2 | 4547 X speed | 6078 Tails X speed $0000/$0200 | 9,844 → 4,485 | 8,591 | 107,942 / 5,053 |
+| MTZ1 | 2106 X speed | 7023 outstanding art transfers | 24,019 → 1,949 | 7,590 | 185,154 / 3,012 |
+| MTZ2 | 2409 art edge 0 present | 5282 Tails X fraction $5000/$0C00 | 20,187 → 4,242 | 6,542 | 139,041 / 10,770 |
+| MTZ3 | 3502 X speed | Pass | 31,972 → 0 | 11,341 | 259,660 / 0 |
+| DEZ1 | Pass | Pass | 0 → 0 | 5,578 | 0 / 0 |
+
+MCZ1 and MTZ1 use the fleet baseline `f875283ace`. The other
+comparison bodies come from the preceding L6 checkpoint's two runs.
+MTZ3 previously ran with the Obj6E change before the spin-tube change.
+All eight replays reach the same full row gates. OOZ1's first added
+frame-and-field pair is at frame 4732, which is the native Super
+transition. The expanded count falls by 38,980 even as the later
+disagreements split into more grouped spans.
+
+OOZ1's next disagreement follows the oil landing at frame 2895. Both
+builds still have mapping $65 on that landing row. On the next player
+dispatch the ROM selects Walk mapping $0F and submits it. The engine
+holds $65. Obj07 reaches Sonic_ResetOnFloor_Part3 through
+RideObject_SetRide, and that tail clears the tumble fields. The engine
+oil manager's landing path omits those fields. Check the live flip byte
+before qualifying that separate change.
+
+The next MCZ2 disagreement occurs after falling from the vine onto
+Obj6A. The raw animation changes from Hang2 to Walk in the ROM, while
+both builds retain the mapping from their earlier animation dispatch.
+SolidObject_Landed (s2.asm:35615-35627) calls RideObject_SetRide, whose
+airborne arrival calls the reset tail (s2.asm:36016-36030).
+Sonic_ResetOnFloor_Part3 (s2.asm:38142-38154) clears Hang2 to Walk
+even on a non-rolling landing.
+
+In MTZ2, Tails takes the engine despawn branch one row after landing on
+an Obj6C conveyor. The native CPU diagnostic already retains interaction
+ID $6C before the landing. On the preceding rows the engine's latch is
+zero. Follow the upstream interaction pointer and slot lifetime before
+changing TailsCPU_CheckDespawn (s2.asm:39409-39446).
+
+```sh
+OGGF_SLOT_PROBE=1 OGGF_SLOT_PROBE_FULL=1 OGGF_SLOT_PROBE_OUT="$PWD/target/l6-composed-super-slots" \
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS2CompleteEmeraldsSeg18Mcz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg19Mcz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg20Ooz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg21Ooz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg22Mtz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg23Mtz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg24Mtz3SegmentTraceReplay,TestS2CompleteEmeraldsSeg28Dez1SegmentTraceReplay,TestPlayableSpriteMovement,TestPlayableSpriteAnimation,TestOilSurfaceManager,TestMTZSpinTubeObjectInstance,TestSonic2ObjectBugFixes,TestTraceSegmentCarriedEmeraldCount,TestSonic2SuperSpeedConstantOwnership' \
+  -Dopenggf.surefire.reports=target/l6-composed-super-tests \
+  -Dopenggf.trace.reports=target/l6-composed-super-traces \
+  -Dtrace.context.diagnosticChars=full -Dtrace.context.diagnostics=all \
+  -Dtrace.context.rows=all -Dtrace.context.radius=24 test -B
+```
+
+The wrapper found the verified Sonic 2 ROM. Java 25 ran 341 tests.
+All 333 focused checks and two replays passed. Six replay comparison
+assertions remained, with zero skips or execution errors.
