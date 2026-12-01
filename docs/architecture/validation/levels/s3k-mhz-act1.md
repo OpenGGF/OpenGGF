@@ -271,6 +271,22 @@ both implementations. The route test retains all nine milestone and rewind
 checks, the paired roster and survival checks, and the post-handoff movement
 assertion. The paired Act 2 incoming fixture remains a separate route.
 
+The ring count remains an open parity item. At input 15,364 the engine
+has one ring and the ROM has zero while Sonic's position and velocity still
+match. At the miniboss defeat the engine has 20 rings and the ROM has 18.
+The paired route meets the same milestones in both replays.
+See the [paired route review](https://github.com/OpenGGF/OpenGGF/pull/637).
+
+In the paired Act 2 handoff, BizHawk 2.11 shows that Sonic regains
+player control after the results tally and before the title card finishes. Held Right at input 31,170
+is already visible to Sonic. The camera's live maximum X remains 152 until
+the retained title sets the completion flag. The signpost controller runs
+`Change_Act2Sizes` at input 31,230, and the first live increase is at
+31,233. The engine now matches both dispatch inputs. On the last row,
+Sonic reaches X790 in the engine and X784 on the ROM. The remaining
+boundary-motion difference starts with X448 versus X449 while Right is
+held against the closed bound.
+
 ## 2026-09-27 widescreen admission and inherited results lock
 
 Integrated `a2fad9a79`, from base `5ff400010`: the cold 800px Sonic
