@@ -48,8 +48,9 @@ class TestS3kMhzSpillRecollection {
         TraceReplaySessionBootstrap.prepareConfiguration(trace, meta);
         TraceReplayTestSession.reopenForRecordedTeam(meta);
 
+        HeadlessTestFixture fixture = null;
         try {
-            var fixture = HeadlessTestFixture.builder()
+            fixture = HeadlessTestFixture.builder()
                     .withZoneAndAct(7, 0)
                     .withEntryProvenance(TraceReplayBootstrap.entryProvenanceForTraceReplay(trace))
                     .withHardwareReadinessAdmissionPolicy(HardwareReadinessAdmissionPolicy.RECORDED)
@@ -80,6 +81,7 @@ class TestS3kMhzSpillRecollection {
             }
             fixture.closeHardwareTimingReplayPrefix(previous.frame());
         } finally {
+            if (fixture != null) fixture.abortHardwareTimingReplayRun();
             TestEnvironment.resetAll();
         }
     }

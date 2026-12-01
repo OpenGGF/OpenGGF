@@ -21,9 +21,6 @@ under the matching area heading; see the
   details to inspect comparison discrepancies. The trace library includes
   Palmtree Panic and Quartz Quadrant Present replays.
 
-- Dispatch the Mushroom Hill miniboss camera worker on its allocation frame when its
-  object slot is still ahead of the dispatch cursor.
-
 - **Sonic CD user recordings** restart from the selected act and time period.
   Save the run as a BK2 and play it from the Playback Browser with per-frame
   verification and a check against the original disc’s verified content.
@@ -310,6 +307,8 @@ under the matching area heading; see the
   the next pass, where their overlap can end the scan before a badnik.
   Curled vines apply a new rider’s segment pressure after the first continued ride.
   Pulleys release held riders when their last rendered visibility bit clears.
+  The miniboss camera worker runs on its allocation frame when its object slot
+  is still ahead of the dispatch cursor.
 
 - **Carnival Night Act 1:** Solo Sonic's temporary Tails starts at Sonic's
   position and takes flight on his first CPU dispatch. Tails keeps flying

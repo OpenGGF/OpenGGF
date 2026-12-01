@@ -4187,6 +4187,43 @@ class TestMhzBossObjects {
     }
 
     @Test
+    void mhzMinibossCameraWorkerRunsOnAllocationPassInALaterSlot() {
+        Camera camera = new Camera();
+        camera.setX((short) 0x2D00);
+        camera.setY((short) 0x0500);
+        camera.setMaxX((short) 0x2D00);
+        var audio = mocks.mock(com.openggf.audio.AudioManager.class);
+        ObjectManager[] managerRef = new ObjectManager[1];
+        ObjectServices services = new StubObjectServices() {
+            @Override public com.openggf.audio.AudioManager audioManager() { return audio; }
+            @Override public Camera camera() { return camera; }
+            @Override public ObjectManager objectManager() { return managerRef[0]; }
+        };
+        ObjectManager manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0,
+                null, null, mocks.mock(com.openggf.graphics.GraphicsManager.class), camera, services);
+        managerRef[0] = manager;
+        MhzMinibossInstance miniboss = new MhzMinibossInstance(new ObjectSpawn(
+                0, 0, Sonic3kObjectIds.MHZ_MINIBOSS, 0, 0, false, 0));
+        manager.addDynamicObjectAtSlot(miniboss, 4);
+        manager.update(camera.getX(), null, null, 0);
+
+        miniboss.getState().routine = 6;
+        miniboss.setCustomFlag(0x2E, 0);
+        manager.update(camera.getX(), null, null, 1);
+        var worker = manager.activeObjectsOfType(S3kIncLevelEndXGradualInstance.class).getFirst();
+        assertTrue(worker.getSlotIndex() > miniboss.getSlotIndex(),
+                "loc_75356 found an unvisited slot in this pass");
+
+        for (int frame = 2; frame < 4; frame++) {
+            manager.update(camera.getX(), null, null, frame);
+        }
+        assertEquals(0x2D00, camera.getMaxX() & 0xFFFF);
+        manager.update(camera.getX(), null, null, 4);
+        assertEquals(0x2D01, camera.getMaxX() & 0xFFFF,
+                "loc_75E1A reaches four $4000 steps including the allocation pass");
+    }
+
+    @Test
     void mhzMinibossOffscreenDashWaitOnlyRunsWhenRenderedAndThenStartsDecelerationDash() {
         PatternSpriteRenderer renderer = readyRenderer();
         ObjectRenderManager renderManager = mocks.mock(ObjectRenderManager.class);
