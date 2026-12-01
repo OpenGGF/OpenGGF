@@ -319,6 +319,25 @@ class TestLbzEndBossInstance {
     }
 
     @Test
+    void firstSpikeBallDispatchInitializesBeforeItsSixteenStepLaunch() {
+        LbzEndBossInstance boss = constructBoss(new TestObjectServices().withCamera(cameraAt(0x3A20, 0x05A0)));
+        LbzEndBossInstance.LbzEndBossSpikeBallChild ball = launchFirstSpikeBall(boss);
+        int launchX = boss.getX() - 0x10;
+        int launchY = boss.getY() + 0x60;
+
+        assertEquals(launchX, ball.getX(), "loc_73ACC does not call MoveSprite2");
+        assertEquals(launchY, ball.getY());
+        for (int step = 1; step <= 16; step++) {
+            ball.update(0x4E00 + step, null);
+            assertEquals(launchX - 6 * step, ball.getX());
+            assertEquals(launchY - 2 * step, ball.getY());
+            assertEquals(-0x200, ball.getYVelForTests(), "launch velocity holds through the wait");
+        }
+        ball.update(0x4E11, null);
+        assertEquals(-0x1E0, ball.getYVelForTests(), "gravity begins after the launch wait");
+    }
+
+    @Test
     void fallingSpikeBallUsesFloorProbeAndSnapsToTerrainBeforeRolling() {
         LbzEndBossInstance boss = constructBoss(new TestObjectServices().withCamera(cameraAt(0x3A20, 0x05A0)));
         LbzEndBossInstance.LbzEndBossSpikeBallChild ball = launchFirstSpikeBall(boss);

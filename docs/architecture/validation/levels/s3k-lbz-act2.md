@@ -301,3 +301,16 @@ exercises reconstruction of the platform chain. The Sonic+Tails zone slice
 exercises the carry while an adjacent invisible block owns Sonic's push state.
 Full-route parity and wider viewport, donor, roster and presentation cases
 remain open.
+
+## Spike-ball launch and finale rewind (2026-12-01)
+
+`TestLbzEndBossInstance` checks the unmoved initialization dispatch from
+`loc_73ACC` (sonic3k.asm:153593-153605), the sixteen movement steps under
+`Obj_Wait`, and the first gravity step. `TestLbzEndBossLaunchRewind` covers
+initialization and the first movement in both slot-admission paths.
+
+`TestLbzFinalBoss1GraphRewind` captures and restores the P2 control helper
+after the boss retires. `loc_72BBC` (sonic3k.asm:152201-152214) allocates the
+helper independently, and the zone slice passes its first projectile hit
+and the finale rewind boundary. Wider route and presentation obligations
+remain open.

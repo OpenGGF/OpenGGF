@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.camera.Camera;
 import com.openggf.audio.AudioManager;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.rewind.RewindSnapshotDiff;
@@ -13,10 +14,13 @@ import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PlaceholderObjectInstance;
 import com.openggf.level.objects.StubObjectServices;
+import com.openggf.sprites.playable.Tails;
+import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
@@ -239,6 +243,37 @@ class TestLbzFinalBoss1GraphRewind {
         h.assertReplay(later, 4);
     }
 
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void launchSidekickLockRestoresAfterBossRetirement() throws Exception {
+        Harness h = new Harness();
+        Tails sidekick = new Tails("tails", (short) 0x44A0, (short) 0x0780);
+        h.sidekicks.add(sidekick);
+        var boss = h.allocateBoss();
+        h.advance(1, 1);
+        boss.forceSonicFinalePhaseForTest(LbzFinalBoss1Instance.FinalePhase.POST_RESULTS_DELAY);
+        boss.forceFinaleTimerForTest(0);
+        h.advance(2, 1);
+        var helper = h.manager.activeObjectsOfType(AbstractObjectInstance.class).stream()
+                .filter(instance -> "LBZFinalBoss1TailsCpuRelease".equals(instance.getName()))
+                .findFirst().orElseThrow();
+        ObjectRefId helperId = h.id(helper);
+        for (var child : List.copyOf(h.manager.activeObjectsOfType(LbzFinalBoss1Instance.BossChild.class))) {
+            if (child != helper) {
+                h.manager.removeDynamicObject(child);
+            }
+        }
+        ObjectLifetimeOps.deleteNoRespawn(boss);
+
+        var snapshot = h.advance(3, 1).getFirst();
+        assertTrue(sidekick.isControlLocked(), "the positive P2 lock survives the retiring boss");
+        assertDoesNotThrow(h.manager::validateRewindReferenceClosure);
+        h.destructiveRestore(snapshot, boss);
+        assertNotSame(helper, h.byId(helperId));
+        assertTrue(h.manager.activeObjectsOfType(LbzFinalBoss1Instance.class).isEmpty());
+        assertDoesNotThrow(h.manager::validateRewindReferenceClosure);
+    }
+
     private record Link(String type, ObjectRefId id, int slot, ObjectRefId boss, ObjectRefId segment) { }
 
     private static Object field(Object object, String name) throws Exception {
@@ -255,15 +290,20 @@ class TestLbzFinalBoss1GraphRewind {
     private static final class Harness {
         final Camera camera = new Camera();
         final RewindRegistry registry = new RewindRegistry();
+        final List<PlayableEntity> sidekicks = new ArrayList<>();
         final AudioManager audio = org.mockito.Mockito.mock(AudioManager.class);
         final StubObjectServices services = new StubObjectServices() {
             @Override public ObjectManager objectManager() { return manager; }
             @Override public Camera camera() { return camera; }
+            @Override public List<PlayableEntity> sidekicks() { return sidekicks; }
             @Override public com.openggf.level.objects.ObjectPlayerQuery playerQuery() {
-                return new com.openggf.level.objects.ObjectPlayerQuery(() -> null, List::of);
+                return new com.openggf.level.objects.ObjectPlayerQuery(() -> null, () -> sidekicks);
             }
             @Override public AudioManager audioManager() { return audio; }
             @Override public GraphicsManager graphicsManager() { return GraphicsManager.getInstance(); }
+            @Override public com.openggf.game.RuntimeArtCoordinator runtimeArtCoordinator() {
+                return TestEnvironment.activeGameplayMode().runtimeArtCoordinator();
+            }
         };
         final Sonic3kObjectRegistry objects = new Sonic3kObjectRegistry() {
             @Override protected int currentRomZoneId() { return Sonic3kZoneIds.ZONE_LBZ; }

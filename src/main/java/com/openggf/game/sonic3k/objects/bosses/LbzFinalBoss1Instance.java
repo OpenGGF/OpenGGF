@@ -80,7 +80,11 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
     @Override
     public void releasePlayersForVisualDirection() {
-        for (var player : visualControlOwners.players()) {
+        releaseVisualControl(visualControlOwners);
+    }
+
+    private static void releaseVisualControl(PlayerControlOwners owners) {
+        for (var player : owners.players()) {
             ObjectControlState.none().applyTo(player);
             player.setControlLocked(false);
             player.clearForcedInputMask();
@@ -88,7 +92,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             player.setObjectMappingFrameControl(false);
             if (player.getCpuController() != null) player.getCpuController().setController2SignedLocked(false);
         }
-        visualControlOwners.clear();
+        owners.clear();
     }
 
     private static final Logger LOG = Logger.getLogger(LbzFinalBoss1Instance.class.getName());
@@ -696,28 +700,6 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         }
     }
 
-    private void updatePositiveSidekickControlLock(boolean restorePlayerControl) {
-        for (PlayableEntity candidate : services().playerQuery()
-                .playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
-            if (candidate == mainPlayer()) {
-                continue;
-            }
-            if (candidate instanceof AbstractPlayableSprite sprite) {
-                if (restorePlayerControl) {
-                    restorePlayableForLaunch(sprite);
-                }
-                visualControlOwners.acquire(sprite).setControlLocked(true);
-                if (sprite.getCpuController() != null) {
-                    // Restore_PlayerControl2 clears the preceding $FF lock.
-                    // loc_863C0 then installs a positive lock, so Tails CPU
-                    // still runs before loc_863D6 clears its logical word.
-                    sprite.getCpuController().setController2SignedLocked(false);
-                    sprite.getCpuController().clearController2LogicalLatch();
-                }
-            }
-        }
-    }
-
     private PlayableEntity mainPlayer() {
         return services().camera() == null ? null : services().camera().getFocusedSprite();
     }
@@ -793,7 +775,16 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         }
         statusBits |= STATUS_HIT_SHIFT;
         restorePlayerForLaunch(player);
-        spawnFreeChild(() -> new TailsCpuReleaseChild(this));
+        TailsCpuReleaseChild lock = spawnFreeChild(() -> new TailsCpuReleaseChild(
+                new ObjectSpawn(getCentreX(), getCentreY(), OBJECT_ID, 0, 0, false, 0)));
+        if (lock.getSlotIndex() >= 0 && !lock.isDestroyed()) {
+            PlayableEntity main = mainPlayer();
+            for (var owned : visualControlOwners.players()) {
+                if (owned != main) {
+                    visualControlOwners.remove(owned);
+                }
+            }
+        }
         queueDeathEggSmallArt();
         registerCutsceneAnchor();
         finalePhase = FinalePhase.AUTOWALK;
@@ -868,8 +859,8 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         }
     }
 
-    private void restorePlayableForLaunch(AbstractPlayableSprite sprite) {
-        ObjectControlState.none().applyTo(visualControlOwners.relinquish(sprite));
+    private static void restorePlayableForLaunch(AbstractPlayableSprite sprite) {
+        ObjectControlState.none().applyTo(sprite);
         sprite.setAir(false);
         sprite.setForcedAnimationId(-1);
         sprite.setAnimationId(Sonic3kAnimationIds.WAIT);
@@ -2256,21 +2247,45 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
     }
 
-    /** ROM loc_863C0/loc_863D6: positive P2 lock plus per-frame logical-word clear. */
-    private static final class TailsCpuReleaseChild extends BossChild {
+    /**
+     * loc_72BBC (sonic3k.asm:152201-152214) allocates an independent slot.
+     * loc_863C0 (sonic3k.asm:181445-181463) controls P2 without reading a boss.
+     */
+    private static final class TailsCpuReleaseChild extends AbstractObjectInstance
+            implements SpawnRewindRecreatable {
 
         private TailsCpuReleaseChild(ObjectSpawn spawn) { super(spawn, "LBZFinalBoss1TailsCpuRelease"); }
+        private final PlayerControlOwners visualControlOwners = new PlayerControlOwners();
         private boolean playerControlRestored;
 
-        private TailsCpuReleaseChild(LbzFinalBoss1Instance boss) {
-            super(boss, "LBZFinalBoss1TailsCpuRelease", 0, 0);
-            this.visible = false;
+        @Override
+        public void releasePlayersForVisualDirection() {
+            releaseVisualControl(visualControlOwners);
         }
 
         @Override
         public void update(int vIntRunCount, PlayableEntity player) {
-            boss.updatePositiveSidekickControlLock(!playerControlRestored);
+            PlayableEntity main = services().camera() == null ? null : services().camera().getFocusedSprite();
+            for (PlayableEntity candidate : services().playerQuery()
+                    .playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
+                if (candidate == main || !(candidate instanceof AbstractPlayableSprite sprite)) {
+                    continue;
+                }
+                if (!playerControlRestored) {
+                    restorePlayableForLaunch(sprite);
+                }
+                visualControlOwners.acquire(sprite).setControlLocked(true);
+                if (sprite.getCpuController() != null) {
+                    sprite.getCpuController().setController2SignedLocked(false);
+                    sprite.getCpuController().clearController2LogicalLatch();
+                }
+            }
             playerControlRestored = true;
+        }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
+            // Invisible control slot.
         }
     }
 

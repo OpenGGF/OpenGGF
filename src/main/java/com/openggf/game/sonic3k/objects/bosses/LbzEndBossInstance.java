@@ -1475,6 +1475,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
     public static final class LbzEndBossSpikeBallChild extends AbstractBossChild
             implements TouchResponseProvider, LbzEndBossGraphChild {
         private static final int TERRAIN_RADIUS = 0x10;
+        private static final int PHASE_INITIALIZE = -1;
         // word_73F64: per-subtype (dx, dy, x_vel, y_vel).
         private static final int[][] SPAWN_DATA = {
                 {-0x10, 0x60, -0x600, -0x200},
@@ -1514,7 +1515,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             yFixed = currentY << 16;
             xVel = data[2];
             yVel = data[3];
-            phase = 0;
+            phase = PHASE_INITIALIZE;
             timer = 0x0F;
         }
 
@@ -1546,6 +1547,9 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             // byte_741F4 has delay 0: mapping frame alternates 5/6 every frame.
             frameToggle = !frameToggle;
             switch (phase) {
+                // loc_73ACC (sonic3k.asm:153593-153605) initializes and draws.
+                // The constructor seeds the launch state for that dispatch.
+                case PHASE_INITIALIZE -> phase = 0;
                 case 0 -> {
                     // loc_73AF6: MoveSprite2 + Obj_Wait($F).
                     move();

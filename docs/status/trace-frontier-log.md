@@ -125908,3 +125908,45 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dopenggf.surefire.reports=target/surefire-l11-lbz-fbz-icz \
   -Dopenggf.trace.reports=target/trace-l11-lbz-fbz-icz test -B
 ```
+
+
+## 2026-12-01 — L11 Launch Base projectile and finale rewind
+
+On frame 37918 `loc_73ACC` (sonic3k.asm:153593-153605) initializes the boss's
+first spike ball at $3AF0,$0620. It begins moving on the following dispatch.
+The frame-37921 Tails touch scan uses $3AE4,$061C and misses. At 37922 the
+previous projectile X is $3ADE and the expected hurt response sets Tails'
+X velocity to −$0200. The recorded CPU routine remains $06.
+
+The corrected route exposed a rewind closure failure after the finale boss
+retired. `loc_72BBC` (sonic3k.asm:152201-152214) allocates the P2 helper
+without a parent link. `loc_863C0` (sonic3k.asm:181445-181463) reads P2 and
+the pad lock. The engine helper now retains its own player-control state and
+survives the boss retirement from `loc_72CDA` (sonic3k.asm:152310-152317).
+
+| Replay | Prior first error | Candidate first error | Grouped errors | Reported comparison rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kLbzZoneSliceTraceReplay` | f37921 `tails_x_speed` ($00B0/−$0200) | f43213 `rings` (1/0) | 770 → 25 | 46,075 → 46,057 |
+| `TestS3kSonicTailsLbzSegmentTraceReplay` | f2835 `tails_air` (0/1) | identical report | 7,010 → 7,010 | 32,581 |
+
+Both slice reports reached the gate with 46,244 planned rows and zero
+warnings. Through f46086 the new report removes 194,485 divergent frame/field
+pairs and adds zero. The candidate passes the f46087 rewind boundary and
+has 12 additional differing frame/field pairs in the late suffix, starting
+with queue data at f46111. The full slice reports differ by 18 compared
+entries. The comparison scope stays at `all`.
+
+The baseline replay reports are from `7ccab30740`. The final qualification
+used `d15fadd5db` plus this LBZ change and the verified S3K ROM on Java 25.
+The new graph check reproduced the invalid `BossChild#boss` reference before
+the fix and captured and restored the independent helper after it. All 163
+focused cases passed, including 60 S3K keep-green cases. Only the two replay
+assertions above failed, with zero execution errors and skips.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestLbzEndBossInstance,TestS3kLbzEndBossChildLinksRewind,TestLbzEndBossLaunchRewind,TestLbzFinalBoss1Instance,TestLbzFinalBoss1GraphRewind,TestLbzFinalBoss1FieldDisposition,TestStageplayStoryControlRelease,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dtrace.print.summary=true \
+  -Dopenggf.surefire.reports=target/surefire-l11-lbz-post-results \
+  -Dopenggf.trace.reports=target/trace-l11-lbz-post-results test -B
+```
