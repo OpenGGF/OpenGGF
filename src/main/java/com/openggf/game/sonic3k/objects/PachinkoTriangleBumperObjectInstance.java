@@ -80,6 +80,13 @@ public class PachinkoTriangleBumperObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean bypassesOffscreenSolidGate() {
+        // loc_49ADA (sonic3k.asm:96306-96311) calls SolidObjectFull2.
+        // Its P2 entry reaches SolidObject_cont without a render-bit check.
+        return true;
+    }
+
+    @Override
     public void onSolidContact(PlayableEntity playerEntity, SolidContact contact, int frameCounter) {
         if (!(playerEntity instanceof AbstractPlayableSprite player)) {
             return;

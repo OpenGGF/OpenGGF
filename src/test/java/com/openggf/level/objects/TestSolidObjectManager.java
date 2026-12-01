@@ -342,6 +342,29 @@ public class TestSolidObjectManager {
     }
 
     @Test
+    void pachinkoTriangleBumperBouncesAnOffscreenSidekick() {
+        var bumper = new com.openggf.game.sonic3k.objects.PachinkoTriangleBumperObjectInstance(
+                new ObjectSpawn(0x100, 0x100, 0xE6, 0, 0, false, 0));
+        ObjectManager manager = buildManager(bumper);
+        bumper.snapshotPreUpdatePosition();
+        TestPlayableSprite main = new TestPlayableSprite((short) 0, (short) 0);
+        TestPlayableSprite sidekick = new TestPlayableSprite((short) 0, (short) 0);
+        sidekick.useGameRules(GameRules.SONIC_3K);
+        sidekick.setCpuControlled(true);
+        sidekick.setRenderFlagOnScreen(false);
+        sidekick.setCentreX((short) (0x100 + bumper.getSolidParams().halfWidth() - 3));
+        sidekick.setCentreY((short) 0x100);
+        sidekick.setAir(false);
+        sidekick.setXSpeed((short) -0x100);
+
+        manager.update(0, main, List.of(sidekick), 0, false, true, false);
+
+        assertEquals(0x800, sidekick.getXSpeed());
+        assertEquals(1, sidekick.getGSpeed());
+        assertTrue(sidekick.getAir());
+    }
+
+    @Test
     public void offscreenS2AirborneSidekickRideLatchIsNotGroundingSupport() {
         SolidObjectParams params = new SolidObjectParams(16, 8, 8);
         TestSolidObject object = new StaleStandingBitFullSolidObject(100, 100, params);

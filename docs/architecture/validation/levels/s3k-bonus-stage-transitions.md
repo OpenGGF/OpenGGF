@@ -2458,3 +2458,47 @@ passes on the local L2 composition `ad0f143263` with 26,041 comparisons.
 The focused run passes 107 of 110 tests. The three assertion failures are the
 remaining Pachinko 1, Pachinko 2, and uncomposed AIZ slice frontiers. No tests
 were skipped, and there were zero execution errors.
+
+## Pachinko flipper input and offscreen Tails — 2026-12-01
+
+Pachinko 1 records Tails offscreen on slot 21 at row 1601, with a saved
+`Tails_CPU_interact` word of zero. `Obj_PachinkoFlipper` installs
+`loc_49C8A` (`sonic3k.asm:96416-96425`). On row 1602, `sub_13EFC`
+(`sonic3k.asm:26856-26883`) compares the flipper's live word `$0004`
+against zero, and `sub_13ECA` (`sonic3k.asm:26840-26849`) moves Tails to
+`$7F00,$0000` and selects catch-up routine 2. The flipper now exposes
+the native word to the existing live-slot reader.
+
+Pachinko 2 records `Ctrl_1_locked=0` and `Ctrl_1_logical=$1010` when
+Sonic launches at row 1458. `loc_10BF0` (`sonic3k.asm:22003-22012`)
+copies the logical pad before testing the movement bit that `sub_49CFE`
+writes (`sonic3k.asm:96462-96477`). `loc_13DA6` reads the delayed input
+(`sonic3k.asm:26722-26739`), which supplies Tails' `$14/$14` pulse at
+1477. At row 1542 the offscreen sidekick reaches the triangle bumper.
+`loc_49ADA` (`sonic3k.asm:96306-96327`) calls `SolidObjectFull2`
+(`sonic3k.asm:41096-41112`), whose P2 dispatch skips the render-bit gate.
+
+```bash
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true -Dtrace.context.diagnosticChars=full "-Dtest=TestS3kSonicTailsPachinkoBonusTraceReplay,TestS3kSonicTailsPachinko2BonusTraceReplay,TestS3kSonicTailsPachinko3BonusTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestAiz2ForestRingCameraGeneration,TestPachinkoFlipperObjectInstance,TestSolidObjectManager,TestSidekickCpuDespawnParity" -Dopenggf.surefire.reports=target/surefire-l8-pachinko-control -Dopenggf.trace.reports=target/trace-reports/l8-pachinko-control test -B
+```
+
+Against `8bef5d00e9`, Pachinko 1 advances from row 1602 `tails_x`
+to row 2889 `y` (`$04F7` / `$0500`). It reaches the complete gate
+with 2,907 comparisons, 486 to 2 error groups, and 17,607 divergent
+frame/field pairs removed. The remaining player Y and camera Y spans
+both run from 2889 to 2949.
+
+Pachinko 2 advances from row 1477 `tails_cpu_ctrl2_held` to row 2834
+`tails_x_speed` (`-$04F8` / `$0800`). It reaches the complete gate
+with 3,571 comparisons and 237 to 56 groups. It removes 10,351 divergent
+pairs and adds 2,027 on rows that already diverged, starting at 2834.
+The engine still has a triangle at `$0058,$02C0` with the camera at
+Y zero. Its native vertical tail `loc_49B22` (`sonic3k.asm:96333-96349`)
+would retire it before this contact.
+
+All three component witnesses fail against the baseline owners and pass
+with the candidate. The focused run passed 222 of 224 cases, with the
+two remaining replay assertions and zero execution errors or skips.
+The AIZ opening and Pachinko 3 reports retain their original coverage
+and zero comparison errors. The AIZ skip, forest loop, and standard
+S3K controls pass.

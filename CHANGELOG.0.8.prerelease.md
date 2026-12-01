@@ -26,6 +26,8 @@ under the matching area heading; see the
   off the edge.
   Attracted rings and item orbs share the slot-ordered touch scan. An earlier
   orb can delay the ring pickup until the next frame.
+  Flippers preserve the logical pad and expose their native ride identity
+  to Tails. Triangle bumpers can bounce Tails outside the viewport.
 
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD

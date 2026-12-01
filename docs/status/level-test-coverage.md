@@ -516,8 +516,10 @@ covers the vertical streaming boundary for the item and magnet orbs.
 The [flipper rider checks](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-flipper-rider-transitions--2026-12-01)
 cover landing from a magnet release, the first-lock offset, and a single
 rider detaching while the other remains locked. The [retained ring touch check](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-retained-ring-touch-order--2026-12-01)
-covers an item orb taking precedence over an attracted ring. The remaining
-replay frontiers start at row 1602 in Pachinko 1 and row 1477 in Pachinko 2.
+covers an item orb taking precedence over an attracted ring. The [flipper and
+triangle checks](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-flipper-input-and-offscreen-tails--2026-12-01)
+cover offscreen catch-up, the delayed launch press and offscreen bumper contact.
+The remaining replay frontiers start at row 2889 in Pachinko 1 and row 2834 in Pachinko 2.
 
 Standalone AIZ2 spike startup (2026-12-01): the [AIZ3 replay check](../architecture/validation/levels/s3k-aiz2.md#standalone-spike-startup--2026-12-01)
 covers the initial object dispatch and the first gameplay movement of the spike.

@@ -10,6 +10,7 @@ import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SlopedSolidProvider;
 import com.openggf.level.objects.SolidContact;
@@ -33,7 +34,15 @@ import java.util.List;
  * the surface, and launches them when jump is pressed.
  */
 public class PachinkoFlipperObjectInstance extends AbstractObjectInstance
-        implements S3kSlopedTopSolidProvider, SolidObjectListener, SpawnRewindRecreatable, ObjectVisualFacing.PlacementSource {
+        implements S3kSlopedTopSolidProvider, SolidObjectListener, RomObjectCodePointerProvider,
+        SpawnRewindRecreatable, ObjectVisualFacing.PlacementSource {
+
+    @Override
+    public int romObjectCodePointerHighWord() {
+        // Obj_PachinkoFlipper installs loc_49C8A (sonic3k.asm:96416-96425).
+        // sub_13EFC compares this word on the next offscreen P2 ride dispatch.
+        return 0x0004;
+    }
 
     @Override
     public ObjectVisualFacing.Basis nativeFacing() {
@@ -253,10 +262,12 @@ public class PachinkoFlipperObjectInstance extends AbstractObjectInstance
 
     private void lockPlayer(AbstractPlayableSprite player) {
         setLockedFor(player, player);
-        player.setControlLocked(true);
         player.setPinballMode(true);
-        // ROM sub_49CFE's newly-locked branch (a3 byte == 0, sonic3k.asm:96422-96434)
-        // sets object_control(a1) bit 0. From the next frame on, the player's own
+        // sub_49CFE (sonic3k.asm:96462-96477) sets object_control bit 0.
+        // loc_10BF0 (sonic3k.asm:22003-22012) still copies the live pad
+        // before honoring that bit, so the flipper and Tails' delayed input
+        // history see the launch press on the same logical-pad sample.
+        // From the next frame on, the player's own
         // control routine sees that bit and skips Sonic_Modes ENTIRELY
         // (sonic3k.asm:22009 btst #0,object_control(a0) / beq.s loc_10C0C): the
         // locked player never runs RollRepel/RollSpeed, its ground-wall check
@@ -479,7 +490,6 @@ public class PachinkoFlipperObjectInstance extends AbstractObjectInstance
         // trace at the launch frame (pachinko1 f454: expected g_speed=0x0200,
         // engine produced 0x0000) and cascaded into x/y position and status_byte
         // on every frame after.
-        player.setControlLocked(false);
         player.setPinballMode(false);
         player.setPinballSpeedLock(false);
         // ROM sub_49D72 clears object_control(a1) (sonic3k.asm:96551); drop the
@@ -518,7 +528,6 @@ public class PachinkoFlipperObjectInstance extends AbstractObjectInstance
             return;
         }
         AbstractPlayableSprite lockedPlayer = lockedFor(player);
-        lockedPlayer.setControlLocked(false);
         lockedPlayer.setPinballMode(false);
         lockedPlayer.setPinballSpeedLock(false);
         // ROM loc_49D48 (sonic3k.asm:96490) clears object_control(a1) when the

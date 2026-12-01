@@ -125729,3 +125729,19 @@ opening and keep-green tests, AIZ2 forest loop, and rewind checks passed.
 Pachinko 2, Pachinko 3, and the AIZ zone slice reports match their lane baselines.
 A separate local run with L2's AIZ2 boss fixes cleared the zone slice with
 26,041 comparisons. See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-retained-ring-touch-order--2026-12-01).
+
+## 2026-12-01 — Pachinko flipper input and offscreen Tails
+
+Against `8bef5d00e9`, Pachinko 1 advances from row 1602 `tails_x` to row
+2889 `y` (486 to 2 error groups, 2,907 comparisons). Pachinko 2 advances
+from row 1477 `tails_cpu_ctrl2_held` to row 2834 `tails_x_speed`
+(237 to 56 groups, 3,571 comparisons). Both reach their complete gates.
+Pachinko 1 removes 17,607 divergent pairs. Pachinko 2 removes 10,351
+and adds 2,027 on already-divergent rows at or after 2834.
+
+The flipper supplies `loc_49C8A`'s code word on an offscreen ride and
+keeps the logical pad available while it owns movement. The triangle
+bumper uses the unconditional P2 dispatch of `SolidObjectFull2`. Three
+paired component witnesses and 222 of 224 focused checks passed with
+the candidate. AIZ opening, AIZ1 skip, the AIZ2 forest loop, and Pachinko
+3 remain green. See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-flipper-input-and-offscreen-tails--2026-12-01).
