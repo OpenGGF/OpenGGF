@@ -138,7 +138,7 @@ class TestTransportHud {
 
     @Test
     void pausePromptFitsLongBindingsAndKeepsTheHoldMeterInsideItsLane() {
-        String note = "HOLD KEYPAD DECIMAL MUTATORS";
+        String note = "MUTATORS: HOLD KEYPAD ENTER";
         var prompt = new TransportHud.Message(TransportHud.Status.PAUSE, "PAUSE", "", note, -1);
         var holding = new TransportHud.Message(TransportHud.Status.PAUSE, "PAUSE", "", note, 50);
         for (int width : new int[] {320, 400}) {

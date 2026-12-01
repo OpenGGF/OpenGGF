@@ -77,7 +77,7 @@ class TestMutatorCatalogueScreen {
         var input = new InputHandler(InputBindingFactory.supplier(bindings));
         var loop = installLevelScreen(input);
         tap(loop, input, pauseKey());
-        assertEquals("HOLD W MUTATORS", MutatorPauseMenuAccess.prompt(levelScreen, input).note());
+        assertEquals("MUTATORS: HOLD W", MutatorPauseMenuAccess.prompt(levelScreen, input).note());
         input.handleKeyEvent(GLFW_KEY_W, GLFW_PRESS);
         int partialHold = MutatorPauseMenuAccess.HOLD_UP_FRAMES - 1;
         step(loop, partialHold);
