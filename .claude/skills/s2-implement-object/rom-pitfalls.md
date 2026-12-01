@@ -3864,8 +3864,10 @@ title-clock parity. Test release separately from actual locked object scans.
 ## Special contact must hand ordinary enemy hits back to Touch_KillEnemy (2026-11-06)
 
 Crawl's `loc_3D2D4` (s2.asm:82520-82584) handles shield/direction behavior after
-`Touch_Special` publishes contact. `loc_3D36C` (s2.asm:82573-82581) selects
-ordinary enemy flags for an invincible actor, including Super Sonic with no
+`Touch_Special` publishes contact. The shield rebound requires the player's
+current animation to be Roll. Knuckles can still have `jumping` set during
+a glide and takes the shield hit in that state. `loc_3D36C` (s2.asm:82573-82581)
+selects ordinary enemy flags for an invincible actor, including Super Sonic with no
 timed power-up. Once `Touch_Enemy` accepts that ordinary attack,
 `Touch_KillEnemy` (s2.asm:85514-85561) owns retirement and the single rebound.
 Repeating the special shield/rolling checks in the ordinary attack callback

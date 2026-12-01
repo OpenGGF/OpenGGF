@@ -3,6 +3,8 @@ package com.openggf.game.sonic2.kis2;
 import com.openggf.game.PhysicsModifiers;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.PhysicsProvider;
+import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /**
  * Physics for the Knuckles in Sonic 2 lock-on patch
@@ -39,6 +41,19 @@ public final class Kis2PhysicsProvider implements PhysicsProvider, com.openggf.g
     public boolean alwaysCapsAirSpeed(com.openggf.sprites.playable.AbstractPlayableSprite player) {
         // KiS2 c336fede Sonic_ChgJumpDir :39763-39796 retains the stock cap in demos.
         return demoMode.getAsBoolean();
+    }
+
+    @Override
+    public boolean clearRollingOnTerrainLanding(AbstractPlayableSprite player) {
+        // KiS2 c336fede Sonic_ResetOnFloor_Part2, s2.asm lines 40963–40995.
+        // gameRevision=3 uses the previous radius, with no angle test.
+        int centreX = player.getCentreX();
+        int centreY = player.getCentreY();
+        int radiusDelta = (byte) (player.getYRadius() - player.getStandYRadius());
+        player.setRolling(false);
+        NativePositionOps.writeXPosPreserveSubpixel(player, centreX);
+        NativePositionOps.writeYPosPreserveSubpixel(player, centreY + radiusDelta);
+        return true;
     }
 
     @Override

@@ -901,8 +901,12 @@ under the matching area heading; see the
 
 - **S2 Crawl:** paused proximity includes its zero countdown pass, Super Sonic
   selects ordinary enemy contact, and accepted enemy attacks retire through the
-  shared touch owner. The Sonic+Tails chain advances from CNZ2 to HTZ2; later
-  route errors and the special-stage return timing differences remain open.
+  shared touch owner. Shield rebound requires the Roll animation, so a gliding
+  Knuckles takes the shield hit. The Sonic+Tails chain advances from CNZ2 to HTZ2;
+  later route errors and the special-stage return timing differences remain open.
+
+- **Knuckles in Sonic 2 angled landings:** Knuckles now applies the cartridge's
+  vertical position correction when his collision radius returns to standing size.
 
 - **Knuckles' lives name in Knuckles in Sonic 2:** without the optional lock-on
   dump, the "K.T.E" name beside his HUD head was green. The stand-in Sonic &
