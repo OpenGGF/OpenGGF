@@ -295,6 +295,8 @@ under the matching area heading; see the
   cartridge skips writing a new one.
   Swing-vine segments and handles now occupy their own object slots, which
   preserves spilled-ring bounce timing.
+  Rings lost during the player touch pass enter the collision list before
+  the next pass, where their overlap can end the scan before a badnik.
 
 - **Carnival Night Act 1:** Solo Sonic's temporary Tails starts at Sonic's
   position and takes flight on his first CPU dispatch. Tails keeps flying

@@ -125490,3 +125490,19 @@ level iteration and the vine phase at return.
 - Matched-entry segment probe: first error moves from trace frame 6958,
   rings 2 vs 1, to 6962, Tails centre Y $026F vs $0271. The full replay
   remains red (1934 to 1933 errors).
+
+### 2026-12-01 — MHZ1 paired pulley spill publication
+
+- During the paired draft's input 28895, Sonic hits a Butterdroid while the
+  pulley is moving both riders. Tails still runs `TouchResponse` with
+  control $03 (`loc_138E4`, sonic3k.asm:26302-26308).
+- On input 28896, BizHawk 2.11 shows Tails's first overlap is native spill
+  slot 7 at (14881, 1308), not the Butterdroid. `Touch_ChkValue`
+  (sonic3k.asm:20809-20836) returns without claiming the ring while Sonic's
+  post-hit timer is high. The engine's delayed spill missed the previous
+  collision list, so it hurt Tails instead.
+- The player touch path now admits the owner before dynamic dispatch.
+  `HurtCharacter` claims one SST (sonic3k.asm:21101-21121),
+  `loc_1A67A` initializes the spill in slot order (sonic3k.asm:35588-35663),
+  and `loc_1A7B0` publishes each moving ring (sonic3k.asm:35692-35696).
+  The paired draft matches the monitored gameplay fields through input 28957.
