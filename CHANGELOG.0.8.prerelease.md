@@ -16,6 +16,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Standalone recordings** follow a starpost invitation through the normal
+  bonus-stage fade and title card before resuming gameplay.
+
 - **Mushroom Hill's mushroom caps** restart their bounce animation when a
   rider is still standing as the previous bounce cycle ends.
 

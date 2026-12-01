@@ -10,6 +10,7 @@ import com.openggf.editor.EditorInputHandler;
 import com.openggf.game.*;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.RecordedInputOwnership;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.presentation.OuterFramePresentation;
@@ -895,6 +896,45 @@ public class GameLoop {
             return false;
         }
         enterSpecialStage();
+        return true;
+    }
+
+    /** Dispatches the same checkpoint invitation in live and standalone input playback. */
+    public void dispatchPendingRecordedBonusEntry() {
+        dispatchPendingBonusEntry(true);
+    }
+
+    private void dispatchPendingBonusEntry(boolean allowEntry) {
+        BonusStageType request = levelManager.consumeBonusStageRequest();
+        if (request != null && allowEntry) {
+            bonusSession.enterBonusStage(request);
+        }
+    }
+
+    /** A recording retains its own input cursor while production owns the bonus fade and title. */
+    public boolean stepRecordedBonusTransition(LogicalInputSnapshot input) {
+        if (!bonusSession.isTransitionPending() && currentGameMode != GameMode.TITLE_CARD) {
+            return false;
+        }
+        inputHandler.setLogicalOverride(input);
+        try {
+            GameLoopPlcLifecycle.runLogicalIteration(gameplayMode.plcFrameLifecycle(), gameplayMode,
+                    holdsSourceGameplayDuringFade(), continueScreen::updateFade, frame -> {
+                        if (currentGameMode == GameMode.TITLE_CARD
+                                && !frame.isOwnedBy(PlcLifecyclePhase.PALETTE_FADE)) {
+                            activePlcLifecycleFrame = frame;
+                            try {
+                                updateTitleCardMode(false);
+                            } finally {
+                                activePlcLifecycleFrame = null;
+                            }
+                        }
+                        return null;
+                    });
+        } finally {
+            inputHandler.clearLogicalOverride();
+            inputHandler.update();
+        }
         return true;
     }
 
@@ -1844,10 +1884,7 @@ public class GameLoop {
             }
 
             // Check if a bonus star requested a bonus stage
-            BonusStageType bonusRequest = levelManager.consumeBonusStageRequest();
-            if (bonusRequest != null && attract == null) {
-                bonusSession.enterBonusStage(bonusRequest);
-            }
+            dispatchPendingBonusEntry(attract == null);
 
             // Drive the trace session completion-hold + auto-fade state.
             traceSession = TraceSessionLauncher.active();

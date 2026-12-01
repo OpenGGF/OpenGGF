@@ -125738,3 +125738,47 @@ frame 865 (`tails_y`, `$0269/$025F`) to frame 3929, where expected Kosinski
 direct completion #864 still finds engine job #858 pending. The queue
 mismatches at 3929 and 3936 already occur in the prior report. The next
 physics mismatch is at 4759.
+
+### 2026-12-01 — MHZ5 starpost bonus entry
+
+The invitation child requests the bonus reload in `loc_2D4CA`
+(sonic3k.asm:61959-61970). `Pal_FadeToBlack` (sonic3k.asm:5074-5085)
+holds the source level before `loc_60DE` clears the playable slots
+(sonic3k.asm:7649-7652) and `loc_62CC` dispatches the title loop
+(sonic3k.asm:7769-7787).
+Standalone recording playback left the live request unconsumed. The
+recording driver now dispatches it through `GameLoop` and lets the
+production bonus session run the fade and title while the recording
+driver advances the input cursor.
+
+On lane L10, base `8f44acb9f6`, queued Java 25 verification used the
+verified S3K ROM:
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsMhz5SegmentTraceReplay,TestRecordingFrameDriverBonusEntry,TestGameLoopBonusStageSession,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsPachinkoBonusTraceReplay,TestS3kSonicTailsGumballBonusTraceReplay,TestS3kSlotsBonusTraceReplay,TestS3kPachinkoBonusTraceReplay,TestS3kGumballBonusTraceReplay' \
+  -Dopenggf.surefire.reports=target/surefire-l10-bonus \
+  -Dopenggf.trace.reports=target/trace-l10-bonus test -B
+```
+
+MHZ5 reached its 845-row gate with zero errors and warnings, down from 30
+groups at frame 759 (`x`, `$0000/$3EE2`). The change from 751 to 739 report
+rows accounts exactly for the twelve removed unmatched-completion rows at
+761–768, 831, 835 and 838–839. The three invitation-family regressions and
+all 85 production-session and keep-green checks passed. Knuckles Slots,
+both Gumball replays and both Pachinko replays produced the same report
+bodies as the fleet baseline. This includes the existing Sonic and Tails
+Pachinko divergence at frame 180 (`rings`, `262/263`).
+
+The mixed run also selected both nested Slots cases in the same process.
+The first case reset the ROM session and the second failed during fixture
+load, before the recording driver ran. The Sonic and Tails case passed
+under its release profile and produced the same report as the fleet
+baseline, with 5,259 of 5,401 rows and zero divergences:
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS3kSlotsBonusTraceReplay' \
+  -Dopenggf.surefire.reports=target/surefire-l10-bonus-slots-r6 \
+  -Dopenggf.trace.reports=target/trace-l10-bonus-slots-r6 test -B
+```
