@@ -125633,6 +125633,35 @@ disc readiness releases the prepared session once at entry, and the
 subsequent comparison exposes the fade divergence. See the
 [Lane C special-stage evidence](../architecture/plans/2026-11-30-sonic-cd-trace-parity.md#lane-c-special-stage-excursion).
 
+
+## 2026-12-01 - Sonic CD giant-ring camera lock
+
+R11A's `Level_MainLoop` (Level/Main.asm:397-418) calls `RunObjects` before
+`LevelScroll`. `ObjBigRing_Main` (Level/_Objects/Level End/Main.asm:488-504)
+sets `scrollLock` after forcing Sonic offscreen and clearing his horizontal and
+ground speeds. `LevelScroll` (Level/Palmtree Panic/Scroll (Act 1 Present).asm:177-191)
+returns immediately. The engine already used the level flag for events and
+background scroll. The ring now applies the same lock to foreground camera
+follow on the contact pass.
+
+`python3 tools/testing/maven_queue.py -Dmse=off` with `TestSonicCdRunChain`
+and `soniccd.special.run.directory` replayed both local candidates on base
+`eb96f2783f5f` (PR #641) and its camera-lock worktree. Both first differed
+at BK2 row 8067, R11A row 5679, on `camera_y` alone. Native held `0x0183`.
+The engine took an extra follow step to `0x0180`. With the lock, both
+consumed all 6,365 R11A samples without a level comparison error, then
+admitted the special program at BK2 row 9108 after 355 gap rows. Both
+candidate assertions still stop at the inherited special-program mapping
+frame mismatch at BK2 row 9132. A disposable copy with the native
+camera Y changed to `0x0187` reported `camera_y` at row 8067 against
+engine `0x0183`.
+
+The same queued before/after checks passed act clear, Past and Future
+campaigns and the strict R11A and R51A replays. `TestSonicCdFixtureFrontier`
+tables matched byte-for-byte for `rehost-fixtures` (70 payloads,
+57,049 rows) and `rehost-long` (28 payloads, 149,633 rows).
+No payload changed its frontier or coverage.
+
 ## 2026-12-01 - Sonic CD special-stage entry fade lag admission
 
 The OpenGGF development base is `9fc50643ff` (the merge of #641). The
