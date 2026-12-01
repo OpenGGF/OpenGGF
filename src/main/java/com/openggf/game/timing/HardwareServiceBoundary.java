@@ -16,13 +16,16 @@ package com.openggf.game.timing;
 public enum HardwareServiceBoundary {
     VINT_SERVICE,
     POST_OBJECTS,
-    PRE_MAIN_LOOP;
+    PRE_MAIN_LOOP,
+    /** The prepared disc-backed stage reaching its first level V-INT. */
+    STAGE_LOAD_ENTRY;
 
     public static HardwareServiceBoundary fromWireName(String wireName) {
         return switch (wireName) {
             case "vint_service" -> VINT_SERVICE;
             case "pre_main_loop" -> PRE_MAIN_LOOP;
             case "post_objects" -> POST_OBJECTS;
+            case "stage_load_entry" -> STAGE_LOAD_ENTRY;
             default -> throw new IllegalArgumentException("unknown boundary: " + wireName);
         };
     }

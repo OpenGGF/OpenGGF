@@ -2,12 +2,18 @@ package com.openggf.trace.replay.runs;
 
 import com.openggf.game.GameModule;
 import com.openggf.game.internal.HostedGameMedia;
+import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.game.soniccd.timetravel.CdTimeZone;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceRunManifest;
 import com.openggf.trace.replay.CdStageReplaySession;
+import com.openggf.game.session.GameplayModeContext;
+import com.openggf.trace.timing.HardwareTimingSchedule;
+import com.openggf.trace.timing.HardwareTimingStreamLoader;
+import com.openggf.trace.timing.HardwareTimingReplayPort;
+import com.openggf.trace.timing.TraceHardwareTimingBoundaryObserver;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -29,15 +35,20 @@ public final class CdRunReplaySession {
     private final TraceRunManifest manifest;
     private final GapComparison gapComparison;
     private final List<CdStageReplaySession> stages;
+    private final HardwareTimingSchedule readiness;
+    private HardwareTimingReplayPort readinessPort;
+    private GameplayModeContext readinessRuntime;
     private int segment;
     private int movieRow;
     private boolean destinationLoaded;
 
     private CdRunReplaySession(TraceRunManifest manifest, List<CdStageReplaySession> stages,
-                               GapComparison gapComparison) {
+                               GapComparison gapComparison, HardwareTimingSchedule readiness) {
         this.manifest = manifest;
         this.stages = List.copyOf(stages);
-        this.gapComparison = Objects.requireNonNull(gapComparison);
+        this.readiness = readiness;
+        this.gapComparison = readiness.hasRecordedInput() ? GapComparison.EXACT_PHYSICAL_LOAD
+                : Objects.requireNonNull(gapComparison);
         this.movieRow = firstStage().movieOffset();
     }
 
@@ -89,7 +100,49 @@ public final class CdRunReplaySession {
                 != stages.getFirst().movie().getFrameCount()) {
             throw new IOException("Sonic CD run must end on the final BK2 row");
         }
-        return new CdRunReplaySession(manifest, stages, gapComparison);
+        var readiness = HardwareTimingStreamLoader.loadStageEntries(root, manifest);
+        return new CdRunReplaySession(manifest, stages, gapComparison, readiness);
+    }
+
+    /** After standalone bootstrap, start the run-local ordinal namespace. */
+    public void installStageReadiness(GameplayModeContext runtime) throws IOException {
+        if (!readiness.hasRecordedInput()) return;
+        if (readinessPort != null) throw new IllegalStateException("Stage readiness is already installed");
+        if (!(runtime.getWorldSession().getDataSource() instanceof CdDiscDataSource disc)) {
+            throw new IOException("Recorded stage readiness requires the opened disc");
+        }
+        for (int i = 0; i < readiness.edges().size(); i++) {
+            var edge = readiness.edges().get(i);
+            var fingerprint = disc.stageEntryFingerprint(stages.get(i + 1).payload());
+            if (!fingerprint.equals(edge.submissionFingerprint())) {
+                throw new IOException("CD stage readiness has no matching disc program at ordinal " + edge.ordinal());
+            }
+        }
+        readinessPort = new HardwareTimingReplayPort(runtime.activateRecordedHardwareAdmission());
+        readinessPort.install(readiness);
+        runtime.setHardwareTimingBoundaryObserver(
+                new TraceHardwareTimingBoundaryObserver(readinessPort).stageLoadEntryOnly());
+        readinessRuntime = runtime;
+    }
+
+    /** The physical movie cursor owns the gap's dedicated readiness latch. */
+    public void beginTransitionRow() {
+        nextStage();
+        if (readiness.hasRecordedInput()) {
+            if (readinessPort == null) throw new IllegalStateException("Stage readiness is not installed");
+            readinessPort.beginRawFrame(movieRow);
+        }
+    }
+
+    public void verifyStageReadinessComplete() {
+        if (!isComplete()) throw new IllegalStateException("Sonic CD run is incomplete");
+        if (readinessPort != null) {
+            try {
+                readinessPort.verifyRunComplete();
+            } finally {
+                readinessRuntime.setHardwareTimingBoundaryObserver(null);
+            }
+        }
     }
 
     private static void validateEdge(TraceRunManifest.Transition edge, CdStagePayload source,
@@ -124,6 +177,7 @@ public final class CdRunReplaySession {
      */
     public void consumeTransitionRow(CdStagePayload loaded) throws IOException {
         var next = nextStage();
+        if (readinessPort != null) readinessPort.verifyStageEntryRow();
         if (movieRow > next.movieOffset()) {
             throw new IllegalStateException("Passed the expected Sonic CD destination row " + next.movieOffset());
         }

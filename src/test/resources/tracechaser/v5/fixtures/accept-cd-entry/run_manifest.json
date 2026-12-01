@@ -1,0 +1,39 @@
+{
+  "dynamic_art_gap_transitions": [],
+  "game": "scd",
+  "recorder": "native-bizhawk-headless",
+  "recorder_version": "3.0",
+  "run_id": "synthetic-cd-stage-load",
+  "segments": [
+    {
+      "act": 1,
+      "bk2_frame_offset": 5,
+      "dir": "seg0",
+      "kind": "level",
+      "stage_file": "R11A",
+      "trace_frame_count": 1,
+      "trace_profile": "scd_stage",
+      "zone_id": 1
+    },
+    {
+      "act": 2,
+      "bk2_frame_offset": 15,
+      "dir": "seg1",
+      "kind": "level",
+      "stage_file": "R12A",
+      "trace_frame_count": 1,
+      "trace_profile": "scd_stage",
+      "zone_id": 1
+    }
+  ],
+  "source_bk2": "synthetic-input.bk2",
+  "trace_schema": 5,
+  "transitions": [
+    {
+      "entry_kind": "level_advance",
+      "from_segment": 0,
+      "mode_change_bk2_frame": 6,
+      "to_segment": 1
+    }
+  ]
+}

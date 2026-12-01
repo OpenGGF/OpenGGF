@@ -24,16 +24,16 @@ Every registry event may release only the readiness of an already-prepared,
 production-submitted ROM-backed job. The kind, ordinal, stable submission
 fingerprint and service boundary must all match.
 
-The registry covers three kinds, and is closed to any kind not listed here:
+The registry is closed to the following four kinds. Sonic CD stage entry has a separate run-root scope.
 
 | Wire name | `HardwareWorkKind` | Owning pipeline |
 |---|---|---|
 | `kos_module_queue` | `KOS_MODULE_QUEUE` | S3K resumable Kosinski/KosinskiM module queue |
 | `kos_decompression_queue` | `KOS_DECOMPRESSION_QUEUE` | S3K direct Kosinski queue |
 | `nemesis_plc_queue` | `NEMESIS_PLC_QUEUE` | Sonic 1 `RunPLC` arming edge (`docs/s1disasm/sonic.asm:1379`) |
+| `scd_stage_load` | `SCD_STAGE_LOAD` | Sonic CD run-root disc stage entry at the first level V-INT |
 
-Two further `HardwareWorkKind` values exist for normal-play pacing only and are never part of this registry:
-`scd_stage_load` (`SCD_STAGE_LOAD`) and `cd_read_ready` (`CD_READ_READY`); see
+One further `HardwareWorkKind`, `cd_read_ready` (`CD_READ_READY`), belongs exclusively to normal-play pacing. See
 [the 2026-11-13 extension](#2026-11-13-extension-sonic-cd-normal-play-load-kinds).
 
 `nemesis_plc_queue` records the moment the ROM accepts the Nemesis PLC FIFO
@@ -48,7 +48,7 @@ historical three-file inventory rather than gaining an empty stream.
 
 `HardwareWorkKind` is the normative list;
 `TestS1S2PlcComparisonOnlyGuard.timingKindRegistryIsClosedToUndeclaredWork`
-pins its recordable kinds to exactly these three (and the enum to these plus the two normal-play kinds),
+pins its recordable kinds to exactly these four (and the enum to these plus the live video read kind),
 so adding a kind is a deliberate, reviewed contract change rather than an implementation detail.
 
 Historical schema-1/schema-2 names and recorder stamps later in this document
@@ -76,7 +76,7 @@ loads with emulator-measured values (`load-time-profiles/soniccd-v1.json`, gener
 `tools/soniccd/load_time_manifest.py`; FAST reads the hand-tunable copy `soniccd-fast-v1.json`), as the cartridge
 games' manifests pace theirs.
 
-**Admitted (normal play only).**
+**Admitted for normal-play pacing.**
 
 | Wire name | `HardwareWorkKind` | Work | Fingerprint fields |
 |---|---|---|---|
@@ -90,10 +90,11 @@ entry, is ready at once: base 0 and the documented `CdFmvStreamer.SEEK_VINTS` se
 extension. The read kind covers only the three video streams (opening, good and bad ending); other disc reads,
 and the drive head's position that decides general seek time, are not modelled.
 
-**Never supplies.** No trace data: neither kind is recordable (`HardwareWorkKind.recordable()` is false), a
-timing stream naming either is rejected as an invalid kind, and recorded admission keeps both live. Trace replay
-is unchanged: a pending replay seed (section 4 initial base) always wins over the manifest, and the replay
-harnesses run `NONE`. The kinds supply no gameplay value, counter, decoder progress or sector data; they change
+**Inputs.** These manifest measurements are normal-play inputs. The later
+[Sonic CD stage-entry extension](#2026-12-01-approved-extension-sonic-cd-stage-entry-readiness)
+records only the separate first level V-INT boundary of a prepared RunMMD entry.
+An initial replay seed (section 4 initial base) still wins over the manifest.
+The kinds supply no gameplay value, counter, decoder progress or sector data; they change
 only how many V-INTs the engine counts for a load it has already done. Manifest values are measurements of the
 emulator (GPGX); a real disc varies read to read.
 
@@ -105,7 +106,7 @@ vm-badend(-discover), 16 V-INTs each. Known difference: R12A entered after an ac
 one V-INT more than from the stage select (46 against 45); the manifest keeps the stage-select value.
 
 **Guard.** `TestS1S2PlcComparisonOnlyGuard.timingKindRegistryIsClosedToUndeclaredWork` pins the enum to these
-five kinds and the recordable set to the three registry kinds above. Checks: `TestSonicCdLoadTimeManifest`,
+five kinds. The stage-entry extension below adds the fourth recordable kind. Checks: `TestSonicCdLoadTimeManifest`,
 `TestCdVideoReadTiming`, `TestSonicCdPlayerLaunch`.
 
 ### 2026-11-03 approved extension: synchronous initialization phases
@@ -276,7 +277,7 @@ under section 1's existing phase rule).
 handler: `vintRoutine` and every handler decision stay the engine's. It
 carries no PLC or decoder progress and no gameplay state. It keys on no frame
 index, zone, route or game name. It is not a `HardwareWorkKind`, so the
-closed three-kind readiness registry above is unchanged. Production never
+readiness registry is independent of lost-V-INT admission. Production never
 models a handler overrun, because real play has no trace.
 
 **Loading rules.**
@@ -345,6 +346,63 @@ main-loop rows and ordering.
 
 Unlike the 2026-11-03 extension, this one is implemented for Sonic CD stage replay
 (`CdFixtureReplay`), with the fixtures above. No other game declares it.
+
+### 2026-12-01 approved extension: Sonic CD stage-entry readiness
+
+The owner approved recorded readiness for Sonic CD continuous stage-to-stage
+runs. The production engine previously reached the first iteration at BK2 rows
+6631, 4578 and 4557. The same movies on BizHawk 2.11 reached it at 6948, 4859
+and 4843. Native IPX `RunLevel` selects and invokes `RunMMD` for act entry
+and warp arrival (`RunLevel`, `CD Initial Program/IPX.asm:542–602`;
+`RunMMD`, `CD Initial Program/IPX.asm:1307–1309`).
+`SPCmd_LoadLevel` reads the stage program and loads the PCM driver where
+necessary (`CD System Program/SPX.asm:744–772`). The destination starts its
+first level V-INT after the load, initial PLC wait and fade
+(`.WaitPLC2`, `Level/Main.asm:253–259`; `Level_MainLoop`, `Level/Main.asm:317–335`). The recorded boundary
+covers the observable end of this whole entry. The interval includes disc
+work and stage setup, and recording it exposes no separate breakdown.
+
+The recorder attaches the existing opcode- and vector-checked
+`ScdVIntServiceObserver` at destination entry. For the first destination
+row it requires an actual `VInterrupt` entry with the native routine byte
+$08, the first `Level_MainLoop` VSync. It does not infer the release from
+a physics row, V-INT counter or lag flag. The run's initial cold load is
+handled by the existing bootstrap contract. Standalone stage captures carry
+no stage-entry readiness.
+
+The existing V5 `hardware_timing.jsonl` stream, normally gzipped, lives at
+the CD run root with one completion per transition. Its `raw_frame` is the
+absolute zero-based BK2 row. The required kind is `scd_stage_load`, with
+boundary `stage_load_entry` and consecutive run-local ordinals starting at
+zero. The canonical work fingerprint uses the independently resolved disc
+MMD's ISO extent and byte length, the variant `RunMMD` and zeros in the
+destination and module fields. This descriptor identifies the disc-backed
+entry. The separate normal-play `LoadLevelData` descriptor retains its PLC
+list for choosing a measured initialization clock base.
+
+The loader validates canonical order, kind, boundary, count, ordinal and phase
+before playback. An edge belongs to the corresponding transition's interval
+from source mode change through the first destination row, inclusive. The run
+checks fingerprints against verified disc entries before stepping the movie.
+The production load selects and prepares its own decoded stage and places the
+player and stage state. It submits the prepared job at the cut before the
+first level V-INT and object pass. The existing load continuation closes its
+execution scope before waiting. The run coordinator latches its physical
+cursor and the ordinary boundary observer applies the edge. The port requires
+matching pending, prepared work and rejects an unconsumed edge. Production
+claims the prepared job and owns the first V-INT and iteration. An early
+release within the interval is detected by the exact destination comparison.
+The manifest never chooses when to release a job.
+
+Stage-entry timing supplies no gameplay values, counters, decoder progress,
+sector data, hardware protocols or CDDA state. The input port calls no
+gameplay owners and cannot create or select a load. No route, frame number,
+zone or game-name special case participates in production admission. Normal
+play continues to use the measured load-time profile. Other readiness
+streams, including cartridge segment and initialization streams, cannot
+admit the CD boundary. The only complete-run edges in this scope are disc
+stage-to-stage advances and time warps. Standalone load, video reads, drive
+seek mechanics, special stages and general return programs remain outside it.
 
 ### 2026-08-20 coverage status: contract, implementation, fixtures
 

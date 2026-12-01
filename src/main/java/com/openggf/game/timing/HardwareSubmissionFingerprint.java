@@ -11,6 +11,8 @@ import java.util.Objects;
 
 /** Canonical SHA-256 identity for independently submitted ROM-backed work. */
 public final class HardwareSubmissionFingerprint {
+    public static final String CD_STAGE_ENTRY_VARIANT = "RunMMD";
+
     private HardwareSubmissionFingerprint() {
     }
 
@@ -24,6 +26,12 @@ public final class HardwareSubmissionFingerprint {
                 submission.destinationLength(),
                 submission.compressionVariant(),
                 submission.moduleCount());
+    }
+
+    /** Identity of a disc MMD at its first level-loop service boundary. */
+    public static String computeCdStageEntry(int extentBlock, int size) {
+        return computeCanonical(HardwareWorkKind.SCD_STAGE_LOAD.name(),
+                extentBlock, size, 0, 0, CD_STAGE_ENTRY_VARIANT, 0);
     }
 
     static String computeCanonical(

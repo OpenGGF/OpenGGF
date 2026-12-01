@@ -44,7 +44,9 @@ class TestSonicCdRunChain {
 
         var module = new SonicCdGameModule();
         var replay = CdRunReplaySession.prepare(directory, movie, module,
-                CdRunReplaySession.GapComparison.ALIGN_NEUTRAL_TAIL);
+                System.getProperty("soniccd.run.root") == null
+                        ? CdRunReplaySession.GapComparison.ALIGN_NEUTRAL_TAIL
+                        : CdRunReplaySession.GapComparison.EXACT_PHYSICAL_LOAD);
         var first = replay.firstStage();
         assertEquals(CdStagePayload.R11A, first.payload(), "New Game's first stage");
         GameServices.configuration().setSessionOverride(SonicConfiguration.AUDIO_ENABLED, false);
@@ -66,6 +68,7 @@ class TestSonicCdRunChain {
             var activeModule = GameServices.module();
             HostedGameMedia.of(activeModule).declareRunPastTrace(activeModule);
             activeModule.onNewGameFromTitle(GameServices.gameState());
+            replay.installStageReadiness(com.openggf.game.session.SessionManager.getCurrentGameplayMode());
             try (var ignored = RecordedInputOwnership.acquire(loop.getInputHandler())) {
                 var binder = CdStageTraceComparison.binder();
                 var movieInputs = first.movie();
@@ -73,7 +76,7 @@ class TestSonicCdRunChain {
                         : movieInputs.getFrame(first.movieOffset() - 1);
                 CdLevel current = level();
                 RecordingFrameDriver stageDriver = stageDriver(first.movie(), first.movieOffset());
-                boolean strictSuffix = Boolean.getBoolean("soniccd.run.strict.suffix");
+                boolean strictSuffix = name.equals("act-clear") || Boolean.getBoolean("soniccd.run.strict.suffix");
                 String boundaryMismatch = null;
                 String suffixMismatch = null;
                 int gapRows = 0;
@@ -84,11 +87,14 @@ class TestSonicCdRunChain {
                     if (stage.isComplete()) {
                         CdStagePayload destination = null;
                         if (!replay.destinationLoadObserved()) {
+                            replay.beginTransitionRow();
+                            long loadGeneration = GameServices.level().getCompletedProductionLoadGeneration();
                             loop.getInputHandler().setLogicalOverride(RecordedInputSnapshots.fromBk2(input, previous));
                             loop.step();
                             previous = input;
                             CdLevel loaded = level();
-                            if (loop.getCurrentGameMode() == GameMode.LEVEL && loaded != null && loaded != current) {
+                            if (loop.getCurrentGameMode() == GameMode.LEVEL && loaded != null && loaded != current
+                                    && GameServices.level().getCompletedProductionLoadGeneration() != loadGeneration) {
                                 destination = loaded.payload();
                                 current = loaded;
                                 System.out.printf("%s production entry %s at BK2 row %d (native row %d)%n",
@@ -135,6 +141,7 @@ class TestSonicCdRunChain {
                         }
                     }
                 }
+                replay.verifyStageReadinessComplete();
                 assertEquals(movieInputs.getFrameCount(), replay.movieRow());
                 assertNull(boundaryMismatch, "Sonic CD source or destination comparison mismatch");
                 System.out.printf("%s verified destination entry and consumed %d BK2 rows after cold launch%n",

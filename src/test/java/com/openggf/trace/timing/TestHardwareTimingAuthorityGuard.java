@@ -642,6 +642,40 @@ class TestHardwareTimingAuthorityGuard {
                 "import com.openggf.game.internal.NativeLevelLoadPhaseAdmission;"));
     }
 
+    @Test
+    void cdStageReadinessStaysInTheRunCoordinatorAndPreparedLoadBoundary() throws IOException {
+        var violations = new ArrayList<String>();
+        for (var source : productionSources()) {
+            violations.addAll(scanCdStageReadinessAccess(source.relativePath(), source.content()));
+        }
+        assertEquals(List.of(), violations);
+        assertDetected(scanCdStageReadinessAccess("com/openggf/GameLoop.java",
+                "class T { void step() { observer.stageLoadEntryOnly(); } }"));
+        assertDetected(scanCdStageReadinessAccess("com/openggf/trace/TraceBinder.java",
+                "class T { void load() { HardwareTimingStreamLoader.loadStageEntries(dir, manifest); } }"));
+        assertDetected(scanCdStageReadinessAccess("com/openggf/game/soniccd/CdLevelVIntCounter.java",
+                "class T { void tick() { runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.STAGE_LOAD_ENTRY); } }"));
+    }
+
+    private static List<String> scanCdStageReadinessAccess(String relative, String source) {
+        var code = stripCommentsAndStrings(source);
+        var violations = new ArrayList<String>();
+        if (!Set.of("com/openggf/trace/replay/runs/CdRunReplaySession.java",
+                "com/openggf/trace/timing/HardwareTimingStreamLoader.java",
+                "com/openggf/trace/timing/TraceHardwareTimingBoundaryObserver.java",
+                "com/openggf/trace/timing/HardwareTimingReplayPort.java").contains(relative)) {
+            violations.addAll(scanAccess(relative, code,
+                    Pattern.compile("\\b(?:loadStageEntries|stageLoadEntryOnly|verifyStageEntryRow|stageEntryDue)\\s*\\("),
+                    " reaches CD run readiness outside its timing port and run coordinator"));
+        }
+        if (!relative.equals("com/openggf/game/soniccd/SonicCdLevelInitProfile.java")) {
+            violations.addAll(scanAccess(relative, code,
+                    Pattern.compile("\\bserviceHardwareTimingBoundary\\s*\\(\\s*(?:HardwareServiceBoundary\\.)?STAGE_LOAD_ENTRY"),
+                    " services CD stage entry outside the prepared load"));
+        }
+        return violations;
+    }
+
     /**
      * The lost-V-INT admission (contract 2026-11-13 extension): {@code vint_service_timing.jsonl} is named only by its
      * loader, and its loader, schedule and port are reached only from the timing package and the replay's one

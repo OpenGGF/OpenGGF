@@ -31,6 +31,15 @@ public final class TraceHardwareTimingBoundaryObserver
         return replayPort.applySuppressedRowCompletion();
     }
 
+    /** Adapter for the disc load continuation, whose first iteration owns its own service. */
+    public HardwareTimingBoundaryObserver stageLoadEntryOnly() {
+        return boundary -> {
+            if (boundary == HardwareServiceBoundary.STAGE_LOAD_ENTRY && replayPort.stageEntryDue()) {
+                onBoundary(boundary);
+            }
+        };
+    }
+
     @Override
     public void onBoundary(HardwareServiceBoundary boundary) {
         replayPort.apply(boundary);

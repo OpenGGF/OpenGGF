@@ -97,8 +97,10 @@ that remainder and grants no readiness, counter or carry authority. Active
 inputs in the remainder, a foreign payload or a late load fail comparison.
 Exact physical comparison remains the default. The owner selected recorded
 readiness under the [hardware timing contract](../designs/2026-07-27-cross-game-hardware-timing-trace-contract.md)
-for a follow-up lane. The strictly opt-in neutral-tail mode is a temporary
-comparison aid until recorded readiness is available.
+for a follow-up lane. The follow-up records readiness through the first destination level V-INT
+and replays it at the matching production boundary. The opt-in neutral tail
+remains available for historical captures whose readiness companion has yet
+to be approved and installed.
 
 The native distinction comes from IPX `RunLevel` (IPX.asm:549–602). It tests
 bit 7 of `timeZone`, runs `SCMD_WARP`, then chooses the period's file for
