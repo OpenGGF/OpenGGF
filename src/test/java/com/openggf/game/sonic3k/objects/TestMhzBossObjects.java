@@ -333,6 +333,7 @@ class TestMhzBossObjects {
 
         RecordingPaletteServices services = new RecordingPaletteServices();
         services.withRom(new OffsetReadRom().with(Sonic3kConstants.PAL_MHZ_MINIBOSS_ADDR, paletteLine));
+        services.withKosinskiModuleQueue(null);
         services.withCamera(camera);
         services.registry.beginFrame();
         MhzMinibossInstance miniboss = new MhzMinibossInstance(new ObjectSpawn(

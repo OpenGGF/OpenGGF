@@ -11,6 +11,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.S3kZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectServices;
@@ -22,7 +23,10 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
+import java.util.logging.Logger;
 
 /**
  * S3K SKL object $92 - MHZ Act 1 miniboss.
@@ -32,6 +36,7 @@ import java.util.List;
  * signpost handoff while reusing the engine's shared boss touch-response path.
  */
 public final class MhzMinibossInstance extends AbstractBossInstance implements SpawnRewindRecreatable, ObjectVisualFacing.Source {
+    private static final Logger LOG = Logger.getLogger(MhzMinibossInstance.class.getName());
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The fixed frontal machine and its tree/axe attack geometry have no native horizontal-facing state.
         return ObjectVisualFacing.Basis.NON_DIRECTIONAL;
@@ -422,7 +427,8 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         // (Obj_Song_Fade_Transition, :180414) before swapping to the boss track.
         // Playing it instantly gave the miniboss music no time to fade in.
         spawnFreeChild(() -> SongFadeTransitionInstance.transitionTo(Sonic3kMusic.MINIBOSS_S3.id));
-        // loc_75220 loads PLC_MHZMiniboss_Explosion (ArtTile_BossExplosion2).
+        queueMinibossArt(svc);
+        // loc_7529E loads PLC_MHZMiniboss_Explosion (ArtTile_BossExplosion2).
         // Use the existing ROM-backed shared sheet path, also used by MHZ2.
         if (svc.renderManager() != null
                 && svc.renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider artProvider) {
@@ -432,6 +438,32 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         state.routine = ROUTINE_WAIT_AND_FALL;
         cameraInitPending = false;
         return true;
+    }
+
+    private void queueMinibossArt(ObjectServices services) {
+        try {
+            if (services.kosinskiModuleQueue() == null) return;
+        } catch (UnsupportedOperationException unavailable) {
+            // Bare object fixtures do not host the native FIFO.
+            return;
+        }
+        // loc_7529E (sonic3k.asm:155730-155738) submits body then log
+        // before loading the explosion PLC and palette. The global FIFO
+        // owns DMA and retirement independently of the boss slot.
+        try {
+            queueMinibossModule(services, Sonic3kConstants.ART_KOSM_MHZ_MINIBOSS_ADDR,
+                    Sonic3kConstants.ARTTILE_MHZ_MINIBOSS);
+            queueMinibossModule(services, Sonic3kConstants.ART_KOSM_MHZ_MINIBOSS_LOG_ADDR,
+                    Sonic3kConstants.ARTTILE_MHZ_MINIBOSS_LOG);
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Unable to submit MHZ miniboss art", failure);
+        }
+    }
+
+    private static void queueMinibossModule(ObjectServices services, int source, int tile) throws IOException {
+        if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services, source, tile * 32)) {
+            LOG.warning(() -> "MHZ miniboss module FIFO rejected ROM source $" + Integer.toHexString(source));
+        }
     }
 
     /**
