@@ -575,7 +575,7 @@ class TestS3kSszCarriersAndSprings {
         // The stock overlap is 34 on both axes. loc_1E034 takes the side
         // branch on equality, then sub_46536 adds 8 to the left-edge snap.
         assertEquals(2629, sonic.getCentreX());
-        assertEquals(1, spring.stepForTest(0));
+        assertEquals(1, spring.stepForTest(sonic));
         fixture.stepIdleFrames(1);
         assertEquals(-0xC00, sonic.getXSpeed());
     }
