@@ -118,6 +118,8 @@ class TestS3kSszGhzArenaHeadless {
         assertEquals(ARENA_Y, camera.getMinY() & 0xFFFF, "move.w #$7C0,(Camera_min_Y_pos).w");
         assertEquals(ARENA_Y, camera.getMaxYTarget() & 0xFFFF,
                 "and (Camera_target_max_Y_pos).w");
+        assertTrue(camera.getMaxY() >= camera.getY(),
+                "Do_ResizeEvents eases the previous target before the lock publishes the new target");
 
         boolean spawned = false;
         for (int frame = 0; frame < 1400 && !spawned; frame++) {

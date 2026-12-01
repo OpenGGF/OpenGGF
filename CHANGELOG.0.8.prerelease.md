@@ -29,7 +29,7 @@ under the matching area heading; see the
   free them. Spilled rings use the resulting object slots for their floor checks.
 
 - **Sky Sanctuary** now matches the cartridge's diagonal bridge release,
-  rotating-platform jump, retracting-spring contact and GHZ replica chain timing.
+  rotating-platform jump, retracting-spring contact, arena-camera bounds and GHZ replica chain timing.
 
 - **Angel Island's hollow tree** now uses the cartridge's Player 2 standing
   bit selection when Player 1 changes riding pose.
