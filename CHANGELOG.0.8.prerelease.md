@@ -32,7 +32,8 @@ under the matching area heading; see the
   Sonic 3 & Knuckles starts that omit the title presentation.
 
 - **Sonic 3 & Knuckles tension bridges** draw from their own display objects and
-  preserve those objects’ slots through rewind.
+  preserve live display slots through rewind, even when the object table fills
+  or a display group retires early.
 
 - **IceCap ice fragments** keep their object slots until the cartridge would
   free them. Spilled rings use the resulting object slots for their floor checks.

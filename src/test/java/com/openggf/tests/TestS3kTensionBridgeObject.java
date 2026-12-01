@@ -19,6 +19,8 @@ import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.tools.Sonic3kObjectProfile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
@@ -78,6 +80,46 @@ class TestS3kTensionBridgeObject {
         assertDisplayGroupSlots(manager);
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1})
+    void rewindCapturesOnlyAdmittedDisplayGroups(int freeSlots) {
+        var bridge = new TensionBridgeObjectInstance(
+                new ObjectSpawn(160, 100, Sonic3kObjectIds.TENSION_BRIDGE, 12, 0, false, 100));
+        var manager = admitBridge(bridge, freeSlots);
+
+        assertEquals(1 + freeSlots, manager.getActiveObjects().size());
+        manager.validateRewindReferenceClosure();
+        var rewind = manager.rewindSnapshottable();
+        rewind.restore(rewind.capture());
+        assertEquals(1 + freeSlots, manager.getActiveObjects().size());
+        manager.validateRewindReferenceClosure();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 8})
+    void retiringADisplayGroupLeavesTheBridgeRewindable(int retiredSegment) {
+        var bridge = new TensionBridgeObjectInstance(
+                new ObjectSpawn(160, 100, Sonic3kObjectIds.TENSION_BRIDGE, 12, 0, false, 100));
+        var manager = admitBridge(bridge);
+        var rewind = manager.rewindSnapshottable();
+        var beforeRetirement = rewind.capture();
+        var child = manager.getActiveObjects().stream()
+                .filter(actor -> actor.getSpawn().subtype() == retiredSegment)
+                .findFirst().orElseThrow();
+
+        manager.removeDynamicObject(child);
+        manager.validateRewindReferenceClosure();
+        var afterRetirement = rewind.capture();
+        rewind.restore(beforeRetirement);
+        assertDisplayGroupSlots(manager);
+        rewind.restore(afterRetirement);
+        int survivingSegment = retiredSegment == 0 ? 8 : 0;
+        assertEquals(List.of(survivingSegment), manager.getActiveObjects().stream()
+                .filter(actor -> !(actor instanceof TensionBridgeObjectInstance))
+                .map(actor -> actor.getSpawn().subtype()).toList());
+        manager.validateRewindReferenceClosure();
+    }
+
     private static void assertDisplayGroupSlots(ObjectManager manager) {
         var groups = manager.getActiveObjects().stream()
                 .filter(object -> !(object instanceof TensionBridgeObjectInstance))
@@ -95,6 +137,10 @@ class TestS3kTensionBridgeObject {
     }
 
     private static ObjectManager admitBridge(TensionBridgeObjectInstance bridge) {
+        return admitBridge(bridge, Integer.MAX_VALUE);
+    }
+
+    private static ObjectManager admitBridge(TensionBridgeObjectInstance bridge, int freeSlots) {
         ObjectManager[] manager = new ObjectManager[1];
         var services = new StubObjectServices() {
             @Override
@@ -113,6 +159,7 @@ class TestS3kTensionBridgeObject {
         manager[0] = new ObjectManager(List.of(), null, 0, null, null,
                 GraphicsManager.getInstance(), camera, services);
         manager[0].addDynamicObjectAtSlot(bridge, 40);
+        manager[0].reserveAllButNFreeSlots(freeSlots);
         bridge.update(0, null);
         return manager[0];
     }
