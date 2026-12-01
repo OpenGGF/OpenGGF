@@ -27,9 +27,11 @@ class TestGameplayCaptureSkippedTitles {
         try (var session = new GameplayCaptureSession(settings)) {
             session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 11, 1, settings);
             assertEquals(0, GameServices.level().getFrameCounter());
+            assertEquals(0, GameServices.level().getObjectManager().getVblaCounter());
             assertFalse(GameServices.level().hasPendingInitialProcessSpritesPass());
             session.step(new PadRow(0, 0).toEngine(0));
             assertEquals(1, GameServices.level().getFrameCounter());
+            assertEquals(1, GameServices.level().getObjectManager().getVblaCounter());
             assertTrue(session.player().getAir());
         }
     }
