@@ -298,6 +298,7 @@ under the matching area heading; see the
   Rings lost during the player touch pass enter the collision list before
   the next pass, where their overlap can end the scan before a badnik.
   Curled vines apply a new rider’s segment pressure after the first continued ride.
+  Pulleys release held riders when their last rendered visibility bit clears.
 
 - **Carnival Night Act 1:** Solo Sonic's temporary Tails starts at Sonic's
   position and takes flight on his first CPU dispatch. Tails keeps flying

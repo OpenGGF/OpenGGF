@@ -125520,3 +125520,13 @@ level iteration and the vine phase at return.
   pass later.
 - The complete-run replay removes the trace-frame 6962 Y mismatch and
   reaches its next known error at frame 10630 (Kosinski queue busy).
+
+### 2026-12-01 — MHZ1 pulley visibility release
+
+- At paired-route input 28958, the native handle's `sub_3E508`
+  (sonic3k.asm:82612-82621) sees Tails's render flags $04, routine $02,
+  and object control $03. It takes `loc_3E58A` (sonic3k.asm:82652-82656)
+  before writing a rider position or jump velocity.
+- The engine checks the same latched visibility bit while a player is
+  already held. The draft matches native through input 29181 with this
+  and the preceding ring-spill and curled-vine fixes applied.
