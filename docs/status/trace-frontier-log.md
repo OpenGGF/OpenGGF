@@ -125506,3 +125506,17 @@ level iteration and the vine phase at return.
   `loc_1A67A` initializes the spill in slot order (sonic3k.asm:35588-35663),
   and `loc_1A7B0` publishes each moving ring (sonic3k.asm:35692-35696).
   The paired draft matches the monitored gameplay fields through input 28957.
+
+### 2026-12-01 — MHZ1 curled-vine continued ride pressure
+
+- BizHawk 2.11 shows Tails lands on the curled vine at BK2 row 216717
+  with the P2 segment byte still zero. On row 216718 the root reads
+  indices (2, 0), then the continued-ride path stores (2, 3). Tails's
+  centre Y is 622, 623, then 625 across those three passes.
+- `loc_3EA1E` (sonic3k.asm:83021-83037) lands the new rider without
+  writing $36/$37. `loc_3E9FA` (sonic3k.asm:83004-83019) first writes
+  the index during a continued ride. Keep the establishing rider at
+  segment zero until that call, so its pressure reaches the root one
+  pass later.
+- The complete-run replay removes the trace-frame 6962 Y mismatch and
+  reaches its next known error at frame 10630 (Kosinski queue busy).
