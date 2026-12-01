@@ -5970,7 +5970,7 @@
       "key": { "type": "String", "example": "Up" }
     }
   },
-  "mutator.pause.hold_up": "Hold {key} Mutators",
+  "mutator.pause.hold_up": "Mutators: hold {key}",
   "@mutator.pause.hold_up": {
     "description": "Short prompt on the pause plate for opening Mutators. Leave room for the key binding.",
     "placeholders": {
