@@ -3014,3 +3014,9 @@ records the rising-lava range and contact checks. The
 also cover the Act 2 capsule's interrupted Super transformation. The
 focused Super test exercises the retained control lock through the
 native animation script's transition to Walk.
+
+The [Mystic Cave Act 1 continuous replay](trace-frontier-log.md#2026-12-01--s2-monitor-balance-in-the-continuous-mystic-cave-route)
+and the focused Super Sonic monitor test cover the original monitor edge
+threshold. The focused test checks both sides of that threshold through
+ordinary player dispatch. The MCZ2 transition and the wider viewport, donor
+and team matrix remain open.

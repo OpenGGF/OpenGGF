@@ -125855,3 +125855,47 @@ gates with zero trace errors or warnings. HTZ1 went from 8,781 grouped
 errors beginning at frame 5360 to green over 7,535 rows. HTZ2 went from
 2,406 grouped errors beginning at frame 7660 to green over 8,460 rows.
 The standalone ARZ and CNZ comparisons stayed green at the same row counts.
+
+## 2026-12-01 — S2 monitor balance in the continuous Mystic Cave route
+
+The local merge `7d1b8c8bda` contains L4 `4d4101018c`, L5 `ee69fb947a`
+and L6 `1c4dd28859`. The composed replay clears the previous ARZ2
+frame 5512 divergence and reaches all comparison rows through HTZ2 with
+zero segment errors. It opens MCZ1 and consumes its full 6,213-row
+comparison, then misses the expected load into MCZ2 at BK2 cursor 161600 in
+LEVEL. The preceding L2 measurement stopped after HTZ2 at BK2 155218.
+
+On MCZ1 frame 3427, Sonic lands on Obj26 slot $17 at X=$14BD, 13 pixels
+right of the monitor at $14B0. `Obj26_Init` (s2.asm:25541-25550) stores
+width_pixels=$0F. `Obj01_NotRight` (s2.asm:36568-36598) reads that width
+byte and `SuperSonic_Balance` (s2.asm:36606-36611) compares the horizontal
+offset against width minus two. On frame 3428 the cartridge faces right
+and retains Balance $06 / mapping $C2. The previous engine width of 16
+selected Wait $05 / mapping $72 and submitted the extra Sonic art edge.
+Obj26 now supplies its width byte through the existing balance accessor.
+The focused regression dispatches the actual Super player and monitor at
+offsets +13 and +12 and checks the resulting balance state, pose and facing.
+
+Queued Java 25 and verified S2 REV01 verification on the local merge:
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestS2CompleteEmeraldRunChain -Dopenggf.surefire.reports=target/l5-chain-composed/surefire -Dopenggf.trace.reports=target/l5-chain-composed/trace -Dtrace.print.summary=true test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay '-Dtest=TestS2CompleteEmeraldRunChain,TestSonic2SuperBalance,com.openggf.game.sonic2.objects.TestMonitorObjectInstance' -Dopenggf.surefire.reports=target/l5-chain-monitor/surefire -Dopenggf.trace.reports=target/l5-chain-monitor/trace test -B
+```
+
+The first command produced one strict chain assertion. The second tested
+the same merge plus source patch `bb45d0426ea23702087914bc6a515b70a79313f6`.
+It passed all 44 focused cases and produced the remaining strict chain
+assertion. Both commands had zero skips and execution errors. The first
+non-camera mismatch moves from frame 3428 dynamic-art edges to frame 3662
+Tails Y ($0713 native, $0714 engine), and MCZ1 falls from 57,521 to 57,497
+grouped errors. The other 25 report payloads, including all 24 gap
+receipts and five one-row art submission axes, are byte-identical. The
+walk still stops at the MCZ1-to-MCZ2 load.
+
+At frame 3661 the ridden Obj6A crate's native center is exactly $100
+below the camera Y. `BuildSprites_ApproxYCheck` (s2.asm:30603-30612)
+excludes that boundary. `loc_27C7A` (s2.asm:54296-54307) checks the
+published render bit before it calls SolidObject, including its existing
+rider carry. On the next row the crate advances one pixel and native Tails
+holds height. The platform's solid-call admission is the next lead.

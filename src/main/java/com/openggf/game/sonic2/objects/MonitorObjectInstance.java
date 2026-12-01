@@ -501,6 +501,13 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
     }
 
     @Override
+    public int getBalanceWidthPixels() {
+        // Obj26_Init (s2.asm:25541-25550) sets the width_pixels byte read by
+        // Obj01_NotRight (s2.asm:36579-36596) while the player stands on the monitor.
+        return 0x0F;
+    }
+
+    @Override
     public boolean hasMonitorSolidity() {
         // S2 Obj26 does not use the SPG Mon_SolidSides geometry. Its monitor
         // wrapper gates roll-animation hits, then branches to SolidObject_cont

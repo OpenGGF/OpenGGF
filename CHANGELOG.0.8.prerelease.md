@@ -39,6 +39,9 @@ under the matching area heading; see the
   and reproduces the interrupted Super transformation that can occur after
   the HUD timer stops in REV00 and REV01.
 
+- **Sonic 2 monitors** use the cartridge's edge threshold when a player
+  balances on top.
+
 - Preserve the native title-card owner and its four child slots during cold
   Sonic 3 & Knuckles starts that omit the title presentation.
 
