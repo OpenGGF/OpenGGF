@@ -1,5 +1,6 @@
 package com.openggf.level.objects;
 
+import com.openggf.camera.Camera;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.mutators.PlayableAudioEvents;
 import org.junit.jupiter.api.AfterEach;
@@ -362,6 +363,37 @@ public class TestSolidObjectManager {
         assertEquals(0x800, sidekick.getXSpeed());
         assertEquals(1, sidekick.getGSpeed());
         assertTrue(sidekick.getAir());
+    }
+
+    @Test
+    void pachinkoTriangleRetiresAfterItsLastSolidPass() {
+        var bumper = new com.openggf.game.sonic3k.objects.PachinkoTriangleBumperObjectInstance(
+                new ObjectSpawn(0x100, 0x200, 0xE6, 0, 0, false, 0));
+        ObjectManager manager = buildManager(bumper);
+        Camera camera = new Camera();
+        camera.setY((short) 0x80);
+        bumper.setServices(new TestObjectServices().withCamera(camera));
+        bumper.snapshotPreUpdatePosition();
+        int slotCount = manager.getAllocatedSlotCount();
+        TestPlayableSprite main = new TestPlayableSprite((short) 0, (short) 0);
+        TestPlayableSprite sidekick = new TestPlayableSprite((short) 0, (short) 0);
+        sidekick.useGameRules(GameRules.SONIC_3K);
+        sidekick.setCpuControlled(true);
+        sidekick.setRenderFlagOnScreen(false);
+
+        manager.update(0, main, List.of(sidekick), 0, false, true, false);
+        assertTrue(manager.getActiveObjects().contains(bumper), "$200 is inside the vertical band");
+
+        camera.setY((short) 0);
+        sidekick.setCentreX((short) (0x100 + bumper.getSolidParams().halfWidth() - 3));
+        sidekick.setCentreY((short) 0x200);
+        sidekick.setAir(false);
+        sidekick.setXSpeed((short) -0x100);
+        manager.update(0, main, List.of(sidekick), 1, false, true, false);
+
+        assertEquals(0x800, sidekick.getXSpeed(), "the retirement pass still performs contact");
+        assertFalse(manager.getActiveObjects().contains(bumper), "the tail removes a triangle beyond $200");
+        assertEquals(slotCount - 1, manager.getAllocatedSlotCount(), "the retired slot is available to the next owner");
     }
 
     @Test

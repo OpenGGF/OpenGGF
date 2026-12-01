@@ -2502,3 +2502,48 @@ two remaining replay assertions and zero execution errors or skips.
 The AIZ opening and Pachinko 3 reports retain their original coverage
 and zero comparison errors. The AIZ skip, forest loop, and standard
 S3K controls pass.
+
+## Pachinko trap slot and vertical retirement — 2026-12-01
+
+`loc_6A8A` (`sonic3k.asm:8374-8379`) writes the energy trap into
+`Dynamic_object_RAM+2` before `loc_6468` loads the layout
+(`sonic3k.asm:7880-7887`). The fixed-slot installer now claims slot 5
+before the placement window opens. The previous bootstrap added the
+trap after the layout objects, in engine slot 20 in the measured replay.
+
+The triangle, flipper, and platform share the `loc_49B22` tail
+(`sonic3k.asm:96333-96349`). The flipper jumps there after its two rider
+passes (`sonic3k.asm:96424-96457`), and `loc_4A1B2` jumps there after
+its platform contact (`sonic3k.asm:96797-96807`). They keep the inclusive
+`$200` coarse vertical band and clear their placement latch after the
+last contact. The focused triangle witness fails against the previous
+owners and passes with the native range check, covering both the
+boundary and release of the slot after the final bounce.
+
+In Pachinko 1, the earlier magnet leaves slot 4 at row 2785 and the
+triangle takes it at 2787. The magnet returns in slot 10 on 2854. At
+2889 the trap in slot 5 sees Sonic's preceding `$04F3` outside its band.
+The later magnet moves him to `$04F7`. The old engine capture wrote
+`$0500` that frame. In Pachinko 2, the triangle at `($0058,$02C0)`
+must already have retired when Tails passes it at 2834.
+
+| Candidate over `9433d15c25` | Pachinko 1 groups | Pachinko 2 groups |
+|---|---:|---:|
+| Lane baseline | 2 | 56 |
+| Triangle tail only | 0 | 77, first row 469 |
+| Fixed trap slot only | 2 | 56 |
+| Fixed trap slot and triangle tail | 0 | 74, first row 2848 |
+| Fixed trap slot and all three vertical tails | 0 | 0 |
+
+The combined source clears 122 and 5,354 divergent frame/field pairs
+respectively, and adds none. Both comparison gates complete with 2,907
+and 3,571 rows. Pachinko 3 retains all 188 passing comparisons. The
+opening AIZ trace retains all 2,290 passing comparisons.
+
+```bash
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true -Dtrace.context.diagnosticChars=full "-Dtest=TestS3kSonicTailsPachinkoBonusTraceReplay,TestS3kSonicTailsPachinko2BonusTraceReplay,TestS3kSonicTailsPachinko3BonusTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestAiz2ForestRingCameraGeneration,TestPachinkoFlipperObjectInstance,TestPachinkoMagnetOrbObjectInstance,TestSolidObjectManager,TestS3kBonusTraceInitialSetup,TestBonusStageBootstrapInstaller,TestPachinkoTitleCardIntegration,TestS3kBonusStageHeadlessBoot,TestS3kBadnikChildGraphRewind#pachinkoEnergyTrapGraphRestoresChildrenWithoutDropsDoublesOrStaleReferences" -Dopenggf.surefire.reports=target/surefire-l8-pachinko-complete -Dopenggf.trace.reports=target/trace-reports/l8-pachinko-complete test -B
+```
+
+All 183 focused tests pass with zero skips or execution errors, including
+the fixed-slot setup witness, trap graph rewind, AIZ1 skip and the AIZ2
+forest loop.

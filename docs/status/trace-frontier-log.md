@@ -125745,3 +125745,17 @@ bumper uses the unconditional P2 dispatch of `SolidObjectFull2`. Three
 paired component witnesses and 222 of 224 focused checks passed with
 the candidate. AIZ opening, AIZ1 skip, the AIZ2 forest loop, and Pachinko
 3 remain green. See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-flipper-input-and-offscreen-tails--2026-12-01).
+
+## 2026-12-01 — Pachinko trap slot and vertical retirement
+
+Against `9433d15c25`, Pachinko 1 goes green from row 2889 `y` (2 groups,
+122 divergent frame/field pairs). Pachinko 2 goes green from row 2834
+sidekick X speed (56 groups, 5,354 pairs). The gates complete with 2,907
+and 3,571 comparisons, with zero added pairs. Pachinko 3 and the opening
+AIZ replay retain their passing reports. All 183 focused tests pass.
+
+`loc_6A8A` reserves the trap's native slot before layout allocation.
+`loc_49B22` retires triangles, flippers and platforms after their final
+solid pass. The triangle-only control cleared Pachinko 1 but reopened
+Pachinko 2 row 469. The full composition restores the earlier slot
+order and clears the stale bounce. See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-trap-slot-and-vertical-retirement--2026-12-01).

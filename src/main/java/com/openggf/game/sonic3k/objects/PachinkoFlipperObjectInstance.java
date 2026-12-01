@@ -562,6 +562,18 @@ public class PachinkoFlipperObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        return true;
+    }
+
+    @Override
+    public boolean isCustomOutOfRange(int cameraX) {
+        // loc_49B22 (sonic3k.asm:96333-96349) runs after this object's
+        // contact and animation dispatch, and clears the placement latch.
+        return PachinkoVerticalBand.isOutsideBand(this, tryServices());
+    }
+
+    @Override
     public int getPriorityBucket() {
         return RenderPriority.clamp(5);
     }

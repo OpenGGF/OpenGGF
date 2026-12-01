@@ -519,7 +519,8 @@ rider detaching while the other remains locked. The [retained ring touch check](
 covers an item orb taking precedence over an attracted ring. The [flipper and
 triangle checks](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-flipper-input-and-offscreen-tails--2026-12-01)
 cover offscreen catch-up, the delayed launch press and offscreen bumper contact.
-The remaining replay frontiers start at row 2889 in Pachinko 1 and row 2834 in Pachinko 2.
+The [native trap slot and vertical lifetime checks](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-trap-slot-and-vertical-retirement--2026-12-01)
+clear the remaining comparisons in all three Sonic and Tails Pachinko replays.
 
 Standalone AIZ2 spike startup (2026-12-01): the [AIZ3 replay check](../architecture/validation/levels/s3k-aiz2.md#standalone-spike-startup--2026-12-01)
 covers the initial object dispatch and the first gameplay movement of the spike.

@@ -28,6 +28,9 @@ under the matching area heading; see the
   orb can delay the ring pickup until the next frame.
   Flippers preserve the logical pad and expose their native ride identity
   to Tails. Triangle bumpers can bounce Tails outside the viewport.
+  The energy trap claims its original slot before layout objects load.
+  Triangle bumpers, flippers and platforms leave the board at the native
+  vertical boundary.
 
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
