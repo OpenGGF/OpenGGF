@@ -125606,3 +125606,9 @@ checks with no neutral-tail alignment.
   local corpora. The short corpus compared 57,049 rows in 70 payloads. The
   long corpus compared 149,633 rows in 28 payloads. Each census finished
   with zero divergences, harness errors or skips.
+- After owner approval, the three canonical run directories gained their
+  recorded readiness companions. Against develop `391ff9023e`, the queued
+  `python3 tools/testing/maven_queue.py -Dmse=off -Dopenggf.headless.gl=surfaceless-egl -Dtest=TestSonicCdRunChain,TestHardwareTimingAuthorityGuard,TestTraceFixtureMovieAlignmentGuard,TestTraceFixtureCompressionGuard,TestBuildToolingGuard,TestTraceChaserBoundaryGuard,TestArchUnitRules test`
+  passed 211 tests with zero skips using the verified USA disc. The canonical
+  run test had zero comparison errors through BK2 row 7399 for Act clear and
+  row 7999 for both warps. It admitted the recorded loads at 6948, 4859 and 4843.

@@ -55,6 +55,10 @@ Each lane has a single writer for the paths below. Use isolated worktrees, the q
 
 ## Status
 
+Lane C’s three canonical run fixtures include approved recorded stage readiness.
+The headless run test requires the readiness stream and compares the entire
+movie at its physical BK2 rows.
+
 Lane B provides `CdStageReplaySession.prepare(trace, moviePath, host)` for a standalone V5 CD stage. Open the disc through the host's `HostedGameMedia` and keep it open for the gameplay session. Preparation validates stage metadata, the BK2 hash when declared, the entire physical input span and the lost-V-INT stream. Call `prepareStageLoad(loadHost, source)` on the module that owns the imminent load, load `session.level()` through production, then call `validateLoadedStage()` before consuming row zero. The load supplies the first main-loop iteration.
 
 Lane F can attach a `RecordingFrameDriver` to `session.movie()` at `session.movieOffset()` and pass its main-loop, setup-only, VBlank and input-only callbacks to `step(...)`. Lane D can use the same step or use `prepareNextRow()` and `commitRow(row, input)` around its production scheduling. The row admits a main loop, one VBlank, or input consumption alone for load row zero and unserviced VBlank. A retried preparation returns the same row. Both consumers can publish committed rows through `LiveTraceComparator.forCdStage(...)` and `acceptCdStageRow(row)`. The physical row remains the HUD cursor, and `currentComparisonFrame()` exposes the selected completed sample. Rewind requires restoring engine and movie-driver input-edge state together before calling `rewindAfterRestore(nextRow)` and repositioning the comparator.
@@ -87,20 +91,12 @@ advance or time warp, the outgoing span ends at `mode_change_bk2_frame`;
 subsequent unrepresented rows run to the first comparable iteration of the
 destination. The headless consumer compares the production load's payload and
 row against the manifest, and sends represented stage rows through Lane B's
-stage admission. Exact physical replay treats an early or late load as a
-boundary discrepancy. The opt-in headless comparison can instead retain the
-first iteration of an already-loaded, matching production destination and
-consume an entirely neutral remainder up to its recorded row zero. This is
-a comparison alignment, like deferring ordinary run destination admission
-until its first recorded row exists. It executes no production iteration in
-that remainder and grants no readiness, counter or carry authority. Active
-inputs in the remainder, a foreign payload or a late load fail comparison.
-Exact physical comparison remains the default. The owner selected recorded
-readiness under the [hardware timing contract](../designs/2026-07-27-cross-game-hardware-timing-trace-contract.md)
-for a follow-up lane. The follow-up records readiness through the first destination level V-INT
-and replays it at the matching production boundary. The opt-in neutral tail
-remains available for historical captures whose readiness companion has yet
-to be approved and installed.
+stage admission. Continuous replay requires the owner-approved run-root
+`hardware_timing.jsonl.gz` companion under the
+[hardware timing contract](../designs/2026-07-27-cross-game-hardware-timing-trace-contract.md).
+The first destination level V-INT releases the prepared production load at the
+recorded BK2 row. An early or late entry fails comparison. The headless caller
+steps production through every gap row.
 
 The native distinction comes from IPX `RunLevel` (IPX.asm:549–602). It tests
 bit 7 of `timeZone`, runs `SCMD_WARP`, then chooses the period's file for
@@ -152,19 +148,11 @@ animation byte, and `ObjSonic_Init` returns before normal animation
 (Level/_Objects/Sonic/Main.asm:135–155). The engine now preserves that
 initial animation independently of the restored rolling flag.
 
-With neutral-tail comparison the run consumes all 340, 702 and 707 gap rows
-respectively. Each destination's first comparable state and rings match. The
-R12A suffix matches through the end of its movie. The first later discrepancies
-are R11B at BK2 4915 (native Y $0285, engine $0280) and R11D at BK2 4909
-(native Y $02A6, engine $02A1). Both occur when the restored rolling flag
-clears on landing. `Player_ResetOnFloor` (Level/_Objects/Sonic/Main.asm:2295–2325)
-subtracts a fixed amount from the native center Y. The shared engine's
-top-left adjustment assumes the old box was already shortened, while a warp
-arrival restores the rolling flag with the standing box. The boundary test
-asserts the source, first comparable destination and movie consumption. It
-reports the first discrepancy elsewhere in the destination, and
-`-Dsoniccd.run.strict.suffix=true` also asserts those rows. The five-pixel
-landing discrepancy is assigned to a separate movement bug lane.
+The installed readiness streams admit the destinations at BK2 rows 6948,
+4859 and 4843 after consuming 340, 702 and 707 gap rows respectively. PR #636
+corrected the five-pixel landing difference at Past row 4915 and Future row
+4909. `TestSonicCdRunChain` uses the canonical run directories by default and
+asserts all three movies through their final rows.
 
 No new cold-entry analogue is authorized by these observations. A future
 standalone warp import would need a separate pre-load export of the bank

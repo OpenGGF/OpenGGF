@@ -27,39 +27,24 @@ import java.util.Objects;
  * and reports when a replacement level's load produced its first iteration.
  */
 public final class CdRunReplaySession {
-    public enum GapComparison {
-        EXACT_PHYSICAL_LOAD,
-        ALIGN_NEUTRAL_TAIL
-    }
-
     private final TraceRunManifest manifest;
-    private final GapComparison gapComparison;
     private final List<CdStageReplaySession> stages;
     private final HardwareTimingSchedule readiness;
     private HardwareTimingReplayPort readinessPort;
     private GameplayModeContext readinessRuntime;
     private int segment;
     private int movieRow;
-    private boolean destinationLoaded;
 
     private CdRunReplaySession(TraceRunManifest manifest, List<CdStageReplaySession> stages,
-                               GapComparison gapComparison, HardwareTimingSchedule readiness) {
+                               HardwareTimingSchedule readiness) {
         this.manifest = manifest;
         this.stages = List.copyOf(stages);
         this.readiness = readiness;
-        this.gapComparison = readiness.hasRecordedInput() ? GapComparison.EXACT_PHYSICAL_LOAD
-                : Objects.requireNonNull(gapComparison);
         this.movieRow = firstStage().movieOffset();
     }
 
     /** Validate the manifest, every stage and the movie spans before stepping the engine. */
     public static CdRunReplaySession prepare(Path runDirectory, Path movie, GameModule host) throws IOException {
-        return prepare(runDirectory, movie, host, GapComparison.EXACT_PHYSICAL_LOAD);
-    }
-
-    /** Opt-in alignment compares stage continuity through a neutral, unrepresented suffix. */
-    public static CdRunReplaySession prepare(Path runDirectory, Path movie, GameModule host,
-                                             GapComparison gapComparison) throws IOException {
         if (!(HostedGameMedia.of(host) instanceof CdHostedMedia media)) {
             throw new IllegalArgumentException("Sonic CD runs require Sonic CD hosted media");
         }
@@ -101,12 +86,14 @@ public final class CdRunReplaySession {
             throw new IOException("Sonic CD run must end on the final BK2 row");
         }
         var readiness = HardwareTimingStreamLoader.loadStageEntries(root, manifest);
-        return new CdRunReplaySession(manifest, stages, gapComparison, readiness);
+        if (!readiness.hasRecordedInput()) {
+            throw new IOException("Sonic CD continuous replay requires recorded stage readiness: " + root);
+        }
+        return new CdRunReplaySession(manifest, stages, readiness);
     }
 
     /** After standalone bootstrap, start the run-local ordinal namespace. */
     public void installStageReadiness(GameplayModeContext runtime) throws IOException {
-        if (!readiness.hasRecordedInput()) return;
         if (readinessPort != null) throw new IllegalStateException("Stage readiness is already installed");
         if (!(runtime.getWorldSession().getDataSource() instanceof CdDiscDataSource disc)) {
             throw new IOException("Recorded stage readiness requires the opened disc");
@@ -128,10 +115,8 @@ public final class CdRunReplaySession {
     /** The physical movie cursor owns the gap's dedicated readiness latch. */
     public void beginTransitionRow() {
         nextStage();
-        if (readiness.hasRecordedInput()) {
-            if (readinessPort == null) throw new IllegalStateException("Stage readiness is not installed");
-            readinessPort.beginRawFrame(movieRow);
-        }
+        if (readinessPort == null) throw new IllegalStateException("Stage readiness is not installed");
+        readinessPort.beginRawFrame(movieRow);
     }
 
     public void verifyStageReadinessComplete() {
@@ -163,61 +148,35 @@ public final class CdRunReplaySession {
     public CdStageReplaySession destinationStage() { return nextStage(); }
     public boolean isComplete() { return segment == stages.size() - 1 && stage().isComplete(); }
 
-    /** True after an early production load in opt-in neutral-tail comparison. */
-    public boolean destinationLoadObserved() {
-        return destinationLoaded;
-    }
-
     /**
-     * Consume a physical row around a program change. While no load has been
-     * observed, the caller steps production for this row and reports any
-     * actual load. Once a load is observed, any aligned neutral remainder is
-     * consumed without a stage iteration. The destination's row zero compares
-     * the iteration already executed by the production load.
+     * Compare a physical transition row. The destination's row zero compares
+     * the iteration already executed by the production load on that row.
      */
     public void consumeTransitionRow(CdStagePayload loaded) throws IOException {
         var next = nextStage();
-        if (readinessPort != null) readinessPort.verifyStageEntryRow();
-        if (movieRow > next.movieOffset()) {
-            throw new IllegalStateException("Passed the expected Sonic CD destination row " + next.movieOffset());
+        readinessPort.verifyStageEntryRow();
+        int expectedRow = next.movieOffset();
+        if (movieRow > expectedRow) {
+            throw new IllegalStateException("Passed the expected Sonic CD destination row " + expectedRow);
         }
-        if (loaded != null) {
-            if (destinationLoaded || loaded != next.payload()) {
-                throw new IllegalStateException("Unexpected production load of " + loaded + " at BK2 row "
-                        + movieRow + "; expected one load of " + next.payload());
-            }
-            if (movieRow < next.movieOffset()) {
-                if (gapComparison != GapComparison.ALIGN_NEUTRAL_TAIL) {
-                    throw new IllegalStateException("Production loaded " + loaded + " early at BK2 row "
-                            + movieRow + "; expected " + next.payload() + " at " + next.movieOffset());
-                }
-                requireNeutralTail(next.movieOffset());
-            }
-            next.validateLoadedStage();
-            destinationLoaded = true;
+        if (loaded != null && loaded != next.payload()) {
+            throw new IllegalStateException("Unexpected production load of " + loaded + " at BK2 row "
+                    + movieRow + "; expected " + next.payload());
         }
-        if (movieRow < next.movieOffset()) {
+        if (movieRow < expectedRow) {
+            if (loaded != null) {
+                throw new IllegalStateException("Production loaded " + loaded + " early at BK2 row "
+                        + movieRow + "; expected " + next.payload() + " at " + expectedRow);
+            }
             movieRow++;
             return;
         }
-        if (!destinationLoaded) {
+        if (loaded == null) {
             throw new IllegalStateException("BK2 row " + movieRow + " expected production load of " + next.payload()
                     + " for " + manifest.transitions().get(segment).entryKind());
         }
         next.validateLoadedStage();
         segment++;
-        destinationLoaded = false;
-    }
-
-    private void requireNeutralTail(int destinationRow) {
-        var movie = firstStage().movie();
-        for (int index = movieRow; index <= destinationRow; index++) {
-            var input = movie.getFrame(index);
-            if ((input.p1InputMask() | input.p1ActionMask() | input.p2InputMask() | input.p2ActionMask()) != 0
-                    || input.p1StartPressed() || input.p2StartPressed()) {
-                throw new IllegalStateException("Cannot align a Sonic CD gap across active BK2 input at row " + index);
-            }
-        }
     }
 
     private CdStageReplaySession nextStage() {
