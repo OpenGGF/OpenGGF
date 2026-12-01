@@ -13,6 +13,7 @@ import java.util.List;
 /** Native fresh Obj_TitleCard SST owner; visual presentation remains optional. */
 public final class S3kFreshTitleCardOwnerObjectInstance extends AbstractObjectInstance
         implements SpawnRewindRecreatable {
+    private boolean ownsRuntimeArtAdmission;
     private boolean levelLoopActive;
     private int wait2;
     private int stagger;
@@ -20,7 +21,12 @@ public final class S3kFreshTitleCardOwnerObjectInstance extends AbstractObjectIn
 
     /** Pure shell: recreation must not allocate a second child graph. */
     public S3kFreshTitleCardOwnerObjectInstance(ObjectSpawn spawn) {
-        super(spawn,"FreshTitleCardOwner");
+        this(spawn, true);
+    }
+
+    public S3kFreshTitleCardOwnerObjectInstance(ObjectSpawn spawn, boolean ownsRuntimeArtAdmission) {
+        super(spawn, "FreshTitleCardOwner");
+        this.ownsRuntimeArtAdmission = ownsRuntimeArtAdmission;
     }
 
     public void createNativeChildren(int zone, int act) {
@@ -54,11 +60,13 @@ public final class S3kFreshTitleCardOwnerObjectInstance extends AbstractObjectIn
         if (wait2!=0) { wait2=(wait2-1)&0xFFFF; return; }
         if (childrenLeft!=0) { stagger=(stagger+1)&0xFFFF; return; }
         // loc_2D86E publishes art/Hyudoro while this SST is still occupied.
-        if (services().titleCardProvider() instanceof Sonic3kTitleCardManager title) {
+        if (ownsRuntimeArtAdmission && services().titleCardProvider() instanceof Sonic3kTitleCardManager title) {
             title.retireFreshTitleCardSstOwner();
         }
         ObjectLifetimeOps.deleteNoRespawn(this);
     }
+
+    public boolean ownsRuntimeArtAdmission() { return ownsRuntimeArtAdmission; }
 
     int stagger() { return stagger; }
     boolean levelLoopActive() { return levelLoopActive; }

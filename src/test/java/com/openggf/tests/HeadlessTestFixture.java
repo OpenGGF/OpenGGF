@@ -389,8 +389,12 @@ public final class HeadlessTestFixture implements TraceReplayFixture {
         }
 
         public HeadlessTestFixture build() {
-            var entryProvenance = this.entryProvenance != null ? this.entryProvenance
-                    : com.openggf.game.session.LevelEntryProvenance.UNCLASSIFIED_ENTRY;
+            var entryProvenance = this.entryProvenance;
+            if (entryProvenance == null) {
+                entryProvenance = freshLevelStartLifecycle && !customStartPositionProvided
+                        ? com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START
+                        : com.openggf.game.session.LevelEntryProvenance.UNCLASSIFIED_ENTRY;
+            }
             if (sharedLevel == null && zone < 0) {
                 throw new IllegalStateException(
                         "HeadlessTestFixture.Builder requires either withSharedLevel() or withZoneAndAct() before build()");

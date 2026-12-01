@@ -72,6 +72,9 @@ final class EngineRouteWorld implements RouteWorld, EngineRouteHosts.EngineView 
         var world = new EngineRouteWorld(launch, session);
         try {
             if (decorator != null) session.decorateModule(decorator);
+            if (seeds.startX() == null && seeds.startY() == null && !seeds.starPost()) {
+                session.declareNativeLevelStart();
+            }
             var game = com.openggf.game.GameId.fromCode(launch.rom().game());
             if (com.openggf.game.GameModuleRegistry.mediaKind(game) == com.openggf.game.GameModuleRegistry.MediaKind.HOSTED_MEDIA) {
                 var module = com.openggf.game.GameModuleRegistry.createStockModule(game);

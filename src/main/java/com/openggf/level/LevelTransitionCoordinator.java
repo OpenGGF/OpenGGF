@@ -481,6 +481,10 @@ public class LevelTransitionCoordinator {
         pendingDeclaredEntry = null;
     }
 
+    boolean isDeclaredNativeStart() {
+        return loadedDeclaredEntry == com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START;
+    }
+
     /** Whether the loaded level was declared a star-post, bonus or special-stage return. */
     boolean isDeclaredReturnEntry() {
         return loadedDeclaredEntry != null && loadedDeclaredEntry.isReturn();

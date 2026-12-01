@@ -29,6 +29,11 @@ public final class LevelEntryInitialization {
         level.getTransitions().declareNextLoadEntry(Objects.requireNonNull(provenance, "provenance"));
     }
 
+    /** Whether this load was explicitly admitted at the native level start. */
+    public static boolean isDeclaredNativeStart(LevelManager level) {
+        return level.getTransitions().isDeclaredNativeStart();
+    }
+
     /** Whether the loaded level was declared a saved-placement return. */
     public static boolean isDeclaredReturnEntry(LevelManager level) {
         return level.getTransitions().isDeclaredReturnEntry();

@@ -28,6 +28,9 @@ under the matching area heading; see the
 - **Sonic CD time warps** preserve the original landing height when Sonic
   arrives curled and lands in the destination period.
 
+- Preserve the native title-card owner and its four child slots during cold
+  Sonic 3 & Knuckles starts that omit the title presentation.
+
 - **Sonic 3 & Knuckles tension bridges** draw from their own display objects and
   preserve those objects’ slots through rewind.
 

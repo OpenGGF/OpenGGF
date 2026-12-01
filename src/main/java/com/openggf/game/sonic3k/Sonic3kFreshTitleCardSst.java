@@ -1,35 +1,33 @@
 package com.openggf.game.sonic3k;
 
 import com.openggf.game.GameServices;
-import com.openggf.game.LevelAssemblyKind;
 import com.openggf.game.LevelLoadContext;
-import com.openggf.game.LevelLoadMode;
 import com.openggf.game.sonic3k.objects.S3kFreshTitleCardOwnerObjectInstance;
+import com.openggf.level.LevelEntryInitialization;
 import com.openggf.level.objects.FixedSstSlotSink;
 
 /** Load-scoped fixed-SST installation for Level/loc_62B6, before Load_Sprites. */
 public final class Sonic3kFreshTitleCardSst {
-    private boolean installing;
+    private Selection selection = new Selection(false, false);
     private boolean prefixOnly;
 
-    record Selection(boolean installing) { }
+    record Selection(boolean installing, boolean ownsRuntimeArtAdmission) { }
 
     void prepare(LevelLoadContext context) {
         prepare(select(context));
     }
 
-    void prepare(Selection selection) { installing=selection.installing(); }
+    void prepare(Selection selection) { this.selection = selection; }
 
     Selection select(LevelLoadContext context) {
-        // A host-placed/bootstrap load owns no native entry archives. Saved-origin
-        // bonus returns still reach loc_62B6 and carry its owner to loc_64DC
-        // (docs/skdisasm/sonic3k.asm:7575-7577,7762-7767,7906-7910).
+        // loc_62B6 installs the owner before layout placement (sonic3k.asm:7762-7767).
+        // A standalone fresh load still reaches that object-lifecycle boundary,
+        // even without the runtime art admission held by a production entry.
         int zone=GameServices.level().getCurrentZone(), act=GameServices.level().getCurrentAct();
-        boolean installing=(context.isQueueFreshLevelRuntimeArt()
-                || GameServices.level().isBonusStageReturn())
-                && context.isIncludePostLoadAssembly()
-                && context.getLoadMode()==LevelLoadMode.FULL
-                && context.getAssemblyKind()==LevelAssemblyKind.FRESH_LEVEL_ASSEMBLY;
+        boolean ownsRuntimeArtAdmission = context.isQueueFreshLevelRuntimeArt()
+                || GameServices.level().isBonusStageReturn();
+        boolean installing = context.permitsInitialProcessSpritesRequest()
+                && (ownsRuntimeArtAdmission || LevelEntryInitialization.isDeclaredNativeStart(GameServices.level()));
         // loc_63C14/loc_7F310 set Act3_flag before StartNewLevel. loc_62B6
         // bypasses the whole fixed title graph, not only its presentation.
         if (com.openggf.level.LevelContinuationCarry.bypassesInitialPresentation(
@@ -43,21 +41,22 @@ public final class Sonic3kFreshTitleCardSst {
                 && !GameServices.level().isBonusStageReturn()
                 && GameServices.module().getZoneFeatureProvider()
                         .shouldSuppressInitialTitleCard(zone,act)) installing=false;
-        return new Selection(installing);
+        return new Selection(installing, ownsRuntimeArtAdmission);
     }
 
-    void finishInstallation() { installing=false; prefixOnly=false; }
-    boolean isInstalling() { return installing; }
+    void finishInstallation() { selection = new Selection(false, false); prefixOnly=false; }
+    boolean isInstalling() { return selection.installing(); }
     void beginPrefixOnly() { prefixOnly=true; }
     public boolean isPrefixOnly() { return prefixOnly; }
     public void completePrefixOnly() { prefixOnly=false; }
 
     public void install(int zone, int act, FixedSstSlotSink slots) {
-        if (!installing) return;
+        if (!isInstalling()) return;
         // Dynamic_object_RAM is absolute SST3; Level writes +5, hence SST8.
         var owner=(S3kFreshTitleCardOwnerObjectInstance) slots.install(8,
                 () -> new S3kFreshTitleCardOwnerObjectInstance(
-                        new com.openggf.level.objects.ObjectSpawn(0,0,0,0,0,false,0)));
+                        new com.openggf.level.objects.ObjectSpawn(0,0,0,0,0,false,0),
+                        selection.ownsRuntimeArtAdmission()));
         owner.createNativeChildren(zone,act);
     }
 }
