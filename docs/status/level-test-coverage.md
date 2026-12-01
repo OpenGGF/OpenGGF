@@ -241,6 +241,10 @@ obligations remain inherited.
 AIZ2 end-boss camera scroll (2026-11-23): the [Act 2 matrix](../architecture/validation/levels/s3k-aiz2.md#obligations)
 records the focused first-dispatch and exit checks and the Sonic+Tails route
 replay. Broader character, viewport, donor and team obligations remain open.
+The December 1 reveal and bomb checks in the same matrix cover the first
+rebound and later Tails hurt sequence in two Sonic+Tails movies. Both compare
+through the AIZ2 exit with zero mismatches. The full campaign remains open at
+the Hydrocity to Marble Garden transition.
 
 ## Shared act-reload shield ownership
 

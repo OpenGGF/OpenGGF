@@ -168,7 +168,8 @@ public class AizEndBossBombChild extends AbstractObjectInstance
             }
         }
 
-        // Apply movement (ROM: MoveSprite2)
+        // AIZEndBossBomb_Move uses MoveSprite2, which adds the stored velocities
+        // without changing them (sonic3k.asm:138706-138708,36093-36103).
         int xPos24 = (currentX << 8) | (xSub & 0xFF);
         xPos24 += xVel;
         currentX = xPos24 >> 8;
@@ -179,11 +180,6 @@ public class AizEndBossBombChild extends AbstractObjectInstance
         currentY = yPos24 >> 8;
         ySub = yPos24 & 0xFF;
         updateDynamicSpawn(currentX, currentY);
-
-        // Apply gravity if not on floor
-        if (!hitFloor) {
-            yVel += 0x38; // ROM: standard gravity
-        }
 
         // Animate bomb (cycling frames)
         if (hitFloor) {
@@ -220,6 +216,13 @@ public class AizEndBossBombChild extends AbstractObjectInstance
     @Override
     public int getCollisionFlags() {
         return difficultyAttack && !boss.difficultyAttackIsLive() ? 0 : COLLISION_FLAGS;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // AIZEndBossBomb_Init returns after applying angle data. The active
+        // routine publishes at AIZEndBossBomb_DrawTouch (sonic3k.asm:138689-138718).
+        return frameCounter > 1;
     }
 
     @Override
