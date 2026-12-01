@@ -125571,3 +125571,44 @@ level iteration and the vine phase at return.
   head of PR #622). All three committed BK2s and their compressed trace
   payloads match the local candidates byte-for-byte. The canonical baseline
   reproduced the same errors in the table and the same two disc frontiers.
+
+### 2026-12-01 — Sonic CD stage-entry readiness
+
+Base `37d4f863e8`, candidate branch `feature/ai-scd-load-readiness`.
+`python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestSonicCdRunChain -Dsoniccd.run.root=<candidate-runs> test`
+using the verified USA disc compares the native capture with exact physical
+admission across all three transitions. The candidate captures are external
+pending approval. The only byte additions are the three run-root streams.
+
+| Run | Base engine / native entry | Recorded readiness entry | First destination difference |
+| --- | ---: | ---: | --- |
+| Act clear | 6631 / 6948 | 6948 | None through movie end |
+| Past warp | 4578 / 4859 | 4859 | BK2 4915, Y $0285 native / $0280 engine |
+| Future warp | 4557 / 4843 | 4843 | BK2 4909, Y $02A6 native / $02A1 engine |
+
+This first readiness measurement preceded the warp landing correction in
+`51e83ce64a`. All three tests passed their source and destination-boundary
+checks with no neutral-tail alignment.
+
+- On the updated base `51e83ce64a`, the same command with
+  `-Dsoniccd.run.strict.suffix=true` passed all three candidate runs with
+  exact admission and zero skips. Act clear matched through physical row 7399.
+  Past and Future matched through row 7999, including their corrected
+  landings. The strict R11A and R51A standalone traces also passed.
+- Shifting the act-clear release from BK2 6948 to 6947 placed the real
+  production entry at 6947 and failed exact comparison on that row. A wrong
+  disc fingerprint failed before the movie stepped. An edge at BK2 4136
+  with no prepared job failed at the stage-entry boundary.
+- S1 GHZ1, S2 EHZ1 and S3K AIZ cartridge sentinel reports matched
+  `51e83ce64a` byte-for-byte. The first two were green. AIZ kept its
+  existing 434 errors, first at frame 23523 on `g_speed`.
+- `TestSonicCdFixtureFrontier` matched the same base byte-for-byte for both
+  local corpora. The short corpus compared 57,049 rows in 70 payloads. The
+  long corpus compared 149,633 rows in 28 payloads. Each census finished
+  with zero divergences, harness errors or skips.
+- After owner approval, the three canonical run directories gained their
+  recorded readiness companions. Against develop `391ff9023e`, the queued
+  `python3 tools/testing/maven_queue.py -Dmse=off -Dopenggf.headless.gl=surfaceless-egl -Dtest=TestSonicCdRunChain,TestHardwareTimingAuthorityGuard,TestTraceFixtureMovieAlignmentGuard,TestTraceFixtureCompressionGuard,TestBuildToolingGuard,TestTraceChaserBoundaryGuard,TestArchUnitRules test`
+  passed 211 tests with zero skips using the verified USA disc. The canonical
+  run test had zero comparison errors through BK2 row 7399 for Act clear and
+  row 7999 for both warps. It admitted the recorded loads at 6948, 4859 and 4843.

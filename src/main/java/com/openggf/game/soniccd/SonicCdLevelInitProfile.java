@@ -3,11 +3,26 @@ package com.openggf.game.soniccd;
 import com.openggf.game.AbstractLevelInitProfile;
 import com.openggf.game.InitStep;
 import com.openggf.game.LevelLoadContext;
+import com.openggf.game.LevelLoadMode;
 import com.openggf.game.LevelLoadRuntimeAccess;
 import com.openggf.game.soniccd.player.CdPlayerStage;
+import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.internal.NativeFreshLevelLoadProfile;
+import com.openggf.game.internal.NativeLevelLoadPlan;
+import com.openggf.game.internal.NativeLevelLoadPlan.Section;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
+import com.openggf.game.timing.HardwareServiceBoundary;
+import com.openggf.game.timing.HardwareTimingService;
+import com.openggf.game.timing.HardwareWorkHandle;
+import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Level initialization for Sonic CD's {@code LevelStart} (Level/Main.asm:19-330), which is
@@ -15,7 +30,7 @@ import java.util.List;
  * The title card is object $3C (Main.asm:271-275) and arrives with the object lanes.
  */
 final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
-        implements com.openggf.game.internal.LevelMotionPresentation {
+        implements com.openggf.game.internal.LevelMotionPresentation, NativeFreshLevelLoadProfile {
     private final CdLevelEventProvider events;
     private final com.openggf.game.soniccd.timetravel.CdTimeTravel timeTravel;
     private final com.openggf.game.soniccd.objects.shared.SharedSwitchFlags switchFlags;
@@ -51,7 +66,59 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
     }
 
     @Override
+    public NativeLevelLoadPlan freshLevelLoadPlan(LevelLoadContext context) {
+        var runtime = SessionManager.getCurrentGameplayMode();
+        if (runtime == null || !context.isIncludePostLoadAssembly()
+                || context.getLoadMode() != LevelLoadMode.FULL
+                || runtime.hardwareTiming().admissionPolicyFor(HardwareWorkKind.SCD_STAGE_LOAD)
+                    != HardwareReadinessAdmissionPolicy.RECORDED) return null;
+
+        var steps = buildLevelLoadSteps(context, CdLoadTiming::programTiming);
+        // The disc-backed load prepares the same stage as live play. Its final
+        // operation is the level V-INT and first object pass. Wait before either.
+        int iteration = steps.size() - 1;
+        var preparation = new ArrayList<>(steps.subList(0, iteration));
+        var timing = runtime.hardwareTiming();
+        var entry = new StageEntry();
+        preparation.add(new InitStep("PrepareCdStageEntry", "IPX RunMMD through Level_MainLoop's first VSync",
+                () -> {
+                    if (!(context.getLevel() instanceof CdLevel level) || level.demo() != null) {
+                        throw new IllegalStateException("Expected a prepared disc-backed campaign stage");
+                    }
+                    try {
+                        var program = disc.get().assets().entry(level.payload().file());
+                        entry.handle = timing.submit(CdLoadTiming.stageEntry(program));
+                    } catch (IOException failure) {
+                        throw new UncheckedIOException(failure);
+                    }
+                }));
+        return new NativeLevelLoadPlan(List.of(Section.steps(preparation), Section.waitFor(() -> {
+            runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.STAGE_LOAD_ENTRY);
+            if (!timing.isReady(entry.handle)) return false;
+            timing.claim(entry.handle);
+            return true;
+        }), Section.steps(steps.subList(iteration, steps.size()))));
+    }
+
+    private static final class StageEntry {
+        private HardwareWorkHandle handle;
+    }
+
+    @Override
+    public boolean resumesPendingLoadBeforeGameplay() { return true; }
+
+    @Override
+    public void serviceLoadZeroRoutineVInt() {
+        throw new IllegalStateException("Sonic CD stage readiness has no initialization interrupt admission");
+    }
+
+    @Override
     public List<InitStep> levelLoadSteps(LevelLoadContext ctx) {
+        return buildLevelLoadSteps(ctx, com.openggf.game.GameServices::hardwareTimingOrNull);
+    }
+
+    private List<InitStep> buildLevelLoadSteps(LevelLoadContext ctx,
+            Supplier<HardwareTimingService> loadClockTiming) {
         List<InitStep> steps = new java.util.ArrayList<>();
         steps.add(new InitStep("ClearCdSwitchFlags",
                 "LevelStart's camera-RAM clear, which covers switchFlags (Level/Main.asm:210-216; "
@@ -124,7 +191,7 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
                             + "paced by the load-time profile (CdLevelVIntCounter, CdLoadTiming)",
                     () -> levelVIntCounter.establishAtStageStart(
                             com.openggf.game.GameServices.level().getObjectManager(),
-                            com.openggf.game.GameServices.hardwareTimingOrNull(), this::stageLoad)));
+                            loadClockTiming.get(), this::stageLoad)));
             steps.add(new InitStep("RunCdFirstMainLoopIteration",
                     "LevelStart's LevelScroll and UpdateAnimTiles, then Level_MainLoop iteration 1: VInt_Level, "
                             + "SpawnObjects, RunObjects, LevelScroll, PaletteCycle (Level/Main.asm:246, 312, "

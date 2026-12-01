@@ -36,7 +36,7 @@ public final class HardwareTimingSchedule {
         this(recordedInput, edges, recordedAdmissionPolicies());
     }
 
-    /** Explicit mixed-policy seam for generic unit tests; v5 loading never uses it. */
+    /** Explicit policy seam for the run-root stage-entry stream and mixed-policy tests. */
     static HardwareTimingSchedule withAdmissionPolicies(
             List<HardwareCompletionEdge> edges,
             Map<HardwareWorkKind, HardwareReadinessAdmissionPolicy> policies) {

@@ -1053,7 +1053,9 @@ under the matching area heading; see the
 
 - Sonic CD trace tooling can record consecutive stage programs from one native
   BK2 and compare their boundaries against the engine's production campaign
-  flow. Stage identities distinguish Past, Present, and both Futures.
+  flow. Continuous replay uses recorded stage-entry readiness to compare
+  at the exact physical BK2 row across disc-loading gaps. Stage identities
+  distinguish Past, Present, and both Futures.
   Warp arrivals start with the original player's cleared animation and retain
   the saved rolling status.
 

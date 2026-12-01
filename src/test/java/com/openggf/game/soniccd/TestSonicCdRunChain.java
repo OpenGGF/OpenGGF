@@ -27,9 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
  * Cold launch at the first campaign stage, then one movie and production
- * lifecycle through every edge. Assert the source, destination entry and
- * movie consumption. Every suffix row is compared and its first discrepancy
- * is reported. The strict option also asserts the suffix.
+ * lifecycle through every edge. Assert exact physical destination entry and
+ * compare the source and destination through the final movie row.
  */
 class TestSonicCdRunChain {
     @ParameterizedTest
@@ -43,8 +42,7 @@ class TestSonicCdRunChain {
         Path movie = directory.resolve(manifest.sourceBk2());
 
         var module = new SonicCdGameModule();
-        var replay = CdRunReplaySession.prepare(directory, movie, module,
-                CdRunReplaySession.GapComparison.ALIGN_NEUTRAL_TAIL);
+        var replay = CdRunReplaySession.prepare(directory, movie, module);
         var first = replay.firstStage();
         assertEquals(CdStagePayload.R11A, first.payload(), "New Game's first stage");
         GameServices.configuration().setSessionOverride(SonicConfiguration.AUDIO_ENABLED, false);
@@ -66,6 +64,7 @@ class TestSonicCdRunChain {
             var activeModule = GameServices.module();
             HostedGameMedia.of(activeModule).declareRunPastTrace(activeModule);
             activeModule.onNewGameFromTitle(GameServices.gameState());
+            replay.installStageReadiness(com.openggf.game.session.SessionManager.getCurrentGameplayMode());
             try (var ignored = RecordedInputOwnership.acquire(loop.getInputHandler())) {
                 var binder = CdStageTraceComparison.binder();
                 var movieInputs = first.movie();
@@ -73,9 +72,7 @@ class TestSonicCdRunChain {
                         : movieInputs.getFrame(first.movieOffset() - 1);
                 CdLevel current = level();
                 RecordingFrameDriver stageDriver = stageDriver(first.movie(), first.movieOffset());
-                boolean strictSuffix = Boolean.getBoolean("soniccd.run.strict.suffix");
-                String boundaryMismatch = null;
-                String suffixMismatch = null;
+                String firstMismatch = null;
                 int gapRows = 0;
                 while (!replay.isComplete()) {
                     int cursor = replay.movieRow();
@@ -83,17 +80,18 @@ class TestSonicCdRunChain {
                     var stage = replay.stage();
                     if (stage.isComplete()) {
                         CdStagePayload destination = null;
-                        if (!replay.destinationLoadObserved()) {
-                            loop.getInputHandler().setLogicalOverride(RecordedInputSnapshots.fromBk2(input, previous));
-                            loop.step();
-                            previous = input;
-                            CdLevel loaded = level();
-                            if (loop.getCurrentGameMode() == GameMode.LEVEL && loaded != null && loaded != current) {
-                                destination = loaded.payload();
-                                current = loaded;
-                                System.out.printf("%s production entry %s at BK2 row %d (native row %d)%n",
-                                        name, destination, cursor, replay.destinationStage().movieOffset());
-                            }
+                        replay.beginTransitionRow();
+                        long loadGeneration = GameServices.level().getCompletedProductionLoadGeneration();
+                        loop.getInputHandler().setLogicalOverride(RecordedInputSnapshots.fromBk2(input, previous));
+                        loop.step();
+                        previous = input;
+                        CdLevel loaded = level();
+                        if (loop.getCurrentGameMode() == GameMode.LEVEL && loaded != null && loaded != current
+                                && GameServices.level().getCompletedProductionLoadGeneration() != loadGeneration) {
+                            destination = loaded.payload();
+                            current = loaded;
+                            System.out.printf("%s production entry %s at BK2 row %d (native row %d)%n",
+                                    name, destination, cursor, replay.destinationStage().movieOffset());
                         }
                         replay.consumeTransitionRow(destination);
                         if (stage == replay.stage()) {
@@ -125,18 +123,13 @@ class TestSonicCdRunChain {
                                 sonic.getRingCount(), stage.payload() + " entry rings");
                     }
                     var comparison = CdStageTraceComparison.compareRow(binder, stage.trace(), row, sonic);
-                    if (comparison != null && comparison.hasError()) {
-                        String error = stage.payload() + " at BK2 row " + cursor + " " + comparison.divergentFields();
-                        if (stage == first || row.index() == 0 || strictSuffix) {
-                            if (boundaryMismatch == null) boundaryMismatch = error;
-                        } else if (suffixMismatch == null) {
-                            suffixMismatch = error;
-                            System.out.println(name + " first destination suffix difference: " + error);
-                        }
+                    if (comparison != null && comparison.hasError() && firstMismatch == null) {
+                        firstMismatch = stage.payload() + " at BK2 row " + cursor + " " + comparison.divergentFields();
                     }
                 }
+                replay.verifyStageReadinessComplete();
                 assertEquals(movieInputs.getFrameCount(), replay.movieRow());
-                assertNull(boundaryMismatch, "Sonic CD source or destination comparison mismatch");
+                assertNull(firstMismatch, "Sonic CD run comparison mismatch");
                 System.out.printf("%s verified destination entry and consumed %d BK2 rows after cold launch%n",
                         name, replay.movieRow() - first.movieOffset());
             }
