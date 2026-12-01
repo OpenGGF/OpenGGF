@@ -794,3 +794,15 @@ render bounds and actual sprite draw, positive/negative routine-8 dispatches,
 real loop-carry/hScroll restoration, and the boss's injected zone flag owner.
 This adds bounded publication/rewind obligations, not additional route, donor,
 team or visual certification. Existing matrix gaps above remain open.
+
+### Falling mushroom platform contact and rewind — 2026-12-01
+
+`TestMhzMushroomPlatformObjectInstance` checks that contact arms the drop
+in the same slot pass, the delay precedes subpixel motion, and the terrain
+probe runs before the surface settles the rider, including passes without
+an integral Y change. `TestS3kMhzRiderCollectionRewind` restores the
+falling platform and its live standing state across the drop. The
+standalone Sonic/Tails MHZ3 segment matches the movement and camera on the
+platform through to its inherited Hidden Palace load mismatch. This
+covers the selected Act 1 placement and focused drop cases. Cold routes,
+other viewports and teams, native pixels and the shrine load remain open.

@@ -16,6 +16,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Mushroom Hill's falling mushroom platforms** start their drop timer on
+  landing and carry riders down until terrain causes them to detach.
+
 - **Mushroom Hill's twisted vines** use the cartridge's tumble poses and sprite
   flips as players ride the upper vine.
 

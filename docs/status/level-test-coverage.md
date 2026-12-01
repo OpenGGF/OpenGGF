@@ -2993,3 +2993,9 @@ simultaneous AIZ1 hollow-tree ride, new direction presses with overlapping
 inputs during HCZ1 Mega Chopper capture, and DEZ2 collision path selection
 with synthetic spring subtypes. The DEZ2 cartridge placements all use
 subtype $02. Existing team, width, donor and route obligations still apply.
+
+MHZ1 falling mushroom platform (2026-12-01): the
+[Act 1 matrix](../architecture/validation/levels/s3k-mhz-act1.md#falling-mushroom-platform-contact-and-rewind--2026-12-01)
+records post-contact countdown, terrain release, rewind and the standalone
+Sonic/Tails trace. Broader route, character, viewport and pixel coverage
+remains open.

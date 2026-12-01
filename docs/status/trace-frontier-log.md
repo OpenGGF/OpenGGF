@@ -125650,3 +125650,34 @@ grouped errors falling from 13 to 11. The removed groups span frames
 1672–1677 and 1681–1685. The 11 remaining groups are identical to the
 baseline's Hidden Palace loading disagreements. All nine other report
 bodies matched the baseline.
+
+### 2026-12-01 — MHZ3 falling mushroom platform
+
+On lane L10 at `28b6e5fda5`, native slot 41 ($11 subtype 1) first
+receives Sonic's standing bit at frame 893. The platform stays at Y
+`$0690` through frame 913 and reaches `$0691` at 914. The engine previously
+armed the countdown in the update after contact. `loc_3F3CC`
+(sonic3k.asm:83852-83867) arms it immediately after the solid pass.
+`loc_3F3AE` (sonic3k.asm:83844-83850) calls `CheckPlayerReleaseFromObj`
+on every falling pass and leaves floor-clear riders on the moving surface.
+The engine previously detached on the first integral change in Y.
+
+Queued Java 25 verification with the verified S3K ROM used:
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsMhz3SegmentTraceReplay,TestS3kSonicTailsMhz5SegmentTraceReplay,TestS3kSonicTailsMhz6SegmentTraceReplay,TestS3kSonicTailsMhz9SegmentTraceReplay,TestS3kMhzZoneSliceTraceReplay,TestMhzMushroomPlatformObjectInstance,TestS3kMhzRiderCollectionRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/surefire-l10-platform \
+  -Dopenggf.trace.reports=target/trace-l10-platform test -B
+```
+
+The 71 focused platform, rewind and keep-green checks passed. The five
+trace tests reached their comparison gates and retained existing
+divergences, with zero test execution errors or skips. MHZ3 compared the
+same 1,249 of 1,322 planned rows. It moved from frame 914 (`camera_y`,
+`$060A/$0609`) to frame 1260 (`routine`, `$00/$02`), with 144 to 11
+grouped errors. The engine now reaches the shrine on the native frame.
+That boundary still compares routine and P2 presence, now reports rings
+`85/0` on the destination row, and retains the same eight unmatched
+Kosinski completion groups. The MHZ5, MHZ6, MHZ9 and ZoneSlice report
+bodies matched the previous checkpoint exactly.
