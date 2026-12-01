@@ -125612,3 +125612,41 @@ checks with no neutral-tail alignment.
   passed 211 tests with zero skips using the verified USA disc. The canonical
   run test had zero comparison errors through BK2 row 7399 for Act clear and
   row 7999 for both warps. It admitted the recorded loads at 6948, 4859 and 4843.
+
+### 2026-12-01 — MHZ8 twisted-vine tumble mapping
+
+The upper twisted vine sets `flip_type=$84` when Sonic mounts from the
+right (`sub_3DE80`, sonic3k.asm:82044-82075). The type mask selects
+`loc_1297C` (sonic3k.asm:25124-25170), where left facing calculates
+`($8F - flip_angle) & $FF` and sets both render flips. Right facing uses
+`(flip_angle + $B) & $FF` and clears both flips. Both branches divide by
+`$16` and add mapping base `$31`. The engine had fallen through to the
+type-zero zone policy and used the unreflected angle for a left-facing
+MHZ rider.
+
+On `bugfix/ai-trace-s3k-mhz-segments` at base `a577d88513` with the
+regression alone, queued Java 25 Maven ran the four cases in
+`TestPlayableSpriteAnimation#s3kTumbleTypeFourUsesNativeFacingBranch`.
+The right-facing signed type failed with mapping `$36` instead of `$32`.
+
+With the fix, the following command ran 124 tests with the verified S3K ROM.
+The 114 animation and keep-green checks passed, including both
+`TestSonic3kLevelLoading` classes. Ten trace tests failed on remaining
+divergences, with zero test execution errors and zero skips.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=com.openggf.tests.trace.s3k.sonictails.TestS3kSonicTailsMhz*SegmentTraceReplay,TestS3kMhzZoneSliceTraceReplay,TestPlayableSpriteAnimation,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/surefire-l10-candidate \
+  -Dopenggf.trace.reports=target/trace-l10-candidate test -B
+```
+
+The fleet baseline at `f875283ace` has the same replay inputs and runtime
+code. Against its saved reports, the MHZ8 standalone replay reached the
+comparison gate and compared the same 1,919 of 1,992 planned rows. Its
+first error moved from frame 1672 (`player_mapping_frame` ROM `$37`,
+engine `$31`) to 1930 (`routine` ROM `$00`, engine `$02`), with
+grouped errors falling from 13 to 11. The removed groups span frames
+1672–1677 and 1681–1685. The 11 remaining groups are identical to the
+baseline's Hidden Palace loading disagreements. All nine other report
+bodies matched the baseline.
