@@ -422,6 +422,7 @@ under the matching area heading; see the
   graphics, replacing the title-card tiles after loading.
   The vertical tunnel doors in acts 1 and 2 now open from the left and block
   Sonic from the right while closed.
+  The camera holds its position from the moment Sonic enters a giant ring.
   Flowers finish growing, diagonal springs and monitor rewards use their proper
   graphics, and object names follow the current stage's object table. The
   Palmtree Panic Act 3 time-stop monitor holds palette cycling and selected

@@ -46,6 +46,15 @@ records the original failures and loading correction. This bounded art check
 does not advance the route matrix; section-transition screenshots, broader
 viewport coverage and inherited rewind/lifecycle gaps remain unassessed.
 
+## Palmtree Panic giant-ring entry (2026-12-01)
+
+Two local cold-launch movies compare R11A through its giant-ring camera lock
+and admit the special program at its native BK2 row. The trace evidence
+records the contact row, altered-camera control and both fixture censuses.
+Special-stage fade pacing, the return to the next act, and giant-ring rewind
+remain open for these movies.
+[Trace frontier](../../../status/trace-frontier-log.md#2026-12-01---sonic-cd-giant-ring-camera-lock)
+
 ## Time Attack object rules
 
 `TestCdTimeAttackObjects` loads the USA disc for R11A and R31A, both with
