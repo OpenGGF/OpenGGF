@@ -19,11 +19,13 @@ import java.util.Objects;
  * PCM goes through the sub-CPU audio owner's chip ({@link CdSubCpuAudio#beginProgramPcm}).
  */
 public final class CdFmvScreen implements NativeMenuScreen {
+    private enum Phase { INACTIVE, TITLE_EXIT_VSYNC, PLAYING, OPENING_EXIT_VSYNC, EXITING }
+
     private final CdSceneCoordinator coordinator;
     private final CdProgramScreenRenderer renderer = new CdProgramScreenRenderer();
     private CdOpeningProgram program;
     private CdSubCpuAudio audio;
-    private boolean exiting;
+    private Phase phase = Phase.INACTIVE;
 
     public CdFmvScreen(CdSceneCoordinator coordinator) {
         this.coordinator = Objects.requireNonNull(coordinator, "coordinator");
@@ -33,12 +35,19 @@ public final class CdFmvScreen implements NativeMenuScreen {
 
     @Override
     public void initialize() {
+        reset();
+        renderer.reset();
+        // RunMMD (CD Initial Program/IPX.asm:1372-1387) waits one screen-off VSync
+        // after TITLEM returns, before its caller dispatches the opening program.
+        phase = Phase.TITLE_EXIT_VSYNC;
+    }
+
+    private void startOpening() {
         audio = subCpuAudio();
         CdSubCpuAudio.ProgramPcm pcm = audio != null ? audio.beginProgramPcm() : CdSubCpuAudio.ProgramPcm.detached();
         program = opening(new CdFmvAssets(coordinator.data()), coordinator.disc().assets(), pcm,
                 com.openggf.game.soniccd.CdLoadTiming.programTiming());
-        renderer.reset();
-        exiting = false;
+        phase = Phase.PLAYING;
     }
 
     /** {@code SPCmd_LoadOpening} (SPX.asm:1393-1412): OPEN_M.MMD with OPEN_S.BIN streaming OPN.STM. */
@@ -74,11 +83,19 @@ public final class CdFmvScreen implements NativeMenuScreen {
 
     @Override
     public void update(InputHandler input) {
-        if (program == null || exiting) return;
-        program.frame(CdTitleScreen.pad(input.logical().player1()));
-        if (program.done()) {
-            if (audio != null) audio.endProgramPcm();
-            exiting = true;
+        switch (phase) {
+            case TITLE_EXIT_VSYNC -> startOpening();
+            case PLAYING -> {
+                program.frame(CdTitleScreen.pad(input.logical().player1()));
+                if (program.done()) {
+                    releaseAudio();
+                    // RunMMD executes the same screen-off VSync after OPEN_M returns.
+                    // .GameLoop (CD Initial Program/IPX.asm:50-73) starts the next title afterward.
+                    phase = Phase.OPENING_EXIT_VSYNC;
+                }
+            }
+            case OPENING_EXIT_VSYNC -> phase = Phase.EXITING;
+            default -> { }
         }
     }
 
@@ -88,15 +105,21 @@ public final class CdFmvScreen implements NativeMenuScreen {
 
     @Override
     public void reset() {
-        if (audio != null) audio.endProgramPcm();
+        releaseAudio();
         program = null;
-        exiting = false;
+        phase = Phase.INACTIVE;
+    }
+
+    private void releaseAudio() {
+        if (audio == null) return;
+        audio.endProgramPcm();
+        audio = null;
     }
 
     @Override
     public Exit consumeExit() {
-        if (!exiting) return Exit.NONE;
-        exiting = false;
+        if (phase != Phase.EXITING) return Exit.NONE;
+        phase = Phase.INACTIVE;
         program = null;
         return new Exit(Destination.TITLE_SCREEN, null, false);
     }

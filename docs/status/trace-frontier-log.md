@@ -125780,3 +125780,31 @@ at completed iteration 21, before the test's Start interruption. The dormant
 presentation checkpoint restores `MmzBigbom.body`, whose dynamic object
 reference is missing. This prevents measuring the R82A return in that test.
 The title replay work does not change the demo or rewind owner.
+
+## 2026-12-01 — Sonic CD opening handoffs
+
+Base `391d31b2a9`. A USA BizHawk 2.11 controller-only capture verified
+the installed opening V-INT vector and executed main-loop, bank-wait,
+buffer, exit and fade routines. IPX (RunMMD, CD Initial Program/IPX.asm:1372-1387)
+waited for one screen-off service after the title returned at BK2 3013
+and another after the film returned at BK2 8778. The services finished at
+3014 and 8779. The host now observes both waits in normal play.
+
+The 91 bank starts spanned 5,394 physical rows in the native run and
+5,393 with the production read profile. Between bank swaps the native
+buffer advances took 3, 11, 18, 26, 33, 41, 48 and 56 rows from each
+full bank's start. Native and production both used a 61-service exit
+wait and eight two-service fade steps. The native last-bank-to-return
+span was 129 rows and production used 127 with the live read profile.
+The file-engine counters show the final read and pending PCM copy
+preceding the completion acknowledged by the main program.
+
+The production second title's first armed VSync moved from BK2 8611 to
+8613. Native services at 8901. Native gained 91 rows between title
+cleanup and opening entry, 74 before the first bank within the opening
+program, one across the sequence of banks, two in the final bank's tail
+and 120 after opening cleanup through the first armed TITLEM service.
+The witnesses distinguish these spans from the translated program's own
+waits. They do not derive a cycle cost from a frame delta. The remaining
+hardware-facing handoff still needs separate timing approval for exact
+continuous replay.
