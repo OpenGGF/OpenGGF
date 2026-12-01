@@ -458,9 +458,15 @@ public class IczSegmentColumnObjectInstance extends AbstractObjectInstance
         }
 
         @Override
-        public void update(int vIntRunCount, PlayableEntity player) {
+        protected void beforeDebrisMotion() {
             animateRaw();
-            super.update(vIntRunCount, player);
+        }
+
+        @Override
+        protected boolean usesDeferredRangeRetirement() {
+            // ChildObjDat_8AAEA (sonic3k.asm:188757-188761) selects loc_8A8DC
+            // (sonic3k.asm:188512-188527), which installs AnimateRaw_MoveChkDel and tail-calls Set_IndexedVelocity.
+            return true;
         }
 
         private void animateRaw() {
@@ -489,6 +495,7 @@ public class IczSegmentColumnObjectInstance extends AbstractObjectInstance
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
+            if (isPendingRangeRetirement()) return;
             PatternSpriteRenderer renderer = getRenderer(ART_KEY);
             if (renderer != null) {
                 renderer.drawFrameIndex(mappingFrame, getX(), getY(), false, false);

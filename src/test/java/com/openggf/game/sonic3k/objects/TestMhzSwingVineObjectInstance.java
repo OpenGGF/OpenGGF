@@ -6,6 +6,8 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectManager;
+import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
@@ -34,6 +36,40 @@ import static org.mockito.Mockito.when;
 @FullReset
 class TestMhzSwingVineObjectInstance {
     private static final int MHZ_SWING_VINE = 0x10;
+
+    @Test
+    void liveVineAllocatesItsChildrenInSlotOrderAndRecreatesThemOnRewind() {
+        var root = new MhzSwingVineObjectInstance(
+                new ObjectSpawn(8096, 1152, MHZ_SWING_VINE, 0, 0, false, 0));
+        var managers = new ObjectManager[1];
+        var services = new TestObjectServices() {
+            @Override public ObjectManager objectManager() { return managers[0]; }
+        };
+        var camera = mock(Camera.class);
+        when(camera.getWidth()).thenReturn((short) 320);
+        when(camera.getHeight()).thenReturn((short) 224);
+        var manager = new ObjectManager(List.of(), null, 0, null, null,
+                GraphicsManager.getInstance(), camera, services);
+        managers[0] = manager;
+        manager.addDynamicObjectAtSlot(root, 37);
+        root.update(0, null);
+        assertChildSlots(manager);
+
+        var rewind = manager.rewindSnapshottable();
+        var before = rewind.capture();
+        for (var object : List.copyOf(manager.getActiveObjects())) manager.removeDynamicObject(object);
+        assertTrue(manager.getActiveObjects().isEmpty());
+        rewind.restore(before);
+        assertChildSlots(manager);
+    }
+
+    private static void assertChildSlots(ObjectManager manager) {
+        var segment = manager.activeObjectsOfType(MhzSwingVineObjectInstance.Segment.class).getFirst();
+        var handle = manager.activeObjectsOfType(MhzSwingVineObjectInstance.Handle.class).getFirst();
+        assertEquals(38, segment.getSlotIndex());
+        assertEquals(39, handle.getSlotIndex());
+        assertEquals(1168, handle.getY());
+    }
 
     @Test
     void registryRoutesSklSlot10ToMhzSwingVine() {

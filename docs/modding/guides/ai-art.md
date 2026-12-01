@@ -139,12 +139,12 @@ top-left corner. `sourceX`/`sourceY` must be multiples of 8, `widthPixels`/
 the source image — the same 8-alignment rule Chapter 1's prompt already builds
 toward, now expressed as the YAML the converter actually reads.
 
-## 4. Reading the converter's VRAM/bank cost warning
+## 4. Reading the converter's VRAM/bank cost report
 
 `ggfmod convert art --playable ...` always prints:
 
 ```text
-WARNING generated trivial full-frame DPLC runs; bank cost=<N> patterns
+Playable art bank cost=<N> patterns (one full-frame DPLC run per frame)
 ```
 
 Treat it as a VRAM budget, not noise. `PlayableArtConverter` generates one trivial

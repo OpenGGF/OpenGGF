@@ -118,6 +118,8 @@ class TestS3kSszGhzArenaHeadless {
         assertEquals(ARENA_Y, camera.getMinY() & 0xFFFF, "move.w #$7C0,(Camera_min_Y_pos).w");
         assertEquals(ARENA_Y, camera.getMaxYTarget() & 0xFFFF,
                 "and (Camera_target_max_Y_pos).w");
+        assertTrue(camera.getMaxY() >= camera.getY(),
+                "Do_ResizeEvents eases the previous target before the lock publishes the new target");
 
         boolean spawned = false;
         for (int frame = 0; frame < 1400 && !spawned; frame++) {
@@ -228,6 +230,16 @@ class TestS3kSszGhzArenaHeadless {
                         .toList(),
                 "ChildObjDat_7A684 is six entries and CreateChild9_TreeList numbers them by 2");
         assertTrue(boss.isChainPhaseActive(), "bset #6,$38(a0) hides the emitter while it runs");
+
+        int birthY = boss.getY();
+        for (var link : boss.chainForTest()) {
+            assertEquals(2, link.routineForTest(), "each new slot dispatched its setup routine");
+            assertEquals(birthY, link.getY(), "slot setup sets attributes without falling");
+        }
+        fixture.stepIdleFrames(1);
+        for (var link : boss.chainForTest()) {
+            assertEquals(birthY + 2, link.getY(), "loc_7A460 falls on the next slot dispatch");
+        }
     }
 
     /**

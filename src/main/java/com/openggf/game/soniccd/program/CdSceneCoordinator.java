@@ -432,6 +432,15 @@ public final class CdSceneCoordinator {
      * has a host, which the title host resumes into. The sound test itself launches Special Stage 8.
      */
     public CdProgramRequest soundTestExited(int exitCode) {
+        // SoundTest_Tails (Title Screen/Secrets/Sound Test.asm:202-211).
+        if (exitCode == 4) {
+            var state = com.openggf.game.GameServices.gameStateOrNull();
+            if (state != null) {
+                var placement = com.openggf.game.LevelDebugPlacement.of(state);
+                placement.unlockCheat();
+                placement.enableCheat();
+            }
+        }
         route.add("sound test exit " + exitCode);
         return routeNativeMenuReturn(flow().soundTestExited(exitCode));
     }

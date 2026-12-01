@@ -1,5 +1,11 @@
 # Level test coverage backlog
 
+S3K character events have focused ROM-backed checks for the
+[MGZ2 lift entrances, movement and redraw](../architecture/validation/levels/s3k-mgz-act2.md#obligations),
+[ICZ1 Tails intro](../architecture/validation/levels/s3k-icz-act1.md#obligations),
+and [LBZ1 camera adjustment](../architecture/validation/levels/s3k-lbz-act1.md).
+The act matrices retain their route, viewport and configuration obligations.
+
 S2 native debug placement uses focused EHZ1 controller, cursor acceleration,
 rewind and sidekick collision checks, a CPZ1 tube entry control, SCZ1 camera
 bound restoration and the chip-backed EHZ1 sound-test launch for Knuckles.
@@ -2981,3 +2987,9 @@ AIZ2 end-boss head art (2026-11-22): the [AIZ2 matrix](../architecture/validatio
 verifies that Knuckles gets EggRobo's head and Sonic and Tails keep Eggman's
 head. It also covers queue restoration, the head's graph rewind and the Mega
 return window. The outgoing campaign and other configurations remain open.
+
+The S3K object regressions cover the Player 2 standing bit during a
+simultaneous AIZ1 hollow-tree ride, new direction presses with overlapping
+inputs during HCZ1 Mega Chopper capture, and DEZ2 collision path selection
+with synthetic spring subtypes. The DEZ2 cartridge placements all use
+subtype $02. Existing team, width, donor and route obligations still apply.

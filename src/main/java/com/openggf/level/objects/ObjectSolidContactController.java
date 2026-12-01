@@ -1778,10 +1778,6 @@ public final class ObjectSolidContactController {
                 SolidContact probe = resolveSlopedContact(player, anchorX, anchorY, params.halfWidth(),
                         params.groundHalfHeight(), solidProfile.topSolidOnly(), useStickyBuffer,
                         instance, false, slopedAdapter);
-                if (probe != null && probe.standing() && player.getAir()
-                        && InitialObjectDispatchController.afterCallback(initialDispatch, multiPiece.defersNewSlopedPieceLanding(i, player, frameCounter))) {
-                    continue;
-                }
                 contact = probe == null ? null : resolveSlopedContact(
                         player, anchorX, anchorY, params.halfWidth(), params.groundHalfHeight(),
                         solidProfile.topSolidOnly(), useStickyBuffer, instance, true, slopedAdapter);

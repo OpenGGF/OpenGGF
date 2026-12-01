@@ -5,9 +5,12 @@ import com.openggf.game.CharacterPresentation.Host;
 import com.openggf.game.CharacterPresentation.TitlePart;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.PlayerInputState;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.sonic2.audio.Sonic2Music;
+import com.openggf.game.sonic2.options.Sonic2NativeModeProvider;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.audio.Sonic2SmpsConstants;
 import com.openggf.game.TitleScreenProvider;
@@ -684,8 +687,14 @@ public class TitleScreenManager implements TitleScreenProvider,
         if (introComplete) {
             updateMenuSelection(input.logical());
             if (!skippedIntro && nativeStartPressed(input)) {
+                // TitleScreen_Loop (s2.asm:4513-4525) clears Continue_count before branching.
+                var gameState = GameServices.gameStateOrNull();
+                if (gameState != null) {
+                    NativeGameStateOps.restoreContinues(gameState, 0);
+                }
                 exitAction = switch (titleSelection) {
-                    case 0 -> TitleScreenAction.ONE_PLAYER;
+                    case 0 -> requestsNativeLevelSelect(input.logical().player1())
+                            ? TitleScreenAction.LEVEL_SELECT : TitleScreenAction.ONE_PLAYER;
                     case 1 -> TitleScreenAction.TWO_PLAYER;
                     default -> TitleScreenAction.OPTIONS;
                 };
@@ -694,6 +703,15 @@ public class TitleScreenManager implements TitleScreenProvider,
                 LOGGER.info("Title screen exiting");
             }
         }
+    }
+
+    /** TitleScreen_Loop (s2.asm:4533-4550) checks the options unlock and P1's held A. */
+    private static boolean requestsNativeLevelSelect(PlayerInputState player) {
+        if ((player.actionHeldMask() & com.openggf.control.InputActionMasks.ACTION_A) == 0) {
+            return false;
+        }
+        var nativeModes = GameServices.module().getGameService(Sonic2NativeModeProvider.class);
+        return nativeModes != null && nativeModes.optionsState().isLevelSelectUnlocked();
     }
 
     /** Obj0F_Main (s2.asm:27205-27235), both pad press bytes ORed before ordered tests. */

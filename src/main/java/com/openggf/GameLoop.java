@@ -1127,7 +1127,10 @@ public class GameLoop {
         boolean specialStageOwnsStart = !userPaused && inputHandler.logical().player1().startPressed()
                 && specialStageLifecycle.ownsStartInput();
         boolean nativeOwnsStart = specialStageOwnsStart || demoOwnsInput();
-        boolean nextUserPaused = !ownership.hostPauseExit() && GameLoopPauseInput.nextUserPaused(currentGameMode, inputHandler,
+        // Once the catalogue owns the freeze, release host audio pause for menu feedback.
+        boolean nextUserPaused = !(ownership.ownsPause()
+                && GameLoopPauseInput.mutatorsOwnPause(ownership.configurationOverlay()))
+                && !ownership.hostPauseExit() && GameLoopPauseInput.nextUserPaused(currentGameMode, inputHandler,
                 configService, userPaused, ownership.ownsPause() || nativeOwnsStart, takeoverConsumedPausePress,
                 playbackDebugManager, userRecordingControls::handlePlaybackTakeoverRequest);
         if (nextUserPaused == userPaused) return;
@@ -1160,7 +1163,7 @@ public class GameLoop {
             ControlledLevelIteration.step(lifecycleContext, inputHandler, escapeToMasterTitleController,
                     userRecordingControls, liveRewindManager, playbackDebugManager,
                     new ControlledLevelIteration.HostPause(configService.getInt(SonicConfiguration.PAUSE_KEY),
-                            configService.getInt(SonicConfiguration.FRAME_STEP_KEY), this::isPaused,
+                            configService.getInt(SonicConfiguration.FRAME_STEP_KEY), this::isPaused, this::isUserPaused,
                             () -> handlePlaybackTakeoverBeforePlaybackInputBridge(inputHandler), this::toggleUserPause),
                     new ControlledLevelIteration.ConfigurationCommands(
                             () -> currentGameMode == GameMode.LEVEL && resolveGameplayModeContext() == lifecycleContext,
@@ -1973,7 +1976,13 @@ public class GameLoop {
     private Runnable pendingHostedRunLaunch;
     private Runnable pendingTitleEntryOpen;
 
-    void openNativeExtra(com.openggf.game.nativemenu.NativeExtra extra) { nativeMenuFlow.openNativeExtra(extra); }
+    void setNativeExtraLaunchHandler(Consumer<com.openggf.game.nativemenu.NativeExtra> handler) {
+        nativeMenuFlow.setExtraLaunchHandler(handler);
+    }
+
+    void openNativeExtra(com.openggf.game.nativemenu.NativeExtra extra) throws IOException {
+        nativeMenuFlow.openNativeExtra(extra);
+    }
     void requestNativeExtraOpen(com.openggf.game.nativemenu.NativeExtra extra) { nativeMenuFlow.requestExtra(extra); }
 
     /** Opens a mod title entry once the master title's update has returned, behind a fade. */
@@ -2826,6 +2835,8 @@ public class GameLoop {
                     if (dataSelect != null) {
                         dataSelect.reset();
                     }
+                } catch (com.openggf.level.TeamArtCapacityRejection rejected) {
+                    throw rejected;
                 } catch (RuntimeException e) {
                     restoreDataSelectAfterLaunchFailure(dataSelect, pendingAction, e);
                 }
@@ -3088,6 +3099,7 @@ public class GameLoop {
 
         audioManager.fadeOutMusic();
 
+        com.openggf.level.LevelReloadPreparationAccess.prepareZoneEntry(levelManager, zone, act);
         GameLoopPlcLifecycle.startToLevelEntry(resolveGameplayModeContext(), fadeManager, white,
                 () -> doZoneAct(zone, act, postLoadMusicId));
     }
@@ -3175,7 +3187,13 @@ public class GameLoop {
     }
 
     public void requestSaveForCurrentSession(SaveReason reason) {
-        requestSessionSave(reason);
+        if (reason != SaveReason.NEW_SLOT_START || levelManager == null) {
+            requestSessionSave(reason);
+        } else {
+            // A resumed native level load can still reject the team before it finishes.
+            com.openggf.level.NativeLevelLoadAccess.afterCompletion(levelManager,
+                    () -> requestSessionSave(reason));
+        }
     }
 
     /**

@@ -1,0 +1,39 @@
+{
+  "trace_schema": 5,
+  "recorder": "native-bizhawk-headless",
+  "recorder_version": "3.0",
+  "game": "scd",
+  "run_id": "present-to-past",
+  "source_bk2": "movie.bk2",
+  "segments": [
+    {
+      "dir": "000-R11A",
+      "kind": "level",
+      "trace_profile": "scd_stage",
+      "bk2_frame_offset": 2388,
+      "trace_frame_count": 1769,
+      "zone_id": 0,
+      "act": 1,
+      "stage_file": "R11A"
+    },
+    {
+      "dir": "001-R11B",
+      "kind": "level",
+      "trace_profile": "scd_stage",
+      "bk2_frame_offset": 4859,
+      "trace_frame_count": 3141,
+      "zone_id": 0,
+      "act": 1,
+      "stage_file": "R11B"
+    }
+  ],
+  "transitions": [
+    {
+      "from_segment": 0,
+      "to_segment": 1,
+      "entry_kind": "time_warp",
+      "mode_change_bk2_frame": 4157
+    }
+  ],
+  "dynamic_art_gap_transitions": []
+}

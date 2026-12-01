@@ -17,6 +17,7 @@ Knuckles that appears in it is the NPC cutscene, not a playable Knuckles.
 | Carried results → title | `TestS3kMgzLbzCarriedResultsTitleOwnership`: twelve real children through carry, rewind, publication, control release and title init; 58/59-ring tally oracle | MGZ ring difference that starts at row 9260 |
 | Retained title counter reset | `TestSonic3kTitleCardKosQueue#retainedResetWaitsForArtAndLastChildMovementAndRestoresThatGate` | Full native `Obj_TitleCardWait2` presentation timing |
 | Act 1→2 camera hold and size workers | `TestS3kLbz1MinibossAndTransitionHeadless#eventsFg5ReloadsLbz2WithRomWorldOffsetAndAdjustedLayout`, `TestSonic3kLbzRewindRoundTrip` | — |
+| Knuckles upper camera limit | `TestS3kCharacterEvents` | ROM-backed window edges, Sonic and Tails controls, and the actual Knuckles miniboss replacing the earlier current bound with $7B6. Full spring traversal and broader configurations remain open. |
 | Ribot initialization and child graph | `TestRibotBadnikInstance` and `TestSonic3kLbzRewindRoundTrip`: initialization returns before orbit, non-four gravity retained, visual children restored | Other character geometry, route/load/death boundaries and presentation |
 | Recorded Sonic+Tails route | `TestS3kLbzZoneSliceTraceReplay`, 46,075 rows | Red: 1,665 errors, first row 30582 `tails_y` native `$013D`, engine `$012C`. Other widths, rosters and donors are open. |
 

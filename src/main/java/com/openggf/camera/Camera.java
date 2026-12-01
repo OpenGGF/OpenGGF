@@ -5,6 +5,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
 import com.openggf.game.ModApi;
+import com.openggf.game.internal.CameraMinimumYPolicy;
 import com.openggf.game.rules.CameraRules;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rewind.RewindSnapshottable;
@@ -898,7 +899,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		}
 
 		// Ease minY toward target (simple 2px/frame, no acceleration)
-		if (minY != minYTarget) {
+		if (minY != minYTarget && easesMinimumYBoundary()) {
 			short diff = (short) (minYTarget - minY);
 			if (diff > 0) {
 				minY += Math.min(diff, BOUNDARY_EASE_STEP);
@@ -1375,6 +1376,12 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		}
 		sprite.setCentreYPreserveSubpixel(after);
 		return true;
+	}
+
+	private boolean easesMinimumYBoundary() {
+		var module = focusedSprite == null ? null : focusedSprite.currentGameModule();
+		return module == null || !(module.getLevelEventProvider() instanceof CameraMinimumYPolicy policy)
+				|| policy.easesMinimumYBoundary();
 	}
 
 	private static CameraRules cameraRulesFor(AbstractPlayableSprite sprite) {

@@ -87,6 +87,14 @@ public final class InputHandlerInternalAccess {
         InputBindings bindings = handler == null ? null : handler.currentBindings();
         return bindings == null ? -1 : bindings.p1Start();
     }
+    /** Player 1's Up control as presented for their last active input device. */
+    public static java.util.Optional<String> player1UpLabel(InputHandler handler) {
+        var key = ButtonPrompts.keyName(handler.currentBindings().p1Up());
+        if (handler.playerControllerStyle(0) != null && (handler.playerUsesControllerPresentation(0) || key.isEmpty())) {
+            return java.util.Optional.of("D-pad Up");
+        }
+        return key;
+    }
     /** Player 1's input without the keyboard mapping: pads, or recorded input that owns the row. */
     public static PlayerInputState player1WithoutKeyboard(InputHandler handler) {
         LogicalInputSnapshot snapshot = handler == null ? null : handler.menuWithoutMappedKeyboard();

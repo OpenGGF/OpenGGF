@@ -62,6 +62,11 @@ public interface SmpsPhysicalPolicy {
         return Optional.empty();
     }
 
+    /** Whether entering the SEGA transport stops all active sound first. */
+    default boolean stopsAllSoundOnSegaPcmEntry() {
+        return false;
+    }
+
     /** Whether the PCM loop consumes the pending sound requests at entry and exit. */
     default boolean clearsSegaPcmMailbox() {
         return false;

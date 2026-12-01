@@ -640,6 +640,14 @@ public class PatternAtlas {
         }
     }
 
+    int availableSlots() {
+        int available = (MAX_ATLASES - pages.size()) * maxSlots;
+        for (AtlasPage page : pages) {
+            available += page.maxSlots - page.nextSlot + page.freeSlots.size();
+        }
+        return available;
+    }
+
     private Entry ensureEntry(int patternId, boolean headless) {
         validatePatternIdGovernance(patternId);
         Entry existing = getEntry(patternId);

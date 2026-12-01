@@ -2376,14 +2376,13 @@
       }
     }
   },
-  "settings.sidekicks.add_help": "Adds a sidekick to the end of the line, up to {max}.",
+  "settings.sidekicks.add_help": "Adds a sidekick to the end of the line.",
   "@settings.sidekicks.add_help": {
-    "description": "Sidekick team editor in Settings: help for Add sidekick.",
-    "placeholders": {
-      "max": {
-        "type": "int"
-      }
-    }
+    "description": "Settings team editor: help for the Add sidekick row."
+  },
+  "settings.sidekicks.performance_warning": "Large teams may slow the game down.",
+  "@settings.sidekicks.performance_warning": {
+    "description": "Settings team editor: performance warning for teams with more than 32 CPU sidekicks."
   },
   "settings.sidekicks.default_help": "Restores the stock line: {team}.",
   "@settings.sidekicks.default_help": {

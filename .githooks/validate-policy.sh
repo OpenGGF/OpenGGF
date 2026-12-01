@@ -978,6 +978,9 @@ validate_file_size_policy() {
         fi
 
         case "$path" in
+            src/test/resources/traces/vint_service_timing.jsonl|src/test/resources/traces/*/vint_service_timing.jsonl)
+                append_error "\`$path\` is an uncompressed trace payload (${size} bytes). Capture with TraceChaser's default compression and commit the \`.gz\` instead."
+                ;;
             aux_state*.jsonl|physics*.csv|*/aux_state*.jsonl|*/physics*.csv)
                 if [ "$size" -ge "$TRACE_COMPRESSION_THRESHOLD_BYTES" ]; then
                     append_error "\`$path\` is an uncompressed trace payload (${size} bytes). Commit the \`.gz\` instead: the native harness (tools/bizhawk-headless) compresses at capture time by default, and \`tools/traces/compress-traces.ps1\` does it for a Lua capture directory."

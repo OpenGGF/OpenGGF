@@ -1,5 +1,6 @@
 package com.openggf.tests.reel;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.annotation.PropertyAccessor;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -11,7 +12,6 @@ import com.openggf.game.GameServices;
 import com.openggf.game.sonic1.specialstage.Sonic1SpecialStageManager;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -46,7 +46,7 @@ public final class S1SpecialStageReel implements AutoCloseable {
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
             graphics.setProjectionWidth(320);
             graphics.applyResolvedDisplayWidth(320);
-            graphics.setProjectionMatrixBuffer(new Matrix4f().ortho2D(0, 320, 0, 224).get(new float[16]));
+            graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, 320, 0, 224));
             graphics.setViewport(0, 0, 320, 224);
             return new S1SpecialStageReel(context);
         } catch (IOException | RuntimeException | Error failure) {

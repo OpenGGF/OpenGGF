@@ -17,10 +17,9 @@ import static org.lwjgl.opengl.GL33.GL_SAMPLER_BINDING;
 import static org.lwjgl.opengl.GL33.glBindSampler;
 
 /**
- * One native SAT draw's opaque-source coverage. Preserves an existing stencil image
- * instead of borrowing its contents as scratch. Its scratch stencil renderbuffer and
- * backup framebuffer belong to the render host's context ({@link NativeSpriteScratch});
- * a scope only attaches them while the queued begin/end pair is executing.
+ * One native SAT draw's opaque-source coverage. An opted-in host's default stencil is
+ * scratch coverage. Other targets either preserve their stencil or borrow a temporary
+ * attachment from {@link NativeSpriteScratch} while the queued scope executes.
  */
 final class NativeSpriteOwnership implements AutoCloseable {
     /** One contiguous source-order span; 255 remains the unclaimed stencil value. */
@@ -198,6 +197,29 @@ final class NativeSpriteOwnership implements AutoCloseable {
         if (drawFramebuffer == 0 && bits == 0) {
             throw new IllegalStateException("The native SAT default framebuffer has no stencil image");
         }
+        if (drawFramebuffer != 0 || !scratch.ownsDefaultStencil()) {
+            preparePreservedCoverage(bits);
+        }
+        // Drop renderer tracking without disabling attributes on the caller's VAO.
+        PatternRenderCommand.resetFrameState();
+        glEnable(GL_SCISSOR_TEST);
+        glScissor(viewport[0], viewport[1], viewport[2], viewport[3]);
+        glStencilMask(0xFF);
+        glClearStencil(layered ? 255 : 0);
+        contentsChanged = true;
+        glClear(GL_STENCIL_BUFFER_BIT);
+        requireNoError("clearing native SAT coverage");
+        restoreScissor();
+        glEnable(GL_STENCIL_TEST);
+        glStencilFunc(layered ? GL_LESS : GL_EQUAL, 0, 0xFF);
+        glStencilOp(GL_KEEP, GL_KEEP, layered ? GL_REPLACE : GL_INCR);
+        glDisable(GL_DEPTH_TEST);
+        glDepthMask(false);
+        glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
+        begun = true;
+    }
+
+    private void preparePreservedCoverage(int bits) {
         int samples = glGetInteger(GL_SAMPLES);
         int format = bits == 0 ? GL_STENCIL_INDEX8 : stencilFormat(samples);
         int width = viewport[2];
@@ -244,23 +266,6 @@ final class NativeSpriteOwnership implements AutoCloseable {
         }
         glBindFramebuffer(GL_READ_FRAMEBUFFER, readFramebuffer);
         glBindRenderbuffer(GL_RENDERBUFFER, renderbuffer);
-        // Drop renderer tracking without disabling attributes on the caller's VAO.
-        PatternRenderCommand.resetFrameState();
-        glEnable(GL_SCISSOR_TEST);
-        glScissor(viewport[0], viewport[1], viewport[2], viewport[3]);
-        glStencilMask(0xFF);
-        glClearStencil(layered ? 255 : 0);
-        contentsChanged = true;
-        glClear(GL_STENCIL_BUFFER_BIT);
-        requireNoError("clearing native SAT coverage");
-        restoreScissor();
-        glEnable(GL_STENCIL_TEST);
-        glStencilFunc(layered ? GL_LESS : GL_EQUAL, 0, 0xFF);
-        glStencilOp(GL_KEEP, GL_KEEP, layered ? GL_REPLACE : GL_INCR);
-        glDisable(GL_DEPTH_TEST);
-        glDepthMask(false);
-        glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
-        begun = true;
     }
 
     private void selectLayer(int rank, boolean ghost) {
@@ -278,8 +283,8 @@ final class NativeSpriteOwnership implements AutoCloseable {
         closed = true;
         try {
             PatternRenderCommand.cleanupFrameState(graphics);
-            glDisable(GL_SCISSOR_TEST);
             if (backedUp && contentsChanged) {
+                glDisable(GL_SCISSOR_TEST);
                 glBindFramebuffer(GL_READ_FRAMEBUFFER, scratch.backupFramebuffer());
                 glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFramebuffer);
                 glBlitFramebuffer(0, 0, viewport[2], viewport[3], viewport[0], viewport[1],

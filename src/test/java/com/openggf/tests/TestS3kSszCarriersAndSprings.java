@@ -25,6 +25,7 @@ import com.openggf.game.sonic3k.objects.SszSwingingCarrierBarObjectInstance;
 import com.openggf.game.sonic3k.objects.SszSwingingCarrierObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
@@ -544,6 +545,39 @@ class TestS3kSszCarriersAndSprings {
             }
         }
         assertTrue(launched, "walking into the extended spring must launch from side contact");
+    }
+
+    @Test
+    void retractingSpringIncludesTheCatchRangeWhenClassifyingNearCentreSideContact() {
+        int springX = 2656;
+        int springY = 2608;
+        HeadlessTestFixture fixture = bootAtCheckpoint(320, springX - 72, springY - 4);
+        SszRetractingSpringObjectInstance spring = null;
+        for (int frame = 0; frame < 30; frame++) {
+            fixture.stepIdleFrames(1);
+            spring = allActive(SszRetractingSpringObjectInstance.class).stream()
+                    .filter(candidate -> candidate.getX() == springX).findFirst().orElse(null);
+            if (spring != null && spring.mappingFrameForTest() == 3) {
+                break;
+            }
+        }
+        assertNotNull(spring);
+        assertEquals(3, spring.mappingFrameForTest());
+
+        var sonic = fixture.sprite();
+        NativePositionOps.writeXPosResetSubpixel(sonic, springX - 1);
+        NativePositionOps.writeYPosResetSubpixel(sonic, springY - 4);
+        sonic.setXSpeed((short) 0);
+        sonic.setYSpeed((short) 0);
+        sonic.setGSpeed((short) 0);
+        fixture.stepIdleFrames(1);
+
+        // The stock overlap is 34 on both axes. loc_1E034 takes the side
+        // branch on equality, then sub_46536 adds 8 to the left-edge snap.
+        assertEquals(2629, sonic.getCentreX());
+        assertEquals(1, spring.stepForTest(0));
+        fixture.stepIdleFrames(1);
+        assertEquals(-0xC00, sonic.getXSpeed());
     }
 
     /** Standing returns d6 bit 20, which sub_46536 deliberately does not test. */

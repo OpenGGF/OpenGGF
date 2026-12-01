@@ -274,6 +274,14 @@ public final class SszRetractingSpringObjectInstance extends AbstractObjectInsta
     // collision, including the side hit that arms the launch. Treating this
     // as SolidObjectTopSloped2 lets the player walk through the spring face.
     @Override public boolean isTopSolidOnly() { return false; }
+
+    @Override
+    public boolean addsSlopeCatchRangeToVerticalOverlap() {
+        // loc_1DECE (sonic3k.asm:41360-41390) adds y_radius to d2 ($10),
+        // then adds that sum to the sampled overlap before side classification.
+        return true;
+    }
+
     @Override public boolean isSlopeFlipped() { return isRenderFlipped(); }
     @Override public int getPriorityBucket() { return PRIORITY_BUCKET; }
     @Override public int getOnScreenHalfWidth() { return 0x18; }

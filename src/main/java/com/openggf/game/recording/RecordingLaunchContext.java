@@ -9,8 +9,14 @@ public record RecordingLaunchContext(
         String mainCharacter,
         List<String> sidekickCharacters,
         boolean debugToolsEnabled,
-        String launchRoute
+        String launchRoute,
+        HostedMediaIdentity hostedMediaIdentity
 ) {
+    public RecordingLaunchContext(String gameId, int zone, int act, String mainCharacter,
+            List<String> sidekickCharacters, boolean debugToolsEnabled, String launchRoute) {
+        this(gameId, zone, act, mainCharacter, sidekickCharacters, debugToolsEnabled, launchRoute, null);
+    }
+
     public RecordingLaunchContext {
         sidekickCharacters = sidekickCharacters == null ? List.of() : List.copyOf(sidekickCharacters);
     }

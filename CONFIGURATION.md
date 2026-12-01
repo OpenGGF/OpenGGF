@@ -324,15 +324,15 @@ native recordings the tests compare with, by JVM system properties
 | `soniccd.trace.frontier`, `soniccd.trace.dumpFrom`, `soniccd.trace.dumpTo` | `TestSonicCdR11aTraceReplay` | Expected first-error row, and a row range to print. |
 | `soniccd.special.native.root` | special stage native tests | Special stage recordings. Default `<native root>/rehost-special`. |
 | `soniccd.pcm.fixtures`, `soniccd.pcm.musicFixtures` | `TestCdPcmNativeContinuations`, `TestCdPcmNativeMusic` | Native PCM chip captures. Unset: skipped. |
-| `soniccd.stamp.fixtures`, `soniccd.stamp.ownerLedger` | `TestCdStampNativeContinuations`, `TestCdStampOwnerLedgerSourceModel` | Native stamp renderer captures and owner ledger. Unset: skipped. |
+| `soniccd.stamp.fixtures` | `TestCdStampNativeContinuations` | Native stamp renderer captures. Unset: skipped. |
 | `obj3.probe`, `obj3.warp`, `obj3.census`, `obj3.idle` and their modifiers (`obj3.dump`, `obj3.slots`, `obj3.poke`, `obj3.warp.from`, `obj3.census.ids`, `obj6.floor`, `obj6.water`) | `TestObj3Probe` | Explicit diagnostics that print engine state beside a fixture's rows; each method skips unless its property is set. |
 | `boss1.diagRow`, `qqzboss.diagRow`, `ttzboss.arenaX`, `ttzboss.chaseRewindRow`, `ttzboss.timelineFrames` | boss native, rewind and timeline tests | Diagnostic rows and timeline overrides for one boss check. |
 
 In a category run, test JVMs see these properties only through `MAVEN_ARGS`
 or a JVM option variable; the runner itself adds only a discovered
-`soniccd.disc.path`. The runner declares the media root, the native root and the
-stamp ledger present when `soniccd.media.root`, `soniccd.native.root` or
-`soniccd.stamp.ownerLedger` is set, and classifies skips with
+`soniccd.disc.path`. The runner declares the media and native roots present when
+their corresponding `soniccd.media.root` and `soniccd.native.root` properties are
+set, and classifies skips with
 `tools/testing/release-skip-policy.json`.
 
 ---
@@ -584,26 +584,26 @@ Stock defaults:
 | `LAUNCH_CD_CROSS_GAME_SOURCE` | `launch.cd.crossGameSource` | enum | `"off"` | Cartridge donor: off, s1, s2 or s3k. |
 | `LAUNCH_CD_DEBUG_TOOLS` | `launch.cd.debugTools` | enum | `"global"` | CD debug tools follow the global preference unless on/off is selected. |
 | `LAUNCH_CD_ASPECT` | `launch.cd.aspect` | enum | `"global"` | CD display aspect follows the global preference by default. |
-| `LAUNCH_CD_MAIN_CHARACTER` | `launch.cd.mainCharacter` | enum | `"sonic"` | Character supplied by the selected donor; native CD supports Sonic. |
-| `LAUNCH_CD_SIDEKICK` | `launch.cd.sidekick` | enum | `"none"` | Sidekick supplied by the donor; none disables spawning. |
+| `LAUNCH_CD_MAIN_CHARACTER` | `launch.cd.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
+| `LAUNCH_CD_SIDEKICK` | `launch.cd.sidekick` | string | `"none"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S1_REWIND` | `launch.s1.rewind` | enum | `"global"` | Live rewind for manual Sonic 1 launches: `"global"` follows `rewind.liveEnabled`; `"on"`/`"off"` override it. |
 | `LAUNCH_S1_CROSS_GAME_SOURCE` | `launch.s1.crossGameSource` | enum | `"off"` | Cross-game donor for manual Sonic 1 launches: `"off"`, `"s2"`, or `"s3k"`. |
 | `LAUNCH_S1_DEBUG_TOOLS` | `launch.s1.debugTools` | enum | `"global"` | Debug tools for manual Sonic 1 launches: `"global"` follows `debug.flags.debugView`; `"on"`/`"off"` override it. |
 | `LAUNCH_S1_ASPECT` | `launch.s1.aspect` | enum | `"global"` | Display aspect for manual Sonic 1 launches: `"global"` or a `display.aspect` preset. |
-| `LAUNCH_S1_MAIN_CHARACTER` | `launch.s1.mainCharacter` | enum | `"sonic"` | Main character for manual Sonic 1 launches. |
-| `LAUNCH_S1_SIDEKICK` | `launch.s1.sidekick` | enum | `"none"` | Sidekick for manual Sonic 1 launches; `"none"` disables sidekick spawning. |
+| `LAUNCH_S1_MAIN_CHARACTER` | `launch.s1.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
+| `LAUNCH_S1_SIDEKICK` | `launch.s1.sidekick` | string | `"none"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S2_REWIND` | `launch.s2.rewind` | enum | `"global"` | Live rewind for manual Sonic 2 launches: `"global"` follows `rewind.liveEnabled`; `"on"`/`"off"` override it. |
 | `LAUNCH_S2_CROSS_GAME_SOURCE` | `launch.s2.crossGameSource` | enum | `"off"` | Cross-game donor for manual Sonic 2 launches: `"off"`, `"s1"`, or `"s3k"`. |
 | `LAUNCH_S2_DEBUG_TOOLS` | `launch.s2.debugTools` | enum | `"global"` | Debug tools for manual Sonic 2 launches: `"global"` follows `debug.flags.debugView`; `"on"`/`"off"` override it. |
 | `LAUNCH_S2_ASPECT` | `launch.s2.aspect` | enum | `"global"` | Display aspect for manual Sonic 2 launches: `"global"` or a `display.aspect` preset. |
-| `LAUNCH_S2_MAIN_CHARACTER` | `launch.s2.mainCharacter` | enum | `"sonic"` | Main character for manual Sonic 2 launches. |
-| `LAUNCH_S2_SIDEKICK` | `launch.s2.sidekick` | enum | `"tails"` | Sidekick for manual Sonic 2 launches; `"none"` disables sidekick spawning. |
+| `LAUNCH_S2_MAIN_CHARACTER` | `launch.s2.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
+| `LAUNCH_S2_SIDEKICK` | `launch.s2.sidekick` | string | `"tails"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S3K_REWIND` | `launch.s3k.rewind` | enum | `"global"` | Live rewind for manual Sonic 3&K launches: `"global"` follows `rewind.liveEnabled`; `"on"`/`"off"` override it. |
 | `LAUNCH_S3K_CROSS_GAME_SOURCE` | `launch.s3k.crossGameSource` | enum | `"off"` | Cross-game donor for manual Sonic 3&K launches: `"off"`, `"s1"`, or `"s2"`. |
 | `LAUNCH_S3K_DEBUG_TOOLS` | `launch.s3k.debugTools` | enum | `"global"` | Debug tools for manual Sonic 3&K launches: `"global"` follows `debug.flags.debugView`; `"on"`/`"off"` override it. |
 | `LAUNCH_S3K_ASPECT` | `launch.s3k.aspect` | enum | `"global"` | Display aspect for manual Sonic 3&K launches: `"global"` or a `display.aspect` preset. |
-| `LAUNCH_S3K_MAIN_CHARACTER` | `launch.s3k.mainCharacter` | enum | `"sonic"` | Main character for manual Sonic 3&K launches. |
-| `LAUNCH_S3K_SIDEKICK` | `launch.s3k.sidekick` | enum | `"tails"` | Sidekick for manual Sonic 3&K launches; `"none"` disables sidekick spawning. |
+| `LAUNCH_S3K_MAIN_CHARACTER` | `launch.s3k.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
+| `LAUNCH_S3K_SIDEKICK` | `launch.s3k.sidekick` | string | `"tails"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 
 Allowed launch profile enums:
 
@@ -623,6 +623,10 @@ Allowed launch profile enums:
 | `MAIN_CHARACTER_CODE` | `characters.main` | string | `"sonic"` | Identity of the player-controlled character for direct launches. Native choices are Sonic in S1, Sonic/Tails in S2, and Sonic/Tails/Knuckles in S3K; donors and registered character patches can change availability. Hub launches use Game Setup or Data Select instead. |
 | `SIDEKICK_CHARACTER_CODE` | `characters.sidekick` | string | `"tails"` | CPU-controlled sidekicks spawned alongside the main character, comma-separated in follow order (`"tails,knuckles"`: Tails follows the player, Knuckles follows Tails). Defaults to `"tails"` (Tails AI enabled). Set to `"sonic"` to clone the player, or `""` (empty) to disable sidekicks. Settings > Advanced edits the line as an ordered list. |
 | `DATA_SELECT_EXTRA_PLAYER_COMBOS` | `characters.dataSelectExtraCombos` | string | `""` | Extra team combinations shown on the S3K Data Select screen. Format is `main,sidekick1,sidekick2;main2,sidekick1`. The first character in each group is the main character; remaining entries are sidekicks. Example: `"sonic,knuckles;sonic,tails,tails;knuckles,tails"`. This only affects Data Select team choices; normal gameplay and Level Select still use `MAIN_CHARACTER_CODE` and `SIDEKICK_CHARACTER_CODE`. Settings > Advanced > Extra character teams edits the list as teams: add, edit, reorder or remove them, choosing each team's player and sidekicks. |
+
+The direct-launch and extra-team editors warn when a team has more than 32 CPU
+sidekicks. At launch, the selected team's sprite banks must fit the available
+character art space for that scene.
 
 ---
 
@@ -1025,7 +1029,7 @@ The allowance and stage/life-loss controls are in Settings → Gameplay and are 
 
 | Key | YAML path | Type | Default | Description |
 |-----|-----------|------|---------|-------------|
-| `LEVEL_DEBUG_MODE` | `debug.flags.levelDebugMode` | enum | `"rom"` | Use cartridge item placement in Sonic 2 and Knuckles in Sonic 2. Use `"engine"` for the debug movement shortcut. |
+| `LEVEL_DEBUG_MODE` | `debug.flags.levelDebugMode` | enum | `"rom"` | Use native item placement in Sonic 1, Sonic 2, Knuckles in Sonic 2, Sonic 3 & Knuckles and Sonic CD. Use `"engine"` for the debug movement shortcut. |
 | `DEBUG_VIEW_ENABLED` | `debug.flags.debugView` | bool | `false` | Eagerly initialise the debug overlay subsystem. Enables gameplay debug shortcuts and most overlay controls. The visible debug HUD starts hidden until toggled; performance overlay, screenshot and recording controls have their own gates. |
 | `EDITOR_ENABLED` | `debug.flags.editor` | bool | `false` | Allow gameplay entry into the experimental level editor with `Shift+Tab`; project authoring is also available from Advanced → Editor projects at the hub. |
 | `LIVE_REWIND_ENABLED` | `rewind.liveEnabled` | bool | `true` | Enable held-key rewind during ordinary live level play. Uses gameplay rewind snapshots, records live input while enabled, and presents reverse audio/fade state while held. |
@@ -1503,6 +1507,9 @@ The [bundled template](src/main/resources/config.yaml), also written to
 The JVM [Mutator Lab](examples/example-mutators/README.md) keeps requested choices
 in `<openggf.saveRoot>/mutators/mutator-preferences-s2.json` (`saves/` by default).
 The developer builder uses its own `target/example-mutators/player-settings` root.
+In live gameplay, press Pause or Start, then press and hold the bound Player 1
+Up control for about half a second to open the catalogue. The pause plate shows
+the binding and the hold progress when mutators are available.
 These preferences are independent of historical rewind state. Resume admits LIVE
 edits; qualifying full rebuilds admit LOAD; a new game session admits LAUNCH.
 The current playable examples only expose LIVE edits. Unsupported or unsafe

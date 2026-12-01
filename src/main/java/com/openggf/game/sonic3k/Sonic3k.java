@@ -404,7 +404,7 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
     Sonic3kLevel loadFreshLevelPrefix(int levelIndex, FreshLoadSelection selected) throws IOException {
         com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.validate(selected.inputs().frontendPatterns());
         Sonic3kLevel level = buildLevel(levelIndex, DeferredLevelResourceTracker.none(), true,
-                selected.inputs(), Sonic3kLevel.ResidentChunkPatterns.EMPTY, true);
+                selected.inputs(), Sonic3kLevel.ResidentChunkPatterns.EMPTY, Sonic3kLevel.TerrainBuild.NATIVE_DEFERRED);
         finishLevelLoad(level, levelIndex);
         com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.installed(selected.inputs().frontendPatterns());
         return level;
@@ -420,8 +420,46 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
             S3kSeamlessMutationExecutor.prepareLayoutForMutation(level, mutationKey);
             int[] zoneAct = zoneAndActOf(levelIndex);
             warmKosInspections(zoneAct[0], zoneAct[1], inputs.bootstrap());
-            return new PreparedSonic3kLevelBuild(levelIndex, level, inputs.frontendPatterns(), null);
+            if (S3kSeamlessMutationExecutor.MUTATION_AIZ1_POST_RELOAD_ACT2.equals(mutationKey)) {
+                // This plan's mapping builders read only these detached ROM patterns.
+                level.attachPreparedLevelArt(Sonic3kObjectArtProvider.buildLevelArtSheets(
+                        level, zoneAct[0], zoneAct[1], RomByteReader.fromRom(rom)));
+            }
+            return new PreparedSonic3kLevelBuild(levelIndex, level, inputs.frontendPatterns(), null, null);
         };
+    }
+
+    @Override
+    public Callable<PreparedLevelBuild> prepareResidentActTransitionTask(
+            int levelIndex, boolean omitSecondaryLevelPlc) {
+        int[] target = zoneAndActOf(levelIndex);
+        LevelBuildInputs inputs = captureRomBuildInputs(target, omitSecondaryLevelPlc, true, new byte[0]);
+        if (Sonic3kDeferredLevelResourceProfile.forLevelLoadBlock(
+                resolveLevelLoadBlockIndex(target[0], target[1], inputs.bootstrap())) != null) {
+            return null;
+        }
+        return () -> {
+            Sonic3kLevel level = buildLevel(levelIndex, DeferredLevelResourceTracker.none(), false,
+                    inputs, Sonic3kLevel.ResidentChunkPatterns.EMPTY, Sonic3kLevel.TerrainBuild.TRANSITION_PREFIX);
+            return new PreparedSonic3kLevelBuild(levelIndex, level, inputs.frontendPatterns(), null, inputs);
+        };
+    }
+
+    @Override
+    public boolean transitionInputsStillMatch(PreparedLevelBuild build,
+                                              DeferredLevelResourceTracker deferredResources) {
+        if (!(build instanceof PreparedSonic3kLevelBuild prepared)) {
+            return false;
+        }
+        LevelBuildInputs expected = prepared.transitionInputs();
+        if (expected == null) {
+            return !deferredResources.hasExplicitPolicy();
+        }
+        var manager = GameServices.levelOrNull();
+        var request = manager == null ? null : manager.getExecutingSeamlessTransitionRequest();
+        return deferredResources.isEmpty() && request != null
+                && sameBuildInputs(expected, captureRomBuildInputs(zoneAndActOf(prepared.levelIndex()),
+                        request.omitSecondaryLevelPlc(), true, new byte[0]));
     }
 
     /**
@@ -441,7 +479,7 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
             Sonic3kLevel level = buildLevel(levelIndex, DeferredLevelResourceTracker.none(), false, inputs);
             int[] zoneAct = zoneAndActOf(levelIndex);
             warmKosInspections(zoneAct[0], zoneAct[1], inputs.bootstrap());
-            return new PreparedSonic3kLevelBuild(levelIndex, level, inputs.frontendPatterns(), inputs);
+            return new PreparedSonic3kLevelBuild(levelIndex, level, inputs.frontendPatterns(), inputs, null);
         };
     }
 
@@ -474,10 +512,18 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
         }
         com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.validate(prepared.frontendPatterns());
         Sonic3kLevel level = prepared.level();
+        if (prepared.transitionInputs() != null) {
+            var manager = GameServices.level();
+            var previous = manager.getCurrentLevel();
+            level.finishPreparedTransitionTerrain(previous instanceof Sonic3kLevel resident
+                    && resident.hasStockRomZoneIdentity() ? resident : null);
+        }
         level.publishGraphics(GameServices.graphics());
         int[] zoneAct = zoneAndActOf(prepared.levelIndex());
-        level.attachPreparedLevelArt(Sonic3kObjectArtProvider.buildLevelArtSheets(
-                level, zoneAct[0], zoneAct[1], RomByteReader.fromRom(rom)));
+        if (prepared.transitionInputs() == null && prepared.reloadInputs() == null && !level.hasPreparedLevelArt()) {
+            level.attachPreparedLevelArt(Sonic3kObjectArtProvider.buildLevelArtSheets(
+                    level, zoneAct[0], zoneAct[1], RomByteReader.fromRom(rom)));
+        }
         finishLevelLoad(level, prepared.levelIndex());
         com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.installed(prepared.frontendPatterns());
         return level;
@@ -486,8 +532,12 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
     /** {@code reloadInputs} is set only for a reload build, which must match them at install. */
     private record PreparedSonic3kLevelBuild(int levelIndex, Sonic3kLevel level,
             com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.Seed frontendPatterns,
-            LevelBuildInputs reloadInputs)
+            LevelBuildInputs reloadInputs, LevelBuildInputs transitionInputs)
             implements PreparedLevelBuild {
+        @Override
+        public boolean hasPostMutationLayout() {
+            return transitionInputs == null;
+        }
     }
 
     /**
@@ -532,16 +582,21 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
         // Known16 bytes are captured only by the synchronous load entry above;
         // prepared/default builds still pass ResidentChunkPatterns.EMPTY.
         boolean retainResidentDefinitions = transitionRequest != null || nativeContinuation;
-        return new LevelBuildInputs(
-                Sonic3kBootstrapResolver.resolve(zoneAct[0], zoneAct[1]).mode(),
-                resolveActiveMainCharacterCode(),
-                transitionRequest != null && transitionRequest.omitSecondaryLevelPlc(),
-                com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.currentOrNull() != null
-                        ? com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.currentOrNull().seed() : null,
+        return captureRomBuildInputs(zoneAct, transitionRequest != null && transitionRequest.omitSecondaryLevelPlc(),
+                retainResidentDefinitions,
                 retainResidentDefinitions
                         && levelManager.getCurrentLevel() instanceof Sonic3kLevel resident
-                        && resident.hasStockRomZoneIdentity() ? resident.residentBlockBytes() : new byte[0],
-                retainResidentDefinitions);
+                        && resident.hasStockRomZoneIdentity() ? resident.residentBlockBytes() : new byte[0]);
+    }
+
+    private LevelBuildInputs captureRomBuildInputs(int[] zoneAct, boolean omitSecondaryLevelPlc,
+                                                    boolean retainResidentDefinitions, byte[] residentBlocks) {
+        var frontendPatterns = com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.currentOrNull();
+        return new LevelBuildInputs(
+                Sonic3kBootstrapResolver.resolve(zoneAct[0], zoneAct[1]).mode(),
+                resolveActiveMainCharacterCode(), omitSecondaryLevelPlc,
+                frontendPatterns == null ? null : frontendPatterns.seed(),
+                residentBlocks, retainResidentDefinitions);
     }
 
     /**
@@ -637,13 +692,13 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
             int levelIdx, DeferredLevelResourceTracker deferredResources,
             boolean publishGraphics, LevelBuildInputs inputs,
             Sonic3kLevel.ResidentChunkPatterns residentChunks) throws IOException {
-        return buildLevel(levelIdx, deferredResources, publishGraphics, inputs, residentChunks, false);
+        return buildLevel(levelIdx, deferredResources, publishGraphics, inputs, residentChunks, Sonic3kLevel.TerrainBuild.FULL);
     }
 
     private Sonic3kLevel buildLevel(
             int levelIdx, DeferredLevelResourceTracker deferredResources,
             boolean publishGraphics, LevelBuildInputs inputs,
-            Sonic3kLevel.ResidentChunkPatterns residentChunks, boolean deferTerrain) throws IOException {
+            Sonic3kLevel.ResidentChunkPatterns residentChunks, Sonic3kLevel.TerrainBuild terrainBuild) throws IOException {
         int[] zoneAct = zoneAndActOf(levelIdx);
         int zone = zoneAct[0];
         int act = zoneAct[1];
@@ -878,7 +933,10 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
                 publishGraphics,
                 new Sonic3kLevel.TerrainArtSources(primaryArtAddr, secondaryArtAddr),
                 inputs.frontendPatterns() == null ? new byte[0] : inputs.frontendPatterns().packed(),
-                inputs.residentBlocks(), residentChunks, deferTerrain);
+                inputs.residentBlocks(), residentChunks, terrainBuild);
+        if (customResources == null && resourceZone == Sonic3kZoneIds.ZONE_MGZ && resourceAct == 1) {
+            level.useNativeBackgroundLayoutWorkspace();
+        }
         validateCustomBounds(level, customResources);
         return level;
     }

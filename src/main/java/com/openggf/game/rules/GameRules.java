@@ -485,7 +485,7 @@ public record GameRules(
                     true,
                     ObjectInteractionRules.NO_DUCK_TOUCH_BOX, // S3K removed the duck touch-box shrink
                     ObjectInteractionRules.NO_DUCK_TOUCH_BOX, // bossDuckTouchBoxMappingFrame
-                    false
+                    true // Touch_Enemy ends active Knuckles glide after an ordinary boss hit
             ),
             new SidekickCpuRules(
                     48,

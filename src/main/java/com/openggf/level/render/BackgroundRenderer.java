@@ -6,6 +6,8 @@ import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.HScrollBuffer;
 import com.openggf.graphics.ParallaxShaderProgram;
 import com.openggf.graphics.QuadRenderer;
+import com.openggf.graphics.TilemapGpuRenderer;
+import com.openggf.graphics.TilemapGpuRendererInternalAccess;
 import com.openggf.graphics.VScrollBuffer;
 import com.openggf.util.FboHelper;
 import com.openggf.util.IntIndexedView;
@@ -72,6 +74,7 @@ public class BackgroundRenderer {
 
     private boolean initialized = false;
     private final int[] savedViewport = new int[4];
+    private final int[] savedClearScissor = new int[4];
     private int savedTilePassDrawFbo;
     private int savedTilePassReadFbo;
     private boolean savedTilePassBlending;
@@ -215,11 +218,20 @@ public class BackgroundRenderer {
      * @param gpuTilemap True (always, GPU tilemap is the only supported path)
      */
     public void beginTilePass(int width, int height, boolean gpuTilemap) {
+        bindTileTarget(width, height, false);
+    }
+
+    int beginProjectedTilePass(int width, int screenHeight) {
+        bindTileTarget(width, screenHeight, true);
+        return fboAllocHeight - screenHeight;
+    }
+
+    private void bindTileTarget(int width, int height, boolean projected) {
         if (!initialized)
             return;
 
         this.renderWidth = width;
-        this.renderHeight = height;
+        this.renderHeight = projected ? fboAllocHeight : height;
 
         // A scene-picture pass may own distinct draw/read FBOs and a viewport
         // that differs from the manager's cached display viewport.
@@ -234,15 +246,26 @@ public class BackgroundRenderer {
         glDisable(GL_BLEND);
 
         glBindFramebuffer(GL_FRAMEBUFFER, fboId);
-        glViewport(0, 0, renderWidth, renderHeight);
+        int topAlignedY = projected ? fboAllocHeight - height : 0;
+        glViewport(0, topAlignedY, width, height);
 
         // Note: The tilemap shader uses gl_FragCoord for positioning,
         // so no projection matrix uniform is needed. The viewport setup above
         // is sufficient for gl_FragCoord to work correctly.
 
         glClearColor(0, 0, 0, 0);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
+        if (projected && !glIsEnabled(GL_SCISSOR_TEST)) {
+            // The allocation can still be wide after loading a scene that uses
+            // the period pass. Clear only the rectangle this pass will sample.
+            glGetIntegerv(GL_SCISSOR_BOX, savedClearScissor);
+            glEnable(GL_SCISSOR_TEST);
+            glScissor(0, topAlignedY, width, height);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            glScissor(savedClearScissor[0], savedClearScissor[1], savedClearScissor[2], savedClearScissor[3]);
+            glDisable(GL_SCISSOR_TEST);
+        } else {
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        }
     }
 
     /**
@@ -359,6 +382,21 @@ public class BackgroundRenderer {
         }
         renderUploadedScroll(scrollMidpoint, extraBuffer, fboVScroll, noHScroll,
                 vScrollPerLine != null, vScrollPerColumn != null);
+    }
+
+    void prepareTileProjection(TilemapGpuRenderer tilemap,
+            IntIndexedView hScroll, ShortIndexedView lineVScroll, ShortIndexedView columnVScroll,
+            int period, int sourceHeight, int sourceX, int fineY, int style, float waterline) {
+        hScrollBuffer.upload(hScroll);
+        if (lineVScroll != null) vScrollBuffer.upload(lineVScroll);
+        if (columnVScroll != null) vScrollColumnBuffer.upload(columnVScroll);
+        tilemap.enablePerLineScroll(hScrollBuffer.getTextureId(), hScrollBuffer.lineCount(), 0, 0, 0);
+        TilemapGpuRendererInternalAccess.setBackgroundProjection(tilemap,
+                new TilemapGpuRendererInternalAccess.BackgroundProjection(
+                        period, sourceHeight, sourceX, fineY,
+                        lineVScroll == null ? 0 : vScrollBuffer.getTextureId(),
+                        columnVScroll == null ? 0 : vScrollColumnBuffer.getTextureId(),
+                        style, waterline));
     }
 
     void renderWithPriorityMetadata(IntIndexedView hScroll, ShortIndexedView lineVScroll,

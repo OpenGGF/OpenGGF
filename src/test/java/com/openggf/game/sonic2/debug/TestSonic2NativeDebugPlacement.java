@@ -36,6 +36,19 @@ public class TestSonic2NativeDebugPlacement {
     Path tempDir;
 
     @Test
+    void armedCheatKeepsTimerRunningAndWrapsAtTenMinutes() throws Exception {
+        var fixture = fixture("........");
+        LevelDebugPlacement.of(GameServices.gameState()).enableCheat();
+        var levelState = GameServices.level().getLevelGamestate();
+        levelState.setTimerFrames(35_998);
+        fixture.stepIdleFrames(1);
+        assertEquals(35_999, levelState.getTimerFrames());
+        fixture.stepIdleFrames(1);
+        assertEquals(32_400, levelState.getTimerFrames());
+        assertFalse(fixture.sprite().getDead());
+    }
+
+    @Test
     void controllerPlacesAtCursorAndResumesWithResetState() throws Exception {
         int moveClearOfMonitorFrames = 40;
         var pads = new ArrayList<>(List.of("......B.", "........", ".....A..", "...R....", ".......C"));

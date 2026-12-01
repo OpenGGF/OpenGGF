@@ -59,19 +59,17 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
     @Override public java.util.List<String> getStockRunCharacters() { return java.util.List.of("sonic"); }
 
     /**
-     * Trace playback facts for {@code scd} fixtures. Every multi-segment alignment is
-     * off: no CD fixture yet crosses a level, results or special-stage boundary, so no
-     * masked V-INT count has been measured (TracePlaybackProfile keeps games opt-in
-     * until a movie establishes one). The recorder writes {@code zone_id} as the
-     * {@code zone} byte ($FF1506) and {@code act} one-based, and the K3b projection
-     * keys zone on the same {@code CdZone} ordinal with act index 0 = act 1 Present,
-     * so the direct identity holds only for act 1 Present fixtures. Any other act or
-     * period (act index = 4 * (act - 1) + period, SonicCdZoneRegistry) needs its own
-     * identity mapping before a fixture uses it.
+     * Standalone stage identity is resolved by stage program through HostedGameMedia.
+     * Continuous run alignments remain disabled pending native boundary evidence.
      */
-    public static final TracePlaybackProfile CD_TRACE_PLAYBACK_PROFILE = new TracePlaybackProfile(
-            -1, List.of(), -1, -1, false, false,
-            TracePlaybackProfile.RecordedLevelIdentityProfile.DIRECT);
+    public static final TracePlaybackProfile CD_TRACE_PLAYBACK_PROFILE = TracePlaybackProfile.DISABLED;
+
+    /** One-shot entry base for the load whose V-INT and first main-loop pass produce replay row zero. */
+    public static void seedTraceStageLoad(GameModule host, int counterBeforeRowZero) {
+        CdLevelVIntCounter counter = host.getGameService(CdLevelVIntCounter.class);
+        if (counter == null) throw new IllegalArgumentException("The stage load has no CD V-INT counter owner");
+        counter.seedNextStageForReplay(counterBeforeRowZero);
+    }
 
     private static final ObjectPlacementEncoding PLACEMENT_ENCODING = new CdObjectPlacementEncoding();
     private static final com.openggf.game.internal.SpawnerBeforeObjectPass SPAWNER_FIRST =
@@ -103,6 +101,7 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
     /** Non-level programs: the IPX flow owner and its title, stage-select and not-hosted hosts. */
     private final com.openggf.game.soniccd.program.CdSceneCoordinator scenes =
             new com.openggf.game.soniccd.program.CdSceneCoordinator(this::disc);
+    private final CdLevelDebugPlacement levelDebugPlacement = new CdLevelDebugPlacement(scenes);
     /** The campaign time owner (time-travel lane): period, warp, generator/projector, good future. */
     private final com.openggf.game.soniccd.timetravel.CdTimeTravel timeTravel =
             new com.openggf.game.soniccd.timetravel.CdTimeTravel(scenes::timeAttackMode, scenes::timeStones);
@@ -297,6 +296,9 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
 
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.internal.LevelDebugPlacementProvider.class) {
+            return type.cast(levelDebugPlacement);
+        }
         if (type == SpriteTableBuildProfile.class) return type.cast(this);
         if (type == StagePaletteWait.Source.class) return type.cast(stagePaletteWait);
         if (type == com.openggf.game.internal.LevelDemoPlayback.class) {

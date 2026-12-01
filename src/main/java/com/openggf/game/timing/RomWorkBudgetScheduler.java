@@ -67,7 +67,8 @@ public final class RomWorkBudgetScheduler {
     }
 
     private static HardwareTimingJob firstUnprepared(List<HardwareTimingJob> jobs) {
-        for (HardwareTimingJob job : jobs) {
+        for (int i = 0, count = jobs.size(); i < count; i++) {
+            HardwareTimingJob job = jobs.get(i);
             if (!job.isClaimed() && !job.hasPreparedPayload()) {
                 return job;
             }

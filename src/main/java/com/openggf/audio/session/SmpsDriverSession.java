@@ -1005,7 +1005,7 @@ public final class SmpsDriverSession implements AutoCloseable {
      * Enters the driver's SEGA PCM loop with {@code pcm}.
      *
      * <p>The ROM reaches the loop one pass later than the request:
-     * {@code zPlaySegaSound} only sets {@code PlaySegaPCMFlag} and returns
+     * {@code zPlaySegaSound} stops sound, sets {@code PlaySegaPCMFlag} and returns
      * (Sound/Z80 Sound Driver.asm:2703-2719); the DAC idle loop reads the
      * flag on its next pass and jumps into {@code zPlaySEGAPCM}
      * (:4265-4267). The enter block is written here so the transport's first
@@ -1023,14 +1023,8 @@ public final class SmpsDriverSession implements AutoCloseable {
         if (segaPcmTransport != null) {
             endSegaPcmTransport();
         }
-        boolean clearsMailbox = policy.clearsSegaPcmMailbox();
-        if (clearsMailbox) {
-            // zPlaySegaSound (Sound/Z80 Sound Driver.asm:2703-2719) stops all
-            // sound and aborts the queue walk. The shipped fix_sndbugs=0
-            // branch leaves input for zPlaySEGAPCM (:4372-4379) to transfer.
-            // The fixed branch would clear the input and internal queue early.
-            // zUpdateEverything (:653-701) replaces those copies with fresh
-            // input before dispatch, so none of the old work can play.
+        boolean stopsSound = policy.stopsAllSoundOnSegaPcmEntry();
+        if (stopsSound) {
             applyGlobalStopNow();
         }
         segaPcmTransport = new SegaPcmTransport(transport, sample);
@@ -1042,7 +1036,7 @@ public final class SmpsDriverSession implements AutoCloseable {
             applyProgram(port, transport.enter());
             return null;
         });
-        return clearsMailbox;
+        return stopsSound;
     }
 
     /** Whether incoming sound requests occupy the mailbox held by the PCM loop. */

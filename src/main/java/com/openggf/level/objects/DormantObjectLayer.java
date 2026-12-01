@@ -81,7 +81,7 @@ final class DormantObjectLayer {
     private static final java.util.function.Function<Object, SpritePresentation.Attributes> DESCRIPTORS =
             descriptor -> {
                 PatternDesc desc = (PatternDesc) descriptor;
-                return new SpritePresentation.Attributes(desc.getPaletteIndex(), desc.getHFlip(),
+                return SpritePresentation.Attributes.of(desc.getPaletteIndex(), desc.getHFlip(),
                         desc.getVFlip(), desc.getPriority());
             };
 
@@ -167,6 +167,10 @@ final class DormantObjectLayer {
             bakedFor = spawns;
         }
         if (registry == null || nextSpawn >= spawns.size()) return;
+        // The probe restores FadeManager from a rewind snapshot, which cannot restore a
+        // pending completion callback. Let the transition finish before probing this layout.
+        var fade = manager.objectServices.fadeManager();
+        if (fade != null && fade.hasPendingCompletion()) return;
         baking = true;
         bakeSlices++;
         var audio = manager.objectServices.audioManager();

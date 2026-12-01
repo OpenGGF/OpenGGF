@@ -237,6 +237,21 @@ class TestSonic3kCartridgeAudio {
         assertFreshRequestsPlay(SONIC_3);
     }
 
+    @ParameterizedTest
+    @EnumSource(value = Sonic3kAudioResourceProfile.class, names = {"SONIC_KNUCKLES", "LOCKED_ON"})
+    void segaChantStopsActiveMusicAndSfxOnEntry(Sonic3kAudioResourceProfile resources) {
+        install(resources);
+        startActiveMusicAndSfx(resources);
+        audio.playMusic(Sonic3kSmpsConstants.CMD_SEGA);
+        present(1);
+        assertChantHasStoppedActiveSound();
+        presentThroughChantExit();
+        var afterChant = audio.captureLogicalSnapshot().presentation();
+        assertNull(afterChant.activeMusic(), "the interrupted music does not resume after the chant");
+        assertTrue(afterChant.smpsLogical().sequencers().isEmpty(),
+                "the interrupted sequencers do not resume after the chant");
+    }
+
     @Test
     void originalS3ChantExitClearsTheRawStopButSkRetainsIt() {
         for (var resources : List.of(SONIC_KNUCKLES, LOCKED_ON, SONIC_3)) {
@@ -271,12 +286,15 @@ class TestSonic3kCartridgeAudio {
             install(resources);
             int musicId = resources.musicId(resources == SONIC_KNUCKLES ? 0x0F : 0x02);
             if (resources == SONIC_3) {
+                startActiveMusicAndSfx(resources);
                 audio.playMusic(musicId);
-                audio.playSfx(Sonic3kSfx.JUMP.id);
+                audio.playSfx(Sonic3kSfx.SPRING.id);
             }
             audio.playMusic(Sonic3kSmpsConstants.CMD_SEGA);
             present(1);
-            if (resources != SONIC_3) {
+            if (resources == SONIC_3) {
+                assertChantHasStoppedActiveSound();
+            } else {
                 audio.playMusic(musicId);
                 audio.playSfx(Sonic3kSfx.JUMP.id);
             }
@@ -293,6 +311,29 @@ class TestSonic3kCartridgeAudio {
                         .anyMatch(entry -> entry.sfx() && entry.source().id() == Sonic3kSfx.JUMP.id));
             }
         }
+    }
+
+    private void startActiveMusicAndSfx(Sonic3kAudioResourceProfile resources) {
+        int musicId = resources.musicId(resources == SONIC_3 ? 0x20 : 0x0F);
+        audio.playMusic(musicId);
+        present(4);
+        assertTrue(audio.playSfx(Sonic3kSfx.JUMP.id));
+        present(1);
+        var playing = audio.captureLogicalSnapshot().presentation();
+        assertNotNull(playing.activeMusic(), "the music was active before the chant");
+        assertEquals(musicId, playing.activeMusic().musicId());
+        assertTrue(playing.smpsLogical().sequencers().stream()
+                .anyMatch(entry -> entry.sfx() && entry.source().id() == Sonic3kSfx.JUMP.id),
+                "the jump sequencer was active before the chant");
+    }
+
+    private void assertChantHasStoppedActiveSound() {
+        var chanting = audio.captureLogicalSnapshot().presentation();
+        assertNotNull(chanting.smpsSession().segaPcmTransport(), "the chant actually started");
+        assertAll(
+                () -> assertNull(chanting.activeMusic(), "entry stops the active music"),
+                () -> assertTrue(chanting.smpsLogical().sequencers().isEmpty(),
+                        "entry stops the music and SFX sequencers"));
     }
 
     private void startChantWithRequests(Sonic3kAudioResourceProfile resources) {

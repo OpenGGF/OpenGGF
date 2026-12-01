@@ -1,5 +1,6 @@
 package com.openggf.trace.timing;
 
+import java.util.Arrays;
 import java.util.Objects;
 import java.util.function.IntPredicate;
 
@@ -47,6 +48,16 @@ public final class VIntServiceTimingReplayPort {
     /** Whether the trace carries the stream (observed V-INT entry), even with no event. */
     public boolean recorded() {
         return schedule.observed();
+    }
+
+    /** Restore the prior admission cursor after the engine and movie rewind together. */
+    public void rewindToBeforeRow(int rawFrame) {
+        if (rawFrame < 0 || (long) rawFrame > (long) lastRow + 1) {
+            throw new IllegalArgumentException("Cannot rewind lost-V-INT admission to raw_frame " + rawFrame);
+        }
+        int prior = Arrays.binarySearch(rows, rawFrame);
+        cursor = prior >= 0 ? prior : -prior - 1;
+        lastRow = rawFrame - 1;
     }
 
     /**

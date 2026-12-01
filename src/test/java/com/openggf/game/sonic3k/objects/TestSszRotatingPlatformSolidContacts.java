@@ -82,6 +82,7 @@ class TestSszRotatingPlatformSolidContacts {
         h.step();
         assertHeld(h, "released A");
         int releaseX = h.player.getCentreX();
+        int releaseY = h.player.getCentreY();
         h.player.setLogicalInputState(false, false, false, false, true, true);
         h.step();
         assertSame(h.owner, h.manager.getRidingObject(h.player),
@@ -96,6 +97,9 @@ class TestSszRotatingPlatformSolidContacts {
         assertFalse(h.player.isObjectControlSuppressesMovement());
         assertEquals(-0x680, h.player.getYSpeed());
         assertEquals(releaseX, h.player.getCentreX(), "the jump branch precedes centering/swing");
+        assertEquals(releaseY, h.player.getCentreY(), "the radius change leaves native y_pos unchanged");
+        assertEquals(14, h.player.getYRadius());
+        assertEquals(7, h.player.getXRadius());
         h.player.clearLogicalInputState();
         h.step();
         assertNull(h.manager.getRidingObject(h.player), "upward release must not reacquire the surface");

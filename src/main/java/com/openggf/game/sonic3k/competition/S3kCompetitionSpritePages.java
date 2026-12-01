@@ -113,7 +113,7 @@ public final class S3kCompetitionSpritePages implements RewindSnapshottable<S3kC
     }
 
     private Frame build(int slot,int[] count,Map<Integer,Source> owners,S3kCompetitionScroll scroll) {
-        return build(slot,count,owners,scroll,inputPointers,scroll.view(slot).camera().y(),112,true);
+        return build(slot,count,owners,scroll,inputPointers,scroll.cameraY(slot),112,true);
     }
 
     /**
@@ -134,26 +134,26 @@ public final class S3kCompetitionSpritePages implements RewindSnapshottable<S3kC
         owners.forEach((pointer,source) -> {
             if (source.actor() == null) ((source.flags()&0x44)!=0 ? world : screen).put(pointer,source);
         });
-        var camera = scroll.view(0).camera();
+        int cameraX = scroll.cameraX(0), cameraY = scroll.cameraY(0);
         int xMask = scroll.profile().xWrapMask(), yMask = scroll.profile().yWrapMask();
         var actors = new ArrayList<Actor>();
         for (int bucket=0;bucket<8;bucket++) for (int i=0;i<count[bucket];i++) {
             Source source = owners.get(pointers[bucket][i]);
             if (source == null || source.actor() == null || (source.flags()&0x10)!=0) continue;
             int hw = source.halfWidth()&255, hh = source.halfHeight()&255;
-            int qx = (source.x()-camera.x()+hw)&xMask, qy = (source.y()-camera.y()+hh)&yMask;
+            int qx = (source.x()-cameraX+hw)&xMask, qy = (source.y()-cameraY+hh)&yMask;
             if (qx>=320+2*hw || qy>=windowHeight+2*hh) continue;
             actors.add(new Actor(bucket,source.actor(),source.tail(),qx-hw,qy-hh));
         }
-        return new Zoomed(build(0,count,world,scroll,pointers,camera.y(),windowHeight,false),
-                build(0,count,screen,scroll,pointers,camera.y(),224,false),actors);
+        return new Zoomed(build(0,count,world,scroll,pointers,cameraY,windowHeight,false),
+                build(0,count,screen,scroll,pointers,cameraY,224,false),actors);
     }
 
     private Frame build(int slot,int[] count,Map<Integer,Source> owners,S3kCompetitionScroll scroll,
             int[][] pointers,int displayY,int height,boolean nativeVisibility) {
         var output=new ArrayList<Piece>(80);
         if(slot==0 && nativeVisibility)output.addAll(prefix());
-        var camera=scroll.view(slot).camera();
+        int cameraX=scroll.cameraX(slot);
         int xMask=scroll.profile().xWrapMask(),yMask=scroll.profile().yWrapMask();
         for(int bucket=0;bucket<8;bucket++)for(int i=0;i<count[bucket];i++) {
             int pointer=pointers[bucket][i];
@@ -166,7 +166,7 @@ public final class S3kCompetitionSpritePages implements RewindSnapshottable<S3kC
             boolean world=(source.flags()&0x44)!=0;
             int originX=source.x(),originY=source.y()+slot*112;
             if(world) {
-                int qx=(source.x()-camera.x()+(source.halfWidth()&255))&xMask;
+                int qx=(source.x()-cameraX+(source.halfWidth()&255))&xMask;
                 int qy=(source.y()-displayY+(source.halfHeight()&255))&yMask;
                 if(qx>=320+2*(source.halfWidth()&255)||qy>=height+2*(source.halfHeight()&255))continue;
                 originX=qx+128-(source.halfWidth()&255);
@@ -177,7 +177,7 @@ public final class S3kCompetitionSpritePages implements RewindSnapshottable<S3kC
             for(Mapping mapping:source.mappings()) {
                 int mx=originX+mapping.x(),my=originY+mapping.y();
                 if(mapping.multi()) {
-                    mx=(mapping.x()-camera.x()+128)&xMask;
+                    mx=(mapping.x()-cameraX+128)&xMask;
                     my=((mapping.y()-displayY+128)&yMask)+slot*112;
                 }
                 emit(output,pointer,bucket,mapping,mx,my);

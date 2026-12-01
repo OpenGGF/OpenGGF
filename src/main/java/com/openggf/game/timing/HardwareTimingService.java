@@ -21,6 +21,8 @@ public final class HardwareTimingService
         implements RewindSnapshottable<HardwareTimingSnapshot> {
     public static final String REWIND_KEY = "hardware-timing";
 
+    private static final HardwareWorkKind[] WORK_KINDS = HardwareWorkKind.values();
+
     private final RomWorkBudgetScheduler scheduler;
     private final LoadTimeProfile loadTimeProfile;
     private final RecordedAuthority recordedAuthority = new RecordedAuthority();
@@ -100,7 +102,7 @@ public final class HardwareTimingService
     public void service(HardwareServiceBoundary boundary) {
         Objects.requireNonNull(boundary, "boundary");
         int workUnits = scheduler.workUnitsAt(boundary);
-        for (HardwareWorkKind kind : HardwareWorkKind.values()) {
+        for (HardwareWorkKind kind : WORK_KINDS) {
             boolean live = admissionPolicyFor(kind)
                     == HardwareReadinessAdmissionPolicy.LIVE;
             if (live) {
@@ -900,7 +902,15 @@ public final class HardwareTimingService
     private List<HardwareTimingJob> jobsOfKind(HardwareWorkKind kind) {
         List<HardwareTimingJob> ordered = schedulerJobsByKind.get(kind);
         if (ordered == null) {
-            ordered = jobs.stream().filter(job -> job.handle().kind() == kind).toList();
+            ArrayList<HardwareTimingJob> matches = null;
+            for (int i = 0, count = jobs.size(); i < count; i++) {
+                HardwareTimingJob job = jobs.get(i);
+                if (job.handle().kind() == kind) {
+                    if (matches == null) matches = new ArrayList<>();
+                    matches.add(job);
+                }
+            }
+            ordered = matches == null ? List.of() : matches;
             schedulerJobsByKind.put(kind, ordered);
         }
         return ordered;

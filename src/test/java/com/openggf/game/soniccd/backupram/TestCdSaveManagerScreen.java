@@ -1,7 +1,7 @@
 package com.openggf.game.soniccd.backupram;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.GameServices;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -12,7 +12,7 @@ class TestCdSaveManagerScreen {
     void drawAndClearColorWorkWithoutAnOpenGlContext() {
         var graphics = GameServices.graphics();
         graphics.initHeadless();
-        graphics.setProjectionMatrixBuffer(new Matrix4f().get(new float[16]));
+        graphics.setProjectionMatrixBuffer(OrthoMatrix.identity());
         var screen = new CdSaveManagerScreen(null);
         screen.initialize();
 

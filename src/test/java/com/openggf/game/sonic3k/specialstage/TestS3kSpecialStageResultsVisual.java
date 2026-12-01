@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.specialstage;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.EngineServices;
 import com.openggf.tests.TestEnvironment;
@@ -21,7 +22,6 @@ import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -57,7 +57,6 @@ public class TestS3kSpecialStageResultsVisual {
 
     private static long window;
     private static boolean initialized;
-    private static final Matrix4f projectionMatrix = new Matrix4f();
     private static final float[] matrixBuffer = new float[16];
 
     @BeforeAll
@@ -111,8 +110,7 @@ public class TestS3kSpecialStageResultsVisual {
             glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
             glMatrixMode(GL_PROJECTION);
             glLoadIdentity();
-            projectionMatrix.identity().ortho2D(0, SCREEN_WIDTH, 0, SCREEN_HEIGHT);
-            projectionMatrix.get(matrixBuffer);
+            OrthoMatrix.ortho2D(matrixBuffer, 0, SCREEN_WIDTH, 0, SCREEN_HEIGHT);
             glLoadMatrixf(matrixBuffer);
             gm.setProjectionMatrixBuffer(matrixBuffer.clone());
 

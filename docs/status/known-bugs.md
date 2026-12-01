@@ -22,6 +22,49 @@ Entries should include:
 
 ---
 
+## Sonic 1 debug placement coverage
+
+- **Location** — The cartridge's per-zone `DebugList` and the level placement
+  provider.
+- **Symptom** — The Green Hill giant ball (`Obj19`, $19) is selectable in
+  both retail revisions. That row has no level placement factory.
+  Some other rows have incomplete cursor art, and the debug HUD and the
+  special-stage debug path are unimplemented.
+- **ROM behavior** — `DebugList` (_incObj/DebugMode.asm:371-414) includes
+  the ball. `Debug_ChgItem` (_incObj/DebugMode.asm:262-310) copies the
+  selected ID and subtype into an ordinary object slot. `Debug_Init`
+  (_incObj/DebugMode.asm:20-36) masks the background camera Y when enabling
+  placement.
+- **Related slow-motion cheat** — `Tit_ActivateCheat` (sonic.asm:2112-2128)
+  also sets `f_slomocheat` from the overseas title C count. Its title flag
+  write belongs to [PR #544](https://github.com/OpenGGF/OpenGGF/pull/544).
+  The pause loop that consumes it, `PauseGame` (_inc/PauseGame.asm:21-40),
+  belongs to the discrepancy audit's gap #8 (pause cheats).
+- **Removal condition** — Add the ball factory, use the corresponding
+  mapping and tile word for each preview and qualify the remaining
+  camera, HUD and special-stage behavior.
+
+## Sonic CD debug placement coverage
+
+- **Location** — The Sonic CD per-payload debug catalogues and stage-scoped
+  object registry.
+- **Symptom** — These selectable rows have no factory in their stage: Tidal
+  Tempest Act 1 Present (`R41A`) breakable block $50, and Stardust Speedway
+  Act 3 Good and Bad Future (`R73C`, `R73D`) hologram $27. Palmtree Panic Act 1
+  Bad Future (`R11D`) also has a count that includes a row beginning at the
+  following instruction, read as object $45 with an invalid mapping pointer.
+  Some previews use level-start art for tiles that later section cues replace.
+  The debug HUD and the spawned object's raw initial mapping frame are
+  unimplemented.
+- **ROM behavior** — `UpdateDebugMode` (Level/Debug Mode.asm:51-109)
+  reads the count, object ID, mapping, subtype bytes, frame and flips from the
+  active stage program. `DebugObjects` (r4/debug_objects_1a.asm:3-6) and
+  `DebugObjects` (r7/debug_objects_3.asm:3-11) list the block and hologram.
+- **Removal condition** — Host the missing stage factories, qualify the
+  native HUD and mapping frame, and reproduce the loaded section art in the
+  preview. Preserve the retail R11D row without dereferencing its invalid
+  mapping in the host.
+
 ## Sonic CD recordings from the hub
 
 - **Symptom** — The Sonic CD card offers Start and Game Setup. Its Playback
@@ -35,6 +78,39 @@ Entries should include:
   `HostedTraceCapture` path.
 - **Removal condition** — The shared browser can discover a Sonic CD recording
   and start playback with the verified disc and the recorded stage program.
+
+## S1, S2 and KiS2 pause cheats
+
+- **Location** — The native pause loop. Sonic 1 sets its title slow-motion
+  flag. Sonic 2 and Knuckles in Sonic 2 set the adjacent slow-motion byte
+  with level select.
+- **Symptom** — The unlocked flag has no native Pause+A, held B or C-edge
+  consumer.
+- **ROM behavior** — `PauseGame` (_inc/PauseGame.asm:21-45) and the Sonic 2
+  pause loop (s2.asm:1598-1621) use A to exit to title, B to run slowly and C
+  to advance one frame while paused.
+- **Removal condition** — Connect the native pause loop to the unlock and
+  verify title exit, held B and C-edge advance.
+
+## S1 Japanese title credits cheat
+
+- **Location** — `Tit_ActivateCheat` and `LevSel_SelectionMade`
+  (sonic.asm:2112-2130, 2208-2221).
+- **Symptom** — The domestic title plays the confirmation chime for the
+  hidden-credits C count. The credits unlock and the $9E/$9F sound-test
+  exits to the ending and credits are still absent.
+- **Removal condition** — Carry the credits flag to the level-select screen
+  and qualify both sound-test exits from the domestic title.
+
+## S2 15-continue sound-test music latch
+
+- **Location** — `CheckCheats` (s2.asm:12899-12912), shipped `fixBugs=0`.
+- **Symptom** — The final sound-test value plays Oil Ocean. The code queues
+  the malformed continue-jingle request that can hold the track until
+  reset on the cartridge. The engine releases an unrecognized request at
+  dispatch, so later requests can still play.
+- **Removal condition** — Reproduce the request lifetime through the native
+  audio mailbox and qualify later sound and music requests against the ROM.
 
 ## S2 debug placement object and gate coverage
 

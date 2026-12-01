@@ -31,6 +31,38 @@ class TestLaunchProfileStore {
     }
 
     @Test
+    void orderedSidekickChainSurvivesConfigReloadAndLaunch() {
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        var store = new LaunchProfileStore(config);
+        var profile = LaunchProfile.stockFor(SONIC_2).withSidekicks("tails, sonic, tails");
+        store.save(SONIC_2, profile);
+
+        var reloaded = SonicConfigurationService.createStandalone(tempDir);
+        var reloadedStore = new LaunchProfileStore(reloaded);
+        var loaded = reloadedStore.load(SONIC_2);
+        assertEquals(profile, loaded);
+        new LaunchProfileApplier(reloaded).apply(loaded, SONIC_2, reloadedStore);
+        var request = com.openggf.game.patch.GameplayLaunchRequest.fromConfig(reloaded, "s2");
+        assertEquals(java.util.List.of("tails", "sonic", "tails"), request.sidekicks());
+    }
+
+    @Test
+    void configKeepsModCharacterCodesUntilTheGameRosterIsAvailable() throws Exception {
+        Files.writeString(tempDir.resolve("config.yaml"), """
+                launch:
+                  s2:
+                    mainCharacter: sample:leader
+                    sidekick: sample:partner,tails
+                """);
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        assertEquals("sample:leader", config.getString(SonicConfiguration.LAUNCH_S2_MAIN_CHARACTER));
+        assertEquals("sample:partner,tails", config.getString(SonicConfiguration.LAUNCH_S2_SIDEKICK));
+        var loaded = new LaunchProfileStore(config).load(SONIC_2);
+        assertEquals("sonic", loaded.mainCharacter());
+        assertEquals(java.util.List.of("tails"), loaded.sidekickCodes());
+    }
+
+    @Test
     void outOfSetValuesAreClampedByCatalogValidation() throws Exception {
         Files.writeString(tempDir.resolve("config.yaml"), """
                 launch:

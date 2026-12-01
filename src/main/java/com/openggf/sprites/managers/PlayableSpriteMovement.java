@@ -42,6 +42,7 @@ import com.openggf.audio.GameSound;
 import com.openggf.audio.NativeAudioEffectCues;
 import com.openggf.level.objects.SkidDustObjectInstance;
 import com.openggf.game.internal.GlideLandingDustPolicy;
+import com.openggf.game.internal.WallGrabSuppression;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
@@ -1900,10 +1901,14 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				|| !sprite.getTailsFlightController().isActive()) {
 			return false;
 		}
+		// Tails_Stand_Freespace (sonic3k.asm:27593-27595) dispatches established
+		// flight on double_jump_flag alone. The normal CPU supplies its delayed
+		// press through loc_13EB8 (sonic3k.asm:26824-26826), which arms ascent
+		// in loc_14860 (sonic3k.asm:27657-27674) just like a manual press.
+		if (capabilityRules.tailsFlightEnabled()) {
+			return true;
+		}
 		SidekickCpuController cpu = sprite.getCpuController();
-		// loc_14016 (sonic3k.asm:26963-26986) returns a persistent carrier
-		// to normal follow with its flight flag intact. Tails_Stand_Freespace
-		// (sonic3k.asm:27593-27595) dispatches on that flag.
 		return !sprite.isCpuControlled()
 				|| (cpu != null && (cpu.isUnderManualControl()
 						|| (cpu.getState() == SidekickCpuController.State.NORMAL
@@ -2508,7 +2513,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// Knuckles_Climbing_Wall / Knuckles_Wall_Climb reuse x_sub as
 		// the grab's native X word. A displaced or carried player detaches;
 		// the ROM never snaps him back to the old wall position.
-		if ((sprite.getCentreX() & 0xFFFF) != sprite.getXSubpixelRaw() || sprite.isOnObject()) {
+		if (wallGrabSuppressed() || (sprite.getCentreX() & 0xFFFF) != sprite.getXSubpixelRaw()
+				|| sprite.isOnObject()) {
 			letGoOfWall();
 			return;
 		}
@@ -3117,13 +3123,16 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	 *                       (before x velocity was zeroed by collision)
 	 */
 	private void glideHitWall(boolean wasMovingRight) {
-		// Face toward the wall (use saved direction since xSpeed is already zeroed)
-		sprite.setDirection(wasMovingRight ? Direction.RIGHT : Direction.LEFT);
+		boolean suppressed = wallGrabSuppressed();
+		if (!suppressed) {
+			// Use the saved direction because collision already zeroed xSpeed.
+			sprite.setDirection(wasMovingRight ? Direction.RIGHT : Direction.LEFT);
+		}
 
 		// Knuckles_BeginClimb / Knuckles_Gliding_HitWall require either two
 		// zero wall distances or a ledge within [0, 12). A side collision alone
 		// is insufficient: the failure branch keeps inertia/Y speed and falls.
-		if (!com.openggf.physics.GlideWallGrabTerrain.align(sprite, wasMovingRight,
+		if (suppressed || !com.openggf.physics.GlideWallGrabTerrain.align(sprite, wasMovingRight,
 				sprite.currentGameState().isReverseGravityActive())) {
 			// Knuckles_BeginClimb.fail only selects the falling animation;
 			// it does not execute Knuckles_LetGoOfWall's explicit cursor writes.
@@ -3172,6 +3181,11 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	// Wall climb boundary checking is now integrated into updateWallClimb()
 	// using ObjectTerrainUtils for wall/floor/ceiling probing.
 
+	private void setGlideAnimation() {
+		sprite.setPushing(false);
+		publishKnucklesGlidePose(sprite, sprite.getDoubleJumpProperty());
+	}
+
 	/** ROM: RawAni_Knuckles_GlideTurn (sonic3k.asm:31624-31633) */
 	private static final int[] GLIDE_TURN_FRAMES = {
 		0xC0, 0xC1, 0xC2, 0xC3, 0xC4, 0xC3, 0xC2, 0xC1
@@ -3186,7 +3200,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	 * is still written and is what a trace's {@code player_animation_id} field
 	 * observes.
 	 */
-	private void setGlideAnimation() {
+	static void publishKnucklesGlidePose(AbstractPlayableSprite sprite, int turnAngle) {
 		// Knuckles_DoGlidingAnimation / S3K's equivalent writes anim and prev_anim
 		// together, plus the script cursor, before publishing its direct mapping.
 		// Retain the forced ID so the velocity resolver preserves that native write.
@@ -3197,18 +3211,13 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		sprite.setAnimationFrameIndex(0);
 		// Enable direct mapping frame control (bypasses animation manager)
 		sprite.setAbilityMappingFrameControl(true);
-		sprite.setPushing(false);
 
-		// ROM: bclr #Status_Facing — always face RIGHT during glide
+		// ROM: bclr #Status_Facing — start facing right
 		sprite.setDirection(Direction.RIGHT);
 
 		// Calculate frame index from double_jump_property:
 		// ROM: moveq #0,d0; move.b double_jump_property,d0; addi.b #$10,d0; lsr.w #5,d0
-		int prop = sprite.getDoubleJumpProperty() & 0xFF;
-		int index = ((prop + 0x10) & 0xFF) >> 5;
-		if (index >= GLIDE_TURN_FRAMES.length) {
-			index = 0;
-		}
+		int index = ((turnAngle + 0x10) & 0xFF) >> 5;
 
 		int frame = GLIDE_TURN_FRAMES[index];
 
@@ -5045,8 +5054,11 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				}
 				sprite.setCentreYPreserveSubpixel((short) (oldCentreY + radiusDelta));
 			} else {
-				sprite.setRolling(false);
-				sprite.setY((short) (sprite.getY() - sprite.getRollHeightAdjustment()));
+				PlayerStageRoutines routines = stageRoutinesOrNull();
+				if (routines == null || !routines.clearRollingOnTerrainLanding(sprite)) {
+					sprite.setRolling(false);
+					sprite.setY((short) (sprite.getY() - sprite.getRollHeightAdjustment()));
+				}
 			}
 			// Retail S1 writes id_Walk inside Sonic_ResetOnFloor's Status_Roll
 			// branch before the word-only Y lift. Object/platform landings call
@@ -5639,6 +5651,12 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		} finally {
 			processingFixedSkidDustTick = false;
 		}
+	}
+
+	private boolean wallGrabSuppressed() {
+		var host = sprite.currentGameModule();
+		var suppression = host == null ? null : host.getGameService(WallGrabSuppression.class);
+		return suppression != null && suppression.isSuppressed();
 	}
 
 	private GlideLandingDustPolicy glideLandingDustPolicy() {

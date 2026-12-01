@@ -25,6 +25,7 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -174,6 +175,7 @@ class TestS3kCanonicalEntryLifecycle {
         var fixture = boot(row);
         assertRomStart(row);
         assertOwners(row);
+        assertScriptedCarrierSpawn(fixture);
         // loc_13A10 first arms routine $C; only its next dispatch writes x_vel=$100.
         fixture.stepIdleFrames(1);
         assertEquals((short) 0, GameServices.sprites().getMainPlayable().getXSpeed());
@@ -185,6 +187,26 @@ class TestS3kCanonicalEntryLifecycle {
         assertOwners(row);
         assertArtSources(row);
         replayTwice(fixture, row);
+    }
+
+    @Test
+    void mhzSoloCarrierStartsAtSonicsCentreBeforeCpuDispatch() throws IOException {
+        var row = new Entry(new Act("MHZ1", 7, 0), "sonic", WidescreenAspect.NATIVE_4_3, "off");
+        var fixture = boot(row);
+        assertRomStart(row);
+        assertScriptedCarrierSpawn(fixture);
+    }
+
+    private static void assertScriptedCarrierSpawn(HeadlessTestFixture fixture) {
+        // loc_68D8 creates Player_2 at Player_1's centre, before the first CPU dispatch.
+        var leader = fixture.sprite();
+        var followers = GameServices.sprites().getRegisteredSidekicks();
+        assertEquals(1, followers.size());
+        var carrier = followers.getFirst();
+        assertTrue(carrier.getCpuController().isTransientCarrySidekick());
+        assertEquals(leader.getCentreX(), carrier.getCentreX());
+        assertEquals(leader.getCentreY(), carrier.getCentreY());
+        assertFalse(carrier.getAir(), "loc_13A5A makes the carrier airborne on CPU dispatch");
     }
 
     private HeadlessTestFixture boot(Entry row) {
@@ -217,10 +239,10 @@ class TestS3kCanonicalEntryLifecycle {
 
     static void assertRomStart(Entry row) throws IOException {
         // Shipped SpawnLevelMainSprites selects the character table. The eight
-        // canonical bindings use that table, except ICZ1_ScreenInit's fresh
-        // Knuckles arrival which overwrites Y=$65C with $660 ($53608-$53648).
-        boolean iczArrival = row.main().equals("knuckles") && row.binding().zone() == 5
-                && row.binding().act() == 0;
+        // canonical bindings use that table unless an entry routine overrides it.
+        boolean icz1 = row.binding().zone() == 5 && row.binding().act() == 0;
+        boolean iczArrival = icz1 && row.main().equals("knuckles");
+        boolean iczTails = icz1 && row.main().equals("tails");
         if (iczArrival) {
             // Execute the genuine deferred ScreenInit/Load_Sprites/Process_Sprites
             // boundary before comparing its native override. Its first swing returns zero.
@@ -231,8 +253,11 @@ class TestS3kCanonicalEntryLifecycle {
         int address = table + (row.binding().zone() * 2 + row.binding().act()) * 4;
         var rom = GameServices.rom().getRom();
         var main = GameServices.sprites().getMainPlayable();
-        assertEquals(rom.read16BitAddr(address), main.getCentreX() & 0xFFFF, "ROM start X");
-        int expectedY = iczArrival ? 0x660 : rom.read16BitAddr(address + 2);
+        // loc_1BEC6 (sonic3k.asm:38228-38251) and loc_6B42 (sonic3k.asm:8415-8422)
+        // set Tails' alternate starting point and the four-pixel spawn adjustment.
+        assertEquals(iczTails ? 0x3780 : rom.read16BitAddr(address),
+                main.getCentreX() & 0xFFFF, "ROM start X");
+        int expectedY = iczArrival ? 0x660 : iczTails ? 0x1E4 : rom.read16BitAddr(address + 2);
         assertEquals(expectedY, main.getCentreY() & 0xFFFF, "ROM start Y / native ScreenInit override");
     }
 

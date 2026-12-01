@@ -1,5 +1,6 @@
 package com.openggf.level.objects;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -20,7 +21,6 @@ import com.openggf.level.render.SpriteMappingPiece;
 import com.openggf.level.render.SpritePieceRenderer;
 import com.openggf.level.render.SpritePresentationRenderer;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
@@ -204,8 +204,7 @@ class TestHudHundredthsPixels {
             try {
                 graphics.init("shaders/shader_the_hedgehog.glsl");
                 graphics.setViewport(0, 0, WIDTH, HEIGHT);
-                graphics.setProjectionMatrixBuffer(new Matrix4f().ortho(0, WIDTH, 0, HEIGHT, -1, 1)
-                        .get(new float[16]));
+                graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, WIDTH, 0, HEIGHT));
                 graphics.setDisplayColorExpansion(DisplayColorExpansion.FULL);
                 installArt(graphics);
                 // Both production replay batching implementations must consume the same art/geometry.

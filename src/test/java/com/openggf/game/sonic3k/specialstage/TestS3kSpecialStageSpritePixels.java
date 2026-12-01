@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.specialstage;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.graphics.GraphicsManager;
@@ -10,7 +11,6 @@ import com.openggf.level.PatternDesc;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import com.openggf.util.FboHelper;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.lwjgl.BufferUtils;
@@ -83,7 +83,7 @@ class TestS3kSpecialStageSpritePixels {
                 int origin = (viewportWidth - 320) / 2;
                 graphics.setViewport(0, 0, viewportWidth, 224);
                 graphics.setProjectionWidth(viewportWidth);
-                graphics.setProjectionMatrixBuffer(new Matrix4f().ortho(0, viewportWidth, 0, 224, -1, 1).get(new float[16]));
+                graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, viewportWidth, 0, 224));
                 glViewport(0, 0, viewportWidth, 224);
                 clear();
                 graphics.executeCapturedCommands(() -> {
@@ -420,7 +420,7 @@ class TestS3kSpecialStageSpritePixels {
                         graphics.init("shaders/shader_the_hedgehog.glsl");
                         graphics.setViewport(0, 0, width, 224);
                         graphics.setProjectionWidth(width);
-                        graphics.setProjectionMatrixBuffer(new Matrix4f().ortho(0, width, 0, 224, -1, 1).get(new float[16]));
+                        graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, width, 0, 224));
                         glViewport(0, 0, width, 224); glDisable(GL_DITHER);
                         for (int line = 0; line < 4; line++) {
                             var palette = new Palette();
