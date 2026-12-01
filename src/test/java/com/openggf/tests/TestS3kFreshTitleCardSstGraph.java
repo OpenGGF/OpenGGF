@@ -37,6 +37,43 @@ class TestS3kFreshTitleCardSstGraph {
         SessionManager.clear();
     }
 
+    @Test
+    void standaloneFreshStartPreservesTitleSlotsUntilTheirNativeExit() throws Exception {
+        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_3K);
+        configureViewportPreset(320);
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(7, 0)
+                .withFreshLevelStartLifecycle().build();
+        assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+
+        assertTitleSlot(8, "FreshTitleCardOwner", 0, 0);
+        assertTitleSlot(9, "FreshTitleCardElement", 0x120, 0xE0);
+        assertTitleSlot(10, "FreshTitleCardElement", 0x17C, 0x100);
+        assertTitleSlot(11, "FreshTitleCardElement", 0x184, 0x120);
+        assertTitleSlot(12, "FreshTitleCardElement", 0xE0, 0xC0);
+
+        var objects = GameServices.level().getObjectManager();
+        objects.setRewindInPlaceRestoreEnabledForTest(false);
+        var registry = fixture.gameplayMode().getRewindRegistry();
+        var beforeExit = registry.capture();
+        assertFalse(owner(8).ownsRuntimeArtAdmission());
+
+        fixture.stepIdleFrames(0x16);
+        assertTitleSlot(12, "FreshTitleCardElement", 0xE0, 0xC0);
+        fixture.stepIdleFrames(1);
+        assertTitleSlot(12, "FreshTitleCardElement", 0xE0, 0xA0);
+        for (int frame = 0; frame < 64 && elementsFor(8) > 0; frame++) {
+            fixture.stepIdleFrames(1);
+        }
+        assertEquals(0, elementsFor(8));
+        assertNotNull(owner(8));
+        fixture.stepIdleFrames(1);
+        assertNull(owner(8));
+
+        registry.restore(beforeExit);
+        assertTitleSlot(8, "FreshTitleCardOwner", 0, 0);
+        assertFalse(owner(8).ownsRuntimeArtAdmission());
+    }
+
     @ParameterizedTest
     @CsvSource({"0,1,320", "0,1,800", "1,0,320", "1,0,800"})
     void freshTitleGraphPrecedesPlacementAndSurvivesOmittedPresentation(

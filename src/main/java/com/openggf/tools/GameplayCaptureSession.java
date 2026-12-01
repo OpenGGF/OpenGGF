@@ -271,6 +271,10 @@ public final class GameplayCaptureSession implements AutoCloseable {
         }
     }
 
+    void declareNativeLevelStart() {
+        boot.setEntryProvenance(com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START);
+    }
+
     /** Boots the level, consumes the title card, and optionally teleports the leader. */
     public void boot(Path romPath, int zone, int act, Settings settings) throws IOException {
         boot(() -> boot.boot(romPath, zone, act), settings);
