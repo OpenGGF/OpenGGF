@@ -1041,6 +1041,8 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Stageplay routes can qualify a single hit or a named hit phase on a target.
+
 - Sonic CD trace tooling can record consecutive stage programs from one native
   BK2 and compare their boundaries against the engine's production campaign
   flow. Stage identities distinguish Past, Present, and both Futures.
