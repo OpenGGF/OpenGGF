@@ -125668,3 +125668,51 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
   -Dopenggf.surefire.reports=target/l9/cnz-replay/surefire \
   -Dopenggf.trace.reports=target/l9/cnz-replay/trace-reports test -B
 ```
+
+### CNZ title completion and first camera-worker dispatch
+
+Lane L9, tested `67da6758f6` plus this change, on Java 25 with the wrapper's
+verified S3K ROM. In both CNZ recordings the retained EndSignControl is in
+slot 8 and the in-level title/results owner is in slot 10. The title owner
+publishes completion in `Obj_TitleCardWait2` (sonic3k.asm:62289-62324).
+`Obj_EndSignControlDoStart` (sonic3k.asm:180511-180515) has already polled
+that pass. It runs again on the next object pass and admits the gradual
+workers. The zone bridge observes completion after both slots and latches
+it for the next pass. `Obj_IncLevEndXGradual` (sonic3k.asm:178250-178260)
+still first moves the integer X bound on its fourth own update.
+
+The preceding checkpoint's focused test passed with the old fourth-post-flag
+pass at `$0261`. The new assertion instead expects `$0260` through that
+pass and `$0261` on the next one. It passed with the fix, together with all
+17 CNZ event cases and the 60 keep-green cases. No tests skipped.
+
+`TestS3kCnzZoneSliceTraceReplay` advanced from frame 14657 camera X
+`$0260/$0261` (ROM/engine) to 22003 `$1D01/$1D00`. All four grouped
+errors from the title-card opening disappeared and the other five are
+identical. The comparison gate completed with 39,877 comparison keys out
+of 40,064 planned rows. `TestS3kSonicTailsCnzSegmentTraceReplay` retained
+the same frame 2695 Tails Y-speed frontier, all 9,250 groups and the same
+completed 36,644-row gate with 36,511 comparison keys.
+
+`TestS3kCnzTraceReplay#replayMatchesTrace` advanced from frame 17422 camera X
+`$0260/$0261` to 26099 `$1D01/$1D00`. Its one opening-related group
+disappeared and the remaining 3,930 groups are identical. Both runs
+completed the same 42,253-row gate with 42,242 comparison keys. The
+class still has 26 passing cases out of 27, with zero skips. Both replays'
+new frontier occurs when the Act 2 Knuckles cutscene restores camera
+bounds, after the title opening has settled.
+
+Maven ran the segment and event selection in 2:08 following a 320-second
+Maven admission wait. The release replay ran in 1:51 following a 110-second
+Maven admission wait. Both also waited in the shared machine queue.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kCnzZoneSliceTraceReplay,TestS3kSonicTailsCnzSegmentTraceReplay,TestS3kCnzAct1EventFlow,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/l9/cnz-opening/segments/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-opening/segments/trace test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dtest=TestS3kCnzTraceReplay \
+  -Dopenggf.surefire.reports=target/l9/cnz-opening/replay/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-opening/replay/trace test -B
+```

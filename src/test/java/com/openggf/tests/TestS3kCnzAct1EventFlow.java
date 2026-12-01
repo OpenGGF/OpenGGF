@@ -495,7 +495,9 @@ class TestS3kCnzAct1EventFlow {
         assertEquals(0x0260, GameServices.camera().getMaxX() & 0xFFFF,
                 "Change_Act2Sizes must wait on the in-level title-card End_of_level_flag, not elapsed frames");
 
+        // Title-card publication occurs after CNZ's retained EndSignControl slot.
         GameServices.gameState().setEndOfLevelFlag(true);
+        updateCnzProductionSlots(manager);
         for (int i = 0; i < 3; i++) {
             updateCnzProductionSlots(manager);
         }
@@ -503,13 +505,13 @@ class TestS3kCnzAct1EventFlow {
         assertEquals(0x0260, GameServices.camera().getMaxX() & 0xFFFF,
                 "Change_Act2Sizes allocates Obj_IncLevEndXGradual in a later slot; its "
                         + "first three $4000 updates retain only fractional state "
-                        + "(docs/skdisasm/sonic3k.asm:180407-180419,178154-178168)");
+                        + "(Obj_EndSignControlDoStart, sonic3k.asm:180511-180515)");
 
         updateCnzProductionSlots(manager);
 
         assertEquals(0x0261, GameServices.camera().getMaxX() & 0xFFFF,
                 "The later-slot gradual worker publishes its first whole pixel on its fourth own entry "
-                        + "(docs/skdisasm/sonic3k.asm:180415-180419,180575-180632,178154-178168)");
+                        + "(Obj_IncLevEndXGradual, sonic3k.asm:178250-178260)");
 
         for (int i = 0; i < 4; i++) {
             updateCnzProductionSlots(manager);
@@ -518,7 +520,7 @@ class TestS3kCnzAct1EventFlow {
         assertEquals(0x0266, GameServices.camera().getMaxX() & 0xFFFF,
                 "Obj_IncLevEndXGradual keeps its full 16.16 object accumulator in $30(a0) and "
                         + "applies the swapped high word each frame; it is not a delta-only "
-                        + "fractional carry (docs/skdisasm/sonic3k.asm:178154-178168)");
+                        + "fractional carry (Obj_IncLevEndXGradual, sonic3k.asm:178250-178260)");
     }
 
     private static void updateCnzProductionSlots(Sonic3kLevelEventManager manager) {

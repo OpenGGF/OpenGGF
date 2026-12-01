@@ -30,12 +30,14 @@ this does not qualify complete routes or the remaining configuration products.
 The ROM-backed `TestS3kCnzAct1EventFlow#cnzDoTransitionAppliesRomCoordinateRemapImmediately`
 runs the production reload and checks all four shifted bounds after camera
 easing. `cnzPostTransitionStartsRomAct2LevelSizeGradualAfterTitleCardHandoff`
-covers holding the arena until title completion and opening it on the gradual
-workers' cadence. Both passed in the 17-case event selection. The
-[trace checkpoint](../../../status/trace-frontier-log.md#2026-12-01--carnival-night-act-2-reload-preserves-arena-camera-bounds)
-records two improved replay frontiers and the remaining release-timing and
-later-traversal errors. The existing route and configuration coverage gaps
-still apply.
+covers holding the arena until title completion and starting the gradual
+camera workers on the following object pass. Both passed in the 17-case
+event selection. The
+[title handoff checkpoint](../../../status/trace-frontier-log.md#cnz-title-completion-and-first-camera-worker-dispatch)
+records the confirmed opening cadence in both replays and their next
+camera divergence at the Act 2 Knuckles cutscene. The standalone Sonic and
+Tails segment still diverges at frame 2695, and the existing route and
+configuration coverage gaps still apply.
 
 ## Obligations
 
