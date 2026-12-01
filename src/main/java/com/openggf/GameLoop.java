@@ -34,6 +34,7 @@ import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.graphics.PixelFontTextRenderer;
 import com.openggf.level.BigRingReturnState;
 import com.openggf.level.LevelManager;
+import com.openggf.level.LevelMotionAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import static org.lwjgl.glfw.GLFW.*;
 import com.openggf.sprites.managers.SpriteManager;
@@ -795,7 +796,10 @@ public class GameLoop {
     }
 
     /** Interactive 60/50 Hz presentation entry; canonical {@link #step()} remains one tick. */
-    public void stepPresentationFrame() {
+    public void stepPresentationFrame() { stepPresentationFrameWithMotion(null); }
+
+    /** Interactive presentation with optional render-only observation of the native ticks. */
+    public void stepPresentationFrameWithMotion(LevelMotionAccess.Paced motion) {
         // Physical UI edges are handled once per presentation frame, before input advancement
         // and independently of fast-forward pumps or zero-simulation-frame pacing.
         TraceSessionLauncher traceDetails = TraceSessionLauncher.active();
@@ -818,7 +822,7 @@ public class GameLoop {
                     } finally {
                         runAfterStepMasterTitleLaunchCallbackIfPresent(); presenceManager.tick();
                     }
-                }, specialStagePacingInput, gameplayAudioRateOwned);
+                }, specialStagePacingInput, gameplayAudioRateOwned, motion);
         GameLoopWorldPolicyPresentation.publish(this, policyBefore, titleCardLifecycle.cachedProvider(), inputHandler, engineServices,
                 liveRewindManager::isRewindingOrReleasing, this::canUseGameplayPacing,
                 () -> resolveFadeManager().isActive());

@@ -162,6 +162,17 @@ creator opt-in. Live rewind records the admitted logical player sample and the
 post-tick pacing state separately from physical BK2 input, so a short press and
 fractional remainder survive older-keyframe replay without trace-state authority.
 
+Players can enable **Settings → Display → Interpolation** to smooth fractional
+Game Speed in ordinary levels, including at 60 Hz and under vsync. The display
+can trail by one native tick (about 67 ms at 25% in NTSC). Positions can blend
+while animation mappings, palettes, tiles, HUD, and object spawns still change
+on ticks. Special and bonus stages keep their existing presentation.
+
+To film the same smoothing at 60 fps, use `GameplayCaptureTool` with
+`--mod /absolute/path/example-mutators.jar --mutator game-speed:percent=25
+--interactive-pacing --interpolation --fps 60`. Set `percent=50` for half speed.
+See the [complete capture command](../../../tools/media/README.md#game-speed-smoothing-captures).
+
 Saved requested preferences are bounded, schema-versioned, profile-namespaced
 JSON. The host selects the root; creators cannot supply paths. Secure directory
 streams, directory/file identity checks and atomic replacement protect byte
