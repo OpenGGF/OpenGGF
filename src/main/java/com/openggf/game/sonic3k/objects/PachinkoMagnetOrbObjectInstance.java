@@ -279,7 +279,9 @@ public class PachinkoMagnetOrbObjectInstance extends AbstractObjectInstance impl
         }
         player.setRollingJump(false);
         player.setJumping(false);
-        player.setPinballMode(true);
+        // loc_4A4F6 (sonic3k.asm:97075-97088) leaves normal airborne Roll
+        // state. The roll reset in Tails_TouchFloor (sonic3k.asm:29173-29196)
+        // still runs when a flipper's RideObject_SetRide lands this player.
         player.setAnimationId(Sonic3kAnimationIds.ROLL);
         player.setFlipAngle(0);
         player.setDoubleJumpFlag(0);

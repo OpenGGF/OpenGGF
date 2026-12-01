@@ -2395,3 +2395,35 @@ execution errors. Pachinko 2's first error advances from row 469
 3,571 comparison rows. The first Pachinko report still shows the row 180
 ring award and the third is green. Both complete report bodies equal the
 fleet archive. The opening AIZ replay and forest-loop regression pass.
+
+## Pachinko flipper rider transitions — 2026-12-01
+
+`loc_4A4F6` (`sonic3k.asm:97075-97088`) releases a magnet rider into
+airborne roll. The engine's extra pinball flag suppressed the roll reset
+when that rider landed. `RideObject_SetRide` (`sonic3k.asm:42067-42085`)
+calls `Player_TouchFloor`, which dispatches to `Tails_TouchFloor`
+(`sonic3k.asm:29173-29196`). The floor reset changes the snapped centre
+from `$062E` to `$062D` at Pachinko 2 row 1443. `sub_49CFE`
+(`sonic3k.asm:96462-96477`) then sets the flipper's roll radii and adds
+five pixels, reaching `$0632`. The first-lock regression checks both
+entering roll and retaining an existing roll, including the Y fraction.
+
+`SolidObjectTopSloped2_1P` (`sonic3k.asm:41885-41912`) clears standing
+on edge detach. `loc_49D48` (`sonic3k.asm:96489-96492`) releases control
+in the same dispatch. The engine's solid-contact clear callback now
+releases that rider at the checkpoint. The regression verifies the other
+rider keeps control suppression.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments -Dopenggf.headless.gl=surfaceless-egl "-Dtest=TestS3kSonicTailsPachinkoBonusTraceReplay,TestS3kSonicTailsPachinko2BonusTraceReplay,TestS3kSonicTailsPachinko3BonusTraceReplay,TestPachinkoFlipperObjectInstance,TestPachinkoMagnetOrbObjectInstance,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestAiz2ForestRingCameraGeneration,TestS3kSonicTailsAizSegmentTraceReplay" -Dopenggf.surefire.reports=target/surefire-l8-magnet-release -Dopenggf.trace.reports=target/trace-reports/l8-magnet-release test -B
+```
+
+Against checkpoint `9223cc68b1`, Pachinko 2 moves from row 1443
+`tails_y` to row 1477 `tails_cpu_ctrl2_held` (ROM `$0014`,
+engine `$0004`). Its 3,571 compared rows reach the full gate and grouped
+errors fall from 300 to 237. Pachinko 1 still differs at row 180. Its
+movement cascade from row 615 clears and grouped errors fall from 1,649
+to 487 across 2,907 compared rows. Pachinko 3 and the opening AIZ report
+bodies match the previous checkpoint. The run passed 76 of 78 cases with
+zero skips and zero execution errors. Machine admission took about 40
+minutes, Maven admission took 262 seconds, and Maven ran 1:42.

@@ -125674,3 +125674,21 @@ The queued selection ran 85 tests with two open replay failures, zero
 execution errors and zero skips. It covered the inclusive band edge for
 both orb types, the persistent destruction latch and the AIZ keep-green set.
 See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-vertical-orb-lifetime--2026-12-01).
+
+## Pachinko flipper rider transitions — 2026-12-01
+
+Pachinko 2 advances from row 1443 `tails_y` (ROM `$0632`, engine
+`$062E`) to row 1477 `tails_cpu_ctrl2_held` (ROM `$0014`, engine
+`$0004`). Grouped errors fall from 300 to 237 over 3,571 compared rows.
+Pachinko 1 still first differs at row 180 `rings`. The later row 615
+movement cascade clears, reducing grouped errors from 1,649 to 487.
+
+`loc_4A4F6` (`sonic3k.asm:97075-97088`) leaves ordinary airborne roll
+state, so the landing's floor reset can run before `sub_49CFE`
+(`sonic3k.asm:96462-96477`) applies the five-pixel shift. The flipper now
+also releases a rider at the same solid checkpoint that clears standing
+at the edge, as in `loc_49D48` (`sonic3k.asm:96489-96492`).
+
+The focused run passed 76 of 78 cases with zero skips or execution errors.
+Both open Pachinko replays reached their gates. Opening AIZ and Pachinko 3
+retain identical reports. See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-flipper-rider-transitions--2026-12-01).
