@@ -24,6 +24,7 @@ final class GoalExpander implements PrefixSearch.Expander {
     private static final int[] OFFSETS = {0, -24, 24, -48, 48, 0, 0, 0, 0, 0, 0, 0};
     private static final int ENCOUNTER_POLICIES = 12;
     private static final int A = PhysicalButton.A.bit();
+    private static final int ACTION_BUTTONS = A | PhysicalButton.B.bit() | PhysicalButton.C.bit();
     private static final int LEFT = PhysicalButton.LEFT.bit();
     private static final int RIGHT = PhysicalButton.RIGHT.bit();
     private static final int DOWN = PhysicalButton.DOWN.bit();
@@ -380,6 +381,7 @@ final class GoalExpander implements PrefixSearch.Expander {
         Region window = goal.takeoffWindow().orElse(goal.region());
         return new Policy() {
             private int jumpStart = -1;
+            private int jumpRows = hold;
             private int eligibleRows;
 
             @Override public PadRow row(int tick, RouteSample now, PadRow previous) {
@@ -395,17 +397,33 @@ final class GoalExpander implements PrefixSearch.Expander {
                             true, target, 1);
                     lane = direction < 0 ? LEFT : direction > 0 ? RIGHT : 0;
                 }
-                if (hold > 0 && jumpStart < 0 && goal.stance() == RouteGoal.Motion.Stance.AIRBORNE
-                        && goal.windowContains(actor) && !actor.air()
-                        && goal.signedSpeed(actor) >= Math.max(1, goal.minimumSpeed())
-                        && (previous.lane(goal.player()) & A) == 0
-                        && eligibleRows++ >= delay) {
-                    jumpStart = tick;
+                if (hold > 0 && jumpStart < 0 && goal.stance() == RouteGoal.Motion.Stance.AIRBORNE) {
+                    if (goal.takeoffWindow().isEmpty() && attached(now, goal.player(), actor)) {
+                        // Object owners consume a fresh action edge. A held B or C also
+                        // has to clear because the engine exposes a combined jump level.
+                        if ((previous.lane(goal.player()) & ACTION_BUTTONS) == 0) {
+                            jumpStart = tick;
+                            jumpRows = 1;
+                            lane = forward;
+                        }
+                    } else if (goal.windowContains(actor) && !actor.air()
+                            && goal.signedSpeed(actor) >= Math.max(1, goal.minimumSpeed())
+                            && (previous.lane(goal.player()) & A) == 0
+                            && eligibleRows++ >= delay) {
+                        jumpStart = tick;
+                    }
                 }
-                if (jumpStart >= 0 && tick - jumpStart < hold) lane |= A;
+                if (jumpStart >= 0 && tick - jumpStart < jumpRows) lane |= A;
                 return PadRow.NEUTRAL.with(goal.player(), lane);
             }
         };
+    }
+
+    private static boolean attached(RouteSample sample, PlayerSlot player, PlayerView actor) {
+        return actor.objectControlled() || sample.interactions().stream().anyMatch(interaction ->
+                interaction.participant() == player && !interaction.releasing()
+                        && interaction.kind() != InteractionKind.STANDING
+                        && interaction.kind() != InteractionKind.AIRFLOW);
     }
 
     /** Same native-state-gated charge policy as StageplayRouteSteering, followed by normal steering. */

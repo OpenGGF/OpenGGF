@@ -2,6 +2,7 @@ package com.openggf.route;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -96,6 +97,46 @@ class TestRouteMotionGoal {
         assertEquals(0, early.row(6, airborne, PadRow.NEUTRAL).p1() & jump);
         assertNotEquals(0, late.row(14, airborne, PadRow.NEUTRAL).p1() & jump);
         assertEquals(0, late.row(15, airborne, PadRow.NEUTRAL).p1() & jump);
+    }
+
+    @Test
+    void controlledJumpClearsHeldActionThenPressesOnceWithDirection() {
+        var goal = new RouteGoal.Motion(PlayerSlot.P1, TARGET, RouteGoal.Motion.Speed.HORIZONTAL,
+                1, RouteGoal.Motion.Direction.RIGHT, RouteGoal.Motion.Stance.AIRBORNE, Optional.empty());
+        var expander = new GoalExpander(GoalProgram.of(Guard.NONE, Leg.of("release", goal, 30)), 0);
+        var attached = new PlayerView(10, 99, 0, 0, 0, 0, 0, 0, true, false, false, false,
+                false, false, 0, false, true, false, PlayerView.Motion.NONE);
+        var state = sampleWithActor(attached, List.of());
+        var right = PadRow.of(PlayerSlot.P1, PhysicalButton.RIGHT);
+        var jumpRight = PadRow.of(PlayerSlot.P1, PhysicalButton.RIGHT, PhysicalButton.A);
+        for (var button : List.of(PhysicalButton.A, PhysicalButton.B, PhysicalButton.C)) {
+            var policy = expander.motionSteering(goal, 12, 0);
+            var clear = policy.row(0, state, PadRow.of(PlayerSlot.P1, button));
+            assertEquals(right, clear);
+            assertEquals(jumpRight, policy.row(1, state, clear));
+            assertEquals(right, policy.row(2, state, jumpRight));
+            assertEquals(right, policy.row(3, state, right));
+        }
+        assertEquals(jumpRight, expander.motionSteering(goal, 6, 0).row(0, state, PadRow.NEUTRAL));
+    }
+
+    @Test
+    void ownerReportedAttachmentAllowsJumpButFreeAirDoesNot() {
+        var goal = new RouteGoal.Motion(PlayerSlot.P1, TARGET, RouteGoal.Motion.Speed.HORIZONTAL,
+                1, RouteGoal.Motion.Direction.LEFT, RouteGoal.Motion.Stance.AIRBORNE, Optional.empty());
+        var expander = new GoalExpander(GoalProgram.of(Guard.NONE, Leg.of("release", goal, 30)), 0);
+        var free = sample(40, 99, 0, 0, 0, true);
+        var hanging = sampleWithActor(free.p1(), List.of(new InteractionView(
+                new InstanceKey(0, 0, 0, 1, -1, "LAYOUT"), PlayerSlot.P1, InteractionKind.HANG, 40, 99, false)));
+        var policy = expander.motionSteering(goal, 6, 0);
+        assertEquals(PadRow.of(PlayerSlot.P1, PhysicalButton.LEFT), policy.row(0, free, PadRow.NEUTRAL));
+        assertEquals(PadRow.of(PlayerSlot.P1, PhysicalButton.LEFT, PhysicalButton.A),
+                policy.row(1, hanging, PadRow.NEUTRAL));
+    }
+
+    private static RouteSample sampleWithActor(PlayerView actor, List<InteractionView> interactions) {
+        return new RouteSample(0, 0, new RouteSample.Level(0, 0, 0, "LEVEL"), new RouteSample.Clocks(0, 0),
+                actor, Optional.empty(), 0, 0, 0, List.of(), interactions);
     }
 
     @Test

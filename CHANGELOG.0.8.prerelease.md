@@ -1424,6 +1424,9 @@ under the matching area heading; see the
   trials. The desktop editor's side of this lives in the separate
   OpenGGF-Editor repository.
 
+- **Stageplay route planning:** airborne Motion legs can try a fresh jump
+  press while an object holds the player, such as when leaving a pulley.
+
 - **Recording audio recovery:** viewport recording retains the real audio lease
   when detach is refused, even after switching to silence. Stopping or restarting
   retries that lease before acquiring another, avoiding an orphaned audio tap.
