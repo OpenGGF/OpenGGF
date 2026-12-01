@@ -125919,3 +125919,38 @@ including the new landing and continuing-ride witness. The witness fails on
 parent `72ccda0698` at the initial Y assertion. The only failure in the
 queued run is the later replay assertion. Reports are in
 `target/l1-icz2-platform`.
+
+## 2026-12-01 — S3K Lava Reef 1 powered release and run animation
+
+- `TestS3kTailsFullChainLrz2SegmentTraceReplay` advances from frame 490
+  `g_speed` (`-$0C40/-$0D40`) to frame 601 `player_mapping_frame`
+  (`$21/$06`). The shared release consumes the active form's table.
+  `loc_152A8` (sonic3k.asm:28792-28800) selects `word_15320`
+  (sonic3k.asm:28837-28846) for Super Tails. Charge `$057B` selects
+  index 5 and releases at `-$0C80` before the elevator adds `$40`.
+  The gate compares 9,405 of 9,552 planned rows on both sources.
+  Grouped errors drop from 1,212 to 1,090, with 11,997 field/row
+  pairs removed and 10,984 added only on previously divergent rows.
+  The first added pair occurs at frame 1277.
+- `TestS3kKnucklesSuperLrz2SegmentTraceReplay` advances from frame 604
+  `player_mapping_frame` (`$21/$07`) to frame 817 `g_speed`
+  (`$040C/$0404`). `loc_17E2E` (sonic3k.asm:33177-33186) selects
+  the run script at `$600`. Powered activation and rewind now retain
+  that threshold. The gate compares 8,825 of 8,945 planned rows on both
+  sources. Grouped errors drop from 985 to 974, with 372 field/row pairs
+  removed and four added only on previously divergent rows from frame 2077.
+
+Both gates completed with zero trace warnings. The Java 25 queued command
+used `-Dmse=off -Ptrace-segments,trace-replay-r7`, the verified S3K ROM
+and surfaceless EGL. The explicit R7 selection included the two trace
+classes above plus `TestPlayableSpriteMovement`,
+`TestSuperSpindashTable`, `TestSonic3kSuperStateRewind`,
+`TestGamePolicyArchitectureGuard`, `TestS3kAiz1SkipHeadless`,
+`TestSonic3kLevelLoading`, `TestSonic3kBootstrapResolver` and
+`TestSonic3kDecodingUtils`. All 293 focused checks passed, including
+the release and rewind witnesses, which fail independently on the parent
+source. Both R7 replay assertions record the residual divergences above. The same
+invocation also selected the ICZ2 boss/segment checks recorded below. There
+were zero execution errors or skips. Tests used source `b5085b2d4b` with
+the powered-form and ICZ2 patches together. Reports are in
+`target/l1-powered-and-icz`.

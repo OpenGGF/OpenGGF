@@ -1227,6 +1227,42 @@ public class TestPlayableSpriteMovement {
         }
 
         @Test
+        void s3kTailsReleasesAtHisNativePoweredChargeTier() throws Exception {
+                GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+                Camera camera = GameServices.camera();
+                camera.setMinX((short) 0);
+                camera.setMaxX((short) 0x400);
+                camera.setMaxY((short) 0x400);
+
+                for (boolean powered : new boolean[] {false, true}) {
+                        var tails = new Tails("tails", (short) 0x100, (short) 0x100);
+                        setGameRulesForTest(tails, GameRules.SONIC_3K);
+                        var controller = new Sonic3kSuperStateController(tails);
+                        tails.setSuperStateController(controller);
+                        if (powered) {
+                                controller.initializeEndingSuperTails();
+                                assertTrue(controller.isSuperTailsFormActive());
+                        }
+                        tails.setGroundSensors(new Sensor[] {
+                                fixedSensor(tails, Direction.DOWN, (byte) 0, (byte) 0),
+                                fixedSensor(tails, Direction.DOWN, (byte) 0, (byte) 0)
+                        });
+                        tails.setDirection(Direction.LEFT);
+                        tails.setAir(false);
+                        tails.setSpindash(true);
+                        tails.setSpindashCounter((short) 0x057B);
+
+                        new PlayableSpriteMovement(tails).handleMovement(
+                                false, false, false, false, false, false, false, false);
+
+                        assertFalse(tails.getSpindash());
+                        // word_1530E and word_15320 (sonic3k.asm:28827-28846)
+                        // select entry 5 from the high byte of the charge.
+                        assertEquals(powered ? -0x0C80 : -0x0A80, tails.getGSpeed());
+                }
+        }
+
+        @Test
         public void s3kSpindashReleaseChecksBoundaryBeforePublishingReleaseVelocity() throws Exception {
                 GameModuleRegistry.setCurrent(new Sonic3kGameModule());
                 setGameRulesForTest(GameRules.SONIC_3K);

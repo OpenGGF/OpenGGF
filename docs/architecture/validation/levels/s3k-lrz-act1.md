@@ -1,5 +1,20 @@
 # S3K Lava Reef Act 1 coverage matrix
 
+## Powered release and run animation — 2026-12-01
+
+The standalone Super Tails and powered Knuckles `lrz_2` fixtures both play
+native Lava Reef Act 1. Super Tails takes the `word_15320` release tier in
+`loc_152A8` (sonic3k.asm:28792-28800). The ordinary Tails release and the
+Sonic/Knuckles powered table retain their own speeds. Knuckles keeps the
+`loc_17E2E` (sonic3k.asm:33177-33186) run threshold when his form activates
+and when the powered profile is restored.
+
+The movement witness checks ordinary and powered release at the same charge.
+The Knuckles witness checks the effective profile after ordinary activation
+and after restoring a powered snapshot. The [completed replay comparisons](../../../status/trace-frontier-log.md#2026-12-01--s3k-lava-reef-1-powered-release-and-run-animation)
+cover the elevator release and terrain landing. The later replay divergences
+and broader route and presentation obligations remain open.
+
 Title-owned enemy-art batch (2026-11-07): the [LRZ submission audit](../../audits/2026-11-07-lrz-enemy-art-submission.md)
 records the missing native Fireworm-segments/Iwamodoki/Toxomister recipe for both
 acts. `TestLrzEnemyKosOwner` proves admission, ROM order/destinations, completion

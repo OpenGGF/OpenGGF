@@ -12,6 +12,7 @@ import com.openggf.sprites.playable.SuperState;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.sprites.playable.SuperStateController;
 import com.openggf.sprites.playable.Tails;
+import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.animation.SpriteAnimationSet;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
 import com.openggf.tests.FullReset;
@@ -186,6 +187,31 @@ class TestSonic3kSuperStateRewind {
         assertEquals(SuperState.SUPER, controller.getState());
         assertEquals(PhysicsProfile.SONIC_3K_SUPER_SONIC, sonic.getPhysicsProfile());
         assertEquals(ringsAtSnapshot, sonic.getRingCount());
+    }
+
+    @Test
+    void poweredKnucklesRetainsHisNativeRunThresholdThroughRewind() {
+        var knuckles = new Knuckles("knuckles", (short) 0, (short) 0);
+        GameServices.sprites().clearAllSprites();
+        GameServices.sprites().addSprite(knuckles, "knuckles");
+        knuckles.setRingCount(50);
+        knuckles.setAnimationProfile(new ScriptedVelocityAnimationProfile().setRunSpeedThreshold(0x600));
+        var knucklesController = new Sonic3kSuperStateController(knuckles);
+        knuckles.setSuperStateController(knucklesController);
+
+        assertTrue(knucklesController.activateFromAirAbility());
+        for (int pass = 0; pass < 16; pass++) {
+            knucklesController.update();
+        }
+        assertEquals(SuperState.SUPER, knucklesController.getState());
+        assertEquals(0x600, ((ScriptedVelocityAnimationProfile) knuckles.getAnimationProfile()).getRunSpeedThreshold());
+        var powered = knuckles.captureRewindState();
+
+        knucklesController.debugDeactivate();
+        knuckles.restoreRewindState(powered);
+
+        assertEquals(SuperState.SUPER, knucklesController.getState());
+        assertEquals(0x600, ((ScriptedVelocityAnimationProfile) knuckles.getAnimationProfile()).getRunSpeedThreshold());
     }
 
     @Test

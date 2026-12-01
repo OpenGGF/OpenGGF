@@ -152,6 +152,10 @@ timer boundary. Scattered-ring recollection remains V-int-origin dependent under
 [S2 replay limits at sub-frame load boundaries](known-discrepancies.md#s2-replay-limits-at-sub-frame-load-boundaries);
 progressive HUD pixels and integrated recollection remain lead qualification work.
 
+The [LRZ1 powered-form record](../architecture/validation/levels/s3k-lrz-act1.md#powered-release-and-run-animation--2026-12-01)
+covers the Super Tails release and powered Knuckles landing route comparisons,
+including the component movement and rewind witnesses.
+
 LRZ1 slab and crusher maintenance (2026-12-01): the
 [Act 1 matrix](../architecture/validation/levels/s3k-lrz-act1.md#collapsing-slab-and-crusher-cleanup-2026-12-01)
 records the collapse-pass rider, final release and crusher art submission

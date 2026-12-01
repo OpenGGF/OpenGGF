@@ -51,6 +51,9 @@ under the matching area heading; see the
 - **IceCap tension platforms** use the player's incoming collision radius on
   landing and the rider's current radius during continued rides.
 
+- **Super Tails** uses his cartridge spindash release speeds. Powered
+  Knuckles keeps his run animation threshold on transformation and rewind.
+
 - **Lava Reef's collapsing slabs** preserve existing riders on the pass that
   starts the collapse and resume catching players on the following pass. The
   rock crusher restores Fireworm and Iwamodoki art when it retires.
