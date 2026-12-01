@@ -770,13 +770,15 @@ public class TestTornadoObjectInstance {
 
         tornado.setServices(new CheckpointServices(registry.currentObject()));
         setField(tornado, "routineSecondary", 2);
-        setField(tornado, "scriptTimer", 2);
+        setField(tornado, "scriptTimer", 1);
 
         invokePrivate(tornado, "updateWfzStart",
                 new Class<?>[]{int.class, AbstractPlayableSprite.class}, 1, main);
 
         assertEquals(0x08, tornado.snapshot().statusByte(),
                 "ObjB2 status must retain SolidObject's p1_standing bit after the WFZ checkpoint");
+        assertEquals(2, tornado.snapshot().routineSecondary(),
+                "ObjB2 still runs the riding routine when its countdown reaches zero");
     }
 
     @Test

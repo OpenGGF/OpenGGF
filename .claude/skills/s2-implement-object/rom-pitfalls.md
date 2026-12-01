@@ -222,14 +222,16 @@ routine's case 0. If they live in separate frames in ROM (each ends in
 `rts` from a dispatcher), preserve the frame count in the engine — don't
 pre-resolve the inner init in the constructor.
 
-**What to check (cont).** For trace replay paths that rely on the
-pre-gameplay prelude (S2 v9.2-s2 native-prelude mode), expose a
-`compensateForCollapsedInit()` hook that the trace replay bootstrap can
-call to add the missing frame's worth of state changes. Gate it by zone /
-condition so it doesn't fire in normal play.
+**Check the countdown branch too.** Wing Fortress's Tornado executes both
+initialization passes and still moves when its decremented counter reaches
+zero. `ObjB2_Main_WFZ_Start_main` (s2.asm:79018-79037) uses `bmi` to enter
+the shot-down routine on a negative value. Stopping at zero creates the same
+one-pass timing error as collapsed initialization. Exercise both edges in
+normal dispatch and let the title's object passes advance the countdown.
 
-**ROM citation.** `docs/s2disasm/s2.asm:78271-78284` (`ObjB2_Init` outer
-dispatch) + `s2.asm:78368-78372` (`ObjB2_Main_WFZ_Start_init` inner case 0).
+**ROM citation.** `ObjB2_Init` (s2.asm:78914-78928) selects the outer routine.
+`ObjB2_Main_WFZ_Start_init` (s2.asm:79011-79015) sets the countdown on the
+following dispatch.
 
 **Originating commit.** `44d7939e1 fix(s2): WFZ Tornado collapsed two-frame
 init compensation`.

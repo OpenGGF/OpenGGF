@@ -125691,3 +125691,87 @@ against slot 28, the Death Egg Robot's back forearm. At player dispatch
 the engine reports the arm at `$0753,$0156`. The previous completed native
 row has it at `$075B,$0168`. Both the punch phase and fractional Y
 movement need attribution before changing the object.
+
+## 2026-12-01 - S2 and KiS2 checkpoint returns and Tornado title passes
+
+EHZ2 special-stage returns re-enter at the authored star post before the
+locked player loop. The standalone importer verifies the post identifier
+against the manifest's arm and return transitions and resolves its position
+from the stage's ROM-loaded Obj79. `Obj79_SaveData` (s2.asm:44734-44739)
+saves the post's centre, and `Obj79_LoadData` (s2.asm:44776-44779) restores it
+before `LevelSizeLoad` derives the camera. The first ten player history
+writes capture the fall from the post's Y of `$03E9` to the terrain at
+`$03F0`. Standalone Tornado entries take their initial player centre from the
+engine's native StartLocations. The recorder supplies the placement branch
+and checkpoint identifier. Both recaptured manifests and all sixteen
+comparison payloads across the eight entries match the committed data.
+
+Both entry paths run the production title owner. The leading object pass
+and the 25 locked passes write the history from live player dispatch before
+ObjB2 can move the rider. `Level_TtlCard` (s2.asm:4914-4932) dispatches
+`DeformBgLayer` before the leading pass, and `LevEvents_SCZ_Routine1`
+(s2.asm:21842-21846) sets the Sky Chase plane's velocity. Running this
+at the title's load-to-object boundary preserves that first camera step
+through to gameplay. In Wing Fortress, `ObjB2_Main_WFZ_Start_main`
+(s2.asm:79018-79037) takes the shot-down branch only after the plane's
+countdown becomes negative. This retains the movement at zero and removes
+the legacy replay's one-tick countdown adjustment.
+
+Verification ran in the L4 worktree over `8acaf4ff23` with the verified
+S2 REV01 and KiS2 lock-on ROMs. The focused command used these selectors.
+
+```bash
+selectors=(
+  TestS2NativeEntryHistory
+  TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg25Scz1SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg26Scz1SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg27Wfz1SegmentTraceReplay
+  TestKis2CompleteEmeraldsSeg8Ehz2SegmentTraceReplay
+  TestKis2CompleteEmeraldsSeg26Scz1SegmentTraceReplay
+  TestKis2CompleteEmeraldsSeg27Scz1SegmentTraceReplay
+  TestKis2CompleteEmeraldsSeg28Wfz1SegmentTraceReplay
+  TestSczSpawnOnTornado TestTodo11_SCZEventSpecs SwScrlSczTest
+  TestTornadoObjectInstance TestS2SczLevelSelectTraceReplay
+  TestS2WfzLevelSelectTraceReplay TestKis2SoloHistoryPrelude
+  TestTraceReplayStartPositionPolicy TestTraceSegmentCarriedStateResolution
+  TestTraceReplayInvariantGuard
+)
+selected=$(IFS=,; printf '%s' "${selectors[*]}")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl -Dsurefire.forkCount=1 \
+  -Dopenggf.surefire.reports=target/l4-native-entry/surefire \
+  -Dopenggf.trace.reports=target/l4-native-entry/trace-reports \
+  "-Dtest=$selected" test -B
+```
+
+All eight leaves completed their comparison gates and report zero bootstrap
+errors. The baseline is the fleet run at `f875283ace`.
+
+| Campaign segment | Compared rows | Grouped errors before → after | First remaining error |
+| --- | ---: | ---: | --- |
+| S2 Seg7Ehz2 | 3,997 | 364 → 0 | Pass |
+| S2 Seg25Scz1 | 4,707 | 5,635 → 3,414 | 1984 ground speed `$0AF4/$0000` |
+| S2 Seg26Scz1 | 7,611 | 8,785 → 8,816 | 1258 Y speed `+$0518/-$0400` |
+| S2 Seg27Wfz1 | 9,667 | 5,154 → 3,912 | 1544 X speed `$02D6/$028E` |
+| KiS2 Seg8Ehz2 | 3,222 | 1,568 → 9 | 2275 camera X `$2AB0/$2AAF` |
+| KiS2 Seg26Scz1 | 1,644 | 1,182 → 1,019 | 2 pilot DPLC outstanding IDs `[]/[0]` |
+| KiS2 Seg27Scz1 | 7,638 | 5,876 → 5,756 | 2 pilot DPLC outstanding IDs `[]/[2]` |
+| KiS2 Seg28Wfz1 | 14,347 | 8,855 → 8,759 | 2 pilot DPLC outstanding IDs `[]/[0]` |
+
+The focused batch ran 130 cases with 123 passes, seven later trace failures,
+zero execution errors and zero skips. This includes eight passing history
+and first-gameplay art publication regressions, both Tornado level-select
+controls, and the zero-countdown object regression. S2 Seg26Scz1 has 31
+additional grouped errors. Expanded per-field error samples fall from
+80,950 to 45,788. The first newly divergent field is a third dynamic-art
+edge at frame 3990, after the frame-1258 movement divergence.
+
+KiS2's `ObjB2_Animate_Pilot` reaches `LoadTailsDynPLC_Part2`
+(kis2disasm/s2.asm:82918-82945). The pinned TraceChaser KiS2 profile
+observes the Knuckles decision windows and omits the Tails bank. Qualifying
+that recorder coverage is a follow-up. KiS2 EHZ2's next comparison exposes
+the post-boss camera minimum. A scratch observer adding the per-frame
+minimum write in `LevEvents_EHZ2_Routine4` (kis2disasm/s2.asm:21172-21179)
+holds the camera at `$2AB0` past frame 2275 and reaches the next load-queue
+disagreement at frame 2578.

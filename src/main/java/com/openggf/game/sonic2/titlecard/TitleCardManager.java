@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.titlecard;
 
 import com.openggf.game.sonic2.constants.Sonic2Constants;
+import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.resources.Sonic2PlcService;
 import com.openggf.game.sonic2.resources.Sonic2RuntimePlcPublisher;
 import com.openggf.game.sonic2.Sonic2ObjectArtProvider;
@@ -747,6 +748,13 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
             zoneTileUploadFramesLeft--;
         }
         if (zoneTileUploadFramesLeft <= 0) {
+            var level = GameServices.levelOrNull();
+            if (level != null && level.getRomZoneId() == Sonic2ZoneConstants.ROM_ZONE_SCZ) {
+                // Level_TtlCard (s2.asm:4914-4932) calls DeformBgLayer after
+                // LevelSizeLoad. LevEvents_SCZ_Routine1 (s2.asm:21842-21846)
+                // sets the plane velocity before the leading RunObjects.
+                level.advanceCameraDrivenScrollForFrame();
+            }
             enterLeftSwooshExit();
         }
     }

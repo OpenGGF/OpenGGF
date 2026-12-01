@@ -1793,3 +1793,7 @@ under the matching area heading; see the
   the single entry-state import consumes S2-family manifest destination rings.
   Fresh KiS2 campaign entries record the ROM's placement branch so replay
   fills the player-history buffer before the initial terrain probe.
+  S2 and KiS2 checkpoint returns and Tornado starts replay the locked title
+  passes from native placement. Sky Chase initializes the Tornado's velocity
+  before the first object pass, and Wing Fortress moves the plane on the
+  last tick of its opening countdown.

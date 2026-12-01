@@ -9,6 +9,8 @@
   "trace_frame_count": 9667,
   "start_x": "0x0077",
   "start_y": "0x04C8",
+  "level_entry_placement_source": "start_table",
+  "last_star_post_hit": 0,
   "characters": ["sonic", "tails"],
   "main_character": "sonic",
   "sidekicks": ["tails"],
