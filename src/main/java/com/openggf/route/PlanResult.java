@@ -20,12 +20,12 @@ public sealed interface PlanResult {
     }
 
     /**
-     * No applicable route. {@code bestDraft} is the furthest unqualified row prefix the search
-     * held, a diagnostic for a person to inspect; it cannot be written as a route.
+     * No applicable route. {@code bestDraft} is the best unqualified row prefix the search
+     * retained, a diagnostic for a person to inspect; it cannot be written as a route.
      */
     record Stopped(StopReason reason, String detail, int bestProgress, InputTape bestDraft, WorkReport work)
             implements PlanResult {
-        /** Output rows of the furthest prefix the search held. */
+        /** Output rows of the retained diagnostic prefix. */
         public int furthestRow() {
             return bestDraft.size();
         }

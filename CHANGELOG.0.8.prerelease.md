@@ -1022,8 +1022,11 @@ under the matching area heading; see the
     tally to end the run, so a finisher used to stay on the finish screen.
 
 ## Modding and tools
+
 - Native route programmes can require signed approach speed, ground or air
   state, and a takeoff window when planning or replaying a launch.
+  Landing goals explore different eligible takeoff rows and jump holds.
+  If a landing plan stops early, its diagnostic retains the highest-ranked unfinished flight.
 
 - Mutator Lab adds **Beta Flight** for Knuckles in Sonic 3 & Knuckles. It replaces
   his glide with the flight found in the unused Knuckles object of the Sonic 3 Winter

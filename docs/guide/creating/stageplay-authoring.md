@@ -615,7 +615,8 @@ This remains a bounded authoring preview; see the
 
 A route manifest can use a `motion` goal to require a signed minimum velocity
 at a region. Set `speed` to `INERTIA` for ground speed or `HORIZONTAL` for X
-velocity. `minimumSpeed` is a raw 8.8 magnitude. `direction` is `LEFT` or
+velocity. `minimumSpeed` is a raw 8.8 magnitude. Zero is treated as 1 so a
+stationary actor cannot satisfy a direction. `direction` is `LEFT` or
 `RIGHT` and refers to the signed velocity. Use `stance` to require
 `GROUNDED` or `AIRBORNE` at the destination.
 
@@ -629,3 +630,11 @@ The planner generates controller rows and replay checks the observed motion.
 The desktop and HUD editors still need structured controls for the speed
 source, threshold, direction, stance and takeoff window, plus a preview of
 both rectangles. The route manifest can express these goals now.
+
+Add an optional `landingRegion` rectangle to a motion goal with a
+`takeoffWindow` to keep that leg active until the resulting flight lands.
+Touching down outside the rectangle requires a fresh qualified takeoff. The
+planner tries the first eligible takeoff row and up to four later eligible rows
+with different jump holds. It ranks partial attempts by their progress toward
+the landing rectangle. Both editor forms will also need a landing rectangle
+control.

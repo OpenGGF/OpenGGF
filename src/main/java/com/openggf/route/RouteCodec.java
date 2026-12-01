@@ -345,6 +345,7 @@ public final class RouteCodec {
                     goal.put("direction", motion.direction().name());
                     goal.put("stance", motion.stance().name());
                     motion.takeoffWindow().ifPresent(window -> putRegion(goal, "takeoffWindow", window));
+                    motion.landingRegion().ifPresent(landing -> putRegion(goal, "landingRegion", landing));
                 }
                 case RouteGoal.Wait wait -> { goal.put("kind", "wait"); goal.put("rows", wait.rows()); }
                 case RouteGoal.EnterBoundary ignored -> goal.put("kind", "enter-boundary");
@@ -367,13 +368,12 @@ public final class RouteCodec {
                 case "motion" -> {
                     var required = Set.of("kind", "player", "region", "speed", "minimumSpeed", "direction", "stance");
                     object(goal, "goal", Set.of("kind", "player", "region", "speed", "minimumSpeed",
-                            "direction", "stance", "takeoffWindow"), required);
+                            "direction", "stance", "takeoffWindow", "landingRegion"), required);
                     yield new RouteGoal.Motion(PlayerSlot.valueOf(text(goal, "player")), readRegion(goal, "region"),
                             RouteGoal.Motion.Speed.valueOf(text(goal, "speed")), integer(goal, "minimumSpeed"),
                             RouteGoal.Motion.Direction.valueOf(text(goal, "direction")),
                             RouteGoal.Motion.Stance.valueOf(text(goal, "stance")),
-                            goal.has("takeoffWindow") ? java.util.Optional.of(readRegion(goal, "takeoffWindow"))
-                                    : java.util.Optional.empty());
+                            optionalRegion(goal, "takeoffWindow"), optionalRegion(goal, "landingRegion"));
                 }
                 case "wait" -> {
                     object(goal, "goal", Set.of("kind", "rows"), Set.of("kind", "rows"));
@@ -392,6 +392,10 @@ public final class RouteCodec {
 
     private static void putRegion(ObjectNode node, String name, Region region) {
         node.putArray(name).add(region.left()).add(region.top()).add(region.right()).add(region.bottom());
+    }
+
+    private static java.util.Optional<Region> optionalRegion(JsonNode node, String name) throws IOException {
+        return node.has(name) ? java.util.Optional.of(readRegion(node, name)) : java.util.Optional.empty();
     }
 
     private static Region readRegion(JsonNode node, String name) throws IOException {

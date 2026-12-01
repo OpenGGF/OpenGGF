@@ -501,10 +501,21 @@ public final class RouteTapeWorkspace {
     public record GoalRow(String id, String player, String predicate) { }
 
     public List<GoalRow> goalRows() {
-        return goals.legs().stream().map(leg -> new GoalRow(leg.id(),
-                leg.goal() instanceof com.openggf.route.RouteGoal.Achieve a ? playerChip(a.condition()) : "Both",
-                leg.goal() instanceof com.openggf.route.RouteGoal.Achieve a ? goalSummary(a.condition())
-                        : UiMessages.text("editor.route_tape.goal_boundary"))).toList();
+        return goals.legs().stream().map(leg -> switch (leg.goal()) {
+            case com.openggf.route.RouteGoal.Achieve a ->
+                    new GoalRow(leg.id(), playerChip(a.condition()), goalSummary(a.condition()));
+            case com.openggf.route.RouteGoal.Motion motion ->
+                    new GoalRow(leg.id(), motion.player().name(), motionSummary(motion));
+            case com.openggf.route.RouteGoal.Wait wait ->
+                    new GoalRow(leg.id(), "Both", "Wait " + wait.rows() + " neutral rows");
+            case com.openggf.route.RouteGoal.EnterBoundary ignored ->
+                    new GoalRow(leg.id(), "Both", UiMessages.text("editor.route_tape.goal_boundary"));
+        }).toList();
+    }
+
+    private static String motionSummary(com.openggf.route.RouteGoal.Motion motion) {
+        return motion.stance() + " " + motion.direction() + " " + motion.speed()
+                + " ≥ " + Math.max(1, motion.minimumSpeed());
     }
 
     private String goalSummary(com.openggf.route.SamplePredicate predicate) {
@@ -565,8 +576,7 @@ public final class RouteTapeWorkspace {
         for (var leg : program.legs()) {
             String goal = switch (leg.goal()) {
                 case com.openggf.route.RouteGoal.Achieve achieve -> predicateText(achieve.condition());
-                case com.openggf.route.RouteGoal.Motion motion -> motion.player() + " " + motion.stance()
-                        + " " + motion.direction() + " " + motion.speed() + " ≥ " + motion.minimumSpeed();
+                case com.openggf.route.RouteGoal.Motion motion -> motion.player() + " " + motionSummary(motion);
                 case com.openggf.route.RouteGoal.Wait wait -> "Wait " + wait.rows() + " neutral rows";
                 case com.openggf.route.RouteGoal.EnterBoundary ignored -> UiMessages.text("editor.route_tape.goal_boundary");
             };
