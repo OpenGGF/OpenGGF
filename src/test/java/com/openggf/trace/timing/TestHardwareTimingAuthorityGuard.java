@@ -786,6 +786,62 @@ class TestHardwareTimingAuthorityGuard {
         return violations;
     }
 
+    private static final String RESULTS_SETUP_PORT = "com/openggf/trace/timing/SpecialResultsSetupTimingPort.java";
+    private static final String RESULTS_SETUP_OWNER =
+            "com/openggf/game/soniccd/special/CdSpecialStageResultsSetup.java";
+    private static final String RESULTS_SETUP_PROVIDER =
+            "com/openggf/game/soniccd/special/CdSpecialStageProvider.java";
+
+    @Test
+    void resultsSetupTimingIsRestrictedToThePreparedSpmmContinuation() throws IOException {
+        List<String> violations = new ArrayList<>();
+        for (SourceFile source : productionSources()) {
+            violations.addAll(scanResultsSetupTiming(source.relativePath(), source.content()));
+        }
+        assertNoViolations("results timing can only admit prepared SPMM setup", violations);
+        assertDetected(scanResultsSetupTiming("com/openggf/trace/TraceData.java",
+                "class C { String f = \"special_results_setup_\" + \"timing.jsonl\"; }"));
+        assertDetected(scanResultsSetupTiming("com/openggf/GameLoop.java",
+                "class C { void run() { setup.installResultsSetupAdmission(null); } }"));
+        assertDetected(scanResultsSetupTiming(RESULTS_SETUP_PROVIDER,
+                "class C { void run() { port.admitResultsSetup(ordinal, identity); } }"));
+        assertDetected(scanResultsSetupTiming(RESULTS_SETUP_PORT, "import com.openggf.game.GameServices;"));
+        assertDetected(scanResultsSetupTiming(CD_RUN, "class C { void run() { GameServices.level(); } }"));
+    }
+
+    private static List<String> scanResultsSetupTiming(String relative, String source) {
+        List<String> violations = new ArrayList<>();
+        String code = stripCommentsAndStrings(source);
+        if (!relative.equals(RESULTS_SETUP_PORT)) {
+            if (Pattern.compile("\"[^\"\\n]*(?:special_results_setup_|results_setup_lag|results_setup_end)[^\"\\n]*\"")
+                    .matcher(stripCommentsPreservingStrings(source)).find()) {
+                violations.add(relative + " names the results setup stream outside its timing port");
+            }
+            if (!relative.equals(CD_RUN)) {
+                violations.addAll(scanAccess(relative, code, Pattern.compile(
+                        "\\b(?:SpecialResultsSetupTimingPort|admitResultsSetup)\\b"),
+                        " reaches the results setup timing port outside the CD run coordinator"));
+            }
+        } else if (IMPORT_DECLARATION.matcher(code).results().anyMatch(
+                imported -> imported.group(1).startsWith("com.openggf.")
+                        && !imported.group(1).startsWith(TIMING_PACKAGE_PREFIX + "."))) {
+            violations.add(relative + " reaches outside the timing package");
+        }
+        if (!Set.of(CD_RUN, RESULTS_SETUP_PROVIDER).contains(relative)) {
+            violations.addAll(scanAccess(relative, code, Pattern.compile("\\binstallResultsSetupAdmission\\b"),
+                    " installs setup admission outside the CD run coordinator"));
+        }
+        if (!relative.equals(RESULTS_SETUP_OWNER)) {
+            violations.addAll(scanAccess(relative, code, Pattern.compile("\\bresultsSetupReady\\b"),
+                    " admits setup outside its SPMM production continuation"));
+        }
+        if (Set.of(RESULTS_SETUP_PORT, CD_RUN).contains(relative)
+                && (ROOT_GAMEPLAY_MUTATION.matcher(code).find() || REFLECTIVE_GAMEPLAY_ACCESS.matcher(code).find())) {
+            violations.add(relative + " reaches gameplay state outside the setup admission boundary");
+        }
+        return violations;
+    }
+
     private static List<String> scanVIntServiceAccess(String relative, String source) {
         List<String> violations = new ArrayList<>();
         if (!relative.equals("com/openggf/trace/timing/VIntServiceTimingStreamLoader.java")

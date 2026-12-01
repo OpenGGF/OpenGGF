@@ -1073,7 +1073,10 @@ under the matching area heading; see the
 - Sonic CD campaign capture recognizes giant-ring entry, special-stage gameplay
   and results, and the return to the next act. The local replay diagnostic
   reports the first differing physical row and checks the Time Stone mask at
-  return. Replay now preserves serviced lag during the native entry fade.
+  return. Replay preserves serviced lag during the native entry fade and
+  SPMM results setup. Sonic CD uses its 24-pass whiteouts, starts tallying
+  after the final results fade VSync, and lets the returning level install
+  its own title object.
   The first gameplay update follows the final fade VSync in live play and
   replay.
 

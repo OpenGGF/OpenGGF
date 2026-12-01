@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -32,25 +33,36 @@ class TestCdSpecialStageResults {
     @Test
     void theTallyWaitsForTheFadeFromWhite() {
         var results = new CdSpecialStageResults(result(1), 0, 5000, 3);
-        for (int f = 0; f < CdSpecialStageResults.FADE_IN_FRAMES; f++) {
+        for (int f = 0; f < CdSpecialStageResults.FADE_IN_FRAMES - 1; f++) {
             results.frame(true); // Start is not read until Results_MainLoop
             assertEquals(0, results.score(), "fade frame " + f);
             assertFalse(results.isComplete());
         }
-        results.frame(false);
-        assertEquals(20, results.score(), "the first main-loop pass moves 20 points");
+        results.frame(true);
+        assertFalse(results.isComplete());
+        assertEquals(20, results.score(), "the first tally follows the last fade VSync");
         assertEquals(List.of(CdSpecialSound.TALLY), results.sounds());
+    }
+
+    @Test
+    void productionSetupIsImmediateWithoutRecordedAdmission() {
+        var results = new CdSpecialStageResults(result(1), 0, 5000, 3);
+        var preparation = new CdSpecialStageResultsSetup(0, "resident operation", () -> results);
+        assertSame(results, preparation.resume(null));
+        assertEquals(0, results.frameCount());
     }
 
     @Test
     void theRingBonusTalliesBeforeTheTimeBonusThenKaChing() {
         var results = new CdSpecialStageResults(result(1), 0, 5000, 3);
         for (int f = 0; f < CdSpecialStageResults.FADE_IN_FRAMES; f++) results.frame(false);
-        for (int f = 0; f < 10; f++) results.frame(false);
+        for (int f = 0; f < 9; f++) results.frame(false);
         assertEquals(0, results.ringBonus());
         assertEquals(100, results.timeBonus());
         for (int f = 0; f < 5; f++) results.frame(false);
         assertEquals(300, results.score());
+        assertEquals(List.of(CdSpecialSound.TALLY), results.sounds());
+        results.frame(false);
         assertEquals(List.of(CdSpecialSound.TALLY, CdSpecialSound.KACHING), results.sounds());
     }
 

@@ -9,6 +9,8 @@ import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdNativeFile;
 import com.openggf.game.soniccd.special.CdSpecialStageResults;
+import com.openggf.game.soniccd.special.CdSpecialStageResultsSetup;
+import com.openggf.game.soniccd.special.CdSpecialStageProvider;
 import com.openggf.game.soniccd.special.CdSpecialStageSession;
 import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.game.soniccd.timetravel.CdTimeZone;
@@ -20,6 +22,7 @@ import com.openggf.trace.timing.HardwareTimingSchedule;
 import com.openggf.trace.timing.HardwareTimingStreamLoader;
 import com.openggf.trace.timing.HardwareTimingReplayPort;
 import com.openggf.trace.timing.SpecialStageFadeTimingPort;
+import com.openggf.trace.timing.SpecialResultsSetupTimingPort;
 import com.openggf.trace.timing.TraceHardwareTimingBoundaryObserver;
 
 import java.io.IOException;
@@ -45,16 +48,19 @@ public final class CdRunReplaySession {
         GameMode mode() { return stage == null ? excursion.mode() : GameMode.LEVEL; }
     }
     private final HardwareTimingSchedule readiness;
+    private final SpecialResultsSetupTimingPort resultsSetupTiming;
+    private CdSpecialStageProvider resultsSetupOwner;
     private HardwareTimingReplayPort readinessPort;
     private GameplayModeContext readinessRuntime;
     private int segment;
     private int movieRow;
 
     private CdRunReplaySession(TraceRunManifest manifest, List<Program> programs,
-                               HardwareTimingSchedule readiness) {
+                               HardwareTimingSchedule readiness, SpecialResultsSetupTimingPort resultsSetupTiming) {
         this.manifest = manifest;
         this.programs = List.copyOf(programs);
         this.readiness = readiness;
+        this.resultsSetupTiming = resultsSetupTiming;
         this.movieRow = firstStage().movieOffset();
     }
 
@@ -70,6 +76,10 @@ public final class CdRunReplaySession {
         }
         manifest.validate(root);
         SpecialStageFadeTimingPort.load(root, 0, false);
+        var gaps = manifest.transitions().stream().filter(edge -> "special_results".equals(edge.entryKind()))
+                .map(edge -> new SpecialResultsSetupTimingPort.Gap(edge.modeChangeBk2Frame(),
+                        manifest.segments().get(edge.toSegment()).bk2FrameOffset())).toList();
+        var resultsSetupTiming = SpecialResultsSetupTimingPort.load(root, gaps, true);
         List<Program> programs = new ArrayList<>();
         CdStageReplaySession previousLevel = null;
         String movieSha256 = null;
@@ -80,6 +90,7 @@ public final class CdRunReplaySession {
             }
             var fadeTiming = SpecialStageFadeTimingPort.load(directory, member.traceFrameCount(),
                     "special_stage".equals(member.kind()));
+            SpecialResultsSetupTimingPort.load(directory, List.of(), false);
             if (!"level".equals(member.kind())) {
                 var excursion = CdSpecialProgramReplay.prepare(directory, member, manifest,
                         programs.getFirst().stage().movie(), movieSha256);
@@ -127,7 +138,7 @@ public final class CdRunReplaySession {
         if (!readiness.hasRecordedInput()) {
             throw new IOException("Sonic CD continuous replay requires recorded stage readiness: " + root);
         }
-        return new CdRunReplaySession(manifest, programs, readiness);
+        return new CdRunReplaySession(manifest, programs, readiness, resultsSetupTiming);
     }
 
     /** After standalone bootstrap, start the run-local ordinal namespace. */
@@ -136,6 +147,8 @@ public final class CdRunReplaySession {
         if (!(runtime.getWorldSession().getDataSource() instanceof CdDiscDataSource disc)) {
             throw new IOException("Recorded stage readiness requires the opened disc");
         }
+        resultsSetupTiming.validateDiscIdentity(CdSpecialStageResultsSetup.fingerprint(
+                disc.programEntryFingerprint(CdNativeFile.SPECMAIN)));
         int ordinal = 0;
         for (var transition : manifest.transitions()) {
             if ("special_results".equals(transition.entryKind())) continue;
@@ -153,6 +166,10 @@ public final class CdRunReplaySession {
         runtime.setHardwareTimingBoundaryObserver(
                 new TraceHardwareTimingBoundaryObserver(readinessPort).stageLoadEntryOnly());
         readinessRuntime = runtime;
+        if (!resultsSetupTiming.setups().isEmpty()) {
+            resultsSetupOwner = (CdSpecialStageProvider) runtime.getWorldSession().getGameModule().getSpecialStageProvider();
+            resultsSetupOwner.installResultsSetupAdmission(resultsSetupTiming::admitResultsSetup);
+        }
     }
 
     /** The physical movie cursor owns the gap's dedicated readiness latch. */
@@ -160,6 +177,7 @@ public final class CdRunReplaySession {
         nextProgram();
         if (readinessPort == null) throw new IllegalStateException("Stage readiness is not installed");
         readinessPort.beginRawFrame(movieRow);
+        resultsSetupTiming.beginResultsSetupRow(movieRow);
     }
 
     public void verifyStageReadinessComplete() {
@@ -167,8 +185,10 @@ public final class CdRunReplaySession {
         if (readinessPort != null) {
             try {
                 readinessPort.verifyRunComplete();
+                resultsSetupTiming.verifyResultsSetupsComplete();
             } finally {
                 readinessRuntime.setHardwareTimingBoundaryObserver(null);
+                if (resultsSetupOwner != null) resultsSetupOwner.installResultsSetupAdmission(null);
             }
         }
     }
@@ -201,6 +221,7 @@ public final class CdRunReplaySession {
     public boolean consumeTransitionRow(CdStagePayload loaded, GameMode programEntered) throws IOException {
         var next = nextProgram();
         readinessPort.verifyStageEntryRow();
+        resultsSetupTiming.verifyResultsSetupRow();
         int expectedRow = next.movieOffset();
         GameMode observed = loaded != null ? GameMode.LEVEL : programEntered;
         if (observed != null && (observed != next.mode()
