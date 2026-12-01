@@ -113,6 +113,18 @@ New Game opening with the R11A full-act input sequence shifted by the
 difference in native stage entry rows. The cold native run and independent
 probe use controller input alone.
 
+The independent probes log one-based completed frames. At zero-based BK2
+rows 6947, 4858 and 4842 the destination is in the main loop with
+`levelFrames = 0`. The recorder opens the segment after those rows and
+samples the next advance, where `levelFrames = 1`, at the published
+offsets 6948, 4859 and 4843. Each destination's input is neutral from
+one row before its first iteration through movie end. The movie input
+ties at the published offset and minus one. At plus one it matches every
+available row and runs out of movie for the final sample. The earlier
+manifest mode change anchors source closure and supplies no destination
+input samples. The alignment guard uses only available rows to detect
+input changes and still requires every row at the published offset.
+
 With the existing trace bootstrap and load-time simulation `NONE`, the
 production loads appear at BK2 rows 6631, 4578 and 4557 respectively, 317,
 281 and 286 rows earlier than native. The first comparable act-clear state
