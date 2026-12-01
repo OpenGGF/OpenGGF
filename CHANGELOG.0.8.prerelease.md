@@ -56,7 +56,8 @@ under the matching area heading; see the
   reaches medium speed in Knuckles in Sonic 2 and Sonic 3 & Knuckles.
 
 - **Knuckles in Sonic 2** restarts his running animation when the signpost
-  ends his Super form.
+  ends his Super form and keeps the cartridge's push animation timing in
+  both forms.
 
 - Cartridge object placement follows the ROM's stored record order, so an
   out-of-range entry holds the records behind it until the camera reaches it.

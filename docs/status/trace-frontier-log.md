@@ -125709,3 +125709,30 @@ from frame 2481, `y_speed`, and 2,107 grouped errors to zero divergences
 or warnings across all 5,183 rows. The candidate also passed the focused
 placement, ROM parser, S3K keep-green, and CD authored-order controls
 for 131 passes overall with zero skips.
+
+## 2026-12-01 — KiS2 Super push animation delay
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `e4aec6bb28`.
+In Mystic Cave Act 2, the native push script starts mapping $CF on frame
+2622 with ground speed $0018. `SAnim_Push` reloads the timer with
+`($0800 - $0018) >> 8 = 7`, advancing to mapping $D0 and submitting its
+art on frame 2630 (docs/kis2disasm/s2.asm:41517-41535). The Super profile
+copy had restored the shared default shift of six, with a timer reload
+of 31. The run-speed threshold copy now retains the configured shift.
+
+- The placement checkpoint's cross-game replay sample was rerun with
+  `TestKis2CompleteEmeraldsSeg19Mcz1SegmentTraceReplay`,
+  `TestKis2CompleteEmeraldsSeg20Mcz2SegmentTraceReplay`,
+  `TestKis2SuperStateController`, `TestPlayableSpriteAnimation`,
+  `TestSonic2SuperReversionAnimation`, `TestS3kAiz1SkipHeadless`,
+  `TestSonic3kLevelLoading`, `TestSonic3kBootstrapResolver`, and
+  `TestSonic3kDecodingUtils` through `maven_queue.py -Dmse=off -Ptrace-replay`.
+  All 26 previously green replay cases stayed green, and MCZ1 passed all
+  7,009 rows. There were 144 passes, one Seg20 assertion, and zero skips.
+  The test composition included L5's `f2453c2424` runtime prerequisite.
+- Against the earlier `f59c76781d` run with the same prerequisite, MCZ2's
+  first error moved from frame 2630 art transfer to frame 2744 `y`
+  ($02A9 expected, $02A4 actual). Over 11,014 rows, mismatching field-frames
+  fell from 83,628 to 83,606 and grouped errors rose from 6,141 to 6,147.
+  The 140 newly mismatching field-frames are all art fields after the
+  remaining position divergence, beginning at frame 4265.

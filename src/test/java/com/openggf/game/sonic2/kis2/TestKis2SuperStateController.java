@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.kis2;
 
 import com.openggf.level.Palette;
+import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.playable.Knuckles;
 import com.openggf.tests.FullReset;
 import com.openggf.tests.SingletonResetExtension;
@@ -87,6 +88,7 @@ class TestKis2SuperStateController {
         var dump = Kis2TestRoms.lockOnDumpOrNull();
         assumeTrue(dump != null, "KiS2 lock-on dump required");
         var player = new Knuckles("knuckles", (short) 0, (short) 0);
+        player.setAnimationProfile(new ScriptedVelocityAnimationProfile().setPushDelayShift(8));
         player.addRings(100);
         player.setSuperSonic(true);
         var controller = new Kis2SuperStateController(player, dump);
@@ -99,6 +101,8 @@ class TestKis2SuperStateController {
         controller.updateNativeGlobalPaletteAfterObjects();
         assertEquals(com.openggf.sprites.playable.SuperState.SUPER, controller.getState());
         assertEquals(3, controller.captureRewindState().paletteTimer());
+        var poweredProfile = assertInstanceOf(ScriptedVelocityAnimationProfile.class, player.getAnimationProfile());
+        assertEquals(8, poweredProfile.getPushDelayShift(), "KiS2 SAnim_Push keeps its delay while powered");
         assertEquals(100, player.getRingCount(), "KiS2 seeds the drain counter at 60");
         var snapshot = controller.captureRewindState();
         for (int i = 0; i < 4; i++) controller.update();
