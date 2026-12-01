@@ -125937,3 +125937,40 @@ payloads are byte-identical. The walk still misses the MCZ2 transition
 at BK2 161600. The new first mismatch coincides with a rolling monitor
 break. Native Obj26 slot $13 publishes status zero before the break and
 creates the contents at frame 4439 while Sonic stays grounded.
+
+## 2026-12-01 — S2 monitor break reads live contact
+
+The native monitor in slot $13 at ($1C90,$0791) carries the Player 1
+standing bit on MCZ1 frame 4368 and clears it at frame 4372. It breaks
+from status zero on frame 4439 while Sonic stays grounded and rolling.
+A read-only probe reproduced all 26 crate-checkpoint comparison payloads.
+At engine touch counter 4440, with Sonic at ($1CA4,$0791), the live
+monitor standing bit and all player object-pushing bits were clear.
+The monitor's cached standing flag sent Sonic airborne.
+
+`Obj26_ChkOverEdge` (s2.asm:25648-25665) clears the monitor's standing bit
+on ride exit. `Obj26_Break` (s2.asm:25675-25688) checks the monitor's own
+player-contact bits and `Obj26_SpawnIcon` (s2.asm:25690-25699) clears them.
+The engine uses the live per-object contact state for these operations.
+Four focused cases exercise live and departed standing and pushing through
+the actual solid dispatch. Three fail on the previous bytecode and all four
+pass with the fix. The native competition control now establishes its
+Player 2 ride through the object manager and checks its retirement.
+
+Queued verification used Java 25, verified S2 REV01, local merge
+`7d1b8c8bda`, the published monitor and crate source patches, and
+monitor-break patch `4d8b2667bc3ef3ceba6e3eee0589a7ae201ae237`.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay '-Dtest=TestS2CompleteEmeraldRunChain,com.openggf.game.sonic2.objects.TestMonitorObjectInstance,TestLiveRewindMonitorState,TestLiveRewindMonitorPresentation,TestNativeCompetitionTouchResponseOrder,TestSonic2CompetitionMonitorConsumer,TestSonic2SuperBalance,TestSonic2RetailRingMonitor' -Dopenggf.surefire.reports=target/l5-chain-monitor-break/surefire -Dopenggf.trace.reports=target/l5-chain-monitor-break/trace test -B
+```
+
+All 74 focused cases pass. The strict chain still asserts, with zero
+execution errors and skips across 75 cases. MCZ1 goes from 36,804 grouped
+errors at frame 4439 to zero over 6,213 rows. The chain enters MCZ2 and
+compares all 8,610 rows. The first non-camera mismatch is MCZ2 frame 4012
+mapping frame $72 native versus $C2 engine, with 80,180 grouped errors.
+The next level advance into OOZ1 is absent at BK2 170381 in LEVEL.
+All 24 earlier segment payloads are byte-identical. The added transition
+brings the total to 25 gap receipts with the same five timing assertions.
+Standalone MCZ qualification remains with L6.

@@ -1,12 +1,16 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.TestEnvironment;
+import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 
 import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ExplosionObjectInstance;
@@ -17,11 +21,14 @@ import com.openggf.level.objects.TouchCategory;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.physics.Sensor;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InOrder;
 
 import java.lang.reflect.Field;
@@ -149,6 +156,59 @@ class TestMonitorObjectInstance {
         assertFalse(sonic.getAir());
     }
 
+    @ParameterizedTest(name = "standing={0}, leaves monitor={1}")
+    @CsvSource({"true, false", "true, true", "false, false", "false, true"})
+    @RequiresRom(SonicGame.SONIC_2)
+    void rollingBreakReadsOnlyLiveMonitorContacts(boolean standing, boolean leaveMonitor) throws Exception {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(0, 0)
+                .withFreshLevelStartLifecycle().build();
+        var player = fixture.sprite();
+        var objects = GameServices.level().getObjectManager();
+        int x = 0x100;
+        int y = 0x80;
+        var monitor = new MonitorObjectInstance(
+                new ObjectSpawn(x, y, 0x26, 0, 0, false, y), "Monitor");
+        objects.addDynamicObject(monitor);
+        player.setAir(false);
+        player.setAnimationId(Sonic2AnimationIds.WALK);
+        if (standing) {
+            NativePositionOps.writeXPosPreserveSubpixel(player, x);
+            NativePositionOps.writeYPosPreserveSubpixel(player,
+                    y - monitor.getSolidParams().groundHalfHeight() - player.getYRadius());
+            objects.forceRidingObjectForBootstrap(player, monitor);
+        } else {
+            NativePositionOps.writeXPosPreserveSubpixel(player, x + 0x19);
+            NativePositionOps.writeYPosPreserveSubpixel(player, y);
+            player.setXSpeed((short) -0x100);
+        }
+        objects.update(0, player, List.of(), 0, false, true, true);
+        assertEquals(standing, objects.hasObjectStandingBit(player, monitor));
+        assertEquals(!standing, ObjectManagerInternalAccess.objectPushedBy(objects, player, monitor));
+
+        if (leaveMonitor) {
+            NativePositionOps.writeXPosPreserveSubpixel(player, x + 0x30);
+            objects.update(0, player, List.of(), 1, false, true, true);
+            assertFalse(objects.hasObjectStandingBit(player, monitor));
+            assertFalse(ObjectManagerInternalAccess.objectPushedBy(objects, player, monitor));
+            assertFalse(player.isOnObject());
+            // The player returns at terrain height, rolling into the monitor.
+            NativePositionOps.writeXPosPreserveSubpixel(player, x + 0x14);
+            NativePositionOps.writeYPosPreserveSubpixel(player, y);
+            player.setAir(false);
+        }
+        player.setRolling(true);
+        player.setAnimationId(Sonic2AnimationIds.ROLL);
+        player.setYSpeed((short) 0);
+
+        monitor.onTouchResponse(player, TOUCH_RESULT, 2);
+
+        assertTrue(isBroken(monitor));
+        assertEquals(!leaveMonitor, player.getAir(), "only live monitor contact releases the player into air");
+        assertFalse(player.isOnObject());
+        assertFalse(objects.hasObjectStandingBit(player, monitor));
+        assertFalse(ObjectManagerInternalAccess.objectPushedBy(objects, player, monitor));
+    }
+
     @Test
     void touchFromAboveSpawnsMonitorContentsBeforeExplosion() {
         ObjectManager objectManager = mockObjectManager();
@@ -183,7 +243,7 @@ class TestMonitorObjectInstance {
     }
 
     @Test
-    void staleSidekickMonitorBitDoesNotReleaseSeparateObjectRideOnBreak() {
+    void rollingBreakKeepsSidekickContactOwnedByAnotherObject() {
         ObjectManager objectManager = mockObjectManager();
         SpriteManager spriteManager = mock(SpriteManager.class);
         MonitorObjectInstance monitor = new MonitorObjectInstance(
@@ -210,19 +270,16 @@ class TestMonitorObjectInstance {
         tails.setCpuControlled(true);
         tails.setOnObject(true);
         tails.setAir(true);
-        tails.setPushing(false);
+        tails.setPushing(true);
         when(spriteManager.getAllSprites()).thenReturn(List.of(tails));
-        when(objectManager.isRidingObject(tails, monitor)).thenReturn(false);
-
-        monitor.onSolidContact(tails, new com.openggf.level.objects.SolidContact(
-                false, true, false, false, true), 0);
 
         monitor.onTouchResponse(sonic, TOUCH_RESULT, 1);
 
         verify(spriteManager, never()).deferCrossPlayableMutationUntilPostTick(
                 any(AbstractPlayableSprite.class), any(Runnable.class));
         assertTrue(tails.isOnObject(),
-                "A stale Obj26 p2 bit must not clear Tails' separate Obj69 Status_OnObj latch");
+                "Tails keeps the OnObj bit owned by the other solid");
+        assertTrue(tails.getPushing());
         assertTrue(tails.getAir());
     }
 

@@ -40,7 +40,8 @@ under the matching area heading; see the
   the HUD timer stops in REV00 and REV01.
 
 - **Sonic 2 monitors** use the cartridge's edge threshold when a player
-  balances on top.
+  balances on top. A rolling player stays grounded when breaking a monitor
+  after leaving its solid contact.
 
 - **Sonic 2 moving crates** keep their riders in place while the cartridge's
   visibility check skips a carry step.

@@ -40,10 +40,14 @@ class TestSonic2CompetitionMonitorConsumer {
         var monitor = monitor();
         f.p2.setAnimationId(Sonic2AnimationIds.ROLL);
         assertFalse(monitor.isSolidFor(f.p2));
-        monitor.onSolidContact(f.p2, new SolidContact(true, false, false, true, false), 1);
+        f.objects.addDynamicObject(monitor);
+        f.objects.forceRidingObjectForBootstrap(f.p2, monitor);
+        assertTrue(f.objects.hasObjectStandingBit(f.p2, monitor));
         breakBy(monitor, 1);
         assertEquals(0, monitor.getCollisionFlags());
         assertTrue(f.p2.getAir());
+        assertFalse(f.p2.isOnObject());
+        assertFalse(f.objects.hasObjectStandingBit(f.p2, monitor));
         assertFalse(f.p1.getAir());
         assertEquals(1, f.objects.activeObjectsOfType(Sonic2CompetitionMonitorContents.class).size());
     }

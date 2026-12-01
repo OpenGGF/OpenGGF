@@ -3026,3 +3026,9 @@ covers skipped and resumed carry at the lower screen boundary. The focused
 run includes the crate graph rewind, native display and MTZ object profile
 checks. The MCZ2 transition and the broader viewport, donor and team matrix
 remain open.
+
+The [Mystic Cave monitor break check](trace-frontier-log.md#2026-12-01--s2-monitor-break-reads-live-contact)
+covers active and departed standing and pushing contacts in the real object
+manager, native Player 2 contact release, and monitor rewind. The continuous
+comparison covers MCZ1 through entry into MCZ2. The MCZ2 exit and broader
+viewport, donor and team obligations remain open.

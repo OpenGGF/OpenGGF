@@ -15,14 +15,13 @@ import com.openggf.game.sonic2.competition.Sonic2CompetitionObjectAccess;
 import com.openggf.level.objects.AbstractMonitorObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
-import com.openggf.level.objects.SolidContact;
-import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SolidRoutineProfile;
@@ -45,7 +44,7 @@ import java.util.List;
 import java.util.logging.Logger;
 
 public class MonitorObjectInstance extends AbstractMonitorObjectInstance implements TouchResponseProvider, TouchResponseListener,
-        SolidObjectProvider, SolidObjectListener, RewindRecreatable, ObjectVisualFacing.NonDirectional, com.openggf.level.objects.homing.HomingTargetSource {
+        SolidObjectProvider, RewindRecreatable, ObjectVisualFacing.NonDirectional, com.openggf.level.objects.homing.HomingTargetSource {
     // Obj26 owns the monitor shell, rising reward icon and explosion; none has horizontal facing.
 
     private static final Logger LOGGER = Logger.getLogger(MonitorObjectInstance.class.getName());
@@ -69,10 +68,6 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
     private int currentY;
 
     private boolean initialized;
-    private boolean mainCharacterStanding;
-    private boolean mainCharacterPushing;
-    private boolean sidekickStanding;
-    private boolean sidekickPushing;
     private String lastTouchBranch = "none";
     private int lastTouchYSpeed;
     private int lastTouchPlayerY;
@@ -258,38 +253,23 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
             return;
         }
 
-        // Break Monitor and Bounce Player Up
         broken = true;
-
-        boolean touchingMonitorAsSolid = wasTouchingMonitor(player);
-        lastTouchBranch = "break-tms=" + (touchingMonitorAsSolid ? "1" : "0");
-
-        // Mark as broken in persistence table
         ObjectManager objectManager = services().objectManager();
         ObjectLifetimeOps.markSpawnRemembered(objectManager, spawn);
 
-        // ROM Obj26_Break only forces the character airborne when the monitor's
-        // own standing/pushing bits were set for that character
-        // (docs/s2disasm/s2.asm:25675-25688). Touch_Monitor's break branch
-        // otherwise only negates y_vel (s2.asm:85463-85473), so a roller
-        // carried by another platform keeps that support.
+        // Obj26_Break (s2.asm:25675-25688) reads the monitor's own live
+        // standing/pushing bits before Obj26_SpawnIcon clears its status.
+        boolean touchingMonitorAsSolid = hasLiveMonitorContact(objectManager, player);
+        lastTouchBranch = "break-tms=" + (touchingMonitorAsSolid ? "1" : "0");
         if (touchingMonitorAsSolid) {
-            if (objectManager != null) {
-                objectManager.clearRidingObject(player);
-            }
-            player.setOnObject(false);
-            player.setPushing(false);
-            player.setAir(true);
-        }
-        clearTouchingMonitor(player);
-        // ROM Obj26_SpawnIcon opens with `clr.b status(a0)`
-        // (docs/s2disasm/s2.asm:25691), wiping the monitor's own standing and
-        // pushing bits for BOTH characters unconditionally on the break path --
-        // not just for the character that broke it.
-        if (objectManager != null) {
-            objectManager.solidContacts().releaseObjectPushLatchForAllPlayers(this);
+            releaseTouchingCharacterOnBreak(objectManager, player);
         }
         releaseTouchingCharactersOnBreak(objectManager, player);
+        if (objectManager != null) {
+            var contacts = objectManager.solidContacts();
+            contacts.releaseObjectStandingLatchForAllPlayers(this);
+            contacts.releaseObjectPushLatchForAllPlayers(this);
+        }
         player.setYSpeed((short) -player.getYSpeed());
         mappingFrame = BROKEN_FRAME;
         if (nativeSlot >= 0) {
@@ -333,7 +313,7 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
 
     @Override
     public String traceDebugDetails() {
-        return String.format("touch=%s ys=%04X py=%04X my=%04X anim=%02X roll=%d ml=%02X forced=%02X objctl=%d prof=%s scripts=%d broken=%d fall=%d mcS=%d mcP=%d skS=%d skP=%d",
+        return String.format("touch=%s ys=%04X py=%04X my=%04X anim=%02X roll=%d ml=%02X forced=%02X objctl=%d prof=%s scripts=%d broken=%d fall=%d",
                 lastTouchBranch,
                 lastTouchYSpeed & 0xFFFF,
                 lastTouchPlayerY & 0xFFFF,
@@ -346,11 +326,7 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
                 lastTouchAnimationProfile,
                 lastTouchAnimationScriptCount,
                 broken ? 1 : 0,
-                falling ? 1 : 0,
-                mainCharacterStanding ? 1 : 0,
-                mainCharacterPushing ? 1 : 0,
-                sidekickStanding ? 1 : 0,
-                sidekickPushing ? 1 : 0);
+                falling ? 1 : 0);
     }
 
     @Override
@@ -438,14 +414,8 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
         // consistent. S1 (s1disasm/_incObj: SolidObject_Monitor / Touch_Monitor) and
         // S3K (sonic3k.asm Touch_Monitor / SolidObject_Monitor) gate on the same
         // Roll anim, so this is a universal correction.
-        // ROM btst d6,status(a0): the "already standing on this monitor" bypass is a
-        // LIVE per-frame status bit, not a persistent latch. It is only true while the
-        // player is actually riding THIS monitor; the moment the player jumps,
-        // Sonic_Jump's clearRidingObjectForJump drops the riding link and the bit is
-        // gone, so a subsequent rolling jump is gated purely by the anim==Roll check.
-        // Using the sticky mainCharacterStanding flag here instead let a stale standing
-        // latch (set on an earlier landing and never cleared on take-off) keep the
-        // monitor solid, so a later rolling jump landed on it instead of breaking it.
+        // Keep the continued ride path available to the current rider. The
+        // roll-animation gate below applies when acquiring a new contact.
         ObjectManager objectManager = services().objectManager();
         boolean currentlyRidingThisMonitor = objectManager != null
                 && objectManager.isRidingObject(player, this);
@@ -557,83 +527,36 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
     }
 
     @Override
-    public void onSolidContact(PlayableEntity playerEntity, SolidContact contact, int frameCounter) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        if (player == null) {
+    public boolean clearsStandingBitOnContinuedRideExit(PlayableEntity player) {
+        // Obj26_ChkOverEdge (s2.asm:25649-25665) clears the monitor's
+        // standing bit when a rider goes airborne or crosses the edge.
+        return true;
+    }
+
+    private boolean hasLiveMonitorContact(ObjectManager objects, AbstractPlayableSprite player) {
+        return objects != null && (objects.hasObjectStandingBit(player, this)
+                || ObjectManagerInternalAccess.objectPushedBy(objects, player, this));
+    }
+
+    private void releaseTouchingCharactersOnBreak(ObjectManager objects, AbstractPlayableSprite breaker) {
+        SpriteManager sprites = services().spriteManager();
+        if (sprites == null) {
             return;
         }
-        if (contact.standing()) {
-            setStandingOnMonitor(player, true);
-        }
-        if (contact.pushing()) {
-            setPushingMonitor(player, true);
-        }
-    }
-
-    private boolean wasTouchingMonitor(AbstractPlayableSprite player) {
-        return isSidekick(player)
-                ? sidekickStanding || sidekickPushing
-                : mainCharacterStanding || mainCharacterPushing;
-    }
-
-    private void clearTouchingMonitor(AbstractPlayableSprite player) {
-        setStandingOnMonitor(player, false);
-        setPushingMonitor(player, false);
-    }
-
-    private void releaseTouchingCharactersOnBreak(ObjectManager objectManager, AbstractPlayableSprite breaker) {
-        SpriteManager spriteManager = services().spriteManager();
-        if (spriteManager == null) {
-            return;
-        }
-        for (Sprite sprite : spriteManager.getAllSprites()) {
-            if (!(sprite instanceof AbstractPlayableSprite playable) || playable == breaker) {
-                continue;
+        for (Sprite sprite : sprites.getAllSprites()) {
+            if (sprite instanceof AbstractPlayableSprite player && player != breaker
+                    && hasLiveMonitorContact(objects, player)) {
+                sprites.deferCrossPlayableMutationUntilPostTick(
+                        player, () -> releaseTouchingCharacterOnBreak(objects, player));
             }
-            if (!wasTouchingMonitor(playable)) {
-                continue;
-            }
-            if (objectManager != null
-                    && !objectManager.isRidingObject(playable, this)
-                    && !playable.getPushing()) {
-                // Obj26_Break clears another character only when this
-                // monitor's own p1/p2 standing or pushing bit still describes
-                // live contact (docs/s2disasm/s2.asm:25675-25688). A stale
-                // monitor bit must not clear a separate object latch, e.g. an
-                // offscreen Sidekick still carrying MTZ Obj69's Status_OnObj.
-                clearTouchingMonitor(playable);
-                continue;
-            }
-            spriteManager.deferCrossPlayableMutationUntilPostTick(
-                    playable,
-                    () -> releaseTouchingCharacterOnBreak(objectManager, playable));
         }
     }
 
-    private void releaseTouchingCharacterOnBreak(ObjectManager objectManager, AbstractPlayableSprite player) {
-        if (objectManager != null) {
-            objectManager.clearRidingObject(player);
-        }
+    private void releaseTouchingCharacterOnBreak(ObjectManager objects, AbstractPlayableSprite player) {
+        objects.clearRidingObject(player);
         player.setOnObject(false);
         player.setPushing(false);
         player.setAir(true);
-        clearTouchingMonitor(player);
-    }
-
-    private void setStandingOnMonitor(AbstractPlayableSprite player, boolean standing) {
-        if (isSidekick(player)) {
-            sidekickStanding = standing;
-        } else {
-            mainCharacterStanding = standing;
-        }
-    }
-
-    private void setPushingMonitor(AbstractPlayableSprite player, boolean pushing) {
-        if (isSidekick(player)) {
-            sidekickPushing = pushing;
-        } else {
-            mainCharacterPushing = pushing;
-        }
     }
 
     private boolean isSidekick(AbstractPlayableSprite player) {
