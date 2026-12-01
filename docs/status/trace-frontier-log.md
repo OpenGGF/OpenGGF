@@ -125647,3 +125647,46 @@ On `bugfix/ai-trace-s3k-run-chain` from `a577d88513`,
 passed all nine tests with zero errors, failures or skips and the S3K ROM
 available. The prior failure was a source assertion with no trace frame or
 physics field.
+
+## 2026-12-01 — S3K tension bridge display-group rewind lifetime
+
+The bridge kept the Java object returned by its child helper when allocation
+failed. It also kept references to display groups removed independently of the
+bridge. Both paths left a captured field pointing outside the managed object
+graph. `sub_38756` (sonic3k.asm:75608-75611) initializes the display object only
+after a successful allocation, and `loc_3884E` (sonic3k.asm:75703-75709)
+owns normal group deletion. The bridge now records admitted groups, detaches
+them on manager removal or unmatched rewind reconstruction, and clears its
+links when it unloads. Live display slots round-trip through strict validation.
+
+Base `a577d88513`, branch `bugfix/ai-trace-s3k-bridge-rewind`. All four added
+cases reproduced the reference-closure error on the base: zero or one slot
+available, and retirement of either display group with the bridge still active.
+
+| Standalone replay | Fleet baseline `f875283ace` | Checkpoint candidate |
+| --- | --- | --- |
+| `TestS3kSonicTailsIcz2SegmentTraceReplay` | Reference closure error at 1799, 1,799 compared rows | Gate complete, 6,282 compared / 6,401 planned. 1,724 grouped errors, first remaining mismatch at 483, `y` $0948 / $094B. |
+| `TestS3kSonicTailsLrzSegmentTraceReplay` | Reference closure error at 10060, 10,047 compared rows | Gate complete, 38,813 compared / 38,885 planned. 5,272 grouped errors, first remaining mismatch at 4630, `status_byte` $0001 / $0021. |
+
+All grouped error spans match the saved baseline across the common prefix,
+clipped at the former crash. The completed suffix exposes further comparisons.
+These are standalone comparison gates. Both parity assertions still fail.
+
+Validation used Java 25 and the verified S3K ROM. The queued command was
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments
+-Dsurefire.forkCount=1 -Dopenggf.headless.gl=surfaceless-egl
+-Dtrace.print.summary=true
+-Dopenggf.surefire.reports=target/l1-bridge-checkpoint/surefire
+-Dopenggf.trace.reports=target/l1-bridge-checkpoint/trace
+-Dtest=<classes below> test -B`, with DISPLAY and WAYLAND_DISPLAY unset.
+**93 tests, 2 parity assertion failures, 0 errors, 0 skips.** All 91 focused
+cases passed.
+
+- The two standalone replay classes in the table.
+- `TestS3kTensionBridgeObject`, `TestIcz2ColdCubeBridgeRoute`,
+  `TestRewindArchitectureGuard`, `TestRemainingRewindTailInventory`,
+  `TestRewindHarnessCoverageRatchet`.
+- `TestEHZBossWheelOrphanAfterSiblingDestroy` and
+  `TestS3kBadnikChildGraphRewind#turboSpikerCaptureIgnoresShellAfterDynamicChildRemoval+turboSpikerTrailRetiresWhenLaunchedShellUnloads`.
+- Keep-green: `TestS3kAiz1SkipHeadless`, `TestSonic3kLevelLoading`,
+  `TestSonic3kBootstrapResolver`, `TestSonic3kDecodingUtils`.
