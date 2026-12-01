@@ -786,6 +786,50 @@ class TestHardwareTimingAuthorityGuard {
         return violations;
     }
 
+    private static final String TITLE_LAG_PORT = "com/openggf/trace/timing/CdTitleLagTimingPort.java";
+    private static final String TITLE_PROGRAM = "com/openggf/game/soniccd/title/CdTitleProgram.java";
+
+    @Test
+    void titleLagStaysInTheCdRunCoordinatorAndItsPreparedTitleStep() throws IOException {
+        List<String> violations = new ArrayList<>();
+        for (SourceFile source : productionSources()) {
+            violations.addAll(scanTitleLagAccess(source.relativePath(), source.content()));
+        }
+        assertNoViolations("title timing can only defer a prepared title step", violations);
+        assertDetected(scanTitleLagAccess("com/openggf/trace/TraceData.java",
+                "class T { String f = \"title_lag_\" + \"timing.jsonl\"; }"));
+        assertDetected(scanTitleLagAccess("com/openggf/GameLoop.java",
+                "class T { void x() { port.admitTitleLag(row, active); } }"));
+        assertDetected(scanTitleLagAccess("com/openggf/trace/TraceBinder.java",
+                "class T { void x() { title.prepareFirstTitleVSync(); } }"));
+        assertDetected(scanTitleLagAccess(TITLE_LAG_PORT, "import com.openggf.game.soniccd.title.CdTitleProgram;"));
+    }
+
+    private static List<String> scanTitleLagAccess(String relative, String source) {
+        var violations = new ArrayList<String>();
+        String code = stripCommentsAndStrings(source);
+        if (!TITLE_LAG_PORT.equals(relative)) {
+            if (Pattern.compile("\"[^\"\\n]*(?:title_lag_|lag_timing)[^\"\\n]*\"")
+                    .matcher(stripCommentsPreservingStrings(source)).find()) {
+                violations.add(relative + " names title lag outside its timing port");
+            }
+            if (!CD_RUN.equals(relative)) {
+                violations.addAll(scanAccess(relative, code,
+                        Pattern.compile("\\b(?:CdTitleLagTimingPort|admitTitleLag)\\b"),
+                        " reaches title lag outside its run coordinator"));
+            }
+        } else if (IMPORT_DECLARATION.matcher(code).results().anyMatch(
+                imported -> imported.group(1).startsWith("com.openggf.")
+                        && !imported.group(1).startsWith(TIMING_PACKAGE_PREFIX + "."))) {
+            violations.add(relative + " reaches outside the timing package");
+        }
+        if (!Set.of(CD_RUN, TITLE_PROGRAM).contains(relative)) {
+            violations.addAll(scanAccess(relative, code, Pattern.compile("\\bprepareFirstTitleVSync\\b"),
+                    " prepares the replay title outside its run coordinator"));
+        }
+        return violations;
+    }
+
     private static final String RESULTS_SETUP_PORT = "com/openggf/trace/timing/SpecialResultsSetupTimingPort.java";
     private static final String RESULTS_SETUP_OWNER =
             "com/openggf/game/soniccd/special/CdSpecialStageResultsSetup.java";

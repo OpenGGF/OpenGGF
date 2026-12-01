@@ -549,6 +549,48 @@ The failed visit serviced the exit whiteout on BK2 14246–14269, then took
 occurs around `InitMDResults`. The remaining interrupts bracket the resident
 `NemDec` calls and `DrawResultsBase` (`Results`, Special Stage/Main.asm:319–353).
 
+### 2026-12-01 approved extension: Sonic CD New Game from title
+
+The owner approved a fresh production title start at TITLEM's first armed
+VSync, followed by the retail stage that production New Game selects. Earlier
+movie rows, including BIOS, boot logo, opening FMV and pre-service title
+setup, are provenance. CDDA transport is outside the comparison.
+
+The USA TITLEM `Start` installs its own V-INT vector. Its `VInterrupt`
+takes `VInt_Lag` if VSync is unarmed. The lag branch skips controller
+sampling and the ordinary timer and V-INT counter updates (`Start`,
+Title Screen/Main.asm:132–137; `VInterrupt`, :354–359; `VInt_Finish`,
+:436–453; `VInt_Lag`, :457–465). In the USA act-clear movie an execute
+probe verified the installed handler and its pre-clear VSync bit. Row
+1332 was its first armed service. Rows 1332–1925 contained 420 ordinary
+services and 174 unarmed interrupts. The title set its exit flag at row
+1900 after the preceding ordinary service sampled confirmation, so
+main-side observations on lag rows are excluded. The final title service
+at 1925 returns to IPX. The first R11A routine-$08 service is at row 2388.
+Omitting New Game confirmation removed the exit at 1900 and the R11A
+service from the observed 2,500-row prefix.
+
+V5 declares a leading `title_screen` member with profile `scd_title`.
+Its first physical row is the first armed VSync. Its last physical row
+includes the last service before TITLEM returns. The member's dedicated
+`title_lag_timing.jsonl` (or gzip form) carries qualified lag events:
+`{"event":"title_lag","raw_frame":1,"handler":"vint_lag"}`. Rows are
+strictly increasing, zero-based within the member, and exclude its first
+and last ordinary service. The recorder requires a qualified title interrupt
+on every represented row. An admitted lag consumes one physical input
+row and holds the prepared title step. It does not poll the controller,
+tick the timer or advance the production phase. Replay compares the service
+counter and armed routine separately. Ordinary play uses no
+title lag. The authority is confined to the dedicated timing port and run
+coordinator while the production title owns the active step.
+
+The `new_game` transition extends `scd_stage_load` to the first retail
+stage independently selected by production New Game (`NewGame`, CD Initial
+Program/IPX.asm:162–176). The same RunMMD identity, run-local ordinal and
+first routine-$08 service boundary release only the prepared stage load.
+Neither timing stream imports observed gameplay, timer values or CDDA
+state. Attract demo entry and title return require separate approval.
+
 ### 2026-08-20 coverage status: contract, implementation, fixtures
 
 Three questions have three different answers, and conflating them has already
