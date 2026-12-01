@@ -1,8 +1,12 @@
 package com.openggf.game.soniccd.fmv;
 
+import com.openggf.game.GameMode;
 import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.audio.CdSubCpuAudio;
 import com.openggf.game.soniccd.program.CdProgramData;
+import com.openggf.game.soniccd.program.CdSceneCoordinator;
+import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
@@ -13,6 +17,9 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -102,6 +109,35 @@ class TestCdOpeningNative {
         // this assertion depends on the chosen value by definition; native's is 77 after its file request.
         assertEquals(CdFmvStreamer.SEEK_VINTS + 60, run.bankStarts().getFirst());
         assertTrue(run.program().done());
+        verifyAttractHandoffs();
+    }
+
+    private static void verifyAttractHandoffs() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdFmvNative.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            boot.setBootToTitle(true);
+            var module = new SonicCdGameModule();
+            var loop = boot.boot(disc, module, 0, 0);
+            for (int i = 0; i < 3000 && loop.getCurrentGameMode() == GameMode.TITLE_SCREEN; i++) {
+                loop.step();
+            }
+            assertEquals(GameMode.OPTIONS, loop.getCurrentGameMode());
+            var scenes = module.getGameService(CdSceneCoordinator.class);
+            var screen = assertInstanceOf(CdFmvScreen.class, scenes.lastProgramScreen());
+            assertNull(screen.program(), "TITLEM must retire before its screen-off VSync");
+            loop.step();
+            var opening = screen.program();
+            assertNotNull(opening);
+            assertEquals(0, opening.frames(), "The outgoing VSync must not advance the film");
+            for (int i = 0; i < 7000 && !opening.done(); i++) {
+                loop.step();
+            }
+            assertTrue(opening.done(), "The ordinary opening movie must finish");
+            assertEquals(GameMode.OPTIONS, loop.getCurrentGameMode(),
+                    "The film must retire before its screen-off VSync");
+            loop.step();
+            assertEquals(GameMode.TITLE_SCREEN, loop.getCurrentGameMode());
+        }
     }
 
     /**
