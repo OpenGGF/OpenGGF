@@ -125679,3 +125679,30 @@ compressed timing companion. The companion has 16 lag events on BK2 rows
 visits first expose the gameplay update on 9149. The independent Stage 8
 capture corroborates the update boundary with no lag during its 25 fade
 VSyncs. See the [approved timing scope](../architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md#2026-12-01-approved-extension-sonic-cd-special-stage-fade-lag).
+
+On camera-inclusive engine head `0ea5051db5` (develop `f590d48f92`),
+a scratch diagnostic drove `CdRunReplaySession` and `HeadlessGameBoot`
+continuously from R11A with the original movies. Both runs compared all
+6,365 R11A rows, entered the special stage at BK2 9108, and matched its
+entire span, 5,137 rows for the failed visit and 2,113 rows for the win.
+They first disagree at the transition to results.
+
+| Visit | First divergence before | First divergence after |
+| --- | --- | --- |
+| Failed | BK2 9132, mapping frame $00 native / $01 engine | Results enters at BK2 14267, native 14289 |
+| Won | BK2 9132, mapping frame $00 native / $01 engine | Results enters at BK2 11243, native 11265 |
+
+The new frontier lies between the end of the stage and the first result
+screen VSync. Native runs `FadeToWhite`, waits for the sub-CPU response,
+clears the old stage data and prepares the results screen
+(`Results`, Special Stage/Main.asm:281–353). This diagnostic reached no
+return-level rows. A scratch copy with only lag event 39 removed advanced
+on BK2 9148 and reported mapping frame $00 native / $01 engine. The
+unpaced Stage 8 diagnostic agreed on 25 successive fade VSyncs and the
+first update at native frame 2623.
+
+`python3 tools/testing/run_categories.py --base f590d48f92 --workers 2 --headless-gl surfaceless-egl --run`
+compiled the same head, selected 44 ordinary classes plus guards and
+ended `VERDICT INCOMPLETE` before starting tests. Preparation took 99.04 s.
+Maven admission used the remaining wall budget (777.89 s measured queue
+wait). No ROM inputs were missing.
