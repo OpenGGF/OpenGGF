@@ -297,10 +297,15 @@ class TestSonic3kMHZEvents {
                 "the engine target must mirror ROM's single Camera_Max_X_pos word");
         assertTrue(request.resetLevelGamestateAtInLevelTitleCardDisplay(),
                 "the carried results globals reset only when the in-level Act 2 title card is displayed");
-        assertEquals(10, request.inLevelTitleCardExitAdditionalDispatches(),
-                "the retained Obj_EndSignControl owner reaches Change_Act2Sizes after the title children retire");
-        assertTrue(request.showInLevelTitleCard(),
-                "MHZ1_BackgroundEvent should request the Act 2 title card after the seamless reload");
+        assertEquals(com.openggf.game.TitleCardResetGates.NATIVE_WAIT_GATE,
+                request.inLevelTitleCardResetAdditionalDispatches(),
+                "the retained title waits for its own children's movement latch");
+        assertEquals(0, request.inLevelTitleCardExitAdditionalDispatches(),
+                "retained title retirement publishes the flag directly");
+        assertFalse(request.showInLevelTitleCard(),
+                "the reload must leave title publication to the carried results object");
+        assertTrue(request.preserveEndOfLevelFlag(),
+                "Load_Level preserves the results and title completion flags");
         assertFalse(events.isActTransitionFlagActive(),
                 "MHZ1_BackgroundEvent should clear Events_fg_5 after consuming the transition signal");
         assertFalse(events.isBossFlag(),

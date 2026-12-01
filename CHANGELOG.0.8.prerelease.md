@@ -405,6 +405,9 @@ under the matching area heading; see the
   timer edges publish through a game-neutral handler lifecycle; real-intro and
   independent last-offset rewind witnesses cover the publication boundaries.
 
+- **Mushroom Hill Act 2** keeps its entry camera bound until the title
+  card that follows the Act 1 results finishes. Sonic can advance when
+  the signpost controller opens the bound.
 - **Mushroom Hill screen events:** the end boss now starts the original timed
   horizontal shake at its final escape threshold, applied once to foreground,
   sprites and render bounds through the native camera copy. Background loop, animation
