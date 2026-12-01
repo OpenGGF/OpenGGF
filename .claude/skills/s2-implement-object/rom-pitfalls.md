@@ -3915,3 +3915,15 @@ Retire the object's native standing bit and OnObject on its release branch,
 using the existing owner-scoped ride-release operation; the removed tail can
 no longer supply that cleanup (loc_2AF7A, s2.asm:58326-58334). Exercise a real
 cooldown landing and offscreen release, not only ordinary capture and launch.
+
+## Read indexed ROM data from the executing program's bank (2026-12-01)
+
+At the inclusive right edge of a mirrored slope, `SlopedSolid_cont`
+complements and adds 16-bit words before shifting the result to `$7FFF`.
+This is a real ROM read beyond the nominal table length. Compare the
+table operand in each supported program. Obj86's stock and KiS2 slope
+tables agree within bounds while their `$7FFF` bytes differ. The
+lock-on module selects the table bank so the flipper's ordinary
+sample logic can preserve the original arithmetic.
+`Obj86_UpwardsType` (docs/kis2disasm/s2.asm:61630-61648) and
+`SlopedSolid_cont` (docs/kis2disasm/s2.asm:36917-36945).

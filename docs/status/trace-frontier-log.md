@@ -126004,3 +126004,70 @@ uses the lane source without L5's carried `Emerald_count` import.
 
 The machine admission took about 37 minutes. Maven admission took
 391 seconds, and the build and test execution took 2 minutes 1 second.
+
+## 2026-12-01 — KiS2 Casino Night flipper slope-table address
+
+Lane L3, `bugfix/ai-trace-kis2-late-segments`, based on `f169db779b`.
+
+On frame 9302 Knuckles reaches the mirrored vertical flipper in slot 24
+at `$29B8,$06A8`. The `$23)-pixel horizontal difference lands exactly on
+the valid right edge of `SlopedSolid_cont`. Its word complement and
+addition produce `$FFFF`, which the logical shift turns into table index
+`$7FFF`. The lock-on `Obj86_UpwardsType` instruction at `$324926` loads the
+idle slope table at `$324B5E`. The indexed byte is signed `$08` in this
+program. In stock REV01 the corresponding program byte is signed `$D8`
+or -40. Java used that stock byte and let this pass raise the push bit.
+The next animation pass held mapping `$0E` where the cartridge advanced
+to `$0F` and queued the matching transfer.
+[KiS2 Obj86](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L61630-L61648).
+[KiS2 SlopedSolid_cont](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L36917-L36945).
+
+The KiS2 module supplies the three chip table addresses through the
+flipper's sample reader. Stock and tier-one installations read their
+cartridge's slope tables. The ROM witness follows the same reader through each
+module, checks the native operand, and compares the first table's
+ordinary and mirrored-edge sample.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=TestKis2CompleteEmeraldsSeg16Cnz2SegmentTraceReplay,TestS2Cnz2LevelSelectTraceReplay,TestKis2FlipperSlope,TestFlipperRollOwnership,TestS2FlipperGraphRewind,TestKis2SlotArt,TestKis2ChainServiceLookup" -Dtrace.context.diagnosticChars=full -Dopenggf.surefire.reports=target/surefire-kis2-cnz-flipper -Dopenggf.trace.reports=target/trace-kis2-cnz-flipper test -B
+```
+
+| Replay | Compared rows | Groups before → after | First error before → after |
+| --- | ---: | ---: | --- |
+| KiS2 CNZ2 | 11,564 | 1,425 → 1,341 | 9303 pending dynamic art → 9447 `g_speed` `$0000/$0400` |
+| Stock CNZ2 level select | 12,083 | 0 → 0 | Green |
+
+All ten focused tests passed. Both replays reached their full comparison
+gates with zero skips, bootstrap errors or comparison warnings. The sole
+Maven assertion was KiS2 CNZ2's remaining route mismatch. The change removes
+241 divergent frame-and-field pairs and adds 68 later ones. At frame 9447 the
+native player begins the Super activation with 52 rings. The lane run lacks
+L5's carried `Emerald_count` import. Machine admission took about 53 minutes,
+repository admission took 97 seconds, and Maven took 1 minute 55 seconds.
+
+### Oil Ocean boss follow-up held by the stock control
+
+With L5's `f2453c2424` and the six runtime classes from L6's
+`8f4f435aa3` in a local class overlay, KiS2 OOZ2 reaches 13617
+`y_speed` (`-$03A8/+$03A8`). The second boss dive begins from
+`$0290.C000` in native state. The reconstruction of the surface, wait and
+dive positions agrees with all 170 samples after the second main init
+when the starting fraction is `$4000`. Zero gives 16 differing
+Y samples. The cartridge's three phase initializers write the high word
+of `Boss_Y_pos`, and the spike orbit updates the object display position
+while that global position holds.
+[KiS2 main vehicle](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L71562-L71658).
+[KiS2 spike-chain init and orbit](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L72017-L72105).
+
+A fraction-preservation draft makes all 15,141 KiS2 rows match and
+passes the regression covering the three phase transitions. The
+matched stock level-select replay passes all 13,317 rows on the
+parent and with only L5/L6. The fraction draft alone regresses it
+to frame 11601 `tails_x_speed`, with 1,466 groups. At the end of 11600
+the patched laser and the native laser both have X `$29C8`. Java's
+touch snapshot uses the older `$29C4`, one horizontal step behind.
+The older sample worked with the prior boss model because that model
+advanced the laser one pass early. Laser initialization also
+takes an older parent sample, yielding Y `$025D` against native
+`$025E`. The fraction-only draft is held pending qualification of
+the laser's parent read and touch snapshot.

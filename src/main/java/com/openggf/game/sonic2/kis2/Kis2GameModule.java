@@ -21,6 +21,7 @@ import com.openggf.game.patch.LogicalRom;
 import com.openggf.game.patch.PatchContext;
 import com.openggf.game.sonic2.Sonic2ArtOverlays;
 import com.openggf.game.sonic2.Sonic2ObjectArtProvider;
+import com.openggf.game.sonic2.objects.FlipperObjectInstance;
 import com.openggf.game.sonic2.Sonic2WaterDataProvider;
 import com.openggf.game.sonic2.continuescreen.Sonic2ContinueScreenProvider;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
@@ -52,6 +53,12 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     // SlotMachine_Routine3 (docs/kis2disasm/s2.asm:62699-62705):
     // the fallback uses the unmasked index with this chip program's data address.
     private static final int SLOT_SEQUENCE_1 = 0x325AC1;
+
+    // Obj86_UpwardsType (docs/kis2disasm/s2.asm:61630-61648) selects these chip
+    // tables. SlopedSolid_cont (docs/kis2disasm/s2.asm:36917-36933) can read past
+    // a table at the mirrored right edge, making the selected ROM bank observable.
+    private static final int FLIPPER_SLOPE_TABLE_0 = 0x324B5E;
+    private static final int FLIPPER_SLOPE_TABLE_SIZE = 0x24;
 
     // loc_315780 (docs/kis2disasm/s2.asm:38234-38246) arms Sonic_Dust when air_left >= 12.
     // Obj08_SkidDust (docs/kis2disasm/s2.asm:45930-45957) allocates even underwater.
@@ -251,6 +258,12 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
                 }
             }
             return type.cast(attractProgram);
+        }
+        if (type == FlipperObjectInstance.SlopeTableReader.class) {
+            return kis2Image().map(rom -> type.cast((FlipperObjectInstance.SlopeTableReader)
+                    (curve, index) -> (byte) rom.readU8(
+                            FLIPPER_SLOPE_TABLE_0 + curve * FLIPPER_SLOPE_TABLE_SIZE + index)))
+                    .orElse(null);
         }
         if (type == GlideLandingDustPolicy.class) return type.cast(GLIDE_LANDING_DUST);
         // This inherited scalar rule must not probe the optional chip or initialize special stages.

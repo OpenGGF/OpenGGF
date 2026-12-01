@@ -924,6 +924,10 @@ under the matching area heading; see the
 - **Knuckles in Sonic 2 Casino Night reels:** with the lock-on dump, the slot
   machine reads its fallback reel target from the original lock-on table.
 
+- **Knuckles in Sonic 2 Casino Night flippers:** mirrored flippers use the
+  lock-on program's slope data at the right edge, where Knuckles could
+  previously enter the push animation without touching the flipper.
+
 - **S2 Asteron spikes:** spikes retire on the object pass after leaving the
   sprite bounds. In Metropolis this preserves the slot order and motion of
   rings spilled by the player.
