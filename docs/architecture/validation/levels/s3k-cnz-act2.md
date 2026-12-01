@@ -439,3 +439,16 @@ configuration breadth, and presentation gaps in this matrix remain open.
 The strict zone slice and release replay clear their cutscene camera
 frontiers. The remaining trace differences and full comparison gates
 are recorded in the [frontier log](../../../status/trace-frontier-log.md#2026-12-01--cnz-knuckles-cutscene-opens-the-camera-in-the-exit-pass).
+
+## Cutscene button range and slot lifetime (2026-12-01)
+
+`TestCnz2CutsceneButtonInstance` covers the unpressed subtype 4 button at the
+rear coarse-X boundary. It checks immediate removal from the object pass,
+release of its S3K slot, and recreation when the placement cursor returns.
+The pressed subtype 6 control checks that the button survives the first
+out-of-range pass and is deleted on the next dispatch even if the camera has
+already returned. The placement remains latched.
+`TestS3kCnz2CutsceneButtonGraphRewind` exercises the
+restored proximity and flash graph. These cases use the Sonic and Tails
+button variants. The matrix's broader configuration and presentation
+obligations still apply.

@@ -20,6 +20,8 @@ under the matching area heading; see the
   reload and starts opening the camera on the next object pass after the
   title-card handoff. The first Act 2 Knuckles cutscene begins easing its
   camera bounds as Knuckles leaves, and its camera workers survive rewind.
+  Cutscene buttons release their object slots at the native range boundary,
+  preserving the allocation order for later objects and spilled rings.
 
 - **Sonic 3 & Knuckles path markers** apply collision and sprite priority
   changes from their loaded object slots.

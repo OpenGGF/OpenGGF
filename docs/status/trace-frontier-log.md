@@ -125844,3 +125844,48 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
   -Dopenggf.surefire.reports=target/l9/cnz-knuckles-final/replay/surefire \
   -Dopenggf.trace.reports=target/l9/cnz-knuckles-final/replay/trace test -B
 ```
+
+## 2026-12-01 — CNZ cutscene button releases the spill slot
+
+The release replay's last difference at frame 39785 is the ring count.
+The original movie and the engine agree on Sonic's position, pickup timer,
+and occupied collision-list length. In a matched object-slot census at
+V-int `$A725`, the engine still holds the first Knuckles cutscene button
+at `$1E00,$033C` in slot 11. Native slot 11 holds a hidden monitor there
+in the boss approach, and the later occupied native slots through the
+boss graph all have their engine counterparts one slot higher.
+
+`loc_65C04` (sonic3k.asm:133993-134010) runs the unpressed button's
+`Sprite_OnScreen_Test` tail, which frees the slot and clears its placement
+bit when the native coarse-X range expires. Once pressed, the button
+clears its respawn address and switches to `loc_65C50`
+(sonic3k.asm:134021-134022). That routine uses `Sprite_CheckDelete`
+(sonic3k.asm:179030-179048) to schedule deletion for the next dispatch.
+The CNZ button now executes both tails in its own slot. The focused lifetime
+tests cover immediate unpressed retirement and recreation, and pressed
+retirement with the original placement latched.
+
+The spill ring with X velocity `-$62` is born in native slot 54 at
+V-int `$A726`. The stale button put the same ring in engine slot 55.
+That shifts the slot-phased `loc_1A75C` floor probe
+(sonic3k.asm:35664-35696) from V-int `$A749` to `$A74A`. The earlier
+bounce puts the ring at the edge of Sonic's pickup box on frame 39785.
+`Touch_Width` (sonic3k.asm:20710-20727) admits that contact.
+
+On `56b8300d09` plus the button lifetime change, the complete strict
+`TestS3kCnzTraceReplay` improves from the single frame 39785 ring mismatch
+to zero differences. Both runs compare 42,242 keys on the full 42,253-row
+gate and produce zero comparison warnings. All 27 replay cases and 104
+focused cases pass with zero skips or execution errors, including 60 S3K
+keep-green cases. Both lifetime assertions fail against the compiled
+baseline. The unchanged button graph rewind class passes its four cases
+in a separate isolated component run. The main run used Java 25 and
+found the verified locked-on ROM. Machine admission took about 44 minutes,
+Maven admission took 334 seconds, and Maven ran for 3m 02s.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS3kCnzTraceReplay,TestCnz2CutsceneButtonInstance,TestS3kCnzWaterHelpersHeadless,TestCutsceneKnucklesCnz2Instance,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-ring-final/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-ring-final/trace test -B
+```

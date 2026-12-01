@@ -35,7 +35,7 @@ abstract class AbstractS3kCutsceneButtonInstance extends AbstractObjectInstance
     protected abstract TargetPosition targetPosition();
     protected abstract void onPressed(PlayableEntity player);
 
-    @Override public final void update(int vIntRunCount, PlayableEntity player) {
+    @Override public void update(int vIntRunCount, PlayableEntity player) {
         if (suppressUpdate() || pressed) return;
         TargetPosition target = targetPosition();
         if (target == null) return;
