@@ -61,6 +61,21 @@ Lane F can attach a `RecordingFrameDriver` to `session.movie()` at `session.movi
 
 The paired USA CUE/BIN census used Java 25, `maven_queue.py -Dmse=off`, and the same movie, metadata, comparison and timing inputs on `0932fbb7a1` and Lane B. Both per-payload reports were byte-identical. The 70 short payloads compared 57,049 of 57,049 rows, and the 28 long payloads compared 149,633 of 149,633 rows. Neither census had divergences or harness errors. The separate R11A K2 check matched all 1,411 rows. The R51A, R51B, R51C and R52A lost-V-INT routes matched 4,735, 5,470, 7,132 and 4,752 clock samples respectively, with zero clock or ring mismatches before and after. Census SHA-256 values are `63f7a8f9f11df01063e9d50af2d329c10c5f6b273bda752859e6bf9974cb05d4` (short) and `4832f8efe1d6ffda32e754f4b58f1d9c817b2a3e2268fd10319f898dab86eb7d` (long).
 
+Lane D resolves standalone catalog entries through `CdHostedMedia.traceStage`.
+The browser probes configured media for setup diagnostics. The hosted gameplay
+boot verifies the full disc and retains it until the world retires. The live
+scheduler consumes load row zero once, then commits each admitted physical
+row to the shared session and publishes it through the CD comparator. Trace
+completion holds the last represented state for the existing HUD and return
+fade. Standalone CD replay has no trace rewind.
+
+Continuous CD runs stay unavailable in the browser until Lane C provides the
+run caller. The launcher dispatches hosted stages before cartridge bootstrap.
+Lane C can add a separate hosted-run dispatch there and retain ownership of the
+continuous movie cursor and segment transitions. Its admitted stage rows can
+use the same comparator entry point. Continuous segments must keep their
+production world and carried state through the boundary.
+
 Lane C owns continuous transition admission and carried state. Lanes D and F own the interactive scheduler and hosted capture integration, including their presentation, playback-tail and teardown checks.
 
 ## Migration and acceptance

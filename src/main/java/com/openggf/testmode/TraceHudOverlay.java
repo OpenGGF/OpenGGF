@@ -284,8 +284,8 @@ public final class TraceHudOverlay implements TraceSessionOverlay {
                 session.playbackRateDisplay());
     }
 
-    /** Test seam for the transport summary. */
-    void setPlaybackStatusSupplier(Supplier<TracePlaybackStatus> supplier) {
+    /** Supplies the transport cursor when the replay owns a bounded movie span. */
+    public void setPlaybackStatusSupplier(Supplier<TracePlaybackStatus> supplier) {
         this.playbackStatusSupplier = supplier;
     }
 

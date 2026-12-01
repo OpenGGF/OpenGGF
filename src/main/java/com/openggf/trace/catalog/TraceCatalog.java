@@ -4,6 +4,7 @@ import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.catalog.StockGameCatalog;
 import com.openggf.game.save.SelectedTeam;
+import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.trace.TraceFiles;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceRunManifest;
@@ -32,7 +33,7 @@ import java.util.stream.Stream;
  * <p>A directory is a valid trace iff it contains {@code metadata.json},
  * {@code physics.csv} (or {@code physics.csv.gz}), a resolvable BK2 movie, and
  * its metadata declares one of the supported games ({@code s1}, {@code s2},
- * {@code s3k}). The BK2 movie is resolved either from a shared, deduplicated
+ * {@code s3k}, {@code scd}). The BK2 movie is resolved either from a shared, deduplicated
  * copy referenced by {@code metadata.source_bk2} (stored once under
  * {@code <game>/_movies/}) or from a per-directory {@code .bk2} movie
  * placement retained for development fixtures. That placement fallback is
@@ -55,7 +56,7 @@ public final class TraceCatalog {
 
     private static final RunDescriptorPlanner DEFAULT_RUN_DESCRIPTOR_PLANNER =
             TraceRunReplayWalker::planDescriptors;
-    private static final List<String> VALID_GAME_IDS = StockGameCatalog.cartridgeCodes();
+    private static final List<String> VALID_GAME_IDS = StockGameCatalog.stockCodes();
     private static final Comparator<String> GAME_ORDER =
             Comparator.comparingInt(VALID_GAME_IDS::indexOf);
 
@@ -100,7 +101,7 @@ public final class TraceCatalog {
         try (Stream<Path> stream = Files.walk(root, 2)) {
             stream.filter(Files::isDirectory)
                     .filter(p -> !isSyntheticSubtree(root, p))
-                    .forEach(dir -> tryLoad(dir).ifPresent(entries::add));
+                    .forEach(dir -> tryLoad(dir, issues).ifPresent(entries::add));
         } catch (IOException | java.io.UncheckedIOException | SecurityException e) {
             LOGGER.log(Level.WARNING, "Could not scan " + root, e);
             issues.accept("Could not scan trace folder " + root + ": " + diagnosticMessage(e));
@@ -386,7 +387,7 @@ public final class TraceCatalog {
         return false;
     }
 
-    private static Optional<TraceEntry> tryLoad(Path dir) {
+    private static Optional<TraceEntry> tryLoad(Path dir, java.util.function.Consumer<String> issues) {
         Path metaPath = dir.resolve("metadata.json");
         Path physicsPath = TraceFiles.resolve(dir, "physics.csv");
         if (!Files.isRegularFile(metaPath) || physicsPath == null) {
@@ -418,6 +419,17 @@ public final class TraceCatalog {
         SelectedTeam team = new SelectedTeam(
                 main == null ? "sonic" : main,
                 meta.recordedSidekicks());
+        if ("scd".equals(meta.game())) {
+            try {
+                var stage = new CdHostedMedia().traceStage(dir);
+                return Optional.of(new TraceEntry(dir, meta.game(), stage.level().zone(),
+                        stage.level().act(), frameCount, meta.bk2FrameOffset(), 0, team, bk2,
+                        meta, null, null, stage.payload()));
+            } catch (IOException | IllegalArgumentException e) {
+                issues.accept("Could not load Sonic CD trace at " + dir + ": " + diagnosticMessage(e));
+                return Optional.empty();
+            }
+        }
         int romZoneId = meta.zoneId() != null ? meta.zoneId() : 0;
         int engineZone = romZoneToProgressionIndex(meta.game(), romZoneId);
         // metadata "act" is 1-indexed (Act 1 == 1). Engine's

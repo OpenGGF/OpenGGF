@@ -10,6 +10,7 @@ import com.openggf.game.launch.HostedMediaLaunch;
 import com.openggf.game.recording.HostedMediaIdentity;
 import com.openggf.game.recording.RecordingLaunchContext;
 import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.trace.replay.CdStageReplaySession;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.program.CdSceneCoordinator;
 import com.openggf.game.soniccd.program.CdStageSelection;
@@ -220,7 +221,7 @@ final class GameplayTeamBootstrapContext {
         var configuration = engineServices.configuration();
         var stage = recordingStage(context);
         var disc = (CdDiscDataSource) media.openConfiguredMedia(configuration);
-        try (var launch = new HostedRecordingLaunch(disc, loop, configuration)) {
+        try (var launch = new HostedStageLaunch(disc, loop, configuration)) {
             if (!HostedMediaIdentity.ofContentIdentity(gameId.code(), disc.identity()).equals(
                     context.hostedMediaIdentity())) {
                 throw new IOException("The Sonic CD disc does not match the recording's media identity");
@@ -230,37 +231,62 @@ final class GameplayTeamBootstrapContext {
             var module = DeterministicPatchLaunches.forRecording(
                     engineServices.moduleResolutionService(), root, context);
             applyRecordingConfiguration(configuration, context);
-            engineServices.audio().setRom(null);
-            engineServices.roms().close();
-            loop.resetModuleScopedProviders();
-
-            var gameplay = SessionManager.openOwnedGameplaySession(root, module, disc);
-            launch.worldOwnsDisc = true;
-            engineServices.audio().setAudioProfile(module.getAudioProfile());
-            bootstrapAndLoad(gameplay, module, engineServices, configuration, context.zone(), context.act(),
-                    loop::publishNativeGameplayMode, null, null, () -> {
-                        var scenes = module.getGameService(CdSceneCoordinator.class);
-                        // Enter the selected payload as a fresh stage so IPX can also handle its exit.
-                        int selection = CdStageSelection.read(scenes.data()).stream()
-                                .filter(row -> row.stage().orElse(null) == stage)
-                                .findFirst().orElseThrow(() -> new IOException(
-                                        "No Sonic CD stage-select entry for " + stage)).index();
-                        scenes.stageSelected(selection);
-                        gameplay.getLevelManager().loadZoneAndAct(context.zone(), context.act());
-                    });
-            launch.loaded = true;
+            openHostedAndLoad(loop, engineServices, root, module, launch, context.zone(), context.act(), gameplay -> {
+                var scenes = module.getGameService(CdSceneCoordinator.class);
+                // Enter the selected payload as a fresh stage so IPX can also handle its exit.
+                int selection = CdStageSelection.read(scenes.data()).stream()
+                        .filter(row -> row.stage().orElse(null) == stage)
+                        .findFirst().orElseThrow(() -> new IOException(
+                                "No Sonic CD stage-select entry for " + stage)).index();
+                scenes.stageSelected(selection);
+                gameplay.getLevelManager().loadZoneAndAct(context.zone(), context.act());
+            });
         }
     }
 
+    void loadHostedTrace(GameLoop loop, EngineContext engineServices, GameModule module,
+                         CdStageReplaySession session) throws IOException {
+        var configuration = engineServices.configuration();
+        var disc = (CdDiscDataSource) HostedGameMedia.of(module).openConfiguredMedia(configuration);
+        try (var launch = new HostedStageLaunch(disc, loop, configuration)) {
+            session.prepareStageLoad(module, disc);
+            ModSubsystem.disableCurrentSessionForDeterminism();
+            openHostedAndLoad(loop, engineServices, module, module, launch,
+                    session.level().zone(), session.level().act(), gameplay -> {
+                        gameplay.getLevelManager().loadZoneAndAct(session.level().zone(), session.level().act());
+                        session.validateLoadedStage();
+                    });
+        }
+    }
+
+    private void openHostedAndLoad(GameLoop loop, EngineContext engineServices, GameModule root,
+            GameModule module, HostedStageLaunch launch, int zone, int act, HostedLoad load) throws IOException {
+        engineServices.audio().setRom(null);
+        engineServices.roms().close();
+        loop.resetModuleScopedProviders();
+
+        var gameplay = SessionManager.openOwnedGameplaySession(root, module, launch.disc);
+        launch.worldOwnsDisc = true;
+        engineServices.audio().setAudioProfile(module.getAudioProfile());
+        bootstrapAndLoad(gameplay, module, engineServices, engineServices.configuration(), zone, act,
+                loop::publishNativeGameplayMode, null, null, () -> load.run(gameplay));
+        launch.loaded = true;
+    }
+
+    @FunctionalInterface
+    private interface HostedLoad {
+        void run(GameplayModeContext gameplay) throws IOException;
+    }
+
     /** Releases launch resources while keeping a failed launch primary if teardown also fails. */
-    private static final class HostedRecordingLaunch implements Closeable {
+    private static final class HostedStageLaunch implements Closeable {
         private final CdDiscDataSource disc;
         private final GameLoop loop;
         private final SonicConfigurationService configuration;
         private boolean worldOwnsDisc;
         private boolean loaded;
 
-        HostedRecordingLaunch(CdDiscDataSource disc, GameLoop loop, SonicConfigurationService configuration) {
+        HostedStageLaunch(CdDiscDataSource disc, GameLoop loop, SonicConfigurationService configuration) {
             this.disc = disc;
             this.loop = loop;
             this.configuration = configuration;

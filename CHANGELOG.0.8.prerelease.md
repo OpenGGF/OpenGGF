@@ -16,6 +16,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic CD stage traces** show the recorded payload and time period in the
+  Playback Browser. Replay with a verified USA disc and open the trace HUD
+  details to inspect comparison discrepancies.
+
 - **Sonic CD user recordings** restart from the selected act and time period.
   Save the run as a BK2 and play it from the Playback Browser with per-frame
   verification and a check against the original disc’s verified content.

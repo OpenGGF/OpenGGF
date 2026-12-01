@@ -30,6 +30,7 @@ public final class PlaybackFacts {
         return switch (id == null ? "" : id) {
             case "s1" -> UiMessages.text("editor.editor_project_workspace.sonic_1_1t0f5st");
             case "s2" -> UiMessages.text("editor.editor_project_workspace.sonic_2_1t0f5su");
+            case "scd" -> UiMessages.text("menu.onboarding.sonic_cd");
             case "s3k" -> UiMessages.text("editor.editor_project_workspace.sonic_3_knuckles_138eayj");
             case "" -> UiMessages.text("menu.playbackfacts.unknown_game");
             default -> id;
@@ -45,6 +46,17 @@ public final class PlaybackFacts {
         if (trace.isRun()) return UiMessages.text("menu.playback.run_segments",
                 Map.of("count", trace.runManifest().segments().size(),
                         "value", Integer.toString(trace.runManifest().segments().size())));
+        if (trace.cdPayload() != null) {
+            var stage = trace.cdPayload().stage();
+            String period = switch (stage.period()) {
+                case PRESENT -> UiMessages.text("menu.playback.cd_period.present");
+                case PAST -> UiMessages.text("menu.playback.cd_period.past");
+                case GOOD_FUTURE -> UiMessages.text("menu.playback.cd_period.good_future");
+                case BAD_FUTURE -> UiMessages.text("menu.playback.cd_period.bad_future");
+            };
+            return UiMessages.text("menu.playback.cd_stage", Map.of(
+                    "act", stage.actNumber(), "payload", trace.cdPayload().name(), "period", period));
+        }
         var stage = trace.specialStageNumber();
         return stage.isPresent() ? UiMessages.text("menu.playback.special_stage", Map.of("stage", stage.getAsInt()))
                 : zoneAct(trace.zone(), trace.act());
