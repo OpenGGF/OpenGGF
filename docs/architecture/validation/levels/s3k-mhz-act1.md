@@ -794,3 +794,12 @@ render bounds and actual sprite draw, positive/negative routine-8 dispatches,
 real loop-carry/hScroll restoration, and the boss's injected zone flag owner.
 This adds bounded publication/rewind obligations, not additional route, donor,
 team or visual certification. Existing matrix gaps above remain open.
+
+
+## Sticky vine with donated movement
+
+`TestMhzStickyVineObjectInstance` checks the native charge delay and a sideways
+jump for a player without a spin dash. `TestCdGameDonation` drives a cancelled
+and a full timed dash on real terrain, then checks the vine reaction to each
+and the restored player release state. This covers the interaction. The
+complete Mushroom Hill route with CD or Sonic 1 donation remains open.

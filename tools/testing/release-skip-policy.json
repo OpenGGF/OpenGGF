@@ -1875,6 +1875,69 @@
       "note": "Sonic CD USA disc"
     },
     {
+      "match": "com.openggf.game.soniccd.TestMmzRevolveDoorDonation#placedDoorHandsControlBackOnEitherLayer",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestMmzRevolveDoorDonation.java:30",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the USA disc to exercise both Metallic Madness door placements."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdDonorHosting#absentCartridgeCharacterRefusesTheLaunch",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdDonorHosting.java:29",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the user's USA disc for the production donation launch."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdDonorHosting#cartridgeCharactersRunInDiscStage",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdDonorHosting.java:46",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the user's USA disc for the production donation launch."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdDonorHosting#sonicOneSheetCanPeelOutInPalmtreePanic",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdDonorHosting.java:148",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the user's USA disc for the production donation launch."
+    },
+    {
+      "match": "com.openggf.tests.TestS3kDezGravityRoomTerrain#cdChargeRetainsRollingRadiiOnDirectFloorContact",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/tests/TestS3kDezGravityRoomTerrain.java:309",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the USA disc for a real timed-charge player at the Death Egg floor contact."
+    },
+    {
+      "match": "com.openggf.tests.TestS3kDezGravityRoomHeadless#cdDonorClearsAllSixPanelsAndExits",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/tests/TestS3kDezGravityRoomHeadless.java:397",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the USA disc to verify timed-charge donation on the Death Egg route."
+    },
+    {
+      "match": "com.openggf.tests.TestS3kLrzDashElevatorDonors#cdTimedChargeDrivesThePlacedLift",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/tests/TestS3kLrzDashElevatorDonors.java:68",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the USA disc to verify timed-charge donation on the placed Lava Reef lift."
+    },
+    {
+      "match": "com.openggf.game.soniccd.flow.TestCdDonatedDataSelect#titleOpensBorrowedMenuAndResumesNativeCheckpoint",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/flow/CdFlowHarness.java:57",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the user's USA disc for the title and campaign launch."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdGameDonation#cartridgeHostsLoadCdSonicWithoutReplacingTheirMedia",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdGameDonation.java:34",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the user's USA disc for the production donation launch."
+    },
+    {
       "match": "com.openggf.game.soniccd.TestSonicCdTimedChargeMoves#fullSpinDashReleasesAtTwiceTopSpeedLessRollFriction",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdTimedChargeMoves.java:107",

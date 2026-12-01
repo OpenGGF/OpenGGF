@@ -51,6 +51,7 @@ import com.openggf.physics.PlayerSensorActivation;
 import com.openggf.physics.Sensor;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.managers.SpriteMovementManager;
+import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.sprites.managers.TailsTailsController;
 import com.openggf.sprites.managers.TailsFlightController;
 import com.openggf.sprites.AbstractSprite;
@@ -1322,7 +1323,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 // subclasses without a captured payload): see restoreSubclassRewindState()
                 // Javadoc for the null contract subclasses must honor.
                 restoreSubclassRewindState(extra.subclassExtra());
-                PlayableEngineRewindExtra.restoreSpeedWords(this, s.objectSubclassExtra());
+                PlayableEngineRewindExtra.restoreMovement(this, s.objectSubclassExtra());
                 instaShieldObject = PendingInstaShieldRewindExtra.restore(PlayableEngineRewindExtra.pending(s.objectSubclassExtra()),
                         instaShieldObject, instaShieldRegistered, powerUpSpawner != null
                                 ? () -> instaShieldObject = powerUpSpawner.createInstaShield(this) : null);
@@ -2987,7 +2988,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 forcedAnimationId = -1;
                 setInvulnerableFrames(0x78); // Set invulnerability immediately (ROM: s2.asm line 84954)
                 setSpringing(0);
-                setSpindash(false);
+                SpinDashState.cancelCharge(this);
 
                 // ROM: Sonic_ResetOnFloor adjusts Y when transitioning from rolling to standing.
                 // s1.asm: "subq.w #5,obY(a0)" — subtracts radius diff from y_pos word only,

@@ -817,3 +817,13 @@ records corrected native request IDs and/or level-restore selection affecting
 this route. Restoration selects the apparent playlist and P1 invincibility at
 the native boundary. These local checks do not requalify this matrix’s inherited
 route, viewport/donor/team, lifecycle or audible-comparison gaps.
+
+
+## Segmented column donor contact
+
+`TestIczSegmentColumnObjectInstance` exercises the base segment's side-contact
+handler with and without a spin dash. A moving ground roll breaks the base for
+a no-dash player. Stationary, upright and airborne contacts cannot take that
+path, and native players continue to use the original speed and pose check.
+The existing cascade and graph rewind tests cover the falling segments. The
+cold IceCap Act 1 donor route remains open.

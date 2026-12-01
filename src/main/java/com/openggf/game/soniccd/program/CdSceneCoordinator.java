@@ -3,6 +3,7 @@ package com.openggf.game.soniccd.program;
 import com.openggf.game.GameOverExit;
 import com.openggf.game.TitleScreenProvider.TitleScreenAction;
 import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.backupram.CdBackupRam;
 import com.openggf.game.soniccd.backupram.CdBackupRamAssets;
@@ -220,6 +221,13 @@ public final class CdSceneCoordinator {
             case SpecialStage ignored -> TitleScreenAction.OPTIONS;
             case CdProgramRequest.Ending ignored -> throw new IllegalStateException("IPX runs the ending only from GameDone"); // lane END
         };
+    }
+
+    public CdStagePayload startFromDataSelect(com.openggf.game.dataselect.DataSelectActionType action) {
+        Stage stage = flow().startFromDataSelect(action);
+        titleRequest = stage;
+        stageStartedByIpx(stage);
+        return stage.payload();
     }
 
     public int titleStartZone() { return titleRequest instanceof Stage s ? SonicCdZoneRegistry.zoneIndex(s.payload()) : 0; }
