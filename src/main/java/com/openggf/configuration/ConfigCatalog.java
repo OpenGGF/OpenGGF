@@ -114,7 +114,7 @@ public final class ConfigCatalog {
 
         put(FPS, of("display", "fps", STRING, "Window rendering limit: AUTO follows display refresh (region rate if unknown), or a positive integer; gameplay and audio stay at 50/60 Hz"));
         put(DISPLAY_INTERPOLATION, of("display", "interpolation", BOOL,
-                "Render-only motion interpolation above the region rate; "
+                "Render-only motion interpolation above the region rate and at fractional Game Speed in levels; "
                 + "adds up to one tick of visual latency; recordings and screenshots stay exact"));
 
         // ui: presentation language never changes persisted keys or game text.

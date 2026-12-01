@@ -16,6 +16,12 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Game Speed smoothing:** Enable Display Interpolation to smooth motion at
+  fractional Game Speed settings in levels, including at 60 Hz and under vsync.
+  At 25% in NTSC, motion can trail the latest tick by up to about 67 ms.
+  `GameplayCaptureTool --interactive-pacing --interpolation` films the same
+  renderer at 60 fps.
+
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
   details to inspect comparison discrepancies. The trace library includes

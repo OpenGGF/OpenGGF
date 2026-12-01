@@ -55,6 +55,7 @@ import com.openggf.debug.PerformanceProfiler;
 import com.openggf.debug.DebugState;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelMotionAccess;
+import com.openggf.level.PictureSelection;
 import com.openggf.level.Level;
 import com.openggf.level.MutableLevel;
 import com.openggf.game.session.EditorCursorState;
@@ -343,6 +344,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private long liveSceneSubmissionsBefore;
 	private boolean screenshotRequested;
 	private boolean liveStepPicturePending;
+	private final LevelMotionAccess.Paced livePacedMotion = new LevelMotionAccess.Paced();
 	private long pendingRegionWorkNanos;
 	private long pendingRegionAudioNanos;
 	private boolean measuringRegionWork;
@@ -3104,6 +3106,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					observeLiveMotion(interpolationActive);
 				}, Engine.this::discardAbortedLiveFrame, gameLoop::returnToMasterTitle, Engine.this::captureEngineFault);
 			}
+			public PictureSelection pacingPicture(double hostPhase) {
+				return livePacedMotion.picture(hostPhase);
+			}
 			public boolean draw(LivePictureRequest picture) {
 				liveSceneSubmissionsBefore = gameLoop.modSceneHost.renderedSubmissions();
 				return runFrameWithFaultBoundary(() -> {
@@ -3173,6 +3178,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void discardAbortedLiveFrame() {
+		livePacedMotion.reset();
 		graphicsManager.discardQueuedCommands();
 		liveFrame = null;
 		liveStepPicturePending = screenshotRequested = false;
@@ -3260,12 +3266,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/** Install live capture intent before native service dispatch. */
 	private void prepareLiveMotion(boolean interpolationActive) {
+		livePacedMotion.beginService(configService.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION)
+				&& liveCaptureController.state() != LiveCaptureController.State.ACTIVE);
 		LevelMotionAccess.prepareService(levelManager, interpolationActive);
 	}
 
-	/** The live window's only interpolation-history writer; offline drivers never retain history. */
+	/** Ordinary display interpolation observes the service unless Game Speed already observed its ticks. */
 	private void observeLiveMotion(boolean interpolationActive) {
-		LevelMotionAccess.observeService(levelManager, spriteManager, interpolationActive);
+		if (!livePacedMotion.endService()) LevelMotionAccess.observeService(levelManager, spriteManager, interpolationActive);
 	}
 
 	private boolean beginPictureProfiling() {
@@ -4276,7 +4284,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 */
 	public void update() {
 		try {
-			gameLoop.stepPresentationFrame();
+			gameLoop.stepPresentationFrameWithMotion(livePacedMotion);
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
 			showTeamArtCapacityError();
 		}

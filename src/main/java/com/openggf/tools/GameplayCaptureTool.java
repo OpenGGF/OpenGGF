@@ -113,10 +113,11 @@ public final class GameplayCaptureTool {
             GameServices.configuration().setConfigValue(
                     com.openggf.configuration.SonicConfiguration.TRACE_SHOW_GAME_HUD, false);
         }
+        boolean pacedBlend = arguments.interactivePacing() && arguments.interpolation();
         try (GameplayCaptureSession session = new GameplayCaptureSession(settings);
              BufferedWriter state = Files.newBufferedWriter(outDir.resolve("state.csv"), StandardCharsets.UTF_8);
              // One row per written picture; state.csv keeps its one-row-per-logic-frame schema.
-             BufferedWriter pictures = arguments.picturesPerFrame() == 1 ? null
+             BufferedWriter pictures = arguments.picturesPerFrame() == 1 && !pacedBlend ? null
                      : Files.newBufferedWriter(outDir.resolve("pictures.csv"), StandardCharsets.UTF_8)) {
             if (pictures != null) pictures.write("picture,frame,phase,alpha,outcome,file\n");
             if (arguments.mod() != null) session.applyMod(arguments.mod());
@@ -182,11 +183,18 @@ public final class GameplayCaptureTool {
                             && ((frame - arguments.captureFrom()) % arguments.every() == 0
                             || arguments.stills().contains(frame));
                     if (wanted) {
-                        RgbaImage image = arguments.picturesPerFrame() == 1 ? session.render()
+                        PictureSelection selection = pacedBlend ? session.presentationPicture() : PictureSelection.LATEST;
+                        RgbaImage image = pacedBlend ? session.render(selection)
+                                : arguments.picturesPerFrame() == 1 ? session.render()
                                 : writePhasedPictures(session, arguments, frame, framesDir, pngs, pictures);
                         if (arguments.picturesPerFrame() == 1) {
                             Path png = framesDir.resolve(String.format(Locale.ROOT, "%05d.png", frame));
                             ScreenshotCapture.savePNG(image, png);
+                            if (pacedBlend) {
+                                String alpha = selection instanceof PictureSelection.Between between
+                                        ? Double.toString(between.alpha()) : "";
+                                writePictureRow(pictures, pngs.size(), frame, 0, alpha, session.lastMotionOutcome(), png);
+                            }
                             pngs.add(png);
                         }
                         if (arguments.stills().contains(frame)) {
@@ -283,11 +291,16 @@ public final class GameplayCaptureTool {
             } else {
                 Files.copy(exact, png, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
-            pictures.write(pngs.size() + "," + frame + "," + phase + "," + alpha + "," + outcome + ","
-                    + framesDir.getFileName() + "/" + png.getFileName() + "\n");
+            writePictureRow(pictures, pngs.size(), frame, phase, alpha, outcome, png);
             pngs.add(png);
         }
         return image;
+    }
+
+    private static void writePictureRow(BufferedWriter pictures, int index, int frame, int phase,
+                                        String alpha, String outcome, Path png) throws IOException {
+        pictures.write(index + "," + frame + "," + phase + "," + alpha + "," + outcome + ","
+                + png.getParent().getFileName() + "/" + png.getFileName() + "\n");
     }
 
     private static Path encodeVideo(Path ffmpeg, List<Path> pngs, Path out, Arguments arguments) throws IOException {
@@ -718,7 +731,7 @@ public final class GameplayCaptureTool {
                 throw new IllegalArgumentException("--save-slots and --extra-teams set up Data Select: use --title-screen");
             if (picturesPerFrame < 1 || picturesPerFrame > MAX_PICTURES_PER_FRAME)
                 throw new IllegalArgumentException("--pictures-per-frame takes 1 to " + MAX_PICTURES_PER_FRAME);
-            if (interpolation && picturesPerFrame < 2)
+            if (interpolation && !interactivePacing && picturesPerFrame < 2)
                 throw new IllegalArgumentException("--interpolation draws pictures between logic frames: "
                         + "use --pictures-per-frame 2 or more");
             if (picturesPerFrame > 1 && interactivePacing)
