@@ -141,7 +141,11 @@ class TestSonicCdRunChain {
                         }
                     }
                     if (replay.mode() != GameMode.LEVEL) {
-                        stepProgram(loop, input, previous);
+                        var logicalInput = RecordedInputSnapshots.fromBk2(input, previous);
+                        replay.stepSpecialProgramRow(special(loop), () -> {
+                            loop.getInputHandler().setLogicalOverride(logicalInput);
+                            loop.step();
+                        });
                         previous = input;
                         String mismatch = replay.commitSpecialProgramRow(special(loop), results(loop));
                         assertNull(mismatch, "Sonic CD special program mismatch");

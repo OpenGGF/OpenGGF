@@ -734,6 +734,58 @@ class TestHardwareTimingAuthorityGuard {
             "com/openggf/trace/timing/VIntServiceTimingReplayPort.java",
             "com/openggf/trace/replay/TraceVIntServiceCoordinator.java");
 
+    private static final String FADE_PORT = "com/openggf/trace/timing/SpecialStageFadeTimingPort.java";
+    private static final String CD_RUN = "com/openggf/trace/replay/runs/CdRunReplaySession.java";
+    private static final String CD_FADE_OWNER = "com/openggf/game/soniccd/special/CdSpecialStageSession.java";
+    private static final Pattern FADE_PORT_ACCESS = Pattern.compile(
+            "\\b(?:SpecialStageFadeTimingPort|admitSpecialStageFadeLag)\\b");
+    private static final Pattern FADE_OWNER_ADMISSION = Pattern.compile("\\bserviceRecordedFadeLag\\b");
+
+    @Test
+    void specialStageFadeTimingStaysInThePortAndCdRunCoordinator() throws IOException {
+        List<String> violations = new ArrayList<>();
+        for (SourceFile source : productionSources()) {
+            violations.addAll(scanFadeTimingAccess(source.relativePath(), source.content()));
+        }
+        assertNoViolations("fade lag can only defer an active special-stage fade step", violations);
+        assertDetected(scanFadeTimingAccess("com/openggf/trace/TraceBinder.java",
+                "import com.openggf.trace.timing.SpecialStageFadeTimingPort;"));
+        assertDetected(scanFadeTimingAccess("com/openggf/game/GameFlow.java",
+                "class C { void step() { session.serviceRecordedFadeLag(step); } }"));
+        assertDetected(scanFadeTimingAccess("com/openggf/trace/TraceData.java",
+                "class C { String f = \"special_stage_fade_\" + \"timing.jsonl\"; }"));
+        assertDetected(scanFadeTimingAccess(FADE_PORT, "import com.openggf.game.soniccd.special.CdSpecialStageSession;"));
+        assertDetected(scanFadeTimingAccess(CD_RUN, "class C { void step() { GameServices.level(); } }"));
+    }
+
+    private static List<String> scanFadeTimingAccess(String relative, String source) {
+        List<String> violations = new ArrayList<>();
+        String code = stripCommentsAndStrings(source);
+        if (!relative.equals(FADE_PORT)) {
+            var literals = Pattern.compile("\"[^"\n]*(?:special_stage_fade_|fade_timing)[^"\n]*\"");
+            if (literals.matcher(stripCommentsPreservingStrings(source)).find()) {
+                violations.add(relative + " names the special-stage fade stream outside its timing port");
+            }
+            if (!relative.equals(CD_RUN)) {
+                violations.addAll(scanAccess(relative, code, FADE_PORT_ACCESS,
+                        " reaches the special-stage fade timing port outside the CD run coordinator"));
+            }
+        } else if (IMPORT_DECLARATION.matcher(code).results().anyMatch(
+                imported -> imported.group(1).startsWith("com.openggf.")
+                        && !imported.group(1).startsWith(TIMING_PACKAGE_PREFIX + "."))) {
+            violations.add(relative + " reaches outside the timing package");
+        }
+        if (!Set.of(CD_RUN, CD_FADE_OWNER).contains(relative)) {
+            violations.addAll(scanAccess(relative, code, FADE_OWNER_ADMISSION,
+                    " attempts recorded fade admission outside the CD run coordinator"));
+        }
+        if (Set.of(FADE_PORT, CD_RUN).contains(relative)
+                && (ROOT_GAMEPLAY_MUTATION.matcher(code).find() || REFLECTIVE_GAMEPLAY_ACCESS.matcher(code).find())) {
+            violations.add(relative + " reaches gameplay state outside the fade admission boundary");
+        }
+        return violations;
+    }
+
     private static List<String> scanVIntServiceAccess(String relative, String source) {
         List<String> violations = new ArrayList<>();
         if (!relative.equals("com/openggf/trace/timing/VIntServiceTimingStreamLoader.java")

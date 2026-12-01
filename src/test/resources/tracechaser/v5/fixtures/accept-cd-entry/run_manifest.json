@@ -20,11 +20,11 @@
       "dir": "special",
       "kind": "special_stage",
       "special_stage_index": 0,
-      "trace_frame_count": 1,
+      "trace_frame_count": 29,
       "trace_profile": "scd_special_stage"
     },
     {
-      "bk2_frame_offset": 25,
+      "bk2_frame_offset": 45,
       "dir": "results",
       "kind": "special_stage_results",
       "special_stage_index": 0,
@@ -33,7 +33,7 @@
     },
     {
       "act": 2,
-      "bk2_frame_offset": 35,
+      "bk2_frame_offset": 55,
       "dir": "seg1",
       "kind": "level",
       "stage_file": "R12A",
@@ -54,13 +54,13 @@
     {
       "entry_kind": "special_results",
       "from_segment": 1,
-      "mode_change_bk2_frame": 16,
+      "mode_change_bk2_frame": 44,
       "to_segment": 2
     },
     {
       "entry_kind": "stage_exit",
       "from_segment": 2,
-      "mode_change_bk2_frame": 26,
+      "mode_change_bk2_frame": 46,
       "to_segment": 3
     }
   ]

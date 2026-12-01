@@ -125632,3 +125632,21 @@ at 9149. This is a scheduling gap inside the loaded program. Recorded
 disc readiness releases the prepared session once at entry, and the
 subsequent comparison exposes the fade divergence. See the
 [Lane C special-stage evidence](../architecture/plans/2026-11-30-sonic-cd-trace-parity.md#lane-c-special-stage-excursion).
+
+## 2026-12-01 - Sonic CD special-stage entry fade lag admission
+
+The OpenGGF development base is `9fc50643ff` (the merge of #641). The
+failed R11A giant-ring visit first diverged inside SPMM at BK2 row 9132
+on the harness head. Native held mapping frame $00 and the engine had
+advanced to $01. The won visit shares its input and native comparison
+prefix through the first post-fade update.
+
+TraceChaser `64e3e3830d` recaptured both controller-only visits with
+`bizhawk-headless/run.sh --scd-run` on verified USA media. The V5 validator
+passed both captures. Each frozen inventory comparison preserved all 15
+existing files, including the source movie, and added one identical
+compressed timing companion. The companion has 16 lag events on BK2 rows
+9117 through 9147 and the observed final fade VSync on 9148. Both native
+visits first expose the gameplay update on 9149. The independent Stage 8
+capture corroborates the update boundary with no lag during its 25 fade
+VSyncs. See the [approved timing scope](../architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md#2026-12-01-approved-extension-sonic-cd-special-stage-fade-lag).

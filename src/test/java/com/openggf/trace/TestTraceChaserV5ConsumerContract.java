@@ -19,6 +19,7 @@ import com.openggf.tests.TraceChaserTestSupport;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.trace.replay.TraceVIntServiceCoordinator;
 import com.openggf.trace.timing.HardwareTimingStreamLoader;
+import com.openggf.trace.timing.SpecialStageFadeTimingPort;
 import java.io.Closeable;
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -699,16 +700,16 @@ class TestTraceChaserV5ConsumerContract {
         String edge = """
                 {"event":"hardware_work_completed","raw_frame":15,"boundary":"stage_load_entry","kind":"scd_stage_load","ordinal":0,"submission_fingerprint":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
                 """;
-        String returning = edge.replace("raw_frame\":15", "raw_frame\":35")
+        String returning = edge.replace("raw_frame\":15", "raw_frame\":55")
                 .replace("ordinal\":0", "ordinal\":1");
-        String results = returning.replace("raw_frame\":35", "raw_frame\":25");
+        String results = returning.replace("raw_frame\":55", "raw_frame\":45");
         assertStageReadinessRejected(manifest, path, edge.replace("raw_frame\":15", "raw_frame\":5") + returning,
                 "outside its load phase at ordinal 0");
         assertStageReadinessRejected(manifest, path, edge + returning.replace("ordinal\":1", "ordinal\":2"),
                 "outside its load phase at ordinal 1");
         assertStageReadinessRejected(manifest, path, edge.replace("stage_load_entry", "vint_service") + returning,
                 "requires a matching CD run-root stage_load_entry kind and boundary");
-        assertStageReadinessRejected(manifest, path, edge + returning.replace("raw_frame\":35", "raw_frame\":14"),
+        assertStageReadinessRejected(manifest, path, edge + returning.replace("raw_frame\":55", "raw_frame\":14"),
                 "events must use canonical ordering");
         assertStageReadinessRejected(manifest, path, edge + results,
                 "outside its load phase at ordinal 1");
@@ -744,7 +745,14 @@ class TestTraceChaserV5ConsumerContract {
             case "com.openggf.trace.timing.HardwareTimingStreamLoader.loadStageEntries" -> {
                 var manifest = TraceRunManifest.load(root.resolve("run_manifest.json"));
                 manifest.validate(root);
-                yield HardwareTimingStreamLoader.loadStageEntries(root, manifest);
+                var schedule = HardwareTimingStreamLoader.loadStageEntries(root, manifest);
+                var member = manifest.segments().get(1);
+                var fade = SpecialStageFadeTimingPort.load(root.resolve(member.dir()), member.traceFrameCount(), true);
+                List<Integer> lagRows = new ArrayList<>();
+                for (int row = 0; row < member.traceFrameCount(); row++) {
+                    if (fade.admitSpecialStageFadeLag(row, true)) lagRows.add(row);
+                }
+                yield new CdTimingObservations(schedule.edges(), lagRows);
             }
             case "com.openggf.trace.TraceRunManifest.load+validate" -> {
                 TraceRunManifest manifest = TraceRunManifest.load(root.resolve("run_manifest.json"));
@@ -758,6 +766,36 @@ class TestTraceChaserV5ConsumerContract {
                     S3kSpecialStageTraceData.load(root);
             default -> throw new AssertionError("unknown Java consumer entry: " + entry);
         };
+    }
+
+    private record CdTimingObservations(List<?> edges, List<Integer> lagRows) {}
+
+    @Test
+    void rejectsInvalidCdFadeTimingBeforeReplay() throws IOException {
+        var fadeFile = "special_stage_fade_timing.jsonl";
+        var accepted = PACK.resolve("fixtures/accept-cd-entry/special");
+        var lines = Files.readAllLines(accepted.resolve(fadeFile));
+        String lag = lines.get(0) + "\n";
+        String second = lines.get(1) + "\n";
+        String end = lines.get(2) + "\n";
+        var root = Files.createDirectory(temporaryDirectory.resolve("invalid-cd-fade"));
+        var path = root.resolve(fadeFile);
+        assertFadeRejected(path, lag + second + end + lag.replace(":5,", ":27,"),
+                "is outside the entry fade");
+        assertFadeRejected(path, second + lag + end, "raw_frame must be strictly increasing");
+        assertFadeRejected(path, lag.replace("vint_lag", "vint_copy_stage1_1") + end,
+                "has invalid handler for its event");
+        assertFadeRejected(path, lag.replace(":5,", ":0,") + end, "is outside the entry fade");
+        assertFadeRejected(path, lag, "missing observed fade end");
+        Files.writeString(path, lag + end);
+        var misplaced = assertThrows(IOException.class, () -> SpecialStageFadeTimingPort.load(root, 29, false));
+        assertTrue(misplaced.getMessage().contains("only for Sonic CD special-stage members"));
+    }
+
+    private static void assertFadeRejected(Path path, String stream, String diagnostic) throws IOException {
+        Files.writeString(path, stream);
+        var failure = assertThrows(IOException.class, () -> SpecialStageFadeTimingPort.load(path.getParent(), 29, true));
+        assertTrue(failure.getMessage().contains(diagnostic), failure::getMessage);
     }
 
     private record VIntServiceObservations(boolean observed, List<Integer> unservicedRows) {}
