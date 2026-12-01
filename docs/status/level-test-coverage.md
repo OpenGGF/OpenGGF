@@ -128,6 +128,13 @@ and the x-flipped parent's block unloads. Natural slot exhaustion, player
 contact on the retirement frame and
 broader character, donor and viewport coverage remain open.
 
+S2 Mystic Cave Act 2 drawbridge ($81) has a
+[focused balance-flag regression](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+and a standing-rider comparison in the
+[standalone complete-emerald replay](../../src/test/java/com/openggf/tests/trace/s2/completeemeralds/TestS2CompleteEmeraldsSeg19Mcz2SegmentTraceReplay.java).
+The balance policy is derived from the object type and adds no rewind state.
+Drawbridge-specific rewind, viewport, donor and character breadth remain open.
+
 S2 Competition monitor outcomes (2026-11-09): eight cold-title EHZ1 fixtures
 exercise P1 breaking for all eight outcomes and hold the award for six seconds.
 The [bounded matrix](../architecture/plans/2026-11-07-s2-competition-parity.md#question-mark-monitor-outcomes-2026-11-09)

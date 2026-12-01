@@ -308,6 +308,16 @@ class TestSonic2ObjectBugFixes {
     }
 
     @Test
+    void mczDrawbridgeSuppressesNativeObjectEdgeBalance() {
+        MCZDrawbridgeObjectInstance bridge = new MCZDrawbridgeObjectInstance(
+                new ObjectSpawn(0x0308, 0x0588, Sonic2ObjectIds.MCZ_DRAWBRIDGE, 0, 0, false, 0),
+                "MCZDrawbridge");
+
+        assertTrue(bridge.suppressesObjectEdgeBalance(),
+                "Obj81_Init sets the no_balancing bit on the solid drawbridge parent");
+    }
+
+    @Test
     void mczStomperKeepsSolidLatchInItsMovingSstSlot() {
         StomperObjectInstance stomper = new StomperObjectInstance(
                 new ObjectSpawn(0x1230, 0x06A0, Sonic2ObjectIds.STOMPER, 0x00, 0, false, 0),

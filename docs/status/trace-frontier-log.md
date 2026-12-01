@@ -125612,3 +125612,38 @@ checks with no neutral-tail alignment.
   passed 211 tests with zero skips using the verified USA disc. The canonical
   run test had zero comparison errors through BK2 row 7399 for Act clear and
   row 7999 for both warps. It admitted the recorded loads at 6948, 4859 and 4843.
+
+## 2026-12-01 — S2 Mystic Cave Act 2 drawbridge rider balance
+
+Lane L6, `bugfix/ai-trace-s2-late-zones` over `a577d88513`. In the
+standalone Sonic/Tails complete-emerald replay, Sonic stops on the drawbridge
+at slot $11 with its native status $88. Obj81_Init (s2.asm:57063-57071)
+sets the no-balancing bit on the parent. Obj01_NotRight (s2.asm:36573-36589)
+writes Wait and checks that bit before it reads the width. The engine selected
+Balance2 and submitted its $C8 mapping. The drawbridge now exposes the flag to
+the existing player balance check.
+
+Baseline and candidate each reached the full comparison gate with 8,610
+retained rows and the verified Sonic 2 ROM. The first error moved from frame
+416, `dynamic_art.edge[0].mapping_frame` (1 expected, 200 actual), to frame
+1143, `tails_y` ($0532 expected, $0530 actual). The Tails mismatch was already
+present in the baseline. Grouped errors fell from 26,199 to 24,414. Comparing
+by field and row found no added non-art or non-queue disagreements.
+
+The commands below used separate Surefire and trace report directories.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS2CompleteEmeraldsSeg19Mcz2SegmentTraceReplay,TestSonic2ObjectBugFixes#mczDrawbridgeSuppressesNativeObjectEdgeBalance' test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS2CompleteEmeraldsSeg19Mcz2SegmentTraceReplay,TestSonic2ObjectBugFixes' test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dtest=TestSonic2ObjectBugFixes test -B
+```
+
+The first command ran on the base with the regression test added, and the
+second ran on the candidate. The third repeated the entire object class on
+the base with the regression test. Of 67 methods, the drawbridge assertion
+was the sole changed result and passed on the candidate. The baseline and
+candidate reported the same camera exception in
+`mtzCogHighSpeedLeftwardReleaseStillSkipsFoldedSiblingSideStop`, with no skips.
