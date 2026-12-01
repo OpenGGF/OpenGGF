@@ -126032,3 +126032,43 @@ trace warnings. The composed Knuckles replay reaches frame 2077
 queued reports match the three scratch candidates by gate and every
 grouped error. The paired Super Tails comparison used the same two
 cross-lane runtime hunks on both sides.
+
+## 2026-12-01 — S3K Knuckles native edge balance
+
+`TestS3kKnucklesSuperLrz2SegmentTraceReplay` advances from frame 2228
+`player_animation_id` ($06/$0C) to frame 2533 `y_speed` (-$02CA/-$03CA).
+Both runs compare 8,825 of 8,945 planned rows with the full comparison
+gate complete. The change removes one divergent field/row pair and
+adds none, reducing the grouped count from 454 to 453.
+
+`Knux_InputAcceleration_Path` (sonic3k.asm:31815-31925) reads the same
+balance script for normal and powered Knuckles. The object-edge turn in
+`loc_17210` (sonic3k.asm:31882-31887) and the terrain-edge turn in
+`loc_1728C` (sonic3k.asm:31920-31925) write raw and previous animation
+$06, cursor 4 and timer 0. The following animation dispatch produces
+$A1, cursor 5 and timer 3. The engine had selected raw $0C, whose first
+frame happened to be the same $A1. The existing edge-turn policy now
+applies the native write for S3K Knuckles. The focused object-edge
+witness exercises both physics profiles and retains the timer when
+Knuckles already faces the edge. It fails at raw $05 before the fix
+and passes at $06 after it.
+
+The Java 25 run uses `maven_queue.py -Dmse=off -Ptrace-replay-r7` and
+13 explicit selectors. The matched scratch comparison composes the
+same L2 door-latch hunk (`dd1322c027`) and L7 powered glide and push
+delay hunks (`be901d89cc` and `f810587b13`) on both sides of
+`c96c1e7208`. The queued candidate uses the same production sources.
+The three replay selectors are Knuckles LRZ2, Tails LRZ2 and
+`TestS3kKnucklesSuperAizSegmentTraceReplay`. Focused selectors include
+`TestPlayableSpriteMovement`, `TestKis2MovementRules`,
+`TestKis2PhysicsProvider`, `TestSonic3kSuperStateRewind`,
+`TestGamePolicyArchitectureGuard`, `TestEdgeBalance` and the four
+S3K keep-green classes. Reports are in `target/l1-knuckles-balance`.
+
+All 324 focused cases pass, including the four S3K keep-green classes
+and the corrected cross-game profile comparison. The powered Knuckles
+AIZ control passes all 1,653 rows. Tails LRZ2 retains its complete
+9,405/9,552-row gate and frame 1004 status assertion with 1,104 groups.
+The Knuckles LRZ2 and Tails LRZ2 assertions account for both failures
+in the 327-case selection. All replay gates complete with zero skips,
+execution errors or trace warnings.

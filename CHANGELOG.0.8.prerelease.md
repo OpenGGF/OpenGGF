@@ -57,7 +57,8 @@ under the matching area heading; see the
 
 - **Super Tails** uses his cartridge spindash release speeds. Super Tails and
   powered Knuckles keep their native run animation thresholds on transformation
-  and rewind.
+  and rewind. Knuckles uses his native balance script in both forms and
+  resumes at the correct frame when turning toward an edge.
 
 - **Lava Reef's collapsing slabs** preserve existing riders on the pass that
   starts the collapse and resume catching players on the following pass. The
