@@ -685,6 +685,13 @@ under the matching area heading; see the
   This is an engine extension; see "Multi-Sidekick Daisy Chain" in
   [known discrepancies](docs/status/known-discrepancies.md#multi-sidekick-daisy-chain).
 
+- **Custom team object interactions.** Extra CPU partners can now ride Sonic 2
+  conveyors, use path switches in Sonic 2 and Sonic 3 & Knuckles, and launch
+  from Sky Sanctuary's retracting springs. Grounder can detect and face the
+  nearest teammate. Each spring rider keeps an independent launch sequence
+  through rewind. Controller 2 and dedicated native P2 slots still belong to the
+  first partner.
+
 - **Crash page:** an engine fault during play or on a menu no longer closes
   OpenGGF. The game that failed is torn down to the game shelf and a crash page
   opens over it, with a MICA gag for the kind of fault (holding the bomb, an

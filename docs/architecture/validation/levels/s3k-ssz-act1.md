@@ -4869,6 +4869,17 @@ The gameplay clip uses the placed group 6 fly-by and a declared checkpoint at
 framebuffer comparison, additional donor and team combinations, and shared
 scratch or DMA publication timing remain open.
 
+## Custom-team retracting spring
+
+`TestSszRetractingSpringTeam` drives the installed spring update with a
+three-player query and controlled side-contact results. An extra sidekick alone
+extends and arms the spring, a later rider starts a separate launch sequence, and
+restoring the spring between contact and launch recovers the first rider's
+pending launch. The existing positioned native cases in
+`TestS3kSszCarriersAndSprings` cover real sloped contact, the two launch directions
+and world-level replay. Custom-team traversal of the entire act remains an
+inherited coverage gap.
+
 ## Matched level-select physical post 2
 
 `TestLrzSszCheckpointRoutes#ordinarySszOpeningPhysicallySavesTheFirstAuthoredPost`

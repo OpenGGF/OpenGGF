@@ -81,8 +81,8 @@ public class CNZConveyorBeltObjectInstance extends AbstractObjectInstance implem
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         // Obj72_Main (s2.asm:55421-55426), also KiS2 Obj72_Main
-        // (docs/kis2disasm/s2.asm:58586-58591): P1 then native P2, including CPU Tails.
-        services().playerQuery().visitPlayers(ObjectPlayerParticipationPolicy.NATIVE_P1_P2, this,
+        // (docs/kis2disasm/s2.asm:58586-58591): the same grounded-area check runs for each player.
+        services().playerQuery().visitPlayers(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS, this,
                 (belt, participant) -> {
                     if (participant instanceof AbstractPlayableSprite player) {
                         belt.applyConveyorAction(player);
