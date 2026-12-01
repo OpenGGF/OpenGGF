@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd;
 
+import com.openggf.LevelFrameResult;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.control.RecordedInputOwnership;
 import com.openggf.debug.playback.Bk2FrameInput;
@@ -8,9 +9,9 @@ import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.game.soniccd.level.CdLevel;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tools.HeadlessGameBoot;
 import com.openggf.tools.RecordingFrameDriver;
+import com.openggf.trace.replay.CdStageReplaySession.Admission;
 import com.openggf.trace.replay.CdStageTraceComparison;
 import com.openggf.trace.replay.runs.CdRunReplaySession;
 import org.junit.jupiter.api.Assumptions;
@@ -68,7 +69,7 @@ class TestSonicCdRunChain {
                 Bk2FrameInput previous = first.movieOffset() == 0 ? null
                         : movieInputs.getFrame(first.movieOffset() - 1);
                 CdLevel current = level();
-                RecordingFrameDriver vblank = vblankDriver(first.movie(), first.movieOffset());
+                RecordingFrameDriver stageDriver = stageDriver(first.movie(), first.movieOffset());
                 String mismatch = null;
                 int gapRows = 0;
                 while (!replay.isComplete()) {
@@ -95,27 +96,23 @@ class TestSonicCdRunChain {
                             continue;
                         }
                         stage = replay.stage();
-                        vblank = vblankDriver(first.movie(), cursor);
+                        stageDriver = stageDriver(first.movie(), cursor);
                         System.out.printf("%s consumes %d transition gap rows and admits %s at BK2 row %d%n",
                                 name, gapRows, stage.payload(), cursor);
                     }
                     var row = stage.prepareNextRow();
-                    int mask = input.p1InputMask() | (input.p1ActionMask() != 0 ? AbstractPlayableSprite.INPUT_JUMP : 0);
-                    switch (row.admission()) {
-                        case MAIN_LOOP -> {
-                            loop.getInputHandler().setLogicalOverride(RecordedInputSnapshots.fromBk2(input, previous));
-                            loop.step();
-                            previous = input;
-                            vblank.advanceRecordingCursor(1);
-                        }
-                        case VBLANK_ONLY -> assertEquals(mask, vblank.skipFrameFromRecording());
-                        case LOADED_ROW_ZERO -> {
-                            previous = input;
-                            vblank.advanceRecordingCursor(1);
-                        }
-                        case UNSERVICED_VBLANK -> vblank.advanceRecordingCursor(1);
+                    int mask = switch (row.admission()) {
+                        case MAIN_LOOP -> stepMainLoop(stageDriver);
+                        case VBLANK_ONLY -> stageDriver.skipFrameFromRecording();
+                        case LOADED_ROW_ZERO, UNSERVICED_VBLANK -> stageDriver.consumeRecordingFrameInputOnly();
+                    };
+                    if (row.admission() == Admission.MAIN_LOOP
+                            || row.admission() == Admission.LOADED_ROW_ZERO) {
+                        previous = input;
                     }
                     assertSame(current, level(), "Unexpected stage load during comparable movie row " + cursor);
+                    assertEquals(movieInputs.getFrameCount() - cursor - 1, stageDriver.getRecordingFramesRemaining(),
+                            "Stage driver must consume exactly one physical BK2 row " + cursor);
                     replay.commitStageRow(row, mask);
                     var sonic = GameServices.sprites().getMainPlayable();
                     if (row.index() == 0) {
@@ -143,7 +140,15 @@ class TestSonicCdRunChain {
         return levels != null && levels.getCurrentLevel() instanceof CdLevel cd ? cd : null;
     }
 
-    private static RecordingFrameDriver vblankDriver(com.openggf.debug.playback.Bk2Movie movie, int offset) {
+    private static int stepMainLoop(RecordingFrameDriver driver) {
+        for (int attempt = 0; attempt < 4096; attempt++) {
+            int input = driver.stepFrameFromRecording();
+            if (driver.getLastFrameResult() != LevelFrameResult.SETUP_ONLY) return input;
+        }
+        throw new IllegalStateException("Sonic CD stage setup did not admit a BK2 row");
+    }
+
+    private static RecordingFrameDriver stageDriver(com.openggf.debug.playback.Bk2Movie movie, int offset) {
         var driver = new RecordingFrameDriver(GameServices.sprites().getMainPlayable());
         driver.setBk2Movie(movie, offset);
         return driver;
