@@ -112,6 +112,12 @@ public final class SszCollapsingBridgeDiagonalObjectInstance extends AbstractObj
     }
 
     @Override
+    public boolean clearsStandingBitOnContinuedRideExit(PlayableEntity player) {
+        // loc_1E338 (sonic3k.asm:41898-41903) clears this player's standing bit.
+        return true;
+    }
+
+    @Override
     public SolidExecutionMode solidExecutionMode() {
         return SolidExecutionMode.MANUAL_CHECKPOINT;
     }
