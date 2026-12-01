@@ -141,11 +141,20 @@ public class Sonic3kSSZEvents extends Sonic3kZoneEvents {
             camera().setYCopy((short) (camera().getYCopy() + state.launch().appliedShake()));
             if (state.foregroundRoutine() == 0) {
                 if (gameState().isEndOfLevelFlag()) SszLaunchWorld.begin(services, state);
-                else dynamicResize(state);
             } else {
                 SszLaunchWorld.update(services, state);
             }
         }
+    }
+
+    public void updateBoundsAfterCameraEasing() {
+        // DeformBgLayer runs before ScreenEvents
+        // (sonic3k.asm:7925-7938). loc_1C028 (sonic3k.asm:38360-38361)
+        // eases the old bounds before loc_572BA (sonic3k.asm:115965-115970)
+        // publishes this pass's SSZ arena target.
+        S3kRuntimeStates.currentSsz(zoneRuntimeRegistry())
+                .filter(state -> state.foregroundRoutine() == 0 && !gameState().isEndOfLevelFlag())
+                .ifPresent(this::dynamicResize);
     }
 
     /** loc_58C68 calls sub_5928C; redraw stages return without ticking it. */
