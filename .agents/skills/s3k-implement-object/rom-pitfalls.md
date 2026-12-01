@@ -6947,3 +6947,13 @@ sign in `loc_8AD40` (sonic3k.asm:188995-189014) and `loc_8ADCA`
 (sonic3k.asm:189026-189032) before either detachment branch. Exercise a short
 return with a nonzero release subtype and verify both the final position and
 the absence of falling chain links.
+
+## Clear native tunnel control on the final movement pass
+
+`Obj_AutoTunnelLastMove` (sonic3k.asm:57376-57384) clears the native rider's
+control byte unconditionally when the exit timer expires. Player 2 can enter
+the catch-up marker routine during traversal. `sub_13ECA`
+(sonic3k.asm:26840-26849) then writes `$81` again while the tunnel still owns
+the remaining path movements. An engine ownership-generation check can leave
+ordinary physics frozen after release. Native final dispatch and cleanup on
+engine unload or roster change need their own release semantics.

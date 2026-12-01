@@ -10,6 +10,10 @@ IceCap object maintenance (2026-12-01) adds focused checks for the
 [swing return and ice-cube balance](../architecture/validation/levels/s3k-icz-act1.md#swing-return-and-ice-cube-balance-2026-12-01).
 The wider viewport, roster, donor and native presentation obligations remain open.
 
+Focused checks cover the
+[Launch Base tunnel exit](../architecture/validation/levels/s3k-lbz-act2.md#automatic-tunnel-exit-2026-12-01)
+and [Flying Battery transformation landing](../architecture/validation/levels/s3k-fbz-act1.md#super-transformation-on-a-landing-2026-12-01).
+
 S2 native debug placement uses focused EHZ1 controller, cursor acceleration,
 rewind and sidekick collision checks, a CPZ1 tube entry control, SCZ1 camera
 bound restoration and the chip-backed EHZ1 sound-test launch for Knuckles.

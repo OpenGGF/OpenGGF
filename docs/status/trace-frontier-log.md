@@ -125662,3 +125662,50 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dopenggf.surefire.reports=target/surefire-l11-icz-fixed \
   -Dopenggf.trace.reports=target/trace-l11-icz-fixed test -B
 ```
+
+## 2026-12-01 — L11 Launch Base tunnel release and Flying Battery Super landing
+
+Candidate over `8cb3264ea3` on `bugfix/ai-trace-s3k-icz-lbz-fbz`, compared
+with the fleet baseline `f875283ace`. All three comparison gates completed
+at the same coverage as the baseline.
+
+| Replay | First baseline error | First candidate error | Grouped errors | Gameplay rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kSonicTailsFbzSegmentTraceReplay` | f7619 `player_animation_id` ($00/$1F) | f8452 `tails_y_speed` ($0000/-$014F) | 3,913 → 3,911 | 33,712 |
+| `TestS3kLbzZoneSliceTraceReplay` | f30582 `tails_y` ($013D/$012C) | f37859 `x` ($3AD4/$3AD5) | 2,091 → 1,194 | 46,075 |
+| `TestS3kSonicTailsLbzSegmentTraceReplay` | f1171 `x` ($04BC/$04A9) | f1171 `x` ($04BC/$04A9) | 4,940 → 4,940 | 32,581 |
+
+At the FBZ landing, `Sonic_Transform` (sonic3k.asm:23521-23539)
+writes the Super mapping bank and anim $1F. `Player_TouchFloor`
+(sonic3k.asm:24375-24388) clears the roll and writes anim $00 in the same
+player dispatch. `Animate_Sonic` (sonic3k.asm:24773-24791) reads the
+last write from the powered table. The controller now publishes a
+one-shot animation write and switches presentation on entry, including
+when restoring a transforming snapshot. The new focused test covers the
+Walk overwrite and rewind. The FBZ comparison removed 98 divergent
+frame/field pairs with zero additions.
+
+In LBZ2, the automatic tunnel retains its path dispatch after Tails enters
+the catch-up wait at f30442. `sub_13ECA` (sonic3k.asm:26840-26849)
+writes control $81 again during that traversal. On f30581
+`Obj_AutoTunnelLastMove` (sonic3k.asm:57376-57384) clears the native
+control byte before applying the final gravity and movement. The
+engine's acquisition-generation guard prevented that release. The
+focused control reissues $81 to native and extension riders during the
+path. Both native slots release on the final pass. The extension rider
+keeps its separate ownership semantics. The LBZ zone slice removed
+34,435 divergent frame/field pairs and added ten in the existing
+downstream divergence beginning at f38323. The LBZ segment's error
+spans match baseline exactly.
+
+The queued Java 25 run found the S3K ROM and all other configured media.
+Both added regression cases and the S3K keep-green selection passed.
+The exact invocation completed 114 cases with 111 passes, three replay
+assertion failures, no harness errors and zero skips.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestAutomaticTunnelObjectInstance,TestSonic3kSuperStateRewind,TestSonic3kSuperTransformationEligibility,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/surefire-l11-lbz-fbz \
+  -Dopenggf.trace.reports=target/trace-l11-lbz-fbz test -B
+```

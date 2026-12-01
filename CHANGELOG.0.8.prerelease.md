@@ -19,6 +19,9 @@ under the matching area heading; see the
 - IceCap's swinging platforms return beneath their chain anchors after short swings,
   and riders on ice cubes use the original balance width.
 
+- Native riders regain movement at the end of automatic tunnels. Sonic's
+  landing animation can replace his Super transformation pose on the same frame.
+
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
   details to inspect comparison discrepancies. The trace library includes
