@@ -1707,8 +1707,9 @@ The standalone bootstrap now consumes the level's pending setup pass
 once. Its redundant object prelude had started the spike one row early.
 The remaining AIZ3 mismatch is a ring at row 519. The predecessor
 recording shows the ring count increasing at the same coordinates at
-row 3620. The recorded-entry limitation is described in the
-[carried-state design](../../designs/2026-11-03-segment-carried-run-state.md#imported-variables-and-their-recorded-source).
+row 3620. The event stream lacks the layout identity of that collection.
+The [ordinary placement history rule](../../designs/2026-11-03-segment-carried-run-state.md#ordinary-placement-history)
+requires replaying placement-identified events.
 
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments -Dopenggf.headless.gl=surfaceless-egl "-Dtest=TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestS3kSonicTailsAiz4SegmentTraceReplay,TestS3kSonicTailsAiz5SegmentTraceReplay,TestS3kSonicTailsPachinkoBonusTraceReplay,TestS3kSonicTailsPachinko2BonusTraceReplay,TestS3kSonicTailsPachinko3BonusTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestAiz2ForestRingCameraGeneration,TestTraceReplaySessionBootstrapClockParity,TestTraceSegmentCarriedStateResolution" -Dopenggf.surefire.reports=target/surefire-l8-aiz-only -Dopenggf.trace.reports=target/trace-reports/l8-aiz-only test -B
