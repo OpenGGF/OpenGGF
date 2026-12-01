@@ -7,11 +7,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import com.openggf.level.LevelManager;
+import com.openggf.level.ParallaxManager;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.StubObjectServices;
 import com.openggf.level.objects.TouchActorContextPolicy;
 import com.openggf.level.objects.TouchAttackBouncePolicy;
 import com.openggf.level.objects.TouchCategoryDecodeMode;
@@ -150,6 +152,32 @@ public class TestTurtloidBadnikInstance {
         assertFalse(rider.requiresRenderFlagForTouch(),
                 "S2 TouchResponse scans collision_flags directly; SCZ Turtloid rider must remain hittable before the engine on-screen touch gate catches up");
         assertEquals(expectedProfile, rider.getTouchResponseProfile(false));
+    }
+
+    @Test
+    void initializesItsChildrenBeforeMovingAndPreservesXFractionAfterShooting() throws Exception {
+        ParallaxManager parallax = mock(ParallaxManager.class);
+        var services = new StubObjectServices() {
+            @Override public ParallaxManager parallaxManager() { return parallax; }
+        }.withIsolatedObjectManager();
+        var base = ObjectConstructionContext.construct(services,
+                () -> new TurtloidBadnikInstance(
+                        new ObjectSpawn(0x0200, 0x0100, Sonic2ObjectIds.TURTLOID, 0x18, 0, false, 0)));
+        base.setServices(services);
+
+        base.update(1, null);
+        assertEquals(0x0200, base.getX());
+        assertFalse(base.isSolidFor(null));
+        assertEquals(2, services.objectManager().getActiveObjects().size());
+
+        base.update(2, null);
+        assertEquals(0x01FF, base.getX());
+        assertTrue(base.isSolidFor(null));
+
+        setEnumField(base, "state", "SHOOTING");
+        setIntField(base, "timer", 0);
+        base.update(3, null);
+        assertEquals(0x01FF, base.getX());
     }
 
     @Test

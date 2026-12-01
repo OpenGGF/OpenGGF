@@ -92,6 +92,20 @@ public class TestWFZBoss {
     }
 
     @Test
+    void caseEnablesCollisionAtTheEndOfDescentWithTwoHitPoints() {
+        boss.getState().hitCount = 2;
+        boss.getState().routine = 0x0E;
+        boss.update(0, null);
+        for (int frame = 1; frame < 14; frame++) {
+            boss.update(frame, null);
+            assertEquals(0, boss.getCollisionFlags());
+        }
+
+        boss.update(14, null);
+        assertEquals(0x06, boss.getCollisionFlags());
+    }
+
+    @Test
     void hitFlashTemporarilyMasksCollisionWithinOpenPhase() {
         // Enter the shooter signal phase so the engine drives the lowering countdown.
         boss.getState().routine = 0x0E;

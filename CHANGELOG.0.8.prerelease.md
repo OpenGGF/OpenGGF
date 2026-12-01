@@ -59,7 +59,11 @@ under the matching area heading; see the
   uses the original ride-transfer width and keeps its vertical step when
   Sonic jumps from another platform. The Wing Fortress boss can take another
   hit after its flash within an open phase, and its floating platforms
-  follow the cartridge's release and initialization passes.
+  follow the cartridge's release and initialization passes. Turtloids spawn
+  their riders before moving and keep their horizontal fraction after firing.
+  The Sky Chase Tornado clears its standing bit when Sonic leaves the wing.
+  The Wing Fortress laser case opens at two hit points, and the grabber keeps
+  the player's position and hitbox when it clears the rolling flag.
   Emerald Hill 2 keeps its camera and Tails bounds moving forward after
   the boss is defeated. Eggmobile wheels and capsule components keep
   their cartridge allocation and retirement order through the stage clear.

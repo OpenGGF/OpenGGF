@@ -126114,3 +126114,54 @@ dynamic callbacks while retaining reserved slot execution and display
 of previously visible dynamic objects. This leaves the extra pilot
 transfer at row 4565 as a shared dispatch follow-up. The scratch
 composition only supplied diagnostic evidence for these later frontiers.
+
+## 2026-12-01 - Sky Chase and Wing Fortress contact completion
+
+`Obj9A_Init` (s2.asm:74994-75009) allocates its rider and jet before
+`Obj9A_Main` first moves or calls PlatformObject. `loc_379EA`
+(s2.asm:75052-75061) resumes with the existing X fraction. Removing only
+the fraction flip regresses all three Sky Chase routes. The two changes
+together align the Seg26 rider at $12CA when Sonic first reaches it.
+
+`Obj99_SubObjData2` (s2.asm:74965-74966) publishes collision size 6 even
+when the top edge wraps. `Touch_CheckHeight` (s2.asm:85250-85267) rejects
+the stock contact with top edges $FFF9 and $0018, and accepts the
+campaign contact with both edges at $FFFF. The old low-Y mask overrides
+that check. The later Tornado walk-off uses `loc_1975A`
+(s2.asm:35028-35046), which clears the rider and object standing bits in
+the same dispatch. The retained old bit had reseeded the Tornado's
+horizontal follow offset twice, making it miss the new landing.
+
+`ObjC5_CaseAddCollision` (s2.asm:81538-81544) enables the laser case at
+every remaining hit count. The existing hit-flash timer still owns
+temporary suppression. Sonic reaches $03FD.0800 before the grabber
+dispatch at campaign frame 8260 and $0401.EF00 at stock frame 15022.
+`loc_3AC84` (s2.asm:79344-79367) clears the rolling bit while leaving
+the radii and accumulated position alone. Tails alone receives the
+native $10 Y adjustment. Resizing the rolling box before capture had
+raised the engine's centre by five pixels. The cached-velocity replay
+had compensated for that change on the stock route.
+
+| Replay | Rows | Contact checkpoint |
+| --- | ---: | --- |
+| S2 SCZ Seg25 | 4,707 | Frame 4143 → frame 4565, dynamic art outstanding transfers []/[1656], 444 → 30 error groups and 49 → 1 warning groups |
+| S2 SCZ Seg26 | 7,611 | Frame 7038 → green |
+| S2 WFZ Seg27 with local L5 import | 9,667 | Frame 6077 → green |
+
+All seven reports reached their comparison gates with zero bootstrap
+errors or warnings. Stock SCZ, stock WFZ, S2 EHZ2 Seg7 and KiS2 EHZ2 Seg8
+remain green. Seg25 removes 3,809 error field/frame pairs and adds zero.
+Each of the five new actor witnesses fails on parent `7a012a26a3`.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl -Dsurefire.forkCount=1 \
+  -Dopenggf.surefire.reports=target/l4-scz-wfz-contacts/surefire \
+  -Dopenggf.trace.reports=target/l4-scz-wfz-contacts/traces \
+  -Dtrace.print.summary=true \
+  '-Dtest=TestS2CompleteEmeraldsSeg25Scz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg26Scz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg27Wfz1SegmentTraceReplay,TestS2SczLevelSelectTraceReplay,TestS2WfzLevelSelectTraceReplay,TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay,TestKis2CompleteEmeraldsSeg8Ehz2SegmentTraceReplay,TestNebulaBadnikInstance,TestTurtloidBadnikInstance,TestTornadoObjectInstance,TestWFZBoss,TestS2WfzBossGraphRewind,TestSczSpawnOnTornado' test -B
+```
+
+The queued check selected 84 cases. 83 passed, with the Seg25 assertion
+above and zero execution errors or skips. WFZ uses the authorized L5
+entry import from `f2453c2424` in the verification checkout.

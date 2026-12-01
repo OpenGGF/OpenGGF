@@ -275,10 +275,6 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     private int leaderWaitCounter;
     private int jumpTimer;
     private int dockVelocityIndex;
-    private short previousWfzDockPlayerXSpeed;
-    private short previousWfzDockPlayerYSpeed;
-    private short lastWfzDockPlayerXSpeed;
-    private short lastWfzDockPlayerYSpeed;
 
     // ObjB2_Animate_Pilot state (s2.asm:79653-79671):
     // objoff_37 = 9-frame countdown, objoff_36 = pilot-frame table cursor.
@@ -785,10 +781,6 @@ public class TornadoObjectInstance extends AbstractObjectInstance
 
         advanceMainAnimation();
         highPriority = true;
-        previousWfzDockPlayerXSpeed = lastWfzDockPlayerXSpeed;
-        previousWfzDockPlayerYSpeed = lastWfzDockPlayerYSpeed;
-        lastWfzDockPlayerXSpeed = player.getXSpeed();
-        lastWfzDockPlayerYSpeed = player.getYSpeed();
 
         switch (routineSecondary) {
             case 0 -> wfzWaitLeaderPosition(player);
@@ -1039,23 +1031,21 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     private void catchPlayerWithInvisibleGrabber(AbstractPlayableSprite player) {
         services().camera().setYPosBias((short) ((224 / 2) + 8));
 
-        if (player.getAir()) {
-            short catchXSpeed = parent != null ? parent.previousWfzDockPlayerXSpeed : player.getXSpeed();
-            short catchYSpeed = parent != null ? parent.previousWfzDockPlayerYSpeed : player.getYSpeed();
-            player.move(catchXSpeed, catchYSpeed);
-            if (routineSecondary == 2) {
-                player.shiftY(-1);
-                player.setSubpixelRaw(player.getXSubpixelRaw(), 0xEF00);
-            }
-        }
         player.setXSpeed((short) 0);
         player.setYSpeed((short) 0);
         NativePositionOps.writeXPosPreserveSubpixel(player, currentX - 0x10);
+        // loc_3AC84 (s2.asm:79344-79367) keeps the completed player movement
+        // and clears the rolling status bit without resizing the player.
+        if (com.openggf.game.session.ActiveGameplayTeamResolver
+                .resolvePlayerCharacter(services().configuration())
+                == com.openggf.game.PlayerCharacter.TAILS_ALONE) {
+            NativePositionOps.writeYPosPreserveSubpixel(player, player.getCentreY() - 0x10);
+        }
         player.setDirection(Direction.LEFT);
         player.setAir(false);
-        player.setRolling(false);
+        player.clearRollingFlagPreserveRadii();
         player.setAnimationId(Sonic2AnimationIds.HANG);
-        // ROM writes obj_control = 1 (bit 0 only, bit 7 CLEAR) here (s2.asm:79217): movement
+        // ROM writes obj_control = 1 (bit 0 only, bit 7 CLEAR) here (s2.asm:79367): movement
         // is suppressed but TouchResponse still runs, so the ship plating (ObjC1) can still
         // grab the hanging player. nativeBit7FullControl set bit 7, which suppressed the whole
         // touch pass and stopped the ObjC1 grab from ever firing.
@@ -1214,6 +1204,13 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     @Override
     public int getBalanceWidthPixels() {
         return 0x60; // ObjB2_SubObjData (s2.asm:79723-79724)
+    }
+
+    @Override
+    public boolean clearsStandingBitOnContinuedRideExit(PlayableEntity player) {
+        // loc_1975A (s2.asm:35028-35046) clears the rider and object bits
+        // together before ObjB2 compares status and updates objoff_2E.
+        return routine == ROUTINE_SCZ_MAIN;
     }
 
     @Override

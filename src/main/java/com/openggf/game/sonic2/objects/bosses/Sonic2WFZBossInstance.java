@@ -170,7 +170,6 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
     private int leftBound;
     private int rightBound;
     private boolean collisionActive;
-    private boolean collisionSuppressedAfterHit;
     private int openAnimFrame;
     private int animSpeedCounter; // Counts down game frames per animation frame
     private boolean laserSignaled; // Set by laser child when fully extended (issue 6)
@@ -197,7 +196,6 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         currentFrame = FRAME_CASE_CLOSED;
         facingLeft = false;
         collisionActive = false;
-        collisionSuppressedAfterHit = false;
         actionTimer = 0;
         defeatTimer = 0;
         openAnimFrame = 0;
@@ -462,13 +460,10 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         // Timer=$0E. subq+beq = 13 frames of movement (14->13...1->0 triggers beq).
         actionTimer--;
         if (actionTimer == 0) {
-            // ROM: ObjC5_CaseAddCollision
+            // ObjC5_CaseAddCollision (s2.asm:81538-81544) sets $06 at every HP.
             state.routine = ROUTINE_ENABLE_COLLISION;
             actionTimer = COLLISION_WAIT_TIMER;
             collisionActive = true;
-            if (state.hitCount <= 2) {
-                collisionSuppressedAfterHit = true;
-            }
             return;
         }
         if (laserShooter != null) {
@@ -497,18 +492,11 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         // ObjC5_CaseWaitMove ($14) then waits for laser to signal.
         // We combine both in this routine.
         collisionActive = true;
-        if (state.hitCount > 2) {
-            collisionSuppressedAfterHit = false;
-        }
         if (services().objectManager() != null && laser == null) {
-            collisionSuppressedAfterHit = false;
             laser = spawnChild(() -> new WFZLaser(this));
             childComponents.add(laser);
             laserSignaled = false;
             return; // Wait for laser signal starting next frame
-        }
-        if (laser != null && !state.invulnerable && state.routine == ROUTINE_SPAWN_LASER) {
-            collisionSuppressedAfterHit = false;
         }
 
         // ROM: ObjC5_CaseWaitMove - waits for laser to set status bit
@@ -661,9 +649,6 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         if (state.invulnerable || state.defeated) {
             return 0;
         }
-        if (collisionSuppressedAfterHit) {
-            return 0;
-        }
         // ROM: collision_flags=$06 only during phases $12-$16
         if (collisionActive) {
             return COLLISION_HITTABLE;
@@ -701,13 +686,12 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
 
     @Override
     public String traceDebugDetails() {
-        return String.format("wfzBoss sub=%02X timer=%04X xv=%04X yv=%04X colActive=%d colSup=%d hit=%d inv=%d laser=%d",
+        return String.format("wfzBoss sub=%02X timer=%04X xv=%04X yv=%04X colActive=%d hit=%d inv=%d laser=%d",
                 state.routine & 0xFF,
                 actionTimer & 0xFFFF,
                 state.xVel & 0xFFFF,
                 state.yVel & 0xFFFF,
                 collisionActive ? 1 : 0,
-                collisionSuppressedAfterHit ? 1 : 0,
                 state.hitCount & 0xFF,
                 state.invulnerable ? 1 : 0,
                 laserSignaled ? 1 : 0);
@@ -751,7 +735,6 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         state.xVel = 0;
         state.yVel = 0;
         collisionActive = false;
-        collisionSuppressedAfterHit = false;
 
         // Signal children about defeat
         if (leftWall != null) {

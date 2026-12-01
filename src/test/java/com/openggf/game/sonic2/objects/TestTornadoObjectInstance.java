@@ -668,6 +668,35 @@ public class TestTornadoObjectInstance {
     }
 
     @Test
+    void wfzGrabberClearsRollWithoutMovingThePlayerAgain() throws Exception {
+        TestPlayableSprite main = new TestPlayableSprite("main", (short) 0x311E, (short) 0x0403);
+        main.setRolling(true);
+        main.setCentreY((short) 0x0403);
+        main.setSubpixelRaw(0x0100, 0x0800);
+        main.setAir(true);
+        main.setYSpeed((short) -0x640);
+        int yRadius = main.getYRadius();
+        TornadoObjectInstance grabber = createTornado(0x3118, 0x03F0, 0x56);
+        setField(grabber, "routineSecondary", 2);
+
+        invokePrivate(grabber, "catchPlayerWithInvisibleGrabber",
+                new Class<?>[]{AbstractPlayableSprite.class}, main);
+
+        assertEquals(0x3108, main.getCentreX());
+        assertEquals(0x0403, main.getCentreY());
+        assertEquals(0x0800, main.getYSubpixelRaw() & 0xFFFF);
+        assertEquals(yRadius, main.getYRadius());
+        assertEquals(0, main.getYSpeed());
+        assertFalse(main.getRolling());
+    }
+
+    @Test
+    void onlyTheSkyChaseTornadoClearsItsStandingLatchOnRideExit() {
+        assertTrue(createTornado(0x0200, 0x0080, 0x50).clearsStandingBitOnContinuedRideExit(null));
+        assertFalse(createTornado(0x0200, 0x0080, 0x52).clearsStandingBitOnContinuedRideExit(null));
+    }
+
+    @Test
     public void wfzInvisibleGrabberDoesNotRestartLiveHangScript() throws Exception {
         TestPlayableSprite main = new TestPlayableSprite("main", (short) 0x3118, (short) 0x03F0);
         main.setAnimationId(Sonic2AnimationIds.HANG);
