@@ -26,6 +26,7 @@ import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
         implements com.openggf.game.internal.LevelMotionPresentation, com.openggf.game.internal.QueuedPatternDmaPublication,
         com.openggf.game.internal.SpriteTablePublication,
+        com.openggf.game.internal.InitialLevelControllerPriming,
         com.openggf.game.internal.InitialLevelScrollPreparation,
         com.openggf.game.internal.NativeFreshLevelLoadProfile {
     private final Sonic3kLevelEventManager levelEventManager;

@@ -41,6 +41,13 @@ under the matching area heading; see the
 - **Eggman monitors in Sonic 3 & Knuckles** roll back the player's vertical
   movement before an accepted hit and knock the player away from the contents.
 
+- **Fresh level starts in Sonic 3 & Knuckles** follow the cartridge's first
+  controller poll. Holding action buttons into the Gumball bonus stage no
+  longer triggers a jump on entry.
+
+- **Sandopolis spawning sand blocks** seat landing players with their incoming
+  collision radius before the standing pose is restored.
+
 - **Sky Sanctuary** now matches the cartridge's diagonal bridge release,
   rotating-platform jump, retracting-spring contact, arena-camera bounds and GHZ replica chain timing.
 

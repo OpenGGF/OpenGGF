@@ -125719,8 +125719,11 @@ Base `ee3c4219a9`, branch `bugfix/ai-trace-s3k-bridge-rewind`.
 `TestS3kSonicTailsIcz2SegmentTraceReplay` advanced from `y` at frame 483
 ($0948 / $094B) to `tails_y` at frame 2290 ($05FC / $05FB). The gate
 completed with zero warnings and zero harness errors. Grouped errors fell
-from 1,724 on 6,282 compared rows to 450 on 6,263 compared rows, out of
-6,401 planned rows in each run. The reports remove 87,684 frame/field
+from 1,724 to 450. Both gates drove all 6,401 rows with the same 6,263
+gameplay comparisons and 138 VBlank-only rows. The report count dropped
+from 6,282 to 6,263 because 19 VBlank-only rows no longer contributed
+`hardware_timing.unmatched_completions` errors. Their hardware checks ran
+in both replays. The reports remove 87,684 frame/field
 error pairs and add 1,110 pairs across the already-divergent rows 4739–6120.
 The replay assertion still fails on these later disagreements.
 
@@ -125752,3 +125755,91 @@ After the LRZ handoff, the monitor-only rerun
 -Dtest=TestS3kMonitorGraphRewind test -B` passed all 11 cases with zero
 skips. Its two Eggman witnesses now verify the contents position as the
 expected damage source and retain their payout and rewind assertions.
+
+## 2026-12-01 — Gumball first controller poll
+
+`loc_64DC` (sonic3k.asm:7906-7914) sets the previous held bits for directions
+and A/B/C on both controllers before the first `LevelLoop` poll.
+`Poll_Controller` (sonic3k.asm:1310-1327) uses that held byte to compute new
+presses. Tails's Gumball entry holds A+B with logical word `$5000` on the
+first poll. The genuine C press on the next poll reads `$7020`.
+`Tails_Jump` (sonic3k.asm:28559-28562) tests the pressed byte.
+
+Fresh S3K assembly now primes the ordinary level poll after initial
+presentation completes. Both physical inputs retain their held bits and
+the existing Start path. Recorded action presses honor the same priming.
+The level-transition snapshot preserves the pending poll through rewind.
+
+On base `d6da3b195b`, `TestS3kTailsFullChainGumballBonusTraceReplay`
+went from 48 groups beginning at frame 0 `y_speed` (`$0000` / `-$0680`)
+to zero errors and warnings. Both runs completed at 825 report rows from
+969 planned rows. All seven green Gumball controls retained their report
+counts and zero errors or warnings.
+
+The focused run passed 125 tests with zero skips. It used Java 25, the
+verified S3K ROM and surfaceless EGL through `maven_queue.py -Dmse=off
+-Ptrace-replay-r7 -Dtrace.print.summary=true` and exact `-Dtest` selection.
+The batch included the eight Gumball replays,
+`TestRecordingFrameDriverInputOnly`, `TestS3kInitialObjectSetupLifecycle`,
+`TestS3kGumballTerrainSubmission`, `TestNativeInitialPresentationTail`,
+`TestLevelContinuationCarry`, `TestLevelTransitionCoordinatorPeeks`,
+`TestRewindArchitectureGuard` and the S3K keep-green set. Reports are
+under `target/l1-gumball-input`.
+
+## 2026-12-01 — Sandopolis sand-block landing radius
+
+The spawned block calls `SolidObjectTop` with `d3=$0D` from `loc_403A2`
+(sonic3k.asm:85158-85161). `loc_1E45A` (sonic3k.asm:42044-42060) writes
+the upright Y position before `RideObject_SetRide` calls `Player_TouchFloor`
+(sonic3k.asm:42067-42085). Tails enters with radius `$0E` and lands at
+`$02CD - $0D - $0E - 1 = $02B1`. The floor reset restores radius `$0F`.
+The second absolute snap in the engine read that restored radius and moved
+Tails to `$02B0`. The block now keeps the first native seating. Continued
+riding uses the radius live on each subsequent pass.
+
+On base `d6da3b195b`, `TestS3kTailsFullChainSozSegmentTraceReplay` advanced
+from frame 4496 `y` to frame 18209 `camera_y` (`$034C` / `$0350`). Both report
+gates completed at 21,335 report rows from 21,412 planned rows, with zero
+warnings. The change removed only the frame-4496 `y` disagreement. All 13
+later groups retain their existing frame and field coverage.
+
+The queued Java 25 run used the verified S3K ROM and surfaceless EGL with
+`-Dmse=off -Ptrace-replay-r7 -Dtrace.print.summary=true` and exact `-Dtest`
+selection. `TestSozSandMechanisms`, `TestSozSandMechanismsProduction`,
+`TestS3kAiz1SkipHeadless`, `TestSonic3kLevelLoading`,
+`TestSonic3kBootstrapResolver` and `TestSonic3kDecodingUtils` passed.
+Replay reports are under `target/l1-soz-block/trace`.
+
+The new landing test initially needed its isolated spawner's object-manager
+service bound. The final `maven_queue.py --lean -Dmse=off
+-Dopenggf.headless.gl=surfaceless-egl -Dtest=TestSolidObjectManager test -B`
+run passed all 89 cases without skips. Its sand-block test covers the initial
+landing and the following ride. The independent baseline observation seated
+the player at Y=127, the candidate at Y=132, and both followed with Y=128.
+
+## 2026-12-01 — Slots reel initialization after the first lag interrupt
+
+`LevelLoop` (sonic3k.asm:7944-7947) runs `Slots_RenderLayout` before
+`Slots_CycleOptions`. In native BizHawk 2.11 on the original Mega movie,
+`loc_4C416` (sonic3k.asm:99685-99707) executes during the first VBlank-only
+row of both observed visits. The preceding gameplay row still has option
+state `$00`. The level counter stays at 1 while the lag counter becomes 1.
+
+| Visit | Row 0 V-int | Init V-int on row 1 | Initial reel words |
+| --- | --- | --- | --- |
+| Mega Slots 2, green control | `$45C8` | `$45C9` | `$C908`, `$3908`, `$2708` |
+| Mega Slots 3, red | `$7851` | `$7852` | `$5208`, `$4A08`, `$4908` |
+
+The observation reads the live clock at ROM PC `$4C416` and samples the
+three reel words after the emulator frame. The engine's first tick runs
+before the cage and uses the pre-iteration V-int. Running the reel
+arithmetic with the observed row-1 clock explains the 25-ring payout
+timing in Mega Slots 3. The same accounting reproduces native first
+allocation at frame 207 in Mega Slots 4 and frame 271 in Knuckles Super
+Slots from their recorded lag counters. The direct probe covers Mega
+Slots 2 and 3.
+
+The first three remaining mismatches are ring-award timing. Each recorded
+first payout spawns a ring. The fleet's hardware-timing boundary excludes
+placing the native interrupt before the first reel clock read. These traces
+retain their recorded frontiers at frames 248, 232 and 232 respectively.

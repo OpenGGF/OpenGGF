@@ -18,6 +18,7 @@ import com.openggf.game.sonic3k.objects.CnzCylinderInstance;
 import com.openggf.game.sonic1.objects.Sonic1CollapsingLedgeObjectInstance;
 import com.openggf.game.sonic3k.objects.AizTransitionFloorObjectInstance;
 import com.openggf.game.sonic3k.objects.CnzTrapDoorInstance;
+import com.openggf.game.sonic3k.objects.SozSpawningSandBlocksObjectInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.physics.Sensor;
 import com.openggf.physics.ObjectTerrainUtils;
@@ -2773,6 +2774,42 @@ public class TestSolidObjectManager {
             if (overlap > 0 && overlap <= 16) assertEquals(surfaceY-radius-1, player.getCentreY(),
                     "snap overlap=" + overlap + " incoming radius=" + radius);
         }
+    }
+
+    @Test
+    void sozSandBlockLandingUsesIncomingRadiusBeforeStandingRide() {
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        var spawner = new SozSpawningSandBlocksObjectInstance(
+                new ObjectSpawn(200, 160, 0x39, 0, 0, false, 0));
+        var manager = buildManager(spawner);
+        spawner.setServices(new StubObjectServices() {
+            @Override public ObjectManager objectManager() { return manager; }
+        });
+        var player = new TestPlayableSprite((short) 0, (short) 0);
+        player.useGameRules(GameRules.SONIC_3K);
+        player.setCentreX((short) 200);
+        spawner.update(0, player);
+
+        var block = manager.getActiveObjects().stream()
+                .filter(object -> object != spawner && object instanceof SozSpawningSandBlocksObjectInstance)
+                .map(SozSpawningSandBlocksObjectInstance.class::cast).findFirst().orElseThrow();
+        block.snapshotPreUpdatePosition();
+        int incomingRadius = 14;
+        player.applyCustomRadii(7, incomingRadius);
+        player.setAir(true);
+        player.setYSpeed((short) 0x100);
+        player.setCentreY((short) (block.getY() - 13 - incomingRadius));
+        manager.processImmediateInlineSolidCheckpoint(block, player, List.of());
+
+        assertTrue(player.isOnObject());
+        assertFalse(player.getAir());
+        assertEquals(19, player.getYRadius());
+        assertEquals(block.getY() - 13 - incomingRadius - 1, player.getCentreY());
+
+        manager.processImmediateInlineSolidCheckpoint(block, player, List.of());
+
+        assertTrue(player.isOnObject());
+        assertEquals(block.getY() - 13 - player.getYRadius(), player.getCentreY());
     }
 
     @Test
