@@ -1076,7 +1076,8 @@ under the matching area heading; see the
   the saved rolling status.
 
 - Sonic CD campaign capture recognizes giant-ring entry, special-stage gameplay
-  and results, and the return to the next act. The local replay diagnostic
+  and results, and the return to the next act. The trace suite includes the
+  failed and won Palmtree Panic campaign movies through the R12A return. It
   reports the first differing physical row and checks the Time Stone mask at
   return. Replay preserves serviced lag during the native entry fade and
   SPMM results setup. Sonic CD uses its 24-pass whiteouts, starts tallying

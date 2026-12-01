@@ -58,17 +58,17 @@
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#candidateCampaignMovieIncludesSpecialStage",
-      "category": "opt-in-diagnostic",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:52",
-      "allowed_when_absent": null,
-      "note": "soniccd.special.run.directory names an unapproved local special-stage run candidate"
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The checked-in failed and won special-stage visits require the user-supplied USA disc."
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#alteredCandidateReportsSpecialStageObservation",
-      "category": "opt-in-diagnostic",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:59",
-      "allowed_when_absent": null,
-      "note": "soniccd.special.run.altered.directory names an unapproved local special-stage run candidate"
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The generated negative control replays the checked-in failed visit on the user-supplied USA disc."
     },
     {
       "match": "com.openggf.game.rewind.TestRewindTorture#tortureProgressiveLongRewinds",
@@ -911,21 +911,21 @@
     {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#campaignMovieCrossesItsNativeBoundary(String)[1]",
       "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:39",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
       "allowed_when_absent": "soniccd_disc",
       "note": "Opens the user's USA Sonic CD disc for a checked-in run."
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#campaignMovieCrossesItsNativeBoundary(String)[2]",
       "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:39",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
       "allowed_when_absent": "soniccd_disc",
       "note": "Opens the user's USA Sonic CD disc for a checked-in run."
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#campaignMovieCrossesItsNativeBoundary(String)[3]",
       "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:39",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
       "allowed_when_absent": "soniccd_disc",
       "note": "Opens the user's USA Sonic CD disc for a checked-in run."
     },

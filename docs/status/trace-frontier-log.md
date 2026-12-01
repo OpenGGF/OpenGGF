@@ -125738,3 +125738,17 @@ and the won visit through 12599, both movie ends. The R12A entries were
 15244 with mask $00 and 12219 with mask $01. The `TestSonicCdRunChain`
 candidate selector runs the same physical driver and comparators against
 the explicit local capture root.
+
+### Canonical Sonic CD special-stage visits
+
+Two owner-approved BizHawk 2.11 campaign captures now live under
+`src/test/resources/traces/scd/runs/`. Each uses the existing level,
+special-stage, results and return layout, with its original controller
+movie and timing companions. The approved stored-byte inventories contain
+17 files per visit, all copied without modification. Their aggregate
+SHA-256 values are
+`a3d93d0f9ca5831a2d8ec8882beb7b76a12a43b44bd75a55442a5c8ccbc8fea9`
+for the failed visit and `abb4cce5ab11eb3376497c235dd48e433ea7bbd7daf0543be93fd70590910ee1` for the won visit.
+`TestSonicCdRunChain` uses both committed visits by default and creates
+its altered X observation in a temporary copy of the failed visit. The
+user-supplied USA disc remains the replay prerequisite.
