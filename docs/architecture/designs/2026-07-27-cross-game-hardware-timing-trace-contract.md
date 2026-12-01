@@ -400,9 +400,26 @@ gameplay owners and cannot create or select a load. No route, frame number,
 zone or game-name special case participates in production admission. Normal
 play continues to use the measured load-time profile. Other readiness
 streams, including cartridge segment and initialization streams, cannot
-admit the CD boundary. The only complete-run edges in this scope are disc
-stage-to-stage advances and time warps. Standalone load, video reads, drive
-seek mechanics, special stages and general return programs remain outside it.
+admit the CD boundary. The campaign edges in this scope are disc stage-to-stage advances and
+time warps. The following section covers disc entry for giant-ring
+excursions. Standalone load, video reads, drive seek mechanics and
+general return programs remain outside the contract.
+
+### 2026-12-01 Sonic CD campaign special-stage entry
+
+The campaign giant ring adds one `scd_stage_load` completion for
+`SPMM__.MMD`, with the existing `RunMMD` identity convention. Native
+`SPCmd_LoadSpecStage` reads both SPMM and SPSS before starting the special
+stage (SPX.asm:1468–1494). The native observer waits for SPMM's first
+serviced entry V-INT at `Start`'s `PrepFadeFromWhite` / VSync
+(Special Stage/Main.asm:162–166). The special-stage provider prepares
+the disc assets and session before submitting the production work.
+Readiness releases the first frame of that prepared session.
+It supplies no controller state, V-INT totals, fade progress, results
+values or Time Stones. The special-stage results run inside SPMM
+(Main.asm:233–241,281–402). Results setup therefore has no readiness
+completion. The next level is a separate RunMMD load with the existing
+level-entry edge. Continuous comparison still uses the physical cursor.
 
 ### 2026-08-20 coverage status: contract, implementation, fixtures
 

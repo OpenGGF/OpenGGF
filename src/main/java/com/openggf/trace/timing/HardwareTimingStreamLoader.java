@@ -69,13 +69,16 @@ public final class HardwareTimingStreamLoader {
         }
         var last = manifest.segments().getLast();
         var schedule = loadVersion(path, Math.addExact(last.bk2FrameOffset(), last.traceFrameCount()), true);
-        if (schedule.edges().size() != manifest.transitions().size()) {
-            throw rejected(path, "expected one stage readiness edge for each run transition");
+        var loads = manifest.transitions().stream()
+                .filter(transition -> !"special_results".equals(transition.entryKind()))
+                .toList();
+        if (schedule.edges().size() != loads.size()) {
+            throw rejected(path, "expected one stage readiness edge for each disc program load");
         }
         for (int i = 0; i < schedule.edges().size(); i++) {
             var edge = schedule.edges().get(i);
-            var transition = manifest.transitions().get(i);
-            int destination = manifest.segments().get(i + 1).bk2FrameOffset();
+            var transition = loads.get(i);
+            int destination = manifest.segments().get(transition.toSegment()).bk2FrameOffset();
             if (edge.ordinal() != i || edge.rawFrame() < transition.modeChangeBk2Frame()
                     || edge.rawFrame() > destination) {
                 throw rejected(path, "stage readiness outside its load phase at ordinal " + i);

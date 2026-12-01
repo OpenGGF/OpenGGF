@@ -165,6 +165,59 @@ needs its own production owner, phase observations and approval under the
 The first cold stage uses the existing Lane B entry base. Comparable stage
 rows retain the existing lost-V-INT admission.
 
+### Lane C special-stage excursion
+
+The native route enters via the giant ring. `ObjBigRing_Main` sets the
+`specialStage` flag on contact and moves Sonic past the camera before the
+level program returns (Level/_Objects/Level End/Main.asm:488–515).
+IPX `RunLevel.SpecialStage` copies the current stage ID and Time Stones to
+the program (CD Initial Program/IPX.asm:582–602). `SPCmd_LoadSpecStage` loads
+`SPMM__.MMD` and `SPSS__.BIN` before the first special-stage V-INT (CD System
+Program/SPX.asm:1468–1494).
+
+The V5 run has a `scd_special_stage` member followed by a
+`scd_special_results` member for the same visit. Both cover physically
+consecutive BK2 rows within their spans. `giant_ring` admits the special
+stage's first fade-in V-INT. `special_results` crosses the results setup
+within the same MMD. It adds no hardware readiness edge. `stage_exit`
+admits the next level's first iteration through the ordinary stage-entry
+readiness boundary. The observers recognize `Start` and `Results` at
+their `PrepFadeFromWhite` / VSync calls and the results exit at `.Done`
+(Special Stage/Main.asm:162–166,348–353,393–402).
+The replay steps the production owners with the same movie input through each
+gap and compares program identity at the first comparable iteration.
+
+| ROM field | Program evidence | Continuous replay and owner approval |
+| --- | --- | --- |
+| `timeStones` | `Sub.asm` `.StageBeaten` sets the current bit at lines 332–336. `Main.asm` `Results` copies `timeStonesSub` at lines 295–296. IPX `.SpecialStage` reads the resulting mask at lines 593–597. | The results row and the returning level's `time_stones` observe the mask. The existing `CdProgramFlow` carries it. A standalone import of this mask would require owner approval. |
+| `curSpecStage` | `Sub.asm` `.GetNextStage` searches the mask at lines 341–356. `Main.asm` `Results` stores the resulting ID at line 295. | The results row compares the next ID. The entering ID stays constant in both manifest members. A standalone import of the next ID would require owner approval. |
+| `score`, `nextLifeScore`, `lives` | `Main.asm` `AddScore` updates the campaign globals at lines 433–455. | The existing results owner applies the tally. The results rows compare score, lives and bonus counters. Any standalone import of campaign score, lives or the extra-life threshold would require owner approval. |
+
+Run continuations retain the live production state. No new field is added to
+the standalone carried-state importer. The candidate bytes require independent
+owner approval before installation.
+
+Two controller-only BizHawk 2.11 USA campaign movies reached the giant
+ring in R11A at BK2 row 8067 with 54 rings and continued through the results
+into R12A. The special stage begins at BK2 row 9108 in both. The failure's
+results begin at 14289 and R12A begins at 15244 with a zero Time Stones mask.
+The win's results begin at 11265 and R12A begins at 12219 with mask $01.
+Both were captured from power-on. The route search used checkpoints while
+authoring. The final movies consist entirely of controller input.
+
+OpenGGF admitted the failed movie's special program at row 9108. Native's
+first post-fade update is at row 9149. A read-only execute hook on SPMM
+`VInterrupt` observed an interrupt entry with no armed `VSync` on 16 rows
+from 9117 through 9147. `VInterrupt` takes `VInt_Lag` in this case
+(Special Stage/Main.asm:884–890,999–1007). These rows are physically present
+and do not advance the white fade. The unchanged baseline Java session
+advances into its first update on session frame 25, corresponding to BK2
+row 9132. There it has mapping frame $01 and timer fraction $12, while
+native still has $00 and $13. The disc
+load's readiness edge cannot pace the running fade. This remains a
+special-stage scheduling frontier. Playback leaves the native comparison
+and its physical rows intact.
+
 ## Migration and acceptance
 
 - **Migrate reusable mechanics.** Move disc-backed bootstrap, BK2 cursor and phase admission, comparison row selection, and field comparison from `CdFixtureReplay` to the shared session. Leave a thin adapter for legacy paths and per-row hooks until remaining callers migrate. Move `HostedTraceCapture.Replay` onto the same session and retain its capture-only presentation and tail logic. Avoid copying region/stage identity policy to the launcher or catalog.

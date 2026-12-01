@@ -1,9 +1,15 @@
 package com.openggf.trace.replay.runs;
 
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.game.GameMode;
 import com.openggf.game.GameModule;
 import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.CdNativeFile;
+import com.openggf.game.soniccd.special.CdSpecialStageResults;
+import com.openggf.game.soniccd.special.CdSpecialStageSession;
 import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.game.soniccd.timetravel.CdTimeZone;
 import com.openggf.trace.TraceData;
@@ -28,17 +34,24 @@ import java.util.Objects;
  */
 public final class CdRunReplaySession {
     private final TraceRunManifest manifest;
-    private final List<CdStageReplaySession> stages;
+    private static final ObjectMapper JSON = new ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
+    private final List<Program> programs;
+
+    private record Program(CdStageReplaySession stage, CdSpecialProgramReplay excursion, Integer returnedTimeStones) {
+        int movieOffset() { return stage == null ? excursion.movieOffset() : stage.movieOffset(); }
+        boolean isComplete() { return stage == null ? excursion.isComplete() : stage.isComplete(); }
+        GameMode mode() { return stage == null ? excursion.mode() : GameMode.LEVEL; }
+    }
     private final HardwareTimingSchedule readiness;
     private HardwareTimingReplayPort readinessPort;
     private GameplayModeContext readinessRuntime;
     private int segment;
     private int movieRow;
 
-    private CdRunReplaySession(TraceRunManifest manifest, List<CdStageReplaySession> stages,
+    private CdRunReplaySession(TraceRunManifest manifest, List<Program> programs,
                                HardwareTimingSchedule readiness) {
         this.manifest = manifest;
-        this.stages = List.copyOf(stages);
+        this.programs = List.copyOf(programs);
         this.readiness = readiness;
         this.movieRow = firstStage().movieOffset();
     }
@@ -54,15 +67,25 @@ public final class CdRunReplaySession {
             throw new IOException("Expected a Sonic CD run manifest and its source BK2");
         }
         manifest.validate(root);
-        List<CdStageReplaySession> stages = new ArrayList<>();
+        List<Program> programs = new ArrayList<>();
+        CdStageReplaySession previousLevel = null;
+        String movieSha256 = null;
         for (TraceRunManifest.Segment member : manifest.segments()) {
             Path directory = root.resolve(member.dir()).toRealPath();
             if (!directory.startsWith(root) || directory.equals(root)) {
                 throw new IOException("Sonic CD run segment escapes its directory: " + member.dir());
             }
-            if (media.traceStage(directory).movieSha256() == null) {
+            if (!"level".equals(member.kind())) {
+                var excursion = CdSpecialProgramReplay.prepare(directory, member, manifest,
+                        programs.getFirst().stage().movie(), movieSha256);
+                programs.add(new Program(null, excursion, null));
+                continue;
+            }
+            String stageMovieSha256 = media.traceStage(directory).movieSha256();
+            if (stageMovieSha256 == null) {
                 throw new IOException("Sonic CD run segment has no source BK2 hash: " + member.dir());
             }
+            if (movieSha256 == null) movieSha256 = stageMovieSha256;
             TraceData trace = TraceData.load(directory);
             var stage = CdStageReplaySession.prepare(trace, movie, host);
             var key = stage.payload().stage();
@@ -75,21 +98,31 @@ public final class CdRunReplaySession {
                     || member.act() != key.actNumber()) {
                 throw new IOException("Sonic CD run segment disagrees with its payload metadata: " + member.dir());
             }
-            if (!stages.isEmpty()) {
-                validateEdge(manifest.transitions().get(stages.size() - 1),
-                        stages.getLast().payload(), stage.payload());
+            Integer returnedTimeStones = null;
+            if (previousLevel != null) {
+                var edge = manifest.transitions().get(programs.size() - 1);
+                validateEdge(edge, previousLevel.payload(), stage.payload());
+                if ("stage_exit".equals(edge.entryKind())) {
+                    var value = JSON.readTree(directory.resolve("metadata.json").toFile()).path("time_stones");
+                    if (!value.isIntegralNumber() || !value.canConvertToInt()
+                            || value.intValue() < 0 || value.intValue() > 0x7F) {
+                        throw new IOException("Invalid returning Sonic CD Time Stones observation: " + member.dir());
+                    }
+                    returnedTimeStones = value.intValue();
+                }
             }
-            stages.add(stage);
+            programs.add(new Program(stage, null, returnedTimeStones));
+            previousLevel = stage;
         }
-        if (stages.getLast().movieOffset() + stages.getLast().trace().frameCount()
-                != stages.getFirst().movie().getFrameCount()) {
+        var last = programs.getLast().stage();
+        if (last.movieOffset() + last.trace().frameCount() != programs.getFirst().stage().movie().getFrameCount()) {
             throw new IOException("Sonic CD run must end on the final BK2 row");
         }
         var readiness = HardwareTimingStreamLoader.loadStageEntries(root, manifest);
         if (!readiness.hasRecordedInput()) {
             throw new IOException("Sonic CD continuous replay requires recorded stage readiness: " + root);
         }
-        return new CdRunReplaySession(manifest, stages, readiness);
+        return new CdRunReplaySession(manifest, programs, readiness);
     }
 
     /** After standalone bootstrap, start the run-local ordinal namespace. */
@@ -98,9 +131,14 @@ public final class CdRunReplaySession {
         if (!(runtime.getWorldSession().getDataSource() instanceof CdDiscDataSource disc)) {
             throw new IOException("Recorded stage readiness requires the opened disc");
         }
-        for (int i = 0; i < readiness.edges().size(); i++) {
-            var edge = readiness.edges().get(i);
-            var fingerprint = disc.stageEntryFingerprint(stages.get(i + 1).payload());
+        int ordinal = 0;
+        for (var transition : manifest.transitions()) {
+            if ("special_results".equals(transition.entryKind())) continue;
+            var edge = readiness.edges().get(ordinal++);
+            var destination = programs.get(transition.toSegment());
+            var fingerprint = destination.stage() == null
+                    ? disc.programEntryFingerprint(CdNativeFile.SPECMAIN)
+                    : disc.stageEntryFingerprint(destination.stage().payload());
             if (!fingerprint.equals(edge.submissionFingerprint())) {
                 throw new IOException("CD stage readiness has no matching disc program at ordinal " + edge.ordinal());
             }
@@ -114,7 +152,7 @@ public final class CdRunReplaySession {
 
     /** The physical movie cursor owns the gap's dedicated readiness latch. */
     public void beginTransitionRow() {
-        nextStage();
+        nextProgram();
         if (readinessPort == null) throw new IllegalStateException("Stage readiness is not installed");
         readinessPort.beginRawFrame(movieRow);
     }
@@ -142,48 +180,63 @@ public final class CdRunReplaySession {
         }
     }
 
-    public CdStageReplaySession firstStage() { return stages.getFirst(); }
+    public CdStageReplaySession firstStage() { return programs.getFirst().stage(); }
     public int movieRow() { return movieRow; }
-    public CdStageReplaySession stage() { return stages.get(segment); }
-    public CdStageReplaySession destinationStage() { return nextStage(); }
-    public boolean isComplete() { return segment == stages.size() - 1 && stage().isComplete(); }
+    public CdStageReplaySession stage() { return programs.get(segment).stage(); }
+    public CdStageReplaySession destinationStage() { return nextProgram().stage(); }
+    public boolean isComplete() { return segment == programs.size() - 1 && segmentComplete(); }
+    public boolean segmentComplete() { return programs.get(segment).isComplete(); }
+    public GameMode mode() { return programs.get(segment).mode(); }
+    public int destinationMovieOffset() { return nextProgram().movieOffset(); }
 
     /**
-     * Compare a physical transition row. The destination's row zero compares
-     * the iteration already executed by the production load on that row.
+     * Observe the next program's first production iteration. A prepared load,
+     * an unserviced fade, or a results object that has yet to update has no entry.
      */
-    public void consumeTransitionRow(CdStagePayload loaded) throws IOException {
-        var next = nextStage();
+    public boolean consumeTransitionRow(CdStagePayload loaded, GameMode programEntered) throws IOException {
+        var next = nextProgram();
         readinessPort.verifyStageEntryRow();
         int expectedRow = next.movieOffset();
-        if (movieRow > expectedRow) {
-            throw new IllegalStateException("Passed the expected Sonic CD destination row " + expectedRow);
+        GameMode observed = loaded != null ? GameMode.LEVEL : programEntered;
+        if (observed != null && (observed != next.mode()
+                || observed == GameMode.LEVEL && loaded != next.stage().payload())) {
+            throw new IllegalStateException("Unexpected production entry " + observed + " " + loaded
+                    + " at BK2 row " + movieRow + "; expected " + next.mode());
         }
-        if (loaded != null && loaded != next.payload()) {
-            throw new IllegalStateException("Unexpected production load of " + loaded + " at BK2 row "
-                    + movieRow + "; expected " + next.payload());
-        }
-        if (movieRow < expectedRow) {
-            if (loaded != null) {
-                throw new IllegalStateException("Production loaded " + loaded + " early at BK2 row "
-                        + movieRow + "; expected " + next.payload() + " at " + expectedRow);
-            }
+        if (movieRow < expectedRow && observed == null) {
             movieRow++;
-            return;
+            return false;
         }
-        if (loaded == null) {
-            throw new IllegalStateException("BK2 row " + movieRow + " expected production load of " + next.payload()
-                    + " for " + manifest.transitions().get(segment).entryKind());
+        if (movieRow != expectedRow || observed == null) {
+            throw new IllegalStateException("BK2 row " + movieRow + " observed " + observed
+                    + "; expected " + next.mode() + " first iteration at BK2 row " + expectedRow);
         }
-        next.validateLoadedStage();
+        if (next.stage() != null) next.stage().validateLoadedStage();
         segment++;
+        return true;
     }
 
-    private CdStageReplaySession nextStage() {
-        if (isComplete() || !stage().isComplete()) {
+    private Program nextProgram() {
+        if (isComplete() || !segmentComplete()) {
             throw new IllegalStateException("Sonic CD replay is outside a transition");
         }
-        return stages.get(segment + 1);
+        return programs.get(segment + 1);
+    }
+
+    public String commitSpecialProgramRow(CdSpecialStageSession stage, CdSpecialStageResults results) {
+        var mismatch = programs.get(segment).excursion().compareNext(stage, results);
+        movieRow++;
+        return mismatch;
+    }
+
+    public String compareTimeStonesAtReturn(int timeStones) {
+        return compareReturnedTimeStones(movieRow, programs.get(segment).returnedTimeStones(), timeStones);
+    }
+
+    static String compareReturnedTimeStones(int bk2Row, Integer expected, int observed) {
+        return expected == null || expected == observed ? null
+                : "Return at BK2 row " + bk2Row + " time_stones expected 0x%02X, actual 0x%02X"
+                        .formatted(expected, observed);
     }
 
     /** Advance the physical cursor after the caller drove and consumed the stage row. */
