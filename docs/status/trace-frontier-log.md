@@ -125852,3 +125852,69 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
 The wrapper found the verified Sonic 2 ROM. Java 25 ran 341 tests.
 All 333 focused checks and two replays passed. Six replay comparison
 assertions remained, with zero skips or execution errors.
+
+## 2026-12-01 — S2 object landing resets and Metropolis slot reuse
+
+Lane L6 over `1c4dd28859`, measured on detached `a7c0bdced7` with the
+landing and object fixes and a read-only MTZ2 observer. The detached
+commit is the exact source cherry-pick of L5 `f2453c2424`. The lane
+commit contains the four runtime fixes and their regression tests.
+
+- **MCZ2.** Sonic lands on Obj6A after releasing a vine. Native
+  SolidObject_Landed (s2.asm:35615-35627) and RideObject_SetRide
+  (s2.asm:36016-36030) reach the stock floor reset. The Sonic and Tails
+  reset tails (s2.asm:38142-38154,41033-41052) replace the raw Hang2
+  animation with Walk. This leaves the mapping already published
+  by that frame's player animation intact.
+- **OOZ1.** Obj07 lands Sonic on oil at frame 2895. The same reset
+  tails clear the fan tumble. The engine now clears that pose on
+  landing, and the following dispatch submits Walk mapping $0F.
+  The native Super transition is at frame 4732.
+- **MTZ2.** Obj68_Spike (s2.asm:53773-53782) uses the spike's
+  initial X in its range check. The slot now survives when the
+  extended tip crosses the right edge. Obj_GetOrientationToPlayer
+  (s2.asm:72962-72981) chooses the closer target by horizontal
+  distance. Selecting the closer Tails brings back the eight claw
+  allocations triggered by the Shellcracker's loc_3811C
+  (s2.asm:75716-75727). Together these reproduce the slot history
+  leading to the conveyor allocation in slot $25.
+
+The MTZ2 slot observer moves the first sampled occupancy discrepancy
+from 3486 to 4753, with 277 samples in each arm. The interaction
+observer shows the persisted slot $25 receiving Obj6C at gameplay
+counter $13FC. On Tails' return the native CPU snapshot reads the
+live conveyor ID $6C. Both the snapshot and the newly occupied ride
+are $6C when Tails lands in slot $28 at counter $1483. Retirement and
+nearest-player fixes account for the result through the existing
+TailsCPU_CheckDespawn compare (s2.asm:39409-39446).
+
+| Segment | Previous first mismatch | New first mismatch | Grouped errors | Compared rows |
+| --- | --- | --- | ---: | ---: |
+| MCZ2 | 3117 animation $00/$14 | 4012 art mapping $72/$C2 | 16,821 → 16,820 | 8,610 |
+| MTZ2 | 5282 Tails X fraction $5000/$0C00 | Pass | 4,242 → 0 | 6,542 |
+| OOZ1 | 2896 pending art | 3900 pending art | 30,825 → 28,053 | 11,557 |
+
+All seven replays reached their previous full gates with zero warnings.
+MCZ2, MTZ2 and OOZ1 removed 1, 25,283 and 8,341 frame-and-field
+disagreements respectively, with zero additions. MCZ1 and OOZ2
+reproduced their comparison results. MTZ3 and DEZ1 passed with
+11,341 and 5,578 compared rows. The recipe below reproduces the
+measurement with the temporary MTZ2 interaction observer installed.
+
+```sh
+OGGF_MTZ2_INTERACT_PROBE=1 OGGF_SLOT_PROBE=1 OGGF_SLOT_PROBE_FULL=1 \
+OGGF_SLOT_PROBE_OUT="$PWD/target/l6-landing-qualified-slots" \
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS2CompleteEmeraldsSeg18Mcz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg19Mcz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg20Ooz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg21Ooz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg23Mtz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg24Mtz3SegmentTraceReplay,TestS2CompleteEmeraldsSeg28Dez1SegmentTraceReplay,TestObjectSolidContactController,TestOilSurfaceManager,TestSonic2ObjectBugFixes,TestS2ConveyorNativePlayers,TestShellcrackerClawInstance,TestTasS2OilHops,TestTasS2OilMomentum' \
+  -Dopenggf.surefire.reports=target/l6-landing-qualified-tests \
+  -Dopenggf.trace.reports=target/l6-landing-qualified-traces \
+  -Dtrace.context.diagnosticChars=full -Dtrace.context.diagnostics=all \
+  -Dtrace.context.rows=all -Dtrace.context.radius=24 test -B
+```
+
+The wrapper found the verified Sonic 2 ROM. Java 25 ran 125 tests.
+All 118 focused tests passed, including the four new behavioral
+checks and the existing Metropolis cog regression. Three replays
+passed and four reported their remaining comparison assertions.
+There were zero execution errors or skips. The initial attempt
+stopped at a missing test import, which was corrected for this run.

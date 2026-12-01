@@ -28,6 +28,7 @@ import com.openggf.level.objects.SolidRoutineKind;
 import com.openggf.level.objects.SolidRoutineProfile;
 import com.openggf.level.objects.StubObjectServices;
 import com.openggf.level.objects.SubpixelMotion;
+import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -405,6 +406,20 @@ class TestSonic2ObjectBugFixes {
         block.appendRenderCommands(new ArrayList<GLCommand>());
 
         verify(renderer).drawFrameIndex(4, 0x1800, 0x0500, false, false);
+    }
+
+    @Test
+    void extendedSpikyBlockSpikeRetiresAgainstItsOrigin() {
+        var spike = new SpikyBlockSpikeInstance(
+                new ObjectSpawn(0x1770, 0x0700, Sonic2ObjectIds.SPIKY_BLOCK, 0, 0, false, 0),
+                "SpikyBlock-Spike", 1, 0);
+        spike.setServices(new TestObjectServices());
+
+        spike.update(1, null);
+        spike.update(2, null);
+
+        assertEquals(0x1780, spike.getX());
+        assertFalse(S2ObjectWindowing.markObjGone(spike.getOutOfRangeReferenceX(), 0x1520));
     }
 
     @Test

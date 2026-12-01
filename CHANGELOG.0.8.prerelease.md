@@ -346,15 +346,19 @@ under the matching area heading; see the
   original display orientation. The drawbridge skips edge balancing for
   riders and unloads when its hinge leaves the object window. Swinging
   platforms use the same contact height when a player lands and while they ride.
+  Landing on a solid after releasing a vine clears the hanging pose.
 
 - **Sonic 2 Oil Ocean:** the oil surface releases riders as soon as they become
   airborne. Sliding spike pairs stay active while either travel endpoint is
   inside the cartridge's object window. Pressing a direction while sliding
-  preserves the running animation's progress.
+  preserves the running animation's progress. Landing on oil clears the
+  fan tumble before the next player animation pass.
 
 - **Sonic 2 Metropolis:** rotating platforms use their subtype width to decide
   when a rider balances at an edge. Spin tubes keep sampling the pad while
-  carrying Sonic, so Tails receives the correct follower inputs.
+  carrying Sonic, so Tails receives the correct follower inputs. Block
+  spikes use their origin to decide when to unload, and Shellcrackers
+  aim at the closer player by horizontal distance.
 
 - **Sonic 2 Death Egg:** the Death Egg Robot's head becomes vulnerable when the
   body finishes rising.

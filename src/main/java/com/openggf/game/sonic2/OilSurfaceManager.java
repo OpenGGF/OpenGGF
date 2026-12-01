@@ -9,6 +9,7 @@ import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.level.LevelManager;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableNativeFloorReset;
 import com.openggf.sprites.playable.SidekickCpuController;
 
 import java.util.IdentityHashMap;
@@ -244,10 +245,13 @@ public class OilSurfaceManager {
                 // Obj07 (s2.asm:50166-50200) calls PlatformObject_SingleCharacter;
                 // PlatformObject_ChkYRange falls into RideObject_SetRide and
                 // ResetOnFloor_Part2 (s2.asm:35968-36030) on airborne arrival.
-                com.openggf.sprites.playable.PlayableNativeFloorReset.resetChain(player);
+                PlayableNativeFloorReset.resetChain(player);
                 boolean wasHurt = player.isHurt();
                 state.standingOnOil = true;
                 clearAirForOilSupport(player);
+                // ResetOnFloor_Part3 clears tumble before the next animation pass
+                // (s2.asm:38142-38154,41033-41052).
+                PlayableNativeFloorReset.clearTumbleOnLanding(player);
                 player.setOnObject(true);
                 latchOilSupport(player);
 

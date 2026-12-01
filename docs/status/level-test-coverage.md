@@ -135,6 +135,10 @@ and standing-rider and later monitor comparisons in the
 Both checks use the existing bridge state.
 Drawbridge-specific rewind, viewport, donor and character breadth remain open.
 
+The platform landing after the MCZ2 vine drop also has a
+[raw animation and mapping check](../../src/test/java/com/openggf/level/objects/TestObjectSolidContactController.java)
+for the Sonic 2 floor-reset tail.
+
 S2 swinging platforms ($15) have a
 [focused contact-height regression](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
 and a Tails landing comparison in the Mystic Cave Act 2 complete-emerald
@@ -146,7 +150,8 @@ S2 Oil Ocean oil ($07) and sliding spikes ($43) have focused checks for
 [airborne release and continued carry](../../src/test/java/com/openggf/tests/TestOilSurfaceManager.java)
 and [paired retirement](../../src/test/java/com/openggf/game/sonic2/objects/TestOOZPlacedObjectGaps.java).
 The complete-emerald act replays exercise Tails crossing from the oil into
-air and the later horizontal fan pass. A
+air, Sonic clearing the fan tumble when he lands on oil, and the later
+horizontal fan pass. A
 [ground movement check](../../src/test/java/com/openggf/sprites/managers/TestPlayableSpriteMovement.java)
 preserves the previous animation when a slide consumes directional movement.
 Donor, viewport and contact rewind coverage remain open.
@@ -160,6 +165,13 @@ S2 Metropolis spin tubes ($67) have a
 [capture input and unload check](../../src/test/java/com/openggf/game/sonic2/objects/TestMTZSpinTubeObjectInstance.java).
 The complete-emerald Act 2 replay compares the delayed logical pad during
 Tails' push response. Other teams, tube exits and mid-tube rewind remain open.
+
+S2 Metropolis block spikes ($68) and Shellcracker ($9F) have focused
+[range anchor](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+and [target selection checks](../../src/test/java/com/openggf/game/sonic2/objects/badniks/TestShellcrackerClawInstance.java).
+The standalone Act 2 replay compares the later conveyor contact with the
+resulting object slot allocation. More player configurations and rewind at
+the range boundary remain open.
 
 The S2 Death Egg Robot ($C7) has an
 [initial head contact check](../../src/test/java/com/openggf/tests/TestDEZDeathEggRobot.java),

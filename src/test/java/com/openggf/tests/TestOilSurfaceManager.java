@@ -85,6 +85,24 @@ public class TestOilSurfaceManager {
     }
 
     @Test
+    void oilLandingClearsTumbleWithoutRepublishingTheMapping() {
+        sprite.setFlipAngle(0x80);
+        sprite.setFlipTurned(true);
+        sprite.setFlipsRemaining(7);
+        sprite.setLookDelayCounter((short) 8);
+        sprite.setMappingFrame(0x65);
+
+        landOnOilSurface();
+
+        assertTrue(manager.isStandingOnOil());
+        assertEquals(0, sprite.getFlipAngle());
+        assertFalse(sprite.isFlipTurned());
+        assertEquals(0, sprite.getFlipsRemaining());
+        assertEquals(0, sprite.getLookDelayCounter());
+        assertEquals(0x65, sprite.getMappingFrame());
+    }
+
+    @Test
     public void jumpReleaseClearsOilSupport() {
         landOnOilSurface();
         assertTrue(manager.isStandingOnOil());
