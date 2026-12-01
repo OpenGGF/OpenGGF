@@ -125756,3 +125756,39 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/l12/ddz-reunion \
   -Dopenggf.trace.reports=target/l12/ddz-reunion-traces test -B
 ```
+
+## 2026-12-01 — Death Egg final arena start table
+
+Fleet L12, branch `bugfix/ai-trace-s3k-late-zones`, based on `747fb6a5d0`.
+In `dez23_8` the standalone positioned fresh spawn supplies the boss's
+entrance coordinates before the initial object walk. When the supports
+initialize there, they can seat both players before the boss takes control.
+The cartridge reads `Sonic_Start_Locations` or `Knux_Start_Locations`
+in `loc_1BE7A` (sonic3k.asm:38196-38213), then `loc_6AB8`
+(sonic3k.asm:8384-8402) positions the sidekick. `DEZ3_ScreenInit`
+(sonic3k.asm:120291-120338) allocates the two supports and the boss for the
+initial process pass. The boss's `loc_7FDE2` (sonic3k.asm:171048-171069)
+then places the players at the entrance.
+
+The fresh assembly reads the active cartridge's start table through the
+existing ROM-backed start-position provider. The regression starts with the
+declared positioned body and verifies the history seed at `$0040,$0074`,
+the boss's two entry positions and speeds, and the first grounded advance
+from `$0030` to `$0036` for Sonic and `$0010` to `$0016` for Tails.
+It also checks one-shot dispatch and forward replay after rewind.
+
+The comparison reached the same gate as the baseline, with 5105 physics
+rows compared and 5181 planned trace rows. Grouped errors fell from 504
+to one, removing 19,278 divergent frame/field pairs and adding none. The
+retained span is `player_mapping_frame` on frames 3255–3258, starting
+at expected `$0096` and actual `$0099`. DDZ's 14,825-row report is
+identical to the green ending checkpoint. The selected run passed 82
+of 83 tests with zero skips or harness errors. Dez238's remaining
+animation span causes the one trace assertion failure.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsDez238SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestDezFinalScreenEntry,TestLevelEntryProvenance,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/l12/dez-assembly \
+  -Dopenggf.trace.reports=target/l12/dez-assembly-traces test -B
+```

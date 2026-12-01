@@ -15,6 +15,7 @@ import com.openggf.game.sonic3k.events.AizObjectEventBridge;
 import com.openggf.game.sonic3k.events.AizPreparedTransitionArtBridge;
 import com.openggf.game.sonic3k.events.AizPreparedTransitionArtState;
 import com.openggf.game.sonic3k.events.CnzObjectEventBridge;
+import com.openggf.game.sonic3k.events.DezFinalScreenEvents;
 import com.openggf.game.sonic3k.events.IczObjectEventBridge;
 import com.openggf.game.sonic3k.events.HczObjectEventBridge;
 import com.openggf.game.sonic3k.events.FbzObjectEventBridge;
@@ -33,6 +34,7 @@ import com.openggf.game.sonic3k.events.Sonic3kMGZEvents;
 import com.openggf.game.sonic3k.events.S3kTransitionEventBridge;
 import com.openggf.game.sonic3k.runtime.AizZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.CnzZoneRuntimeState;
+import com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.HczZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.HpzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.FbzZoneRuntimeState;
@@ -71,6 +73,7 @@ import com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss2Instance;
 import com.openggf.camera.Camera;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.NativePlayableRoutine;
@@ -780,6 +783,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     /** ScreenInit authority belonging to the fresh Level assembly, not ordinary positioned updates. */
     void prepareFreshScreenObjects() {
         prepareInitialScreenObjects();
+        prepareFreshDezFinalArena();
         initializeFreshHczBackground();
         if (lbzEvents != null && currentZone == Sonic3kZoneIds.ZONE_LBZ
                 && GameServices.parallax().getHandler(currentZone) instanceof com.openggf.game.sonic3k.scroll.SwScrlLbz scroll) {
@@ -794,6 +798,38 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             iczEvents.applyScreenInitAtLoad(currentAct);
             iczEvents.initializeScrollAtLoad(currentAct);
         }
+    }
+
+    private void prepareFreshDezFinalArena() {
+        if (currentZone != Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA || currentAct != 0
+                || !(GameServices.zoneRuntimeState() instanceof DezFinalBossZoneRuntimeState state)
+                || state.screenInitApplied()) {
+            return;
+        }
+        var objects = GameServices.level().getObjectManager();
+        var leader = GameServices.sprites().getMainPlayable();
+        if (leader != null && !hasSavedPlayerReturnState()) {
+            // loc_1BE7A (sonic3k.asm:38196-38213) reads the character's ROM start table.
+            // The supports must see that position before the boss moves the players to the
+            // entrance. A positioned fresh entry can already be at that later position.
+            int[] start = readRomPlayerStartLocation();
+            if (start != null) {
+                // loc_6B42 (sonic3k.asm:8415-8422) lowers solo Tails by four pixels.
+                int soloTailsOffset = getPlayerCharacter() == PlayerCharacter.TAILS_ALONE ? 4 : 0;
+                NativePositionOps.writeXPosResetSubpixel(leader, start[0]);
+                NativePositionOps.writeYPosResetSubpixel(leader, start[1] + soloTailsOffset);
+                // loc_6AB8 (sonic3k.asm:8384-8402) sets Player_2 from the table position.
+                if (objects.getObjectServices().playerQuery().nativeP2OrNull()
+                        instanceof AbstractPlayableSprite sidekick) {
+                    var offset = GameServices.module().getLevelInitProfile().sidekickSpawnOffset();
+                    NativePositionOps.writeXPosResetSubpixel(sidekick, start[0] + offset.xOffset());
+                    NativePositionOps.writeYPosResetSubpixel(sidekick, start[1] + offset.yOffset());
+                }
+            }
+        }
+        // DEZ3_ScreenInit (sonic3k.asm:120291-120338) allocates both supports and the
+        // boss before loc_6468 (sonic3k.asm:7881-7889) dispatches their first routines.
+        DezFinalScreenEvents.initializeObjectsAndCamera(objects, state);
     }
 
     /** Idempotent fresh-Level owner; seamless event resets never call this. */
@@ -819,11 +855,10 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         else if(GameServices.zoneRuntimeState() instanceof SszZoneRuntimeState ssz && ssz.ending().initialized()
                 && GameServices.level().getAnimatedPatternManager() instanceof Sonic3kLevelAnimationManager animation)
             animation.advanceEndingPoweredPaletteAtAnPal(GameServices.level().getObjectManager().getObjectServices());
+        // Keep ScreenInit available for positioned entries without fresh assembly.
         if (currentZone == Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA && currentAct == 0
-                && GameServices.zoneRuntimeState() instanceof
-                com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState state) {
-            com.openggf.game.sonic3k.events.DezFinalScreenEvents.initializeObjectsAndCamera(
-                    GameServices.level().getObjectManager(), state);
+                && GameServices.zoneRuntimeState() instanceof DezFinalBossZoneRuntimeState state) {
+            DezFinalScreenEvents.initializeObjectsAndCamera(GameServices.level().getObjectManager(), state);
         }
         if (lrzEvents != null && currentZone == Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ && currentAct == 0) {
             lrzEvents.updateBossSpecialEvents();
@@ -1502,6 +1537,15 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
      * target does not follow a positioned harness start.
      */
     private int[] romPlayerStartLocation() {
+        int[] start = readRomPlayerStartLocation();
+        if (start != null) {
+            return start;
+        }
+        var leader = GameServices.sprites().getMainPlayable();
+        return leader == null ? null : new int[]{leader.getCentreX() & 0xFFFF, leader.getCentreY() & 0xFFFF};
+    }
+
+    private int[] readRomPlayerStartLocation() {
         var level = GameServices.levelOrNull();
         if (level != null && level.getGame() instanceof com.openggf.game.DynamicStartPositionProvider provider) {
             try {
@@ -1510,11 +1554,10 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
                     return start;
                 }
             } catch (java.io.IOException ignored) {
-                // Fall through to the registered player's load position.
+                // No ROM table position is available.
             }
         }
-        var leader = GameServices.sprites().getMainPlayable();
-        return leader == null ? null : new int[]{leader.getCentreX() & 0xFFFF, leader.getCentreY() & 0xFFFF};
+        return null;
     }
 
     private void spawnLevelIntroPlayerRun() {

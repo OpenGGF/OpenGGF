@@ -1,6 +1,10 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
+import com.openggf.game.session.LevelEntryProvenance;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.events.DezFinalScreenEvents;
 import com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState;
 import com.openggf.tests.HeadlessTestFixture;
@@ -82,7 +86,7 @@ class TestDezFinalScreenEntry {
         int[] definitions = finalDefinitionWords();
         assertFinalTargetResources(continuation);
 
-        fixture.stepIdleFrames(1); // Existing production pre-physics ScreenInit, no private phase/timer writes.
+        fixture.stepIdleFrames(1);
         assertTrue(state().screenInitApplied());
         assertEquals(2, objects.activeObjectsOfType(DezFinalArenaFloor.class).size());
         assertEquals(1, objects.activeObjectsOfType(DezFinalBossController.class).size());
@@ -310,17 +314,44 @@ class TestDezFinalScreenEntry {
                 GameServices.level().getZoneFeatureProvider()).centerNativeArenaCamera());
     }
 
-    @Test void firstProductionFrameAllocatesSupportsAndStartsForcedEntryOnlyOnce() {
-        var fixture = boot();
-        var manager = GameServices.level().getObjectManager();
+    @Test void positionedFreshAssemblyUsesRomStartBeforeForcingArenaEntry() {
+        var config = SonicConfigurationService.getInstance();
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+        var fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA, 0)
+                .withEntryProvenance(LevelEntryProvenance.POSITIONED_FRESH_SPAWN)
+                .startPosition((short) 0x30, (short) 0xCD).startPositionIsCentre()
+                .withFreshLevelStartLifecycle().build();
+        var level = GameServices.level();
+        var manager = level.getObjectManager();
+        var sonic = fixture.sprite();
+        var tails = GameServices.sprites().getRegisteredSidekicks().getFirst();
         assertFalse(state().screenInitApplied());
-        fixture.stepIdleFrames(1);
+        assertEquals(0x30, sonic.getCentreX());
+        assertEquals(0xCD, sonic.getCentreY());
+        assertTrue(level.consumePendingInitialProcessSpritesPass());
         assertTrue(state().screenInitApplied());
         assertEquals(2, manager.activeObjectsOfType(DezFinalArenaFloor.class).size());
         assertEquals(1, manager.activeObjectsOfType(DezFinalBossController.class).size());
-        assertTrue(fixture.sprite().isObjectControlled());
-        assertEquals(0x30, fixture.sprite().getCentreX());
+        // Sonic_Init seeds follower history from the ROM table before the boss moves Sonic.
+        assertEquals(0x40, sonic.copyXHistory()[0]);
+        assertEquals(0x74, sonic.copyYHistory()[0]);
+        assertTrue(sonic.isObjectControlled());
+        assertEquals(0x30, sonic.getCentreX());
+        assertEquals(0x10, tails.getCentreX());
+        assertEquals(0x600, sonic.getGSpeed());
+        assertEquals(0x600, tails.getGSpeed());
+        assertFalse(sonic.isOnObject());
+        assertFalse(tails.isOnObject());
         assertEquals(0x80, fixture.camera().getXCopy());
+        assertFalse(level.consumePendingInitialProcessSpritesPass());
+
+        fixture.stepIdleFrames(1);
+        assertEquals(0x36, sonic.getCentreX());
+        assertEquals(0x16, tails.getCentreX());
+        assertFalse(sonic.getAir());
+        assertFalse(tails.getAir());
         var registry = TestEnvironment.activeGameplayMode().getRewindRegistry();
         var saved = registry.capture();
         fixture.stepIdleFrames(3);

@@ -21,6 +21,10 @@ under the matching area heading; see the
   object placement. The ending queues its banner art at the credits scroll
   and drains reunion rings every 61 player ticks.
 
+- **Death Egg's final arena** uses the cartridge's start positions while the
+  floor supports initialize. The boss then places Sonic and Tails at the
+  entrance before their first forced step.
+
 - **Sonic 3 & Knuckles** preserves Tails' signed vertical position through his
   final death tick. The next control tick applies the normal level wrap.
 
