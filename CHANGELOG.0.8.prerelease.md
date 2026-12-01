@@ -293,6 +293,8 @@ under the matching area heading; see the
   for their owner slot to dispatch before claiming slots for the rest of the spill.
   Fast twisted-vine entries preserve the existing movement lock when the
   cartridge skips writing a new one.
+  Swing-vine segments and handles now occupy their own object slots, which
+  preserves spilled-ring bounce timing.
 
 - **Carnival Night Act 1:** Solo Sonic's temporary Tails starts at Sonic's
   position and takes flight on his first CPU dispatch. Tails keeps flying
