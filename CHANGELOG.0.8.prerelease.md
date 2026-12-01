@@ -382,6 +382,11 @@ under the matching area heading; see the
   object slots before placement, and spinning columns use their original
   anchor to retire. This preserves bridge and wall contact order.
 
+- **Hydrocity miniboss results:** the retained signpost controller restores
+  Sonic and Tails to Wait in the original object order. The separate pad
+  controller locks input before the restore and starts the underwater
+  carriers when the title finishes.
+
 - **Marble Garden Zone Act 1:** the retained results object waits for its
   title-card children to leave before the signpost starts the Act 2 camera
   expansion.

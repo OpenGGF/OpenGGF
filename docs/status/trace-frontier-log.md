@@ -125848,3 +125848,58 @@ the three adds a field/row error. The segment selection passes 118 of
 closure. Its chain assertion persists at the Carnival Night admission row
 BK2 131870, with all four failing segment report bodies identical to the
 water checkpoint. Both selections have zero execution errors or skips.
+
+### 2026-12-01 — Hydrocity miniboss victory-to-Wait dispatch
+
+On the matched `0517905cbf` baseline, the Hydrocity miniboss detached
+EndSignControl into a new slot. The results publication then ran the
+event-owned control restore in the same object pass. Sonic and Tails
+both entered Wait one pass before the cartridge.
+
+`loc_6ACA6` (`sonic3k.asm:140659-140664`) starts the independent
+explosion SST. When the boss wait underflows, `loc_85674`
+(179747-179766) allocates the song fade, and `loc_6A22A`
+(139588-139597) replaces the boss in its own SST with EndSignControl.
+The new post-results control SST then waits for `_unkFAA8`. On the
+title publication pass `loc_6A24C` (139600-139608) clears both pad
+words, locks both controllers and writes P1 object control `$80`.
+P2 keeps `$81` until the earlier EndSign slot polls on the next pass
+(`Obj_EndSignControlAwaitStart`, 180502-180508). The later controller
+starts the carriers when the title flag is published. The earlier
+EndSign updates the camera target on its next poll
+(`Obj_EndSignControlDoStart`, 180511-180515).
+
+The baseline slot witness expected the settled boss slot 4 and found
+the detached control in slot 27. The paired ROM-backed checks cover
+that transfer, separate explosion lifetime, P1/P2 control during
+publication, and control and target order across rewind. The native
+comparison includes Sonic and Tails' distinct mapping phases and the
+first camera movement under the new bound.
+
+The following candidate checks used Java 25 and the verified locked-on ROM.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kSonicTailsHcz2SegmentTraceReplay,TestHczMinibossRocketTouchRewind,TestHczMinibossWaterEffectCleanup,TestHczMinibossVisualParity,TestHczMinibossRomParity,TestHczMinibossNativeRendering,TestS3kResultsScreenObjectInstance,TestSonic3kHCZEvents,TestHczComposedRewindState,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/l2-hcz-victory-fix-reports \
+  -Dopenggf.trace.reports=target/l2-hcz-victory-fix-traces test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dtest=TestS3kSonicTailsCompleteEmeraldRunChain,TestS3kSonicTailsCompleteEmeraldRunPrefix,TestS3kReplayReferenceClosureIntegration \
+  -Dopenggf.surefire.reports=target/l2-hcz-victory-chain-reports \
+  -Dopenggf.trace.reports=target/l2-hcz-victory-chain-traces test -B
+```
+
+The standalone comparison first differs at frame 9021 `tails_mapping_frame`
+(`$08/$07`), advanced from frame 6640 `player_animation_id`
+(`$13/$05`). Errors fall from 26 to 18 groups, removing 17 frame-and-field
+pairs and adding zero. Both runs reached the comparison gate with 14,149
+compared entries of 14,208 planned rows and zero warnings or bootstrap
+errors. All 177 focused cases pass, including the 60 S3K keep-green
+cases. The standalone trace remains the only assertion of that selection.
+
+All three prefix cases and reference closure pass. The full chain
+falls from 62 to 45 segment 11 errors. All other matched report bodies
+are unchanged, including Hydrocity segment 15 and Marble Garden
+segment 16. Carnival Night admission remains denied at BK2 131870.
+Neither selection had an execution error or skip. The chain kept its
+live engine state through each continuation.

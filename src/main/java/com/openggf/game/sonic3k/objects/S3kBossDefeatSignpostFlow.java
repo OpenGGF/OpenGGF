@@ -308,7 +308,7 @@ public class S3kBossDefeatSignpostFlow extends AbstractObjectInstance
      * Each boss saves the level music ID on spawn; after defeat the same
      * track is restored before the signpost appears.
      */
-    private void resumeZoneMusic() {
+    protected void resumeZoneMusic() {
         try {
             int zone = services().romZoneId();
             int act = services().currentAct();
@@ -521,9 +521,13 @@ public class S3kBossDefeatSignpostFlow extends AbstractObjectInstance
                 spawnAfterCurrentSibling(() -> S3kCameraGradualObjectInstance.forActTwoLevelSizes(
                         S3kCameraGradualObjectInstance.INC_END_Y));
             }
+            onTitleComplete();
             setDestroyed(true);
             LOG.fine("S3K defeat flow complete — destroyed");
         }
+    }
+
+    protected void onTitleComplete() {
     }
 
     // =========================================================================

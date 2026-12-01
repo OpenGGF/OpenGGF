@@ -1364,3 +1364,14 @@ frame 570, then first differs at frame 940 on camera X. Both changes are
 bounded to the saved-return slot graph and column lifetime. Wider entry,
 roster and route obligations remain open.
 [Replay commands and residuals](../../../status/trace-frontier-log.md#2026-12-01--hcz-saved-return-slot-order-and-mgz-title-lifetime).
+
+## Miniboss results control and title handoff (2026-12-01)
+
+`TestHczMinibossRocketTouchRewind` checks the retained boss slot, the
+independent explosion, the separate pad lock, and the next-pass Wait
+and camera target writes across rewind. The Sonic+Tails trace matches
+both players through the title handoff and reaches the next mapping
+difference at frame 9021. The continuous replay reaches the existing
+Carnival Night admission boundary. Wider entry, viewport and roster
+obligations remain open.
+[Replay commands and residuals](../../../status/trace-frontier-log.md#2026-12-01--hydrocity-miniboss-victory-to-wait-dispatch).

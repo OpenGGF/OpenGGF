@@ -255,6 +255,11 @@ and [MGZ1 matrix](../architecture/validation/levels/s3k-mgz-act1.md#retained-act
 Both standalone replays advance with their remaining wider route and
 configuration gaps still open.
 
+The [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#miniboss-results-control-and-title-handoff-2026-12-01)
+also records the retained miniboss results owners, their rewind witness
+and the Sonic+Tails title handoff. The standalone and continuous
+comparisons still have later differences.
+
 ## Shared act-reload shield ownership
 
 The 2026-11-02 shield continuity regression
