@@ -25,6 +25,18 @@ failed. Four replay-class cases remain failing, including the primary replay.
 The cylinder unit tests and CNZ mechanism/player-reference rewind checks pass;
 this does not qualify complete routes or the remaining configuration products.
 
+## Act 2 reload camera bounds — 2026-12-01
+
+The ROM-backed `TestS3kCnzAct1EventFlow#cnzDoTransitionAppliesRomCoordinateRemapImmediately`
+runs the production reload and checks all four shifted bounds after camera
+easing. `cnzPostTransitionStartsRomAct2LevelSizeGradualAfterTitleCardHandoff`
+covers holding the arena until title completion and opening it on the gradual
+workers' cadence. Both passed in the 17-case event selection. The
+[trace checkpoint](../../../status/trace-frontier-log.md#2026-12-01--carnival-night-act-2-reload-preserves-arena-camera-bounds)
+records two improved replay frontiers and the remaining release-timing and
+later-traversal errors. The existing route and configuration coverage gaps
+still apply.
+
 ## Obligations
 
 | Obligation | Contract / existing binding | Current evidence and shortest remaining action |

@@ -125612,3 +125612,59 @@ checks with no neutral-tail alignment.
   passed 211 tests with zero skips using the verified USA disc. The canonical
   run test had zero comparison errors through BK2 row 7399 for Act clear and
   row 7999 for both warps. It admitted the recorded loads at 6948, 4859 and 4843.
+
+## 2026-12-01 — Carnival Night Act 2 reload preserves arena camera bounds
+
+Lane L9, `bugfix/ai-trace-s3k-hcz-mgz-cnz`. The fleet comparison base was
+`f875283ace`. The focused regression ran on `a577d88513` before and after
+the patch with Java 25. The intervening merge updated route tooling. The
+Maven wrapper discovered the verified S3K ROM and no tests skipped.
+
+`loc_51EC0` (sonic3k.asm:107677-107697) shifts the live arena bounds and uses
+the shifted bottom as the target bottom. `Obj_EndSignControlDoStart`
+(sonic3k.asm:180511-180515) waits for title completion before calling
+`Change_Act2Sizes`. The reload applied the current bounds while leaving
+the engine's horizontal and minimum-Y easing targets at the loaded Act 2
+defaults. The CNZ event now sets those targets to the shifted arena bounds.
+
+The ROM-backed `TestS3kCnzAct1EventFlow#cnzDoTransitionAppliesRomCoordinateRemapImmediately`
+runs the production reload and first easing pass. On the old code, minimum X
+drifted from `$01E0` to `$01DE`. With the patch, all four live bounds hold.
+All 17 CNZ event cases and all 60 S3K keep-green cases passed.
+
+`TestS3kCnzZoneSliceTraceReplay` advanced from frame 14616 camera X
+`$0260/$026E` to frame 14657 `$0260/$0261` (ROM/engine), with grouped errors
+falling from 4,255 to 9. It reached the same planned gate of 40,064 trace
+rows. The report contains 39,877 comparison keys, 17 fewer than the before
+report after the unmatched hardware completions on 17 outgoing frozen rows
+disappeared. `TestS3kSonicTailsCnzSegmentTraceReplay` reached its 36,644-row
+gate with its 36,511 comparison keys and all 9,250 grouped errors unchanged.
+Both cases still fail their parity assertions.
+
+`TestS3kCnzTraceReplay#replayMatchesTrace` advanced from frame 17322 camera X
+`$0260/$0261` to frame 17422 with the same values at the later gradual
+opening. It matches again from 17457 through 26098. The next divergence
+starts at 26099 (camera X `$1D01/$1D00`), where the baseline already differed
+in camera, placement and player state. Its downstream cascade brings the
+grouped total from 3,112 to 3,931. Both runs completed 42,242 comparison keys
+against the same 42,253-row gate. The three previously failing slot assertions
+for the older path swap, fixed air-countdown admission and triangle-bumper
+reload now pass. The release-profile class improved from 23 to 26 passing
+cases out of 27.
+
+The queued commands below used fresh Surefire and trace report directories
+under `target/l9/`. The corrected segment command took 2:00 in Maven after
+41 seconds of Maven admission wait. The release command took 1:57 in Maven
+after 143 seconds of Maven admission wait. Both followed separate shared
+machine queue waits.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kCnzZoneSliceTraceReplay,TestS3kSonicTailsCnzSegmentTraceReplay,TestS3kCnzAct1EventFlow,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/l9/cnz-segments/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-segments/trace-reports test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dtest=TestS3kCnzTraceReplay \
+  -Dopenggf.surefire.reports=target/l9/cnz-replay/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-replay/trace-reports test -B
+```
