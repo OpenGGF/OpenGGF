@@ -2934,6 +2934,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         lostRingSpawnCoordinator.queue(player, frameCounter, false);
     }
 
+    void spawnLostRingsFromNativePlayerTouch(AbstractPlayableSprite player, int frameCounter) {
+        lostRingSpawnCoordinator.spawnFromNativePlayerTouch(player, frameCounter);
+    }
+
     public void spawnLostRingsWithDeferredOwner(AbstractPlayableSprite player, int frameCounter) {
         lostRingSpawnCoordinator.queue(player, frameCounter, true);
     }
