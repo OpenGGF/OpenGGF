@@ -125477,3 +125477,56 @@ level iteration and the vine phase at return.
   replay on parent `560e8b11b3` and head `c6a9de4e99` reproduced the row and
   mismatch streams for both revisions, including the two source-closure
   failures. Both runs found all ROM inputs and had zero skips.
+
+### 2026-12-01 — MHZ1 swing-vine slots and spilled-ring recollection
+
+- BizHawk 2.11 replay of `s3k-complete-sonic-tails.bk2` shows the vine
+  at (8096, 1152) in slot 37 with segment/handle in slots 38/39. Both
+  allocations follow `Obj_MHZSwingVine` (sonic3k.asm:47009-47048).
+- The missing engine children changed the spill slot assignment and thus
+  `loc_1A75C`'s slot-dependent floor-probe cadence (sonic3k.asm:35663-35682).
+  At BK2 rows 216713 and 216714, the ROM collects the two rings in slots
+  27 and 48. The engine now also collects twice on consecutive passes.
+- Matched-entry segment probe: first error moves from trace frame 6958,
+  rings 2 vs 1, to 6962, Tails centre Y $026F vs $0271. The full replay
+  remains red (1934 to 1933 errors).
+
+### 2026-12-01 — MHZ1 paired pulley spill publication
+
+- During the paired draft's input 28895, Sonic hits a Butterdroid while the
+  pulley is moving both riders. Tails still runs `TouchResponse` with
+  control $03 (`loc_138E4`, sonic3k.asm:26302-26308).
+- On input 28896, BizHawk 2.11 shows Tails's first overlap is native spill
+  slot 7 at (14881, 1308), not the Butterdroid. `Touch_ChkValue`
+  (sonic3k.asm:20809-20836) returns without claiming the ring while Sonic's
+  post-hit timer is high. The engine's delayed spill missed the previous
+  collision list, so it hurt Tails instead.
+- The player touch path now admits the owner before dynamic dispatch.
+  `HurtCharacter` claims one SST (sonic3k.asm:21101-21121),
+  `loc_1A67A` initializes the spill in slot order (sonic3k.asm:35588-35663),
+  and `loc_1A7B0` publishes each moving ring (sonic3k.asm:35692-35696).
+  The paired draft matches the monitored gameplay fields through input 28957.
+
+### 2026-12-01 — MHZ1 curled-vine continued ride pressure
+
+- BizHawk 2.11 shows Tails lands on the curled vine at BK2 row 216717
+  with the P2 segment byte still zero. On row 216718 the root reads
+  indices (2, 0), then the continued-ride path stores (2, 3). Tails's
+  centre Y is 622, 623, then 625 across those three passes.
+- `loc_3EA1E` (sonic3k.asm:83021-83037) lands the new rider without
+  writing $36/$37. `loc_3E9FA` (sonic3k.asm:83004-83019) first writes
+  the index during a continued ride. Keep the establishing rider at
+  segment zero until that call, so its pressure reaches the root one
+  pass later.
+- The complete-run replay removes the trace-frame 6962 Y mismatch and
+  reaches its next known error at frame 10630 (Kosinski queue busy).
+
+### 2026-12-01 — MHZ1 pulley visibility release
+
+- At paired-route input 28958, the native handle's `sub_3E508`
+  (sonic3k.asm:82612-82621) sees Tails's render flags $04, routine $02,
+  and object control $03. It takes `loc_3E58A` (sonic3k.asm:82652-82656)
+  before writing a rider position or jump velocity.
+- The engine checks the same latched visibility bit while a player is
+  already held. The draft matches native through input 29181 with this
+  and the preceding ring-spill and curled-vine fixes applied.

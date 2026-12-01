@@ -4135,7 +4135,7 @@ class TestMhzBossObjects {
         doAnswer(invocation -> {
             spawned.add(invocation.getArgument(0));
             return null;
-        }).when(objectManager).addDynamicObjectNextFrame(any(ObjectInstance.class));
+        }).when(objectManager).addDynamicObject(any(ObjectInstance.class));
         PatternSpriteRenderer renderer = readyRenderer();
         ObjectRenderManager renderManager = mocks.mock(ObjectRenderManager.class);
         when(renderManager.getRenderer(Sonic3kObjectArtKeys.MHZ_MINIBOSS)).thenReturn(renderer);

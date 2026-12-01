@@ -16,6 +16,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Dispatch the Mushroom Hill miniboss camera worker on its allocation frame when its
+  object slot is still ahead of the dispatch cursor.
 - **Sonic CD user recordings** restart from the selected act and time period.
   Save the run as a BK2 and play it from the Playback Browser with per-frame
   verification and a check against the original disc’s verified content.
@@ -291,6 +293,14 @@ under the matching area heading; see the
   drifts away without grabbing another player. Carrying parachutes now check
   terrain at the upper and lower corners of both sides. Spilled rings now wait
   for their owner slot to dispatch before claiming slots for the rest of the spill.
+  Fast twisted-vine entries preserve the existing movement lock when the
+  cartridge skips writing a new one.
+  Swing-vine segments and handles now occupy their own object slots, which
+  preserves spilled-ring bounce timing.
+  Rings lost during the player touch pass enter the collision list before
+  the next pass, where their overlap can end the scan before a badnik.
+  Curled vines apply a new rider’s segment pressure after the first continued ride.
+  Pulleys release held riders when their last rendered visibility bit clears.
 
 - **Carnival Night Act 1:** Solo Sonic's temporary Tails starts at Sonic's
   position and takes flight on his first CPU dispatch. Tails keeps flying
@@ -592,9 +602,10 @@ under the matching area heading; see the
   the V-INTs the console dropped, under two timing-contract extensions the
   owner approved on 2026-11-13. A checkpoint or time-warp load uses the graphics list
   selected by its stage program when looking up measured timings. The capture tools can film Sonic CD
-  (`--no-hud` leaves the HUD out; a trace clip may run past the recording's
-  last row into the game's own flow, such as a time warp; lag-free clips retain
-  every replayed gameplay step). Queued test runs
+  by trace name, catalog index or path. Video export and no-GL `--verify` use
+  the same stage replay and comparison as the headless tests. `--no-hud` hides
+  the HUD, and a clip can continue past the trace into the game's own flow,
+  such as a time warp. Queued test runs
   pass a USA CHD found in the project folder as `-Dsoniccd.disc.path`
   (identified by its CHD header; the disc is verified whole when opened), so the
   single-disc Sonic CD tests run without a hand-set media root; the regional
@@ -1026,6 +1037,11 @@ under the matching area heading; see the
   flow. Stage identities distinguish Past, Present, and both Futures.
   Warp arrivals start with the original player's cleared animation and retain
   the saved rolling status.
+
+- Native route programmes can require signed approach speed, ground or air
+  state, and a takeoff window when planning or replaying a launch.
+  Landing goals explore different eligible takeoff rows and jump holds.
+  If a landing plan stops early, its diagnostic retains the highest-ranked unfinished flight.
 
 - Mutator Lab adds **Beta Flight** for Knuckles in Sonic 3 & Knuckles. It replaces
   his glide with the flight found in the unused Knuckles object of the Sonic 3 Winter
