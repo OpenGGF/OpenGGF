@@ -3759,6 +3759,9 @@ without another rewind field. Evidence and rejected broad-delay approach are in
 `SSObjectsManager` probes its shared dynamic object RAM before reading the next
 stream byte and commits the stream pointer only at a marker. A full pool can
 therefore leave a created prefix without advancing the committed pointer.
+The allocators stop before `$CFC0`, giving 119 dynamic records. Giving the
+stream probe an additional slot can let it consume the marker and skip the
+retry that would have streamed the prefix in the following segment.
 Hidden UI, independent flyout letters, shadows and spilled rings share that RAM;
 creation ordinals and visible-only reservations cannot reproduce hole reuse.
 Execute the current live slot in address order and retain parent/child handles
