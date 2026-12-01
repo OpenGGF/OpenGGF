@@ -125657,3 +125657,30 @@ The S3K source is `Knuckles_Move_Glide` (sonic3k.asm:31652-31671).
   The glide tests exercise normal, powered, low-speed, turning and
   speed-limit cases through the movement manager in both games. The run
   also enabled a local read-only RNG journal for the ARZ2 comparison.
+
+## 2026-12-01 — KiS2 Super reversion before animation
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `be901d89cc`. A read-only
+BizHawk 2.11 replay observed the signpost turn off the HUD timer on Mystic
+Cave Act 1 frame 6405 (`Obj0D_Main`, docs/kis2disasm/s2.asm:36311-36325).
+On frame 6406, `Sonic_RevertToNormal` writes `prev_anim=$01` while
+`anim=$00` and `anim_frame=$03` (docs/kis2disasm/s2.asm:40202-40230).
+`Sonic_Animate` resets the script and `LoadSonicDynPLC` receives mapping $21.
+
+The isolated `prev_anim` write in the old status tail left the five MCZ1
+groups byte-identical. The player had already submitted mapping $24 before
+that write. The KiS2 controller now uses the existing S2 control and palette
+dispatch phases. `Obj01_Control` calls `Sonic_Super` before animation
+(docs/kis2disasm/s2.asm:37863-37875), and `Level_MainLoop` calls
+`PalCycle_Load` after `RunObjects` (docs/kis2disasm/s2.asm:5417-5433).
+
+- `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestKis2CompleteEmeraldsSeg14Arz2SegmentTraceReplay,TestKis2CompleteEmeraldsSeg19Mcz1SegmentTraceReplay,TestKis2CompleteEmeraldsSeg20Mcz2SegmentTraceReplay,TestKis2SuperStateController,TestSonic2SuperReversionAnimation,TestKnucklesGlidePreludeContract,TestKis2MovementRules test -B`
+  ran 174 tests against the candidate with L5's `f2453c2424` runtime
+  prerequisite applied locally. It passed 172 tests with zero skips and two
+  trace assertions. MCZ1 advanced from five errors at frame 6406 to zero
+  divergences across all 7,009 rows.
+- ARZ2 matched its existing 5,183-row report byte for byte, starting at frame
+  2481 on `y_speed`. MCZ2 retained 6,141 grouped errors across 11,014 rows,
+  starting at frame 2630 on `dynamic_art.outstanding_transfer_ids`. Its
+  animation and art spans changed from frame 7675 onward, with six fewer
+  mismatching field-frames in the full report.
