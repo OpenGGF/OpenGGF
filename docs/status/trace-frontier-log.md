@@ -125759,3 +125759,46 @@ AIZ replay retain their passing reports. All 183 focused tests pass.
 solid pass. The triangle-only control cleared Pachinko 1 but reopened
 Pachinko 2 row 469. The full composition restores the earlier slot
 order and clears the stale bounce. See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-trap-slot-and-vertical-retirement--2026-12-01).
+
+## 2026-12-01 — AIZ1 star-post return and SOZ contact frontiers
+
+On lane base `26235cdb56` with these changes, the queued focused command
+used Java 25 and the verified S3K ROM:
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestSozLightAndGhostsProduction,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-aiz-starpost-soz-capsule \
+  -Dopenggf.trace.reports=target/trace-l8-aiz-starpost-soz-capsule test -B
+```
+
+Compared with fleet baseline `f875283ace`:
+
+| Replay | First error before | First error after | Error groups | Compared rows |
+| --- | --- | --- | --- | --- |
+| Sonic and Tails SOZ1 | 5104 Y speed, `-$38/+$38` | 6399 Tails X, `$142E/$7F00` | 3,589 → 2,385 | 17,646 of 17,767 |
+| Sonic and Tails SOZ2 | 9349 Y speed, `$0000/$05D8` | 22206 camera Y, `$06B8/$06B7` | 4,537 → 877 | 30,176 of 30,322 |
+
+Both comparison gates completed. The run passed 70 of 72 tests with two
+remaining replay assertions, zero execution errors and zero skips. AIZ1
+intro skip, both level-loading classes, bootstrap and decoding checks,
+the AIZ2 forest-loop test, and the opening AIZ replay all passed. The opening
+AIZ replay compared all 2,290 rows without divergence.
+
+The AIZ1 checkpoint test runs a death reload with intros enabled. The SOZ2
+capsule test lands Sonic at the edge of its native top surface. A single
+Java 25 overlay run with the SOZ1 candidate and original lane classpath
+reproduced frame 6399 and passed all 33 selected SOZ badnik, destruction
+and explosion component cases. A separate focused run repeated the pending
+Skorp contact after forced rewind recreation. Each new regression failed
+on the lane parent before its correction.
+
+The next SOZ1 frame matches the powered-leader catch-up gate changed by L11
+`34bb4dfc3e`. That composition still needs a replay measurement. The next SOZ2 frame is the bridge conversion from
+`loc_2095E` to `Obj_PlatformCollapseWaitHandlePlayer` while the ROM still
+holds Sonic's standing bit. The [AIZ1](../architecture/validation/levels/s3k-aiz1-sonic.md#star-post-death-return),
+[SOZ1](../architecture/validation/levels/s3k-soz-act1.md#hyper-attack-contact-2026-12-01)
+and [SOZ2](../architecture/validation/levels/s3k-soz-act2.md#hyudoro-capsule-edge-landing-2026-12-01)
+matrices record the focused witnesses.

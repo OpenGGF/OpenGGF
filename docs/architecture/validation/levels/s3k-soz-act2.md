@@ -1014,3 +1014,14 @@ records the bounded CNZ death-output witness and SOZ ROM-table/publication plus
 runtime restore/forward checks. These use the default fixture viewport/character;
 whole-route, donor/team breadth, native pixels and full-world lifecycle coverage
 remain inherited obligations. The shake owner change does not certify this act.
+
+## Hyudoro capsule edge landing (2026-12-01)
+
+`TestSozLightAndGhostsProduction#capsuleTopLandingUsesItsNativeWidthByte`
+drives Sonic onto the capsule at an offset of `$25` from its centre. It
+checks that the solid pass installs the ride, clears airborne state and zeroes
+vertical speed. `sub_89D9C` (`sonic3k.asm:187278-187284`) passes the full-solid
+width `$2B`. The landing branch `loc_1E154` (`sonic3k.asm:41651-41661`) reads
+the capsule's `$30` width from `SOZHyudoroCapsule_InitTbl`
+(`sonic3k.asm:196179-196183`). This check covers Sonic's landing at the standard
+viewport. The route matrix tracks further donor and viewport qualification.

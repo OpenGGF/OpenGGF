@@ -16,8 +16,14 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- **Angel Island Act 1 saved returns** select the post-intro resources and
-  skip the plane cutscene.
+- **Angel Island Act 1 saved returns and star-post restarts** select the
+  post-intro resources and skip the plane cutscene.
+
+- **Sandopolis Act 2's Hyudoro capsule** lets players land on the full
+  top surface measured by the original game's collision routine.
+
+- **Hyper attacks** preserve a defeated enemy's contact until its explosion
+  initializes, allowing the original rebound when Sonic also touches it.
 
 - **Pachinko orbs** leave the board's active object slots when the camera
   moves past their vertical range, freeing the slots for later objects.

@@ -343,6 +343,8 @@ Act2 boundary and wider route/configuration/lifecycle products remain open.
 
 AIZ1 saved-return entry (2026-12-01): the [Act 1 matrix](../architecture/validation/levels/s3k-aiz1-sonic.md#saved-return-bootstrap--2026-12-01) covers a declared Sonic-and-Tails return with intros enabled. The replay continues to the retained rock placement boundary. Full return-world coverage remains open.
 
+The same matrix covers the [AIZ1 star-post death return](../architecture/validation/levels/s3k-aiz1-sonic.md#star-post-death-return) with intros enabled and checks the post-intro load block after checkpoint activation.
+
 AIZ foreground plant visibility (2026-10-29): the [Act 1 maintenance matrix](../architecture/validation/levels/s3k-aiz1-sonic.md#foreground-plant-visibility-2026-10-29) adds projected whole-object culling, partial visibility and variant/viewport edges, with a reproduced baseline Sonic+Tails sprite dropout. The three culling cases and 192 feature/API cases pass with no skips; the corrected positioned capture restores the sprite with unchanged recorded state. Final focused/guard runs retain only the matched pre-existing HCZ fan-reference coverage failure described in the linked record. The optional shared scanline budget is a presentation preference; native pixel parity, broader routes/donors/teams and fresh whole-world rewind coverage remain open.
 
 DEZ Spikebonker creation (2026-10-29): the [Act 1 maintenance matrix](../architecture/validation/levels/s3k-dez-act1.md#spikebonker-creation-and-the-original-cold-opening--2026-10-29) adds native-source creation, first companion contact and actual recreation/forward checks. The cold witness uses 200 original Sonic+Tails inputs at native320 with no donor; wider route/configuration obligations and Act 2 incoming qualification remain open. The [shared Act 2 note](../architecture/validation/levels/s3k-dez-act2.md#shared-spikebonker-creation-maintenance--2026-10-29) records that inherited scope.
@@ -864,6 +866,10 @@ by this environment's GLSL support; inherited route/configuration and native
 whole-scene coverage gaps remain open.
 
 SOZ2 opening-priority follow-up (2026-11-02): the [Act2 matrix](../architecture/validation/levels/s3k-soz-act2.md#opening-sandfall-priority-regression-2026-11-02) records the exact-entry path-trigger regression and its bounded coverage; broader route and presentation gaps remain.
+
+The SOZ2 [Hyudoro capsule check](../architecture/validation/levels/s3k-soz-act2.md#hyudoro-capsule-edge-landing-2026-12-01) covers Sonic's ride and velocity at the edge of the native top surface.
+
+The SOZ1 [Hyper attack check](../architecture/validation/levels/s3k-soz-act1.md#hyper-attack-contact-2026-12-01) covers a placed Skorp's same-slot explosion, repeat contact and rewind recreation.
 
 SOZ1 Knuckles bonus-route follow-up (2026-10-21): the
 [Act 1 matrix](../architecture/validation/levels/s3k-soz-act1.md#natural-knuckles-glowing-sphere-release-2026-10-21)

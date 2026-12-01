@@ -165,7 +165,10 @@ final class ObjectTouchResponseController {
             if (category == TouchCategory.ENEMY) {
                 int property = objectCallbacks.call(instance, provider::getCollisionProperty) & 0xFF;
                 if (property == 0 && instance instanceof PoweredScreenAttackable attackable) {
+                    int slot = instance instanceof AbstractObjectInstance enemy
+                            ? objectCallbacks.slotIndex(enemy) : -1;
                     objectCallbacks.run(instance, () -> attackable.onPoweredScreenAttack(player));
+                    retainPoweredEnemyExplosionContact(instance, slot, flags);
                 }
                 continue;
             }
@@ -195,6 +198,16 @@ final class ObjectTouchResponseController {
                     }
                 }
             }
+        }
+    }
+
+    private void retainPoweredEnemyExplosionContact(ObjectInstance enemy, int slot, int flags) {
+        // HyperTouch_DestroyEnemy (sonic3k.asm:21394-21424) keeps collision_flags
+        // when it installs Obj_Explosion. The explosion initializer clears it.
+        if (slot >= 0 && objectCallbacks.isDestroyed(enemy)
+                && objectManager.currentNativeSstOwner(slot) instanceof ExplosionObjectInstance explosion) {
+            objectCallbacks.run(explosion, () -> explosion.retainPendingEnemyContact(flags));
+            objectManager.initialCollisionResponseList().rebindRetainedAddress(slot, explosion);
         }
     }
 

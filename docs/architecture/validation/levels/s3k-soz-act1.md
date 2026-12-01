@@ -803,3 +803,15 @@ records the bounded CNZ death-output witness and SOZ ROM-table/publication plus
 runtime restore/forward checks. These use the default fixture viewport/character;
 whole-route, donor/team breadth, native pixels and full-world lifecycle coverage
 remain inherited obligations. The shake owner change does not certify this act.
+
+## Hyper attack contact (2026-12-01)
+
+`TestSozBadnikProduction#poweredSkorpExplosionKeepsContactUntilItsSlotExecutes`
+uses a placed Skorp. The Hyper attack replaces it in place and awards score.
+`Touch_Loop` (`sonic3k.asm:20694-20699`) still reads its collision byte via
+the retained slot, so an overlapping ordinary attack awards the next chain
+score and changes Sonic's vertical velocity from `+$38` to `-$38`. The test
+forces recreation from whole-world rewind while the explosion is pending and
+repeats the contact. `loc_1E626` (`sonic3k.asm:42226-42237`) clears the byte
+when the explosion executes. The route matrix tracks further donor and
+viewport qualification.

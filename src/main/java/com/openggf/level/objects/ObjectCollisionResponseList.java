@@ -145,6 +145,24 @@ final class ObjectCollisionResponseList {
         return true;
     }
 
+    void rebindRetainedAddress(int slot, ObjectInstance replacement) {
+        // Touch_Loop (sonic3k.asm:20694-20699) dereferences the same SST after
+        // its routine changes. Keep each entry's position relative to rings.
+        if (nativePointerResolver == null) {
+            replaceAtSlot(previousSlots, previousObjects, slot, replacement);
+            replaceAtSlot(currentSlots, currentObjects, slot, replacement);
+        }
+    }
+
+    private static void replaceAtSlot(List<Integer> slots, List<ObjectInstance> objects,
+                                      int slot, ObjectInstance replacement) {
+        for (int i = 0; i < slots.size(); i++) {
+            if (slots.get(i) == slot) {
+                objects.set(i, replacement);
+            }
+        }
+    }
+
     List<ObjectInstance> playerReadView() {
         if (nativePointerResolver != null) project(previousSlots, previousObjects);
         return previousObjects;

@@ -7,6 +7,8 @@ import com.openggf.game.rewind.*;
 import com.openggf.game.sonic3k.objects.badniks.*;
 import com.openggf.level.objects.*;
 import com.openggf.tests.rules.*;
+import com.openggf.sprites.NativePositionOps;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import java.util.EnumMap;
@@ -112,6 +114,57 @@ class TestSozBadnikProduction {
         manager.validateRewindReferenceClosure();
         fixture.stepFrame(false,false,false,false,false);
         same(after,registry.capture(),family+" retirement forward replay");
+    }
+
+    @Test
+    void poweredSkorpExplosionKeepsContactUntilItsSlotExecutes() {
+        var fixture = HeadlessTestFixture.builder().withSkippedZoneIntro().withZoneAndAct(8, 0)
+                .startPosition((short) 0x330, (short) 0x5A4).startPositionIsCentre()
+                .withFreshLevelStartLifecycle().build();
+        fixture.stepIdleFrames(6);
+        var manager = GameServices.level().getObjectManager();
+        var skorp = manager.activeObjectsOfType(SkorpBadnikInstance.class).getFirst();
+        var player = fixture.sprite();
+        NativePositionOps.writeXPosResetSubpixel(player, skorp.getX());
+        NativePositionOps.writeYPosResetSubpixel(player, skorp.getY() - 18);
+        player.setAir(true);
+        player.setRolling(true);
+        player.setAnimationId(2);
+        player.setYSpeed((short) 0x38);
+        player.resetBadnikChain();
+        int score = GameServices.gameState().getScore();
+        int slot = skorp.getSlotIndex();
+
+        manager.snapshotTouchResponseState(true);
+        manager.poweredAttacks().apply(player);
+        assertTrue(skorp.isDestroyed());
+        assertEquals(0x38, player.getYSpeed());
+        assertEquals(score + 100, GameServices.gameState().getScore());
+        var explosion = manager.activeObjectsOfType(ExplosionObjectInstance.class).stream()
+                .filter(object -> object.getSlotIndex() == slot).findFirst().orElseThrow();
+
+
+        var registry = fixture.gameplayMode().getRewindRegistry();
+        var pending = registry.capture();
+        manager.runTouchResponsesForPlayer(player, 7, true);
+        assertEquals(-0x38, player.getYSpeed());
+        assertEquals(score + 300, GameServices.gameState().getScore());
+
+
+        manager.setRewindInPlaceRestoreEnabledForTest(false);
+        registry.restore(pending);
+        var restored = manager.activeObjectsOfType(ExplosionObjectInstance.class).stream()
+                .filter(object -> object.getSlotIndex() == slot).findFirst().orElseThrow();
+        assertNotSame(explosion, restored);
+        manager.runTouchResponsesForPlayer(player, 7, true);
+        assertEquals(-0x38, player.getYSpeed());
+        assertEquals(score + 300, GameServices.gameState().getScore());
+
+        restored.update(7, player);
+        player.setYSpeed((short) 0x38);
+        manager.runTouchResponsesForPlayer(player, 8, true);
+        assertEquals(0x38, player.getYSpeed());
+        assertEquals(score + 300, GameServices.gameState().getScore());
     }
 
     private static void same(CompositeSnapshot expected,CompositeSnapshot actual,String label) {
