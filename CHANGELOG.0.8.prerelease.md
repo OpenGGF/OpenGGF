@@ -16,6 +16,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Mushroom Hill's mushroom caps** restart their bounce animation when a
+  rider is still standing as the previous bounce cycle ends.
+
 - **Mushroom Hill's Act 1 miniboss flames** respect Flame Shield immunity.
 
 - **Mushroom Hill's falling mushroom platforms** start their drop timer on

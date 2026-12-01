@@ -3004,3 +3004,8 @@ MHZ1 miniboss flame immunity (2026-12-01): the
 [Act 1 matrix](../architecture/validation/levels/s3k-mhz-act1.md#miniboss-flame-shield-reaction--2026-12-01)
 records both flame child checks and the shielded Sonic/Tails replay.
 Broader boss lifecycle, team, viewport and pixel coverage remains open.
+
+MHZ2 cap rearm (2026-12-01): the
+[Act 2 matrix](../architecture/validation/levels/s3k-mhz-act2.md#mushroom-cap-rearm--2026-12-01)
+records the bounce restart, rewind and Sonic/Tails standalone replay.
+Broader route, donor/team, viewport and pixel coverage remains open.

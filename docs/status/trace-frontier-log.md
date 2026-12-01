@@ -125709,3 +125709,32 @@ planned rows. Its first divergence moved from frame 616 (`x_speed`,
 position fractions at 1079. Grouped errors decreased from 525 to 413. The
 ZoneSlice report is identical to the previous checkpoint, including its
 miniboss queue mismatch at 10630.
+
+### 2026-12-01 — MHZ9 mushroom-cap animation restart
+
+The native Tails rider on cap slot 5 changes Y from `$025F` to `$0269` at
+frame 865 while the cap stays at `$0280`. Mapping 1 changes the solid's
+height from `$12` to `$08` while Tails retains radius `$0F`.
+`Obj_MHZMushroomCap_Main` (sonic3k.asm:82205-82232) handles `$FC`
+before solid contact. `MHZMushroomCap_BounceCharacter`
+(sonic3k.asm:82323-82332) then rearms the animation when a rider stands.
+Reapplying the current animation before update cleared the engine's pending
+switch, so continued standing suppressed the restart.
+
+On lane L10, base `ad0cabdd12`, queued Java 25 verification used the
+verified S3K ROM:
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsMhz9SegmentTraceReplay,TestMhzMushroomCapObjectInstance,TestS3kMhzMushroomCapRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/surefire-l10-cap \
+  -Dopenggf.trace.reports=target/trace-l10-cap test -B
+```
+
+All 79 cap, rewind and keep-green cases passed with zero skips or execution
+errors. The trace reached its comparison gate on the same 7,035 of 7,192
+planned rows, with 1,756 to 292 grouped errors. The first error moved from
+frame 865 (`tails_y`, `$0269/$025F`) to frame 3929, where expected Kosinski
+direct completion #864 still finds engine job #858 pending. The queue
+mismatches at 3929 and 3936 already occur in the prior report. The next
+physics mismatch is at 4759.
