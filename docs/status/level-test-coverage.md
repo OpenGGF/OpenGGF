@@ -41,6 +41,10 @@ and the platform and spike slot dispatches. Both stock level-select fixtures
 serve as controls for the corresponding campaign segments. The
 [frontier log](trace-frontier-log.md#2026-12-01---sky-chase-ride-transfers-and-wing-fortress-platform-release)
 records the remaining route comparisons.
+The focused Sonic 2 death-pass checks cover the transition frame, continued
+reserved-slot execution, previous-frame visibility, and rewind of the
+display-only submissions. They exercise the same ordinary-level dispatch
+used by the Sky Chase Seg25 death tail.
 
 HCZ1 badnik score allocation (2026-11-22): the [HCZ1 matrix](../architecture/validation/levels/s3k-hcz1-sonic.md#badnik-score-popup-dispatch-2026-11-22)
 records the native slot and movement on rows 417–418. Manager tests cover

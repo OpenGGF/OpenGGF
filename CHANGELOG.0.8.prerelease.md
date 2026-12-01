@@ -64,6 +64,8 @@ under the matching area heading; see the
   The Sky Chase Tornado clears its standing bit when Sonic leaves the wing.
   The Wing Fortress laser case opens at two hit points, and the grabber keeps
   the player's position and hitbox when it clears the rolling flag.
+  Dynamic objects switch to display-only on the frame after the primary
+  player dies. Reserved objects such as the Game Over card continue running.
   Emerald Hill 2 keeps its camera and Tails bounds moving forward after
   the boss is defeated. Eggmobile wheels and capsule components keep
   their cartridge allocation and retirement order through the stage clear.

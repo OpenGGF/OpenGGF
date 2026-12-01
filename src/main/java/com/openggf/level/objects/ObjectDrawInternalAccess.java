@@ -148,7 +148,8 @@ public final class ObjectDrawInternalAccess {
                 owners = indexedOwner;
             }
             ObjectRenderParts.populateBuckets(active, dynamic, queue, owners, externalResolver,
-                    manager.stageplayDirection, unifiedBuckets, lowPriorityBuckets, highPriorityBuckets);
+                    manager.stageplayDirection, manager::usesDisplayOnlyDynamicWindow,
+                    unifiedBuckets, lowPriorityBuckets, highPriorityBuckets);
         }
 
         void visitNativeDisplayOrder(NativeDisplayOrderVisitor visitor) {

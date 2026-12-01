@@ -156,8 +156,22 @@ public class ObjectManager {
         nativeSpriteExternalSlotDispatch = dispatch;
     }
 
+    // Scoped to one simulation call. The completed frame's presentation is
+    // retained by the sprite queue, including when the frame is restored.
+    private boolean displayOnlyDynamicSlots;
+
+    void runDisplayOnlyDynamicSlots(Runnable pass) {
+        boolean previous = displayOnlyDynamicSlots;
+        displayOnlyDynamicSlots = true;
+        try {
+            pass.run();
+        } finally {
+            displayOnlyDynamicSlots = previous;
+        }
+    }
+
     private void beginNativeSpriteFrame() {
-        nativeSpriteSubmissions.beginFrame();
+        nativeSpriteSubmissions.beginFrame(displayOnlyDynamicSlots);
         if (nativeSpriteExternalSlotDispatch != null) nativeSpriteExternalSlotDispatch.beginPass();
     }
 
@@ -718,10 +732,22 @@ public class ObjectManager {
         if (ObjectDirectionAccess.suspended(this, inst)) {
             return;
         }
-        if (inst instanceof AbstractObjectInstance aoi) {
+        boolean displayOnly = usesDisplayOnlyDynamicWindow(inst);
+        if (inst instanceof AbstractObjectInstance aoi
+                && (!displayOnly || aoi.wasVisibleInCompletedSpritePass())) {
             objectCallbacks.run(inst, () -> aoi.captureRenderFlagOnScreen(heightPixelsTest));
         }
-        objectCallbacks.run(inst, inst::refreshPostCameraRenderState);
+        if (!displayOnly) {
+            objectCallbacks.run(inst, inst::refreshPostCameraRenderState);
+        }
+    }
+
+    boolean usesDisplayOnlyDynamicWindow(ObjectInstance instance) {
+        if (!nativeSpriteSubmissions.dynamicSlotsDisplayOnly()) {
+            return false;
+        }
+        return !(instance instanceof AbstractObjectInstance actor)
+                || actor.getSlotIndex() < 0 || isManagedDynamicSlot(actor.getSlotIndex());
     }
 
     private boolean renderSpritesTestsHeightPixels() {
@@ -1102,7 +1128,21 @@ public class ObjectManager {
         objectLoopBudget.reset();
         try {
             for (currentExecSlot = 0; currentExecSlot < population.executionOrder.length; currentExecSlot++) {
-                if (objectLoopBudget.walkEndedBefore(slotIndexForExec(currentExecSlot))) break;
+                int slot = slotIndexForExec(currentExecSlot);
+                if (objectLoopBudget.walkEndedBefore(slot)) break;
+                if (displayOnlyDynamicSlots && isManagedDynamicSlot(slot)) {
+                    // RunObjectDisplayOnly (s2.asm:29864-29872,29893-29899)
+                    // admits prior-visible owners and never enters their routine.
+                    ObjectInstance instance = population.executionOrder[currentExecSlot];
+                    if (instance instanceof AbstractObjectInstance actor
+                            && actor.wasVisibleInCompletedSpritePass()
+                            && !ObjectDirectionAccess.suspended(this, actor)
+                            && objectCallbacks.call(actor, actor::getLiveObjectId) > 0) {
+                        nativeSpriteSubmissions.submit(slot,
+                                objectCallbacks.call(actor, actor::getPriorityBucket));
+                    }
+                    continue;
+                }
                 objectsRemoved |= prepareExecutionSlot(player, unloadCameraX);
                 ObjectInstance instance = population.executionOrder[currentExecSlot];
                 if (instance == null) {
@@ -1112,6 +1152,8 @@ public class ObjectManager {
                             instance, player, sidekicks, inlineSolidResolution, solidPostMovement, unloadCameraX);
                 }
             }
+
+            if (displayOnlyDynamicSlots) return;
 
             // Slotless dynamics execute before the placed fallback.
             populateDynamicFallbackScratch();

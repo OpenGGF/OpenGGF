@@ -4,12 +4,17 @@ import com.openggf.game.DamageCause;
 import com.openggf.game.GameOverExit;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
+import com.openggf.game.PlayableEntity;
+import com.openggf.graphics.GLCommand;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.objects.Sonic2GameOverCardObjectInstance;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractGameOverCardObjectInstance;
+import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.NativeSstSlotAccess;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.SharedLevel;
@@ -19,6 +24,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -56,6 +63,26 @@ class TestSonic2GameOverFlowHeadless {
     void setUp() {
         fixture = HeadlessTestFixture.builder().withSharedLevel(sharedLevel).build();
         sprite = fixture.sprite();
+    }
+
+    @Test
+    void deathInsideTheObjectPassFreezesDynamicsOnlyOnTheFollowingPass() {
+        var objects = GameServices.level().getObjectManager();
+        int reservedSlot = 0x0B;
+        assertNull(NativeSstSlotAccess.currentOwner(objects, reservedSlot));
+        var killer = new DeathPassProbe(sprite.getCentreX(), sprite.getCentreY(), true);
+        objects.addDynamicObjectAtSlot(killer, reservedSlot);
+        var dynamic = objects.createDynamicObject(
+                () -> new DeathPassProbe(sprite.getCentreX(), sprite.getCentreY(), false));
+
+        fixture.stepIdleFrames(1);
+        assertTrue(sprite.getDead());
+        assertEquals(1, killer.updates);
+        assertEquals(1, dynamic.updates);
+
+        fixture.stepIdleFrames(1);
+        assertEquals(2, killer.updates);
+        assertEquals(1, dynamic.updates);
     }
 
     @Test
@@ -157,6 +184,26 @@ class TestSonic2GameOverFlowHeadless {
         }
         throw new AssertionError("card never conjoined: word routine " + word.getRoutine()
                 + " x=" + word.getVdpX() + ", over routine " + over.getRoutine());
+    }
+
+    private static final class DeathPassProbe extends AbstractObjectInstance {
+        private final boolean lethal;
+        private int updates;
+
+        DeathPassProbe(int x, int y, boolean lethal) {
+            super(new ObjectSpawn(x, y, 0xFD, 0, 0, false, 0), "Death pass witness");
+            this.lethal = lethal;
+        }
+
+        @Override public void update(int vIntRunCount, PlayableEntity player) {
+            updates++;
+            if (lethal && updates == 1 && player instanceof AbstractPlayableSprite sprite) {
+                sprite.applyHurtOrDeath(sprite.getCentreX(), DamageCause.SPIKE, false);
+            }
+        }
+
+        @Override public boolean isPersistent() { return true; }
+        @Override public void appendRenderCommands(List<GLCommand> commands) { }
     }
 
     private Sonic2GameOverCardObjectInstance cardAt(int slot) {

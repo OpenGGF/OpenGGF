@@ -59,6 +59,33 @@ class TestObjectManagerNativeSpriteSubmissions {
                 .map(ObjectRenderParts.RenderEntry::slot).toList());
     }
 
+    @Test void displayOnlyPassRetainsVisibleDynamicsAndSuppressesUnadmittedFallbacksAfterRewind() {
+        ObjectManager manager = manager();
+        var visible = new ConditionalProbe(spawn(40));
+        var unseen = new ConditionalProbe(spawn(42));
+        manager.addDynamicObjectAtSlot(visible, 40);
+        manager.addDynamicObjectAtSlot(unseen, 42);
+        manager.update(0, null, List.of(), 1, false);
+        visible.captureNativeDisplayVisibility(true);
+        unseen.captureNativeDisplayVisibility(false);
+
+        ObjectManagerInternalAccess.runDisplayOnlyDynamicSlots(manager,
+                () -> manager.update(0, null, List.of(), 2, false));
+
+        assertEquals(1, visible.updates);
+        assertEquals(1, unseen.updates);
+        assertEquals(List.of(new Admission(40, 2)), admissions(manager));
+        assertEquals(List.of(40), drawSat(manager, 2));
+        var registry = registry(manager);
+        var snapshot = registry.capture();
+
+        manager.update(0, null, List.of(), 3, false);
+        assertEquals(List.of(40, 42), drawSat(manager, 2));
+        registry.restore(snapshot);
+        assertEquals(List.of(new Admission(40, 2)), admissions(manager));
+        assertEquals(List.of(40), drawSat(manager, 2));
+    }
+
     @Test void explicitZeroCallInitAndUnsubmittedFramesReceiveNoFallback() {
         ObjectManager manager = manager();
         Probe probe = add(manager, 40, 4);
@@ -774,9 +801,11 @@ class TestObjectManagerNativeSpriteSubmissions {
     public static final class ConditionalProbe extends AbstractObjectInstance
             implements NativeSpriteSubmissionSource, SpawnRewindRecreatable {
         boolean authoritative;
+        int updates;
         public ConditionalProbe(ObjectSpawn spawn) { super(spawn, "conditional-submission-probe"); }
         @Override public boolean nativeSpriteSubmissionsAuthoritative() { return authoritative; }
         @Override public int getPriorityBucket() { return 2; }
+        @Override public void update(int vIntRunCount, PlayableEntity player) { updates++; }
         @Override public void appendRenderCommands(List<GLCommand> commands) { DRAWS.get().add(getSpawn().subtype()); }
     }
 

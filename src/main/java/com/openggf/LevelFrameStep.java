@@ -491,6 +491,13 @@ public final class LevelFrameStep {
         // 2. Player-slot ReactToItem runs before ExecuteObjects, so touch checks
         //    read a frame-start snapshot of object touch state.
         boolean raceObjectsFrozen = com.openggf.game.arena.RaceSwapRuntime.freezesObjects(context);
+        // The ordinary object pass samples the primary routine before slot zero can change it.
+        var deathDisplay = phase == PlcLifecyclePhase.ORDINARY_LEVEL && !raceObjectsFrozen
+                ? context.gameModule().getGameService(
+                        com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class)
+                : null;
+        var primary = deathDisplay != null && spriteManager != null ? spriteManager.getMainPlayable() : null;
+        boolean displayOnlyDynamicSlots = primary != null && deathDisplay.activeBeforePlayer(primary);
         if (!raceObjectsFrozen) {
             levelManager.prepareTouchResponseSnapshots();
 
@@ -531,7 +538,14 @@ public final class LevelFrameStep {
                     afterExecBeforePlacement.run();
                     com.openggf.level.objects.ObjectManagerInternalAccess.runFrozenPlacementPass(
                             levelManager.getObjectManager());
-                } else levelManager.updateObjectPositionsPostPhysicsWithoutTouches(afterExecBeforePlacement, false);
+                } else if (displayOnlyDynamicSlots && levelManager.getObjectManager() != null) {
+                    com.openggf.level.objects.ObjectManagerInternalAccess.runDisplayOnlyDynamicSlots(
+                            levelManager.getObjectManager(),
+                            () -> levelManager.updateObjectPositionsPostPhysicsWithoutTouches(
+                                    afterExecBeforePlacement, false));
+                } else {
+                    levelManager.updateObjectPositionsPostPhysicsWithoutTouches(afterExecBeforePlacement, false);
+                }
             });
         } else if (levelManager.getObjectManager() != null) {
             levelManager.getObjectManager().advanceVblaCounter();

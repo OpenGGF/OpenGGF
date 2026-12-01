@@ -115,6 +115,20 @@ public final class ObjectManagerInternalAccess {
                 false, false, false, null);
     }
 
+    /** An ordinary world can replace the dynamic slots' routines with retained display. */
+    @FunctionalInterface
+    public interface DynamicDeathDisplay {
+        boolean activeBeforePlayer(com.openggf.sprites.playable.AbstractPlayableSprite primary);
+    }
+
+    /** Preserve the normal frame envelope while suppressing the dynamic slots' routines. */
+    public static void runDisplayOnlyDynamicSlots(ObjectManager manager, Runnable pass) {
+        Class<?> caller = com.openggf.util.EngineCallerAccess.callerOutside(ObjectManagerInternalAccess.class);
+        if (caller.getClassLoader() != ObjectManagerInternalAccess.class.getClassLoader())
+            throw new SecurityException("Dynamic display-only admission belongs to the engine host");
+        manager.runDisplayOnlyDynamicSlots(pass);
+    }
+
     /** RunObjects was skipped; V-int and placement still belong to their actual owners. */
     public static void runFrozenPlacementPass(ObjectManager manager) {
         manager.advanceVblaCounter();

@@ -375,6 +375,13 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     @Override
     public <T> T getGameService(Class<T> type) {
         if (type == LevelDebugPlacementProvider.class) return type.cast(levelDebugPlacement);
+        if (type == com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class) {
+            // RunObjects (s2.asm:29805-29822) checks the primary routine before
+            // dispatch. RunObjectsWhenPlayerIsDead (s2.asm:29854-29860) still
+            // executes the reserved slots. Native competition has its own module.
+            return type.cast((com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay)
+                    com.openggf.sprites.playable.NativePlayableRoutine::isAtOrBeyondDeathForNativeRead);
+        }
         if (type == com.openggf.game.internal.ProfileSuperHostRules.class)
             return type.cast(new com.openggf.game.internal.ProfileSuperHostRules(false, false, 0, com.openggf.game.GameId.S2));
         if (type == com.openggf.game.internal.BadnikChainPolicy.class) return type.cast(badnikChain);

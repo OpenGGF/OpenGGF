@@ -126165,3 +126165,48 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
 The queued check selected 84 cases. 83 passed, with the Seg25 assertion
 above and zero execution errors or skips. WFZ uses the authorized L5
 entry import from `f2453c2424` in the verification checkout.
+
+## 2026-12-01 - Sonic 2 display-only object pass after death
+
+Sonic enters routine $06 during Sky Chase Seg25 frame 4560. The native
+Tornado runs in that pass and reaches ($11D6,$011A), then keeps that
+position from frame 4561 through the end of the trace. The engine's
+continued Tornado routine advanced its Y and queued the pilot art
+transfer at frame 4565.
+
+`RunObjects` (s2.asm:29805-29822) reads the primary routine before any
+player slot runs. `RunObjectsWhenPlayerIsDead` (s2.asm:29854-29860)
+keeps the reserved slots executing and sends the dynamic window to
+`RunObjectDisplayOnly` (s2.asm:29864-29872,29893-29899). The shipped
+`fixBugs=0` path submits previously visible live slots with the ordinary
+DisplaySprite call. The ordinary S2 module selects the policy before
+player physics, while the existing native sprite queue owns the
+admissions and their rewind state. Placement and level clocks continue.
+
+The EHZ1 witness kills Sonic from a reserved slot. Dynamic objects still
+execute once in the death frame and stop on the following pass, while
+the reserved slot executes again. It fails on the parent because the
+dynamic object runs twice. A separate sprite-queue test covers
+previously visible and unseen actors, resuming the ordinary pass, and
+restoring the completed display-only frame.
+
+The final queued selection passed all 81 tests with zero errors or skips.
+Seg25 is green over all 4,707 rows and removes the final 50 error
+field/frame pairs and the Tornado Y warning. Seg26 and L5-composed Seg27
+remain green over 7,611 and 9,667 rows. Both stock level-select routes
+and both EHZ2 routes also remain green. All seven reports reached full
+comparison with zero bootstrap errors or warnings. The focused checks
+cover game-over flow, title-card execution, and native sprite queue
+admission and rewind.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl -Dsurefire.forkCount=1 \
+  -Dopenggf.surefire.reports=target/l4-s2-death-display/surefire \
+  -Dopenggf.trace.reports=target/l4-s2-death-display/traces \
+  -Dtrace.print.summary=true \
+  '-Dtest=TestS2CompleteEmeraldsSeg25Scz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg26Scz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg27Wfz1SegmentTraceReplay,TestS2SczLevelSelectTraceReplay,TestS2WfzLevelSelectTraceReplay,TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay,TestKis2CompleteEmeraldsSeg8Ehz2SegmentTraceReplay,TestSonic2GameOverFlowHeadless,TestObjectManagerNativeSpriteSubmissions,TestNativeSpriteSubmissionQueue,TestNativeSpriteSubmissionRegistration,TestTitleCardObjectExecution' test -B
+```
+
+The test checkout uses the authorized L5 Emerald_count entry import
+locally for Seg27.
