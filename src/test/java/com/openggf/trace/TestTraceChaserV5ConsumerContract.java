@@ -778,14 +778,15 @@ class TestTraceChaserV5ConsumerContract {
         String lag = lines.get(0) + "\n";
         String second = lines.get(1) + "\n";
         String end = lines.get(2) + "\n";
+        String firstLagRow = "\"raw_frame\":5";
         var root = Files.createDirectory(temporaryDirectory.resolve("invalid-cd-fade"));
         var path = root.resolve(fadeFile);
-        assertFadeRejected(path, lag + second + end + lag.replace(":5,", ":27,"),
+        assertFadeRejected(path, lag + second + end + lag.replace(firstLagRow, "\"raw_frame\":27"),
                 "is outside the entry fade");
         assertFadeRejected(path, second + lag + end, "raw_frame must be strictly increasing");
         assertFadeRejected(path, lag.replace("vint_lag", "vint_copy_stage1_1") + end,
                 "has invalid handler for its event");
-        assertFadeRejected(path, lag.replace(":5,", ":0,") + end, "is outside the entry fade");
+        assertFadeRejected(path, lag.replace(firstLagRow, "\"raw_frame\":0") + end, "is outside the entry fade");
         assertFadeRejected(path, lag, "missing observed fade end");
         Files.writeString(path, lag + end);
         var misplaced = assertThrows(IOException.class, () -> SpecialStageFadeTimingPort.load(root, 29, false));
