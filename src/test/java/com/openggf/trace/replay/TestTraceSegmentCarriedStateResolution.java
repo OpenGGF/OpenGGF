@@ -2,7 +2,9 @@ package com.openggf.trace.replay;
 
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageSelection;
 import com.openggf.tests.trace.TraceFixtureRoot;
+import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceMetadata;
+import com.openggf.trace.TraceReplayBootstrap;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -26,6 +28,17 @@ class TestTraceSegmentCarriedStateResolution {
     private static final String SONIC_TAILS = "s3k-sonic-tails-complete-emeralds";
     private static final String TAILS = "s3k-tails-full-chain-all-emeralds";
     private static final String KNUCKLES = "s3k-knuckles-complete-superemeralds";
+
+    @Test
+    void knucklesBigArmEntryUsesTheRecordedPlayerOneShield() throws Exception {
+        Path segment = TraceFixtureRoot.resolve(RUNS.resolve(KNUCKLES).resolve("lbz_2"));
+        TraceData trace = TraceData.load(segment);
+
+        assertEquals("knuckles", trace.metadata().mainCharacter());
+        assertTrue(TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace));
+        assertEquals(0x20, TraceSegmentCarriedStateImport.resolve(trace).player1ShieldStatus(),
+                "Player 1's row-0 status_secondary is $21; only the lightning bit is carried");
+    }
 
     private static TraceSegmentCarriedState resolve(String run, String dir) throws Exception {
         Path segment = TraceFixtureRoot.resolve(RUNS.resolve(run).resolve(dir));

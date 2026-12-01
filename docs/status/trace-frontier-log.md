@@ -125749,3 +125749,38 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dopenggf.surefire.reports=target/surefire-l11-lbz-pal \
   -Dopenggf.trace.reports=target/trace-l11-lbz-pal test -B
 ```
+
+## 2026-12-01 — L11 Big Arm carried lightning shield
+
+The fleet baseline at `f875283ace` for
+`TestS3kKnucklesLbz2BigArmTraceReplay` first differs at f76
+`rings` (56/55). The candidate over `b38bb84007` first differs at f1302
+`player_mapping_frame` ($0021/$0003), an identical span also present in the
+baseline. Both gates completed 6,309 compared gameplay rows out of 6,444
+planned rows. Grouped errors changed from 263 to 296. The candidate
+removed 4,692 divergent frame/field pairs and added 549, starting at
+f4937. Both runs reported zero warnings.
+
+The positioned Saved restore already calls the approved standalone import.
+Both S3K recorders' `write_interact_state_per_frame` label the fixed
+Player 1 slot `sonic` regardless of the character. The ROM-free baseline
+probe finds the row-0 `status_secondary=$21` and resolves a null shield
+because the metadata says `knuckles`. The resolver now reads the slot label
+and carries the lightning bit ($20) through the existing mask and shield
+owner. `Obj_Attracted_Ring` (sonic3k.asm:35750-35787) explains the earlier
+native pickups. The position, authority and sampling boundary are confirmed in the
+[carried-state contract](../architecture/designs/2026-11-03-segment-carried-run-state.md#imported-variables-and-their-recorded-source).
+
+The Java 25 wrapper found the verified S3K ROM. The new fixture
+regression, carried-state resolution and invariant guards, and the S3K
+keep-green selection all passed, for 88 focused passes. The one replay
+assertion failed after comparison completion. Zero harness errors or
+skips.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dtest=TestS3kKnucklesLbz2BigArmTraceReplay,TestTraceSegmentCarriedStateResolution,TestTraceReplayInvariantGuard,TestTraceHydrateSwitchDefault,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/surefire-l11-bigarm-shield \
+  -Dopenggf.trace.reports=target/trace-l11-bigarm-shield \
+  -Dtrace.print.summary=true test -B
+```

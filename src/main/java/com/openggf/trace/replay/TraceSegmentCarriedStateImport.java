@@ -660,10 +660,11 @@ public final class TraceSegmentCarriedStateImport {
         if (trace.frameCount() == 0) {
             return null;
         }
-        String main = trace.metadata().mainCharacter();
+        // S3K write_interact_state_per_frame labels PLAYER_BASE "sonic" for
+        // every main character and SIDEKICK_BASE "tails" for Player 2.
         for (TraceEvent event : trace.getEventsForFrame(0)) {
             if (event instanceof TraceEvent.InteractState state
-                    && main != null && main.equalsIgnoreCase(state.character())) {
+                    && "sonic".equalsIgnoreCase(state.character())) {
                 return state.statusSecondary() & SAVED_SHIELD_MASK;
             }
         }

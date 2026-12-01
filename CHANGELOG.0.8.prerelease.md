@@ -24,6 +24,9 @@ under the matching area heading; see the
   Super Sonic's palette fade releases movement before the next object pass,
   keeping late solid contacts out of the transformation frame.
 
+- Standalone Sonic 3 & Knuckles trace replays restore Player 1's recorded
+  elemental shield regardless of the selected character.
+
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
   details to inspect comparison discrepancies. The trace library includes
