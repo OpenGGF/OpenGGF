@@ -125718,3 +125718,37 @@ were zero skips. ARZ1 reached the 4,889-row comparison gate. Its first error
 moved from frame 0 `tails_y_sub` (`$3E00` / `$1E00`) to frame 995
 `tails_cpu_ctrl2_held` (`$0002` / `$0012`). Grouped errors fell from 6,473 to
 two. Both remaining errors are Tails CPU held/pressed input on frame 995.
+
+## 2026-12-01 — ROM star-post coordinates and retained S2 speed words
+
+L5 follow-up on `87edb46bd7`. The ARZ1 checkpoint prelude now uses
+`starpost_restore` and the checkpoint ID to select the unique Obj79 in the
+ROM-loaded level, following L4's production restore. `Obj79_SaveData`
+(s2.asm:44734-44739) saves the placement's coordinates and `Obj79_LoadData`
+(s2.asm:44776-44779) restores that pair. ARZ1's metadata retains the observed
+branch and ID. The saved-coordinate RAM sample was removed. The history
+regression and the full leaf both pass the spawn comparison.
+
+In the CNZ1 shared-level fixture, the initial level load ran the S2 native
+speed initialization. The fixture then replaced the players while retaining
+the level. The new roster missed the step that binds its native speed words.
+The monitor set the shoes status, but the unbound actor fell back to its
+Super profile. `super_shoes` (s2.asm:25927-25937) writes `$C00/$18/$80` even
+during Super. The fixture now calls the production speed initializer for its
+replacement S2 roster. The regression checks the bound `$0C` default,
+the Super `$30` acceleration and the shoes `$18` acceleration and `$C00` cap.
+
+Queued with Java 25 and the verified REV01 ROM:
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtrace.print.summary=true \
+  -Dopenggf.surefire.reports=target/l5-rom-post-and-speed/surefire \
+  -Dopenggf.trace.reports=target/l5-rom-post-and-speed/trace \
+  '-Dtest=TestS2CompleteEmeraldsSeg12Arz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg13Arz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg14Cnz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg15Cnz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg16Htz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg17Htz2SegmentTraceReplay,TestS2ReplayBootstrapTailsFrame0,TestLevelEntryPlacementSource,TestSonic2SuperSpeedConstantOwnership' test -B
+```
+
+CNZ1 advanced from frame 4494 `x_speed` and 29,420 grouped errors to green
+over 12,145 rows. CNZ2 stayed green over 13,045 rows. ARZ1, ARZ2, HTZ1 and
+HTZ2 retained identical error spans at the same comparison gates. ARZ1
+still has two held/pressed Tails CPU input errors on frame 995. The 17
+focused tests passed. There were zero skips or harness errors.

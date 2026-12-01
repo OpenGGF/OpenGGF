@@ -17,6 +17,7 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.Sonic3kLevelAnimationManager;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.objects.PachinkoEnergyTrapObjectInstance;
+import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.objects.TornadoObjectInstance;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.trace.Sonic2TornadoRidePrelude;
@@ -795,11 +796,11 @@ public final class TraceReplaySessionBootstrap {
         // does not distinguish them, so the anchor must follow whichever one
         // placed the leader.
         //
-        // Recorded restore provenance supplies the pre-dispatch anchor. The
+        // Recorded restore provenance selects the ROM star post. The
         // live leader already holds its settled position for the replay prelude.
         // Legacy recordings keep their start-table/live-position fallback.
-        int[] checkpointAnchor = useMetadataStartAnchor
-                ? recordedS2SidekickCheckpointAnchor(trace.metadata()) : null;
+        ObjectSpawn checkpointAnchor = useMetadataStartAnchor
+                ? s2SidekickCheckpointAnchor(trace.metadata(), gameplayMode.getLevelManager()) : null;
         int[] levelStart = useMetadataStartAnchor ? resolveCurrentLevelStart() : null;
         for (AbstractPlayableSprite sidekick :
                 gameplayMode.getSpriteManager().getRegisteredSidekicks()) {
@@ -807,7 +808,7 @@ public final class TraceReplaySessionBootstrap {
             if (cpu != null) {
                 if (useMetadataStartAnchor) {
                     if (checkpointAnchor != null) {
-                        cpu.captureLevelStartLeaderAnchor(checkpointAnchor[0], checkpointAnchor[1]);
+                        cpu.captureLevelStartLeaderAnchor(checkpointAnchor.x(), checkpointAnchor.y());
                     } else if (levelStart != null && cpu.leaderCentreX() == levelStart[0]) {
                         cpu.captureLevelStartLeaderAnchor(levelStart[0], levelStart[1]);
                     } else {
@@ -819,18 +820,23 @@ public final class TraceReplaySessionBootstrap {
         }
     }
 
-    static int[] recordedS2SidekickCheckpointAnchor(TraceMetadata meta) {
-        if (!"s2".equals(meta.game())
-                || meta.levelEntryPlacementSource() != com.openggf.trace.LevelEntryPlacementSource.STARPOST_RESTORE
-                || meta.levelEntryRam() == null) {
+    private static ObjectSpawn s2SidekickCheckpointAnchor(
+            TraceMetadata meta, com.openggf.level.LevelManager level) {
+        Integer post = meta.lastStarPostHit();
+        if (meta.levelEntryPlacementSource() != com.openggf.trace.LevelEntryPlacementSource.STARPOST_RESTORE
+                || post == null || post <= 0 || post > 0xFF) {
             return null;
         }
-        // Obj79_LoadData (s2.asm:44776-44779) restores these two words before
-        // InitPlayers places Tails and Obj01_Init_Continued fills Pos_table.
-        Integer x = meta.levelEntryRam().get("saved_x_pos");
-        Integer y = meta.levelEntryRam().get("saved_y_pos");
-        return x != null && x >= 0 && x <= 0xFFFF && y != null && y >= 0 && y <= 0xFFFF
-                ? new int[] {x, y} : null;
+        // Obj79_SaveData (s2.asm:44734-44739) saves the post's own position.
+        // Obj79_LoadData (s2.asm:44776-44779) restores it before InitPlayers.
+        var posts = level.getCurrentLevel().getObjects().stream()
+                .filter(spawn -> spawn.objectId() == Sonic2ObjectIds.CHECKPOINT
+                        && spawn.subtype() == post)
+                .toList();
+        if (posts.size() != 1) {
+            throw new IllegalStateException("S2 checkpoint prelude needs one ROM star post " + post);
+        }
+        return posts.getFirst();
     }
 
     private static int[] resolveCurrentLevelStart() {
