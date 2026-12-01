@@ -125635,3 +125635,25 @@ and leaves start-table restarts outside the import.
   grouped errors, zero warnings and zero skips. Its first error moved to
   frame 2481, `y_speed` ($01EC expected, -$01EC actual). This is the first
   non-ring disagreement in the baseline report as well.
+
+## 2026-12-01 — Super Knuckles straight-glide acceleration
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `d25c6c143b`. The straight
+medium-speed branch adds $04 inertia and another $08 while powered.
+The KiS2 source is `Knuckles_GlideSpeedControl` (docs/kis2disasm/s2.asm:38912-38931).
+The S3K source is `Knuckles_Move_Glide` (sonic3k.asm:31652-31671).
+
+- Mystic Cave Act 1 comparisons used the same local carried-emerald
+  count prerequisite before and after the glide fix. L5's independent
+  restoration at `f2453c2424` reproduced the prerequisite-only frontier
+  at frame 5296, `x_speed` ($040C expected, $0404 actual). With the glide
+  fix the first error moved to frame 6406, `dynamic_art.edge[1].mapping_frame`
+  ($21 expected, $24 actual), and the comparison returned 5 grouped errors
+  instead of 760 across 7,009 rows. The carried-emerald prerequisite was
+  applied locally for this measurement.
+- `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestKis2CompleteEmeraldsSeg14Arz2SegmentTraceReplay,TestKis2CompleteEmeraldsSeg19Mcz1SegmentTraceReplay,TestKnucklesGlidePreludeContract,TestKis2MovementRules,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils test -B`
+  ran 226 tests with 224 passes, two trace assertions and zero skips.
+  The ARZ2 comparison report matched the previous checkpoint byte for byte.
+  The glide tests exercise normal, powered, low-speed, turning and
+  speed-limit cases through the movement manager in both games. The run
+  also enabled a local read-only RNG journal for the ARZ2 comparison.
