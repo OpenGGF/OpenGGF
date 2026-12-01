@@ -125716,3 +125716,60 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
   -Dopenggf.surefire.reports=target/l9/cnz-opening/replay/surefire \
   -Dopenggf.trace.reports=target/l9/cnz-opening/replay/trace test -B
 ```
+
+## 2026-12-01 — CNZ path markers require a live object slot
+
+Lane L9, tested `d60ae257ad` plus the ownership policy adapted from
+`1a9c459e83`, with Java 25 and the verified locked-on ROM. The regression
+places a horizontal marker in the load cursor's X window below the Y band.
+It checks that crossing an unallocated placement leaves Tails on the original
+collision path and that a crossing after the object loads writes the path and
+priority. The decorated-registry check covers forwarding the stock policy.
+
+`loc_1BA92` (sonic3k.asm:37891-37913) defers a placement outside the native
+camera-Y band. `loc_1CEF2` (sonic3k.asm:39937-39946) runs the horizontal
+marker from its allocated slot. At trace frame 2675 the engine's player
+tail evaluated the unloaded `$0F80,$0908` marker through the placement
+fallback and changed Tails' solidity bits from `$0C/$0D` to `$0E/$0F`.
+The observer matched that row by Tails' position and the camera coordinates
+and found no live marker. The read-only prefix stopped after the frontier,
+so its hardware timing close reported the later edges it did not consume.
+The complete baseline is the previous checkpoint's full segment report.
+
+At trace frame 2695, BizHawk 2.11 on the original BK2 input 134565 enters
+`loc_15538` (sonic3k.asm:29064-29079) with the primary path, camera
+`$0FE9,$0631` at dispatch, Tails at `$0FFA.1500,$090D.8A00`, and velocity
+`$044F,-$0530`. The right probe resolves the resident descriptor `$34B8`.
+`loc_F56A` (sonic3k.asm:19622-19633) backs into the previous tile and
+returns `-$5`. The ROM resolves X to `$0FF5` and clears X speed before
+the ceiling probe. The engine on the secondary path left X at `$0FFA`
+and stopped on the ceiling instead.
+
+The full `-Ptrace-segments` selection ran 119 cases with two replay assertion
+failures, zero errors and zero skips. All 117 focused cases passed, including
+60 S3K keep-green cases. `TestS3kSonicTailsCnzSegmentTraceReplay` advances
+from frame 2695 (`tails_y_speed` `-$0530/$0000`) to frame 6817
+(`tails_cpu_ctrl2_held` `$08/$18`). Grouped errors fall from 9,250 to 3,491
+and divergent frame/field pairs from 900,387 to 615,173. Both runs compare
+36,511 frame keys and complete the 36,644-row gate. The zone slice retains
+exactly five grouped errors, first at frame 22003 (camera X `$1D01/$1D00`),
+with the same 39,877 frame keys and complete 40,064-row gate. Maven ran for
+2m 1s after the shared resource queue and a 274s Maven-slot wait.
+
+The companion `-Ptrace-replay` selection ran 27 cases with the same one
+replay assertion failure, zero errors and zero skips. The full error list is
+identical to the baseline (3,930 groups from frame 26099, camera X
+`$1D01/$1D00`). Both compare 42,242 frame keys and complete the 42,253-row
+gate. Maven ran for 1m 52s after the shared resource queue and a 117s
+Maven-slot wait. The wrapper found the required S3K ROM for both selections.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsCnzSegmentTraceReplay,TestS3kCnzZoneSliceTraceReplay,TestS3kCnzAct1EventFlow,TestPlaneSwitcherStateIsolation,TestModObjectKeyRegistry,TestObjectManagerVerticalPlacement,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-path-slot/segments/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-path-slot/segments/trace test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS3kCnzTraceReplay' \
+  -Dopenggf.surefire.reports=target/l9/cnz-path-slot/replay/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-path-slot/replay/trace test -B
+```

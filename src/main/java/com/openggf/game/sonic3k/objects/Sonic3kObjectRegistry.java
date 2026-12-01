@@ -91,7 +91,16 @@ import java.util.function.Predicate;
  * use SK Set 1 as the canonical source; S3-only remappings share the
  * same underlying object names in most cases.
  */
-public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com.openggf.level.objects.MutatorPlacementClassifier, com.openggf.level.objects.HostObjectKeyRegistry , com.openggf.level.metadata.ObjectPropertyProvider, com.openggf.level.metadata.EditorPalettePolicyProvider, com.openggf.level.metadata.ObjectPreviewProvider, com.openggf.level.metadata.ObjectTableNameProvider, com.openggf.game.internal.DeferredLevelFixedObjectInstallation {
+public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com.openggf.level.objects.MutatorPlacementClassifier, com.openggf.level.objects.HostObjectKeyRegistry, com.openggf.level.objects.PlaneSwitcherSlotPolicy, com.openggf.level.metadata.ObjectPropertyProvider, com.openggf.level.metadata.EditorPalettePolicyProvider, com.openggf.level.metadata.ObjectPreviewProvider, com.openggf.level.metadata.ObjectTableNameProvider, com.openggf.game.internal.DeferredLevelFixedObjectInstallation {
+    @Override public boolean planeSwitcherRequiresObjectSlot(ObjectSpawn spawn) {
+        // loc_1BA92 (sonic3k.asm:37891-37913) can defer a placement on Y.
+        // The horizontal crossing runs in the live loc_1CEF2 slot
+        // (sonic3k.asm:39937-39946); the vertical crossing runs in loc_1CD8A
+        // (sonic3k.asm:39809-39818).
+        return spawn != null && spawn.ownerModId() == null
+                && spawn.objectId() == Sonic3kObjectIds.PATH_SWAP;
+    }
+
     @Override public boolean isPaletteCellEditable(int line, int color) {
         return com.openggf.game.sonic3k.Sonic3kEditorPalettePolicy.isEditable(line, color);
     }

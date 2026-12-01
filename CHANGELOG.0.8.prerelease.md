@@ -20,6 +20,9 @@ under the matching area heading; see the
   reload and starts opening the camera on the next object pass after the
   title-card handoff.
 
+- **Sonic 3 & Knuckles path markers** apply collision and sprite priority
+  changes from their loaded object slots.
+
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
   details to inspect comparison discrepancies. The trace library includes

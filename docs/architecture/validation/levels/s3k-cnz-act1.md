@@ -308,3 +308,14 @@ The seven shared cases passed in the focused run; this does not qualify cold
 reachability, live rewind-floor recording, other configurations or complete routes.
 Those inherited obligations remain open. See the
 [shared ownership design](../../designs/2026-11-03-seamless-request-retargeting.md).
+
+## Path-switch placement (2026-12-01)
+
+`TestPlaneSwitcherStateIsolation#twoAxisPathSwitchRequiresALoadedObjectSlot`
+checks a marker whose X position is in the placement window while its Y
+position defers loading. The unloaded crossing leaves Tails' path alone.
+Once the object loads, a new crossing sets the path and sprite priority.
+`TestS3kSonicTailsCnzSegmentTraceReplay` now reaches frame 6817 before its
+first mismatch, a delayed Tails input bit. The comparison gate processed all
+36,644 planned rows. The route and presentation gaps in the matrix above
+remain open.
