@@ -126004,3 +126004,113 @@ All 89 solid-contact cases passed after the setup correction. Across the
 assertions above, zero execution errors, and zero skips. A direct contact
 probe with a rolling height of 28 and standing radius 19 independently
 lands at Y 61 with the new policy and Y 66 with the old override.
+
+## 2026-12-01 - Sky Chase ride transfers and Wing Fortress platform release
+
+The Sky Chase campaign starts from the existing ROM-backed title path. At
+Seg25 frame 3485 the Tornado establishes a temporary standing bit before
+the Turtloid takes the rider back. `ObjB2_Main_SCZ` (s2.asm:78942-78956)
+passes d1=$1B and samples its own live standing bit around the call.
+`SolidObject_Landed` (s2.asm:35588-35607) then re-reads the authored
+`ObjB2_SubObjData` width of $60 (s2.asm:79723-79724). The previous
+retargeted contact left the engine's local standing cache set, and the
+default $10 landing retest rejected the temporary transfer.
+
+Seg26's new Tornado landing at frame 3329 exposes the zero-speed jump at
+3228. `Sonic_Jump` (s2.asm:37345-37403) sets InAir and leaves OnObj for
+the supporting slot. `ObjB2_Move_with_player` (s2.asm:79458-79466) still
+advances the active vertical mode. The native Tornado moves from $0097
+to $0098, and its countdown moves from $0D to $0C. The later landing
+uses that same $0098 height. Stock level-select has a stationary jump
+at frame 7103 and retains its X=$12F5 plane through the horizontal clamp.
+
+The locally composed WFZ replay uses L5's existing entry Emerald_count
+import (`f2453c2424`). The engine created the platform four passes late and
+moved it twice too early relative to allocation. `ObjC5_CaseWaitStart`
+(s2.asm:81414-81420) checks a $40-wide half-open window and calls the
+child-spawning routine on entry. The horizontal direction is left when
+the closest player has equal X (`ObjC5_CaseXSpeed`, s2.asm:81472-81483).
+The releaser arms its $40 motion timer on a separate dispatch and writes
+the $10 wait when descent ends (`ObjC5_PlatformReleaserSetDown` through
+`ObjC5_PlatformReleaserStop`, s2.asm:81748-81767).
+
+Native platform slot 26 appears at frame 5401, initializes and creates
+slot 27 on 5402, and moves on 5403. Slot 27 arms its collision on 5403
+and first follows the platform on 5404. `ObjC5_Init` (s2.asm:81364-81369),
+`ObjC5_PlatformInit` (s2.asm:81826-81833) and
+`ObjC5_PlatformHurtCollision` (s2.asm:81910-81913) account for the
+three passes. At frame 5570 the platform matches the native
+($2B37,$04E5) position. The initial candidate still chose the wrong
+direction at equal X, exposing a false missing bounce at frame 5504.
+The equality branch removes that regression.
+
+The focused strict replay used the staged S2 runtime on base
+`4d4101018c` and the local L5 entry import. All seven reports reached
+their full comparison gates and reported zero bootstrap errors or warnings.
+
+| Replay | Rows | First error before and after | Error groups | Warning groups |
+| --- | ---: | --- | ---: | ---: |
+| S2 SCZ Seg25 | 4,707 | 3485 Y $0073/$0074 → 4143 Y speed −$0040/−$0140 | 224 → 444 | 61 → 49 |
+| S2 SCZ Seg26 | 7,611 | 3329 Y $007C/$007B → 7038 Y $0562/$055E | 1,501 → 1,497 | 57 → 44 |
+| S2 WFZ Seg27 with L5 | 9,667 | 5570 platform contact in the local physics probe → 6077 Y speed $0790/−$0790 and X speed −$0140/$0140 | 7,741 | 11 |
+| S2 stock SCZ | 7,629 | Green | 0 | 0 |
+| S2 stock WFZ | 16,427 | Green | 0 | 0 |
+| S2 EHZ2 Seg7 | 3,997 | Green | 0 | 0 |
+| KiS2 EHZ2 Seg8 | 3,222 | Green | 0 | 0 |
+
+SCZ Seg25 removes 657 frame/field errors and adds 2,547 from frame
+4143 onward. SCZ Seg26 removes five without adding any. The previous
+strict WFZ report had 3,912 error groups from frame 1544 with the
+emerald import absent. The matched comparison for the frame 5570
+platform contact is a physics probe with the import present.
+
+Seg25 reaches a low Nebula at ($11CC,$000F). Its height cutoff masks
+the collision even when both box top edges equal $FFFF. The existing
+`Touch_CheckHeight` word comparison (s2.asm:85250-85267) admits that
+contact and still rejects the stock frame 4168 case, where the Nebula's
+top is $FFF9 and the player's top is $0018. Seg26 reaches the Turtloid
+rider's horizontal boundary. The native rider is at $12CA, and the
+engine is at $12CB. The engine's half-pixel flip after shooting has no
+equivalent in `loc_379EA` (s2.asm:75052-75061). WFZ Seg27 reaches the
+laser case with two health points. `ObjC5_CaseAddCollision`
+(s2.asm:81538-81544) sets flags $06, while the engine still masks them.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl -Dsurefire.forkCount=1 \
+  -Dopenggf.surefire.reports=target/l4-ride-transfer/surefire \
+  -Dopenggf.trace.reports=target/l4-ride-transfer/traces \
+  -Dtrace.print.summary=true \
+  '-Dtest=TestS2CompleteEmeraldsSeg25Scz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg26Scz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg27Wfz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay,TestKis2CompleteEmeraldsSeg8Ehz2SegmentTraceReplay,TestS2SczLevelSelectTraceReplay,TestS2WfzLevelSelectTraceReplay,TestTornadoObjectInstance,TestSczSpawnOnTornado,TestS2NativeEntryHistory,TestS2WfzBossGraphRewind,TestS2WfzBossLaserWall,TestWFZBoss' \
+  test -B
+```
+
+The first run exposed a rewind relink that still expected the spike's
+later $0C offset. Restoring an owned spike now resolves the captured
+platform identity across both initialization passes, including the
+pass where the platform has moved and the spike still holds its birth
+position. The graph harness supplies its player query and the Tornado
+release fixture now clears the live rider flag during the inline
+checkpoint.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off \
+  -Dopenggf.headless.gl=surfaceless-egl -Dsurefire.forkCount=1 \
+  -Dopenggf.surefire.reports=target/l4-ride-transfer/rewind-recheck \
+  '-Dtest=TestTornadoObjectInstance,TestS2WfzBossGraphRewind' test -B
+```
+
+The recheck passed all 51 cases with zero failures, errors, or skips.
+Together the two queued runs covered 80 distinct cases with 77 passes
+and the three campaign assertions above. Four focused witnesses for
+the case window, platform phases, stationary jump and landing width
+also failed against the original runtime in an isolated JUnit check.
+
+A separate scratch composition reached two strict greens and isolated the
+remaining Seg25 difference to the native death dispatch. Sonic reaches
+routine $06 during row 4560 and the native Tornado stops advancing at
+row 4561. `RunObjectsWhenPlayerIsDead` (s2.asm:29854-29872) skips
+dynamic callbacks while retaining reserved slot execution and display
+of previously visible dynamic objects. This leaves the extra pilot
+transfer at row 4565 as a shared dispatch follow-up. The scratch
+composition only supplied diagnostic evidence for these later frontiers.

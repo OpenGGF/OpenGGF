@@ -55,8 +55,11 @@ under the matching area heading; see the
 - **Sonic 2:** Sky Chase Turtloids use the cartridge's landing window.
   Their shots launch from the body and expire using sprite visibility.
   Platform landings preserve the roll-clear lift, and enemy contacts use
-  the cartridge's coordinate word checks at the screen top. The Wing
-  Fortress boss can take another hit after its flash within an open phase.
+  the cartridge's coordinate word checks at the screen top. The Tornado
+  uses the original ride-transfer width and keeps its vertical step when
+  Sonic jumps from another platform. The Wing Fortress boss can take another
+  hit after its flash within an open phase, and its floating platforms
+  follow the cartridge's release and initialization passes.
   Emerald Hill 2 keeps its camera and Tails bounds moving forward after
   the boss is defeated. Eggmobile wheels and capsule components keep
   their cartridge allocation and retirement order through the stage clear.

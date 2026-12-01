@@ -35,6 +35,13 @@ capsule checker rewind, landing lift and hit-flash collision restore. The
 records the remaining campaign comparisons. Continuous run-chain replay,
 whole-route rewind and additional viewport and team combinations remain open.
 
+Sky Chase ride transfers and Wing Fortress arena initialization add focused
+checks for the Tornado's post-jump vertical tick, the case trigger boundaries,
+and the platform and spike slot dispatches. Both stock level-select fixtures
+serve as controls for the corresponding campaign segments. The
+[frontier log](trace-frontier-log.md#2026-12-01---sky-chase-ride-transfers-and-wing-fortress-platform-release)
+records the remaining route comparisons.
+
 HCZ1 badnik score allocation (2026-11-22): the [HCZ1 matrix](../architecture/validation/levels/s3k-hcz1-sonic.md#badnik-score-popup-dispatch-2026-11-22)
 records the native slot and movement on rows 417–418. Manager tests cover
 both dispatch orders, a full object table and recreation between passes.

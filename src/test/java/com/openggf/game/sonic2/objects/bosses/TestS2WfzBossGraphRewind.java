@@ -12,11 +12,13 @@ import com.openggf.game.sonic2.objects.Sonic2ObjectRegistry;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.StubObjectServices;
 import com.openggf.level.objects.boss.BossChildComponent;
+import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -82,6 +85,80 @@ class TestS2WfzBossGraphRewind {
     void wfzBossParentUsesGenericRecreateWithoutExplicitDynamicCodec() {
         assertTrue(RewindRecreatable.class.isAssignableFrom(Sonic2WFZBossInstance.class),
                 "Sonic2WFZBossInstance must restore through RewindRecreatable graph recreate");
+    }
+
+    @Test
+    void caseStartsInTheHalfOpenWindowAndChoosesLeftAtEqualX() {
+        var objects = Harness.createWithBoss().objectManager();
+        var boss = only(objects, Sonic2WFZBossInstance.class);
+        var player = new TestablePlayableSprite("sonic", (short) 0, (short) boss.getY());
+
+        player.setCentreX((short) (boss.getX() - 0x20));
+        boss.update(1, player);
+        assertTrue(boss.getChildComponents().isEmpty());
+        player.setCentreX((short) (boss.getX() + 0x20));
+        boss.update(2, player);
+        only(objects, Sonic2WFZBossInstance.WFZPlatformReleaser.class);
+
+        boss.getState().routine = 8;
+        player.setCentreX((short) boss.getX());
+        boss.update(3, player);
+        assertEquals(-0x100, boss.getState().xVel);
+    }
+
+    @Test
+    void releaserAndPlatformUseSeparateNativeInitializationPasses() throws Exception {
+        var objects = Harness.createWithBoss().objectManager();
+        var boss = only(objects, Sonic2WFZBossInstance.class);
+        var releaser = objects.createDynamicObject(
+                () -> new Sonic2WFZBossInstance.WFZPlatformReleaser(boss));
+        int startY = releaser.getY();
+        releaser.signalStart();
+
+        // SetDown takes one pass. Down then consumes $40 passes and LoadWait $10.
+        for (int tick = 1; tick < 1 + 0x40 + 0x10; tick++) {
+            releaser.update(tick, null);
+        }
+        assertTrue(objects.getActiveObjects().stream()
+                .noneMatch(Sonic2WFZBossInstance.WFZFloatingPlatform.class::isInstance));
+        int releaseTick = 1 + 0x40 + 0x10;
+        releaser.update(releaseTick, null);
+        var platform = only(objects, Sonic2WFZBossInstance.WFZFloatingPlatform.class);
+        assertEquals(startY + 15, platform.getY());
+
+        platform.update(releaseTick, null);
+        assertFalse(platform.isSolidFor(null));
+        assertTrue(objects.getActiveObjects().stream()
+                .noneMatch(Sonic2WFZBossInstance.WFZPlatformHurt.class::isInstance));
+
+        platform.update(releaseTick + 1, null);
+        var hurt = only(objects, Sonic2WFZBossInstance.WFZPlatformHurt.class);
+        assertEquals(startY + 15, platform.getY());
+        assertFalse(platform.isSolidFor(null));
+        hurt.update(releaseTick + 1, null);
+        assertEquals(0, hurt.getCollisionFlags());
+
+        platform.update(releaseTick + 2, null);
+        hurt.update(releaseTick + 2, null);
+        assertTrue(platform.isSolidFor(null));
+        assertEquals(startY + 16, platform.getY());
+        assertEquals(startY + 15, hurt.getY());
+        assertEquals(0x98, hurt.getCollisionFlags());
+
+        // The platform has moved and the spike has not followed yet. Restore
+        // in that window to exercise its recorded construction parent.
+        RewindRegistry rewindRegistry = new RewindRegistry();
+        rewindRegistry.register(objects.rewindSnapshottable());
+        rewindRegistry.restore(rewindRegistry.capture());
+        platform = only(objects, Sonic2WFZBossInstance.WFZFloatingPlatform.class);
+        hurt = only(objects, Sonic2WFZBossInstance.WFZPlatformHurt.class);
+        assertSame(platform, readObjectField(hurt, "platformParent"));
+        assertEquals(startY + 15, hurt.getY());
+        assertEquals(0x98, hurt.getCollisionFlags());
+
+        platform.update(releaseTick + 3, null);
+        hurt.update(releaseTick + 3, null);
+        assertEquals(platform.getY() + 0x0C, hurt.getY());
     }
 
     @Test
@@ -188,7 +265,7 @@ class TestS2WfzBossGraphRewind {
             ObjectServices services = new StubObjectServices() {
                 @Override public ObjectManager objectManager() { return holder[0]; }
                 @Override public Camera camera() { return camera; }
-            };
+            }.withPlayerQuery(new ObjectPlayerQuery(() -> null, List::of));
             ObjectManager objectManager = new ObjectManager(
                     List.of(BOSS_SPAWN),
                     new Sonic2ObjectRegistry(),
