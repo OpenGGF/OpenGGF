@@ -48,6 +48,10 @@ under the matching area heading; see the
 - **Sandopolis spawning sand blocks** seat landing players with their incoming
   collision radius before the standing pose is restored.
 
+- **IceCap’s end boss** starts easing the arena camera on the cartridge's
+  lock dispatch. Its moving lower platform uses the refreshed surface for
+  landings and rides.
+
 - **IceCap tension platforms** use the player's incoming collision radius on
   landing and the rider's current radius during continued rides.
 

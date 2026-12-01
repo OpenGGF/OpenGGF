@@ -125954,3 +125954,34 @@ invocation also selected the ICZ2 boss/segment checks recorded below. There
 were zero execution errors or skips. Tests used source `b5085b2d4b` with
 the powered-form and ICZ2 patches together. Reports are in
 `target/l1-powered-and-icz`.
+
+## 2026-12-01 — S3K IceCap 2 end boss camera and platform dispatch
+
+`TestS3kSonicTailsIcz2SegmentTraceReplay` advances from frame 4313
+`camera_y` (`$064D/$064A`) to frame 4822 `player_mapping_frame`
+(`$96/$98`). Both gates compare 6,263 of 6,401 planned rows with zero
+warnings. Grouped errors drop from 448 to 282, with 6,637 field/row pairs
+removed and 226 added only on previously divergent rows, starting at frame
+4822.
+
+`Obj_ICZEndBoss` (sonic3k.asm:150646-150661) sets the boss flag and saves
+the destination rectangle on frame 4312. Its continuation first writes the
+Y target through `loc_85CF2` (sonic3k.asm:180603-180607) on frame 4313.
+The old dispatch eased the bound one pass early. The corrected ordering
+matches the 43-row camera span and the frame 4433 gate handoff followed by
+the frame 4434 child birth. The lower child refresh in `loc_71F30`
+(sonic3k.asm:150943-150954) also gives `SolidObjectFull` the live position
+for the frame 4596 landing and subsequent rides. Its previous X serves
+the carry calculation.
+
+The Java 25 **combined** queued command used `-Dmse=off
+-Ptrace-segments,trace-replay-r7` and the three explicit trace classes from
+this and the preceding entry. In addition to the R7 checks above, it ran
+`TestS3kIczEndBossObject`, `TestS3kIczEndBossGraphRewind`,
+`TestIczEndBossRenderBuckets`, `TestIczEndBossPlacedRejectionFailsClosed`,
+`TestS3kSharedBossCameraGate`, `TestRewindArchitectureGuard`,
+`TestRemainingRewindTailInventory` and `TestRewindHarnessCoverageRatchet`.
+All 83 ICZ/rewind checks passed. The component witnesses fail at the
+previous first gate pass, fresh X and landing snap behavior, then pass
+with the corrected dispatch. The three residual replay assertions account
+for every failure. Reports are in `target/l1-powered-and-icz`.

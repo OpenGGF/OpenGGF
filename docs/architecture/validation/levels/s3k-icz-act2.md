@@ -1,5 +1,21 @@
 # S3K IceCap Act 2 coverage matrix
 
+## End boss camera and platform dispatch — 2026-12-01
+
+`Obj_ICZEndBoss` sets up the fade and destination rectangle on its first
+dispatch. `loc_71C08` (sonic3k.asm:150646-150661) enters the shared camera
+gate on the next pass. The boss's lower child refreshes its X and Y in
+`loc_71F30` (sonic3k.asm:150943-150954) before checking fresh landings
+and carrying standing riders. Its saved entry X supplies the native carry
+operand.
+
+The boss component tests check first dispatch, camera and music activation,
+and refreshed geometry during horizontal movement and vertical shifts.
+The [completed segment replay](../../../status/trace-frontier-log.md#2026-12-01--s3k-icecap-2-end-boss-camera-and-platform-dispatch)
+covers the boss approach and the first player landing on the moving child.
+It still reports a later animation mismatch. Existing whole-act, donor,
+viewport and native-presentation obligations remain open.
+
 ## Tension platform landing height — 2026-12-01
 
 `Obj_ICZTensionPlatform` uses the incoming player radius on the upright

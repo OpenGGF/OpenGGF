@@ -178,6 +178,10 @@ The executed rejection is missing phase admission; titleless terrain-load
 continuation and native initialization observations remain a shared load/timing
 owner obligation. No runtime fix or wider route qualification is claimed.
 
+The [ICZ2 end-boss dispatch record](../architecture/validation/levels/s3k-icz-act2.md#end-boss-camera-and-platform-dispatch--2026-12-01)
+covers the first arena camera gate pass and the moving bottom child's
+contact surface, with focused boss and graph rewind controls.
+
 The [ICZ2 tension-platform landing record](../architecture/validation/levels/s3k-icz-act2.md#tension-platform-landing-height--2026-12-01)
 covers the focused sidekick landing and continuing-ride checks plus the
 completed comparison of the two native contacts.
