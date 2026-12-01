@@ -2,6 +2,7 @@ package com.openggf.trace;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -687,6 +688,26 @@ class TestTraceChaserV5ConsumerContract {
             assertTrue(String.valueOf(thrown.getMessage()).contains(expected), thrown::toString);
         } else {
             assertEquals(expected, thrown.getMessage());
+        }
+    }
+
+    @Test
+    void titleLagOnlyAdmitsInteriorTitleRows() throws IOException {
+        var root = Files.createDirectory(temporaryDirectory.resolve("title-lag"));
+        var path = root.resolve("title_lag_timing.jsonl");
+        for (int row : List.of(1, 0, 2)) {
+            Files.writeString(path, "{\"event\":\"title_lag\",\"raw_frame\":" + row + ",\"handler\":\"vint_lag\"}\n");
+            if (row == 1) {
+                var port = com.openggf.trace.timing.CdTitleLagTimingPort.load(root, 3, true);
+                assertFalse(port.admitTitleLag(0, true));
+                assertThrows(IllegalStateException.class, () -> port.admitTitleLag(1, false));
+                assertTrue(port.admitTitleLag(1, true));
+                assertFalse(port.admitTitleLag(2, true));
+            } else {
+                var failure = assertThrows(IOException.class,
+                        () -> com.openggf.trace.timing.CdTitleLagTimingPort.load(root, 3, true));
+                assertTrue(failure.getMessage().contains("line 1 is outside the title lag phase"));
+            }
         }
     }
 

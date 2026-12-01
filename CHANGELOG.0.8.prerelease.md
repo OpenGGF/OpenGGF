@@ -1075,6 +1075,11 @@ under the matching area heading; see the
   Warp arrivals start with the original player's cleared animation and retain
   the saved rolling status.
 
+- Sonic CD trace tooling can capture the title's first serviced VSync through
+  New Game and into Palmtree Panic Act 1. Headless replay can compare the title
+  and first stage at their physical movie rows, including title lag and the
+  production stage-load boundary.
+
 - Sonic CD campaign capture recognizes giant-ring entry, special-stage gameplay
   and results, and the return to the next act. The trace suite includes the
   failed and won Palmtree Panic campaign movies through the R12A return. It
