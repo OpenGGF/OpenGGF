@@ -172,7 +172,8 @@ final class HostedTraceCapture {
                         SCREEN_WIDTH, TraceCaptureDimensions.LOGICAL_HEIGHT)) {
                     GameLoop loop = boot.boot(source, module, level.zone(), level.act());
                     session.validateLoadedStage();
-                    RecordingFrameDriver driver = new RecordingFrameDriver(GameServices.camera().getFocusedSprite());
+                    RecordingFrameDriver driver = new RecordingFrameDriver(
+                            GameServices.camera().getFocusedSprite(), () -> loop);
                     driver.setBk2Movie(session.movie(), session.movieOffset());
                     Replay replay = new Replay(session, driver);
 

@@ -21,7 +21,8 @@ under the matching area heading; see the
   and holds the arena's vertical bounds until the carried title card finishes.
 
 - **Standalone recordings** follow a starpost invitation through the normal
-  bonus-stage fade and title card before resuming gameplay.
+  bonus-stage fade, title card, and gameplay, then return to the source level
+  when the stage completes.
 
 - **Mushroom Hill's mushroom caps** restart their bounce animation when a
   rider is still standing as the previous bounce cycle ends.

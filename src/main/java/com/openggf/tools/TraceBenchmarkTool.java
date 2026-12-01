@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.GameLoop;
 import com.openggf.LevelFrameStep;
 import com.openggf.bench.BenchmarkReport;
 import com.openggf.bench.BenchmarkReportIo;
@@ -206,7 +207,7 @@ public final class TraceBenchmarkTool {
         boot.setEntryProvenance(TraceReplayBootstrap.entryProvenanceForTraceReplay(trace));
         HardwareReadinessAdmissionPolicy admissionPolicy =
                 admissionPolicyFor(trace);
-        boot.boot(romPath, entry.zone(), entry.act(), admissionPolicy);
+        GameLoop loop = boot.boot(romPath, entry.zone(), entry.act(), admissionPolicy);
         swallowTitleCardRequests();
 
         List<BenchmarkReport.Iteration> iterations = new ArrayList<>();
@@ -217,11 +218,11 @@ public final class TraceBenchmarkTool {
                 // workload, and would make later iterations quietly cheaper.
                 TraceReplaySessionBootstrap.prepareConfiguration(trace, meta);
                 applyFmCoreSelection(args);
-                boot.reboot(romPath, entry.zone(), entry.act(), admissionPolicy);
+                loop = boot.reboot(romPath, entry.zone(), entry.act(), admissionPolicy);
                 swallowTitleCardRequests();
             }
             BenchmarkReport.Iteration iteration =
-                    runIteration(index, args, trace, movie);
+                    runIteration(index, args, trace, movie, loop);
             iterations.add(iteration);
             printIteration(iteration);
         }
@@ -335,7 +336,7 @@ public final class TraceBenchmarkTool {
      * are entered with exactly the state the warmup left behind.
      */
     private static BenchmarkReport.Iteration runIteration(int index, Args args,
-                                                          TraceData trace, Bk2Movie movie) {
+                                                          TraceData trace, Bk2Movie movie, GameLoop loop) {
         boolean cold = index == 0;
 
         PerformanceProfiler profiler = GameServices.profiler();
@@ -344,7 +345,7 @@ public final class TraceBenchmarkTool {
         profiler.setAllocationTrackingEnabled(args.trackAllocations());
 
         RecordingFrameDriver frameDriver =
-                new RecordingFrameDriver(GameServices.camera().getFocusedSprite());
+                new RecordingFrameDriver(GameServices.camera().getFocusedSprite(), () -> loop);
         // Headless replay bypasses GameLoop, so without this wrapper the update
         // side of the frame reports no sections at all — only the render side
         // (which instruments itself) would show up, and `update` mode would

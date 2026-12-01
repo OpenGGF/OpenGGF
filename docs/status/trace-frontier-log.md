@@ -125833,3 +125833,37 @@ python3 tools/testing/maven_queue.py --normal -Dmse=off \
   '-Dtest=TestMhzBossObjects' \
   -Dopenggf.surefire.reports=target/surefire-l10-miniboss-boss-fixture test -B
 ```
+
+### 2026-12-01 — Review corrections for MHZ and recorded bonus visits
+
+The recording driver now sends accepted starpost requests and recorded bonus
+rows through its caller's GameLoop. The loop borrows the recorded input
+snapshot for the row, preserving its existing input and rewind bindings. The
+real-ROM capture-boot witness enters Pachinko with non-neutral title input,
+lets the energy trap request its exit, and reaches the source level and its
+ordinary playback again.
+
+The MHZ miniboss flame declares the `loc_757C0` touch profile with shield
+reaction bit 4. Miniboss setup requires its two queue submissions, and
+a full FIFO reports the rejected source. The palette-only unit fixture now
+uses valid test archives with a real KosM queue; the separate native test
+checks admission and publication of both actual ROM archives.
+
+Each nested Slots replay declares its own S3K ROM requirement. On the
+previous branch the first nested replay reset the reused fixture, then the
+Sonic-and-Tails fixture tried to load zone 21 from the default 11-zone
+catalogue. The mixed replay selection now runs both nested cases in the
+same fork.
+
+The scoped Java 25 check against the locked-on ROM preserved all nine report
+bodies for MHZ5/6, ZoneSlice and both sets of bonus controls. MHZ5, Slots and
+both Gumball replays are green. Knuckles Pachinko is green and Sonic/Tails
+Pachinko retains its frame 180 ring difference (`262/263`). MHZ6 f1079 and
+ZoneSlice f10878 retain their baseline comparison gates. The larger,
+independent follow-up for those two MHZ frontiers was held while review
+corrections were prepared.
+
+The bonus frame helper keeps GameLoop at 2,342 effective lines against its
+2,367-line ceiling. The guard's own counter gives 2,352 for a clean source
+composition with the locally tracked develop head. The full architectural
+source guard and the bonus ownership tests pass with the helper.

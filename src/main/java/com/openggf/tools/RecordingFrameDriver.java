@@ -14,6 +14,7 @@ import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.RecordedInputSnapshots;
 import com.openggf.game.GameServices;
+import com.openggf.game.GameMode;
 import com.openggf.game.InLevelTitleCardCoordinator;
 import com.openggf.game.TitleCardProvider;
 import com.openggf.game.session.SessionManager;
@@ -27,6 +28,8 @@ import com.openggf.trace.replay.runs.TraceRunReplayWalker.DynamicArtSegmentWindo
 import com.openggf.trace.timing.TraceHardwareTimingBoundaryObserver;
 
 import java.io.IOException;
+import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * Deterministic per-frame gameplay drive shared by headless trace tests and the
@@ -48,6 +51,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
 
     private final AbstractPlayableSprite sprite;
     private final LevelManager levelManager;
+    private final Supplier<GameLoop> gameLoopOwner;
     private final InputHandler inputHandler = new InputHandler(InputBindingFactory.supplier(GameServices.configuration()));
 
     private int frameCounter = 0;
@@ -62,7 +66,8 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
     private boolean freshLevelLoadedThisIteration;
     private boolean freshLevelTransitionLoopObserved;
     private TraceHardwareTimingBoundaryObserver hardwareTimingReplayObserver;
-    private GameLoop bonusEntryLoop;
+    private GameLoop bonusLoop;
+    private boolean recordedBonusVisit;
 
     /**
      * Wraps each canonical level-frame step. Defaults to the direct (unwrapped)
@@ -79,8 +84,14 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
     private int currentBk2Index;
 
     public RecordingFrameDriver(AbstractPlayableSprite sprite) {
+        this(sprite, null);
+    }
+
+    /** Supplies the caller's gameplay loop only if a recorded bonus visit needs it. */
+    public RecordingFrameDriver(AbstractPlayableSprite sprite, Supplier<GameLoop> gameLoopOwner) {
         this.sprite = sprite;
         this.levelManager = GameServices.level();
+        this.gameLoopOwner = gameLoopOwner;
     }
 
     public AbstractPlayableSprite getSprite() {
@@ -206,7 +217,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
             }
             return lastFrameResult;
         }
-        if (stepBonusTransition(snapshot)) {
+        if (stepRecordedBonusFrame(snapshot, true, beforeGameplay)) {
             return lastFrameResult;
         }
         return gameplayMode.plcFrameLifecycle().runLogicalIteration(
@@ -380,25 +391,34 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
     }
 
     private void dispatchPendingBonusEntry() {
-        if (bk2Movie == null || levelManager.getTransitions().peekBonusStageRequest() == null) {
+        if (gameLoopOwner == null || bk2Movie == null
+                || levelManager.getTransitions().peekBonusStageRequest() == null) {
             return;
         }
         // loc_2D4CA (sonic3k.asm:61959-61970) requests Level through the
         // starpost child. The production session owns the ensuing fade and title.
-        if (bonusEntryLoop == null) {
-            bonusEntryLoop = new GameLoop(inputHandler);
-            bonusEntryLoop.setGameplayMode(SessionManager.getCurrentGameplayMode());
+        if (bonusLoop == null) {
+            bonusLoop = Objects.requireNonNull(gameLoopOwner.get(), "Recorded bonus entry requires its owning GameLoop");
         }
-        bonusEntryLoop.dispatchPendingRecordedBonusEntry();
+        recordedBonusVisit = bonusLoop.dispatchPendingRecordedBonusEntry();
     }
 
-    private boolean stepBonusTransition(LogicalInputSnapshot input) {
-        if (bonusEntryLoop == null || !bonusEntryLoop.stepRecordedBonusTransition(input)) {
+    private boolean stepRecordedBonusFrame(
+            LogicalInputSnapshot input, boolean gameplayRow, Runnable beforeGameplay) {
+        if (!recordedBonusVisit) {
             return false;
         }
-        frameCounter++;
-        lastFrameResult = LevelFrameResult.HELD;
-        lastFrameRanGameplay = false;
+        LevelFrameResult result = bonusLoop.stepRecordedBonusFrame(input, gameplayRow, beforeGameplay, stepWrapper);
+        if (result == null) {
+            // An interior lag row is still part of this visit.
+            recordedBonusVisit = bonusLoop.getCurrentGameMode() == GameMode.BONUS_STAGE;
+            return false;
+        }
+        if (result != LevelFrameResult.SETUP_ONLY) {
+            frameCounter++;
+        }
+        lastFrameResult = result;
+        lastFrameRanGameplay = result == LevelFrameResult.GAMEPLAY_FRAME;
         previousDriverSnapshot = input;
         return true;
     }
@@ -706,9 +726,11 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
     }
 
     public int skipFrameFromRecording() {
-        if (bonusEntryLoop != null && currentBk2Index < bk2Movie.getFrameCount()) {
+        requireMovie();
+        if (recordedBonusVisit && currentBk2Index < bk2Movie.getFrameCount()) {
             Bk2FrameInput input = bk2Movie.getFrame(currentBk2Index);
-            if (stepBonusTransition(RecordedInputSnapshots.fromBk2(input, lastPolledBk2Input()))) {
+            if (stepRecordedBonusFrame(
+                    RecordedInputSnapshots.fromBk2(input, lastPolledBk2Input()), false, () -> { })) {
                 currentBk2Index++;
                 return inputMask(input);
             }
