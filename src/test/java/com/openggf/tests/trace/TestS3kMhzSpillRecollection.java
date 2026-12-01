@@ -18,6 +18,30 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class TestS3kMhzSpillRecollection {
     @Test
     void swingVineOccupancyPreservesTheSecondRecollection() throws Exception {
+        replayThrough(6958, (fixture, index) -> {
+            if (index == 6957) assertEquals(1, fixture.sprite().getRingCount(), "first pickup");
+            if (index == 6958) assertEquals(2, fixture.sprite().getRingCount(), "second pickup");
+        });
+    }
+
+    @Test
+    void tailsFirstContinuedRideUsesThePreviousCurledVinePressure() throws Exception {
+        replayThrough(6963, (fixture, index) -> {
+            if (index >= 6961) {
+                var tails = com.openggf.game.GameServices.sprites().getSidekicks().getFirst();
+                int expected = switch (index) {
+                    case 6961 -> 622;
+                    case 6962 -> 623;
+                    case 6963 -> 625;
+                    default -> throw new AssertionError(index);
+                };
+                assertEquals(expected, tails.getCentreY(), "Tails centre Y at trace frame " + index);
+            }
+        });
+    }
+
+    private void replayThrough(int lastFrame, java.util.function.ObjIntConsumer<HeadlessTestFixture> observe)
+            throws Exception {
         Path root = Path.of("src/test/resources/traces/s3k");
         var trace = TraceData.load(root.resolve("mhz_completerun"));
         var meta = trace.metadata();
@@ -40,8 +64,7 @@ class TestS3kMhzSpillRecollection {
             var previous = first > 0 ? trace.getFrame(first - 1) : null;
             TraceReplaySessionBootstrap.alignFrameCountersForReplayStart(trace, start, previous, trace.getFrame(first));
 
-            int secondPickup = 6958;
-            for (int index = first; index <= secondPickup; index++) {
+            for (int index = first; index <= lastFrame; index++) {
                 var frame = trace.getFrame(index);
                 fixture.beginTraceRow(index, frame.frame());
                 var phase = TraceReplayBootstrap.phaseForReplay(trace, previous, frame);
@@ -52,11 +75,10 @@ class TestS3kMhzSpillRecollection {
                         fixture::stepFrameFromRecording, fixture::stepFrameFromRecordingUsingPreviousInput,
                         fixture::skipFrameFromRecording, fixture::consumeRecordingFrameInputOnly,
                         fixture::advancePlayableAnimationsOnly, fixture::suppressFirstSidekickAnimationOnce, () -> {});
-                if (index == secondPickup - 1) assertEquals(1, fixture.sprite().getRingCount(), "first pickup");
+                observe.accept(fixture, index);
                 previous = frame;
             }
             fixture.closeHardwareTimingReplayPrefix(previous.frame());
-            assertEquals(2, fixture.sprite().getRingCount(), "second pickup on the next object pass");
         } finally {
             TestEnvironment.resetAll();
         }
