@@ -125530,3 +125530,44 @@ level iteration and the vine phase at return.
 - The engine checks the same latched visibility bit while a player is
   already held. The draft matches native through input 29181 with this
   and the preceding ring-spill and curled-vine fixes applied.
+
+## 2026-12-01 — Sonic CD terrain landing after time warp
+
+- Base `474ddbfa1b` (PR #622), branch `bugfix/ai-scd-warp-landing`.
+  Queued Java 25 Maven ran `-Dmse=off -Dtest=TestSonicCdRunChain` with the
+  local USA disc and all three continuous BK2 candidates. The unmodified
+  base reported the first suffix difference. The fix ran with
+  `-Dsoniccd.run.strict.suffix=true`. Both runs exercised all three cases
+  with zero skips.
+
+  | Boundary | First error on base, physical BK2 row | With fix |
+  | --- | --- | --- |
+  | R11A → R11B | 4915, Y native `$0285` / engine `$0280` | Zero comparison errors through row 7999 |
+  | R11A → R11D | 4909, Y native `$02A6` / engine `$02A1` | Zero comparison errors through row 7999 |
+  | R11A → R12A | Zero comparison errors through row 7399 | Zero comparison errors through row 7399 |
+
+- Both native warp entries observe `oFlags=$06` (airborne and rolling) with
+  standing radii `$13/9`. `LoadTimeWarpData` (Level/Load Saved Data.asm:7-13)
+  restores the flags and speeds. `ObjSonic_Init`
+  (Level/_Objects/Sonic/Main.asm:135-155) initializes standing radii.
+  `Player_LvlColAir_Down` (Level/_Objects/Sonic/Main.asm:2087-2105) applies
+  the floor distance before calling `Player_ResetOnFloor`
+  (Level/_Objects/Sonic/Main.asm:2295-2325). The reset branches on the roll
+  bit and subtracts five from centre Y, or two for mini Sonic, independent
+  of the prior radii. The base's top-left adjustment also assumed the
+  box height grew during the reset, so it moved centre Y five pixels too
+  far. The native landing snapshots clear air and roll together with no
+  standing object.
+- Adding one pixel to the observed Y at Past row 4915 in a temporary test
+  probe produced a strict comparison error (`$0285` / `$0286`) at that row.
+  The unmodified comparator passed all three runs with the probe removed.
+  These runs retain Lane C's neutral-tail alignment and observe the same
+  production load rows as the base.
+- `TestSonicCdFixtureFrontier` produced byte-identical before/after reports
+  for the 70 `rehost-fixtures` and 28 `rehost-long` payloads. Each invocation
+  ran one test with zero skips and checked every available payload to its
+  first divergence or fixture end.
+- The delivery branch was refreshed onto `1ead7dbe40` (the canonical-fixture
+  head of PR #622). All three committed BK2s and their compressed trace
+  payloads match the local candidates byte-for-byte. The canonical baseline
+  reproduced the same errors in the table and the same two disc frontiers.
