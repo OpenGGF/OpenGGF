@@ -125784,3 +125784,43 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
   -Dopenggf.trace.reports=target/trace-l11-bigarm-shield \
   -Dtrace.print.summary=true test -B
 ```
+
+## 2026-12-01 — L11 powered leader catch-up
+
+The candidate over `f5998b2908` on `bugfix/ai-trace-s3k-icz-lbz-fbz`
+uses the native prevent-respawn status bit in the periodic S3K catch-up gate.
+Paired reports from the previous lane checkpoints retain identical comparison
+coverage with zero warnings.
+
+| Replay | Previous first error | Candidate first error | Grouped errors | Compared gameplay rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kSonicTailsLbzSegmentTraceReplay` | f2175 `tails_cpu_target_x` ($135D/$0000) | f2835 `tails_air` (0/1) | 6,794 → 7,010 | 32,581 |
+| `TestS3kSonicTailsFbzSegmentTraceReplay` | f8452 `tails_y_speed` ($0000/-$014F) | f11163 `player_animation_id` ($06/$0C) | 3,911 → 4,177 | 33,712 |
+| `TestS3kLbzZoneSliceTraceReplay` | f37859 `x` ($3AD4/$3AD5) | identical spans | 1,194 → 1,194 | 46,075 |
+| `TestS3kSonicTailsIczSegmentTraceReplay` | f4744 `y_speed` ($0038/$0000) | identical spans | 1,764 → 1,764 | 17,947 |
+
+`Tails_Catch_Up_Flying` (sonic3k.asm:26514-26533) polls the 64-frame
+`Level_frame_counter` gate, then checks bit 7 of the leader's object-control
+and status bytes. The old implementation substituted the Super form flag
+for the latter. On LBZ f2175 the elevator has already released control and
+the leader's status is $2D. On FBZ f8452 the leader's status is $07 and
+object control is clear. Each awakens Tails from routine $02 with a live
+leader target. The ROM-free regression checks both the suppressing native
+status and the eligible powered form, including publication of the target.
+
+The LBZ segment removed 50,417 divergent frame/field pairs and added 28,829,
+beginning on f2836. FBZ removed 280,200 and added 80,551, beginning on
+f11273. Both corrected paths meet their next disagreement later and split
+the remaining differences into more groups.
+
+The Java 25 wrapper found the verified S3K ROM. The 201 focused passes
+cover the catch-up, recovery, follow and despawn tests and the S3K keep-green
+selection. The four replay assertions failed after their full gates.
+Zero execution errors and skips.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsIczSegmentTraceReplay,TestSidekickCpuControllerCatchUpFlight,TestSidekickCpuControllerFlightAutoRecovery,TestSidekickCpuFollowParity,TestSidekickCpuDespawnParity,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/surefire-l11-lbz-catch-up \
+  -Dopenggf.trace.reports=target/trace-l11-lbz-catch-up test -B
+```

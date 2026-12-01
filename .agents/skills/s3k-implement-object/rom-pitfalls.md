@@ -6969,3 +6969,12 @@ player update can preserve the next player dispatch's input timing while
 allowing a later solid slot to move Sonic one frame early. The LBZ smashing
 pillar exposes this difference. Check control both after the last locked
 object pass and before the first unlocked player dispatch.
+
+## Read the leader status byte at Tails' periodic catch-up gate
+
+`Tails_Catch_Up_Flying` (sonic3k.asm:26514-26533) tests bit 7 of the
+leader's `object_control` and `status` at the 64-frame mark. The distinct
+Super flag can be set while both bits are clear. A powered Sonic just
+released by the LBZ elevator still admits a catch-up warp. Check an
+unpowered leader with status bit 7 set and a powered leader with both bits
+clear, with no controller-2 button edge in either case.
