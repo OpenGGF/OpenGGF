@@ -27,7 +27,6 @@ import java.nio.file.Path;
  * {@code docs/status/trace-scope-release-6.md}. Nothing is weakened or made
  * advisory — both classes assert exactly what they asserted as flat classes.
  */
-@RequiresRom(SonicGame.SONIC_3K)
 public class TestS3kSlotsBonusTraceReplay {
 
     /**
@@ -54,6 +53,7 @@ public class TestS3kSlotsBonusTraceReplay {
          * <p>Was the flat class {@code TestS3kSonicTailsSlotsBonusTraceReplay}.
          */
         @Nested
+        @RequiresRom(SonicGame.SONIC_3K)
         class Segment1 extends AbstractS3kBonusStageTraceReplayTest {
             @Override protected SonicGame game() { return SonicGame.SONIC_3K; }
             @Override protected int zone() { return 0x15; }
@@ -78,6 +78,7 @@ public class TestS3kSlotsBonusTraceReplay {
          * <p>Was the flat class {@code TestS3kSlotsBonusTraceReplay}.
          */
         @Nested
+        @RequiresRom(SonicGame.SONIC_3K)
         class Segment1 extends AbstractS3kBonusStageTraceReplayTest {
             @Override protected SonicGame game() { return SonicGame.SONIC_3K; }
             @Override protected int zone() { return 0x15; }
