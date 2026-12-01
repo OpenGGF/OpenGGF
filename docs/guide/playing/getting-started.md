@@ -234,6 +234,17 @@ Key bindings can be written as names like `"SPACE"` and `"F9"` instead of raw nu
 For the full list, see [Configuration](configuration.md) or the
 [Configuration Reference](../../../CONFIGURATION.md).
 
+## Export a replay or a BK2 clip
+
+From a source checkout, `TraceCaptureTool` exports existing traces from Sonic 1,
+Sonic 2, Sonic 3 & Knuckles and Sonic CD (USA) by name, index or directory.
+It writes lossless video, synchronized audio and a state CSV for Sonic CD.
+For CD, configure your USA disc and use the BK2 that belongs to the trace.
+To film stock BK2 input from a chosen CD stage without a trace, use
+`GameplayCaptureTool --game scd --zone R11A --act 1 --input route.bk2`.
+[Trace export](../contributing/trace-replay.md#rendering-an-existing-trace-segment) ·
+[Gameplay capture](../../../.agents/skills/gameplay-capture/SKILL.md)
+
 ## What Next?
 
 - [Controls](controls.md) -- Learn the keyboard layout

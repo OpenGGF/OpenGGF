@@ -19,9 +19,16 @@ display isolation, prerequisites and rendering lifecycle checks.
 and encodes FFV1 video plus FLAC audio in MKV. It renders existing evidence;
 it does not record a new ROM trace or prove parity.
 
-Have the relevant user-supplied ROM discoverable by `RomManager`, `ffmpeg` on
-`PATH`, and an existing trace directory. Do not rename/copy a ROM to satisfy an
-example. The trace catalog defaults to `src/test/resources/traces`.
+Have `ffmpeg` on `PATH` and the verified cartridge ROM or Sonic CD (USA) disc
+available to OpenGGF. For CD use `-Dsoniccd.disc.path=/path/to/disc.chd` (or the
+USA CUE), or `-Dsoniccd.media.root=/path/to/media` containing the `USA/` folder.
+The trace catalog defaults to `src/test/resources/traces`. Select a stage by
+directory name, zero-based index or directory path. For CD place named stages
+under `scd/<stage-name>/` in the configured catalog. The movie can live at
+`scd/_movies/<source_bk2>`, in the stage directory, or alongside a native
+`trace/` directory as `movie.bk2`. Use `--movie /path/to/movie.bk2` to specify
+the original movie explicitly. The shared stage session checks the BK2 span
+and any declared SHA-256 before loading the stage.
 
 
 An individual segment path beneath `run_manifest.json` resolves only the movie
@@ -33,7 +40,7 @@ bootstrap still applies. A scene publication is not established by matching
 post-step physics fields alone.
 
 ```bash
-python3 tools/testing/maven_queue.py exec:java "-Dexec.mainClass=com.openggf.tools.TraceCaptureTool" \
+python3 tools/testing/maven_queue.py -Dmse=off -Dopenggf.headless.gl=surfaceless-egl exec:java "-Dexec.mainClass=com.openggf.tools.TraceCaptureTool" \
   "-Dexec.args=--trace <id|name|dir> --out-dir target/trace-videos"
 ```
 
@@ -43,6 +50,7 @@ the repository for durable captures; `target/trace-videos` is disposable output.
 | Flag | Default | Meaning |
 | --- | --- | --- |
 | `--trace <id\|name\|dir>` | Required | Zero-based catalog index, directory name, or path |
+| `--verify <row[,row...]>` | Video capture | For CD, replay without GL or encoding up to the highest requested row and report the same comparison as headless stage replay |
 | `--out-dir <dir>` | `CAPTURE_OUTPUT_DIR` | Destination directory |
 | `--scale <n>` | `CAPTURE_SCALE=4` | Integer nearest-neighbor scaling of 320×224 |
 | `--fps <n>` | `CAPTURE_FPS=60` | Capture/engine cadence; a region-pinned rate such as PAL 50 takes precedence |
@@ -103,8 +111,9 @@ For pipeline changes, follow `TraceCaptureTool` → `HeadlessGameBoot` →
 `DrainPcmAudioTap` drains the samples produced by each capture frame.
 `TraceGhostHook` registers ghost rendering for `LevelRenderer`.
 
-The driver deliberately continues through mismatches instead of pausing, with a
-bounded capture loop. Check `target/trace-reports/` for parity evidence even when
+The driver continues through mismatches with a bounded capture loop. For CD,
+capture and `--verify` report comparison totals and the first error with its
+physical row, completed sample and field. Check `target/trace-reports/` for parity evidence even when
 the video finishes. For queue/dynamic-art debugging, use
 `trace-replay-bug-fixing`; regenerate missing audit observations with
 `bizhawk-headless-trace`. A video cannot supply missing fixture capabilities.

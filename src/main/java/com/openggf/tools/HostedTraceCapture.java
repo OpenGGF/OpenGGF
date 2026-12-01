@@ -20,7 +20,6 @@ import com.openggf.capture.GlReadPixelsGrabber;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.debug.playback.Bk2Movie;
-import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.game.GameDataSource;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
@@ -29,13 +28,14 @@ import com.openggf.game.GameServices;
 import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.save.SelectedTeam;
+import com.openggf.game.session.EngineServices;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceExecutionPhase;
-import com.openggf.trace.TraceFrame;
 import com.openggf.trace.TraceMetadata;
-import com.openggf.trace.TraceReplayBootstrap;
 import com.openggf.trace.catalog.TraceEntry;
+import com.openggf.trace.live.LiveTraceComparator;
+import com.openggf.trace.replay.CdStageReplaySession;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 
 import java.io.IOException;
@@ -47,70 +47,33 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Stream;
 
-/**
- * {@link TraceCaptureTool} for a trace whose game is hosted from media other than a cartridge ROM
- * (Sonic CD's disc). The game comes from the trace's {@code game}, its module from the stock
- * registry, and the media and starting level from the module's {@link HostedGameMedia}; a game
- * without that service is not handled here and keeps the cartridge path unchanged.
- *
- * <p>The replay is the one the hosted game's own fixture tests run: boot the level from the media,
- * then drive every trace row from the BK2 at {@code bk2_frame_offset}. Where the load already ran
- * the main loop's first iteration ({@link HostedGameMedia#loadIsFirstTraceRow}), row 0 is the
- * loaded state and its BK2 row is consumed without a step; every later row is a full step or, on a
- * frame the native loop did not complete, a V-INT-only row, chosen by the shared counter model
- * ({@link TraceReplayBootstrap#phaseForReplay}). Each row is presented by default.
- * With {@code --skip-lag-frames}, short gameplay holds contribute neither picture nor sound.
- *
- * <p>The trace is comparison only: the BK2 inputs drive the engine, the recorded input of each row
- * is checked against them (a mismatch is a misaligned movie and stops the capture), and the first
- * row whose player position, speeds or camera differ from the recording is reported, not used.
- */
+/** Sonic CD stage capture, with presentation and a live tail around the shared replay. */
 final class HostedTraceCapture {
     private static final DateTimeFormatter UTC_STAMP = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'");
     private static final int SCREEN_WIDTH = 320;
     /** Rows a clip may run past the last trace row: the production loop carries on from the movie. */
     private static final int MAX_TAIL_ROWS = 2000;
 
-    private final TraceEntry entry;
+    private final Path dir;
+    private final Path moviePath;
     private final TraceData trace;
     private final GameModule module;
     private final HostedGameMedia media;
-    private final HostedGameMedia.Level level;
 
-    private HostedTraceCapture(TraceEntry entry, TraceData trace, GameModule module, HostedGameMedia media,
-                               HostedGameMedia.Level level) {
-        this.entry = entry;
+    private HostedTraceCapture(Path dir, Path moviePath, TraceData trace, GameModule module, HostedGameMedia media) {
+        this.dir = dir;
+        this.moviePath = moviePath;
         this.trace = trace;
         this.module = module;
         this.media = media;
-        this.level = level;
     }
 
-    TraceEntry entry() {
-        return entry;
-    }
-
-    HostedGameMedia.Level level() {
-        return level;
-    }
-
-    /**
-     * Resolves {@code spec} as a trace directory of a media-hosted game, or returns null when it is
-     * not a trace directory or its game boots from a cartridge ROM.
-     *
-     * @param movieOverride the BK2 to drive with; null takes the trace directory's single
-     *                      {@code .bk2}, else {@code movie.bk2} beside it (the native fixtures'
-     *                      {@code <take>/trace} + {@code <take>/movie.bk2} layout)
-     * @throws IllegalArgumentException naming the problem when the directory's game is unknown or
-     *                                  its movie cannot be found
-     */
-    static HostedTraceCapture resolve(String spec, Path movieOverride) throws IOException {
-        Path dir = Path.of(spec).toAbsolutePath().normalize();
+    /** Resolves a direct stage directory or a stage discovered by the shared catalog. */
+    static HostedTraceCapture resolve(Path dir, Path catalogMovie, Path movieOverride) throws IOException {
         if (!Files.isRegularFile(dir.resolve("metadata.json"))) {
             return null;
         }
-        TraceData trace = TraceData.load(dir);
-        TraceMetadata meta = trace.metadata();
+        TraceMetadata meta = TraceMetadata.load(dir.resolve("metadata.json"));
         GameModule module;
         try {
             module = hostedModule(String.valueOf(meta.game()));
@@ -122,17 +85,15 @@ final class HostedTraceCapture {
         if (media == null) {
             return null;
         }
-        Path movie = movieOverride != null ? movieOverride : findMovie(dir);
+        Path movie = movieOverride != null ? movieOverride : catalogMovie;
+        if (movie == null) {
+            movie = findMovie(dir, meta);
+        }
         if (movie == null || !Files.isRegularFile(movie)) {
             throw new IllegalArgumentException("Trace " + dir + " has no movie: pass --movie <file.bk2>"
                     + (movie == null ? "" : " (" + movie + " is not a file)"));
         }
-        HostedGameMedia.Level level = media.levelOfTrace(dir);
-        String main = meta.recordedMainCharacter();
-        TraceEntry entry = new TraceEntry(dir, meta.game(), level.zone(), level.act(), trace.frameCount(),
-                meta.bk2FrameOffset(), meta.preTraceOscillationFrames(),
-                new SelectedTeam(main == null ? "sonic" : main, meta.recordedSidekicks()), movie, meta);
-        return new HostedTraceCapture(entry, trace, module, media, level);
+        return new HostedTraceCapture(dir, movie, TraceData.load(dir), module, media);
     }
 
     /**
@@ -152,19 +113,29 @@ final class HostedTraceCapture {
         }
     }
 
-    private static Path findMovie(Path dir) throws IOException {
+    private static Path findMovie(Path dir, TraceMetadata metadata) throws IOException {
+        String source = metadata.sourceBk2();
+        if (dir.getParent() != null && source != null && !source.isBlank()) {
+            Path name = Path.of(source);
+            if (!name.isAbsolute() && name.equals(name.getFileName())) {
+                Path shared = dir.getParent().resolve("_movies").resolve(name);
+                if (Files.isRegularFile(shared)) {
+                    return shared;
+                }
+            }
+        }
         List<Path> own;
         try (Stream<Path> files = Files.list(dir)) {
-            own = files.filter(p -> p.getFileName().toString().endsWith(".bk2")).toList();
+            own = files.filter(Files::isRegularFile).filter(p -> p.getFileName().toString().endsWith(".bk2")).toList();
         }
         if (own.size() == 1) return own.getFirst();
         Path beside = dir.getParent() == null ? null : dir.getParent().resolve("movie.bk2");
         return beside != null && Files.isRegularFile(beside) ? beside : null;
     }
 
-    /** Replays and records; returns the boot for {@link TraceCaptureTool#main} to close. */
-    HeadlessGameBoot run(TraceCaptureTool.Args args, TraceCaptureDimensions dimensions) throws Exception {
+    void run(TraceCaptureTool.Args args, TraceCaptureDimensions dimensions) throws Exception {
         TraceMetadata meta = trace.metadata();
+        boolean verifyOnly = args.verifyFrames() != null;
         int[] window = args.clip() == null ? null : TraceCaptureTool.parseFrameWindow(args.clip());
         if (args.clip() != null && window == null) {
             throw new IllegalArgumentException("A " + meta.game() + " trace supports only --clip frames:START:END");
@@ -173,39 +144,61 @@ final class HostedTraceCapture {
             throw new IllegalArgumentException("clip end exceeds the trace row count (" + trace.frameCount()
                     + ") by more than " + MAX_TAIL_ROWS + " rows");
         }
-        System.out.println(TraceCaptureTool.captureSetupSummary(entry, args, dimensions, args.verifyFrames() != null));
+        CdStageReplaySession session = CdStageReplaySession.prepare(trace, moviePath, module);
+        var level = session.level();
+        TraceEntry entry = new TraceEntry(dir, meta.game(), level.zone(), level.act(), trace.frameCount(),
+                session.movieOffset(), meta.preTraceOscillationFrames(),
+                new SelectedTeam(meta.recordedMainCharacter(), meta.recordedSidekicks()), moviePath, meta);
+        TraceCaptureDimensions presentationDimensions = verifyOnly
+                ? TraceCaptureDimensions.resolve(SCREEN_WIDTH, 1) : dimensions;
+        System.out.println(TraceCaptureTool.captureSetupSummary(entry, args, presentationDimensions, verifyOnly));
         System.out.println("Capturing trace: " + entry.dir() + " (" + entry.gameId() + " zone=" + level.zone()
                 + " act=" + level.act() + ", movie " + entry.bk2Path() + ")");
-        Bk2Movie movie = new Bk2MovieLoader().load(entry.bk2Path());
 
-        TraceCapturePresentationSetup.CallerState callerPresentation =
-                TraceCapturePresentationSetup.snapshot(GameServices.configuration());
-        TraceReplaySessionBootstrap.prepareConfiguration(trace, meta);
-        TraceCapturePresentationSetup presentation = TraceCapturePresentationSetup.open(
-                GameServices.configuration(), dimensions, callerPresentation, GameServices.audio(), args.fps());
-        if (!args.nativeSpriteLimits()) {
-            presentation.disableNativeSpriteLimits();
-        }
         GameDataSource source = media.openConfiguredMedia();
-        try (AutoCloseable closeSource = () -> { if (source instanceof AutoCloseable c) c.close(); };
-             TraceCaptureTool.CaptureBootScope<HeadlessGameBoot> scope = TraceCaptureTool.CaptureBootScope.open(
-                     presentation, () -> new HeadlessGameBoot(
-                             dimensions.physicalWidth(), dimensions.physicalHeight(),
-                             dimensions.logicalWidth(), dimensions.logicalHeight(),
-                             SCREEN_WIDTH, TraceCaptureDimensions.LOGICAL_HEIGHT))) {
-            HeadlessGameBoot boot = scope.boot();
-            GameLoop loop = boot.boot(source, module, level.zone(), level.act());
-            RecordingFrameDriver driver = new RecordingFrameDriver(GameServices.camera().getFocusedSprite());
-            driver.setBk2Movie(movie, meta.bk2FrameOffset());
-            Replay replay = new Replay(trace, driver, HostedGameMedia.loadIsFirstTraceRow(GameServices.module()));
+        try (AutoCloseable closeSource = () -> { if (source instanceof AutoCloseable c) c.close(); }) {
+            session.prepareStageLoad(module, source);
+            var configuration = GameServices.configuration();
+            var callerPresentation = TraceCapturePresentationSetup.snapshot(configuration);
+            TraceReplaySessionBootstrap.prepareConfiguration(trace, meta);
+            try (var presentation = TraceCapturePresentationSetup.open(configuration, presentationDimensions,
+                         callerPresentation, GameServices.audio(), args.fps())) {
+                if (!args.nativeSpriteLimits()) {
+                    presentation.disableNativeSpriteLimits();
+                }
+                try (HeadlessGameBoot boot = verifyOnly ? verificationBoot() : new HeadlessGameBoot(
+                        dimensions.physicalWidth(), dimensions.physicalHeight(),
+                        dimensions.logicalWidth(), dimensions.logicalHeight(),
+                        SCREEN_WIDTH, TraceCaptureDimensions.LOGICAL_HEIGHT)) {
+                    GameLoop loop = boot.boot(source, module, level.zone(), level.act());
+                    session.validateLoadedStage();
+                    RecordingFrameDriver driver = new RecordingFrameDriver(GameServices.camera().getFocusedSprite());
+                    driver.setBk2Movie(session.movie(), session.movieOffset());
+                    Replay replay = new Replay(session, driver);
 
-            if (args.verifyFrames() != null) {
-                verify(replay, args.verifyFrames());
-            } else {
-                capture(args, dimensions, window, replay, loop, movie);
+                    if (verifyOnly) {
+                        verify(replay, args.verifyFrames());
+                    } else {
+                        capture(args, dimensions, window, entry, replay, loop, session.movie());
+                    }
+                }
             }
-            return scope.transferAfterRestoration();
         }
+    }
+
+    private static HeadlessGameBoot verificationBoot() {
+        return new HeadlessGameBoot(SCREEN_WIDTH, TraceCaptureDimensions.LOGICAL_HEIGHT,
+                EngineServices.current(), new HeadlessGameBoot.NativeGlLifecycle() {
+                    @Override
+                    public void initialize(HeadlessGameBoot boot) {
+                        GameServices.graphics().initHeadless();
+                    }
+
+                    @Override
+                    public void close(HeadlessGameBoot boot) {
+                        // No native context was opened.
+                    }
+                });
     }
 
     private void verify(Replay replay, int[] frames) {
@@ -214,7 +207,7 @@ final class HostedTraceCapture {
         for (int f : frames) wanted.add(f);
         System.out.println("=== VERIFY trajectory ===");
         for (int row = 0; row <= max && row < trace.frameCount(); row++) {
-            replay.drive(row);
+            replay.drive();
             if (wanted.contains(row)) {
                 AbstractPlayableSprite sprite = GameServices.camera().getFocusedSprite();
                 System.out.printf("VERIFY row=%d x=%04X y=%04X camera=%04X,%04X%n", row,
@@ -227,7 +220,7 @@ final class HostedTraceCapture {
     }
 
     private void capture(TraceCaptureTool.Args args, TraceCaptureDimensions dimensions, int[] window,
-                         Replay replay, GameLoop loop, Bk2Movie movie) throws Exception {
+                         TraceEntry entry, Replay replay, GameLoop loop, Bk2Movie movie) throws Exception {
         String timestamp = ZonedDateTime.now(ZoneOffset.UTC).format(UTC_STAMP);
         String label = entry.dir().getParent() != null && "trace".equals(entry.dir().getFileName().toString())
                 ? entry.dir().getParent().getFileName().toString() : entry.dir().getFileName().toString();
@@ -263,7 +256,7 @@ final class HostedTraceCapture {
             TailDrive tail = new TailDrive(loop, module, media, movie, trace.metadata().bk2FrameOffset());
             for (int row = 0; row <= last; row++) {
                 if (row < trace.frameCount()) {
-                    TraceExecutionPhase phase = replay.drive(row);
+                    TraceExecutionPhase phase = replay.drive();
                     if (lagFrames.skips(phase, trace, row)) {
                         if (row >= first) {
                             lagFrames.skipped(row);
@@ -322,83 +315,29 @@ final class HostedTraceCapture {
         }
     }
 
-    /** The fixture tests' row drive, with the comparison reported rather than asserted. */
-    static final class Replay {
-        private final TraceData trace;
+    private static final class Replay {
+        private final CdStageReplaySession session;
         private final RecordingFrameDriver driver;
-        private final boolean loadIsFirstRow;
-        private int firstDivergentRow = -1;
-        private String divergence = "";
+        private final LiveTraceComparator comparison;
 
-        Replay(TraceData trace, RecordingFrameDriver driver, boolean loadIsFirstRow) {
-            this.trace = trace;
+        Replay(CdStageReplaySession session, RecordingFrameDriver driver) {
+            this.session = session;
             this.driver = driver;
-            this.loadIsFirstRow = loadIsFirstRow;
+            comparison = LiveTraceComparator.forCdStage(session, () -> GameServices.camera().getFocusedSprite(),
+                    null, null);
         }
 
-        TraceExecutionPhase drive(int row) {
-            TraceFrame expected = trace.getFrame(row);
-            TraceFrame prior = row > 0 ? trace.getFrame(row - 1) : null;
-            int input;
-            TraceExecutionPhase phase;
-            if (row == 0 && loadIsFirstRow) {
-                phase = TraceExecutionPhase.FULL_LEVEL_FRAME;
-                input = driver.consumeRecordingFrameInputOnly();
-            } else {
-                phase = TraceReplayBootstrap.phaseForReplay(trace, prior, expected);
-                if (phase == TraceExecutionPhase.VBLANK_ONLY) {
-                    input = driver.skipFrameFromRecording();
-                } else {
-                    int retries = 0;
-                    do {
-                        if (retries++ > 4096) {
-                            throw new IllegalStateException("row " + row + ": the frame driver admits no gameplay");
-                        }
-                        input = driver.stepFrameFromRecording(Replay::beginPaletteFrame);
-                    } while (driver.getLastFrameResult() == LevelFrameResult.SETUP_ONLY);
-                }
-            }
-            if (input != expected.input()) {
-                throw new IllegalStateException(String.format(
-                        "Input alignment error at trace row %d: BK2=0x%04X trace=0x%04X (wrong movie or offset?)",
-                        row, input, expected.input()));
-            }
-            if (firstDivergentRow < 0 && TraceReplayBootstrap.shouldCompareGameplayStateForReplay(phase)) {
-                compare(row, TraceReplayBootstrap.frameForGameplayComparison(trace, row, prior, expected, phase));
-            }
-            return phase;
-        }
-
-        private void compare(int row, TraceFrame expected) {
-            AbstractPlayableSprite sprite = GameServices.camera().getFocusedSprite();
-            int[] engine = {sprite.getCentreX() & 0xFFFF, sprite.getCentreY() & 0xFFFF, sprite.getXSpeed() & 0xFFFF,
-                    sprite.getYSpeed() & 0xFFFF, sprite.getGSpeed() & 0xFFFF,
-                    GameServices.camera().getX() & 0xFFFF, GameServices.camera().getY() & 0xFFFF};
-            int[] recorded = {expected.x() & 0xFFFF, expected.y() & 0xFFFF, expected.xSpeed() & 0xFFFF,
-                    expected.ySpeed() & 0xFFFF, expected.gSpeed() & 0xFFFF,
-                    expected.cameraX() & 0xFFFF, expected.cameraY() & 0xFFFF};
-            String[] names = {"x", "y", "x_speed", "y_speed", "g_speed", "camera_x", "camera_y"};
-            StringBuilder diff = new StringBuilder();
-            for (int i = 0; i < engine.length; i++) {
-                if (engine[i] != recorded[i]) {
-                    diff.append(String.format(" %s engine=%04X trace=%04X", names[i], engine[i], recorded[i]));
-                }
-            }
-            if (!diff.isEmpty()) {
-                firstDivergentRow = row;
-                divergence = diff.toString();
-            }
-        }
-
-        int firstDivergentRow() {
-            return firstDivergentRow;
+        TraceExecutionPhase drive() {
+            var row = session.step(() -> driver.stepFrameFromRecording(Replay::beginPaletteFrame),
+                    () -> driver.getLastFrameResult() == LevelFrameResult.SETUP_ONLY,
+                    driver::skipFrameFromRecording, driver::consumeRecordingFrameInputOnly);
+            comparison.acceptCdStageRow(row);
+            return row.phase();
         }
 
         void printDivergence() {
-            System.out.println(firstDivergentRow < 0
-                    ? "Trace comparison: player and camera equal the recording on every compared row"
-                    : "Trace comparison: first row differing from the recording " + firstDivergentRow + ":"
-                    + divergence);
+            System.out.printf("Trace comparison: %d/%d rows driven, %d error(s), %d warning(s)%n",
+                    comparison.cursor(), session.trace().frameCount(), comparison.errorCount(), comparison.warningCount());
         }
 
         private static void beginPaletteFrame() {
