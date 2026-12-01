@@ -416,6 +416,14 @@ public final class GameplayCaptureSession implements AutoCloseable {
             // Production writers remain authoritative on subsequent steps.
             GameServices.gameState().setEndOfLevelFlag(true);
         }
+
+        // loc_6468 (sonic3k.asm:7880-7899) completes the positioned entry's
+        // initial object pass before LevelLoop (7916-7927) admits input and
+        // increments Level_frame_counter. Keep this work out of the input log.
+        if (!showTitleCard && !startAtTitle && (settings.startX() != null || settings.startY() != null)
+                && level.consumePendingInitialProcessSpritesPass()) {
+            com.openggf.level.LevelSpritePresentation.prepare(level, GameServices.sprites());
+        }
     }
 
     /** How far behind the leader a teleported sidekick is placed, as the ROM's level start does. */

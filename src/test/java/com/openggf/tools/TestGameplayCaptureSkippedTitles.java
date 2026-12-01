@@ -1,6 +1,8 @@
 package com.openggf.tools;
 
 import com.openggf.debug.playback.Bk2MovieLoader;
+import com.openggf.game.GameServices;
+import com.openggf.route.PadRow;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tests.rules.RequiresRom;
@@ -19,6 +21,19 @@ class TestGameplayCaptureSkippedTitles {
     void sonic2CaptureStillExecutesOrdinaryGameplayAfterOmittedTitle() throws Exception {
         movingCapture(RomTestUtils.ensureSonic2RomAvailable().toPath(),"s2");
     }
+    @Test @RequiresRom(SonicGame.SONIC_3K)
+    void positionedS3kCaptureAdmitsFirstRowAfterInitialObjectPass() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, 0x34B0, 0x300);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 11, 1, settings);
+            assertEquals(0, GameServices.level().getFrameCounter());
+            assertFalse(GameServices.level().hasPendingInitialProcessSpritesPass());
+            session.step(new PadRow(0, 0).toEngine(0));
+            assertEquals(1, GameServices.level().getFrameCounter());
+            assertTrue(session.player().getAir());
+        }
+    }
+
     private void movingCapture(Path rom,String game) throws Exception {
         var input=TestSessionOutputPaths.diagnostics("capture-skipped-title-"+game).resolve("input.txt");
         InputLogAuthorTool.author("80 R",input,game);
