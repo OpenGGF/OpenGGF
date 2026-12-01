@@ -125655,3 +125655,51 @@ cases passed.
   `TestS3kBadnikChildGraphRewind#turboSpikerCaptureIgnoresShellAfterDynamicChildRemoval+turboSpikerTrailRetiresWhenLaunchedShellUnloads`.
 - Keep-green: `TestS3kAiz1SkipHeadless`, `TestSonic3kLevelLoading`,
   `TestSonic3kBootstrapResolver`, `TestSonic3kDecodingUtils`.
+
+## 2026-12-01 — Slots goal-fade animation dispatch
+
+`loc_4BC1E` (sonic3k.asm:99010-99018) writes the word that changes the
+character ID to Sonic before `loc_4B97C` (sonic3k.asm:98716-98723)
+animates and submits DPLC for that dispatch. The engine previously switched
+banks during the provider update after the player had animated. The Slots
+player now advances the exit and switches banks within its player dispatch,
+with the current script cursor and timer preserved. `LevelLoop`
+(sonic3k.asm:7916-7927) runs Animate_Palette before Process_Sprites. The
+threshold dispatch uses the preceding palette mode, and the next dispatch
+observes the stop byte.
+
+Base `a46c646a08`, branch `bugfix/ai-trace-s3k-bridge-rewind`.
+The R7 fleet baseline is `f875283ace`. Each targeted standalone comparison
+reached its gate with zero errors or warnings on the candidate.
+
+| R7 replay | Before | After and compared coverage |
+| --- | --- | --- |
+| `TestS3kKnucklesSuperSlots2BonusTraceReplay` | 2 grouped mapping errors, first 2007 ($96 / $9A) | Green, 2,062 / 2,208 |
+| `TestS3kTailsFullChainSlotsBonusTraceReplay` | 15 grouped mapping errors, first 964 ($97 / $96) | Green, 1,021 / 1,168 |
+| `TestS3kMegaSlots2BonusTraceReplay` | Green | Green, 1,096 / 1,278 |
+| `TestS3kTailsFullChainSlots2BonusTraceReplay` | Green | Green, 682 / 849 |
+
+Java 25, verified S3K ROM, surfaceless EGL and no process display
+connection. Command: `python3 tools/testing/maven_queue.py -Dmse=off
+-Ptrace-replay-r7 -Dopenggf.headless.gl=surfaceless-egl
+-Dtrace.print.summary=true -Dopenggf.surefire.reports=target/l1-slots/surefire
+-Dopenggf.trace.reports=target/l1-slots/trace -Dtest=<classes below> test -B`.
+
+- The four exact R7 classes above.
+- `TestS3kSlotBonusStageRuntime` (both packages), `TestS3kSlotPresentationParity`,
+  `TestS3kSlotsPaletteCycling`, `TestS3kSlotExitSequence`, `TestS3kSlotBonusGraphRewind`.
+- `TestS3kAiz1SkipHeadless`, `TestSonic3kLevelLoading`,
+  `TestSonic3kBootstrapResolver`, `TestSonic3kDecodingUtils`.
+
+The initial batch executed 113 tests, with one failure in a presentation
+test that advanced the provider without running the player dispatch.
+The new ROM-backed witness passed, showing Sonic's roll frame on the
+threshold dispatch, preservation of the cursor, and the subsequent palette
+stop. The test that drove only the provider now also runs the player's
+dispatch on the first wind-down iteration and keeps its original assertions.
+
+The follow-up `python3 tools/testing/maven_queue.py --lean -Dmse=off
+-Dopenggf.headless.gl=surfaceless-egl
+-Dopenggf.surefire.reports=target/l1-slots-presentation/surefire
+-Dtest=TestS3kSlotPresentationParity test -B` passed all seven cases, with
+zero skips. Across the batch and this rerun all 113 selected cases passed.
