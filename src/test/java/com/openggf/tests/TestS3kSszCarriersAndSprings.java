@@ -528,7 +528,7 @@ class TestS3kSszCarriersAndSprings {
             fixture.stepFrame(false, false, launchDirection > 0, launchDirection < 0, false);
             var spring = allActive(SszRetractingSpringObjectInstance.class).stream()
                     .filter(candidate -> candidate.getX() == springX).findFirst().orElse(null);
-            if (spring != null && spring.stepForTest(0) == 2) {
+            if (spring != null && spring.stepForTest(fixture.sprite()) == 2) {
                 assertEquals(launchDirection * 0xC00, fixture.sprite().getXSpeed(),
                         "loc_46586 writes the native horizontal launch speed");
                 var registry = fixture.gameplayMode().getRewindRegistry();
@@ -575,7 +575,7 @@ class TestS3kSszCarriersAndSprings {
         // The stock overlap is 34 on both axes. loc_1E034 takes the side
         // branch on equality, then sub_46536 adds 8 to the left-edge snap.
         assertEquals(2629, sonic.getCentreX());
-        assertEquals(1, spring.stepForTest(0));
+        assertEquals(1, spring.stepForTest(sonic));
         fixture.stepIdleFrames(1);
         assertEquals(-0xC00, sonic.getXSpeed());
     }
@@ -591,7 +591,7 @@ class TestS3kSszCarriersAndSprings {
                     .filter(candidate -> candidate.getX() == 5592).findFirst().orElse(null);
             if (spring == null) continue;
             stood |= fixture.sprite().isOnObject();
-            assertEquals(0, spring.stepForTest(0), "top contact is not the ROM side-contact bit");
+            assertEquals(0, spring.stepForTest(fixture.sprite()), "top contact is not the ROM side-contact bit");
             assertEquals(0, fixture.sprite().getXSpeed());
         }
         assertTrue(stood, "the player must actually land on the sloped solid");
