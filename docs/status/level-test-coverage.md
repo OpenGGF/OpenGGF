@@ -1230,6 +1230,11 @@ both stock and lock-on data, flipper roll ownership, and graph rewind.
 The KiS2 CNZ2 comparison reaches the later Super activation. See the
 [flipper verification](trace-frontier-log.md#2026-12-01--kis2-casino-night-flipper-slope-table-address).
 
+The static bumper checks cover the jump latch after an accepted bounce and
+the rejected triangle's preserved state. Both stock and KiS2 CNZ1
+standalone comparisons pass. See the
+[bumper verification](trace-frontier-log.md#2026-12-01--casino-night-bumper-jump-latch).
+
 Oil Ocean Act 2 boss coverage exercises the fixed-point phase transitions
 and the laser contact snapshot through a movement pass. The stock
 level-select and locally composed KiS2 standalone replays complete their

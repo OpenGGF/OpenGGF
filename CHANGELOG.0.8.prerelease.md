@@ -932,6 +932,10 @@ under the matching area heading; see the
   lock-on program's slope data at the right edge, where Knuckles could
   previously enter the push animation without touching the flipper.
 
+- **S2 Casino Night bumpers:** a successful static bumper bounce clears the
+  jump latches while keeping the player curled. Knuckles can no longer begin
+  a glide from the jump that ended at the bumper.
+
 - **S2 Asteron spikes:** spikes retire on the object pass after leaving the
   sprite bounds. In Metropolis this preserves the slot order and motion of
   rings spilled by the player.

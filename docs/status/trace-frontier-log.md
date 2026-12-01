@@ -126127,3 +126127,21 @@ the matching L6 focused tests. Maven took 1m56s after 107s of
 repository admission wait and 2,565s of machine admission wait.
 The dependency sources and paired L6 tests were local verification
 inputs. The checkpoint contains the Obj55 changes and their tests.
+
+## 2026-12-01 — Casino Night bumper jump latch
+
+Lane L3, based on `bba2c9b94b`. At frame 6180, static angled bumper 32
+at ($1AA0,$06E0) accepts Knuckles and writes Y velocity +$0A00. The
+common bounce tail `loc_177FA` publishes airborne status and clears
+`jumping`, `rolljumping` and pushing. Java carried both jump latches
+through the bounce, which admitted a glide four frames later. Clear
+those latches after a successful bounce and return directly when the
+diagonal test rejects contact. A rejected rectangular candidate still
+ends that native bumper scan. Knuckles remains curled on a successful
+bounce. The tests cover the accepted bounce and rejected triangle.
+[S2 loc_177FA](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L32869-L32878).
+
+Standalone KiS2 CNZ1 advanced from frame 6184 `y_speed`
+(+$0AE0/+$0CE0, 2,542 groups) to matching all 8,294 rows.
+Matched stock CNZ1 runs before and after the change both compared
+all 9,469 rows successfully. These observations are standalone gates.
