@@ -268,8 +268,8 @@ public final class TraceReplayBootstrap {
      *
      * <p>S3K replay never selects an object prelude from trace identity or
      * metadata. Fresh loads publish production setup authority through the
-     * level lifecycle; represented complete-run state discards that authority
-     * before restoration.
+     * level lifecycle, including when a complete-run segment is replayed
+     * standalone.
      */
     public static int levelObjectTitleCardPreludeFramesForTraceReplay(TraceData trace) {
         int s1PreludeFrames = resolveS1LevelStartObjectPreludeFrames(trace);

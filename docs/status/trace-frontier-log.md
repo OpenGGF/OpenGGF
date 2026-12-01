@@ -125692,3 +125692,24 @@ at the edge, as in `loc_49D48` (`sonic3k.asm:96489-96492`).
 The focused run passed 76 of 78 cases with zero skips or execution errors.
 Both open Pachinko replays reached their gates. Opening AIZ and Pachinko 3
 retain identical reports. See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-flipper-rider-transitions--2026-12-01).
+
+## S3K standalone object setup — 2026-12-01
+
+Against `0e0fe410ab`, AIZ3 advances from row 453 `status_byte`
+(ROM `$20`, engine `$00`) to row 519 `rings` (75 / 76). Its 8,221
+comparisons reach the complete gate, and grouped errors fall from 1,451 to
+1,436. The startup regression checks the native eight-pixel first movement
+after the initialization-only call at `loc_6468`
+(`sonic3k.asm:7880-7887`). The replay bootstrap consumes the production
+setup pass without repeating placement dispatch.
+
+The remaining AIZ3 ring is placement ID 1 at `$03A8,$02D4`. The
+predecessor's row 3620 records the earlier ring award at the same Sonic
+position. AIZ2 and AIZ4 have retained rock mismatches and AIZ5 has a
+retained ring mismatch. The available recordings omit the placement
+tables that the ROM preserves on these returns.
+
+80 of 86 focused checks passed, including the startup regression, the
+carried-state resolution suite, and the AIZ keep-green set. The other
+seven replay reports match baseline with zero skips or execution errors.
+See the [AIZ2 validation record](../architecture/validation/levels/s3k-aiz2.md#standalone-spike-startup--2026-12-01).

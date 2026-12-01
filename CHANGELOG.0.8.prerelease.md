@@ -1062,6 +1062,9 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Sonic 3 & Knuckles standalone trace playback runs a single level setup
+  pass, keeping placed objects such as Angel Island's spikes in phase.
+
 - Sonic CD trace tooling can record consecutive stage programs from one native
   BK2 and compare their boundaries against the engine's production campaign
   flow. Continuous replay uses recorded stage-entry readiness to compare

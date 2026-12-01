@@ -518,6 +518,10 @@ cover landing from a magnet release, the first-lock offset, and a single
 rider detaching while the other remains locked. The remaining paired replay
 frontiers start at row 180 in Pachinko 1 and row 1477 in Pachinko 2.
 
+Standalone AIZ2 spike startup (2026-12-01): the [AIZ3 replay check](../architecture/validation/levels/s3k-aiz2.md#standalone-spike-startup--2026-12-01)
+covers the initial object dispatch and the first gameplay movement of the spike.
+The remaining standalone mismatch starts at row 519 with a retained ring.
+
 Exact original AIZ standing SST (2026-10-17): the [AIZ2 certificate](../architecture/validation/levels/s3k-aiz2.md#original-fullrun-normal-bridge-standing-sst--2026-10-17)
 qualifies native320 Sonic + CPU Tails rows9510–9513 at SST12, including the actual
 placed bridge and player centre coordinates. One signpost allocation-anchor

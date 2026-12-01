@@ -1692,3 +1692,32 @@ first strict mismatch moved from row 1117 to row 1168 (`player_animation_id`).
 The continuous replay stopped before HCZ at the separate death/reload at BK2
 cursor 25811. The [November 29 comparison](../../../status/trace-frontier-log.md#2026-11-29--mega-aiz2-ordinary-boss-glide-rebound)
 records the later glide correction and its remaining stop.
+
+## Standalone spike startup — 2026-12-01
+
+`loc_6468` (`sonic3k.asm:7880-7887`) loads placements and calls
+`Process_Sprites` before the first `LevelLoop` iteration. The initial
+`Obj_Spikes` dispatch (`sonic3k.asm:48970-49015`) installs its main
+routine and returns. `loc_242CE` (`sonic3k.asm:49290-49296`) advances
+the spike for the first time on the next dispatch. The startup regression
+checks the placed spike at `$0340,$0280` after setup and at
+`$0340,$0288` after row zero, matching the native recording.
+
+The standalone bootstrap now consumes the level's pending setup pass
+once. Its redundant object prelude had started the spike one row early.
+The remaining AIZ3 mismatch is a ring at row 519. The predecessor
+recording shows the ring count increasing at the same coordinates at
+row 3620. The recorded-entry limitation is described in the
+[carried-state design](../../designs/2026-11-03-segment-carried-run-state.md#imported-variables-and-their-recorded-source).
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments -Dopenggf.headless.gl=surfaceless-egl "-Dtest=TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestS3kSonicTailsAiz4SegmentTraceReplay,TestS3kSonicTailsAiz5SegmentTraceReplay,TestS3kSonicTailsPachinkoBonusTraceReplay,TestS3kSonicTailsPachinko2BonusTraceReplay,TestS3kSonicTailsPachinko3BonusTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestAiz2ForestRingCameraGeneration,TestTraceReplaySessionBootstrapClockParity,TestTraceSegmentCarriedStateResolution" -Dopenggf.surefire.reports=target/surefire-l8-aiz-only -Dopenggf.trace.reports=target/trace-reports/l8-aiz-only test -B
+```
+
+The verified ROM run passed 80 of 86 cases with zero execution errors or
+skips. AIZ3 advances from row 453 `status_byte` to row 519 `rings`,
+with 1,451 to 1,436 grouped errors over 8,221 compared rows. Fifteen
+error groups spanning 16 field/row pairs clear. The other seven replay
+reports equal baseline and all eight reach their gates. Maven ran for
+1:58 after roughly 43 minutes in the machine queue and 376 seconds
+waiting for Maven admission.

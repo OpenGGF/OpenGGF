@@ -56,9 +56,28 @@ standalone copy. The manifest segment must agree on `bk2_frame_offset` and
 | `Chaos_emerald_count` | `GameStateManager` emerald states | `emeralds_after`/`emeralds_before` of the latest transition at or before the segment (level play cannot change it) |
 | `Collected_emeralds_array` (0-3 per emerald), `Super_emerald_count` | `GameStateManager.restoreS3kEmeraldProgress` | folded by `S3kRunEmeraldLedger` over the manifest's earlier special stages (see below) |
 | `Collected_special_ring_array` | `GameStateManager.markSpecialRingCollected` | giant-ring touches recorded anywhere in earlier segments of this zone visit, confirmed against the loaded level's giant-ring placements |
+| `Object_respawn_table` | `ObjectManager` persistent placement state | Awaiting a recorder observation of the ordinary level table at PreLevel entry. `loc_1B6CA` (`sonic3k.asm:37469-37480`) keeps the table when `Respawn_table_keep` is set. |
+| `Ring_status_table` | `RingManager` persistent placement state | Awaiting a recorder observation of the ordinary level table at PreLevel entry. `sub_EB1A` (`sonic3k.asm:18599-18610`) keeps the table when `Respawn_table_keep` is set. |
 | Player 1 shield (`status_secondary` fire/lightning/bubble) | `AbstractPlayableSprite.giveShield` | this segment's recorded entry row (`interact_state`, row 0) |
 | `top_solid_bit`/`lrb_solid_bit` | `setTopSolidBit`/`setLrbSolidBit` | this segment's recorded entry row (`state_snapshot`, row 0); moved here from `seedSegmentEntrySolidBits` |
 | `Current_special_stage`, `SK_special_stage_flag` (special-stage segments) | stage selection | recorded `special_stage_index` (sampled at the arm, before the search); the set from the ledger |
+
+TraceChaser's `LevelEntryPlacementLatch` currently records
+`respawn_table_keep` without the two retained tables. AIZ2 and AIZ4's
+earlier object events show each rock breaking and its debris being deleted.
+The events omit the placement-table address and byte. AIZ5's predecessor
+also lacks a placed-ring consumption record with a ring-table index. The
+ring count alone cannot identify the collected placement.
+
+For a retained ordinary level return, have the first PreLevel latch publish
+the `$300` bytes of `Object_respawn_table` at `$FFEB00` and the
+`$200` big-endian words of `Ring_status_table` at `$FFE700`,
+before either destination loader reads or changes them. By then
+`Clear_SpriteRingMem` (`sonic3k.asm:37988-38018`) has released live
+object latches and finalized pending ring consumption. Retain table order
+and leave missing observations unresolved. The standalone importer can
+then set placement state before the first window is populated. A chain
+continuation keeps the tables established by its own playback.
 
 ### Why row 0 for the shield and path bits
 
