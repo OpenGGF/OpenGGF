@@ -11,6 +11,7 @@ import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.tools.HeadlessGameBoot;
 import com.openggf.tools.RecordingFrameDriver;
+import com.openggf.trace.TraceRunManifest;
 import com.openggf.trace.replay.CdStageReplaySession.Admission;
 import com.openggf.trace.replay.CdStageTraceComparison;
 import com.openggf.trace.replay.runs.CdRunReplaySession;
@@ -18,13 +19,11 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Cold launch at the first campaign stage, then one movie and production
@@ -36,13 +35,12 @@ class TestSonicCdRunChain {
     @ParameterizedTest
     @ValueSource(strings = {"act-clear", "present-to-past", "present-to-future"})
     void campaignMovieCrossesItsNativeBoundary(String name) throws Exception {
-        String configured = System.getProperty("soniccd.run.root");
-        Assumptions.assumeTrue(configured != null && !configured.isBlank(), "Set soniccd.run.root to local candidates");
-        Path root = Path.of(configured);
-        Path movie = name.equals("act-clear") ? root.resolve("act-clear.bk2")
-                : CdTestMedia.nativeFile("rehost-timetravel/" + name + "/movie.bk2");
+        var discPath = CdTestMedia.optionalUsaDisc();
+        Assumptions.assumeTrue(discPath.isPresent(), "A USA Sonic CD disc is required");
+        Path root = Path.of(System.getProperty("soniccd.run.root", "src/test/resources/traces/scd/runs"));
         Path directory = root.resolve(name);
-        assertTrue(Files.isRegularFile(directory.resolve("run_manifest.json")), "Missing run " + name);
+        var manifest = TraceRunManifest.load(directory.resolve("run_manifest.json"));
+        Path movie = directory.resolve(manifest.sourceBk2());
 
         var module = new SonicCdGameModule();
         var replay = CdRunReplaySession.prepare(directory, movie, module,
@@ -51,7 +49,7 @@ class TestSonicCdRunChain {
         assertEquals(CdStagePayload.R11A, first.payload(), "New Game's first stage");
         GameServices.configuration().setSessionOverride(SonicConfiguration.AUDIO_ENABLED, false);
         GameServices.configuration().setSessionOverride(SonicConfiguration.LOAD_TIME_SIMULATION, "NONE");
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+        try (var disc = CdDiscDataSource.open(discPath.orElseThrow());
              var boot = new HeadlessGameBoot(320, 224)) {
             boot.setModuleDecorator(host -> {
                 try {

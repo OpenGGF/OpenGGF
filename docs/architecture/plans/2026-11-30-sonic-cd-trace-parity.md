@@ -80,7 +80,10 @@ a comparison alignment, like deferring ordinary run destination admission
 until its first recorded row exists. It executes no production iteration in
 that remainder and grants no readiness, counter or carry authority. Active
 inputs in the remainder, a foreign payload or a late load fail comparison.
-Keep exact mode as the default pending review of the CD gap model.
+Exact physical comparison remains the default. The owner selected recorded
+readiness under the [hardware timing contract](../designs/2026-07-27-cross-game-hardware-timing-trace-contract.md)
+for a follow-up lane. The strictly opt-in neutral-tail mode is a temporary
+comparison aid until recorded readiness is available.
 
 The native distinction comes from IPX `RunLevel` (IPX.asm:549–602). It tests
 bit 7 of `timeZone`, runs `SCMD_WARP`, then chooses the period's file for
@@ -92,7 +95,9 @@ level loader own both paths. A warp keeps the live `CdWarpRequest` and its
 carry until the destination load. No continuation calls the standalone
 carried-state importer.
 
-The private USA candidates cross these boundaries from a single input log:
+The owner approved three USA runs for
+`src/test/resources/traces/scd/runs/`. Each run keeps its original BK2 and
+replays the following spans from a single input log:
 
 | Edge | Source BK2 span | Gap BK2 span | Destination BK2 span |
 | --- | ---: | ---: | ---: |
@@ -129,8 +134,8 @@ top-left adjustment assumes the old box was already shortened, while a warp
 arrival restores the rolling flag with the standing box. The boundary test
 asserts the source, first comparable destination and movie consumption. It
 reports the first discrepancy elsewhere in the destination, and
-`-Dsoniccd.run.strict.suffix=true` also asserts those rows. Later movement
-parity and exact physical load timing remain open.
+`-Dsoniccd.run.strict.suffix=true` also asserts those rows. The five-pixel
+landing discrepancy is assigned to a separate movement bug lane.
 
 No new cold-entry analogue is authorized by these observations. A future
 standalone warp import would need a separate pre-load export of the bank
