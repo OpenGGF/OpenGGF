@@ -74,7 +74,7 @@ class TestTraceReplayAttemptReports {
     private void exercise(Boundary boundary, TraceVerificationScope scope, boolean includeUntrusted)
             throws Exception {
         Map<String, String> properties = new HashMap<>();
-        for (String key : List.of("openggf.trace.reports", "openggf.trace.fixtureRoot", "trace.verification")) {
+        for (String key : List.of("openggf.trace.reports", TraceFixtureRoot.OVERRIDE_PROPERTY, "trace.verification")) {
             properties.put(key, System.getProperty(key));
         }
         Scenario scenario = new Scenario(boundary, scope, temporary.resolve("reports"),
@@ -87,7 +87,7 @@ class TestTraceReplayAttemptReports {
         active = scenario;
         try {
             System.setProperty("openggf.trace.reports", scenario.reports.toString());
-            System.clearProperty("openggf.trace.fixtureRoot");
+            System.clearProperty(TraceFixtureRoot.OVERRIDE_PROPERTY);
             System.setProperty("trace.verification", scope.name().toLowerCase(java.util.Locale.ROOT));
             var listener = new SummaryGeneratingListener();
             LauncherFactory.create().execute(LauncherDiscoveryRequestBuilder.request()

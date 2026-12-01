@@ -125612,3 +125612,18 @@ checks with no neutral-tail alignment.
   passed 211 tests with zero skips using the verified USA disc. The canonical
   run test had zero comparison errors through BK2 row 7399 for Act clear and
   row 7999 for both warps. It admitted the recorded loads at 6948, 4859 and 4843.
+
+### 2026-12-01 — Fixture root override authority guard
+
+The `f875283ace` replay baseline failed
+`TestTraceFixtureRootOverride.authorityGuardConfinesOverrideLiteralToTheTestFixtureResolver`
+because `4d038c1845` added the override property literal to
+`TestTraceReplayAttemptReports` when saving and clearing the caller's override.
+The attempt-report tests now use the resolver's package-private property name.
+The existing exact file-list assertion still enforces the literal's scope.
+
+On `bugfix/ai-trace-s3k-run-chain` from `a577d88513`,
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestTraceFixtureRootOverride,TestTraceReplayAttemptReports -Dopenggf.surefire.reports=target/l2-fixture-root-reports test -B`
+passed all nine tests with zero errors, failures or skips and the S3K ROM
+available. The prior failure was a source assertion with no trace frame or
+physics field.
