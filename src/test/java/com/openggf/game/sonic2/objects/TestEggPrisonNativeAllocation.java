@@ -38,7 +38,23 @@ class TestEggPrisonNativeAllocation {
 
     @AfterEach
     void resetGraphics() {
+        AbstractObjectInstance.resetCameraBoundsForTests();
         GraphicsManager.getInstance().resetState();
+    }
+
+    @Test
+    void bodyRemainsSolidWhenOnlyItsRenderWidthOverlapsTheViewport() {
+        EggPrisonObjectInstance prison = new EggPrisonObjectInstance(SPAWN, "EggPrison");
+        int cameraLeft = SPAWN.x() - 320 - 16;
+        AbstractObjectInstance.updateCameraBounds(cameraLeft, SPAWN.y() - 112,
+                cameraLeft + 320, SPAWN.y() + 112, 0);
+        assertTrue(prison.isWithinSolidContactBounds(),
+                "The Obj3E body's $20 width keeps its SolidObject display gate open");
+
+        AbstractObjectInstance.updateCameraBounds(cameraLeft - 16, SPAWN.y() - 112,
+                cameraLeft + 320 - 16, SPAWN.y() + 112, 0);
+        assertFalse(prison.isWithinSolidContactBounds(),
+                "BuildSprites excludes an edge that exactly meets the right viewport boundary");
     }
 
     @Test

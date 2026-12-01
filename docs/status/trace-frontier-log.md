@@ -125752,3 +125752,56 @@ over 12,145 rows. CNZ2 stayed green over 13,045 rows. ARZ1, ARZ2, HTZ1 and
 HTZ2 retained identical error spans at the same comparison gates. ARZ1
 still has two held/pressed Tails CPU input errors on frame 995. The 17
 focused tests passed. There were zero skips or harness errors.
+
+## 2026-12-01 — S2 panic despawn, capsule visibility and HTZ hover
+
+L5 follow-up on `17745387ca`. Production speed-word initialization already
+runs through `Sonic2LevelInitProfile` after `SpawnSidekick`. It coalesces
+`Obj01_Init` (s2.asm:36187-36189) and `Obj02_Init` (s2.asm:38907-38909)
+for the assembled roster. `SharedLevel.load` ran that step. The test-only
+`resetPerTest` then removed its actors while retaining the loaded level.
+The test fixture reuses the same native initialization for the replacement
+roster. All 11 production level-init profile cases passed in the control.
+
+- ARZ1 frame 995. `TailsCPU_Panic` (s2.asm:39458-39482) resumes after the
+  despawn check and sees the position and Fly animation written by
+  `TailsCPU_Despawn` (s2.asm:39397-39405). It faces Tails towards Sonic and
+  generates Down. The engine had built the input from Duck before the warp.
+  The strengthened panic test reproduces the old facing failure and checks
+  the marker's input bytes.
+- ARZ2 frame 5512. `Obj3E_ObjLoadData` (s2.asm:84951-84955) loads body
+  width `$20`. `BuildSprites` (s2.asm:30567-30579) uses it for the
+  on-screen bit read by `SolidObject_OnScreenTest` (s2.asm:35338-35342).
+  With the camera at `$2B4C`, the native body remains visible and stops
+  Sonic at `$2C71.2400`. The engine's inherited half-width kept the gate
+  closed at the exclusive right edge for that pass.
+- HTZ2 frame 6920. `Obj52_Mobile_Hover` (s2.asm:64386-64392) reads
+  `CalcSine` (s2.asm:4012-4019) register d1. The cosine table reproduces all
+  83 sampled native heights between the end of rise and the flame-spawn
+  branch. On frame 6919 it puts the boss at `$04FA`, so its next-frame
+  collision box clears both rolling players before Tails reaches it on
+  the following pass.
+
+Queued Java 25 verification with the verified S2 REV01 ROM:
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtrace.context.diagnosticChars=full -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/l5-panic-prison-hover/surefire -Dopenggf.trace.reports=target/l5-panic-prison-hover/trace '-Dtest=TestS2CompleteEmeraldsSeg12Arz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg13Arz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg14Cnz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg15Cnz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg16Htz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg17Htz2SegmentTraceReplay,TestSidekickCpuDespawnParity,TestSidekickCpuFollowParity,TestSonic2LevelInitProfile,TestS2ReplayBootstrapTailsFrame0,TestSonic2SuperSpeedConstantOwnership,TestEggPrisonNativeAllocation,TestS2EggPrisonButtonGraphRewind,TestSonic2HtzBossHover,TestS2HtzBossGraphRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' test -B
+```
+
+All six replays reached their complete comparison gates. ARZ1 went from two
+grouped errors to green over 4,889 rows. ARZ2 went from 126 grouped errors
+to green over 6,409 rows. Both stock CNZ replays stayed green over 12,145
+and 13,045 rows. HTZ1's 8,781 grouped errors are identical from frame 5360
+over 7,535 rows. HTZ2 advanced from frame 6920 velocity reflection to frame
+7660 transformation/DPLC output, with 6,980 to 2,406 grouped errors over
+8,460 rows. All 214 focused cases passed. The 220-test command finished
+with two trace assertion failures, zero execution errors and zero skips.
+The Maven lifecycle took 1m51s after admission.
+
+At the new HTZ2 frontier, the native transform animation is `$1F` with
+65 rings after the capsule pauses the timer. The engine stays in Roll.
+REV01 `Sonic_CheckGoSuper` at `$1AB38` reaches its first palette write
+without reading `Update_HUD_timer`. The disassembly's timer check is
+conditional on revision 2 or later (s2.asm:37456-37466). The shared
+`SuperStateController.canTransform` rejects paused timers unconditionally.
+This is a candidate cause for the next paired check.

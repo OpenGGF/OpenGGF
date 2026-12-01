@@ -418,15 +418,12 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
     }
 
     /**
-     * Apply sine wave hover oscillation.
-     * ROM: Obj52_Mobile_Hover (s2.asm:63757)
+     * Apply the hover oscillation.
+     * Obj52_Mobile_Hover (s2.asm:64386-64392) reads the cosine in d1
+     * from CalcSine (s2.asm:4012-4019).
      */
     private void updateHover() {
-        // ROM: move.b boss_sine_count(a0),d0
-        // jsr (CalcSine).l
-        // asr.w #7,d1
-        int sine = TrigLookupTable.sinHex(sineCounter & 0xFF);
-        int offset = sine >> 7;
+        int offset = TrigLookupTable.cosHex(sineCounter) >> 7;
 
         // Apply to Y position
         int baseY = (getCustomFlag(OBJOFF_SIDE_FLAG) != 0) ? RIGHT_HOVER_Y : LEFT_HOVER_Y;

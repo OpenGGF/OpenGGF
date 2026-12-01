@@ -3000,3 +3000,10 @@ nearest-player throw targeting and scalar rewind with focused tests. The
 cover the recovered HTZ1 contact and the unchanged HTZ2 comparison. Inherited
 gaps include the later campaign transformations, route completion and the
 wider team, donor and viewport matrix.
+
+S2 Aquatic Ruin Act 2 and Hill Top Act 2 coverage now includes an Egg Prison
+body render-edge check at native width and a boss ascent-to-hover trajectory
+check alongside the existing object graph rewind cases. The
+[standalone segment comparisons](trace-frontier-log.md#2026-12-01--s2-panic-despawn-capsule-visibility-and-htz-hover)
+measure the observed Sonic and Tails route. Wider viewport, donor, team and
+continuous campaign coverage remain open.

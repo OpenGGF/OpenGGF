@@ -31,6 +31,10 @@ under the matching area heading; see the
 - **Sonic 2 Spiker** initializes before starting its patrol, preserving the
   original timing of drill throws and player contact.
 
+- **Sonic 2** Tails finishes the panic routine after warping offscreen.
+  Egg Prison body collisions use the native screen-edge visibility check,
+  and the Hill Top boss follows its original hover motion.
+
 - Preserve the native title-card owner and its four child slots during cold
   Sonic 3 & Knuckles starts that omit the title presentation.
 

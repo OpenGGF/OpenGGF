@@ -1914,9 +1914,19 @@ public class SidekickCpuController {
         }
         diagnosticCtrl2HeldLatch = controller2Held & MANUAL_HELD_MASK;
         diagnosticCtrl2PressedLatch = controller2Logical & MANUAL_HELD_MASK;
-        refreshPanicDiagnosticInputBeforeDespawn();
+        boolean usesSpawningMarker = respawnStrategy instanceof TailsRespawnStrategy
+                && !usesS3kCatchUpMarker();
+        if (!usesSpawningMarker) {
+            refreshPanicDiagnosticInputBeforeDespawn();
+        }
         if (checkDespawn()) {
-            return;
+            if (!usesSpawningMarker) {
+                return;
+            }
+            // TailsCPU_Panic resumes after TailsCPU_CheckDespawn (s2.asm:39458-39482).
+            // TailsCPU_Despawn has already written the marker position and Fly
+            // animation (s2.asm:39397-39405), so use them for the panic input.
+            sidekick.setAnimationId(flyAnimId);
         }
         if (controlCounter != 0) {
             applyManualControl();
