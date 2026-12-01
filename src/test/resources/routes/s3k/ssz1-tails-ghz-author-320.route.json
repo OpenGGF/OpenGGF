@@ -1,0 +1,61 @@
+{
+  "format": "openggf-route/1",
+  "launch": {
+    "rom": {
+      "game": "s3k",
+      "crc32": "63522553",
+      "sha1": "CFBF98C36C776677290A872547AC47C53D2761D6"
+    },
+    "inlet": {
+      "kind": "cold-level",
+      "zone": 10,
+      "act": 0,
+      "showTitleCard": false
+    },
+    "roster": {
+      "main": "tails",
+      "sidekick": ""
+    },
+    "width": 320,
+    "donor": "off",
+    "initial": {
+      "vIntStart": 4348
+    }
+  },
+  "tape": {
+    "script": "ssz1-tails-ghz-author-320.script",
+    "rows": 4829,
+    "sha256": "c098dcf070611cb53a32b57ad2e424cce7c5926164ab77b5a03769ea9431c569"
+  },
+  "provenance": {
+    "producer": "StageplayRoutePlanner / BizHawk 2.11",
+    "engine": "",
+    "source": "Stock SSZ1 level select, solo Tails",
+    "notes": [
+      "Native V_int_run_count 4348 at first input."
+    ]
+  },
+  "qualification": [
+    {
+      "scope": "ENGINE",
+      "passed": true,
+      "content": "5bd859108cc6f74c302c0f6352cd434a3ee3cfff4ae3687ee4fdec9a81b6ad60",
+      "environment": "openggf 0.8.prerelease-5b7b8793c-dirty engine-host/1",
+      "rows": 4829
+    },
+    {
+      "scope": "BIZHAWK",
+      "passed": true,
+      "content": "5bd859108cc6f74c302c0f6352cd434a3ee3cfff4ae3687ee4fdec9a81b6ad60",
+      "environment": "BizHawk 2.11 / Genesis Plus GX / verified S3&K / solo Tails level select",
+      "rows": 4829,
+      "coverage": [
+        "stock level-select V_int_run_count 4348",
+        "Tails alive and GHZ has four hits remaining at input 4829"
+      ]
+    }
+  ],
+  "native": {
+    "lag": []
+  }
+}
