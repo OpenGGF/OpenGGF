@@ -3005,6 +3005,16 @@ uses after-current allocation (`docs/s2disasm/s2.asm:48359-48365`).
 **Originating commit.** `0cba2f7e` S2 CPZ1 BlueBalls init cadence:
 `TestS2CpzLevelSelectTraceReplay` advances f4547 -> green.
 
+**Placed objects that fall through.** `Obj64_Init` enters its movement
+routine on the first slot dispatch after placement. Leave its Y at the
+layout position when the loader materializes it. Test the first dispatch
+and a later cycle independently. At the bottom, the timer expiry starts
+extension in that pass. At the top, the timer expiry changes phase and
+retraction begins on the next pass. The two checks catch separate placement
+and repeated-cycle errors.
+`Obj64_Init` (docs/s2disasm/s2.asm:52705-52735) and `loc_26A0C`
+(docs/s2disasm/s2.asm:52781-52805) own these transitions.
+
 ---
 
 ## P70 -- After-current linked children may need parent-owned lifetime

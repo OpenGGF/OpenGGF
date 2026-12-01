@@ -162,14 +162,8 @@ public class MTZTwinStompersObjectInstance extends AbstractObjectInstance
         extension = 0;
         timer = 0;
 
-        if (moveMode == 1) {
-            // S2 placement materializes new objects between slot-loop passes.
-            // Prime the two Obj64_Main ticks that the ROM has consumed before
-            // this moving solid first participates in the following frame's
-            // player/object contact window.
-            updateStomperMovement();
-            updateStomperMovement();
-        }
+        // Obj64_Init (s2.asm:52705-52732) falls through to its first movement
+        // only during its first slot dispatch. Placement retains base Y.
 
         updateDynamicSpawn(baseX, currentY);
     }
@@ -289,8 +283,11 @@ public class MTZTwinStompersObjectInstance extends AbstractObjectInstance
                     extending = true;
                 }
             }
-        } else {
-            // Extending phase: objoff_38 != 0
+        }
+
+        if (extending) {
+            // loc_26A0C falls through to loc_26A1E (s2.asm:52781-52794)
+            // on timer underflow. The first extension step runs in that pass.
             if (extension < maxTravel) {
                 // Still extending: addq.w #8,objoff_3A (s2.asm:52309)
                 extension += MOVE_SPEED;

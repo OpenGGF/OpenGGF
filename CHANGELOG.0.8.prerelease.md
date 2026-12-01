@@ -918,6 +918,9 @@ under the matching area heading; see the
 - **Knuckles in Sonic 2 Metropolis spring walls:** the bounce ends Knuckles'
   glide and gives him back his normal airborne steering on the next pass.
 
+- **S2 Metropolis twin stompers:** the first extension starts on the first
+  object pass. Later extensions start as soon as the lower wait expires.
+
 - **Knuckles in Sonic 2 Casino Night reels:** with the lock-on dump, the slot
   machine reads its fallback reel target from the original lock-on table.
 

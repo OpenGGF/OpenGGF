@@ -125953,3 +125953,54 @@ Starting movement on dispatch at 1444 and repeating after 197 passes
 predicts the observed extension at 1641 and the first retract at
 1740. The worktree retains the draft outside branch scope pending
 actual stock and KiS2 engine control runs.
+
+## 2026-12-01 — Metropolis twin-stomper first dispatch and cycle
+
+Lane L3, `bugfix/ai-trace-kis2-late-segments`, based on `3c50cbd911`.
+
+`Obj64_Init` falls through to the movement routine on the object's first
+dispatch. Sonic 2 runs objects before the placement loader, so a newly
+placed stomper keeps its stored Y until the next pass. Previously the
+Java constructor advanced the movement twice during placement. At the
+bottom of the cycle, `loc_26A0C` reloads the timer and falls through
+to `loc_26A1E` for the first extension step. The upper wait changes
+direction and starts retraction on the following pass.
+[S2 Obj64 initialization and movement](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L52705-L52813).
+
+In KiS2 MTZ2, the observed restarts for slot 19's stomper at
+`$0680,$0194` are frames 2370, 2567 and 2764. The 197-pass cycle
+puts the first dispatch at 2173. The native head is at `$01AC` on
+contact frame 2766.
+The stock MTZ3 route independently exercises slot 26 at
+`$0620,$05A0`: frame 1443 materialization, 1444 first dispatch, 1641
+next extension and 1740 first retraction of that cycle. A prior draft
+that advanced motion once in the constructor put the KiS2 stomper
+one pass ahead, including MTZ2 frame 2765 and MTZ3 frame 2251.
+
+The focused object fixture moves the camera to admit the stomper
+through normal placement, observes base Y before dispatch and then
+checks the first extension and the next extension 197 passes later.
+
+The queued gate used Java 25 and the verified ROMs from the catalogue.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=TestKis2CompleteEmeraldsSeg23Mtz1SegmentTraceReplay,TestKis2CompleteEmeraldsSeg24Mtz2SegmentTraceReplay,TestKis2CompleteEmeraldsSeg25Mtz3SegmentTraceReplay,TestS2Mtz3LevelSelectTraceReplay,TestSonic2ObjectBugFixes,TestObjectPlacementManager,TestS2ColocatedObjectPlacement,TestMTZSpringWallObjectInstance" -Dtrace.context.diagnosticChars=full -Dopenggf.surefire.reports=target/surefire-kis2-obj64 -Dopenggf.trace.reports=target/trace-kis2-obj64 test -B
+```
+
+| Replay | Rows compared | Error groups before → after | First error before → after |
+| --- | ---: | ---: | --- |
+| KiS2 MTZ1 | 11,358 | 3,957 → 3,957 | 7338 `g_speed` unchanged |
+| KiS2 MTZ2 | 11,893 | 5,446 → 5,133 | 2766 `x` `$0635/$063B` → 3649 `x_speed` `$0212/$0400` |
+| KiS2 MTZ3 | 13,804 | 8,665 → 8,665 | 4486 `dynamic_art.edge[0].mapping_frame` unchanged |
+| Stock MTZ3 level select | 15,705 | 0 → 0 | Green |
+
+All 87 focused tests passed. The stock control and three KiS2 replays reached
+their full comparison gates with zero skips, bootstrap errors or comparison
+warnings. The three KiS2 assertions account for Maven's failure exit. MTZ1
+and MTZ3 reports match their parent reports. MTZ2 removes 1,896 divergent
+frame-and-field pairs and adds 179 later ones. At 3649 the native player
+transforms with 54 rings while the engine continues gliding. This run
+uses the lane source without L5's carried `Emerald_count` import.
+
+The machine admission took about 37 minutes. Maven admission took
+391 seconds, and the build and test execution took 2 minutes 1 second.

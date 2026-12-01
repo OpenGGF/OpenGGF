@@ -849,22 +849,32 @@ class TestSonic2ObjectBugFixes {
     }
 
     @Test
-    void mtzTwinStompersPrimeRomMainTicksBeforeFirstContactFrame() throws Exception {
-        MTZTwinStompersObjectInstance stomper = new MTZTwinStompersObjectInstance(
-                new ObjectSpawn(0x0620, 0x05A0, Sonic2ObjectIds.MTZ_TWIN_STOMPERS, 0x01, 0, false, 0),
-                "MTZTwinStompers");
-        stomper.setServices(new StubObjectServices());
+    void mtzTwinStomperMovesOnDispatchAndRestartsAfterItsNativeCycle() {
+        var spawn = new ObjectSpawn(0x0290, 0x05A0, Sonic2ObjectIds.MTZ_TWIN_STOMPERS, 0x01, 0, false, 0);
+        var camera = mock(Camera.class);
+        var services = new com.openggf.level.objects.TestObjectServices().withCamera(camera);
+        var objects = new ObjectManager(List.of(spawn), new Sonic2ObjectRegistry(), 0,
+                null, null, null, camera, services);
+        services.withDirectObjectManager(objects);
+        objects.enableExecThenLoadPlacement();
+        objects.reset(0);
+        assertTrue(objects.getActiveObjects().isEmpty());
 
-        assertEquals(0x05A8, stomper.getY(),
-                "Obj64 must enter the engine contact window with the ROM's first two main ticks consumed");
-        assertEquals(8, intField(stomper, "extension"));
-        assertEquals(0x5A, intField(stomper, "timer"));
+        objects.update(0, null, List.of(), 0, false);
+        when(camera.getX()).thenReturn((short) 0x80);
+        objects.postCameraPlacementUpdate(0x80);
+        var stomper = (MTZTwinStompersObjectInstance) objects.getActiveObjects().iterator().next();
 
-        stomper.update(0, new TestablePlayableSprite("sonic", (short) 0x0600, (short) 0x05F0));
+        assertEquals(0x05A0, stomper.getY());
+        objects.update(0x80, null, List.of(), 1, false);
+        assertEquals(0x05A8, stomper.getY());
 
-        assertEquals(0x05B0, stomper.getY(),
-                "The following Obj64_Main dispatch continues the ROM 8 px/tick extension cadence");
-        assertEquals(0x10, intField(stomper, "extension"));
+        for (int pass = 2; pass <= 197; pass++) {
+            objects.update(0x80, null, List.of(), pass, false);
+        }
+        assertEquals(0x05A0, stomper.getY());
+        objects.update(0x80, null, List.of(), 198, false);
+        assertEquals(0x05A8, stomper.getY());
     }
 
     @Test
