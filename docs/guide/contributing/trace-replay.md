@@ -423,11 +423,19 @@ replay bootstrap; it does not record native evidence or certify parity.
 
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off exec:java \
+  -Dopenggf.headless.gl=surfaceless-egl \
   "-Dexec.mainClass=com.openggf.tools.TraceCaptureTool" \
-  "-Dexec.args=--trace <segment-dir> --clip frames:0:40 --out-dir <outside-repo-dir>"
+  "-Dexec.args=--trace <id|name|segment-dir> --clip frames:0:40 --out-dir <outside-repo-dir>"
 ```
 
-An individual segment under a validated `run_manifest.json` may resolve that
+For a Sonic CD stage, also pass `-Dsoniccd.disc.path=/absolute/path/to/disc.chd`
+or a verified USA CUE. Supply the original BK2 with `--movie` if the movie
+is stored outside the trace and its catalog. To compare a stage without GL,
+use `--verify 0,40` in place of the clip and output arguments. Verification
+drives every row up to the last requested row, uses the same completed-sample
+comparison as the CD stage replay tests, and reports the first divergent field.
+
+An individual cartridge segment under a validated `run_manifest.json` may resolve that
 run's declared movie. Game/run/source identity, segment membership, offset,
 count and profile must match; unsafe source paths are rejected. Shared movie
 placement retains priority over the local run movie. This is single-segment
@@ -437,8 +445,7 @@ for graphics prerequisites, clipping, output and observation limits.
 
 ## Recording Or Refreshing A Trace
 
-The native BizHawk headless harness is the canonical recorder for all three
-games and all production profiles. Every output uses one strict contract:
+The native BizHawk headless harness is the canonical recorder for Sonic 1, Sonic 2, Sonic 3 & Knuckles and ordinary Sonic CD (USA) stages. Every output uses one strict contract:
 `trace_schema: 5`. Ordinary level rows have 42 columns, or 43 when the recording
 carries the trailing `life_count` column; game/profile selects
 the dedicated S1/S2/S3K special-stage width. A v5 timing file has one grammar,

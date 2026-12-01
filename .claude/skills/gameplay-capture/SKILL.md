@@ -43,9 +43,11 @@ Headless Return to hub remains unsupported.
 
 Sonic CD: `--game scd` with `-Dsoniccd.disc.path=<the USA .cue or .chd>` or `-Dsoniccd.media.root=<dir holding USA/<disc>.cue>`
 on the JVM; `--zone R11B` names a stage program, or `--zone ppz --act N` with
-N 1-10 in the zone's stage order. `TraceCaptureTool` films a Sonic CD trace
-directory given by path (outside the trace catalogue), and
-`SonicCdEndingCaptureTool --ending good|bad` films an ending.
+N 1–10 in the zone's stage order. This path plays stock Sonic CD BK2 input
+from the selected stage. To follow a recorded V5 stage's exact BK2 offset,
+lag cadence and native observations, use [TraceCaptureTool](../trace-capture/SKILL.md)
+with a catalog name, index or directory path. Use
+`SonicCdEndingCaptureTool --ending good|bad` to film an ending.
 
 It is not parity evidence and does not read traces. For rendering an existing trace
 replay use `trace-capture`; for authoring the input log use `bk2-input-authoring`.

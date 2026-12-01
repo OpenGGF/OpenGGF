@@ -602,9 +602,10 @@ under the matching area heading; see the
   the V-INTs the console dropped, under two timing-contract extensions the
   owner approved on 2026-11-13. A checkpoint or time-warp load uses the graphics list
   selected by its stage program when looking up measured timings. The capture tools can film Sonic CD
-  (`--no-hud` leaves the HUD out; a trace clip may run past the recording's
-  last row into the game's own flow, such as a time warp; lag-free clips retain
-  every replayed gameplay step). Queued test runs
+  by trace name, catalog index or path. Video export and no-GL `--verify` use
+  the same stage replay and comparison as the headless tests. `--no-hud` hides
+  the HUD, and a clip can continue past the trace into the game's own flow,
+  such as a time warp. Queued test runs
   pass a USA CHD found in the project folder as `-Dsoniccd.disc.path`
   (identified by its CHD header; the disc is verified whole when opened), so the
   single-disc Sonic CD tests run without a hand-set media root; the regional
