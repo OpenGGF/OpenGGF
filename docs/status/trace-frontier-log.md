@@ -125843,3 +125843,50 @@ The first three remaining mismatches are ring-award timing. Each recorded
 first payout spawns a ring. The fleet's hardware-timing boundary excludes
 placing the native interrupt before the first reel clock read. These traces
 retain their recorded frontiers at frames 248, 232 and 232 respectively.
+
+## 2026-12-01 — Lava Reef collapsing slab and crusher cleanup
+
+The collapsing slab's armed timer reaches the branch from `loc_39CA8`
+(sonic3k.asm:77455-77464) to `loc_39D84` (sonic3k.asm:77545-77597).
+This pass allocates the fragments and skips `SolidObjectTop`. Sonic is
+still descending at frame 211 of the complete run, while Tails retains
+the slot's standing bit. From the following pass, `loc_39CE8`
+(sonic3k.asm:77482-77496) resolves contact before ticking the timer
+and releases the riders detected by the last call. The slab now owns
+those calls through the manual solid checkpoint. Standing latches
+belong to the live slab slot while the placement is eligible to respawn.
+
+The crusher's `loc_90368` (sonic3k.asm:197296-197305) restores two
+archives through the global module queue before the palette write and
+deletion. Knuckles' LRZ recording shows direct work from $16F334 and
+$16F4E6, the payloads of Fireworm Segments $16F332 → $A240 and
+Iwamodoki $16F4E4 → $A600. The waiting queue fingerprint independently
+matches the second ROM archive. The cleanup now submits both through
+the existing paired queue, where accepted work can outlive the crusher.
+
+The R7 fleet baseline is `f875283ace`. The candidate was tested over
+`a2dbf44f04`. Both comparison gates reached all planned rows with zero warnings.
+
+| Replay | First error before → after | Report rows / planned | Groups before → after | Removed / added error frame-field pairs |
+| --- | --- | ---: | ---: | ---: |
+| `TestS3kLrzCompleteRunTraceReplay` | 211 `y_speed` $07E2 / $0000 → 1311 `tails_g_speed` $0000 / $00C8 | 38,637 / 38,755 | 8,006 → 8,101 | 84,660 / 74,953 |
+| `TestS3kKnucklesSuperLrzSegmentTraceReplay` | 950 `queue.s3k_kos_direct.busy` true / false → 2802 `y_speed` -$0007 / $00F9 | 3,199 / 3,337 | 150 → 138 | 25 / 0 |
+
+Report row counts are identical before and after. The complete run has
+9,707 fewer failing frame-field pairs even though the number of grouped
+spans rises by 95. Its additional pairs start at frame 1311 on rows that
+already had a baseline error. Neither replay added errors on previously
+clean rows.
+
+The queued Java 25 command used `-Dmse=off -Ptrace-replay-r7` with the
+verified original ROM and surfaceless EGL. It selected the two trace classes
+above plus `TestSolidObjectManager`, `TestLrzRockCrusher`,
+`TestLrzRockCrusherResources`, `TestLrzRockCrusherTimerLifecycle`,
+`TestRewindArchitectureGuard`, `TestRemainingRewindTailInventory`,
+`TestRewindHarnessCoverageRatchet`, `TestS3kAiz1SkipHeadless`,
+`TestSonic3kLevelLoading`, `TestSonic3kBootstrapResolver` and
+`TestSonic3kDecodingUtils`. All 199 focused cases passed. The remaining
+two results are the replay assertions above. There were zero skips or
+execution errors. The isolated slab witness failed on the old code at the
+collapse-pass landing assertion. Reports are under
+`target/l1-lrz-slab-crusher`.

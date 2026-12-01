@@ -62,6 +62,18 @@ Historical slice3 baseline: **21 built a `PlaceholderObjectInstance`**, `$9A` an
 3a and 3c, 83 after `$21`, 77 after `$22`, 75 after `$9C`); 331 live rings (332 records minus
 the leading `(0,0)` sentinel). The baseline only ratchets down.
 
+## Collapsing slab and crusher cleanup (2026-12-01)
+
+`TestSolidObjectManager.lrzSlabSkipsOnlyTheCollapsePassAndResolvesBeforeFinalRelease`
+covers an existing Tails ride, Sonic's attempted landing during collapse, and
+the final contact pass before both riders are released. The slab's standing
+latches stay with its live slot when the placement becomes eligible to respawn.
+`TestLrzRockCrusherResources.cleanupRestoresBothEnemyArchivesThroughTheGlobalQueue`
+covers the two ordered archive submissions at crusher retirement. The cartridge
+witnesses are the Sonic + Tails complete run and standalone Knuckles LRZ.
+Broader routes, viewports, donors, and native presentation retain the obligations
+listed in this matrix.
+
 ## Sinking-rock art binding correction (2026-09-29)
 
 Base: `dfd74e9791f663279f097b3cb0a52c27f71b3936`, current `develop` worktree.
@@ -1500,8 +1512,9 @@ was rejected because the production upload/refresh owner was missing.
 source/destination identity, all three three-piece frames, every decoded pixel,
 renderer refresh and readiness claim. Art binding is viewport/donor/roster
 independent; existing crusher tests retain both camera windows and all widths.
-Native whole-scene matching and broader act certification remain inherited gaps,
-as does the previously documented enemy-art requeue at cleanup.
+Native whole-scene matching and broader act certification remain inherited gaps.
+The [December cleanup follow-up](#collapsing-slab-and-crusher-cleanup-2026-12-01)
+covers the enemy-art requeue.
 
 Issue 3 validation on parent `a43ebce782`: queued Maven `-Dmse=off
 -Dtest=TestLrzRockCrusherResources,TestLrzRockCrusher,TestSonic3kPlcArtRegistry#s3kArtRegistryMappingsStayWithinSaneSpriteSheetLimits,TestPatternSpriteRendererCorruptionGuard

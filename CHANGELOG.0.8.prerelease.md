@@ -48,6 +48,10 @@ under the matching area heading; see the
 - **Sandopolis spawning sand blocks** seat landing players with their incoming
   collision radius before the standing pose is restored.
 
+- **Lava Reef's collapsing slabs** preserve existing riders on the pass that
+  starts the collapse and resume catching players on the following pass. The
+  rock crusher restores Fireworm and Iwamodoki art when it retires.
+
 - **Sky Sanctuary** now matches the cartridge's diagonal bridge release,
   rotating-platform jump, retracting-spring contact, arena-camera bounds and GHZ replica chain timing.
 

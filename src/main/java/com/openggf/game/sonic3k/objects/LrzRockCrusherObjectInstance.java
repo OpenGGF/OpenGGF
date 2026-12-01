@@ -5,9 +5,11 @@ import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
+import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
@@ -28,6 +30,8 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 
 /**
@@ -81,7 +85,7 @@ import java.util.List;
  *   <li>{@code loc_90338} (:197274-197280): {@code bset #7,status(a0)} on the frame {@code $2E}
  *       reaches {@code $40} -- the flicker the pieces read -- {@code MoveSprite2}, then
  *       {@code Obj_Wait}; {@code loc_90352} re-arms the wait for {@code $BF} frames and
- *       {@code loc_90368} (:197287-197296) requeues the two badnik art modules, restores
+ *       {@code loc_90368} (:197296-197305) requeues the two badnik art modules, restores
  *       {@code Pal_LRZ1} and deletes the crusher.</li>
  * </ol>
  *
@@ -429,13 +433,20 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
         }
     }
 
-    /**
-     * {@code loc_90368} (sonic3k.asm:197287-197296). The two badnik art modules it requeues belong
-     * to {@code Obj_Fireworm} and {@code Obj_Iwamodoki}. Their standalone sheets remain intact,
-     * but restoring the native shared tile bank is still an unimplemented cleanup obligation.
-     * This currently restores the palette and deletes.
-     */
+    /** ROM {@code loc_90368} (sonic3k.asm:197296-197305). */
     private void cleanUp() {
+        var services = services();
+        if (services.currentLevel() instanceof Sonic3kLevel && services.kosinskiModuleQueue() != null) {
+            try {
+                // The global FIFO keeps accepted work after this slot deletes.
+                S3kRuntimeArtCoordinator.queueGlobalPatternModule(services,
+                        Sonic3kConstants.ART_KOSM_FIREWORM_SEGMENTS_ADDR, 0xA240);
+                S3kRuntimeArtCoordinator.queueGlobalPatternModule(services,
+                        Sonic3kConstants.ART_KOSM_IWAMODOKI_ADDR, 0xA600);
+            } catch (IOException failure) {
+                throw new UncheckedIOException("Unable to restore LRZ crusher enemy art", failure);
+            }
+        }
         restorePalette();
         ObjectLifetimeOps.expireDynamic(this);
     }

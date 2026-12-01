@@ -152,6 +152,12 @@ timer boundary. Scattered-ring recollection remains V-int-origin dependent under
 [S2 replay limits at sub-frame load boundaries](known-discrepancies.md#s2-replay-limits-at-sub-frame-load-boundaries);
 progressive HUD pixels and integrated recollection remain lead qualification work.
 
+LRZ1 slab and crusher maintenance (2026-12-01): the
+[Act 1 matrix](../architecture/validation/levels/s3k-lrz-act1.md#collapsing-slab-and-crusher-cleanup-2026-12-01)
+records the collapse-pass rider, final release and crusher art submission
+checks. Broader cold routes, viewport, donor and native presentation
+obligations remain open.
+
 LRZ title-owned enemy art (2026-11-07): the [submission audit](../architecture/audits/2026-11-07-lrz-enemy-art-submission.md)
 and [Act1](../architecture/validation/levels/s3k-lrz-act1.md) /
 [Act2](../architecture/validation/levels/s3k-lrz-act2.md) matrices record the native
