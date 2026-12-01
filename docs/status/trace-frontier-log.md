@@ -125629,10 +125629,13 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments "-Dtest=TestS3kS
   warnings. Eight error spans began before row 93 in the archive and zero
   do in the candidate. The grouped error total rises from 1,069 to 1,204
   after the restored prefix reaches a different collision.
-- `LoadLevelLoadBlock` (`sonic3k.asm:9737-9746`) selects the post-intro
-  resources, and `SpawnLevelMainSprites` (`sonic3k.asm:8143-8158`) bypasses
-  the plane actor on a saved return. The AIZ1 bootstrap now uses the admitted
-  return provenance already supplied before loading.
+- `loc_9D02` (`sonic3k.asm:12708-12712`) tests
+  `Special_bonus_entry_flag`, restores the saved zone and act, and sets
+  bit 7 of `Last_star_post_hit`. `LoadLevelLoadBlock`
+  (`sonic3k.asm:9737-9746`) selects the post-intro resources, and
+  `SpawnLevelMainSprites` (`sonic3k.asm:8143-8158`) bypasses the plane.
+  The AIZ1 bootstrap uses the existing declared return entry supplied to
+  the loader.
 - The new frontier is the AIZ rock at `$1D00,$04A9`. In row 93, Sonic is at
   its exact padded left edge `$1CDD`. The engine sets the push bit, then
   zeroes his speed at row 94. The rock was destroyed before the giant-ring
@@ -125651,3 +125654,23 @@ failures, errors or skips using the verified ROMs and surfaceless EGL:
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off -Dopenggf.headless.gl=surfaceless-egl "-Dtest=TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestAiz2ForestRingCameraGeneration,TestLevelEntryProvenance#savedAiz1EntryLoadsWithoutThePlaneIntroWhenIntrosAreEnabled" -Dopenggf.surefire.reports=target/surefire-l8-keep-green test -B
 ```
+
+## Pachinko vertical orb lifetime — 2026-12-01
+
+`TestS3kSonicTailsPachinko2BonusTraceReplay` advances from row 469
+`x_speed` (ROM `$04F3`, engine `$0100`) to row 1443 `tails_y`
+(ROM `$0632`, engine `$062E`). Grouped errors fall from 443 to 300
+across 3,571 comparison rows, with a complete replay gate and zero warnings.
+The opening AIZ and first and third Pachinko report bodies match the fleet
+archive. Pachinko 1 still awards an attracted ring early at row 180.
+
+`loc_4A31A` (`sonic3k.asm:96890-96907`) and `loc_49B4E`
+(`sonic3k.asm:96352-96371`) retire orbs beyond the inclusive `$200` band
+and release their placement latch. Keeping stale slots occupied changed the
+relative dispatch order of a reward and a magnet at row 469. The released
+reward now follows the magnet and its velocity write takes effect.
+
+The queued selection ran 85 tests with two open replay failures, zero
+execution errors and zero skips. It covered the inclusive band edge for
+both orb types, the persistent destruction latch and the AIZ keep-green set.
+See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-vertical-orb-lifetime--2026-12-01).

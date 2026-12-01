@@ -78,6 +78,8 @@ public class PachinkoMagnetOrbObjectInstance extends AbstractObjectInstance impl
                 updatePlayer(playable, vIntRunCount);
             }
         }
+        // loc_4A408 (sonic3k.asm:96988-96998) checks the band after both players.
+        PachinkoVerticalBand.retireOutsideBand(this, tryServices());
     }
 
     private void updatePlayer(AbstractPlayableSprite player, int vIntRunCount) {
@@ -197,9 +199,9 @@ public class PachinkoMagnetOrbObjectInstance extends AbstractObjectInstance impl
         // sonic3k.asm:26722-26740) sees the release press on the correct frame.
         // ROM sub_4A428 loc_4A5AA (sonic3k.asm:97137): `move.b #1,object_control(a1)`
         // sets ONLY bit 0 (movement-suppress) of object_control, not bit 7. The
-        // Sonic_Control dispatcher's own TouchResponse gate (sonic3k.asm:22055-22058:
+        // Sonic_Control's TouchResponse gate, loc_10C7E (sonic3k.asm:22054-22058):
         // `move.b object_control(a0),d0 / andi.b #$A0,d0 / bne.s locret_10C8E / jsr
-        // (TouchResponse).l`) only skips TouchResponse (which runs BOTH
+        // (TouchResponse).l` only skips TouchResponse (which runs BOTH
         // Test_Ring_Collisions/GiveRing and the general Touch_Loop) when bits 5 or 7
         // ($A0) are set -- bit 0 alone (this orb's capture flag) leaves TouchResponse
         // running every frame. The bit-7 "full control" state used here previously

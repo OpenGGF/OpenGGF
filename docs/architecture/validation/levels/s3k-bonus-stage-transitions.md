@@ -2368,3 +2368,30 @@ Root owns the
 combined smoke and integration. Existing cold traversal, portal/return products,
 viewport/donor/character/team breadth, native pictures/audio and whole-mode
 qualification remain open.
+
+## Pachinko vertical orb lifetime — 2026-12-01
+
+The item orb's `loc_4A31A` (`sonic3k.asm:96890-96907`) and the magnet
+orb's `loc_4A408` (`sonic3k.asm:96988-96998`) run their vertical
+lifetime checks after the object behavior. The converted floating reward
+advances its position before taking the same item-orb path through
+`loc_4A354` (`sonic3k.asm:96915-96918`). The round bumper already applied
+this band. Its earlier Pachinko 1 investigation found that stale bumpers
+filled the free slots and blocked the placement at `$01C4,$0148` at row
+2704. The bumper now uses the same implementation as the orbs.
+
+The native `loc_49B4E` check (`sonic3k.asm:96352-96371`) subtracts the
+trailing camera chunk from the object's Y chunk, compares the unsigned
+word with `$200` and clears the placement latch on retirement. The
+orb regression tests the inclusive edge for both placed orb types.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments -Dopenggf.headless.gl=surfaceless-egl "-Dtest=TestS3kSonicTailsPachinkoBonusTraceReplay,TestS3kSonicTailsPachinko2BonusTraceReplay,TestS3kSonicTailsPachinko3BonusTraceReplay,TestPachinkoItemOrbObjectInstance,TestPachinkoMagnetOrbObjectInstance,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestAiz2ForestRingCameraGeneration,TestS3kSonicTailsAizSegmentTraceReplay,TestPersistentRespawnDestroyLatchRoundTrip" -Dopenggf.surefire.reports=target/surefire-l8-orbs -Dopenggf.trace.reports=target/trace-reports/l8-orbs test -B
+```
+
+The verified locked-on ROM run passed 83 of 85 cases with zero skips or
+execution errors. Pachinko 2's first error advances from row 469
+`x_speed` to row 1443 `tails_y`, with 443 to 300 grouped errors over
+3,571 comparison rows. The first Pachinko report still shows the row 180
+ring award and the third is green. Both complete report bodies equal the
+fleet archive. The opening AIZ replay and forest-loop regression pass.
