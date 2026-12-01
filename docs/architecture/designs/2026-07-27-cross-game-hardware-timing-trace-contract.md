@@ -421,6 +421,73 @@ values or Time Stones. The special-stage results run inside SPMM
 completion. The next level is a separate RunMMD load with the existing
 level-entry edge. Continuous comparison still uses the physical cursor.
 
+### 2026-12-01 approved extension: Sonic CD special-stage fade lag
+
+The owner approved dedicated entry-fade lag admission for Sonic CD campaign
+special-stage replay. SPMM `Start` first prepares white and waits for one
+VSync, then `FadeFromWhite` transforms the palette in eight passes for each of
+three channels. Each pass visits 64 colors before arming another VSync.
+Only after the fade returns does the main loop request the first SPSS update
+(`Start`, Special Stage/Main.asm:162–170; `FadeFromWhite`,
+Special Stage/Main.asm:2493–2561; `MainLoop`, Special Stage/Main.asm:174–189;
+`UpdateStage`, Special Stage/Main.asm:2137–2156).
+An interrupt with an unarmed VSync takes `VInt_Lag`. It skips palette
+publication, controller sampling and the ordinary completion path
+(`VInterrupt`, Special Stage/Main.asm:884–905;
+`VInt_CopyStage1_1`, Special Stage/Main.asm:921–926;
+`VInt_Lag`, Special Stage/Main.asm:999–1007).
+
+The [campaign candidates](../plans/2026-11-30-sonic-cd-trace-parity.md)
+enter at BK2 row 9108 and share their controller and observation prefix.
+The native interrupt probe observed one entry on every row. Of those,
+16 between 9117 and 9147 took the lag branch. The 25th ordinary VSync was
+on row 9148 and the first post-fade gameplay update was visible on row
+9149. The independent USA native `rehost-special/ss8-terrain` capture has
+25 consecutive serviced fade VSyncs (probe frames 2598–2622), then its
+first post-fade update on frame 2623. Both windows establish the boundary
+between the final fade service and the first gameplay row. The physical
+spacing depends on native execution time between successive VSyncs.
+
+**Recorder and grammar.** The USA recorder qualifies the installed SPMM
+V-INT vector and opcodes. During the interval starting at `Start`'s first
+fade VSync and ending at its return from `FadeFromWhite`, it observes
+actual execution of `VInt_Lag`. It requires one qualified interrupt per
+represented row and exactly 25 ordinary VSyncs. The special-stage member
+emits `special_stage_fade_timing.jsonl` or its gzip form. Each event uses
+exactly the three fields shown below.
+
+```jsonl
+{"event":"special_stage_fade_lag","raw_frame":9,"handler":"vint_lag"}
+{"event":"special_stage_fade_end","raw_frame":40,"handler":"vint_copy_stage1_1"}
+```
+
+The strictly increasing, zero-based `raw_frame` values are physical rows
+relative to this member. Row zero is the first ordinary VSync. The sole
+end marker follows every lag event, lies inside the member and can be no
+earlier than row 24. It is emitted on the final ordinary VSync row after
+qualifying the return from `FadeFromWhite`. The loader rejects events on or
+outside the recorded phase, incorrect handler names, duplicate fields or
+rows, and out-of-order events before driving the movie. It accepts older
+members with no companion as unobserved.
+
+**Playback authority.** The port admits a lag event only on the existing
+run cursor and only while the production owner is within its entry fade.
+The owner consumes the physical frame and retains its pending step. The
+ordinary VSync path alone advances the palette and samples the controller.
+The end marker bounds validation. It supplies no release or progress to
+playback. The owner's 25 ordinary VSyncs finish the fade, and the next
+physical frame exposes the first gameplay update. The companion carries no
+gameplay values, timers, palette progress, or hardware work identities, and
+it creates or selects no work. The port reads no physics or auxiliary
+observations and never keys on a frame number, zone, route or game name.
+The guard confines the stream to its timing port and CD run coordinator
+and confines admission to the production fade owner.
+
+This scope covers the already-entered SPMM stage's white fade. It excludes
+results and its fades, disc readiness, actual lost V-INTs, and later gameplay
+waits. Normal play runs the same fade and gameplay boundary without recorded
+lag. Exact live hardware pacing remains outside this extension.
+
 ### 2026-08-20 coverage status: contract, implementation, fixtures
 
 Three questions have three different answers, and conflating them has already

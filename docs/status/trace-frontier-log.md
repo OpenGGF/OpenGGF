@@ -125661,3 +125661,48 @@ campaigns and the strict R11A and R51A replays. `TestSonicCdFixtureFrontier`
 tables matched byte-for-byte for `rehost-fixtures` (70 payloads,
 57,049 rows) and `rehost-long` (28 payloads, 149,633 rows).
 No payload changed its frontier or coverage.
+
+## 2026-12-01 - Sonic CD special-stage entry fade lag admission
+
+The OpenGGF development base is `9fc50643ff` (the merge of #641). The
+failed R11A giant-ring visit first diverged inside SPMM at BK2 row 9132
+on the harness head. Native held mapping frame $00 and the engine had
+advanced to $01. The won visit shares its input and native comparison
+prefix through the first post-fade update.
+
+TraceChaser `64e3e3830d` recaptured both controller-only visits with
+`bizhawk-headless/run.sh --scd-run` on verified USA media. The V5 validator
+passed both captures. Each frozen inventory comparison preserved all 15
+existing files, including the source movie, and added one identical
+compressed timing companion. The companion has 16 lag events on BK2 rows
+9117 through 9147 and the observed final fade VSync on 9148. Both native
+visits first expose the gameplay update on 9149. The independent Stage 8
+capture corroborates the update boundary with no lag during its 25 fade
+VSyncs. See the [approved timing scope](../architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md#2026-12-01-approved-extension-sonic-cd-special-stage-fade-lag).
+
+On camera-inclusive engine head `0ea5051db5` (develop `f590d48f92`),
+a scratch diagnostic drove `CdRunReplaySession` and `HeadlessGameBoot`
+continuously from R11A with the original movies. Both runs compared all
+6,365 R11A rows, entered the special stage at BK2 9108, and matched its
+entire span, 5,137 rows for the failed visit and 2,113 rows for the win.
+They first disagree at the transition to results.
+
+| Visit | First divergence before | First divergence after |
+| --- | --- | --- |
+| Failed | BK2 9132, mapping frame $00 native / $01 engine | Results enters at BK2 14267, native 14289 |
+| Won | BK2 9132, mapping frame $00 native / $01 engine | Results enters at BK2 11243, native 11265 |
+
+The new frontier lies between the end of the stage and the first result
+screen VSync. Native runs `FadeToWhite`, waits for the sub-CPU response,
+clears the old stage data and prepares the results screen
+(`Results`, Special Stage/Main.asm:281–353). This diagnostic reached no
+return-level rows. A scratch copy with only lag event 39 removed advanced
+on BK2 9148 and reported mapping frame $00 native / $01 engine. The
+unpaced Stage 8 diagnostic agreed on 25 successive fade VSyncs and the
+first update at native frame 2623.
+
+`python3 tools/testing/run_categories.py --base f590d48f92 --workers 2 --headless-gl surfaceless-egl --run`
+compiled the same head, selected 44 ordinary classes plus guards and
+ended `VERDICT INCOMPLETE` before starting tests. Preparation took 99.04 s.
+Maven admission used the remaining wall budget (777.89 s measured queue
+wait). No ROM inputs were missing.
