@@ -99,6 +99,10 @@ public final class RewindRoundTripHarness {
             new ObjectSpawn(0x100, 0x100, 1, 0, 0, false, 0);
 
     private static final Map<String, String> GRAPH_COVERED_ISOLATED_PROBE_CLASSES = Map.ofEntries(
+            Map.entry("com.openggf.game.sonic3k.objects.MhzSwingVineObjectInstance$Segment",
+                    "com.openggf.game.sonic3k.objects.TestMhzSwingVineObjectInstance"),
+            Map.entry("com.openggf.game.sonic3k.objects.MhzSwingVineObjectInstance$Handle",
+                    "com.openggf.game.sonic3k.objects.TestMhzSwingVineObjectInstance"),
             Map.entry("com.openggf.game.sonic3k.objects.MhzMushroomCatapultObjectInstance$CenterCap",
                     "com.openggf.tests.TestS3kMhzCatapultDispatch"),
             Map.entry("com.openggf.game.sonic3k.objects.MhzMushroomCatapultObjectInstance$SideCap",

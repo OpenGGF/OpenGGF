@@ -1445,10 +1445,14 @@ final class ObjectTouchResponseController {
             if (hadRings && !player.hasShield() && !suppressLostRingSpawn) {
                 // Requires the concrete playable type, but still goes through ObjectServices.
                 if (player instanceof AbstractPlayableSprite aps) {
-                    // ROM Obj37 allocation becomes visible after the current player slot's
-                    // hurt handling, but later playable slots do not refresh their CPU
-                    // interact latch from those new rings until their next object tick.
-                    objectManager.services().spawnLostRingsAfterCurrentFrame(aps, currentFrameCounter - 1);
+                    var level = objectManager.services().levelManager();
+                    if (level != null && objectManager.touchUsesPreviousCollisionResponseList()
+                            && objectManager.lostRingRemainderAllocatesAfterOwnerSlot()) {
+                        com.openggf.level.LevelLostRingSpawnInternalAccess.admitPlayerTouchSpill(
+                                level, aps, currentFrameCounter - 1);
+                    } else {
+                        objectManager.services().spawnLostRingsAfterCurrentFrame(aps, currentFrameCounter - 1);
+                    }
                 }
             }
             player.applyHurtOrDeath(sourceX, cause, hadRings);

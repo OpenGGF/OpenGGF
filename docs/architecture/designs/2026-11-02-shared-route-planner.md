@@ -100,7 +100,7 @@ constructor. `RouteFiles.writeNew` requires matching evidence.
 **Goals are data.** `GoalProgram(routeGuard, legs)`; each `Leg(goal, guard, hints, maxRows)`
 (graft from A). The goal is the completion test. The guard is enforced on every row of the leg,
 in search and in replay: hurt, death, ring loss, unexpected boundaries, overshoot. Goals are
-`Reach`, `Acquire`, `Maintain`, `WaitFor`, `Achieve`, `EnterBoundary` and `Follow`; `RouteGoals`
+`Reach`, `Acquire`, `Maintain`, `WaitFor`, `Achieve`, `Motion`, `EnterBoundary` and `Follow`; `RouteGoals`
 provides the user's words (`board`, `ride(until)`, `attach`, `hold(until)`, `awaitPhase`,
 `defeat`, `cross`). Steering numbers stay private to `NativeRouteSteering`.
 

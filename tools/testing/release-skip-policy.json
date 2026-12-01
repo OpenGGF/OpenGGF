@@ -2064,6 +2064,13 @@
       "note": "user's Sonic CD disc"
     },
     {
+      "match": "com.openggf.tools.TestSonicCdCaptureTools#verifyUsesTheHeadlessR11aK2ComparisonAndReportsAnAlteredObservation",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/tools/TestSonicCdCaptureTools.java:71",
+      "allowed_when_absent": "soniccd_native",
+      "note": "Sonic CD disc and R11A K2 native capture"
+    },
+    {
       "match": "com.openggf.tools.TestSonicCdCaptureTools#traceCaptureFilmsAFixtureWhoseFramesFollowTheNativeTrace",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/tools/TestSonicCdCaptureTools.java:71",

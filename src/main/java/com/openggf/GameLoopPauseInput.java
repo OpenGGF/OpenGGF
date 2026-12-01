@@ -12,6 +12,9 @@ import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.NativeLevelInputOwner;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.session.EngineServices;
+import com.openggf.game.presentation.TransportHud;
+import com.openggf.mods.mutators.MutatorPauseMenuAccess;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -41,7 +44,7 @@ final class GameLoopPauseInput {
             publishPlayback.run();
             recordedNativeOwnsPause = nativeOwner.handleInput(input);
         }
-        boolean ownsPause = recordedNativeOwnsPause || handleOverlay(mode.get(), input)
+        boolean ownsPause = recordedNativeOwnsPause || handleOverlay(mode.get(), input, userPaused)
                 || hostedRuns.ownsStart(mode.get());
         boolean hostPauseExit = userPaused && !ownsPause && handleHostPausedInput(mode.get(), input);
         var configurationOverlay = overlay(mode.get());
@@ -54,9 +57,25 @@ final class GameLoopPauseInput {
     }
 
     static boolean handleOverlay(GameMode mode, InputHandler input) {
-        if (ExternalFrameOrInputOwnership.active(com.openggf.game.session.EngineServices.current())) return false;
+        return handleOverlay(mode, input, false);
+    }
+
+    static boolean handleOverlay(GameMode mode, InputHandler input, boolean userPaused) {
         var overlay = overlay(mode);
-        return overlay != null && overlay.handleInput(input);
+        if (ExternalFrameOrInputOwnership.active(EngineServices.current())) {
+            MutatorPauseMenuAccess.cancel(overlay);
+            return false;
+        }
+        return MutatorPauseMenuAccess.handle(overlay, input, userPaused);
+    }
+
+    static boolean mutatorsOwnPause(LevelInputOverlay overlay) {
+        return MutatorPauseMenuAccess.isMutatorScreen(overlay) && overlay.pausesGameplay();
+    }
+
+    static TransportHud.Message mutatorPausePrompt(GameMode mode, InputHandler input) {
+        if (input == null || ExternalFrameOrInputOwnership.active(EngineServices.current())) return null;
+        return MutatorPauseMenuAccess.prompt(overlay(mode), input);
     }
 
     private static boolean handleHostPausedInput(GameMode mode, InputHandler input) {

@@ -1,7 +1,7 @@
 # Making your own traces
 
-Start with a short movie of one level. You need a verified game ROM, a BizHawk
-movie and a Linux x64 machine for capture. You do not need to write Java tests
+Start with a short movie of one level. You need a verified cartridge ROM or
+Sonic CD (USA) CUE/BIN and BIOS, a BizHawk movie and a Linux x64 machine. You do not need to write Java tests
 or publish a fixture to make your first trace.
 
 ```mermaid
@@ -150,6 +150,27 @@ python3 -m json.tool "$OUT/metadata.json"
 Look for the expected `game`, `zone`, `act` and `trace_frame_count`.
 You now have a trace candidate. A successful capture records what the ROM did;
 it does not mean OpenGGF can replay that route accurately.
+
+### Sonic CD (USA)
+
+Use the pinned USA CUE/BIN set and the Sega CD Model 1 US v1.10 BIOS for native
+capture. See the [Sonic CD stage recorder](../../../tools/tracechaser/bizhawk-headless/README.md#sonic-cd-stage-recorder)
+for media hashes and the compatible BK2 sync settings. Set absolute paths for
+`USA_CUE`, `USA_BIOS`, `MOVIE` and a new scratch directory `OUT`, then run
+from OpenGGF.
+
+```bash
+TRACECHASER="$PWD/tools/tracechaser"
+"$TRACECHASER/bizhawk-headless/run.sh" \
+  --scd-trace --cue "$USA_CUE" --bios "$USA_BIOS" --movie "$MOVIE" --output "$OUT" \
+  --tracechaser-root "$TRACECHASER" --input-repository-root "$PWD" \
+  --fixture-root "$PWD/src/test/resources/traces"
+python3 "$TRACECHASER/traces/validate_trace_v5.py" "$OUT"
+```
+
+This captures one ordinary stage and records its program ID (for example
+`R11A` for Palmtree Panic act 1 Present), BK2 offset and V-INT service timing.
+OpenGGF accepts a verified USA CUE or CHD when [verifying or filming the trace](trace-replay.md#rendering-an-existing-trace-segment).
 
 ## If something goes wrong
 

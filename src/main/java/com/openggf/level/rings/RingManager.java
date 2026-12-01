@@ -1128,6 +1128,22 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 slotsFullyReserved, true, forceDeferredOwnerRingClear, beyondNativeLimit, null, touchLayer);
     }
 
+    void admitNativeSpillOwner(AbstractPlayableSprite player, int ringCount) {
+        if (renderer == null) return;
+        var objects = levelManager.getObjectManager();
+        if (objects == null) return;
+        int slot = objects.allocateDynamicSlot();
+        if (slot < 0) return;
+        // HurtCharacter claims one slot (sonic3k.asm:21101-21121).
+        // loc_1A67A (sonic3k.asm:35588-35663) allocates the children on the owner's turn.
+        // loc_1A7B0 (sonic3k.asm:35692-35696) publishes the resulting ring.
+        var owner = LostRingObjectInstance.pendingSpillOwner(
+                lostRings.objectId, player.getCentreX(), player.getCentreY(), Math.min(ringCount, 32));
+        owner.captureNativeLossOwner(player);
+        owner.setTouchLayer(com.openggf.game.internal.PlayerStageRoutines.captureLostRingTouchLayer(player));
+        objects.spawnLostRingObjectAtSlot(owner, slot);
+    }
+
     void spillFromPendingOwner(LostRingObjectInstance owner, AbstractPlayableSprite player, int ringCount,
                                int frameCounter, int x, int y) {
         lostRings.spawnLostRings(player, ringCount, frameCounter, x, y, new int[0], false, false, false,

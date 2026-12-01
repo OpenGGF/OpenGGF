@@ -244,6 +244,29 @@ class TestMhzPulleyLiftObjectInstance {
     }
 
     @Test
+    void nativeP2IsReleasedWhenItsLatchedVisibilityClears() {
+        var registry = new ZoneForTestRegistry(Sonic3kZoneIds.ZONE_MHZ);
+        var pulley = (AbstractObjectInstance) registry.create(new ObjectSpawn(
+                0x1800, 0x0600, MHZ_PULLEY_LIFT, 1, 0, false, 0));
+        var tails = fallingPlayerAt(0x17CE, 0x062C);
+        var sonic = fallingPlayerAt(0x1900, 0x0660);
+        pulley.setServices(new TestObjectServices().withSidekicks(List.of(tails)));
+
+        tails.setRenderFlagOnScreen(true);
+        pulley.update(0, sonic);
+        assertTrue(tails.isObjectControlled());
+        int heldY = tails.getCentreY();
+
+        tails.setRenderFlagOnScreen(false);
+        pulley.update(1, sonic);
+
+        assertFalse(tails.isObjectControlled());
+        assertFalse(tails.isObjectMappingFrameControl());
+        assertEquals(heldY, tails.getCentreY(), "forced release returns before the pulley position write");
+        assertEquals(0, tails.getYSpeed(), "leaving the view does not jump-launch the rider");
+    }
+
+    @Test
     void hurtPlayerIsReleasedFromHeldPulleyWithoutLaunchVelocity() {
         Sonic3kObjectRegistry registry = new ZoneForTestRegistry(Sonic3kZoneIds.ZONE_MHZ);
         ObjectInstance pulley = registry.create(new ObjectSpawn(

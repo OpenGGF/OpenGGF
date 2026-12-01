@@ -3,11 +3,16 @@ package com.openggf.tools;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.control.InputHandler;
 import com.openggf.game.GameServices;
+import com.openggf.game.LevelInputOverlay;
+import com.openggf.game.presentation.TransportHud;
 import com.openggf.game.session.SessionManager;
+import com.openggf.graphics.PixelFontTextRenderer;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.mods.mutators.MutatorConfigurationScreen;
+import com.openggf.mods.mutators.MutatorPauseMenuAccess;
 import com.openggf.mods.mutators.MutatorWorldAccess;
+import com.openggf.mods.scene.host.SceneSurface;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,7 +35,7 @@ import static org.lwjgl.opengl.GL11.glFinish;
 public final class MutatorMenuDesignCaptureTool {
     private final GameplayCaptureSession session;
     private final MutatorConfigurationScreen screen;
-    private final InputHandler input = new InputHandler();
+    private InputHandler input = new InputHandler();
     private final Path output;
     private final int width, scale;
 
@@ -88,12 +93,20 @@ public final class MutatorMenuDesignCaptureTool {
         System.out.println("Captured Mutators " + width + "x224; audio=NullAudioBackend; out=" + output);
     }
 
-    private boolean paused;
+    private boolean livePause;
     private void press(int key) {
-        input.handleKeyEvent(key, GLFW_PRESS); update(); input.update();
-        input.handleKeyEvent(key, GLFW_RELEASE); update(); input.update();
+        input.handleKeyEvent(key, GLFW_PRESS);
+        tick();
+        input.handleKeyEvent(key, GLFW_RELEASE);
+        tick();
     }
-    private void update() { if (paused) screen.handleInput(input); else screen.update(input); }
+    private void tick() {
+        if (livePause) session.loop().step();
+        else {
+            screen.update(input);
+            input.update();
+        }
+    }
     private void down(int count) { for (int i = 0; i < count; i++) press(GLFW_KEY_DOWN); }
     private int index(String id) {
         var definitions = MutatorWorldAccess.state(SessionManager.getCurrentWorldSession()).definitions();
@@ -109,8 +122,8 @@ public final class MutatorMenuDesignCaptureTool {
         press(GLFW_KEY_RIGHT); save("05-slider-edited"); press(GLFW_KEY_ESCAPE);
         down(index("no-bonus-stages")); save("06-unavailable-scrolled");
         press(GLFW_KEY_ENTER); save("07-unavailable-options"); press(GLFW_KEY_ESCAPE);
-        press(GLFW_KEY_ESCAPE); // Home, then open the real pause catalogue without advancing gameplay.
-        paused = true; press(GameServices.configuration().getInt(SonicConfiguration.PAUSE_KEY));
+        press(GLFW_KEY_ESCAPE); // Home, then exercise the live pause gesture on the held level.
+        pauseScenes();
         down(index("no-powerups")); press(GLFW_KEY_RIGHT); save("08-pending-restart");
         press(GLFW_KEY_ENTER); down(1); save("09-checkbox-options");
         down(6); save("10-unavailable-checkbox"); press(GLFW_KEY_ESCAPE);
@@ -119,13 +132,53 @@ public final class MutatorMenuDesignCaptureTool {
         down(1); save("11-grouped-slider"); down(2); save("12-grouped-targets");
 
     }
+    private void pauseScenes() throws Exception {
+        var liveScreen = GameServices.module().getGameService(LevelInputOverlay.class);
+        input = session.loop().getInputHandler();
+        input.clearLogicalOverride();
+        livePause = true;
+        var config = GameServices.configuration();
+        press(config.getInt(SonicConfiguration.PAUSE_KEY));
+        if (!session.loop().isUserPaused() || liveScreen.pausesGameplay()) {
+            throw new IllegalStateException("Pause must first hold the level without opening the catalogue");
+        }
+        var text = PixelFontTextRenderer.compactMenu();
+        text.setProjectionMatrix(SceneSurface.projection(width, 224));
+        int up = config.getInt(SonicConfiguration.UP);
+        try {
+            saveFrame("14-pause-prompt", () -> drawPausePrompt(text, liveScreen));
+            input.handleKeyEvent(up, GLFW_PRESS);
+            for (int i = 0; i < MutatorPauseMenuAccess.HOLD_UP_FRAMES / 2; i++) tick();
+            saveFrame("15-mutator-hold", () -> drawPausePrompt(text, liveScreen));
+            for (int i = MutatorPauseMenuAccess.HOLD_UP_FRAMES / 2; i < MutatorPauseMenuAccess.HOLD_UP_FRAMES; i++) tick();
+        } finally {
+            text.cleanup();
+        }
+        input.handleKeyEvent(up, GLFW_RELEASE);
+        tick();
+        if (!liveScreen.pausesGameplay() || session.loop().isUserPaused()) {
+            throw new IllegalStateException("The completed Up hold must hand pause to the catalogue");
+        }
+        save("16-catalogue-after-hold");
+    }
+
+    private void drawPausePrompt(PixelFontTextRenderer text, LevelInputOverlay liveScreen) {
+        var message = MutatorPauseMenuAccess.prompt(liveScreen, input);
+        if (message == null) throw new IllegalStateException("Paused mutator prompt unavailable");
+        TransportHud.render(text, GameServices.graphics(), width, TransportHud.Placement.TOP_RIGHT, message);
+    }
+
     private void save(String name) throws Exception {
-        for (int i = 0; i < 24; i++) { update(); input.update(); }
+        for (int i = 0; i < 24; i++) tick();
+        saveFrame(name, () -> { if (!livePause) screen.draw(); });
+    }
+
+    private void saveFrame(String name, Runnable drawOverlay) throws Exception {
         if (!session.usesNullAudioBackend())
             throw new IllegalStateException("No-device backend required before drawing");
         session.renderFrame();
         GameServices.graphics().resetForFixedFunction();
-        if (paused) screen.drawOverlay(); else screen.draw();
+        drawOverlay.run();
         GameServices.graphics().flushScreenSpace(); glFinish();
         writeImage(ScreenshotCapture.captureFramebuffer(width,224),output.resolve(name+".png"),width,scale);
         System.out.println("wrote " + name);

@@ -124,7 +124,8 @@ does not imply publishing a reel or sending messages.
 progress)` submits an ordered goal programme to the existing bounded native-input
 search and qualifies the resulting frozen rows with a fresh linear replay. It
 keeps every prefix row verbatim. Use P1/P2 `PlayerIn`, `Settled`, attachment goals,
-and `All` for joint goals. Never author competition traversal rows by hand or
+and `All` for joint goals. Use `Motion` for signed speed and ground or air stance
+at a region, with optional takeoff and landing regions for a jump. Never author competition traversal rows by hand or
 extend the older `ReferencePathInputAuthor` search.
 
 The experimental S2 adapter is `StageplayCompetitionRouteHosts`: production title

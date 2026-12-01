@@ -21,6 +21,8 @@ public final class TransportHud {
     // Gameplay overlay budget: one row, a second only for an exception, plate sized to content.
     private static final int MAX_WIDTH = 144;
     private static final int TOP_MAX_WIDTH = 180;
+    // Leave the 116 px native HUD and a gap at 320 px, even with a long key name.
+    private static final int PAUSE_MAX_WIDTH = 192;
     private static final int MARGIN = 8;
     private static final int PAD_X = 4;
     private static final int PAD_Y = 2;
@@ -142,7 +144,10 @@ public final class TransportHud {
                 int percent = Math.clamp(message.progressPercent, 0, 100);
                 // Any remaining amount keeps at least one lit pixel; only zero reads as empty.
                 int filled = percent == 0 ? 0 : Math.max(1, trackWidth * percent / 100);
-                if (filled > 0) rect(graphics, layout.x + PAD_X, y, filled, 2, message.status.color, 255);
+                if (filled > 0) {
+                    float[] fill = message.status == Status.PAUSE ? MenuChrome.GOLD : message.status.color;
+                    rect(graphics, layout.x + PAD_X, y, filled, 2, fill, 255);
+                }
             }
             // Text batches draw immediately; complete their backing and glyphs first.
             graphics.flushScreenSpace();
@@ -185,7 +190,7 @@ public final class TransportHud {
                 + text.measureWidth("F:" + Integer.MAX_VALUE, TEXT_SCALE) + PAD_X;
         // The top-right lane has no rewind lane beside it; a session notice keeps its whole reason.
         int maxWidth = placement == Placement.ABOVE_LIVES ? MAX_WIDTH
-                : placement != Placement.BOTTOM_RIGHT ? TOP_MAX_WIDTH
+                : placement != Placement.BOTTOM_RIGHT ? (message.status == Status.PAUSE ? PAUSE_MAX_WIDTH : TOP_MAX_WIDTH)
                 : Math.max(MAX_WIDTH, viewportWidth - Math.max(0, (viewportWidth - 320) / 2) - rewindWidth - 3 * MARGIN);
         int textRoom = maxWidth - TEXT_X - PAD_X;
         String title = fit(text, message.title, textRoom);

@@ -131,7 +131,9 @@ public final class SszCollapsingBridgeDiagonalObjectInstance extends AbstractObj
         // state, so RideObject_SetRide does not call Player_TouchFloor/unroll.
         boolean p1Standing = p1 != null && manager.hasObjectStandingBit(p1, this);
         boolean p2Standing = p2 != null && manager.hasObjectStandingBit(p2, this);
-        checkpointAll();
+        // loc_44EF6 (sonic3k.asm:90420-90425) loads d4 after the shrink;
+        // SolidObjSloped2 sees zero horizontal carry for an existing rider.
+        checkpointAll(x);
         regroundPreviousRider(p1, p1Standing);
         regroundPreviousRider(p2, p2Standing);
         if (!collapsed && !neverCollapses()) {
