@@ -610,9 +610,8 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
 
     @Override
     public void updateAfterObjectsBeforeCamera() {
-        // The retained owner arms the gradual workers from the title-completion
-        // flag in the ordinary ScreenEvents pass. Once armed, the worker itself
-        // runs in the object pass before DeformBgLayer consumes its boundary.
+        // The retained owner and its gradual workers run in the object pass
+        // before DeformBgLayer consumes their camera bounds.
         if (currentZone == Sonic3kZoneIds.ZONE_CNZ
                 && currentAct == 1) {
             updatePendingCnzAct2LevelSizeChange();
@@ -2324,11 +2323,11 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             if (!GameServices.gameState().isEndOfLevelFlag()) {
                 return;
             }
-            // Obj_EndSignControlDoStart observes End_of_level_flag and calls
-            // Change_Act2Sizes on that dispatch (sonic3k.asm:180510-180515).
-            // Change_Act2Sizes falls through into Make_LevelSizeObj, whose
-            // AllocateObjectAfterCurrent children run later in the same
-            // ascending Process_Sprites walk (:180666-180723,:37917-37930).
+            // Obj_TitleCardWait2 publishes completion (sonic3k.asm:62289-62324)
+            // after CNZ's earlier EndSignControl slot has already run. This
+            // bridge runs after both slots. Latch completion now and dispatch
+            // the workers on the next object pass, when Obj_EndSignControlDoStart
+            // (sonic3k.asm:180511-180515) calls Change_Act2Sizes.
             GameServices.gameState().setEndOfLevelFlag(false);
             cnzPendingPostTransitionAct2SizeFrames = 0;
             cnzPostTransitionAct2SizeActive = true;
@@ -2336,6 +2335,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             cnzAct2MaxXAccumulator = 0;
             cnzAct2MinYAccumulator = 0;
             cnzAct2MaxYAccumulator = 0;
+            return;
         }
         if (!cnzPostTransitionAct2SizeActive) {
             return;
