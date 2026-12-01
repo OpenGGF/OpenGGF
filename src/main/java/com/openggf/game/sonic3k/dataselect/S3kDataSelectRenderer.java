@@ -88,6 +88,9 @@ public class S3kDataSelectRenderer {
     private static final int SCREEN_HEIGHT = 224;
     private static final int SCREEN_TILE_WIDTH = 40;
     private static final int SCREEN_TILE_HEIGHT = 28;
+    /** Atlas offset for the widescreen edge-fill tiles (two per row), clear of ROM VRAM tiles and portraits at 0x2000. */
+    private static final int EDGE_FILL_TILE_BASE = 0x1F00;
+    private int[] edgeFillWords;
 
     // Widescreen support — default 320 (native); set by setViewportWidth() before each draw.
     private int viewportWidth = SCREEN_WIDTH;
@@ -165,7 +168,7 @@ public class S3kDataSelectRenderer {
         graphics.setInstancedBatchingEnabled(true);
         try {
             graphics.beginPatternBatch();
-            renderScreenTilemapTiled(graphics, assets.getMenuBackgroundLayoutWords(),
+            renderScreenTilemapTiled(graphics, assets, assets.getMenuBackgroundLayoutWords(),
                     SCREEN_TILE_WIDTH, SCREEN_TILE_HEIGHT, viewportWidth);
             flushLayer(graphics);
 
@@ -263,6 +266,7 @@ public class S3kDataSelectRenderer {
         characterPortraitTiles.clear();
         nextCharacterPortraitTile = 0x2000;
         cached = false;
+        edgeFillWords = null;
         characterPalettesBuilt = false;
         cachedCharLine1 = null;
         cachedCharLine2 = null;
@@ -790,24 +794,24 @@ public class S3kDataSelectRenderer {
     }
 
     /**
-     * Renders the menu-background tilemap tiled horizontally to fill {@code viewportWidth}.
+     * Renders the 320-pixel menu background centred in {@code vpWidth}, filling each side
+     * margin with that scanline's outermost background pixel repeated outward.
      *
-     * <p>At native width 320 (= {@code width} × 8) this draws exactly {@code width} columns
-     * starting at X=0, identical to {@link #renderScreenTilemap} — byte-identical output.
-     * At widescreen widths additional tile columns are appended by wrapping the source column
-     * index modulo {@code width}, matching the MenuBackgroundRenderer.renderTiled pattern.
+     * <p>Repeating the whole tilemap leaves hard seams every 320 pixels because the art does
+     * not wrap. Each margin uses a derived 8x8 tile whose columns all equal one edge column of
+     * the source tile, so it keeps the source tile's palette and vertical flip. At native
+     * width 320 there are no margins and the output is unchanged.
      */
-    private void renderScreenTilemapTiled(GraphicsManager graphics, int[] words,
-                                          int width, int height, int vpWidth) {
+    private void renderScreenTilemapTiled(GraphicsManager graphics, S3kDataSelectAssetSource assets,
+                                          int[] words, int width, int height, int vpWidth) {
         if (words == null || words.length == 0) {
             return;
         }
         int originY = SCREEN_SPACE_WORLD_ORIGIN - 128;  // = 0
-        int tileColumns = (vpWidth + 7) / 8;
+        int left = xOffset();
         for (int row = 0; row < height; row++) {
-            for (int col = 0; col < tileColumns; col++) {
-                int srcCol = col % width;
-                int index = row * width + srcCol;
+            for (int col = 0; col < width; col++) {
+                int index = row * width + col;
                 if (index >= words.length) {
                     continue;
                 }
@@ -820,9 +824,74 @@ public class S3kDataSelectRenderer {
                     continue;
                 }
                 graphics.renderPatternWithId(DATA_SELECT_PATTERN_BASE + reusableDesc.getPatternIndex(),
-                        reusableDesc, col * 8, originY + row * 8);
+                        reusableDesc, left + col * 8, originY + row * 8);
             }
         }
+        if (left <= 0) {
+            return;
+        }
+        ensureEdgeFillCached(graphics, assets, words, width, height);
+        int right = left + width * 8;
+        for (int row = 0; row < height; row++) {
+            int leftWord = edgeFillWords[row * 2];
+            int rightWord = edgeFillWords[row * 2 + 1];
+            if (leftWord != 0) {
+                reusableDesc.set(leftWord);
+                for (int x = left - 8; x > -8; x -= 8) {
+                    graphics.renderPatternWithId(DATA_SELECT_PATTERN_BASE + EDGE_FILL_TILE_BASE + row * 2,
+                            reusableDesc, x, originY + row * 8);
+                }
+            }
+            if (rightWord != 0) {
+                reusableDesc.set(rightWord);
+                for (int x = right; x < vpWidth; x += 8) {
+                    graphics.renderPatternWithId(DATA_SELECT_PATTERN_BASE + EDGE_FILL_TILE_BASE + row * 2 + 1,
+                            reusableDesc, x, originY + row * 8);
+                }
+            }
+        }
+    }
+
+    /** Builds the per-row edge-column tiles once per cached background. */
+    private void ensureEdgeFillCached(GraphicsManager graphics, S3kDataSelectAssetSource assets,
+                                      int[] words, int width, int height) {
+        if (edgeFillWords != null) {
+            return;
+        }
+        Pattern[] sources = assets.getMenuBackgroundPatterns();
+        int[] fill = new int[height * 2];
+        graphics.beginPatternAtlasBatch();
+        try {
+            for (int row = 0; row < height; row++) {
+                for (int side = 0; side < 2; side++) {
+                    int index = row * width + (side == 0 ? 0 : width - 1);
+                    if (index >= words.length || words[index] == 0) {
+                        continue;
+                    }
+                    reusableDesc.set(words[index]);
+                    int source = reusableDesc.getPatternIndex() - Sonic3kConstants.ARTTILE_S3_MENU_BG;
+                    if (reusableDesc.getPatternIndex() == 0 || sources == null
+                            || source < 0 || source >= sources.length) {
+                        continue;
+                    }
+                    // The displayed outer column: source column 0 (left) or 7 (right), swapped by H-flip.
+                    boolean outerIsSourceLeft = (side == 0) != reusableDesc.getHFlip();
+                    int sourceX = outerIsSourceLeft ? 0 : 7;
+                    Pattern edge = new Pattern();
+                    for (int y = 0; y < 8; y++) {
+                        byte pixel = sources[source].getPixel(sourceX, y);
+                        for (int x = 0; x < 8; x++) {
+                            edge.setPixel(x, y, pixel);
+                        }
+                    }
+                    graphics.cachePatternTexture(edge, DATA_SELECT_PATTERN_BASE + EDGE_FILL_TILE_BASE + row * 2 + side);
+                    fill[row * 2 + side] = words[index];
+                }
+            }
+        } finally {
+            graphics.endPatternAtlasBatch();
+        }
+        edgeFillWords = fill;
     }
 
     private void renderPlaneOverlayTilemap(GraphicsManager graphics, int[] words, int width, int height,
