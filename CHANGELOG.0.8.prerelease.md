@@ -1187,7 +1187,9 @@ under the matching area heading; see the
   when they take control, and charging a CD spin dash lets Sonic resist Cluckoid
   wind. Mega Chopper, Rock'n, IceCap's freezer blocks and the Death Egg
   gravity cars recognize donated rolls and spin-dash charges with their
-  respective contact rules. Cartridge slots keep their original teams when
+  respective contact rules. Damage and the Marble Garden dash trigger cancel
+  CD's timed charge, and Death Egg's tunnel launcher uses the donor's charge
+  pose during the countdown. Cartridge slots keep their original teams when
   CD's single-character roster requires a fallback at launch.
   CD authored acts support fixed-height water, collectible rings with disc art,
   fixed vertical and horizontal springs, ten-ring monitors, and owned objects, which

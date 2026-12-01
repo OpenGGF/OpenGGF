@@ -12,12 +12,15 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.MGZDashTriggerObjectInstance;
+import com.openggf.game.sonic3k.objects.S3kDezTunnelLauncherObjectInstance;
 import com.openggf.game.soniccd.player.CdAnimationIds;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.managers.PlayableSpriteMovement;
 import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.game.sonic3k.objects.MhzStickyVineObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectPlayerQuery;
+import com.openggf.level.objects.TestObjectServices;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
@@ -26,6 +29,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -72,6 +76,8 @@ class TestCdGameDonation {
                         controller.availableTeams());
                 assertTimedDashArmsMarbleGardenTrigger(player);
             }
+            assertHurtCancelsTimedCharge(player);
+            if (host == GameId.S3K) assertDeathEggLauncherUsesDonorChargePose(player);
         } finally {
             config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
             config.setSessionOverride(SonicConfiguration.S3K_SKIP_INTROS, skipIntros);
@@ -162,6 +168,38 @@ class TestCdGameDonation {
                 () -> "Timed dash did not arm index 7 at player=(" + player.getCentreX() + "," + player.getCentreY()
                         + "), rolling=" + player.getRolling() + ", air=" + player.getAir()
                         + ", entry=(" + player.getPrePhysicsCentreX() + "," + player.getPrePhysicsCentreY() + ")");
+        player.setCentreX((short) trigger.getX());
+        player.setCentreY((short) trigger.getY());
+        objects.forceRidingObjectForBootstrap(player, trigger);
+        trigger.update(0, player);
+        assertTrue(player.getAir(), "The armed trigger must launch the rider");
+        assertEquals(0, ((PlayableSpriteMovement) player.getMovementManager()).timedChargeTimer(),
+                "The launcher must consume the rider's charge");
     }
 
+    private static void assertHurtCancelsTimedCharge(AbstractPlayableSprite player) throws Exception {
+        var movement = (PlayableSpriteMovement) player.getMovementManager();
+        // Force a live charge at the damage boundary in each cartridge host.
+        var timer = PlayableSpriteMovement.class.getDeclaredField("chargeTimer");
+        timer.setAccessible(true);
+        timer.setInt(movement, 1);
+        player.setRolling(true);
+        assertTrue(player.applyHurt(player.getCentreX() - 1));
+        assertEquals(0, movement.timedChargeTimer(), "Damage must clear the CD charge timer");
+    }
+
+    private static void assertDeathEggLauncherUsesDonorChargePose(AbstractPlayableSprite player) {
+        var launcher = new S3kDezTunnelLauncherObjectInstance(new ObjectSpawn(0x100, 0x400, 0x57, 0, 0, false, 0));
+        launcher.setServices(new TestObjectServices() {
+            @Override public ObjectPlayerQuery playerQuery() {
+                return new ObjectPlayerQuery(() -> player, List::of);
+            }
+        }.withGameState(GameServices.gameState()));
+        player.setCentreX((short) launcher.getX());
+        player.setCentreY((short) launcher.getY());
+        player.setAir(false);
+        launcher.update(0, player);
+        assertTrue(player.isObjectControlled());
+        assertEquals(player.resolveAnimationId(CanonicalAnimation.SPINDASH), player.getAnimationId());
+    }
 }

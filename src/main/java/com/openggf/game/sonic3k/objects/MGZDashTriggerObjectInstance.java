@@ -320,7 +320,7 @@ public class MGZDashTriggerObjectInstance extends AbstractObjectInstance
         player.setJumping(false);
         // ROM: clr.b spin_dash_flag(a1) -- exit pinball/spindash gating
         player.setPinballMode(false);
-        player.setSpindash(false);
+        SpinDashState.cancelCharge(player);
 
         // ROM: moveq #signextendB(sfx_SmallBumpers),d0; jsr (Play_SFX).l
         // Called every frame the trigger is armed and a player is standing;
