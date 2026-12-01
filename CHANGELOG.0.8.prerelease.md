@@ -59,6 +59,14 @@ under the matching area heading; see the
   ends his Super form and keeps the cartridge's push animation timing in
   both forms.
 
+- Mystic Cave drawbridges widen their landable surface at the end of the
+  rotation, and Chemical Plant Grabbers carry the player through the last
+  step of their ascent. Knuckles can break monitors with a glide or glide
+  slide in Knuckles in Sonic 2.
+
+- Full solids preserve their push state when a rising player reaches the
+  landing check and continues past it.
+
 - Cartridge object placement follows the ROM's stored record order, so an
   out-of-range entry holds the records behind it until the camera reaches it.
 

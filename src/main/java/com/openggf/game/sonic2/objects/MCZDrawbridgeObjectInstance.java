@@ -375,6 +375,14 @@ public class MCZDrawbridgeObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public int getTopLandingHalfWidth(PlayableEntity player, int collisionHalfWidth) {
+        // Obj81_Init (s2.asm:57063-57071) gives width_pixels $08.
+        // loc_2A154 (s2.asm:57141-57149) widens it on the pass that finishes lowering.
+        // SolidObject_Landed (s2.asm:35588-35598) reads that byte independently of d1.
+        return bridgeDown ? 0x40 : 0x08;
+    }
+
+    @Override
     public boolean isTopSolidOnly() {
         // ROM Obj81 calls plain JmpTo22_SolidObject (docs/s2disasm/s2.asm:57000),
         // i.e. a full LRB SolidObject. In its raised state it is a "long

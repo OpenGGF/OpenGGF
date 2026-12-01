@@ -1201,6 +1201,13 @@ and S3K exceptions. The chain now compares all EHZ2 and CPZ1 rows, with remainin
 art/queue and CPZ1 movement differences recorded in that investigation.
 These checks do not certify full-act or special-stage gameplay rewind.
 
+The [KiS2 object contact and carry follow-up](trace-frontier-log.md#2026-12-01--kis2-object-contact-and-carry)
+adds focused checks for the Mystic Cave Act 2 drawbridge landing width,
+Chemical Plant Act 2 Grabber ascent, Aquatic Ruin Act 1 glide monitor break,
+and Aquatic Ruin Act 2 full-solid rising top miss. The corresponding
+standalone replay segments exercise the original route witnesses. Full-act
+rewind, continuous chain, viewport, donor and team coverage remain open.
+
 FBZ integration verification (`f037a1218`, 2026-09-14): the full ordinary selection passes 20,281 tests with18 inspected skips and no failures/errors. Two structural-guard failures are unchanged from the baseline. This validates the implemented matrix obligations; the explicit strict replay prerequisite/SOZ entry and native SAT presentation gaps remain open. See the [completion record](../architecture/plans/2026-09-14-fbz-completion.md) for exact commands and limits.
 
 FBZ hanging-handle follow-up (2026-09-14): both act matrices now track invisible

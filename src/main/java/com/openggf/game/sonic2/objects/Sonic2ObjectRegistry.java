@@ -261,7 +261,8 @@ public class Sonic2ObjectRegistry extends AbstractObjectRegistry implements com.
         registerFactory(Sonic2ObjectIds.SPIKES,
                 (spawn, registry) -> new SpikeObjectInstance(spawn, registry.getPrimaryName(spawn.objectId())));
         registerFactory(Sonic2ObjectIds.MONITOR,
-                (spawn, registry) -> new MonitorObjectInstance(spawn, registry.getPrimaryName(spawn.objectId())));
+                (spawn, registry) -> new MonitorObjectInstance(spawn, registry.getPrimaryName(spawn.objectId()),
+                        behavior.monitorAcceptsGlideAttacks()));
         registerFactory(Sonic2ObjectIds.MONITOR_CONTENTS,
                 (spawn, registry) -> new MonitorContentsObjectInstance(spawn, null));
         registerFactory(Sonic2ObjectIds.CHECKPOINT,

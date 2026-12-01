@@ -798,6 +798,49 @@ public class TestSolidObjectManager {
     }
 
     @Test
+    public void fullSolidRisingTopMissPreservesThePushLatch() {
+        GameModuleRegistry.setCurrent(new Sonic2GameModule());
+        TestSolidObject object = new TestSolidObject(100, 100, new SolidObjectParams(16, 8, 8));
+        ObjectManager manager = buildManager(object);
+
+        TestPlayableSprite player = new TestPlayableSprite((short) 0, (short) 0);
+        player.useGameRules(GameRules.SONIC_2);
+        player.setWidth(20);
+        player.setHeight(20);
+        player.setAir(false);
+        player.setXSpeed((short) 0x100);
+        player.setCentreX((short) 85);
+        player.setCentreY((short) 81);
+        SpriteAnimationSet animations = new SpriteAnimationSet();
+        animations.addScript(0, new SpriteAnimationScript(0,
+                List.of(0x0F, 0x10), SpriteAnimationEndAction.LOOP, 0));
+        player.setAnimationSet(animations);
+        player.setAnimationId(0);
+        player.getAnimationManager().update(0);
+
+        runObjectPass(manager, player);
+        assertTrue(manager.hasObjectPushingBit(player));
+
+        player.setPushing(false);
+        player.setCentreX((short) 100);
+        player.setCentreY((short) 81);
+        player.setYSpeed((short) -0x10);
+        runObjectPass(manager, player);
+
+        assertFalse(player.isOnObject());
+        assertTrue(manager.hasObjectPushingBit(player),
+                "SolidObject_Miss leaves the solid's pushing bit intact");
+        assertEquals(0, player.getAnimationManager().captureRewindState().lastAnimationId(),
+                "A rising top rejection must leave prev_anim unchanged");
+
+        player.setCentreX((short) 80);
+        runObjectPass(manager, player);
+        assertFalse(manager.hasObjectPushingBit(player),
+                "A bounding-box miss still clears the pushing bit");
+        assertEquals(1, player.getAnimationManager().captureRewindState().lastAnimationId());
+    }
+
+    @Test
     public void preservedMultiPieceRidingPushDoesNotPublishReleaseAnimationWord() {
         GameModuleRegistry.setCurrent(new Sonic2GameModule());
         SolidObjectParams params = new SolidObjectParams(16, 8, 8);

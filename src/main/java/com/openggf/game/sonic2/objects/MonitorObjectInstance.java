@@ -57,6 +57,9 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
     private static final int FALLING_INITIAL_VEL = -0x180;  // Upward pop velocity when hit from below
     private static final int FALLING_GRAVITY = 0x38;        // Same gravity as other objects
 
+    @com.openggf.game.rewind.RewindTransient(reason = "Immutable monitor attack rule passed through recreation")
+    private final boolean acceptsGlideAttacks;
+
     private MonitorType type;
     private ObjectAnimationState animationState;
     private boolean broken;
@@ -86,7 +89,12 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
     private int lastTouchAnimationScriptCount;
 
     public MonitorObjectInstance(ObjectSpawn spawn, String name) {
+        this(spawn, name, false);
+    }
+
+    MonitorObjectInstance(ObjectSpawn spawn, String name, boolean acceptsGlideAttacks) {
         super(spawn, name);
+        this.acceptsGlideAttacks = acceptsGlideAttacks;
         this.type = MonitorType.fromSubtype(spawn.subtype());
         this.broken = this.type == MonitorType.BROKEN;
 
@@ -103,7 +111,7 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
 
     @Override
     public MonitorObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-        return new MonitorObjectInstance(ctx.spawn(), "Monitor");
+        return new MonitorObjectInstance(ctx.spawn(), "Monitor", acceptsGlideAttacks);
     }
 
     private void ensureInitialized() {
@@ -253,7 +261,11 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
         // ROM: Touch_Monitor checks anim(a0) == AniIDSonAni_Roll here, not the
         // broader rolling status bit. The animation transition lags status changes
         // by a frame in some cases, which affects monitor break timing.
-        if (player.getAnimationId() != Sonic2AnimationIds.ROLL.id()) {
+        // KiS2 Touch_Monitor (docs/kis2disasm/s2.asm:88719-88739) also accepts
+        // the glide and glide-slide states on this downward/stationary path.
+        int airAbility = player.getDoubleJumpFlag();
+        boolean glideAttack = acceptsGlideAttacks && (airAbility == 1 || airAbility == 3);
+        if (player.getAnimationId() != Sonic2AnimationIds.ROLL.id() && !glideAttack) {
             lastTouchBranch = "not-roll-return";
             return;
         }

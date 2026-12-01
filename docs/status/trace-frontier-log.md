@@ -125736,3 +125736,66 @@ of 31. The run-speed threshold copy now retains the configured shift.
   fell from 83,628 to 83,606 and grouped errors rose from 6,141 to 6,147.
   The 140 newly mismatching field-frames are all art fields after the
   remaining position divergence, beginning at frame 4265.
+
+## 2026-12-01 — KiS2 object contact and carry
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `f810587b13` with L5's
+`f2453c2424` runtime emerald prerequisite applied locally in both arms.
+
+- **Seg20 MCZ2** reaches angle zero at its old collision centre on frame
+  2744. `Obj81_Init` starts with width $08 (s2.asm:57063-57071) and
+  `loc_2A154` writes $40 when lowering completes (s2.asm:57141-57149).
+  `SolidObject_Landed` reads that width independently of the wide box passed
+  in d1 (s2.asm:35588-35598). The old computed width accepted Knuckles
+  63 pixels from the hinge. The frame advances from `y` ($02A9/$02A4) to
+  frame 3371, `dynamic_art.edge[1].mapping_frame` ($56/$9F), across all 11,014
+  rows. Grouped errors fall from 6,147 to 3,462, with 33,959 mismatching
+  field-frames removed and 3,939 added from the new frontier onward.
+- **Seg11 CPZ2** catches Knuckles as the Grabber reaches its original Y
+  of $058E. `loc_38F3E` decrements the ascent timer
+  (docs/kis2disasm/s2.asm:80127-80132) and `loc_38F4E` clears y velocity when
+  it expires (docs/kis2disasm/s2.asm:80135-80138). `ObjA7_Main` then moves the
+  body before `loc_38FE8` pins the player to the legs
+  (docs/kis2disasm/s2.asm:80005-80020,80209-80218). The body takes one more
+  two-pixel step and stops. Frame 245 `y` ($059C/$059E) moves to frame 595
+  `y` ($05DC/$05DA), 2,286 to 2,285 groups over 5,510 rows with 94 removed
+  field-frames and zero added.
+- **Seg12 ARZ1** breaks the monitor at ($158F,$0344) during Glide $20 on
+  frame 2647. The KiS2 build of `Touch_Monitor` admits
+  `double_jump_flag` 1 or 3 and negates y velocity on that path
+  (docs/kis2disasm/s2.asm:88719-88739). The KiS2 object provider enables
+  this branch. The `x_speed` divergence ($FB10/$0000) and all 2,098 groups
+  clear over 4,591 rows.
+- **Seg13 ARZ2** reaches Obj40's shallow top path at frame 642 with
+  y velocity -$10. `SolidObject_Landed` rejects both narrow-width and
+  negative-y-velocity misses via `SolidObject_Miss`
+  (docs/kis2disasm/s2.asm:37249-37261,37272-37274). A read-only Java journal
+  showed the pre-fix width-independent upward check clearing the Obj40
+  push latch and publishing prev_anim=Run. The next player dispatch
+  restarted the walk script at $07 and submitted art. Frame 643's art
+  mismatch moves to frame 963 `y_speed` ($0000/-$0400), 754 to 691 groups
+  over 1,998 rows, with 1,228 removed field-frames and zero added.
+
+A read-only BizHawk 2.11 replay independently observed Obj81's
+`SolidObject` call at $323A26 on MCZ2 frame 2744. Slot 36 passes d1=$4B
+with width $08, then uses width $40 on the next pass. CPZ2's ObjA7 ascent
+timer counts $02, $01, $00 on frames 244–246. ARZ2's springboard keeps
+status $A0 on frames 642–643, and Knuckles' prev_anim stays $00.
+
+The fresh baseline Maven selection ran all four traces to their full
+comparison gates with four known assertions and zero skips. Its mismatch
+sets match the isolated baseline replay. All four component witnesses fail
+on that base and pass with the candidate. The isolated candidate completes
+all four comparison gates and passes 159 nearby object and solid checks.
+
+The staged source was verified with
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=<selection> test -B`.
+The selection was the four target leaves, KiS2 Seg14 ARZ2 and Seg19 MCZ1,
+S1 GHZ1, GHZ3, LZ2 and SBZ2, stock S2 EHZ1, ARZ2 and MCZ2, S3K AIZ and
+MGZ, the S3K keep-green set, `TestSolidObjectManager`,
+`TestSonic2ObjectBugFixes`, and `TestKis2RetailRevisionIsolation`.
+It reproduced the isolated comparison counts through all four full replay
+gates. All 27 previously green replay cases passed by test identity.
+Eleven saved control reports retained their compared row and warning counts.
+The run had 247 passes, three residual replay assertions, zero execution
+errors, and zero skips.
