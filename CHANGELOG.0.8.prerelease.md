@@ -203,6 +203,9 @@ under the matching area heading; see the
   A star post activated with 50 rings opens Slots. Once all seven Chaos Emeralds
   are collected, giant rings award 50 rings.
 
+- Slots switches to Sonic's roll frames on the same update that starts the
+  goal fade, including when playing as Tails or Knuckles.
+
 - **Sonic 2 and Knuckles in Sonic 2** now play cartridge demos when the title
   idles. The cycle runs Emerald Hill, Chemical Plant, Aquatic Ruin and Casino
   Night. Stock Sonic 2 opens with split-screen Sonic and Tails. Knuckles in
