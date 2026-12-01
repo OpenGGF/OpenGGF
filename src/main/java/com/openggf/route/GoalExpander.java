@@ -128,6 +128,9 @@ final class GoalExpander implements PrefixSearch.Expander {
                         second.row(t, now, previous).p2()));
             }
         }
+        if (leg.goal() instanceof RouteGoal.Motion motion) {
+            for (int hold : HOLDS) families.add(motionSteering(motion, hold));
+        }
         families.add(charge(leg));
         families.add(rolling(leg));
         families.add((t, now, previous) -> PadRow.NEUTRAL);
@@ -224,6 +227,7 @@ final class GoalExpander implements PrefixSearch.Expander {
     private static boolean achieved(Leg leg, RouteSample previous, RouteSample now) {
         return switch (leg.goal()) {
             case RouteGoal.Achieve achieve -> achieve.condition().test(now);
+            case RouteGoal.Motion motion -> motion.achieved(previous, now);
             case RouteGoal.Wait ignored -> false; // elapsed rows are evaluated by the trial
             case RouteGoal.EnterBoundary ignored -> now.epoch() != previous.epoch();
         };
@@ -256,6 +260,12 @@ final class GoalExpander implements PrefixSearch.Expander {
         // Copied numeric facts can express a deliberate wait for an owner's counter.
         // This ranks bounded candidates only; the exact predicate and linear replay
         // still decide completion, and missing facts are never inferred.
+        if (leg.goal() instanceof RouteGoal.Motion motion &&
+                (motion.player() == PlayerSlot.P1 || end.p2().isPresent())) {
+            var actor = end.player(motion.player());
+            distance += Math.max(0, Math.max(1, motion.minimumSpeed()) - motion.signedSpeed(actor)) / 16.0;
+            if (actor.air() != (motion.stance() == RouteGoal.Motion.Stance.AIRBORNE)) distance += 32;
+        }
         if (leg.goal() instanceof RouteGoal.Achieve a) distance += factDistance(a.condition(), end);
         return -distance - (hurt ? 100 : 0);
     }
@@ -308,6 +318,31 @@ final class GoalExpander implements PrefixSearch.Expander {
         };
     }
 
+    private Policy motionSteering(RouteGoal.Motion goal, int hold) {
+        int forward = goal.direction() == RouteGoal.Motion.Direction.RIGHT ? RIGHT : LEFT;
+        int backward = forward == RIGHT ? LEFT : RIGHT;
+        boolean rightward = forward == RIGHT;
+        Region window = goal.takeoffWindow().orElse(goal.region());
+        return new Policy() {
+            private int jumpStart = -1;
+
+            @Override public PadRow row(int tick, RouteSample now, PadRow previous) {
+                if (goal.player() == PlayerSlot.P2 && now.p2().isEmpty()) return PadRow.NEUTRAL;
+                var actor = now.player(goal.player());
+                boolean past = rightward ? actor.centreX() > window.right() : actor.centreX() < window.left();
+                int lane = past ? backward : forward;
+                if (hold > 0 && jumpStart < 0 && goal.stance() == RouteGoal.Motion.Stance.AIRBORNE
+                        && goal.windowContains(actor) && !actor.air()
+                        && goal.signedSpeed(actor) >= Math.max(1, goal.minimumSpeed())
+                        && (previous.lane(goal.player()) & A) == 0) {
+                    jumpStart = tick;
+                }
+                if (jumpStart >= 0 && tick - jumpStart < hold) lane |= A;
+                return PadRow.NEUTRAL.with(goal.player(), lane);
+            }
+        };
+    }
+
     /** Same native-state-gated charge policy as StageplayRouteSteering, followed by normal steering. */
     private Policy charge(Leg leg) {
         Policy travel=steer(leg,0,0);
@@ -343,6 +378,7 @@ final class GoalExpander implements PrefixSearch.Expander {
 
     private static java.util.List<PlayerSlot> players(Leg leg) {
         var slots = new java.util.LinkedHashSet<PlayerSlot>();
+        if (leg.goal() instanceof RouteGoal.Motion motion) return java.util.List.of(motion.player());
         if (leg.goal() instanceof RouteGoal.Achieve a) collectPlayers(a.condition(), slots);
         if (slots.isEmpty()) slots.add(PlayerSlot.P1);
         return java.util.List.copyOf(slots);
@@ -360,6 +396,7 @@ final class GoalExpander implements PrefixSearch.Expander {
     }
 
     private static Optional<Region> playerRegion(Leg leg, PlayerSlot slot) {
+        if (leg.goal() instanceof RouteGoal.Motion motion && motion.player() == slot) return Optional.of(motion.region());
         return leg.goal() instanceof RouteGoal.Achieve a ? playerRegion(a.condition(), slot) : Optional.empty();
     }
 
@@ -446,6 +483,7 @@ final class GoalExpander implements PrefixSearch.Expander {
     }
 
     private static Optional<Region> region(Leg leg) {
+        if (leg.goal() instanceof RouteGoal.Motion motion) return Optional.of(motion.region());
         if (!(leg.goal() instanceof RouteGoal.Achieve achieve)) return Optional.empty();
         return region(achieve.condition());
     }

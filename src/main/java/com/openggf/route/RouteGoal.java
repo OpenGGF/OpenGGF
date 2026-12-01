@@ -1,6 +1,7 @@
 package com.openggf.route;
 
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * What completes one {@link Leg}. Goals are predicates over observations; none of them acts on
@@ -11,6 +12,49 @@ public sealed interface RouteGoal {
     record Achieve(SamplePredicate condition) implements RouteGoal {
         public Achieve {
             Objects.requireNonNull(condition, "condition");
+        }
+    }
+
+    /** A signed motion threshold in raw 8.8 units. The optional window qualifies the takeoff row. */
+    record Motion(PlayerSlot player, Region region, Speed speed, int minimumSpeed,
+                  Direction direction, Stance stance, Optional<Region> takeoffWindow) implements RouteGoal {
+        public enum Speed { HORIZONTAL, INERTIA }
+        public enum Direction { LEFT, RIGHT }
+        public enum Stance { GROUNDED, AIRBORNE }
+
+        public Motion {
+            Objects.requireNonNull(player, "player");
+            Objects.requireNonNull(region, "region");
+            Objects.requireNonNull(speed, "speed");
+            Objects.requireNonNull(direction, "direction");
+            Objects.requireNonNull(stance, "stance");
+            Objects.requireNonNull(takeoffWindow, "takeoffWindow");
+            if (minimumSpeed < 0 || minimumSpeed > 0x8000)
+                throw new IllegalArgumentException("minimum speed must fit signed 8.8 magnitude");
+            if (takeoffWindow.isPresent() && stance != Stance.AIRBORNE)
+                throw new IllegalArgumentException("takeoff requires an airborne goal");
+        }
+
+        int signedSpeed(PlayerView actor) {
+            int raw = speed == Speed.INERTIA ? actor.groundSpeed() : actor.xSpeed();
+            return direction == Direction.RIGHT ? raw : -raw;
+        }
+
+        boolean windowContains(PlayerView actor) {
+            return takeoffWindow.orElse(region).contains(actor.centreX(), actor.centreY());
+        }
+
+        boolean achieved(RouteSample before, RouteSample now) {
+            if (player == PlayerSlot.P2 && now.p2().isEmpty()) return false;
+            var actor = now.player(player);
+            if (!region.contains(actor.centreX(), actor.centreY())
+                    || actor.air() != (stance == Stance.AIRBORNE)
+                    || signedSpeed(actor) < Math.max(1, minimumSpeed)) return false;
+            if (takeoffWindow.isEmpty()) return true;
+            if (before == null || before.epoch() != now.epoch()
+                    || (player == PlayerSlot.P2 && before.p2().isEmpty())) return false;
+            var approach = before.player(player);
+            return !approach.air() && actor.ySpeed() < 0 && windowContains(approach);
         }
     }
 

@@ -610,3 +610,22 @@ For CD observations, `romSha1` records the same verified source digest as native
 route identity, rather than the CUE sheet or container hash.
 This remains a bounded authoring preview; see the
 [validation record](../../architecture/validation/2026-11-16-sonic-cd-stageplay-editor.md).
+
+### Motion and takeoff goals
+
+A route manifest can use a `motion` goal to require a signed minimum velocity
+at a region. Set `speed` to `INERTIA` for ground speed or `HORIZONTAL` for X
+velocity. `minimumSpeed` is a raw 8.8 magnitude. `direction` is `LEFT` or
+`RIGHT` and refers to the signed velocity. Use `stance` to require
+`GROUNDED` or `AIRBORNE` at the destination.
+
+An airborne goal can supply `takeoffWindow` as a second
+`[left, top, right, bottom]` rectangle. The previous sample must be
+grounded in that window, and the current sample must be ascending and
+satisfy the destination. To qualify later airborne movement, follow the
+takeoff leg with another motion leg.
+
+The planner generates controller rows and replay checks the observed motion.
+The desktop and HUD editors still need structured controls for the speed
+source, threshold, direction, stance and takeoff window, plus a preview of
+both rectangles. The route manifest can express these goals now.
