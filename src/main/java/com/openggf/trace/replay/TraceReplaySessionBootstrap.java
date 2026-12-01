@@ -795,22 +795,20 @@ public final class TraceReplaySessionBootstrap {
         // does not distinguish them, so the anchor must follow whichever one
         // placed the leader.
         //
-        // The engine's own level load runs the StartLocations branch, so the
-        // zone registry is the faithful anchor for a load that entered there.
-        // A load that entered from a checkpoint has the leader somewhere else
-        // along the level, and anchoring it to the start table left the
-        // sidekick a fixed $14px behind for the rest of the level. The engine's
-        // post-load ground snap can move the leader a pixel vertically off the
-        // start table's Y, so the horizontal coordinate is what identifies
-        // which LevelSizeLoad branch ran -- ROM's checkpoint restore always
-        // reinstates a star post's own X, which is never the level's spawn X.
+        // Recorded restore provenance supplies the pre-dispatch anchor. The
+        // live leader already holds its settled position for the replay prelude.
+        // Legacy recordings keep their start-table/live-position fallback.
+        int[] checkpointAnchor = useMetadataStartAnchor
+                ? recordedS2SidekickCheckpointAnchor(trace.metadata()) : null;
         int[] levelStart = useMetadataStartAnchor ? resolveCurrentLevelStart() : null;
         for (AbstractPlayableSprite sidekick :
                 gameplayMode.getSpriteManager().getRegisteredSidekicks()) {
             SidekickCpuController cpu = sidekick.getCpuController();
             if (cpu != null) {
                 if (useMetadataStartAnchor) {
-                    if (levelStart != null && cpu.leaderCentreX() == levelStart[0]) {
+                    if (checkpointAnchor != null) {
+                        cpu.captureLevelStartLeaderAnchor(checkpointAnchor[0], checkpointAnchor[1]);
+                    } else if (levelStart != null && cpu.leaderCentreX() == levelStart[0]) {
                         cpu.captureLevelStartLeaderAnchor(levelStart[0], levelStart[1]);
                     } else {
                         cpu.captureLevelStartLeaderAnchorFromLeaderPosition();
@@ -819,6 +817,20 @@ public final class TraceReplaySessionBootstrap {
                 cpu.applyLevelStartSidekickPlacementForBootstrap();
             }
         }
+    }
+
+    static int[] recordedS2SidekickCheckpointAnchor(TraceMetadata meta) {
+        if (!"s2".equals(meta.game())
+                || meta.levelEntryPlacementSource() != com.openggf.trace.LevelEntryPlacementSource.STARPOST_RESTORE
+                || meta.levelEntryRam() == null) {
+            return null;
+        }
+        // Obj79_LoadData (s2.asm:44776-44779) restores these two words before
+        // InitPlayers places Tails and Obj01_Init_Continued fills Pos_table.
+        Integer x = meta.levelEntryRam().get("saved_x_pos");
+        Integer y = meta.levelEntryRam().get("saved_y_pos");
+        return x != null && x >= 0 && x <= 0xFFFF && y != null && y >= 0 && y <= 0xFFFF
+                ? new int[] {x, y} : null;
     }
 
     private static int[] resolveCurrentLevelStart() {

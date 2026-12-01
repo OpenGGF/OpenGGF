@@ -17,6 +17,7 @@ import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceReplayBootstrap;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -100,6 +101,29 @@ class TestS2ReplayBootstrapTailsFrame0 {
         } finally {
             sharedLevel.dispose();
         }
+    }
+
+    @Test
+    void checkpointReturnPrefillsFromSavedPositionBeforeTerrainSnap() throws Exception {
+        Path run = Path.of("src/test/resources/traces/s2/runs/s2-sonic-tails-complete-emeralds");
+        TraceData trace = TraceData.load(run.resolve("seg12_arz1"));
+        TraceMetadata meta = trace.metadata();
+        TraceReplaySessionBootstrap.prepareConfiguration(trace, meta);
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                .withEntryProvenance(TraceReplayBootstrap.entryProvenanceForTraceReplay(trace))
+                .withZoneAndAct(Sonic2ZoneConstants.ZONE_ARZ, 0)
+                .startPosition(meta.startX(), meta.startY())
+                .startPositionIsCentre()
+                .withFreshLevelStartLifecycle()
+                .withRecording(run.resolve(meta.sourceBk2()))
+                .withRecordingStartFrame(TraceReplayBootstrap.recordingStartFrameForTraceReplay(trace))
+                .build();
+
+        TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+        TraceReplaySessionBootstrap.applyBootstrap(trace, fixture, -1);
+
+        assertArrayEquals(trace.preTracePlayerHistorySnapshot().yHistory(),
+                fixture.sprite().copyYHistory(), "Tails' initial history uses the saved spawn Y");
     }
 
     @ParameterizedTest(name = "{0} bootstrap history matches ROM prelude snapshot")

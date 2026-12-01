@@ -1059,6 +1059,9 @@ under the matching area heading; see the
 - Standalone Sonic 2 and Knuckles in Sonic 2 run segments carry the recorded
   emerald count into the level so Super transformations can occur on cue.
 
+- Sonic 2 checkpoint replays place Tails from the saved position before the
+  opening terrain adjustment, matching the original return prelude.
+
 - Sonic CD trace tooling can record consecutive stage programs from one native
   BK2 and compare their boundaries against the engine's production campaign
   flow. Continuous replay uses recorded stage-entry readiness to compare

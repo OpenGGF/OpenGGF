@@ -125685,3 +125685,36 @@ The engine reports shoes active and acceleration `$30`. The native
 The later divergence compounds through the rest of the segment and raises
 the error count. This checkpoint establishes the count import and preserves
 the later speed-bank discrepancy for its own investigation.
+
+## 2026-12-01 — S2 ARZ1 checkpoint sidekick spawn
+
+On L5 base `f2453c2424`, standalone ARZ1 used the settled Sonic Y `$02FC`
+for the sidekick's initial placement and position history. `Obj79_LoadData`
+(s2.asm:44776-44779) restores Sonic at the saved Y `$02F8`. `InitPlayers`
+(s2.asm:5177-5195) places Tails at the saved position plus `(-$20,+4)`
+and `Obj01_Init_Continued` (s2.asm:36201-36217) uses that offset for the history
+fill. The 38 untouched history entries are at `($0B98,$02FC)`. The 26
+prelude writes sample the settled Sonic at `($0BB8,$02FC)`. The bootstrap
+uses the recorded saved pair for the initial fill and placement, then
+continues recording Sonic's live position.
+
+The preserved BizHawk 2.11 capture uses REV01 and the original 259,590-input
+BK2 with SHA-256
+`e850798f882b8c580aad148bc97cb50f260cae1d336dd649fe2f4dfae6796aa5`.
+Its V5 validation passed. The run manifest and ARZ1 physics and auxiliary
+bodies match the existing fixture after line-ending normalization. The
+updated metadata records `starpost_restore`, checkpoint 1 and saved
+`($0BB8,$02F8)`. The history and fractions remain comparison observations.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtrace.print.summary=true \
+  -Dopenggf.surefire.reports=target/l5-arz/surefire \
+  -Dopenggf.trace.reports=target/l5-arz/trace \
+  '-Dtest=TestS2CompleteEmeraldsSeg12Arz1SegmentTraceReplay,TestS2ReplayBootstrapTailsFrame0,TestLevelEntryPlacementSource' test -B
+```
+
+With Java 25 and the verified ROM, the 13 focused tests passed and there
+were zero skips. ARZ1 reached the 4,889-row comparison gate. Its first error
+moved from frame 0 `tails_y_sub` (`$3E00` / `$1E00`) to frame 995
+`tails_cpu_ctrl2_held` (`$0002` / `$0012`). Grouped errors fell from 6,473 to
+two. Both remaining errors are Tails CPU held/pressed input on frame 995.
