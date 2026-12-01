@@ -817,3 +817,14 @@ records corrected native request IDs and/or level-restore selection affecting
 this route. Restoration selects the apparent playlist and P1 invincibility at
 the native boundary. These local checks do not requalify this matrix’s inherited
 route, viewport/donor/team, lifecycle or audible-comparison gaps.
+
+## Swing return and ice-cube balance (2026-12-01)
+
+`TestS3kIczSwingingPlatformObject` runs a short subtype-two swing in both
+directions. It verifies the platform recentres without allocating falling
+links when the angle word crosses zero. `TestIczIceCubeObjectInstance` checks
+the cube's native balance width alongside its collision and landing extents.
+
+The two Sonic-and-Tails ICZ replays exercise these paths during recorded
+gameplay. Cold routes with other rosters, donors and viewports, native pixel
+comparisons and rewind at the short-swing reset remain open.
