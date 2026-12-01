@@ -3236,6 +3236,15 @@ movement; Grounder spawns the Obj8F/Obj90 children through that path
 render-flag cleanup: `TestS2Arz2LevelSelectTraceReplay` advances f1648 ->
 f1698.
 
+**Projectile example.** `loc_37AF2` (s2.asm:75175-75187) starts a Turtloid
+shot from the body centre, offset by `-$14,+$0A`. `Obj98_Init`
+(s2.asm:74790-74791) loads the preset on-screen bit and the four-pixel
+width from `Obj9A_SubObjData2` (s2.asm:74857-74858) without displaying the
+shot. The first `Obj98_Main` (s2.asm:74794-74799) consumes that init bit.
+Later passes consume the bit from the prior display. A padded viewport
+test after movement can retain an off-screen shot long enough to hit the
+player even when the spawn position is correct.
+
 ---
 
 ## P76 -- Parent-created projectile pairs may initialize through the first child slot
@@ -3352,6 +3361,12 @@ instead of tail-calling `MarkObjGone` (`docs/s2disasm/s2.asm:64592-64628`).
 `TestS2Htz2LevelSelectTraceReplay` advances f9150 -> f9361.
 Follow-up `455acd880`: keeping Obj52 persistent through its ROM flee/delete
 branch advances f9361 -> f9405.
+
+**EHZ2 follow-up.** `loc_2F3A2` (s2.asm:63660-63684) sets the flag when
+the propeller starts. The terminal `LevEvents_EHZ2_Routine4`
+(s2.asm:20470-20477) copies current camera X into Camera_Min_X_pos and
+Tails_Min_X_pos and syncs Tails_Max_X_pos each pass. The writes continue
+through the end of the act, beyond the boss object's lifetime.
 
 ---
 

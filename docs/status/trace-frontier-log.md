@@ -125775,3 +125775,86 @@ the post-boss camera minimum. A scratch observer adding the per-frame
 minimum write in `LevEvents_EHZ2_Routine4` (kis2disasm/s2.asm:21172-21179)
 holds the camera at `$2AB0` past frame 2275 and reaches the next load-queue
 disagreement at frame 2578.
+
+## 2026-12-01 - S2 Sky Chase Turtloid contacts and EHZ2 camera release
+
+Both Sky Chase campaign hits came from Obj98 projectiles placed 24 pixels
+too high. `loc_37AF2` (s2.asm:75175-75187) spawns from the parent body's
+centre at `-$14,+$0A`. With the correct launch Y, a previously hidden
+level-select regression exposed the projectile's lifetime. Native slot 24
+spawns at frame 1849, moves at 1850 and leaves the object list at 1851. The
+engine's 32-pixel margin kept it until it hit the player at frame 1875.
+`Obj98_Init` (s2.asm:74790-74791) loads the preset on-screen bit and the
+four-pixel width from `Obj9A_SubObjData2` (s2.asm:74857-74858). The first
+`Obj98_Main` (s2.asm:74794-74799) can move before the display pass writes a
+new bit. Each later dispatch consumes that bit before moving.
+
+The shot correction exposed a second false contact in both segments. The
+Obj9A body accepted the exact surface boundary. `PlatformObject_ChkYRange`
+(s2.asm:35968-35977) admits only `-$10` through `-1`. Selecting the native
+window keeps stock level select in agreement and defers both campaign
+landings by one row, to the row where the ROM sets each standing bit.
+
+In EHZ2, `loc_2F3A2` (s2.asm:63660-63684) publishes `Boss_defeated_flag`
+when the propeller starts. `LevEvents_EHZ2_Routine4` (s2.asm:20470-20477)
+reads the persistent flag and follows the camera with the lower X bound
+while syncing Tails' X bounds. This continues after the boss object leaves
+the screen. The KiS2 follow-up at frame 2578 coincides with the appearance
+of the results object in native slot 16 and the preparation of three
+Nemesis PLC entries. The engine submits the same jobs at frame 2581 after
+its last capsule animal leaves the object list.
+
+Wing Fortress frame 1544 was verified separately with the exact L5 carried
+emerald-count application from `f2453c2424` composed over `d9cfad8613` in a
+scratch classpath overlay. The authorised entry import permits the native
+Super transformation and its first ring drain. The observer reaches frame
+5547, where the player is beside the ObjC5 boss and native speeds reverse.
+`Touch_Enemy_Part2` (s2.asm:85500-85510) accounts for both sign changes.
+The engine is in subroutine `$12` with collision suppressed and no active
+hit cooldown. The post-hit restore in `ObjC5_HandleHits`
+(s2.asm:82140-82167) is the next owner to compare. The L4 branch relies on
+the bundle to bring in the L5 commit.
+
+The KiS2 Sky Chase and Wing Fortress Tails pilot discrepancy is a recorder
+coverage finding. The engine still publishes the native Tails art and the
+comparator continues to check that publication.
+
+The focused Maven comparison uses `d9cfad8613` as its baseline. Reports
+are under `target/l4-post-entry/` in the L4 worktree.
+
+```bash
+selectors=(
+  TestS2CompleteEmeraldsSeg25Scz1SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg26Scz1SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg27Wfz1SegmentTraceReplay
+  TestKis2CompleteEmeraldsSeg8Ehz2SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay
+  TestS2SczLevelSelectTraceReplay TestS2WfzLevelSelectTraceReplay
+  TestTurtloidBadnikInstance TestTasS2VerticalCamera TestS2EhzBossGraphRewind
+)
+selected=$(IFS=,; printf '%s' "${selectors[*]}")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl -Dsurefire.forkCount=1 \
+  -Dopenggf.surefire.reports=target/l4-post-entry/surefire \
+  -Dopenggf.trace.reports=target/l4-post-entry/trace-reports \
+  "-Dtest=$selected" test -B
+```
+
+The batch ran 19 cases with 15 passes, four replay assertion failures,
+zero execution errors and zero skips. Stock EHZ2 remains green with both
+stock Tornado level-select controls. The Turtloid, camera and boss-graph
+tests all pass. Each failing leaf completed the comparison gate with zero
+bootstrap errors.
+
+| Campaign segment | Compared rows | Grouped errors before → after | First remaining error |
+| --- | ---: | ---: | --- |
+| S2 Seg25Scz1 | 4,707 | 3,414 → 1,467 | 3330 Y speed `+$0108/-$0108` |
+| S2 Seg26Scz1 | 7,611 | 8,816 → 6,076 | 1640 Y `$0039/$003E` on landing |
+| KiS2 Seg8Ehz2 | 3,222 | 9 → 9 | 2578 Nemesis PLC busy `true/false` |
+| S2 Seg27Wfz1, L4 branch | 9,667 | 3,912 → 3,912 | 1544 X speed `$02D6/$028E` |
+
+Expanded error samples fall from 18,747 to 8,568 in Seg25 and from 45,788
+to 23,132 in Seg26. Their first newly failing field-frame pairs are
+Seg25 Y speed at 3330 and Seg26 ground speed at 2918. The KiS2 EHZ2
+expanded count falls from 1,055 to 91 with no new failing pairs. The
+standalone WFZ result has the same failing pairs as the baseline.

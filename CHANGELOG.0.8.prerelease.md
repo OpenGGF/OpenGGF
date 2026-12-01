@@ -52,6 +52,11 @@ under the matching area heading; see the
 - **Knuckles in Sonic 3 & Knuckles** falls out of a glide when he rebounds
   from a successful boss hit, including the finishing hit.
 
+- **Sonic 2:** Sky Chase Turtloids use the cartridge's landing window.
+  Their shots launch from the body and expire using sprite visibility.
+  Emerald Hill 2 keeps its camera and Tails bounds moving forward after
+  the boss is defeated.
+
 - **ROM item placement in Sonic 1, Sonic 3 & Knuckles and Sonic CD.** Unlock
   each game's original debug cheat to move the cursor, cycle the current
   stage's catalogue and place objects. Each game uses its own cursor motion
