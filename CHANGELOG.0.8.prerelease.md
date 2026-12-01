@@ -81,6 +81,9 @@ under the matching area heading; see the
   the black side bars when the stage begins, or when rewind plays the start
   back. Special-stage sprites are now cut off at the edge of the original
   256-pixel picture at every screen width, as on the cartridge.
+- **Sonic 2 and Knuckles in Sonic 2 special-stage objects** use the cartridge's
+  119 dynamic slots. Dense ring groups now retry their object stream at the
+  same capacity boundary as the cartridge.
 
 - **The hub header carries the new OpenGGF logo,** the quilled, two-tailed mark
   from the README. It is drawn from a high-resolution image with smooth

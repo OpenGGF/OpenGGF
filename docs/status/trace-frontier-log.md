@@ -125663,3 +125663,52 @@ That pass sampled input at trace row 6131 (BK2 row 78454) and was
 published at row 6133. Its recorded player position and angle still
 match the compared engine fields. The ring difference precedes the
 subsequent art and finish divergences.
+
+## 2026-12-01 — KiS2 Stage 7 special-stage allocation limit
+
+Lane L3, `bugfix/ai-trace-kis2-special-stages`, based on `0c875ef2c4`.
+The live KiS2 entry already obtains its provider from the active game module.
+`TestKis2SpecialStageControllerLifecycle.entryResultsReturnKeepsChipProvider`
+exercises the production loop's entry, results and level return, checks the
+active provider's identity and checks its chip-backed data loader.
+
+`SSAllocateObject` (s2.asm:9450-9457) uses `d5=$76` on the shipped S2
+and KiS2 ROMs (entry addresses `$6F8E` and `$306A48`), scanning 119
+dynamic records from `$B200` through `$CF80`. The after-current search
+uses the same exclusive `$CFC0` boundary. The engine retains the physical
+slot indices for snapshots and caps both allocation paths and the free-slot
+probe at the ROM boundary. [KiS2 SSAllocateObject and SSAllocateObjectAfterCurrent, lines 9817–9850](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L9817-L9850).
+
+`SSObjectsManager` (s2.asm:6935-6985) probes capacity before fetching
+even a marker byte and commits the stream cursor only on a marker. In
+the engine probe at segment 42, drawing index 4, the extra slot advanced
+the cursor from stream offset `$1999` to `$19EA`. With the native
+allocation limit it retains `$1999`, retries the records when segment 43
+opens and has the angle-`$56` ring available at depth 4 in pass 3776.
+The ring is collected at row 6133 (native and engine 157).
+The focused stream test reserves the first 118 dynamic records and checks
+that allocating the 119th still leaves the marker unread.
+
+A read-only BizHawk 2.11/GPGX probe replayed the verified KiS2 BK2 from
+power-on and observed the recurring `RunObjects` return at `$304D58`.
+Segment 42's first draw-4 callback retained `$FFFFA111` (stream
+`+$1999`). Segment 43's first draw-4 callback committed
+`$FFFFA162` (stream `+$19EA`). At callback completed frame 78455,
+Obj60 in slot 69 had angle `$56`, depth `$0004CCCD` and changed from
+routine 2 to 6. Knuckles' angle was `$55` and the ring word increased
+from 156 to 157. The corrected engine reaches slot 69 at the same
+collision depth in the corresponding object pass.
+
+Queued Java 25 verification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=$tests" -Dopenggf.surefire.reports=target/surefire-kis2-ring -Dopenggf.trace.reports=target/trace-kis2-ring test -B`.
+The selector was `TestKis2CompleteEmeraldsSs{,2,3,4,5,6,7}SpecialStageTraceReplay`
+plus `TestSonic2SpecialStageSlotPool`, `TestSonic2SpecialStageNativeSlots`,
+`Sonic2SpecialStageStreamedObjectCadenceTest`, `TestSonic2SpecialStageRewindSnapshot`
+and `TestKis2SpecialStageControllerLifecycle`. The wrapper found the lock-on
+and cartridge ROMs. All 53 cases passed, with zero failures, errors or skips.
+Stage 7 advanced from row 6133 (6,115 comparator errors) to zero errors and
+zero warnings across 8,104 compared rows, including the finish and compared
+art tail. Stages 1–6 remained green at the same row counts as the previous
+checkpoint. Maven elapsed time after admission was 1 minute 48 seconds
+following approximately 53 minutes of machine admission and 306 seconds
+of repository admission.
