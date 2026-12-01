@@ -28,6 +28,7 @@ import com.openggf.level.LevelManager;
 import com.openggf.level.Pattern;
 import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.game.RuntimeArtAdmissionPolicy;
+import com.openggf.game.TitleCardResetGates;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.resources.LoadOp;
 import com.openggf.level.resources.ResourceLoader;
@@ -427,14 +428,15 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
                         .preserveLevelGamestate(true)
                         .objectSurvivalPolicy(
                                 SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.PERSISTENT_EXACT_SST)
-                        .preserveEndOfLevelActive(true)
-                        .showInLevelTitleCard(true)
+                        .preserveEndOfLevelState(true)
+                        // MHZ1_BackgroundEvent reloads the terrain during results.
+                        // loc_2DD06 (sonic3k.asm:62753-62765) later replaces the
+                        // retained results object's routine with Obj_TitleCard.
+                        // Obj_EndSignControlDoStart waits for its completion flag
+                        // (sonic3k.asm:180511-180515) before opening the camera bounds.
+                        .showInLevelTitleCard(false)
                         .resetLevelGamestateAtInLevelTitleCardDisplay(true)
-                        // Obj_EndSignControl is a distinct retained SST owner
-                        // after the title-card children finish. Its DoStart
-                        // poll reaches Change_Act2Sizes ten owner dispatches
-                        // later (sonic3k.asm:180498-180514).
-                        .inLevelTitleCardExitAdditionalDispatches(10)
+                        .inLevelTitleCardResetAdditionalDispatches(TitleCardResetGates.NATIVE_WAIT_GATE)
                         // MHZ1_BackgroundEvent subtracts $4200 from the live
                         // camera, Camera_X_pos_copy, min X, and max X after
                         // Load_Level. It does not recenter from Player_1.
