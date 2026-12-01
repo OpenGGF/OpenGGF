@@ -762,7 +762,7 @@ class TestHardwareTimingAuthorityGuard {
         List<String> violations = new ArrayList<>();
         String code = stripCommentsAndStrings(source);
         if (!relative.equals(FADE_PORT)) {
-            var literals = Pattern.compile("\"[^"\n]*(?:special_stage_fade_|fade_timing)[^"\n]*\"");
+            var literals = Pattern.compile("\"[^\"\\n]*(?:special_stage_fade_|fade_timing)[^\"\\n]*\"");
             if (literals.matcher(stripCommentsPreservingStrings(source)).find()) {
                 violations.add(relative + " names the special-stage fade stream outside its timing port");
             }
