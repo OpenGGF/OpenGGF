@@ -795,12 +795,12 @@ public class S3kDataSelectRenderer {
 
     /**
      * Renders the 320-pixel menu background centred in {@code vpWidth}, filling each side
-     * margin with that scanline's outermost background pixel repeated outward.
+     * margin with one solid colour: the lightest colour covering a large share of that edge of the art.
      *
      * <p>Repeating the whole tilemap leaves hard seams every 320 pixels because the art does
-     * not wrap. Each margin uses a derived 8x8 tile whose columns all equal one edge column of
-     * the source tile, so it keeps the source tile's palette and vertical flip. At native
-     * width 320 there are no margins and the output is unchanged.
+     * not wrap, and stretching each row's edge pixel streaks. A solid fill (light blue on the
+     * left, beige on the right for the S3 menu art) reads as a continuation of the backdrop.
+     * At native width 320 there are no margins and the output is unchanged.
      */
     private void renderScreenTilemapTiled(GraphicsManager graphics, S3kDataSelectAssetSource assets,
                                           int[] words, int width, int height, int vpWidth) {
@@ -832,38 +832,46 @@ public class S3kDataSelectRenderer {
         }
         ensureEdgeFillCached(graphics, assets, words, width, height);
         int right = left + width * 8;
-        for (int row = 0; row < height; row++) {
-            int leftWord = edgeFillWords[row * 2];
-            int rightWord = edgeFillWords[row * 2 + 1];
-            if (leftWord != 0) {
-                reusableDesc.set(leftWord);
-                for (int x = left - 8; x > -8; x -= 8) {
-                    graphics.renderPatternWithId(DATA_SELECT_PATTERN_BASE + EDGE_FILL_TILE_BASE + row * 2,
-                            reusableDesc, x, originY + row * 8);
-                }
+        for (int side = 0; side < 2; side++) {
+            if (edgeFillWords[side] == 0) {
+                continue;
             }
-            if (rightWord != 0) {
-                reusableDesc.set(rightWord);
-                for (int x = right; x < vpWidth; x += 8) {
-                    graphics.renderPatternWithId(DATA_SELECT_PATTERN_BASE + EDGE_FILL_TILE_BASE + row * 2 + 1,
+            reusableDesc.set(edgeFillWords[side]);
+            int from = side == 0 ? 0 : right;
+            int to = side == 0 ? left : vpWidth;
+            for (int row = 0; row < height; row++) {
+                for (int x = from; x < to; x += 8) {
+                    graphics.renderPatternWithId(DATA_SELECT_PATTERN_BASE + EDGE_FILL_TILE_BASE + side,
                             reusableDesc, x, originY + row * 8);
                 }
             }
         }
     }
 
-    /** Builds the per-row edge-column tiles once per cached background. */
+    /** Sum of the Mega Drive BGR channels for palette entry {@code line << 4 | index}; 0 when unknown. */
+    private static int brightness(byte[] paletteBytes, int key) {
+        int offset = key * 2;
+        if (paletteBytes == null || offset + 1 >= paletteBytes.length) {
+            return 0;
+        }
+        int word = ((paletteBytes[offset] & 0xFF) << 8) | (paletteBytes[offset + 1] & 0xFF);
+        return ((word >> 9) & 7) + ((word >> 5) & 7) + ((word >> 1) & 7);
+    }
+
+    /** Builds one solid tile per side from the lightest dominant colour down that edge of the art. */
     private void ensureEdgeFillCached(GraphicsManager graphics, S3kDataSelectAssetSource assets,
                                       int[] words, int width, int height) {
         if (edgeFillWords != null) {
             return;
         }
         Pattern[] sources = assets.getMenuBackgroundPatterns();
-        int[] fill = new int[height * 2];
+        int[] fill = new int[2];
         graphics.beginPatternAtlasBatch();
         try {
-            for (int row = 0; row < height; row++) {
-                for (int side = 0; side < 2; side++) {
+            for (int side = 0; side < 2; side++) {
+                // Key: palette line << 4 | pixel index, counted over every scanline of the edge.
+                java.util.Map<Integer, Integer> counts = new java.util.HashMap<>();
+                for (int row = 0; row < height; row++) {
                     int index = row * width + (side == 0 ? 0 : width - 1);
                     if (index >= words.length || words[index] == 0) {
                         continue;
@@ -875,18 +883,34 @@ public class S3kDataSelectRenderer {
                         continue;
                     }
                     // The displayed outer column: source column 0 (left) or 7 (right), swapped by H-flip.
-                    boolean outerIsSourceLeft = (side == 0) != reusableDesc.getHFlip();
-                    int sourceX = outerIsSourceLeft ? 0 : 7;
-                    Pattern edge = new Pattern();
+                    int sourceX = ((side == 0) != reusableDesc.getHFlip()) ? 0 : 7;
                     for (int y = 0; y < 8; y++) {
-                        byte pixel = sources[source].getPixel(sourceX, y);
-                        for (int x = 0; x < 8; x++) {
-                            edge.setPixel(x, y, pixel);
+                        int pixel = sources[source].getPixel(sourceX, y) & 0xF;
+                        if (pixel != 0) {
+                            counts.merge((reusableDesc.getPaletteIndex() << 4) | pixel, 1, Integer::sum);
                         }
                     }
-                    graphics.cachePatternTexture(edge, DATA_SELECT_PATTERN_BASE + EDGE_FILL_TILE_BASE + row * 2 + side);
-                    fill[row * 2 + side] = words[index];
                 }
+                // Lightest colour covering at least a fifth of the edge: the light blue and the
+                // light beige, not the darker shading bands that also touch the edge.
+                int total = counts.values().stream().mapToInt(Integer::intValue).sum();
+                byte[] paletteBytes = assets.getMenuBackgroundPaletteBytes();
+                var best = counts.entrySet().stream()
+                        .filter(e -> e.getValue() * 5 >= total)
+                        .max(java.util.Comparator.comparingInt(e -> brightness(paletteBytes, e.getKey())));
+                if (best.isEmpty()) {
+                    continue;
+                }
+                int key = best.get().getKey();
+                Pattern solid = new Pattern();
+                for (int y = 0; y < 8; y++) {
+                    for (int x = 0; x < 8; x++) {
+                        solid.setPixel(x, y, (byte) (key & 0xF));
+                    }
+                }
+                graphics.cachePatternTexture(solid, DATA_SELECT_PATTERN_BASE + EDGE_FILL_TILE_BASE + side);
+                // Palette line in bits 13-14; pattern index unused (the fill tile id is passed directly).
+                fill[side] = ((key >> 4) << 13) | 1;
             }
         } finally {
             graphics.endPatternAtlasBatch();
