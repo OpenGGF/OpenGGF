@@ -5037,7 +5037,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		boolean clearsRolling = sprite.getRolling() && !skipLandingRollClear;
 		if (clearsRolling) {
 			if (timedChargeMovesEnabled()) com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager); // CD Player_ResetOnFloor .LandSound (Sonic/Main.asm:2322-2325)
-			if (movementRules != null && movementRules.landing().landingRollClearUsesCurrentYRadiusDelta()) {
+			PlayerStageRoutines routines = stageRoutinesOrNull();
+			if (routines != null && routines.clearRollingOnTerrainLanding(sprite)) {
+				// The stage routine restored standing radii and position.
+			} else if (movementRules != null && movementRules.landing().landingRollClearUsesCurrentYRadiusDelta()) {
 				int oldCentreY = sprite.getCentreY();
 				int oldYRadius = sprite.getYRadius();
 				sprite.setRolling(false);
@@ -5054,11 +5057,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				}
 				sprite.setCentreYPreserveSubpixel((short) (oldCentreY + radiusDelta));
 			} else {
-				PlayerStageRoutines routines = stageRoutinesOrNull();
-				if (routines == null || !routines.clearRollingOnTerrainLanding(sprite)) {
-					sprite.setRolling(false);
-					sprite.setY((short) (sprite.getY() - sprite.getRollHeightAdjustment()));
-				}
+				sprite.setRolling(false);
+				sprite.setY((short) (sprite.getY() - sprite.getRollHeightAdjustment()));
 			}
 			// Retail S1 writes id_Walk inside Sonic_ResetOnFloor's Status_Roll
 			// branch before the word-only Y lift. Object/platform landings call

@@ -125713,6 +125713,64 @@ checkpoint. Maven elapsed time after admission was 1 minute 48 seconds
 following approximately 53 minutes of machine admission and 306 seconds
 of repository admission.
 
+## 2026-12-01 — KiS2 Casino Night terrain landing and Crawl shield contact
+
+Lane L3, `bugfix/ai-trace-kis2-late-segments`, based on `67b6d246f1`. The
+fleet comparison baseline is `f875283ace`. The intervening changes cover
+route goal expansion and special-stage provider and object allocation.
+The standalone Emerald_count application is L5's separate checkpoint.
+
+At CNZ1 row 3750 Knuckles lands against an angled ceiling (`$B0`). Position X,
+subpixels and velocity agree. KiS2's `loc_1B02C` calls `Sonic_ResetOnFloor`
+with that angle. `Sonic_ResetOnFloor_Part2` restores standing radii and adds
+`sign_extend(old_y_radius - 19)` to Y when it clears rolling. The old Java
+angle-dependent correction added five pixels, where the cartridge subtracted
+five. The KiS2 terrain-landing routine now applies the signed delta and
+preserves the position fractions. The focused test reaches the angled-landing
+reset through `CollisionSystem` using the KiS2 physics provider.
+[KiS2 angled-ceiling dispatch](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L40896-L40902).
+[KiS2 Sonic_ResetOnFloor_Part2](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L40963-L40995).
+
+At CNZ2 row 688 Crawl in slot 20 receives shield contact from gliding
+Knuckles. `loc_3D2D4` (s2.asm:82520-82568) requires `AniIDSonAni_Roll` to
+apply the radial rebound. Knuckles' raw animation remains Glide (`$20`) even
+though the jump flag is set. The previous predicate treated that flag as Roll,
+producing X speed `-$06C8` and Y speed `$01B2`. The test keeps `jumping` set
+while Crawl processes actual special contact and checks that it publishes hurt
+collision flags with the incoming player velocity intact.
+[KiS2 Crawl shield branch](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L85778-L85831).
+
+Queued Java 25 verification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=$tests" -Dopenggf.surefire.reports=target/surefire-kis2-late-cnz -Dopenggf.trace.reports=target/trace-kis2-late-cnz test -B`.
+The selector was the KiS2 Complete Emeralds segment replay classes 15, 16 and
+21–25, plus `TestCrawlBadnikInstance`, `TestCollisionSystemAirLanding`,
+`TestKnucklesWallClimbVerticalContract`, `TestS3kAiz1SkipHeadless`,
+`TestSonic3kLevelLoading`, `TestSonic3kBootstrapResolver` and
+`TestSonic3kDecodingUtils`. The wrapper located the lock-on ROM and other
+required media. All 133 focused cases passed. The seven replay assertions
+remain red. All seven reached their complete comparison gates with zero
+warnings, execution errors or skips. Maven took 2 minutes 4 seconds after
+approximately 44 minutes of machine queue and 413 seconds of repository queue.
+
+| Segment | Compared rows | Baseline → candidate error groups | First error, native / engine |
+| --- | ---: | ---: | --- |
+| 15 CNZ1 | 8,294 | 5,300 → 3,848 | 3750 `y` `$03C1/$03CB` → 4551 `camera_y` `$025B/$025D` |
+| 16 CNZ2 | 11,564 | 11,675 → 5,108 | 688 `y_speed` `$0000/$01B2` → 689 `x_speed` `+$03B0/-$0200` |
+| 21 OOZ1 | 12,332 | 5,633 → 5,633 | 699 `player_animation_id` `$00/$20` |
+| 22 OOZ2 | 15,141 | 1,412 → 1,412 | 1661 `g_speed` `$0464/$01F8` |
+| 23 MTZ1 | 11,358 | 6,672 → 6,672 | 2527 `rings` `1/0` |
+| 24 MTZ2 | 11,893 | 5,446 → 5,446 | 2766 `x` `$0635/$063B` |
+| 25 MTZ3 | 13,804 | 8,665 → 8,665 | 4486 `dynamic_art.edge[0].mapping_frame` `$56/$A1` |
+
+OOZ and MTZ retain identical error entries. CNZ1 removes 17,746 divergent
+frame and field pairs and adds 12,795, starting at its new frontier. On
+row 4551 the cartridge starts Super Knuckles (`anim=$1F`, map `$EB`) at
+50 rings, while standalone replay enters a glide. The carried Emerald_count
+checkpoint should be applied before retesting this frontier. CNZ2 removes
+45,026 divergent frame and field pairs and adds 22,193 starting at row 689.
+The engine now takes Crawl's hurt contact at row 689. The cartridge keeps
+14 rings until row 690, when it applies the same hurt velocity.
+
 ## 2026-12-01 - Sonic CD special-stage campaign observations
 
 Native capture on the Sonic CD USA disc produced a won and a failed
