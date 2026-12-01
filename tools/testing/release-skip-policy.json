@@ -58,31 +58,31 @@
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#candidateMovieStartsAtTitleAndEntersNewGame",
-      "category": "opt-in-diagnostic",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:138",
-      "allowed_when_absent": null,
-      "note": "soniccd.title.run.directory names an unapproved local title-to-New-Game candidate"
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical title-to-New-Game movie requires the user-supplied USA disc."
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#titleCandidateDetectsAlteredPhysicalEvidence(String)[1]",
-      "category": "opt-in-diagnostic",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:138",
-      "allowed_when_absent": null,
-      "note": "soniccd.title.run.directory names an unapproved local title-to-New-Game candidate"
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical title-to-New-Game movie requires the user-supplied USA disc."
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#titleCandidateDetectsAlteredPhysicalEvidence(String)[2]",
-      "category": "opt-in-diagnostic",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:138",
-      "allowed_when_absent": null,
-      "note": "soniccd.title.run.directory names an unapproved local title-to-New-Game candidate"
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical title-to-New-Game movie requires the user-supplied USA disc."
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#titleCandidateDetectsAlteredPhysicalEvidence(String)[3]",
-      "category": "opt-in-diagnostic",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:138",
-      "allowed_when_absent": null,
-      "note": "soniccd.title.run.directory names an unapproved local title-to-New-Game candidate"
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical title-to-New-Game movie requires the user-supplied USA disc."
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#candidateCampaignMovieIncludesSpecialStage",
