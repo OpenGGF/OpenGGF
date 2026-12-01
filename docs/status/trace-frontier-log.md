@@ -125612,3 +125612,41 @@ checks with no neutral-tail alignment.
   passed 211 tests with zero skips using the verified USA disc. The canonical
   run test had zero comparison errors through BK2 row 7399 for Act clear and
   row 7999 for both warps. It admitted the recorded loads at 6948, 4859 and 4843.
+
+## 2026-12-01 — HPZ Tails death marker retains raw Y for its dispatch
+
+Fleet L12, branch `bugfix/ai-trace-s3k-late-zones`, based on
+`06e71ea03c` in worktree `245070d7-fd20ae690510126c`. The fleet control was
+`f875283ace`. The intervening commits affect route-editor code and docs.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsHpzSegmentTraceReplay,TestS3kSonicTailsHpz2SegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsHpz3SegmentTraceReplay" \
+  -Dopenggf.surefire.reports=target/l12/hpz-segments test -B
+```
+
+The wrapper resolved the S3K ROM. All five classes reached their comparison
+gate. Surefire reported five assertion failures and zero skips. HPZ advanced
+from row 2056 `tails_y` (ROM `-$0007`, engine `$0FF9`) to row 2253
+`y_speed` (ROM `$0000`, engine `$0300`). It compared 7474 of 7638 planned
+rows in both runs. Grouped errors fell from 1604 to 1603 with zero warnings.
+After omitting the cascading labels, the only changed error group is the
+removed `tails_y` error on row 2056. The four other reports are identical to
+their fleet controls.
+
+`loc_12410` (sonic3k.asm:24610-24618) writes routine `$02` and branches to the
+Tails despawn marker. It returns to `loc_157C8` (sonic3k.asm:29323-29327),
+which still runs death movement for that dispatch. The Y mask belongs to the
+next control dispatch at `loc_1388C` (sonic3k.asm:26272-26276). The CPU keeps
+the existing deferred-death dispatch flag set through the marker write.
+`TestMainDeathVerticalWrap` checks the two ticks through the sprite roster.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off \
+  "-Dtest=TestMainDeathVerticalWrap,TestSidekickCpuDespawnParity,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils" test -B
+```
+
+The corrected regression and all keep-green selectors passed. Surefire
+reported 143 tests with zero failures, errors or skips. A two-tick probe with
+the same neutral-input roster setup observed `$0FF9 → $0FF9` with the pre-fix
+classes and `$FFF9 → $0FF9` with the candidate.

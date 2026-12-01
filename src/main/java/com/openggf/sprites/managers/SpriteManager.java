@@ -2513,10 +2513,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// (0x0807 & 0x07FF = 0x0007), so getCentreY() never crossed the despawn
 		// threshold and MTZ3 trace replay diverged at frame 3719 (tails_y).
 		SidekickCpuController cpu = playable.getCpuController();
-		if (playable.isCpuControlled()
-				&& playable.getDead()
-				&& cpu != null
-				&& cpu.deadFallBypassesScreenYWrapValue()) {
+		if (playable.isCpuControlled() && cpu != null && cpu.deadFallBypassesScreenYWrapValue()) {
 			return;
 		}
 		Camera camera = com.openggf.sprites.playable.PlayableRuntimeContext.cameraOrNull(playable);
