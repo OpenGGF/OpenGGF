@@ -125664,3 +125664,58 @@ The candidate passes 89 of 92 cases with zero skips, including all boss
 component, graph rewind and S3K keep-green cases and both shorter prefix tests.
 Both new comparison frontiers show Tails' hurt response near an AIZ end-boss
 bomb. The responsible scheduling or collision detail remains open.
+
+### 2026-12-01 — AIZ2 propeller, flame and bomb dispatch
+
+A paired same-source replay on `1a28271fd3` isolated the earlier ownership
+loss. The old delayed reveal produced a Sonic pit death at BK2 51934 and
+reloaded AIZ2 at 52086. The corrected reveal produced a fire death at
+BK2 51822 and reloaded the same act at 51984. The death moved 112 rows
+earlier and the death-to-reload interval grew from 152 to 162 rows. The
+recording kept Sonic in routine `$02` at both windows. In each engine run
+the ownership guard reported the unrecorded load generation. The paired
+probe and its reveal control were removed before the next replay.
+
+In the corrected-reveal arm, Tails matches through row 4909. The native bomb
+at `$489C` appears on row 4908 at Y `$01E7`, then moves down four pixels per
+dispatch. The engine spawns that bomb on row 4909 and hurts Tails at 4911
+instead of 4910. The later engine trajectory also accelerates beyond the
+native four-pixel step. In the alternate AIZ movie the diagonal bomb's
+incorrect X at contact makes the engine knock Tails right instead of left.
+
+`AIZEndBossPropeller_FireSignal` (`sonic3k.asm:138591-138599`) and
+`Obj_Wait` (`sonic3k.asm:178040-178047`) test the decremented timer.
+`AIZEndBossFlame_Init` (`sonic3k.asm:138644-138662`) sets up the
+animation before the main routine advances it and publishes collision.
+`AIZEndBossBomb_Init` (`sonic3k.asm:138689-138699`) also returns before the
+first movement and touch publication. `AIZEndBossBomb_Move`
+(`sonic3k.asm:138706-138718`) uses `MoveSprite2`, which applies the stored
+velocities (`sonic3k.asm:36093-36103`). Correcting these object routines
+closes the AIZ2 comparison and removes both premature reload outcomes from
+the tested candidate route.
+
+On `bugfix/ai-trace-s3k-run-chain` at `1a28271fd3` plus the projectile
+patch, JDK 25 and the verified S3K ROM:
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dtest=TestS3kSonicTailsCompleteEmeraldRunChain,TestS3kSonicTailsCompleteEmeraldRunPrefix,TestS3kReplayReferenceClosureIntegration,TestAizEndBossInstance,TestAizNativeDifficultyPresets,TestS3kAizEndBossGraphRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/l2-bomb-reports \
+  -Dopenggf.trace.reports=target/l2-bomb-traces test -B
+```
+
+- The three prefix cases pass, including the first HCZ row. Both chain and
+  prefix segment 8 reports are complete with zero errors, compared with the
+  prior 5,681 errors starting at row 4910 in their incomplete reports.
+- The standalone reference-closure comparison passes all 26,041 compared
+  rows with zero errors and warnings. Its prior first error was row 23650
+  and its total was 244.
+- The full chain reaches the segment 16 Marble Garden admission at BK2
+  100896, where the plain destination is denied. The first comparison error
+  is segment 11 row 6640 `player_animation_id` (`$13` ROM, `$05` engine).
+  Segments 11, 13 and 15 complete with 62, 182 and 24,129 errors respectively.
+  Segment 15's first non-camera physics error is row 2008 `y` (`$07CE`
+  ROM, `$07D0` engine).
+- 101 of 102 cases pass, with the full chain as the sole failure, zero
+  errors and zero skips. The new shot timing, alternate pattern, rewind
+  graph and S3K keep-green checks all pass.
