@@ -320,7 +320,9 @@ public class S3kDataSelectRenderer {
 
     private void flushLayer(GraphicsManager graphics) {
         graphics.flushPatternBatch();
-        graphics.flush();
+        // Screen-space flush: this renderer centres its own 320 composition via xOffset(), so the
+        // scene flush's NATIVE widescreen picture inset would shift it right a second time.
+        graphics.flushScreenSpace();
     }
 
     private int lastCachedIconIndex = -1;
@@ -478,7 +480,7 @@ public class S3kDataSelectRenderer {
                              int cameraX) {
         S3kSaveScreenLayoutObjects layoutObjects = objectState.layoutObjects();
         renderObjectFrame(graphics, assets, layoutObjects.titleText().mappingFrame(),
-                layoutObjects.titleText().worldX(), layoutObjects.titleText().worldY(),
+                layoutObjects.titleText().worldX() + xOffset(), layoutObjects.titleText().worldY(),
                 SAVE_SCREEN_OBJECT_BASE_DESC);
     }
 
@@ -498,7 +500,7 @@ public class S3kDataSelectRenderer {
         int selectorWorldY = layoutObjects.selector().worldY();
         renderMappingFrame(graphics,
                 mappings.get(frameIndex),
-                objectState.selectorState().selectorBiasedX() - 128,
+                objectState.selectorState().selectorBiasedX() - 128 + xOffset(),
                 selectorWorldY - 128,
                 DATA_SELECT_PATTERN_BASE + Sonic3kConstants.ARTTILE_SAVE_MISC,
                 SAVE_SCREEN_OBJECT_BASE_DESC);
