@@ -125613,6 +125613,252 @@ checks with no neutral-tail alignment.
   run test had zero comparison errors through BK2 row 7399 for Act clear and
   row 7999 for both warps. It admitted the recorded loads at 6948, 4859 and 4843.
 
+## 2026-12-01 — KiS2 campaign start-table history
+
+L4 branch `bugfix/ai-trace-s2-bootstrap-history` from `a577d88513`.
+`LevelSizeLoad` (s2.asm:14774-14792) places the player from the start table
+with `Last_star_pole_hit` clear. `Obj01_Init_Continued` (s2.asm:36201-36217)
+fills all 64 slots from that centre with `(-$20,+4)` and zeroes the
+input/status records before falling through into player physics.
+`Obj01_Control` (s2.asm:36224-36250) records the post-movement position on
+each locked title-card dispatch. The 26 writes leave slots 26–63 at the
+initial anchor. KiS2 retains these writes at `Obj01_Init_Continued` in
+c336fede0009, lines 37808–37824. Act advance clears the checkpoint before
+the next load at `loc_1429C` (s2.asm:27999-28004).
+
+The five campaign fixtures lacked placement provenance. Their legacy
+positioned entry filled from the post-title metadata Y, which had already
+settled against the floor. The pinned start-table Y words are `$028F`,
+`$02AF`, `$03EF`, `$06AF` and `$012D` for the five entries below.
+The native fill yields `$0293`, `$02B3`, `$03F3`, `$06B3` and `$0131`.
+The existing native replay path owns this fill once the recorder identifies
+`start_table`. The carried state import and bootstrap comparator required
+no changes.
+
+The pinned TraceChaser `216150cfc` captured the original 268,301-input
+KiS2 BK2 on BizHawk 2.11 and the verified lock-on ROM
+`6CD0537A3AEE0E012BB86D5837DDFF9342595004`. Run mode
+`--run-id kis2-full-run-all-emeralds` produced 36 segments and 35 transitions.
+The manifest is byte-identical and all 36 decompressed physics and auxiliary
+payloads match after line-ending normalization. The five fresh metadata
+files come directly from the capture. The additions are the observed
+placement branch, checkpoint byte and entry RAM, plus the capture date.
+`validate_trace_v5.py --require-frame-keyed-auxiliary` passed on the capture.
+TraceChaser's `test.sh --filter LevelEntryPlacement --jobs 1` passed all seven
+placement tests. The native capture took 13m36s.
+
+The focused `TestKis2SoloHistoryPrelude` run with original metadata failed
+the new regression at slot 26, decimal Y 659 expected and 660 actual.
+The existing test passed. Both ran with the verified S2 and KiS2 ROMs,
+with zero skips and zero errors.
+
+The candidate was measured with the following focused selection on Java 25,
+with display variables unset. The fleet baseline was `f875283ace`. The
+intervening merge changes route planning, which these standalone replays do
+not exercise.
+
+```bash
+selectors=TestKis2SoloHistoryPrelude,TestLevelEntryPlacementSource,TestS2ReplayBootstrapTailsFrame0,TestTraceFixtureCompressionGuard
+selectors="$selectors,TestKis2CompleteEmeraldsSeg1Ehz1SegmentTraceReplay,TestKis2CompleteEmeraldsSeg5Ehz2SegmentTraceReplay"
+selectors="$selectors,TestKis2CompleteEmeraldsSeg17Htz1SegmentTraceReplay,TestKis2CompleteEmeraldsSeg18Htz2SegmentTraceReplay,TestKis2CompleteEmeraldsSeg29Dez1SegmentTraceReplay"
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl -Dsurefire.forkCount=1 \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/l4-candidate/surefire \
+  -Dopenggf.trace.reports=target/l4-candidate/trace-reports "-Dtest=$selectors" test -B
+```
+
+| KiS2 segment | Compared rows | Errors before → after | First remaining error |
+| --- | ---: | ---: | --- |
+| Seg1Ehz1 | 3,180 | 38 → 0 | Pass |
+| Seg5Ehz2 | 3,561 | 38 → 0 | Pass |
+| Seg17Htz1 | 8,911 | 4,732 → 4,694 | 1548 Y `$0372/$0376` |
+| Seg18Htz2 | 8,373 | 3,540 → 3,502 | 4132 Y speed `-$0130/+$00D0` |
+| Seg29Dez1 | 9,331 | 2,962 → 2,924 | 3209 X speed `-$03DF/$0000` |
+
+All five reached their complete comparison gates. Each lost exactly 38
+bootstrap errors from `player_history.y[26..63]`. Remaining per-frame error
+spans are identical to the fleet baseline and all five have zero warnings.
+The focused command reports 18 passes, three later trace failures, zero
+errors and zero skips. The observed Maven execution was 47 seconds.
+
+At the Hill Top 1 frontier the ROM has just set rolling through Obj84 and
+takes the KiS2 `Obj01_MdJump` path, which uses ordinary airborne collision.
+The engine still shows the glide animation and airborne rolling status.
+At Hill Top 2 the native comparison shows Super transformation with 53
+rings while the engine starts a glide. The emerald-dependent branch is
+coordinated with lane L5. At Death Egg the engine reports the fatal touch
+against slot 28, the Death Egg Robot's back forearm. At player dispatch
+the engine reports the arm at `$0753,$0156`. The previous completed native
+row has it at `$075B,$0168`. Both the punch phase and fractional Y
+movement need attribution before changing the object.
+
+## 2026-12-01 - S2 and KiS2 checkpoint returns and Tornado title passes
+
+EHZ2 special-stage returns re-enter at the authored star post before the
+locked player loop. The standalone importer verifies the post identifier
+against the manifest's arm and return transitions and resolves its position
+from the stage's ROM-loaded Obj79. `Obj79_SaveData` (s2.asm:44734-44739)
+saves the post's centre, and `Obj79_LoadData` (s2.asm:44776-44779) restores it
+before `LevelSizeLoad` derives the camera. The first ten player history
+writes capture the fall from the post's Y of `$03E9` to the terrain at
+`$03F0`. Standalone Tornado entries take their initial player centre from the
+engine's native StartLocations. The recorder supplies the placement branch
+and checkpoint identifier. Both recaptured manifests and all sixteen
+comparison payloads across the eight entries match the committed data.
+
+Both entry paths run the production title owner. The leading object pass
+and the 25 locked passes write the history from live player dispatch before
+ObjB2 can move the rider. `Level_TtlCard` (s2.asm:4914-4932) dispatches
+`DeformBgLayer` before the leading pass, and `LevEvents_SCZ_Routine1`
+(s2.asm:21842-21846) sets the Sky Chase plane's velocity. Running this
+at the title's load-to-object boundary preserves that first camera step
+through to gameplay. In Wing Fortress, `ObjB2_Main_WFZ_Start_main`
+(s2.asm:79018-79037) takes the shot-down branch only after the plane's
+countdown becomes negative. This retains the movement at zero and removes
+the legacy replay's one-tick countdown adjustment.
+
+Verification ran in the L4 worktree over `8acaf4ff23` with the verified
+S2 REV01 and KiS2 lock-on ROMs. The focused command used these selectors.
+
+```bash
+selectors=(
+  TestS2NativeEntryHistory
+  TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg25Scz1SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg26Scz1SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg27Wfz1SegmentTraceReplay
+  TestKis2CompleteEmeraldsSeg8Ehz2SegmentTraceReplay
+  TestKis2CompleteEmeraldsSeg26Scz1SegmentTraceReplay
+  TestKis2CompleteEmeraldsSeg27Scz1SegmentTraceReplay
+  TestKis2CompleteEmeraldsSeg28Wfz1SegmentTraceReplay
+  TestSczSpawnOnTornado TestTodo11_SCZEventSpecs SwScrlSczTest
+  TestTornadoObjectInstance TestS2SczLevelSelectTraceReplay
+  TestS2WfzLevelSelectTraceReplay TestKis2SoloHistoryPrelude
+  TestTraceReplayStartPositionPolicy TestTraceSegmentCarriedStateResolution
+  TestTraceReplayInvariantGuard
+)
+selected=$(IFS=,; printf '%s' "${selectors[*]}")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl -Dsurefire.forkCount=1 \
+  -Dopenggf.surefire.reports=target/l4-native-entry/surefire \
+  -Dopenggf.trace.reports=target/l4-native-entry/trace-reports \
+  "-Dtest=$selected" test -B
+```
+
+All eight leaves completed their comparison gates and report zero bootstrap
+errors. The baseline is the fleet run at `f875283ace`.
+
+| Campaign segment | Compared rows | Grouped errors before → after | First remaining error |
+| --- | ---: | ---: | --- |
+| S2 Seg7Ehz2 | 3,997 | 364 → 0 | Pass |
+| S2 Seg25Scz1 | 4,707 | 5,635 → 3,414 | 1984 ground speed `$0AF4/$0000` |
+| S2 Seg26Scz1 | 7,611 | 8,785 → 8,816 | 1258 Y speed `+$0518/-$0400` |
+| S2 Seg27Wfz1 | 9,667 | 5,154 → 3,912 | 1544 X speed `$02D6/$028E` |
+| KiS2 Seg8Ehz2 | 3,222 | 1,568 → 9 | 2275 camera X `$2AB0/$2AAF` |
+| KiS2 Seg26Scz1 | 1,644 | 1,182 → 1,019 | 2 pilot DPLC outstanding IDs `[]/[0]` |
+| KiS2 Seg27Scz1 | 7,638 | 5,876 → 5,756 | 2 pilot DPLC outstanding IDs `[]/[2]` |
+| KiS2 Seg28Wfz1 | 14,347 | 8,855 → 8,759 | 2 pilot DPLC outstanding IDs `[]/[0]` |
+
+The focused batch ran 130 cases with 123 passes, seven later trace failures,
+zero execution errors and zero skips. This includes eight passing history
+and first-gameplay art publication regressions, both Tornado level-select
+controls, and the zero-countdown object regression. S2 Seg26Scz1 has 31
+additional grouped errors. Expanded per-field error samples fall from
+80,950 to 45,788. The first newly divergent field is a third dynamic-art
+edge at frame 3990, after the frame-1258 movement divergence.
+
+KiS2's `ObjB2_Animate_Pilot` reaches `LoadTailsDynPLC_Part2`
+(kis2disasm/s2.asm:82918-82945). The pinned TraceChaser KiS2 profile
+observes the Knuckles decision windows and omits the Tails bank. Qualifying
+that recorder coverage is a follow-up. KiS2 EHZ2's next comparison exposes
+the post-boss camera minimum. A scratch observer adding the per-frame
+minimum write in `LevEvents_EHZ2_Routine4` (kis2disasm/s2.asm:21172-21179)
+holds the camera at `$2AB0` past frame 2275 and reaches the next load-queue
+disagreement at frame 2578.
+
+## 2026-12-01 - S2 Sky Chase Turtloid contacts and EHZ2 camera release
+
+Both Sky Chase campaign hits came from Obj98 projectiles placed 24 pixels
+too high. `loc_37AF2` (s2.asm:75175-75187) spawns from the parent body's
+centre at `-$14,+$0A`. With the correct launch Y, a previously hidden
+level-select regression exposed the projectile's lifetime. Native slot 24
+spawns at frame 1849, moves at 1850 and leaves the object list at 1851. The
+engine's 32-pixel margin kept it until it hit the player at frame 1875.
+`Obj98_Init` (s2.asm:74790-74791) loads the preset on-screen bit and the
+four-pixel width from `Obj9A_SubObjData2` (s2.asm:74857-74858). The first
+`Obj98_Main` (s2.asm:74794-74799) can move before the display pass writes a
+new bit. Each later dispatch consumes that bit before moving.
+
+The shot correction exposed a second false contact in both segments. The
+Obj9A body accepted the exact surface boundary. `PlatformObject_ChkYRange`
+(s2.asm:35968-35977) admits only `-$10` through `-1`. Selecting the native
+window keeps stock level select in agreement and defers both campaign
+landings by one row, to the row where the ROM sets each standing bit.
+
+In EHZ2, `loc_2F3A2` (s2.asm:63660-63684) publishes `Boss_defeated_flag`
+when the propeller starts. `LevEvents_EHZ2_Routine4` (s2.asm:20470-20477)
+reads the persistent flag and follows the camera with the lower X bound
+while syncing Tails' X bounds. This continues after the boss object leaves
+the screen. The KiS2 follow-up at frame 2578 coincides with the appearance
+of the results object in native slot 16 and the preparation of three
+Nemesis PLC entries. The engine submits the same jobs at frame 2581 after
+its last capsule animal leaves the object list.
+
+Wing Fortress frame 1544 was verified separately with the exact L5 carried
+emerald-count application from `f2453c2424` composed over `d9cfad8613` in a
+scratch classpath overlay. The authorised entry import permits the native
+Super transformation and its first ring drain. The observer reaches frame
+5547, where the player is beside the ObjC5 boss and native speeds reverse.
+`Touch_Enemy_Part2` (s2.asm:85500-85510) accounts for both sign changes.
+The engine is in subroutine `$12` with collision suppressed and no active
+hit cooldown. The post-hit restore in `ObjC5_HandleHits`
+(s2.asm:82140-82167) is the next owner to compare. The L4 branch relies on
+the bundle to bring in the L5 commit.
+
+The KiS2 Sky Chase and Wing Fortress Tails pilot discrepancy is a recorder
+coverage finding. The engine still publishes the native Tails art and the
+comparator continues to check that publication.
+
+The focused Maven comparison uses `d9cfad8613` as its baseline. Reports
+are under `target/l4-post-entry/` in the L4 worktree.
+
+```bash
+selectors=(
+  TestS2CompleteEmeraldsSeg25Scz1SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg26Scz1SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg27Wfz1SegmentTraceReplay
+  TestKis2CompleteEmeraldsSeg8Ehz2SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay
+  TestS2SczLevelSelectTraceReplay TestS2WfzLevelSelectTraceReplay
+  TestTurtloidBadnikInstance TestTasS2VerticalCamera TestS2EhzBossGraphRewind
+)
+selected=$(IFS=,; printf '%s' "${selectors[*]}")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl -Dsurefire.forkCount=1 \
+  -Dopenggf.surefire.reports=target/l4-post-entry/surefire \
+  -Dopenggf.trace.reports=target/l4-post-entry/trace-reports \
+  "-Dtest=$selected" test -B
+```
+
+The batch ran 19 cases with 15 passes, four replay assertion failures,
+zero execution errors and zero skips. Stock EHZ2 remains green with both
+stock Tornado level-select controls. The Turtloid, camera and boss-graph
+tests all pass. Each failing leaf completed the comparison gate with zero
+bootstrap errors.
+
+| Campaign segment | Compared rows | Grouped errors before → after | First remaining error |
+| --- | ---: | ---: | --- |
+| S2 Seg25Scz1 | 4,707 | 3,414 → 1,467 | 3330 Y speed `+$0108/-$0108` |
+| S2 Seg26Scz1 | 7,611 | 8,816 → 6,076 | 1640 Y `$0039/$003E` on landing |
+| KiS2 Seg8Ehz2 | 3,222 | 9 → 9 | 2578 Nemesis PLC busy `true/false` |
+| S2 Seg27Wfz1, L4 branch | 9,667 | 3,912 → 3,912 | 1544 X speed `$02D6/$028E` |
+
+Expanded error samples fall from 18,747 to 8,568 in Seg25 and from 45,788
+to 23,132 in Seg26. Their first newly failing field-frame pairs are
+Seg25 Y speed at 3330 and Seg26 ground speed at 2918. The KiS2 EHZ2
+expanded count falls from 1,055 to 91 with no new failing pairs. The
+standalone WFZ result has the same failing pairs as the baseline.
+
 ## 2026-12-01 — Standalone KiS2 special-stage provider
 
 Lane L3, `bugfix/ai-trace-kis2-special-stages`, based on `a577d88513`.

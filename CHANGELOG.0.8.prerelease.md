@@ -62,6 +62,11 @@ under the matching area heading; see the
 - **Knuckles in Sonic 3 & Knuckles** falls out of a glide when he rebounds
   from a successful boss hit, including the finishing hit.
 
+- **Sonic 2:** Sky Chase Turtloids use the cartridge's landing window.
+  Their shots launch from the body and expire using sprite visibility.
+  Emerald Hill 2 keeps its camera and Tails bounds moving forward after
+  the boss is defeated.
+
 - **ROM item placement in Sonic 1, Sonic 3 & Knuckles and Sonic CD.** Unlock
   each game's original debug cheat to move the cursor, cycle the current
   stage's catalogue and place objects. Each game uses its own cursor motion
@@ -1825,6 +1830,15 @@ under the matching area heading; see the
   Existing animation and route frontiers remain visible, including
   the fresh sanctuary's intermediate load state; its routine comparison does
   not establish player dispatch.
+  Special-stage entry honors the recorded team and production lock-on module;
+  the single entry-state import consumes S2-family manifest destination rings.
+  Fresh KiS2 campaign entries record the ROM's placement branch so replay
+  fills the player-history buffer before the initial terrain probe.
+  S2 and KiS2 checkpoint returns and Tornado starts replay the locked title
+  passes from native placement. Sky Chase initializes the Tornado's velocity
+  before the first object pass, and Wing Fortress moves the plane on the
+  last tick of its opening countdown.
+
   Special-stage entry honors the recorded team and uses the resolved module's
   provider, including its lock-on art and DPLCs. The single entry-state import
   consumes S2-family manifest destination rings.

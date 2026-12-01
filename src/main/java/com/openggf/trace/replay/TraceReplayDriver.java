@@ -139,6 +139,11 @@ public final class TraceReplayDriver {
                 GameServices.level(), TraceReplayBootstrap.entryProvenanceForTraceReplay(trace));
         GameServices.level().loadZoneAndAct(zone, act);
         loop.setGameMode(GameMode.LEVEL);
+        if (origin == StartOrigin.DECLARED_POSITION
+                && TraceReplaySessionBootstrap.prepareNativeS2TitleEntry(trace, fixture, () -> loop) != null) {
+            startPreparedLevel();
+            return;
+        }
 
         // Swallow every title-card request the level load raised —
         // both the main `consumeTitleCardRequest` (fired by

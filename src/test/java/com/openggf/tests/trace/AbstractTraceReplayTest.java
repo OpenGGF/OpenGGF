@@ -1,6 +1,8 @@
 package com.openggf.tests.trace;
 
 import com.openggf.Engine;
+import com.openggf.GameLoop;
+import com.openggf.control.InputHandler;
 import com.openggf.debug.DebugOverlayToggle;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -446,7 +448,12 @@ public abstract class AbstractTraceReplayTest {
             // (sonic3k.asm:7927-7928) after Process_Sprites. Apply the ground
             // snap/camera reset first so any bonus-entry object injection
             // survives it, matching production's load-then-inject order.
-            carriedEntry = TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+            carriedEntry = TraceReplaySessionBootstrap.prepareNativeS2TitleEntry(
+                    trace, fixture, () -> new GameLoop(new InputHandler()));
+            boolean preparedNativeEntry = carriedEntry != null;
+            if (!preparedNativeEntry) {
+                carriedEntry = TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+            }
             afterFixtureBuild(trace);
 
             if (GameServices.debugOverlay() != null) {
@@ -455,8 +462,9 @@ public abstract class AbstractTraceReplayTest {
 
             // 4. Shared replay bootstrap: timing prelude, read-only snapshot
             //    reporting, and replay cursor selection.
-            TraceReplaySessionBootstrap.BootstrapResult boot =
-                    TraceReplaySessionBootstrap.applyBootstrap(trace, fixture,
+            TraceReplaySessionBootstrap.BootstrapResult boot = preparedNativeEntry
+                    ? TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(trace, fixture, false)
+                    : TraceReplaySessionBootstrap.applyBootstrap(trace, fixture,
                             overridePreTraceOscFrames());
             // This driver owns a comparison report, so it takes reporting
             // responsibility for close-time leftover hardware submissions
