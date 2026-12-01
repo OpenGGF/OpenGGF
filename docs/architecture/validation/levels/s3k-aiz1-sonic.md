@@ -1201,3 +1201,15 @@ The [AIZ publication audit](../../audits/2026-11-16-s3k-aiz-event-publication.md
 records the AIZ1 ownership/rewind checks, matched route comparisons and AIZ2
 forest-loop picture preservation. Existing character, donor, team, viewport and
 native pixel obligations remain open; this local change does not certify an act.
+
+## Saved-return bootstrap — 2026-12-01
+
+`TestLevelEntryProvenance#savedAiz1EntryLoadsWithoutThePlaneIntroWhenIntrosAreEnabled`
+drives a declared Sonic-and-Tails saved return through production level loading
+and the first object pass. It checks the bootstrap mode, the absence of the
+plane actor and movement custody after the first step. The ordinary intro stays
+covered by the opening Sonic-and-Tails segment. Return coverage is bounded to
+the normal viewport and team, through the rock contact. Retained placement
+state and broader return-world and presentation coverage remain open.
+
+[Lane replay results](../../../status/trace-frontier-log.md#aiz1-saved-return-bootstrap--2026-12-01)

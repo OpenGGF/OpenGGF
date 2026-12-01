@@ -125690,3 +125690,42 @@ cases passed.
   `TestS3kBadnikChildGraphRewind#turboSpikerCaptureIgnoresShellAfterDynamicChildRemoval+turboSpikerTrailRetiresWhenLaunchedShellUnloads`.
 - Keep-green: `TestS3kAiz1SkipHeadless`, `TestSonic3kLevelLoading`,
   `TestSonic3kBootstrapResolver`, `TestSonic3kDecodingUtils`.
+
+## AIZ1 saved-return bootstrap — 2026-12-01
+
+Fleet L8 branched from `a577d88513`. The archived fleet baseline at `f875283ace`
+uses identical gameplay and trace sources for these cases. The intervening
+commit changes route planning. The candidate ran with JDK 25 and verified ROMs:
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments "-Dtest=TestS3kSonicTailsAiz*SegmentTraceReplay,TestS3kAizZoneSliceTraceReplay,TestS3kSonicTailsPachinko*BonusTraceReplay" -Dopenggf.surefire.reports=target/surefire-l8-base test -B
+```
+
+- `TestS3kSonicTailsAiz2SegmentTraceReplay` advances from trace row 84
+  `x_speed` (ROM `$0511`, engine `$0000`) to row 93 `status_byte`
+  (ROM `$00`, engine `$20`). Both runs compare 4,015 rows and report zero
+  warnings. Eight error spans began before row 93 in the archive and zero
+  do in the candidate. The grouped error total rises from 1,069 to 1,204
+  after the restored prefix reaches a different collision.
+- `LoadLevelLoadBlock` (`sonic3k.asm:9737-9746`) selects the post-intro
+  resources, and `SpawnLevelMainSprites` (`sonic3k.asm:8143-8158`) bypasses
+  the plane actor on a saved return. The AIZ1 bootstrap now uses the admitted
+  return provenance already supplied before loading.
+- The new frontier is the AIZ rock at `$1D00,$04A9`. In row 93, Sonic is at
+  its exact padded left edge `$1CDD`. The engine sets the push bit, then
+  zeroes his speed at row 94. The rock was destroyed before the giant-ring
+  return. `loc_1B6CA` (`sonic3k.asm:37469-37486`) retains the object table
+  when `Respawn_table_keep` is set. The captured entry includes that flag
+  without the retained placement bytes.
+- The nine selected tests finished with seven existing failures, zero
+  execution errors and zero skips. The other eight comparison reports equal
+  the archive, including the green opening AIZ and third Pachinko segments.
+  This checkpoint advances the saved-return prefix and leaves the rest of
+  the route under investigation.
+
+The focused regression and keep-green selection passed 62 tests with zero
+failures, errors or skips using the verified ROMs and surfaceless EGL:
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Dopenggf.headless.gl=surfaceless-egl "-Dtest=TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestAiz2ForestRingCameraGeneration,TestLevelEntryProvenance#savedAiz1EntryLoadsWithoutThePlaneIntroWhenIntrosAreEnabled" -Dopenggf.surefire.reports=target/surefire-l8-keep-green test -B
+```
