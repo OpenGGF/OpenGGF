@@ -126045,3 +126045,54 @@ compares `$0004` with zero and enters recovery. The ROM still reads
 through `Go_Delete_Sprite_3` (`sonic3k.asm:179245-179249`). Native Tails
 enters recovery on frame 13471. The remaining difference has its own
 Sandworm child code-word and retirement sequence.
+
+### 2026-12-02 SOZ1 Sandworm body retirement
+
+With L11 `34bb4dfc3e` and L12 `553046da74` composed onto L8
+`94c5cbd8e8`, frame 13470 is the first differing comparison. The ROM trace
+shows the parent in slot 17 writing `Delete_Current_Sprite` on frame 13469.
+`Sprite_CheckDeleteTouch` (`sonic3k.asm:179103-179110`) calls
+`loc_85088` (`sonic3k.asm:179039-179048`), which sets the status bit that
+the body reads. Slot 42 runs `loc_8EB8E` (`sonic3k.asm:195042-195048`)
+and `Child_DrawTouch_Sprite_FlickerMove` (`sonic3k.asm:178227-178232`),
+changing to `Obj_FlickerMove` at the same position. The manager's generic
+range check previously freed the body on that dispatch.
+
+The Sandworm now owns the range and retirement of its head and body.
+The body publishes `$0008` until `Obj_FlickerMove` (`sonic3k.asm:179086-179100`)
+moves and calls `Go_Delete_Sprite_3` (`sonic3k.asm:179245-179249`).
+Tails reads `$0001` through
+`sub_13EFC` (`sonic3k.asm:26856-26883`) on the following frame, before
+`Delete_Current_Sprite` (`sonic3k.asm:36148-36164`) clears the slot.
+The placed-Sandworm witness fails against the previous early release and
+checks the occupied marker after rewind recreation.
+
+The matched replay keeps slot 42 at `($2EF2,$0B5C)` with code word
+`$0008` on frame 13469. The next object pass moves it to
+`($2EF1,$0B5B)` and writes `$0001`. Tails stays in routine `$06`
+at `($2ECA,$0B4D)` on frame 13470 and starts recovery in routine
+`$02` on frame 13471, when the body slot also clears.
+
+SOZ1 goes from 604 to 38 grouped errors at the same complete 17,646 of
+17,767 comparison gate, with 20,200 field and row pairs removed and zero
+added. Of the 2,479 pairs exposed by the leftward terrain fix, this change
+clears 2,475. Two player-animation and two rolling pairs remain at the
+bonus transition. The first remaining error is frame 17652 player X
+(`$0000/$3F01`, native/engine).
+
+The Java 25 qualification ran in the composed worktree using the verified
+locked-on ROM.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestSozBadnikProduction,TestS3kLiveInteractSlotProduction,TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dopenggf.surefire.reports=target/l8-sandworm/surefire \
+  -Dopenggf.trace.reports=target/l8-sandworm/trace test -B
+```
+
+89 of 90 cases passed. The sole assertion was the remaining SOZ1 bonus
+transition. Its comparison report matches the read-only observation.
+SOZ2 matched all 30,176 compared rows and AIZ opening matched all 2,290.
+The forest-loop and slot witnesses passed, with zero skips or execution
+errors in the selection.

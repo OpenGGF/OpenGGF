@@ -883,6 +883,8 @@ The SOZ1 [leftward air ceiling check](../architecture/validation/levels/s3k-soz-
 
 The SOZ1 [Rockn shell left-side check](../architecture/validation/levels/s3k-soz-act1.md#rockn-shell-left-side-stop-2026-12-02) covers retained ground speed on the exact edge and the speed clear on a three-pixel overlap.
 
+The SOZ1 [Sandworm retirement check](../architecture/validation/levels/s3k-soz-act1.md#sandworm-slot-retirement-2026-12-02) covers parent and body slot ownership, the live delete marker and its next dispatch after rewind.
+
 SOZ1 Knuckles bonus-route follow-up (2026-10-21): the
 [Act 1 matrix](../architecture/validation/levels/s3k-soz-act1.md#natural-knuckles-glowing-sphere-release-2026-10-21)
 records an independent natural `$1400` title/release/first ordinary input tick

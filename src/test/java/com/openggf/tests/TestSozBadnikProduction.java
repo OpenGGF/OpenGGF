@@ -118,6 +118,57 @@ class TestSozBadnikProduction {
     }
 
     @Test
+    void sandwormBodyKeepsItsSlotThroughTheOffscreenDeleteMarker() {
+        var fixture = HeadlessTestFixture.builder().withSkippedZoneIntro().withZoneAndAct(8, 0)
+                .startPosition((short) 0xA30, (short) 0xBDC).startPositionIsCentre()
+                .withFreshLevelStartLifecycle().build();
+        fixture.stepIdleFrames(12);
+        var manager = GameServices.level().getObjectManager();
+        var body = manager.getActiveObjects().stream()
+                .filter(object -> object.getName().equals("SandwormSegment"))
+                .map(AbstractObjectInstance.class::cast)
+                .findFirst().orElseThrow();
+        AbstractObjectInstance parent = manager.activeObjectsOfType(SandwormBadnikInstance.class).stream()
+                .filter(object -> object.getX() == body.getX())
+                .findFirst().orElseThrow();
+        int parentSlot = parent.getSlotIndex();
+        int slot = body.getSlotIndex();
+        int y = body.getY();
+        int cameraX = body.getX() + 0x180;
+        fixture.camera().setX((short) cameraX);
+
+        manager.update(cameraX, fixture.sprite(), java.util.List.of(), 12, false);
+        assertEquals(0x95, manager.objectIdInSlot(slot), "the parent retirement installs flicker in place");
+        assertEquals(y, body.getY(), "the newly installed routine moves on its next dispatch");
+        assertEquals(0x0008, ((RomObjectCodePointerProvider) body).romObjectCodePointerHighWord());
+        assertEquals(0x95, manager.objectIdInSlot(parentSlot));
+        assertEquals(0x0001, ((RomObjectCodePointerProvider) parent).romObjectCodePointerHighWord());
+
+        manager.update(cameraX, fixture.sprite(), java.util.List.of(), 13, false);
+        assertEquals(y - 1, body.getY(), "Obj_FlickerMove moves before testing its range");
+        assertEquals(0x95, manager.objectIdInSlot(slot), "Go_Delete_Sprite_3 leaves the slot occupied");
+        assertEquals(0x0001, ((RomObjectCodePointerProvider) body).romObjectCodePointerHighWord());
+        assertFalse(manager.occupiedDynamicSlotIds().containsKey(parentSlot), "the parent delete ran");
+
+        var registry = fixture.gameplayMode().getRewindRegistry();
+        var pending = registry.capture();
+        manager.update(cameraX, fixture.sprite(), java.util.List.of(), 14, false);
+        assertFalse(manager.occupiedDynamicSlotIds().containsKey(slot), "Delete_Current_Sprite clears the slot");
+
+        manager.setRewindInPlaceRestoreEnabledForTest(false);
+        registry.restore(pending);
+        var restored = manager.getActiveObjects().stream()
+                .filter(AbstractObjectInstance.class::isInstance)
+                .map(AbstractObjectInstance.class::cast)
+                .filter(object -> object.getSlotIndex() == slot)
+                .findFirst().orElseThrow();
+        assertNotSame(body, restored);
+        assertEquals(0x0001, ((RomObjectCodePointerProvider) restored).romObjectCodePointerHighWord());
+        manager.update(cameraX, fixture.sprite(), java.util.List.of(), 14, false);
+        assertFalse(manager.occupiedDynamicSlotIds().containsKey(slot), "restored marker clears on the same dispatch");
+    }
+
+    @Test
     void shellRiderKeepsPushAfterMovingAwayFromInvisibleBlock() {
         var fixture = HeadlessTestFixture.builder().withSkippedZoneIntro().withZoneAndAct(8, 0)
                 .startPosition((short) 0xE50, (short) 0xF0).startPositionIsCentre()

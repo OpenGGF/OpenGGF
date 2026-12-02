@@ -9,7 +9,11 @@ import com.openggf.graphics.GLCommand;
 import java.util.List;
 
 /** SKL $95: Obj_Sandworm ($8EA6A), body chain, sand warning and splash slots. */
-public final class SandwormBadnikInstance extends AbstractS3kBadnikInstance implements SpawnRewindRecreatable, ObjectVisualFacing.Source {
+public final class SandwormBadnikInstance extends AbstractS3kBadnikInstance
+        implements SpawnRewindRecreatable, ObjectVisualFacing.Source, RomObjectCodePointerProvider {
+    private static final int SANDWORM_CODE_WORD = 0x0008;
+    private static final int DELETE_CURRENT_SPRITE_CODE_WORD = 0x0001;
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         return facingLeft ? ObjectVisualFacing.Basis.LEFT : ObjectVisualFacing.Basis.RIGHT;
     }
@@ -20,18 +24,34 @@ public final class SandwormBadnikInstance extends AbstractS3kBadnikInstance impl
     private boolean waiting = true;
     private boolean placeholderSubmitted;
     private boolean placeholderRenderedOnscreen;
+    private boolean deletePending;
     public SandwormBadnikInstance(ObjectSpawn spawn) {
         super(spawn, "Sandworm", Sonic3kObjectArtKeys.SANDWORM, 0, 5);
     }
     @Override protected void updateMovement(int vIntRunCount, PlayableEntity player) {
+        if (deletePending) {
+            ObjectLifetimeOps.destroyRespawnableOffscreen(this);
+            return;
+        }
         if (waiting) {
             // Obj_WaitOffscreen/loc_85AD2 queues a $20-by-$20 placeholder; only the
             // previous Render_Sprites on-screen bit releases the saved entry
             // (loc_85B02), which returns so loc_8EA88 first runs on the next pass.
             if (placeholderRenderedOnscreen) { waiting = false; placeholderSubmitted = false; }
+            else if (!isInRange()) ObjectLifetimeOps.destroyRespawnableOffscreen(this);
             else placeholderSubmitted = true;
             return;
         }
+        updateSandworm();
+        // Obj_Sandworm (sonic3k.asm:194953-194959) ends in Sprite_CheckDeleteTouch
+        // (sonic3k.asm:179103-179110). loc_85088 (sonic3k.asm:179039-179048)
+        // marks the parent before later children run and leaves its slot occupied.
+        if (!isInRange()) {
+            deletePending = true;
+        }
+    }
+
+    private void updateSandworm() {
         if (routine == 0) {
             routine = 2; timer = 0x7F;
             for (int i = 0; i < 5; i++) {
@@ -80,11 +100,19 @@ public final class SandwormBadnikInstance extends AbstractS3kBadnikInstance impl
             if (object instanceof Segment segment && segment.owner == this) segment.owner = null;
         }
     }
-    @Override public int getCollisionFlags() { return routine == 4 ? 0x0B : 0; }
+    @Override public boolean usesCustomOutOfRangeCheck() { return true; }
+    @Override public int romObjectCodePointerHighWord() {
+        return deletePending ? DELETE_CURRENT_SPRITE_CODE_WORD : SANDWORM_CODE_WORD;
+    }
+    @Override public int getCollisionFlags() { return routine == 4 && !deletePending ? 0x0B : 0; }
+    @Override public void appendRenderCommands(List<GLCommand> commands) {
+        if (!deletePending) super.appendRenderCommands(commands);
+    }
     @Override public int getOnScreenHalfWidth() { return 8; }
     @Override public int getOnScreenHalfHeight() { return 12; }
 
-    static final class Segment extends AbstractS3kBadnikInstance implements RewindRecreatable {
+    static final class Segment extends AbstractS3kBadnikInstance
+            implements RewindRecreatable, RomObjectCodePointerProvider {
         private SandwormBadnikInstance owner;
         private int routine;
         private int timer;
@@ -92,29 +120,56 @@ public final class SandwormBadnikInstance extends AbstractS3kBadnikInstance impl
         private int index;
         private boolean debris;
         private boolean flicker;
+        private boolean deletePending;
         Segment(ObjectSpawn spawn, SandwormBadnikInstance owner, int index) {
             super(spawn, "SandwormSegment", Sonic3kObjectArtKeys.SANDWORM, 0, 5);
             this.owner = owner; this.index = index; mappingFrame = 1;
         }
         @Override public Segment recreateForRewind(RewindRecreateContext context) { return new Segment(context.spawn(), null, 0); }
         @Override protected void updateMovement(int vIntRunCount, PlayableEntity player) {
-            if (debris) {
-                moveWithVelocity(); yVelocity = (short)(yVelocity + 0x38); flicker = !flicker;
-                int dx = ((currentX & 0xFF80) - ((cameraLeft() - 0x80) & 0xFF80)) & 65535;
-                int dy = (currentY - cameraTop() + 0x80) & 65535;
-                if (dx > 0x80 + viewportWidth() + 0xC0 || dy > 0x200) ObjectLifetimeOps.deleteNoRespawn(this);
+            if (deletePending) {
+                // Delete_Current_Sprite (sonic3k.asm:36148-36164) clears the slot on this pass.
+                ObjectLifetimeOps.expireDynamic(this);
                 return;
             }
-            if (owner == null || owner.isDestroyed()) {
-                // Child_DrawTouch_Sprite_FlickerMove / Set_IndexedVelocity(d0=0).
+            if (debris) {
+                updateDebris();
+                return;
+            }
+            updateAttached();
+            // loc_8EB8E (sonic3k.asm:195042-195048) dispatches the body routine
+            // before Child_DrawTouch_Sprite_FlickerMove (sonic3k.asm:178227-178232).
+            if (owner == null || owner.isDestroyed() || owner.deletePending) {
+                // loc_849D8 (sonic3k.asm:178212-178217) installs Obj_FlickerMove
+                // and Set_IndexedVelocity(d0=0) without running debris motion.
                 debris = true;
                 owner = null;
                 xVelocity = new int[]{-0x100,0x100,-0x200,0x200,-0x300}[index];
                 yVelocity = index < 2 ? -0x100 : -0x200;
                 if (!facingLeft) xVelocity = -xVelocity;
+            }
+        }
+
+        private void updateDebris() {
+            // Obj_FlickerMove (sonic3k.asm:179086-179100) moves before testing range.
+            moveWithVelocity();
+            yVelocity = (short) (yVelocity + 0x38);
+            int dy = (currentY - cameraTop() + 0x80) & 0xFFFF;
+            if (isCoarseXOutOfRange(currentX, cameraLeft(), coarseXCullRange()) || dy > 0x200) {
+                // Go_Delete_Sprite_3 (sonic3k.asm:179245-179249) installs the next routine in place.
+                deletePending = true;
                 return;
             }
-            if (routine == 0) { routine = 1; timer = index * 6 + 5; facingLeft = owner.badnikFacingLeft(); return; }
+            flicker = !flicker;
+        }
+
+        private void updateAttached() {
+            if (routine == 0) {
+                routine = 1;
+                timer = index * 6 + 5;
+                if (owner != null) facingLeft = owner.badnikFacingLeft();
+                return;
+            }
             if (routine == 1) { if (--timer < 0) { routine = 2; timer = 0x7F; } return; }
             if (routine == 2) {
                 if (--timer < 0) {
@@ -127,11 +182,18 @@ public final class SandwormBadnikInstance extends AbstractS3kBadnikInstance impl
             moveWithVelocity(); yVelocity = (short)(yVelocity + 0x20);
             if ((currentY & 65535) >= (homeY & 65535)) { currentY = homeY; routine = 6; timer = 0x3F; }
         }
+        // The attached body uses its parent status. Obj_FlickerMove owns the debris range check.
+        @Override public boolean usesCustomOutOfRangeCheck() { return true; }
+        @Override public int romObjectCodePointerHighWord() {
+            // loc_8EB8E and Obj_FlickerMove share bank $0008. Tails reads the
+            // pending delete word in sub_13EFC (sonic3k.asm:26856-26883).
+            return deletePending ? DELETE_CURRENT_SPRITE_CODE_WORD : SANDWORM_CODE_WORD;
+        }
         @Override public int getOnScreenHalfWidth() { return 8; }
         @Override public int getOnScreenHalfHeight() { return 8; }
         @Override public int getCollisionFlags() { return routine == 4 && !debris && !isDestroyed() ? 0x8B : 0; }
         @Override public void appendRenderCommands(List<GLCommand> commands) {
-            if (!debris || !flicker) super.appendRenderCommands(commands);
+            if (!deletePending && (!debris || !flicker)) super.appendRenderCommands(commands);
         }
         @Override public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) { }
         @Override public void onPoweredScreenAttack(PlayableEntity player) { }

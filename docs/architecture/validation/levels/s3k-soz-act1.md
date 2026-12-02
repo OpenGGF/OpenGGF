@@ -848,3 +848,20 @@ The exact-edge control preserves ground speed. Both cases preserve height,
 vertical speed and airborne state. `loc_8EF3C` (`sonic3k.asm:195417-195431`)
 calls `SolidObjectFull`, whose `loc_1E042` (`sonic3k.asm:41513-41528`)
 clears velocity for the nonzero overlap at zero X speed.
+
+## Sandworm slot retirement (2026-12-02)
+
+`TestSozBadnikProduction#sandwormBodyKeepsItsSlotThroughTheOffscreenDeleteMarker`
+moves the camera past a placed Sandworm. Its parent writes a delete marker
+through `Sprite_CheckDeleteTouch` and `loc_85088`
+(`sonic3k.asm:179103-179110`, `sonic3k.asm:179039-179048`).
+On the same object pass the segment changes to `Obj_FlickerMove` through
+`Child_DrawTouch_Sprite_FlickerMove` and `loc_849D8`
+(`sonic3k.asm:178227-178232`, `sonic3k.asm:178212-178217`).
+The witness checks the body's unchanged position and live code word `$0008`
+at entry to flicker. On the next dispatch `Obj_FlickerMove`
+(`sonic3k.asm:179086-179100`) moves before `Go_Delete_Sprite_3`
+(`sonic3k.asm:179245-179249`) writes the marker `$0001`.
+The marker survives whole-world rewind recreation and clears on the same
+next dispatch of `Delete_Current_Sprite` (`sonic3k.asm:36148-36164`).
+Tails observes these live words through `sub_13EFC` (`sonic3k.asm:26856-26883`).

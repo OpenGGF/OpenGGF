@@ -37,6 +37,9 @@ under the matching area heading; see the
 - **Rockn shells** clear ground speed on a left-side hit even when terrain
   has already stopped horizontal movement.
 
+- **Sandworm bodies** keep their slots through the original off-screen
+  retirement sequence, so Tails begins recovery when the delete marker appears.
+
 - **Sonic 3 & Knuckles invisible blocks** keep the original push response
   when a grounded player slips sideways from under an edge.
 
