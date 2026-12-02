@@ -5,6 +5,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PlaceholderObjectInstance;
@@ -28,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -109,8 +111,8 @@ class TestMhzMushroomPlatformObjectInstance {
                 0x1400, 0x0600, MHZ_MUSHROOM_PLATFORM, 1, 0, false, 0));
         SolidObjectListener listener = assertInstanceOf(SolidObjectListener.class, platform);
 
-        listener.onSolidContact(null, new SolidContact(true, false, false, true, false), 0);
         platform.update(0, null);
+        listener.onSolidContact(null, new SolidContact(true, false, false, true, false), 0);
 
         for (int frame = 1; frame <= 16; frame++) {
             platform.update(frame, null);
@@ -142,8 +144,8 @@ class TestMhzMushroomPlatformObjectInstance {
                 0x1400, 0x0600, MHZ_MUSHROOM_PLATFORM, 1, 0, false, 0));
         SolidObjectListener listener = assertInstanceOf(SolidObjectListener.class, platform);
 
-        listener.onSolidContact(null, new SolidContact(true, false, false, true, false), 0);
         platform.update(0, null);
+        listener.onSolidContact(null, new SolidContact(true, false, false, true, false), 0);
         for (int frame = 1; frame <= 16; frame++) {
             platform.update(frame, null);
         }
@@ -156,38 +158,35 @@ class TestMhzMushroomPlatformObjectInstance {
     }
 
     @Test
-    void fallingSubtypeReleasesStaleRiderAfterPlatformDropsAway() {
-        Sonic3kObjectRegistry registry = new ZoneForTestRegistry(Sonic3kZoneIds.ZONE_MHZ);
-        ObjectInstance platform = registry.create(new ObjectSpawn(
-                0x1400, 0x0600, MHZ_MUSHROOM_PLATFORM, 1, 0, false, 0));
-        SolidObjectListener listener = assertInstanceOf(SolidObjectListener.class, platform);
-        TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0x1400, (short) 0x05E0);
+    void fallingPlatformChecksOwnedRiderFloorFromTheFirstSubpixelPass() {
+        var platform = new MhzMushroomPlatformObjectInstance(
+                new ObjectSpawn(0x1400, 0x0600, MHZ_MUSHROOM_PLATFORM, 1, 0, false, 0));
+        var objects = mock(ObjectManager.class);
+        platform.setServices(new TestObjectServices().withDirectObjectManager(objects));
+        var player = new TestablePlayableSprite("sonic", (short) 0x1400, (short) 0x05E0);
         player.setOnObject(true);
         player.setAir(false);
-
-        listener.onSolidContact(player, new SolidContact(true, false, false, true, false), 0);
+        when(objects.hasObjectStandingBit(player, platform)).thenReturn(true);
         platform.update(0, player);
-        for (int frame = 1; frame <= 16; frame++) {
-            listener.onSolidContact(player, new SolidContact(true, false, false, true, false), frame);
+        platform.onSolidContact(player, new SolidContact(true, false, false, true, false), 0);
+
+        for (int frame = 1; frame <= 17; frame++) {
             platform.update(frame, player);
         }
-
-        platform.update(17, player);
-        assertEquals(0x0600, platform.getY(),
-                "First falling frame has not moved the platform down by a full pixel yet");
-        assertFalse(player.getAir(),
-                "CheckPlayerReleaseFromObj keeps the rider while SonicOnObjHitFloor still finds support");
+        assertEquals(0x0600, platform.getY());
+        verify(objects).checkPlayerReleaseFromObjectFloor(player);
 
         for (int frame = 18; frame <= 21; frame++) {
             platform.update(frame, player);
         }
+        verify(objects, times(5)).checkPlayerReleaseFromObjectFloor(player);
+        assertEquals(0x0601, platform.getY());
+        assertEquals(true, player.isOnObject());
+        assertFalse(player.getAir(), "An integral Y change alone does not release the rider");
 
-        assertEquals(0x0601, platform.getY(),
-                "The regression reaches the first frame where the falling platform has dropped below the rider");
-        assertEquals(false, player.isOnObject(),
-                "loc_3F3AE calls CheckPlayerReleaseFromObj, clearing Status_OnObj once support is lost");
-        assertEquals(true, player.getAir(),
-                "CheckPlayerReleaseFromObj sets Status_InAir when the falling platform drops away");
+        when(objects.hasObjectStandingBit(player, platform)).thenReturn(false);
+        platform.update(22, player);
+        verify(objects, times(5)).checkPlayerReleaseFromObjectFloor(player);
     }
 
     @Test

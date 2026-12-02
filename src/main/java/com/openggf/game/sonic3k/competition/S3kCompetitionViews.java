@@ -13,7 +13,6 @@ import com.openggf.level.NativeCompetitionRenderer;
 import com.openggf.level.render.SpritePieceRenderer;
 import com.openggf.level.render.SpritePresentationRenderer;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -54,11 +53,7 @@ public final class S3kCompetitionViews implements S3kCompetitionNativeHost.Views
             S3kCompetitionSpritePages.Pair pair) {
         var host = nativeHost(context);
         bind(context, host.scroll());
-        var p1 = scrollOwner.view(0);
-        var p2 = scrollOwner.view(1);
-        registers.publish(phase, p1.foregroundVScroll(), p1.backgroundVScroll(),
-                p2.foregroundVScroll(), p2.backgroundVScroll(),
-                Arrays.stream(scrollOwner.horizontalScrollBuffer()).boxed().toList());
+        registers.publish(phase, scrollOwner);
         // The VInt boundary reads the current native CRAM bank before the next object/AnPal pass.
         // loc_60DE installs VDP register $8720 for all five race arenas.
         backdropWord = host.palettes().readCurrentColor(2, 0);
@@ -79,7 +74,7 @@ public final class S3kCompetitionViews implements S3kCompetitionNativeHost.Views
         var p1 = prepareFrame(graphics, art, pair.player1(), 0, 108);
         var p2 = prepareFrame(graphics, art, pair.player2(), 108, 116);
         var state = registers.capture();
-        int[] horizontal = state.horizontalScroll().stream().mapToInt(Integer::intValue).toArray();
+        int[] horizontal = S3kCompetitionScrollWords.copyScrollWordArray(state.horizontalScroll());
         int period = planes.widthTiles() * 8;
         arena.draw(context, List.of(
                 new NativeCompetitionRenderer.View(roster.camera(0).capture(), 0, 108,
@@ -133,8 +128,7 @@ public final class S3kCompetitionViews implements S3kCompetitionNativeHost.Views
         if (context == next && scrollOwner == scroll) return;
         context = next;
         scrollOwner = scroll;
-        var p2 = scroll.view(1);
-        registers.initialize(p2.foregroundVScroll(), p2.backgroundVScroll());
+        registers.initialize(scroll.foregroundVScroll(1), scroll.backgroundVScroll(1));
         backdropWord = 0;
         var registry = next.getRewindRegistry();
         registry.deregister(key());

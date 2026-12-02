@@ -278,6 +278,33 @@ public class TestPlayableSpriteAnimation {
 
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({
+            "4,16,false,50,false", "132,16,false,50,false",
+            "4,16,true,54,true", "132,0,true,55,true"})
+    void s3kTumbleTypeFourUsesNativeFacingBranch(
+            int flipType, int flipAngle, boolean facingLeft, int expectedFrame, boolean verticalFlip) {
+        TestablePlayableSprite sprite = createSprite(GameRules.SONIC_3K);
+        ((ScriptedVelocityAnimationProfile) sprite.getAnimationProfile())
+                .setTumbleFrameBase(0x31)
+                .setTumbleTypeFrameBases(0, 0x3D, 0x49, 0x49);
+        SpriteAnimationSet animations = new SpriteAnimationSet();
+        animations.addScript(0, new SpriteAnimationScript(0xFF,
+                List.of(7), SpriteAnimationEndAction.LOOP, 0));
+        sprite.setAnimationSet(animations);
+        sprite.setAnimationId(0);
+        sprite.setMovementInputActive(true);
+        sprite.setDirection(facingLeft ? Direction.LEFT : Direction.RIGHT);
+        sprite.setFlipType(flipType);
+        sprite.setFlipAngle(flipAngle);
+
+        sprite.getAnimationManager().update(0);
+
+        assertEquals(expectedFrame, sprite.getMappingFrame());
+        assertEquals(facingLeft, sprite.getRenderHFlip());
+        assertEquals(verticalFlip, sprite.getRenderVFlip());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
             "4,false,49,false", "4,true,49,false",
             "11,false,49,false", "11,true,49,false",
             "7,false,55,true", "7,true,49,false",

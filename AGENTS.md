@@ -2,9 +2,10 @@
 
 This is the sole project instruction file: Codex reads it, and Claude Code
 loads it because the project has no `CLAUDE.md`. Never add one; it would
-replace this file for Claude Code. Edit skills only under `.agents/skills/`;
-`.claude/skills/` is a generated copy for Claude Code. Refresh it with
-`python3 tools/git/sync_skills.py` and stage both trees.
+replace this file for Claude Code. Edit skills only under `.agents/skills/` and
+keep the staged Claude Code mirror (`.claude/skills/`) in sync. See the
+[skill mirror check](.githooks/validate-policy.sh) and
+[staging checklist](docs/agent-workflow/documentation-obligation-checklist.md#7-skills--agentsskills----trailer-skills).
 
 ## Project and scope
 
@@ -21,17 +22,14 @@ Carry authorised work through verification and delivery. User instructions overr
 - Give each delegate a bounded outcome, its own files or worktree, focused checks and a stopping condition. Do not add workers that only watch or repeat a review.
 - One lead owns the delivery's validation plan. Workers run focused checks on their own changes.
 - Before launching costly validation, reuse an existing job only when its source, inputs, selection and environment match.
-- Keep one session and one observer per job. Poll no faster than every 30–60 seconds, and keep queued jobs alive.
 - At each handoff, record the outcome, tested SHA, owners, checks and their limits, live jobs, blocker and next action in the existing task status.
-- Report queue wait, execution, user wait and unknown time separately. Details: [coordination rules](tools/testing/README.md#coordination-and-progress).
+- Follow the [testing guide's coordination rules](tools/testing/README.md#coordination-and-progress) for job ownership, polling, queue waits and timing reports.
 
 ## Build and verification
 
-Focused tests use the ordinary wrapper command; reviewed small classes select the
-lean lane automatically. `--lean` is optional for other tests whose memory needs
-are known to be bounded. A lean OOM is a failed run: report it and rerun with
-`--normal`. Registry qualification is described in the
-[testing guide](tools/testing/README.md#queued-maven-execution).
+Use the ordinary wrapper command for focused tests. See the
+[testing guide](tools/testing/README.md#build-only-maven-execution-and-queued-tests) for lean lane
+selection, heap limits, OOM recovery and registry qualification.
 
 ```bash
 mvn -Dmse=off compile
@@ -48,14 +46,30 @@ python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite test -B # public rel
 - Maven output belongs in the current worktree's `target/` directory. Do not share or
   copy build trees.
 - Smoke is the routine selection. The full suite is for public releases only, and `exhaustive-audit` runs only on explicit request.
-- Choose checks from the change. Bounded impact gets focused tests. Shared or uncertain changes get the change-based smoke run against the pre-task destination SHA. Docs-only changes get syntax, link, mirror and policy checks. ROM, trace and domain checks are separate.
+- Choose checks from the change. Bounded impact gets focused tests. Shared or
+  uncertain changes get change-based smoke against the pre-task destination SHA.
+  It selects changed tests and their dependents within 15 minutes of runner
+  wall time, including Maven queue waits. Unmapped and globally shared inputs
+  get budgeted broad coverage and guards. Report named deferrals and the
+  bounded verdict. Hosted PR CI exercises only non-ROM and non-disc tests.
+  The runner lists deferred cartridge ROM and Sonic CD disc classes separately.
+  Use `--rom-only` or `--disc-only` for targeted local media coverage.
+  PRs merge on bounded change-based smoke plus hosted CI. Daily local smoke
+  runs the whole smoke inventory on the current develop tip with two workers
+  through agent-run, including cartridge ROM and disc tests. It compares case
+  outcomes with the previous complete daily SHA, reports new failures against
+  the intervening develop range, and exits nonzero for new or persistent
+  failures. See [daily smoke](tools/testing/README.md#daily-local-smoke-on-develop).
+  For prose without source consumers, check Markdown and edited example syntax,
+  relative links and anchors, generated mirrors, and repository policy. Run the
+  selected tests and any structural guards that read changed documentation.
+  Trace and domain checks are separate.
 - For broad local runs use `--workers 2`, and state the class count, cost and stopping rule first. Rerun only after edits, failures or repaired prerequisites.
 - Attribute a failure by running the same tests on the baseline and comparing identities, assertions and skips. New or worse failures block delivery.
 - Never delete queue lock files, and never edit or build the tree during a category run.
-- The runner classifies every skip with `tools/testing/release-skip-policy.json`; unexplained or required skips make validation incomplete. Report its final `VERDICT` line. Passing runs delete diagnostics automatically; inspect failed/incomplete results and delete them with `run_categories.py --acknowledge <run-id>`. Add skip-policy rules only for verified explicit opt-ins or optional inputs.
-- Use Java 25, JUnit 5 and `-Dmse=off`. Guards need Lua 5.4 and PowerShell. Category `--run` checks prerequisites automatically; `--preflight` checks them without launching tests.
+- The runner classifies every skip with `tools/testing/release-skip-policy.json`; unexplained or required skips make validation incomplete. Report its final `VERDICT` line. Add skip-policy rules only for verified explicit opt-ins or optional inputs. Follow the [diagnostic cleanup procedure](tools/testing/README.md#automatic-storage-cleanup).
+- Use Java 25, JUnit 5 and `-Dmse=off`. Guards need Lua 5.4 and PowerShell. See the [category runner's prerequisite and preflight procedures](tools/testing/README.md#cost-prerequisites-and-stopping).
 - GL tests need `-Dopenggf.headless.gl=surfaceless-egl`. Render headless or offscreen only; window diagnostics need an isolated display, never the shared desktop.
-- The lean lane compiles with normal Maven memory and caps only test execution at 1 GiB heaps.
 - Report the command, commit, outcome, skips and limits, and read the [measurement hazards](docs/agent-workflow/briefing-trace-rounds.md#measurement-hazards--all-produce-plausible-output). A bounded pass is never a full-suite pass. Full procedures: [testing guide](tools/testing/README.md).
 
 ## Enforced correction contracts
@@ -74,16 +88,19 @@ New zones and acts follow the [zone and act testing standard](docs/guide/contrib
 
 ## ROM and reference setup
 
-Queued test commands and category runs find verified root `.gen` files (then a linked worktree's main checkout) by SHA-1 and pass absolute paths; pass a property only to pin another dump. Check the wrapper's found/missing line: a missing or wrong path silently skips `@RequiresRom` tests. Never rename, copy, delete or link ROMs. Verify identity when it matters:
+Queued test commands and category runs find verified root `.gen` files and the Sonic CD `.chd` (then a linked worktree's main checkout) by identity and pass absolute paths; pass a property only to pin another dump. Check the wrapper's found/missing line: a missing or wrong path silently skips `@RequiresRom` tests. Never rename, copy, delete or link ROMs. Verify identity when it matters:
 
 | ROM | Test property | CRC32 | SHA-1 |
 |---|---|---|---|
 | S1 World REV01 | `-Dsonic1.rom.path=` | `AFE05EEE` | `69E102855D4389C3FD1A8F3DC7D193F8EEE5FE5B` |
 | S2 World REV01 | `-Dsonic2.rom.path=` | `7B905383` | `8BCA5DCEF1AF3E00098666FD892DC1C2A76333F9` |
 | S3&K locked-on | `-Ds3k.rom.path=` | `63522553` | `CFBF98C36C776677290A872547AC47C53D2761D6` |
+| Sonic CD (USA) CHD v5 | `-Dsoniccd.disc.path=` | `C49A6447` | `2204960425E0F338D038CFC1AC98DE6CB003EEDE` |
+
+The wrapper keys the CHD on its header raw-data SHA-1 `8BCF26F53545DCD560AC9FD8DB91766B977F1EFD` (offset 0x40), not the file hash; opening the disc verifies it whole against the USA release. A caller's `-Dsoniccd.media.root=<dir holding USA/, Europe/, Japan/>` wins and is still needed by the regional and CUE-layout tests.
 
 The disassemblies in `docs/s1disasm`, `docs/s2disasm`, `docs/skdisasm` and `docs/scddisasm` (Sonic CD) are optional development references; builds, tests, and runtime do not require them (`git submodule update --init`).
-Sonic CD runs from the user's USA disc image, named by `-Dsoniccd.media.root=<dir holding USA/*.cue>` (not discovered); its native recordings are user-local and never committed, and tests skip without either.
+Sonic CD's native recordings are user-local and never committed (`-Dsoniccd.native.root`, default `<media root>/../native`); tests skip without them or the disc.
 Cite a label beside its lines, e.g. `loc_390FA (s2.asm:77149-77163)`. `python3 tools/disasm/disasm_citations.py check` verifies citations against the pins, and the pre-commit hook rejects new stale ones. A commit that moves a pin also runs `disasm_citations.py remap <name> <old> <new> --write`.
 Trace production lives in the optional pinned `tools/tracechaser/` submodule (`git submodule update --init --recursive tools/tracechaser`); follow its guide and BizHawk 2.11 requirement.
 
@@ -92,7 +109,30 @@ Trace production lives in the optional pinned `tools/tracechaser/` submodule (`g
 1. Every runtime asset byte comes through the ROM pipeline; disassemblies supply research/labels, never fallback assets.
 2. Shared runtime consumes semantic rules, not game/zone names: `GameRules` for game-wide gates, providers/profiles/registries for narrower differences ([placement](docs/architecture/per-game-rule-placement.md)).
 3. Trace fixes model ROM state, generalize to another BK2 and cite owning routines for constants/branches; never key on fixtures, routes, frame indices or fitted measurements.
-4. **Trace data is comparison-only by default.** Never hydrate/sync gameplay from physics/aux rows. Only the isolated [dedicated hardware-timing input contract](docs/architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md) permits input: It may release only the readiness of a matching, prepared, production-submitted ROM-backed job after kind, ordinal, stable fingerprint and service-boundary match; per-row lag admission may select an existing ROM loop, and an observed unserviced VBlank may remove a VBlank-only row's one V-INT service. None supplies gameplay values, calls gameplay owners, creates work, uses physics/aux comparison data or keys on frame/zone/route/game names. The user-approved synchronous-initialization extension may also hold/resume an independently prepared ROM-backed production continuation and select observed zero-routine interrupt service after load/phase ordinals, phase kind and operation fingerprint match. It supplies no counters or decoder progress, cannot create/select work or move interrupts across an unproven clock/RNG read, and requires a real resumable load. Authority stays in the timing port/guard; consult the contract for implemented kinds/fixtures, never infer implementation/coverage from scope.
+4. **Trace data is comparison-only by default.** Never hydrate/sync gameplay
+   from physics/aux rows mid-run. The approved
+   [carried-state contract](docs/architecture/designs/2026-11-03-segment-carried-run-state.md)
+   allows `TraceSegmentCarriedStateImport` to import only authorized carried run
+   state once, at standalone segment entry. Run-chain continuations keep the
+   engine's existing state and never call the import.
+   `TestTraceSegmentCarriedStateResolution` covers carried-state resolution.
+
+   Only the isolated [dedicated hardware-timing input contract](docs/architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md)
+   governs recorded timing input. Authority stays in its timing port/guard.
+   It may release only the readiness of a matching, prepared, production-submitted
+   ROM-backed job. Timing admission stays within existing ROM loop and interrupt
+   semantics. The approved synchronous-initialization extension requires a real
+   resumable load. For a matching phase, it may hold or resume an independently
+   prepared ROM-backed production continuation and admit observed zero-routine
+   interrupt service. It cannot move interrupts across an unproven clock/RNG read.
+   Timing input supplies no gameplay values, counters or decoder progress.
+   The one exception is the Sonic CD stage-load initial-base extension, which
+   permits only the observed count of routine-zero interrupts for one matching
+   fresh stage load, replacing its live estimate before the first gameplay
+   service. The timing port calls no gameplay owners, creates or selects
+   no work, uses no physics/aux comparison data and never keys on
+   frame/zone/route/game names. Consult the contract for implemented kinds
+   and fixtures. Never infer implementation or coverage from scope.
 5. V5 (`trace_schema: 5`) alone governs metadata/rows/timing/manifests. Recorder provenance never selects behavior; `lua_script_version` is removed. Commit compressed trace payloads only.
 6. Objects use injected `services()`, never `getInstance()`. Gameplay tile edits use `ZoneLayoutMutationPipeline` / `LevelMutationSurface`; editor commands/initial decoders are exempt.
 7. Model shipped `FixBugs = 0` / `fixBugs = 0`; comment which conditional branch, why, and fixed-branch differences. The [S2 Sideways exception](docs/status/known-discrepancies.md#s2-sideways-platform-safe-admission-and-owned-child-retirement) omits failed-allocation corruption and cleared/reused-slot cross-writes: preserve bounded Java admission/lifetime, no SST/RAM emulation or relaxed strict rewind/trace checks. It sets no global fixed-bug policy.
@@ -133,7 +173,7 @@ worktree while the PR needs them; after merge, clean up only when every change
 is accounted for. Direct-to-dev-branch delivery requires explicit opt-in.
 Report the PR, tested commit, checks and remaining state.
 
-Install the hooks with `tools/testing/install-hooks.sh` (PowerShell: `tools/testing/install-hooks.ps1`) and never use `--no-verify`. Non-master, non-merge commits carry seven trailers, `Changelog`, `Guide`, `Known-Discrepancies`, `S3K-Known-Discrepancies`, `Agent-Docs`, `Configuration-Docs` and `Skills`, each starting `updated` or `n/a` and matching the staged files. A source `feat`, `fix` or `perf` needs a changelog entry or an inline reason.
+Install the hooks with `tools/testing/install-hooks.sh` (PowerShell: `tools/testing/install-hooks.ps1`) and never use `--no-verify`. Non-master, non-merge commits carry all seven documentation trailers matching the staged files. See the [policy hook](.githooks/validate-policy.sh) and [trailer checklist](docs/agent-workflow/documentation-obligation-checklist.md#trailer--filedir-map-authoritative). A source `feat`, `fix` or `perf` needs a changelog entry or an inline reason.
 
 Development prose goes in the `CHANGELOG.<version>.md` named by the branch's `pom.xml` version (develop: `CHANGELOG.0.8.prerelease.md`); the `Changelog: updated` trailer maps only to root `CHANGELOG.md`, the release index. Fold fixes to unreleased features into their existing entry. Use the [staging checklist](docs/agent-workflow/documentation-obligation-checklist.md) for frontier-log, artifact, version and branch obligations, and [release rollover](docs/project/release-rollover.md) for promotions. The README release section changes only when a merge adds or changes a version theme.
 

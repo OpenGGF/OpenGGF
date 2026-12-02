@@ -724,6 +724,8 @@ class TestSampleFlappyIntegration {
 
             SonicConfigurationService configuration = SonicConfigurationService.createStandalone();
             if (aspect != null) {
+                configuration.setSessionOverride(SonicConfiguration.TEST_MODE_ENABLED, false);
+                configuration.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, "EDGE");
                 configuration.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, aspect);
                 configuration.resolveDisplayAspect();
             }

@@ -1,6 +1,5 @@
 package mutators;
 
-import com.openggf.game.patch.LogicalRom;
 import com.openggf.game.mutators.MonitorContent;
 import com.openggf.mods.mutators.*;
 import java.util.EnumSet;
@@ -12,39 +11,47 @@ public final class NativeLabProfile implements MutatorSupportProfile {
     private final java.util.function.BooleanSupplier donorActive;
     public NativeLabProfile(String game) { this(game, () -> false); }
     public NativeLabProfile(String game, java.util.function.BooleanSupplier donorActive) {
-        if (!Set.of("s1", "s2", "s3k").contains(game)) throw new IllegalArgumentException("Native Lab requires a stock game");
+        if (!Set.of("s1", "s2", "s3k", "scd").contains(game)) throw new IllegalArgumentException("Native Lab requires a stock game");
         this.game = game;
         this.donorActive = java.util.Objects.requireNonNull(donorActive);
     }
     public String game() { return game; }
     public String patchId() { return "example-mutators:lab" + (game.equals("s2") ? "" : "-" + game); }
-    public LogicalRom rom() { return switch (game) { case "s1" -> LogicalRom.S1; case "s2" -> LogicalRom.S2; default -> LogicalRom.S3K; }; }
-    public String gameTitle() { return switch (game) { case "s1" -> "Sonic 1"; case "s2" -> "Sonic 2"; default -> "Sonic 3 & Knuckles"; }; }
+    public String gameTitle() { return switch (game) { case "s1" -> "Sonic 1"; case "s2" -> "Sonic 2"; case "scd" -> "Sonic CD"; default -> "Sonic 3 & Knuckles"; }; }
     @Override public String startLabel() {
-        return switch (game) { case "s1" -> "Start Green Hill"; case "s2" -> "Start Emerald Hill"; default -> "Start Angel Island"; };
+        return switch (game) { case "s1" -> "Start Green Hill"; case "s2" -> "Start Emerald Hill"; case "scd" -> "Start Palmtree Panic"; default -> "Start Angel Island"; };
     }
     @Override public String locationLabel(int zone, int act) {
         // Progression remains native; this label must never pretend later acts are the opening zone.
         return gameTitle() + " / " + (zone == 0 ? switch (game) {
-            case "s1" -> "Green Hill"; case "s2" -> "Emerald Hill"; default -> "Angel Island";
-        } : "Zone " + (zone + 1)) + " " + (act + 1);
+            case "s1" -> "Green Hill"; case "s2" -> "Emerald Hill"; case "scd" -> "Palmtree Panic"; default -> "Angel Island";
+        } : "Zone " + (zone + 1)) + " " + (game.equals("scd") ? act / 4 + 1 : act + 1);
     }
     @Override public Set<MutatorCapability> capabilities(int zone, int act) {
         if (donorActive.getAsBoolean()) return Set.of();
+        if (game.equals("scd")) return Set.of(
+                MutatorCapability.DRY_SONIC_GRAVITY, MutatorCapability.PLAYER_STEALTH,
+                MutatorCapability.BIG_HEAD, MutatorCapability.GAMEPLAY_SPEED,
+                MutatorCapability.MONITOR_FILTER, MutatorCapability.NO_RINGS,
+                MutatorCapability.STARTING_RINGS, MutatorCapability.STARTING_TIME,
+                MutatorCapability.STARTING_SCORE, MutatorCapability.STARTING_LIVES, MutatorCapability.RING_HUNGER);
         var available = EnumSet.allOf(MutatorCapability.class);
-        if (!game.equals("s3k")) available.remove(MutatorCapability.NO_BONUS_STAGES);
+        if (!game.equals("s3k")) {
+            available.remove(MutatorCapability.NO_BONUS_STAGES);
+            available.remove(MutatorCapability.BETA_FLIGHT);
+        }
         return Set.copyOf(available);
     }
     /** The native games expose six ROM-backed character/game combinations. */
     public boolean supportsNativeCharacter(String key) {
         return switch (game) {
-            case "s1" -> key.equals("sonic");
+            case "s1", "scd" -> key.equals("sonic");
             case "s2" -> key.equals("sonic") || key.equals("tails");
             default -> Set.of("sonic", "tails", "knuckles").contains(key);
         };
     }
     @Override public boolean supportsPlayer(String key, boolean leader) {
-        return Set.of("sonic", "tails", "knuckles").contains(key);
+        return game.equals("scd") ? supportsNativeCharacter(key) : Set.of("sonic", "tails", "knuckles").contains(key);
     }
     @Override public boolean supportsPlayer(MutatorCapability capability, String key, boolean leader) {
         return switch (capability) {
@@ -53,12 +60,16 @@ public final class NativeLabProfile implements MutatorSupportProfile {
             case PLAYER_STEALTH -> supportsPlayer(key, leader);
             // The attack belongs to the controlled leader; CPU sidekicks keep native moves.
             case HOMING_ATTACK -> leader && supportsNativeCharacter(key);
+            // The CES flight is a Sonic 3 object; only native S3K Knuckles has its glide pose.
+            case BETA_FLIGHT -> leader && game.equals("s3k") && key.equals("knuckles");
             default -> false;
         };
     }
     @Override public String optionUnavailableReason(String localId, String optionId) {
         if (localId.equals("no-bonus-stages") && !game.equals("s3k"))
             return gameTitle()+" has no bonus stages. This switch applies to Sonic 3 & Knuckles.";
+        if (localId.equals("beta-flight") && !game.equals("s3k"))
+            return "Beta Flight is for Knuckles in Sonic 3 & Knuckles.";
         if (!localId.equals("no-powerups") || optionId.isEmpty()) return "";
         MonitorContent content;
         try { content = MonitorContent.valueOf(optionId.toUpperCase(java.util.Locale.ROOT)); }
@@ -73,6 +84,8 @@ public final class NativeLabProfile implements MutatorSupportProfile {
             case "s2" -> Set.of(MonitorContent.STATIC, MonitorContent.LIFE, MonitorContent.EGGMAN,
                     MonitorContent.RINGS, MonitorContent.SPEED_SHOES, MonitorContent.BASIC_SHIELD,
                     MonitorContent.INVINCIBILITY, MonitorContent.TELEPORT, MonitorContent.RANDOM, MonitorContent.BROKEN_SHELL);
+            case "scd" -> Set.of(MonitorContent.LIFE, MonitorContent.RINGS, MonitorContent.BASIC_SHIELD,
+                    MonitorContent.INVINCIBILITY, MonitorContent.SPEED_SHOES, MonitorContent.S_MONITOR);
             default -> Set.of(MonitorContent.EGGMAN, MonitorContent.LIFE, MonitorContent.RINGS,
                     MonitorContent.SPEED_SHOES, MonitorContent.FIRE_SHIELD, MonitorContent.LIGHTNING_SHIELD,
                     MonitorContent.BUBBLE_SHIELD, MonitorContent.INVINCIBILITY, MonitorContent.SUPER);
@@ -86,6 +99,7 @@ public final class NativeLabProfile implements MutatorSupportProfile {
         return switch (game) {
             case "s1" -> switch (cue) { case NAVIGATE -> 0xCD; case CONFIRM -> 0xB5; case START -> 0xCC; case ERROR -> 0xC1; };
             case "s2" -> switch (cue) { case NAVIGATE -> 0xCD; case CONFIRM -> 0xB5; case START -> 0xBC; case ERROR -> 0xED; };
+            case "scd" -> switch (cue) { case NAVIGATE -> 0x90; case CONFIRM -> 0x95; case START -> 0x98; case ERROR -> 0x93; };
             default -> switch (cue) { case NAVIGATE -> 0x5B; case CONFIRM -> 0x33; case START -> 0xB6; case ERROR -> 0xB2; };
         };
     }

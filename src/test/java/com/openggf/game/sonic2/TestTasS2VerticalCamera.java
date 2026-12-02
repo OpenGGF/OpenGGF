@@ -101,6 +101,26 @@ class TestTasS2VerticalCamera {
         }
     }
     private record CapsuleExit(int resultsFrame, int lowestCamera, int verticalCulls) { }
+
+    @Test void ehzPostBossCameraMinimumFollowsForwardScroll() {
+        world(false, 0x420);
+        var camera = GameServices.camera();
+        camera.setMinX((short) 0x28F0);
+        camera.setX((short) 0x2940);
+        var events = new Sonic2EHZEvents();
+        events.init(1);
+        events.setEventRoutine(6);
+        events.update(1, 0);
+        assertEquals(0x28F0, camera.getMinX());
+
+        GameServices.gameState().setBossDefeatedFlag(true);
+        events.update(1, 1);
+        assertEquals(0x2940, camera.getMinX());
+        camera.setX((short) 0x2942);
+        events.update(1, 2);
+        assertEquals(0x2942, camera.getMinX());
+    }
+
     private static CapsuleExit capsuleAfterBoss(boolean high) throws Exception {
         var w = world(true, 0x420); var p = w.player(); var camera = GameServices.camera();
         p.setCentreX((short)0x2990);

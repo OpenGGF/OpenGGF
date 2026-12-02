@@ -37,7 +37,7 @@ class TestS3kMhzTeamAuthoredRoute {
         assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
         var movie = new Bk2MovieLoader().loadMovieOrInputLog(Path.of(
                 "src/test/resources/routes/s3k/mhz1-team-cold-complete-320.bk2"));
-        assertEquals(27985, movie.getFrameCount());
+        assertEquals(31375, movie.getFrameCount());
         fixture.runner().primeInputState(movie.getFrame(0));
         var checked = new HashSet<String>();
         int firstActTwoX = -1;
@@ -46,6 +46,16 @@ class TestS3kMhzTeamAuthoredRoute {
             var player = fixture.sprite(); var level = GameServices.level();
             assertFalse(player.getDead(), "cold route death at " + frame);
             assertNativePair();
+            if (frame == 31_170) {
+                assertEquals(1, level.getCurrentAct());
+                assertFalse(player.isObjectControlled(), "results have already returned control to Sonic");
+                assertFalse(GameServices.gameState().isEndOfLevelFlag(),
+                        "the retained Act 2 title still owns the completion flag");
+                assertEquals(0x98, fixture.camera().getMaxX(),
+                        "Change_Act2Sizes waits for the retained title to finish");
+                assertTrue(player.getCentreX() <= firstActTwoX,
+                        "held Right cannot advance beyond the Act 2 entry while the title owns the bound");
+            }
             var boss = level.getObjectManager().activeObjectsOfType(MhzMinibossInstance.class)
                     .stream().findFirst().orElse(null);
             String spot = null;

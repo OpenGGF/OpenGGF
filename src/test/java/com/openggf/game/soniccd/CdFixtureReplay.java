@@ -1,17 +1,11 @@
 package com.openggf.game.soniccd;
 
-import com.openggf.configuration.SonicConfiguration;
-import com.openggf.configuration.SonicConfigurationService;
-import com.openggf.debug.playback.Bk2Movie;
-import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
-import com.openggf.game.patch.ModuleResolutionService;
+import com.openggf.game.internal.HostedGameMedia;
+import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
-import com.openggf.game.session.GameplayModeContext;
-import com.openggf.game.session.GameplaySessionFactory;
-import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.player.CdPlayerStage;
@@ -19,19 +13,15 @@ import com.openggf.physics.GroundSensor;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tests.TestEnvironment;
-import com.openggf.tests.trace.TraceReplayFrameClosureDriver;
-import com.openggf.tools.HeadlessGameBoot;
-import com.openggf.trace.EngineDiagnostics;
+import com.openggf.tests.trace.HostedTraceTestBoot;
+import com.openggf.trace.replay.CdStageReplaySession;
+import com.openggf.trace.replay.CdStageTraceComparison;
 import com.openggf.trace.FieldComparison;
 import com.openggf.trace.FrameComparison;
-import com.openggf.trace.ToleranceConfig;
 import com.openggf.trace.TraceBinder;
-import com.openggf.trace.TraceCharacterState;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceExecutionPhase;
 import com.openggf.trace.TraceFrame;
-import com.openggf.trace.TraceReplayBootstrap;
-import com.openggf.trace.replay.TraceVIntServiceCoordinator;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -178,20 +168,30 @@ final class CdFixtureReplay {
             List<Outcome> outcomes = new ArrayList<>();
             for (int n = 0; n < legs.size(); n++) {
                 Leg leg = legs.get(n);
-                // Section 4's base for this leg's load, from its own trace's row 0 (see stageEntryBase).
-                int base = hooks.stageEntryBase(stageEntryBase(TraceData.load(leg.fixture().traceDir())));
+                Fixture fixture = leg.fixture();
+                var root = n == 0 ? new SonicCdGameModule() : SessionManager.requireCurrentGameModule();
+                var session = prepare(fixture, root);
+                CdHostedMedia.requireUsa(disc);
                 String production = hooks.productionLoadTime();
-                if (n == 0) {
-                    boot(disc, configDir, leg.fixture().payload(), production == null ? base : null,
-                            production == null ? "NONE" : production);
-                } else {
+                HostedTraceTestBoot.StagePreparation prepareLoad = host -> {
                     if (production == null) {
-                        SessionManager.requireCurrentGameModule().getGameService(CdLevelVIntCounter.class)
-                                .seedNextStageForReplay(base);
+                        int base = stageEntryBase(session.trace());
+                        int adjusted = hooks.stageEntryBase(base);
+                        if (base == adjusted) {
+                            session.prepareStageLoad(host, disc);
+                        } else {
+                            SonicCdGameModule.seedTraceStageLoad(host, adjusted);
+                        }
                     }
-                    loadStage(leg.fixture().payload());
+                };
+                if (n == 0) {
+                    HostedTraceTestBoot.boot(configDir, root, disc, session.level(),
+                            production == null ? "NONE" : production, prepareLoad);
+                } else {
+                    prepareLoad.beforeLoad(root);
+                    loadStage(fixture.payload());
                 }
-                outcomes.add(playLoaded(leg.fixture(), leg.lastRow(), stopAtFirstError, keepFrom, keepTo, hooks));
+                outcomes.add(playLoaded(session, leg.lastRow(), stopAtFirstError, keepFrom, keepTo, hooks));
             }
             return outcomes;
         } finally {
@@ -214,24 +214,31 @@ final class CdFixtureReplay {
     }
 
     /** Replays {@code fixture}'s movie over the stage just loaded (its row 0 is the loaded state). */
-    private static Outcome playLoaded(Fixture fixture, int lastRow, boolean stopAtFirstError, int keepFrom,
-                                      int keepTo, Hooks hooks) throws Exception {
-        TraceData trace = TraceData.load(fixture.traceDir());
-        if (!"scd".equals(trace.metadata().game())) {
-            throw new IllegalStateException(fixture + " is not an scd trace");
+    static Outcome playLoaded(Fixture fixture, int lastRow, boolean stopAtFirstError, int keepFrom,
+                              int keepTo, Hooks hooks) throws Exception {
+        var world = SessionManager.getCurrentWorldSession();
+        CdHostedMedia.requireUsa(world.getDataSource());
+        return playLoaded(prepare(fixture, world.resolvedGameModule()), lastRow, stopAtFirstError,
+                keepFrom, keepTo, hooks);
+    }
+
+    private static CdStageReplaySession prepare(Fixture fixture, com.openggf.game.GameModule host) throws Exception {
+        var session = CdStageReplaySession.prepare(TraceData.load(fixture.traceDir()), fixture.movie(), host);
+        if (session.payload() != fixture.payload()) {
+            throw new IllegalStateException("Fixture names " + fixture.payload() + ", trace names " + session.payload());
         }
-        Bk2Movie movie = new Bk2MovieLoader().load(fixture.movie());
+        return session;
+    }
+
+    private static Outcome playLoaded(CdStageReplaySession session, int lastRow, boolean stopAtFirstError,
+                                      int keepFrom, int keepTo, Hooks hooks) throws Exception {
+        session.validateLoadedStage();
+        TraceData trace = session.trace();
         AbstractPlayableSprite sonic = (AbstractPlayableSprite) GameServices.camera().getFocusedSprite();
         CdLevel level = (CdLevel) GameServices.level().getCurrentLevel();
         HeadlessTestRunner runner = new HeadlessTestRunner(sonic);
-        runner.setBk2Movie(movie, trace.metadata().bk2FrameOffset());
-        // Player and camera rows only: rings are not hosted yet (the common-object
-        // lane owns them), so the ring counter is not a player-lane comparison.
+        runner.setBk2Movie(session.movie(), session.movieOffset());
         TraceBinder binder = binder();
-        // The timing contract's lost-V-INT admission (2026-11-13): rows whose VBlank natively produced no
-        // V-INT entry, from the trace's vint_service_timing stream; a trace without it services every row.
-        TraceVIntServiceCoordinator vint = TraceVIntServiceCoordinator.open(fixture.traceDir(), trace,
-                SessionManager.requireCurrentGameModule());
         int last = Math.min(trace.frameCount() - 1, lastRow);
         int firstError = -1;
         List<FieldComparison> fields = List.of();
@@ -243,41 +250,15 @@ final class CdFixtureReplay {
         int secondError = -1;
         List<FieldComparison> secondFields = List.of();
         for (int i = 0; i <= last; i++) {
-            TraceFrame expected = trace.getFrame(i);
-            TraceFrame prior = i > 0 ? trace.getFrame(i - 1) : null;
-            int bk2Input;
-            TraceExecutionPhase phase;
-            boolean serviced = vint.vBlankServiced(i);
-            if (i == 0) {
-                // Iteration 1 is ObjSonic_Init only; the load already produced it.
-                phase = TraceExecutionPhase.FULL_LEVEL_FRAME;
-                bk2Input = runner.consumeRecordingFrameInputOnly();
-            } else if (!serviced) {
-                // Native VInterrupt (Level/Main.asm:681) was not entered at this VBlank: the previous handler was
-                // still running. No V-INT work and no main loop: only the BK2 row is consumed. The coordinator
-                // admitted this only on a VBlank-only row.
-                phase = TraceReplayBootstrap.phaseForReplay(trace, prior, expected);
-                bk2Input = runner.consumeRecordingFrameInputOnly();
-            } else {
-                phase = TraceReplayBootstrap.phaseForReplay(trace, prior, expected);
-                bk2Input = TraceReplayFrameClosureDriver.driveGeneral(phase,
-                        runner::stepFrameFromRecording, runner::skipFrameFromRecording, () -> { });
-            }
-            if (!binder.validateInput(expected, bk2Input)) {
-                throw new IllegalStateException(String.format(
-                        "Input alignment error at trace row %d: BK2=0x%04X trace=0x%04X",
-                        i, bk2Input, expected.input()));
-            }
-            Row row = capture(i, phase, bk2Input, expected, sonic);
+            var driven = session.step(runner::stepFrameFromRecording, runner::skipFrameFromRecording,
+                    runner::consumeRecordingFrameInputOnly);
+            Row row = capture(i, driven.phase(), driven.raw().input(), driven.raw(), sonic);
             hooks.row(i, sonic);
             recent.addLast(row);
             if (recent.size() > 5) recent.removeFirst();
             if (i >= keepFrom && i <= keepTo) kept.add(row);
-            if (TraceReplayBootstrap.shouldCompareGameplayStateForReplay(phase)) {
-                // A row whose levelFrames the next rows repeat is compared with the last of
-                // them, where its level frame is complete (completedRow).
-                TraceFrame comparisonExpected = completedLevelFrame(trace, i, prior, expected, phase);
-                FrameComparison comparison = compare(binder, comparisonExpected, sonic);
+            FrameComparison comparison = CdStageTraceComparison.compareRow(binder, trace, driven, sonic);
+            if (comparison != null) {
                 if (comparison.hasError()) errorRows++;
                 if (firstError >= 0 && reconverge < 0 && !comparison.hasError()) {
                     reconverge = i;
@@ -301,84 +282,29 @@ final class CdFixtureReplay {
         }
         kept.sort(java.util.Comparator.comparingInt(Row::row));
         hooks.after(runner, sonic);
-        return new Outcome(fixture.payload(), trace, compared, firstError, fields, kept, level, errorRows,
+        return new Outcome(session.payload(), trace, compared, firstError, fields, kept, level, errorRows,
                 reconverge, secondError, secondFields);
     }
 
-    /**
-     * The native state this engine row is compared with: {@link #completedRow}'s row, for every field.
-     */
     static TraceFrame completedLevelFrame(TraceData trace, int i, TraceFrame prior, TraceFrame expected,
                                           TraceExecutionPhase phase) {
         return phase == TraceExecutionPhase.FULL_LEVEL_FRAME ? trace.getFrame(completedRow(trace, i)) : expected;
     }
 
-    /**
-     * The one sampling rule of the Sonic CD replay comparisons: the native row that holds row {@code row}'s level
-     * frame completed is the last row with its {@code levelFrames} -- {@code row} itself unless the rows after it
-     * repeat the counter (V-blank-only rows). The engine steps whole level frames, so every compared object and
-     * field of an engine row is taken from that row. Fields the V-INT itself advances (its counter, the time-warp
-     * timer, Tidal Tempest's water) are not level-frame state and are compared on their own row.
-     *
-     * <p>Why (LAG lane census, {@code tools/soniccd/lag_census.py} over 70 fixtures, 28 full-act routes and 40 boss
-     * movies, joined with {@code tools/soniccd/lag_native_probe.cs}, which reads the 68K PC/SR and
-     * {@code Level_MainLoop}'s stack slot at every recorder sample): the recorder reads RAM just before each V-INT,
-     * so an ordinary row is a finished pass waiting in {@code VSync}. A repeated counter has three causes. (1) The
-     * pass overran: VInterrupt (Level/Main.asm:681-686) found {@code vintRoutine} 0 and took VInt_Lag
-     * (Level/Main.asm:738-766), which reads no pads, so the recorder flags the frame as lag. All 5,939 such rows follow a sample taken inside
-     * a main-loop call (DrawObjects 3,366, LevelScroll 1,008, RunObjects 875, ...), and no pass ran on past a second
-     * frame. (2) Pattern load cues decoded in V-INT ({@code DecompPLCSlow}, Level/Main.asm:846) ran past the sample:
-     * 1,980 rows, every one with the PLC queue busy and the pass already finished. (3) An object's own blocking
-     * {@code VSync} loop (Wacky Workbench Eggman's palette fades, objects/r6/boss.asm:545-559, vintRoutine $12):
-     * 4 x 22 rows; the pass resumes after it. In (1) and (3) the sampled row holds a half-finished pass; in (2) it is
-     * already finished, so the later row is the same state. A sample inside a pass with no repeat after it happens
-     * only in the pass's last call ({@code UpdateGlobalAnims}) or before its {@code levelFrames} increment (70 rows).
-     * A row sampled in {@code VSync} is never moved, so a pass the game itself cut short (e.g. {@code PlaceBlock}
-     * leaving {@code d7} = $00800000 for {@code RunObjects}' {@code dbf}) is compared as it is.
-     */
     static int completedRow(TraceData trace, int row) {
-        int counter = trace.getFrame(row).gameplayFrameCounter();
-        int end = row;
-        while (end + 1 < trace.frameCount()) {
-            TraceFrame next = trace.getFrame(end + 1);
-            if (next.gameplayFrameCounter() != counter
-                    || TraceReplayBootstrap.phaseForReplay(trace, trace.getFrame(end), next)
-                    != TraceExecutionPhase.VBLANK_ONLY) {
-                break;
-            }
-            end++;
-        }
-        return end;
+        return CdStageTraceComparison.completedRow(trace, row);
     }
 
-    /**
-     * The first row of row {@code row}'s level frame: the row whose pass the following same-counter rows repeat
-     * ({@link #completedRow}'s other end). A native event first seen on a plateau row (an object a later slot of
-     * that pass created after the sample) belongs to the engine row that ran the pass.
-     */
     static int levelFrameStart(TraceData trace, int row) {
-        int start = row;
-        while (start > 0
-                && trace.getFrame(start).gameplayFrameCounter() == trace.getFrame(start - 1).gameplayFrameCounter()
-                && TraceReplayBootstrap.phaseForReplay(trace, trace.getFrame(start - 1), trace.getFrame(start))
-                == TraceExecutionPhase.VBLANK_ONLY) {
-            start--;
-        }
-        return start;
+        return CdStageTraceComparison.levelFrameStart(trace, row);
     }
 
-    /** The binder every Sonic CD replay comparison uses (rings are not compared here). */
     static TraceBinder binder() {
-        return new TraceBinder(ToleranceConfig.DEFAULT.withRingCountMode(ToleranceConfig.RingCountMode.DISABLED));
+        return CdStageTraceComparison.binder();
     }
 
-    /** {@link #compare} with a native row standing in for the engine (the rule's own checks). */
     static FrameComparison compareNative(TraceBinder binder, TraceFrame expected, TraceFrame actual) {
-        EngineDiagnostics diag = new EngineDiagnostics(actual.routine(), -1, -1, actual.rings(), actual.statusByte(),
-                actual.cameraX(), actual.cameraY(), -1, -1, -1, -1, "", actual.xSub(), actual.ySub(), -1, -1,
-                actual.animationId(), actual.mappingFrame());
-        return binder.compareFrame(expected, actual.x(), actual.y(), actual.xSpeed(), actual.ySpeed(), actual.gSpeed(),
-                actual.angle(), actual.air(), actual.rolling(), actual.groundMode(), diag);
+        return CdStageTraceComparison.compareNative(binder, expected, actual);
     }
 
     private static Row capture(int i, TraceExecutionPhase phase, int bk2Input, TraceFrame expected,
@@ -391,28 +317,12 @@ final class CdFixtureReplay {
                 CdPlayerStage.onPseudo3dRamp(sonic));
     }
 
-    /**
-     * The player's {@code oFlags} as the trace records it: the shared status booleans plus the CD player's own bits
-     * ({@link com.openggf.game.soniccd.player.CdPlayerObjectFlags}, bit 7).
-     */
     static int statusByte(AbstractPlayableSprite sonic) {
-        return TraceCharacterState.statusByteFromSprite(sonic)
-                | com.openggf.game.soniccd.player.CdPlayerObjectFlags.statusBits(sonic);
+        return CdStageTraceComparison.statusByte(sonic);
     }
 
     static FrameComparison compare(TraceBinder binder, TraceFrame expected, AbstractPlayableSprite sonic) {
-        int camX = GameServices.camera().getX() & 0xFFFF;
-        int camY = GameServices.camera().getY() & 0xFFFF;
-        EngineDiagnostics diag = new EngineDiagnostics(
-                TraceCharacterState.routineFromSprite(sonic), -1, -1, sonic.getRingCount(),
-                statusByte(sonic), camX, camY, -1, -1, -1, -1,
-                String.format("anim=%02X frame=%02X g=%04X", sonic.getAnimationId() & 0xFF,
-                        sonic.getMappingFrame() & 0xFF, sonic.getGSpeed() & 0xFFFF),
-                sonic.getXSubpixelRaw(), sonic.getYSubpixelRaw(), -1, -1,
-                sonic.getAnimationId() & 0xFF, sonic.getMappingFrame() & 0xFF);
-        return binder.compareFrame(expected, sonic.getCentreX(), sonic.getCentreY(),
-                sonic.getXSpeed(), sonic.getYSpeed(), sonic.getGSpeed(), sonic.getAngle(),
-                sonic.getAir(), sonic.getRolling(), sonic.getGroundMode().ordinal(), diag);
+        return CdStageTraceComparison.compare(binder, expected, sonic);
     }
 
     /** Boots {@code payload} from {@code disc} for a focused object test; the caller resets the engine. */
@@ -438,63 +348,16 @@ final class CdFixtureReplay {
     }
 
     static AbstractPlayableSprite boot(Path configDir, CdDiscDataSource disc, CdStagePayload payload) throws Exception {
-        return boot(disc, configDir, payload, null);
-    }
-
-    /**
-     * The contract's section 4 initial base for this trace: {@code levelVIntCounter} before the V-INT that produced
-     * row 0, the seed the other games take in {@code TraceReplaySessionBootstrap}. Row 0 must be the stage's first
-     * main-loop iteration (levelFrames 1, {@code LoadedLevelFrameCounter}), the structural boundary the load stands
-     * for; any other start has no load to seed.
-     */
-    static int stageEntryBase(TraceData trace) {
-        int levelFrames = trace.getFrame(0).gameplayFrameCounter();
-        if (levelFrames != 1) {
-            throw new IllegalStateException("row 0 is levelFrames " + levelFrames
-                    + ", not the stage's first iteration; no stage-start V-INT base applies");
-        }
-        return com.openggf.trace.replay.TraceReplaySessionBootstrap.vblankCounterBeforeRowZero(trace);
-    }
-
-    /** {@code stageEntryBase}: section 4's seed for the load, or {@code null} for production's (no trace). */
-    private static AbstractPlayableSprite boot(CdDiscDataSource disc, Path configDir, CdStagePayload payload,
-                                               Integer stageEntryBase) throws Exception {
-        return boot(disc, configDir, payload, stageEntryBase, "NONE");
-    }
-
-    private static AbstractPlayableSprite boot(CdDiscDataSource disc, Path configDir, CdStagePayload payload,
-                                               Integer stageEntryBase, String loadTimeSimulation) throws Exception {
-        SonicConfigurationService config = SonicConfigurationService.createStandalone(configDir);
-        config.setConfigValue(SonicConfiguration.LOAD_TIME_SIMULATION, loadTimeSimulation);
-        config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
-        config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
-        config.setConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
-        EngineContext old = EngineServices.current();
-        EngineContext injected = new EngineContext(config, old.graphics(), old.audio(), old.roms(),
-                old.profiler(), old.debugOverlay(), old.playbackDebug(), old.romDetection(),
-                old.crossGameFeatures());
-        EngineServices.configure(injected);
-
-        GameplayModeContext gameplay = HeadlessGameBoot.openResolvedSessionForBoot(
-                injected, new SonicCdGameModule(), ModuleResolutionService.LaunchPolicy.DETERMINISTIC, disc);
-        GameplaySessionFactory.attachManagers(gameplay, injected);
-        injected.graphics().initHeadless();
-        GameModuleRegistry.setCurrent(SessionManager.requireCurrentGameModule());
-
-        var team = GameplayTeamBootstrap.registerActiveTeam(
-                SessionManager.requireCurrentGameModule(), GameServices.sprites(), config);
-        AbstractPlayableSprite sonic = team.mainSprite();
-        GameServices.camera().setFocusedSprite(sonic);
-        if (stageEntryBase != null) {
-            SessionManager.requireCurrentGameModule().getGameService(CdLevelVIntCounter.class)
-                    .seedNextStageForReplay(stageEntryBase);
-        }
-        GameServices.level().loadZoneAndAct(SonicCdZoneRegistry.zoneIndex(payload),
-                SonicCdZoneRegistry.actIndex(payload));
-        GroundSensor.setLevelManager(GameServices.level());
+        HostedGameMedia.Level stage = new HostedGameMedia.Level(
+                SonicCdZoneRegistry.zoneIndex(payload), SonicCdZoneRegistry.actIndex(payload));
+        var sprite = HostedTraceTestBoot.boot(configDir, new SonicCdGameModule(), disc, stage, "NONE", host -> { });
         if (!(GameServices.level().getCurrentLevel() instanceof CdLevel level) || level.payload() != payload) {
             throw new IllegalStateException("Loaded level is not " + payload);
         }
-        return sonic;
+        return sprite;
+    }
+
+    static int stageEntryBase(TraceData trace) {
+        return CdStageReplaySession.stageEntryBase(trace);
     }
 }

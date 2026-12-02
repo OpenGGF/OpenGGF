@@ -273,3 +273,21 @@ Final fixture-only verification passes all28 boss cases, zero skips/errors.
 Together with the combined graph/loading run,102 functional controls pass on
 the unchanged production patch; the standalone replay reaches its gate and
 remains a normal divergence assertion. This does not certify full-act parity.
+
+## Event publication ownership — 2026-11-16
+
+The [LBZ publication audit](../../audits/2026-11-16-s3k-lbz-event-publication.md)
+records event-owned shake and background continuation, the real-load renderer
+rebuild witness, and focused rewind/consumer verification. This local obligation
+does not certify additional viewport, donor, roster or full-route coverage.
+The smoke correction also witnesses the directed initial-process-sprites scroll
+load before ScreenInit, native/tall immutable sampling, and restore-failure propagation.
+
+## Automatic tunnel exit (2026-12-01)
+
+`TestAutomaticTunnelObjectInstance` covers the normal exit after another
+control write during traversal. Player 1 and Player 2 release on the last
+dispatch while the extension rider retains control acquired by another owner.
+`TestS3kLbzZoneSliceTraceReplay` exercises the native Player 2 exit with the
+sidekick CPU in its catch-up wait routine. Other rosters, donors, viewports
+and native presentation remain open.

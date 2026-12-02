@@ -173,6 +173,16 @@ public class LaunchProfileStore {
                 .isCharacterPairStandard(entry, patchMainCharacters(entry));
     }
 
+    public List<String> sidekickChoices(LaunchProfile profile, MasterTitleScreen.GameEntry entry) {
+        return profile.sidekickValues(entry, patchMainCharacters(entry)).stream()
+                .filter(code -> !"none".equals(code)).toList();
+    }
+
+    public String characterName(String code, MasterTitleScreen.GameEntry entry) {
+        return LaunchProfile.characterLabel(code, patchCharacterRegistries.getOrDefault(entry,
+                com.openggf.game.PlayableCharacterRegistry.empty()));
+    }
+
     public String displayValue(LaunchProfile profile, LaunchProfile.Row row,
                                MasterTitleScreen.GameEntry entry) {
         return Objects.requireNonNull(profile, "profile").displayValue(row, entry,
@@ -226,6 +236,10 @@ public class LaunchProfileStore {
                     SonicConfiguration.LAUNCH_S2_ASPECT,
                     SonicConfiguration.LAUNCH_S2_MAIN_CHARACTER,
                     SonicConfiguration.LAUNCH_S2_SIDEKICK);
+            case SONIC_CD -> new Keys(
+                    SonicConfiguration.LAUNCH_CD_REWIND, SonicConfiguration.LAUNCH_CD_CROSS_GAME_SOURCE,
+                    SonicConfiguration.LAUNCH_CD_DEBUG_TOOLS, SonicConfiguration.LAUNCH_CD_ASPECT,
+                    SonicConfiguration.LAUNCH_CD_MAIN_CHARACTER, SonicConfiguration.LAUNCH_CD_SIDEKICK);
             case SONIC_3K -> new Keys(
                     SonicConfiguration.LAUNCH_S3K_REWIND,
                     SonicConfiguration.LAUNCH_S3K_CROSS_GAME_SOURCE,

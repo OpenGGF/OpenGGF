@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -21,10 +21,12 @@ import uuid
 import xml.etree.ElementTree as ET
 
 from category_artifacts import compact_run, prune_runs, run_logged, acknowledge_run
+from daily_smoke import collect_cases, write_inventory
 from classify_surefire_skips import PolicyError, classify, load_policy, read_skips
 from category_control import DEFAULT_MINUTES, IDLE_SECONDS, preflight, is_broad
 from maven_queue import maven_slot, worktree_build_slot, handle_termination, needs_exclusive
 from maven_schedule import ServiceCredit, plan_estimate
+from smoke_selection import WALL_MINUTES, budget, cartridge_requirements, disc_candidates, source_impact
 from maven_small import batch_lean, qualified_candidates, batch_backfill_eligible
 # Reexported for existing callers; rom_inputs owns discovery for both queue routes.
 from rom_inputs import ROM_PROPERTIES, caller_rom_properties, describe, rom_args, rom_properties, without_caller
@@ -41,8 +43,9 @@ SKIP_POLICY = Path(__file__).resolve().parent / 'release-skip-policy.json'
 SKIP_INPUT_PROPERTIES = {'s2_bk2': 's2.request.bk2.path',
                          's3k_observations': 's3k.request.observations',
                          'soniccd_media': 'soniccd.media.root',
-                         'soniccd_native': 'soniccd.native.root',
-                         'soniccd_stamp_ledger': 'soniccd.stamp.ownerLedger'}
+                         'soniccd_native': 'soniccd.native.root'}
+# The USA disc reaches single-disc tests as either property; the wrapper discovers the root CHD.
+DISC_INPUT_PROPERTIES = ('soniccd.disc.path', 'soniccd.media.root')
 JVM_OPTION_VARIABLES = ('JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', '_JAVA_OPTIONS', 'MAVEN_ARGS')
 # Generated local references (BizHawk capture, AudioReferenceGenerator WAVs) are never supplied.
 LOCAL_REFERENCE_INPUTS = {'s1_bizhawk_reference', 'audio_reference_files'}
@@ -60,9 +63,6 @@ def policy(root=ROOT):
         if category not in valid:
             raise ValueError(f'Unknown name category: {category}')
         re.compile(pattern)
-    for rule in data['change_rules']:
-        if not rule['categories'] or not set(rule['categories']) <= valid:
-            raise ValueError(f'Invalid change rule: {rule}')
     return data
 
 
@@ -215,66 +215,92 @@ def changed_files(root, base):
     return base_sha, sorted(set(p for p in raw.decode().split('\0') if p))
 
 
-def select_changes(paths, data):
-    categories = {'common'}
-    reasons = []
-    full = False
-    for path in paths:
-        if path.startswith('src/test/java/') and path.endswith('.java') and re.fullmatch(r'(Test.+|.+Tests?|.+TestCase)\.java', Path(path).name):
-            selected = owners(path.removeprefix('src/test/java/'), data)
-            reason = 'test ownership'
-            if selected == {'common'}:
-                selected = set(data['categories'])
-                reason = 'shared test infrastructure: all smoke categories'
-                full = True
-        else:
-            # Multiple matching rules add coverage; ordering cannot narrow a rule.
-            selected = set()
-            for rule in data['change_rules']:
-                if path.startswith(tuple(rule['prefixes'])):
-                    selected.update(rule['categories'])
-            reason = 'subsystem rule'
-            if not selected:
-                selected = set(data['categories'])
-                reason = 'shared or unclassified change: all smoke categories'
-                full = True
-        categories.update(selected)
-        reasons.append({'path': path, 'categories': sorted(selected), 'reason': reason})
-    return categories, full, reasons
-
-
-def make_plan(root, data, base, requested, guards=False, workers=1):
+def make_plan(root, data, base, requested, guards=False, workers=1, *,
+              max_minutes=None, disc_only=False, rom_only=False, uncapped=False, rom_directory=None):
     if workers not in (1, 2):
         raise ValueError('Ordinary workers must be 1 or 2')
     validate_preparation_contract(root)
     tests = inventory(root, data)
     base_sha, paths = changed_files(root, base) if base else (None, [])
-    selected, full, reasons = select_changes(paths, data) if base else ({'common'}, False, [])
-    if 'all' in requested:
-        selected = set(data['categories'])
-        full = True
-    else:
-        selected.update(requested)
+    full = 'all' in requested
+    selected = set(data['categories']) if full else set(requested)
     if not selected <= set(data['categories']):
         raise ValueError('Unknown category')
-    chosen = sorted(p for p, labels in tests.items() if labels & selected)
-    if not chosen:
-        raise ValueError('No tests selected')
+    affected_disc = set()
+    affected_rom = {}
+    unmapped = shared = guard_paths = deferred = []
+    guards = full or guards
+    if base and not full:
+        pom = ET.parse(root / 'pom.xml')
+        roots = test_source_roots(root, pom)
+        guard_profile = pom.find("m:profiles/m:profile[m:id='guards']", NS)
+        includes = [] if guard_profile is None else guard_profile.findall(
+            "m:build/m:plugins/m:plugin[m:artifactId='maven-surefire-plugin']"
+            "/m:configuration/m:includes/m:include", NS)
+        guard_patterns = [include.text for include in includes]
+        impact, unmapped, shared, guard_paths = source_impact(
+            root, paths, roots, tests, lambda path: any(ant_match(path, pattern) for pattern in guard_patterns))
+        if guard_paths and not (disc_only or rom_only):
+            guards = True
+        if unmapped or shared:
+            for test in tests:
+                impact.setdefault(test, 3)
+            guards = guards or not (disc_only or rom_only)
+        skip_policy = load_policy(root / 'tools/testing/release-skip-policy.json')
+        disc = disc_candidates(skip_policy, set(tests))
+        affected_disc = disc & impact.keys()
+        for test, labels in tests.items():
+            if test not in disc and labels & selected:
+                impact.setdefault(test, 3)
+        if impact:
+            affected_rom = cartridge_requirements(roots, set(impact))
+        if disc_only:
+            chosen = sorted(affected_disc)
+        elif rom_only:
+            chosen = sorted(affected_rom)
+        elif uncapped:
+            chosen = sorted(impact)
+        else:
+            costs = json.loads((root / 'tools/testing/smoke-cost-overrides.json').read_text())['seconds']
+            disc_available = not affected_disc or any(
+                arg.startswith('-Dsoniccd.disc.path=') for arg in rom_args(root, rom_directory))
+            fallback_groups = {test: min(labels) for test, labels in tests.items()} if unmapped or shared else None
+            chosen, deferred = budget(impact, affected_disc, (max_minutes or WALL_MINUTES) * 60,
+                                      guards, ORDINARY_BATCH_CLASSES, costs, disc_available=disc_available,
+                                      fallback_groups=fallback_groups)
+        selected.update(label for test in chosen for label in tests[test])
+    else:
+        selected.add('common')
+        chosen = [test for test, labels in tests.items() if labels & selected]
     return {'schema': 1, 'head': git(root, 'rev-parse', 'HEAD'), 'base': base_sha,
-            'mode': 'change-based' if base else 'focused', 'full': full,
-            'categories': sorted(selected), 'reasons': reasons, 'tests': chosen,
-            'inventory_count': len(tests), 'guards': bool(base or full or guards),
-            'workers': workers,
-            'suite': 'smoke',
-            'scope': 'bounded smoke suite and guards; full-suite is public-release-only; trace/native profiles are separate'}
+            'mode': 'affected-disc' if disc_only else 'affected-rom' if rom_only else
+                    'change-based' if base else 'focused',
+            'full': full, 'budgeted': bool(base and not full and not (disc_only or rom_only or uncapped)),
+            'categories': sorted(selected), 'changed_paths': paths, 'tests': sorted(chosen),
+            'deferred_tests': deferred, 'affected_disc_tests': sorted(affected_disc),
+            'affected_rom_tests': affected_rom, 'unmapped_paths': unmapped, 'shared_paths': shared, 'guard_paths': guard_paths,
+            'deferred_disc_tests': sorted(affected_disc.intersection(deferred)),
+            'deferred_rom_tests': sorted(affected_rom.keys() & set(deferred)),
+            'inventory_count': len(tests), 'guards': guards,
+            'workers': workers, 'suite': 'smoke',
+            'scope': 'local smoke; hosted PR CI exercises only non-ROM, non-disc coverage'}
 
 
-def skip_capabilities(skip_policy, environment):
+def test_environment(plan, environment):
+    if plan.get('headless_gl') == 'surfaceless-egl':
+        return {key: value for key, value in environment.items()
+                if key not in ('DISPLAY', 'WAYLAND_DISPLAY')}
+    return environment
+
+
+def skip_capabilities(skip_policy, environment, roms=()):
     """Declare only inputs this launch demonstrably supplies or never supplies.
 
     gl mirrors the release gate's display check. Property inputs reach test JVMs
-    only through JVM/Maven option variables. Generated local references are never
-    supplied. Unknown or unparseable inputs stay undeclared, so their skips fail closed.
+    only through JVM/Maven option variables; soniccd_disc is also supplied by a
+    discovered disc in ``roms`` (the launch's injected -D arguments). Generated
+    local references are never supplied. Unknown or unparseable inputs stay
+    undeclared, so their skips fail closed.
     """
     try:
         tokens = [token for key in JVM_OPTION_VARIABLES
@@ -288,6 +314,10 @@ def skip_capabilities(skip_policy, environment):
         elif name in SKIP_INPUT_PROPERTIES and tokens is not None:
             prefix = f'-D{SKIP_INPUT_PROPERTIES[name]}='
             capabilities[name] = any(token.startswith(prefix) and token != prefix for token in tokens)
+        elif name == 'soniccd_disc' and tokens is not None:
+            prefixes = tuple(f'-D{key}=' for key in DISC_INPUT_PROPERTIES)
+            capabilities[name] = any(token.startswith(prefixes) and token not in prefixes
+                                     for token in [*tokens, *roms])
         elif name in LOCAL_REFERENCE_INPUTS:
             capabilities[name] = False
     return capabilities
@@ -322,9 +352,20 @@ def merge_skips(total, counts, unexplained):
     total['unexplained_skips_omitted'] += max(0, len(unexplained) - max(0, available))
 
 
+def report_deferred_media(plan, classes):
+    for label, affected, flag in (
+        ('cartridge ROM', plan.get('affected_rom_tests', {}), '--rom-only'),
+        ('Sonic CD disc', plan.get('affected_disc_tests', []), '--disc-only'),
+    ):
+        deferred = sorted(set(classes).intersection(affected))
+        if deferred:
+            print(f'Deferred {label} classes ({len(deferred)}):\n' + '\n'.join(deferred), flush=True)
+            print(f'Run affected {label} classes locally with --base <sha> {flag} --run.', flush=True)
+
+
 def verdict(status, plan, results, stopped=None):
     """One bounded line: identity, executed coverage, skip classification and limits."""
-    lanes = ('ordinary', 'guards') if plan.get('guards') else ('ordinary',)
+    lanes = (['ordinary'] if plan['tests'] else []) + (['guards'] if plan.get('guards') else [])
     by_lane = {result['lane']: result for result in results}
     coverage = '; '.join(
         f"{lane} {by_lane[lane]['batches_completed']}/{by_lane[lane]['batches_planned']} batches"
@@ -345,7 +386,10 @@ def verdict(status, plan, results, stopped=None):
             f"unexplained={sum(skips[kind] for kind in UNEXPLAINED_SKIPS)}); "
             f"missing ROM properties={','.join(roms.get('missing', [])) or 'none'}; skip inputs {inputs}"
             + (f'; stopped: {stopped}' if stopped else '')
-            + '; bounded smoke selection, not a full-suite pass')
+            + (f"; budget deferred={len(plan['deferred_tests'])} classes"
+               if plan.get('deferred_tests') else '')
+            + ('; local full-smoke plan; public-release suite is separate' if plan.get('mode') == 'daily'
+               else '; bounded smoke selection, not a full-suite pass'))
 
 
 def summarize_skip_reason(reason):
@@ -474,7 +518,8 @@ def merge_summary(total, summary):
 
 
 def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, queue_fd=None,
-             rom_directory=None, admission=None, tree_fd=None, skip_policy=None, clean_passed=False):
+             rom_directory=None, admission=None, tree_fd=None, skip_policy=None, clean_passed=False,
+             deadline=None, daily_evidence=None):
     """Run batches under a retained worktree lock, releasing shared admission between jobs.
 
     admission(batch_plan, lane) yields that job's shared queue descriptor. Direct
@@ -491,11 +536,10 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
     if headless_gl not in (None, 'surfaceless-egl'):
         raise ValueError('Unsupported headless GL backend; use surfaceless-egl')
     headless_gl_args = [] if headless_gl is None else ['-Dopenggf.headless.gl=surfaceless-egl']
-    if not plan['tests']:
+    if not plan['tests'] and not plan['guards']:
         raise ValueError('No tests selected')
     if skip_policy is None:
         skip_policy = load_policy(SKIP_POLICY)
-    capabilities = skip_capabilities(skip_policy, os.environ)
     target = root / 'target'
     target.mkdir(exist_ok=True)
     run = None
@@ -503,6 +547,16 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
     stopped = None
     results = []
     elapsed = 0.0
+    queue_seconds = 0.0
+    remaining_tests = set(plan['tests'])
+    daily_cases = Counter()
+    daily_complete = False
+    deadline_options = {'deadline': deadline} if deadline is not None else {}
+
+    def remaining_time():
+        execution = max_minutes * 60 - elapsed
+        return execution if deadline is None else min(execution, deadline - time.monotonic())
+
     try:
         base = target / 'category-tests'
         prune_runs(base)
@@ -521,6 +575,9 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
         # The runner forwards launch variables; a ROM property set there stays the caller's.
         caller = caller_rom_properties((), root)
         roms = without_caller(rom_args(root, rom_directory), caller)
+        environment = test_environment(plan, os.environ)
+        capabilities = skip_capabilities(skip_policy, environment, roms)
+        launch_options = {'environment': environment} if headless_gl else {}
         plan['working_tree_fingerprint'] = initial_state
         plan['max_minutes'] = max_minutes
         plan['ordinary_batch_classes'] = ORDINARY_BATCH_CLASSES
@@ -531,6 +588,19 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
         plan['skip_capabilities'] = capabilities
         (run / 'plan.json').write_text(json.dumps(plan, indent=2) + '\n')
         (run / 'results.json').write_text('[]\n')
+        if daily_evidence is not None and (plan['rom_properties']['missing']
+                                           or not capabilities.get('soniccd_disc')):
+            stopped = 'Daily smoke requires all verified cartridge ROMs and the Sonic CD disc'
+            return 1
+        if plan.get('mode') == 'affected-disc' and not capabilities.get('soniccd_disc'):
+            stopped = 'Affected Sonic CD classes require verified local disc media'
+            return 1
+        if plan.get('mode') == 'affected-rom':
+            required = set().union(*(plan['affected_rom_tests'][test] for test in plan['tests']))
+            missing = sorted(required.intersection(plan['rom_properties']['missing']))
+            if missing:
+                stopped = 'Affected cartridge classes require local ROM properties: ' + ', '.join(missing)
+                return 1
         preparation = dict(status='incomplete', exit_code=None, elapsed_seconds=0.0,
                            working_tree_fingerprint=initial_state)
         preparation_path = run / 'preparation.json'
@@ -543,8 +613,9 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
         started = time.monotonic()
         try:
             preparation['exit_code'] = run_logged(command, root, run / 'preparation.log', temporary,
-                                                   timeout=max_minutes * 60,
-                                                   idle_timeout=IDLE_SECONDS, queue_fd=tree_fd, timings=preparation)
+                                                   timeout=remaining_time(),
+                                                   idle_timeout=IDLE_SECONDS, queue_fd=tree_fd,
+                                                   timings=preparation, **deadline_options, **launch_options)
             if tree_state(root) != initial_state:
                 raise ValueError('Working tree changed during preparation; no test batches launched')
             if preparation['exit_code']:
@@ -555,6 +626,7 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
             preparation['reason'] = str(error) or type(error).__name__
             raise
         finally:
+            queue_seconds += preparation.get('build_wait_seconds', 0)
             elapsed += max(0, time.monotonic() - started - preparation.get('build_wait_seconds', 0))
             preparation['elapsed_seconds'] = round(elapsed, 2)
             preparation_path.write_text(json.dumps(preparation, indent=2) + '\n')
@@ -564,7 +636,7 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
             return 1
         includes = run / 'includes.txt'
         failed = incomplete = False
-        for lane in (('ordinary', 'guards') if plan['guards'] else ('ordinary',)):
+        for lane in (['ordinary'] if batches else []) + (['guards'] if plan['guards'] else []):
             lane_batches = batches if lane == 'ordinary' else [[]]
             total = dict(lane=lane, workers=workers if lane == 'ordinary' else 1,
                          batches_planned=len(lane_batches), batches_completed=0,
@@ -579,7 +651,7 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
             for index, candidates in enumerate(lane_batches, 1):
                 if tree_state(root) != initial_state:
                     raise ValueError('Working tree changed during validation; stop before another batch')
-                if elapsed >= max_minutes * 60:
+                if remaining_time() <= 0:
                     total['reason'] = 'Invocation timeout exhausted before another batch'
                     (run / 'results.json').write_text(json.dumps(results, indent=2) + '\n')
                     raise TimeoutError(total['reason'])
@@ -598,7 +670,12 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
                 total['batches'].append(batch_result)
                 (run / 'results.json').write_text(json.dumps(results, indent=2) + '\n')
                 slot = admission(batch_plan, lane) if admission else nullcontext(queue_fd)
-                with slot as fd:
+                with ExitStack() as leases:
+                    queued_at = time.monotonic()
+                    try:
+                        fd = leases.enter_context(slot)
+                    finally:
+                        queue_seconds += time.monotonic() - queued_at
                     # Edits made while waiting invalidate both the selection and any
                     # previous results; never launch another batch from stale inputs.
                     if tree_state(root) != initial_state:
@@ -633,21 +710,28 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
                     started = time.monotonic()
                     exit_code = None
                     try:
-                        options = dict(timeout=max_minutes * 60 - elapsed,
-                                       idle_timeout=IDLE_SECONDS, queue_fd=fd)
+                        options = dict(timeout=remaining_time(),
+                                       idle_timeout=IDLE_SECONDS, queue_fd=fd, timings=batch_result,
+                                       **deadline_options, **launch_options)
                         if lean is not None:
-                            options['environment'] = lean[1]
+                            options['environment'] = test_environment(plan, lean[1])
                         exit_code = run_logged(command, root, run / f'{lane}.log', temporary, **options)
                     except TimeoutError as error:
                         total['reason'] = str(error)
                         raise
                     finally:
-                        duration = time.monotonic() - started
+                        wait = batch_result.get('build_wait_seconds', 0)
+                        queue_seconds += wait
+                        duration = max(0, time.monotonic() - started - wait)
                         batch_result.update(elapsed_seconds=round(duration, 2), exit_code=exit_code,
                                             status='incomplete')
                         elapsed += duration
                         total['elapsed_seconds'] = round(total['elapsed_seconds'] + duration, 2)
                         batch_summary = summarize(reports)
+                        if daily_evidence is not None:
+                            daily_cases.update(collect_cases(reports, lane, batch_summary))
+                            if any(reports.glob('*.dump')):
+                                raise ValueError(f'Surefire produced a fork dump in {lane} batch {index}')
                         if exit_code is not None:
                             batch_result['status'] = ('failed' if exit_code or batch_summary['failures']
                                                       or batch_summary['errors'] else 'passed')
@@ -663,6 +747,8 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
                         if exit_code is not None:
                             total['exit_code'] = total['exit_code'] or exit_code
                             total['batches_completed'] += 1
+                            if not exit_code or batch_summary['failures'] or batch_summary['errors']:
+                                remaining_tests.difference_update(candidates)
                         (run / 'results.json').write_text(json.dumps(results, indent=2) + '\n')
                         # run_logged has reaped Maven. Keep case evidence in JSON,
                         # not stale XML that the next batch could count again.
@@ -697,22 +783,32 @@ def run_plan(root, plan, max_minutes=DEFAULT_MINUTES, keep_diagnostics=False, qu
                 return 1
             failed |= lane_failed
             incomplete |= unexplained
-        status = 'failed' if failed else 'incomplete' if incomplete else 'passed'
-        return int(status != 'passed')
+        status = ('failed' if failed else 'incomplete' if incomplete
+                  else 'bounded' if plan.get('deferred_tests') else 'passed')
+        daily_complete = not incomplete and not remaining_tests
+        return int(status not in ('passed', 'bounded'))
     except BaseException as error:
         stopped = str(error) or type(error).__name__
         raise
     finally:
         if run is not None:
+            if remaining_tests and plan.get('budgeted'):
+                print('Selected classes without a completed Maven batch:\n' +
+                      '\n'.join(sorted(remaining_tests)), flush=True)
+                report_deferred_media(plan, remaining_tests)
+            print(f'Maven execution: {elapsed:.2f}s; measured queue wait: {queue_seconds:.2f}s', flush=True)
             (run / 'status.json').write_text(json.dumps({'status': status}) + '\n')
-            compact_run(run, failed=(status != 'passed' or keep_diagnostics))
+            compact_run(run, failed=(status not in ('passed', 'bounded') or keep_diagnostics))
             for result in results:
                 for skip in result.get('unexplained_skips', [])[:20]:
                     print(f"Unexplained {result['lane']} skip [{skip['kind']}"
                           + (f" {skip['input']}" if skip.get('input') else '') + f"]: {skip['identity']}"
                           + (f" -- {skip['message']}" if skip.get('message') else ''), flush=True)
-            print(verdict(status, plan, results, stopped), flush=True)
-            if status == 'passed' and clean_passed and not keep_diagnostics:
+            verdict_line = verdict(status, plan, results, stopped)
+            print(verdict_line, flush=True)
+            if daily_evidence is not None:
+                write_inventory(daily_evidence, plan['head'], verdict_line, daily_cases, daily_complete)
+            if status in ('passed', 'bounded') and clean_passed and not keep_diagnostics:
                 # The verdict above is the consumed result; nothing remains to acknowledge.
                 shutil.rmtree(run)
                 prune_runs(run.parent)
@@ -732,25 +828,46 @@ def main(argv=None):
     parser.add_argument('--list', action='store_true', help='list categories and candidate class counts')
     parser.add_argument('--base', help='compare the working tree against this integration/base commit')
     parser.add_argument('--category', action='append', default=[], help='add a category (repeatable), or all')
-    parser.add_argument('--guards', action='store_true', help='also run guards during focused development (automatic with --base or all)')
+    parser.add_argument('--guards', action='store_true', help='also run guards (automatic for shared changes and --category all)')
     parser.add_argument('--workers', type=int, choices=(1, 2), default=1,
                         help='ordinary JVM workers (default: 1); guards always use one worker')
     parser.add_argument('--headless-gl', choices=('surfaceless-egl',),
-                        help='explicit Linux graphics backend for preparation and every test batch')
+                        help='Linux EGL backend with display variables removed for Maven children')
     parser.add_argument('--run', action='store_true', help='execute the plan; otherwise print JSON only')
     parser.add_argument('--preflight', action='store_true', help='check Java and guard tools without running tests')
-    parser.add_argument('--max-minutes', type=float, default=DEFAULT_MINUTES, help='per-invocation Maven timeout across lanes, excluding queue wait (default: 40 minutes)')
+    parser.add_argument('--max-minutes', type=float, help='shorten the change-based wall budget; otherwise set the Maven execution timeout (default: 40 minutes)')
+    parser.add_argument('--uncapped', action='store_true', help='run the complete affected selection with --base; no 15-minute cap')
+    media = parser.add_mutually_exclusive_group()
+    media.add_argument('--rom-only', action='store_true', help='run affected cartridge ROM classes locally with --base; no 15-minute cap')
+    media.add_argument('--disc-only', action='store_true', help='run all affected disc classes locally with --base; no 15-minute cap')
+    parser.add_argument('--daily-evidence', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--acknowledge', metavar='RUN_ID', help='delete inspected results without running tests')
     parser.add_argument('--keep-diagnostics', action='store_true', help='explicitly retain bounded diagnostics across runs until acknowledged')
     parser.add_argument('--json', action='store_true', help='print the complete dry-run plan, including every class')
     parser.add_argument('--rom-directory', type=Path,
                         help='also discover verified original ROMs in this directory before the main checkout; never creates links')
+    started = time.monotonic()
     args = parser.parse_args(argv)
+    plan = None
+    entered_run = False
     try:
-        if not math.isfinite(args.max_minutes) or args.max_minutes <= 0:
+        if args.max_minutes is not None and (not math.isfinite(args.max_minutes) or args.max_minutes <= 0):
             parser.error('--max-minutes must be a positive finite number')
+        media_only = args.disc_only or args.rom_only
+        if args.uncapped and (not args.base or media_only or 'all' in args.category):
+            parser.error('--uncapped requires a change-based selection')
+        if media_only and (not args.base or args.category):
+            parser.error('--disc-only and --rom-only require --base and cannot be combined with --category')
+        if args.daily_evidence is not None:
+            if not args.run or args.base or args.category != ['all'] or args.workers != 2:
+                parser.error('--daily-evidence requires --category all --workers 2 --run')
+            args.daily_evidence = args.daily_evidence.resolve()
+            if (args.daily_evidence.suffix != '.gz' or args.daily_evidence.exists()
+                    or not args.daily_evidence.parent.is_dir()
+                    or args.daily_evidence.is_relative_to(ROOT)):
+                parser.error('--daily-evidence needs a new .gz file outside the worktree')
         if args.acknowledge:
-            if args.run or args.preflight or args.base or args.category or args.guards or args.list or args.json or args.keep_diagnostics or args.workers != 1 or args.rom_directory or args.headless_gl:
+            if args.run or args.preflight or args.base or args.category or args.guards or args.list or args.json or args.keep_diagnostics or args.workers != 1 or args.rom_directory or args.headless_gl or args.max_minutes is not None or media_only or args.uncapped:
                 parser.error('--acknowledge must be used alone')
             acknowledge_run(ROOT, args.acknowledge)
             print('Diagnostics deleted.')
@@ -771,7 +888,19 @@ def main(argv=None):
             parser.error('use --base for change-based checks or --category for focused development')
         if set(args.category) - (set(data['categories']) | {'all'}):
             parser.error('unknown category; use --list')
-        plan = make_plan(ROOT, data, args.base, args.category, args.guards, args.workers)
+        budgeted = bool(args.base and 'all' not in args.category and not (media_only or args.uncapped))
+        minutes = (min(args.max_minutes or WALL_MINUTES, WALL_MINUTES) if budgeted
+                   else args.max_minutes or DEFAULT_MINUTES)
+        # Leave time to reap the process tree and write the final diagnostics.
+        deadline = started + max(0, minutes * 60 - 15) if budgeted else None
+        deadline_options = {'deadline': deadline} if deadline is not None else {}
+
+        def build_plan():
+            return make_plan(ROOT, data, args.base, args.category, args.guards, args.workers,
+                             max_minutes=minutes, disc_only=args.disc_only, rom_only=args.rom_only,
+                             uncapped=args.uncapped, rom_directory=args.rom_directory)
+
+        plan = build_plan()
         if args.headless_gl is not None:
             plan['headless_gl'] = args.headless_gl
         if args.rom_directory is not None:
@@ -782,8 +911,8 @@ def main(argv=None):
                       'ROM-heavy coverage can still take an hour. Ordinary work releases admission '
                       'between batches of at most 50 candidates, then queues guards separately. '
                       'This is not full-suite validation.', flush=True)
-            print(f'Invocation timeout: {args.max_minutes:g} minutes, excluding queue wait; '
-                  '10 minutes without output. Timeout means incomplete.', flush=True)
+            scope = 'including queue wait' if budgeted else 'excluding queue wait'
+            print(f'Invocation budget: {minutes:g} minutes, {scope}. Timeout means incomplete.', flush=True)
             if sys.platform == 'darwin':
                 print('Native tests need macOS display/service access. Launch in the known working '
                       'native environment; tool preflight does not prove GLFW access.', flush=True)
@@ -792,8 +921,9 @@ def main(argv=None):
             if args.preflight and not args.run:
                 preflight(ROOT, plan)
                 caller = caller_rom_properties((), ROOT)
-                roms = rom_properties(without_caller(rom_args(ROOT, args.rom_directory), caller), caller)
-                inputs = skip_capabilities(skip_policy, os.environ)
+                discovered = without_caller(rom_args(ROOT, args.rom_directory), caller)
+                roms = rom_properties(discovered, caller)
+                inputs = skip_capabilities(skip_policy, test_environment(plan, os.environ), discovered)
                 print(f"Skip policy: {len(skip_policy['rules'])} exact rules; skip inputs "
                       + (','.join(f'{k}={str(v).lower()}' for k, v in sorted(inputs.items())) or '-')
                       + f'; {describe(roms)}')
@@ -801,36 +931,80 @@ def main(argv=None):
                 return 0
             # Keep target/ and diagnostics exclusively owned while shared CPU/RAM
             # admission is released between bounded batches and the guard lane.
-            with worktree_build_slot(ROOT) as tree_fd:
-                plan = make_plan(ROOT, data, args.base, args.category, args.guards, args.workers)
+            before_lock = time.monotonic()
+            with worktree_build_slot(ROOT, **deadline_options) as tree_fd:
+                print(f'Worktree lock wait: {time.monotonic() - before_lock:.2f}s', flush=True)
+                plan = build_plan()
+                if args.daily_evidence is not None:
+                    if git(ROOT, 'status', '--porcelain', '--untracked-files=normal'):
+                        raise ValueError('Daily smoke requires a clean worktree')
+                    plan['mode'] = 'daily'
                 if args.headless_gl is not None:
                     plan['headless_gl'] = args.headless_gl
                 if args.rom_directory is not None:
                     plan['rom_directory'] = str(args.rom_directory)
-                preflight(ROOT, plan)
+                for key, label in (('unmapped_paths', 'Unmapped paths (shared fallback)'),
+                                   ('shared_paths', 'Globally shared test inputs'),
+                                   ('guard_paths', 'Inputs covered by structural guards')):
+                    if plan.get(key):
+                        print(label + ':\n' + '\n'.join(plan[key]), flush=True)
+                if plan.get('deferred_tests'):
+                    print(f"Budget deferred {len(plan['deferred_tests'])} candidate classes:\n"
+                          + '\n'.join(plan['deferred_tests']), flush=True)
+                    print('Run all affected classes with --base <sha> --uncapped --run.', flush=True)
+                    report_deferred_media(plan, plan['deferred_tests'])
+                if not plan['tests'] and plan.get('deferred_tests'):
+                    print(verdict('incomplete', plan, [], 'Budget admitted no candidate classes'), flush=True)
+                    return 1
+                if not plan['tests'] and not plan['guards']:
+                    print(verdict('no local Java tests selected', plan, []), flush=True)
+                    return 0
+                preflight(ROOT, plan, **deadline_options)
                 service_credit = ServiceCredit()
 
                 def admission(batch_plan, lane):
                     return maven_slot(ROOT, tree_fd=tree_fd,
                                       estimate=plan_estimate(batch_plan),
                                       **batch_admission_options(batch_plan, lane),
-                                      service_credit=service_credit)
+                                      service_credit=service_credit, **deadline_options)
 
-                return run_plan(ROOT, plan, args.max_minutes, args.keep_diagnostics,
+                entered_run = True
+                return run_plan(ROOT, plan, minutes, args.keep_diagnostics,
                                 rom_directory=args.rom_directory, admission=admission, tree_fd=tree_fd,
-                                skip_policy=skip_policy, clean_passed=True)
+                                skip_policy=skip_policy, clean_passed=True, daily_evidence=args.daily_evidence,
+                                **deadline_options)
         display = plan if args.json else {
-            **{k: v for k, v in plan.items() if k not in ('tests', 'reasons')},
-            'selected_classes': len(plan['tests']), 'reasons': plan['reasons'][:50],
-            'additional_changed_paths': max(0, len(plan['reasons']) - 50)}
+            **{k: v for k, v in plan.items() if k not in ('tests', 'changed_paths', 'deferred_tests', 'affected_disc_tests',
+                         'affected_rom_tests', 'deferred_disc_tests', 'deferred_rom_tests')},
+            'selected_classes': len(plan['tests']), 'deferred_classes': len(plan['deferred_tests']),
+            'affected_disc_classes': len(plan['affected_disc_tests']),
+            'deferred_disc_classes': len(plan['deferred_disc_tests']),
+            'deferred_rom_classes': len(plan['deferred_rom_tests']),
+            'changed_paths': plan['changed_paths'][:50],
+            'additional_changed_paths': max(0, len(plan['changed_paths']) - 50)}
         print(json.dumps(display, indent=2) + '\n')
         return 0
     except KeyboardInterrupt:
         print('Category validation interrupted; Maven stopped and temporary output cleaned.', file=sys.stderr)
         return 130
+    except TimeoutError as error:
+        if plan is None or not plan.get('budgeted'):
+            print(f'Category validation failed: {error}', file=sys.stderr)
+            return 2
+        if not entered_run:
+            unrun = sorted(set(plan['tests']) | set(plan['deferred_tests']))
+            if unrun:
+                print('Wall budget deferred these classes before Maven started:\n'
+                      + '\n'.join(unrun), flush=True)
+                report_deferred_media(plan, unrun)
+            print(verdict('incomplete', plan, [], str(error)), flush=True)
+        return 2
     except (ValueError, OSError, subprocess.CalledProcessError, ET.ParseError) as error:
         print(f'Category validation failed: {error}', file=sys.stderr)
         return 2
+    finally:
+        if args.run:
+            print(f'Runner wall time: {time.monotonic() - started:.2f}s', flush=True)
 
 
 if __name__ == '__main__':

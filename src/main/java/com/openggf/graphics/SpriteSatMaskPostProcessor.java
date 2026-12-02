@@ -265,29 +265,34 @@ public final class SpriteSatMaskPostProcessor {
                             && right - left == entry.piece().colCountTiles();
                     boolean wholeLines = start == Math.max(entry.piece().y(), entry.visibleTopY())
                             && end == Math.min(entry.piece().endYExclusive(), entry.visibleBottomY());
-                    SpriteSatEntry clipped;
-                    if (wholeColumns && wholeLines) clipped = entry;
-                    else if (wholeColumns) clipped = entry.withVisibleScanlines(start, end);
-                    else clipped = entry.clipRectAndScanlines(left, right - left, entry.piece().startRowTile(),
-                            entry.piece().rowCountTiles(), wholeLines ? entry.visibleTopY() : start,
-                            wholeLines ? entry.visibleBottomY() : end);
-                    appendReplay(clipped, scratch.processed);
+                    int visibleTop = wholeLines ? entry.visibleTopY() : start;
+                    int visibleBottom = wholeLines ? entry.visibleBottomY() : end;
+                    if (entry.replayFragments() != null) {
+                        // Only the fragments are replayed. Intersect them with the admitted window directly.
+                        appendReplayFragments(entry, left, right - left, visibleTop, visibleBottom, scratch.processed);
+                    } else if (wholeColumns && wholeLines) {
+                        scratch.processed.add(entry);
+                    } else if (wholeColumns) {
+                        scratch.processed.add(entry.withVisibleScanlines(start, end));
+                    } else {
+                        scratch.processed.add(entry.clipRectAndScanlines(left, right - left, entry.piece().startRowTile(),
+                                entry.piece().rowCountTiles(), visibleTop, visibleBottom));
+                    }
                 }
             }
             start = end;
         }
     }
 
-    private static void appendReplay(SpriteSatEntry admitted, List<SpriteSatEntry> output) {
-        if (admitted.replayFragments() == null) {
-            output.add(admitted);
-            return;
-        }
-        int left = admitted.piece().x() + (admitted.piece().hFlip()
-                ? admitted.piece().widthTiles() - admitted.piece().startColTile() - admitted.piece().colCountTiles()
-                : admitted.piece().startColTile()) * 8;
-        int right = left + admitted.piece().colCountTiles() * 8;
-        List<SpriteSatEntry> fragments = admitted.replayFragments();
+    private static void appendReplayFragments(SpriteSatEntry entry, int startColumn, int columnCount,
+            int visibleTop, int visibleBottom, List<SpriteSatEntry> output) {
+        SpritePiece admitted = entry.piece();
+        int left = admitted.x() + (admitted.hFlip()
+                ? admitted.widthTiles() - startColumn - columnCount : startColumn) * 8;
+        int right = left + columnCount * 8;
+        int groupTop = Math.max(visibleTop, admitted.y());
+        int groupBottom = Math.min(visibleBottom, admitted.endYExclusive());
+        List<SpriteSatEntry> fragments = entry.replayFragments();
         for (int i = 0, n = fragments.size(); i < n; i++) {
             SpriteSatEntry fragment = fragments.get(i);
             int firstScreenCol = Math.max(0, Math.floorDiv(left - fragment.piece().x() + 7, 8));
@@ -296,10 +301,8 @@ public final class SpriteSatMaskPostProcessor {
             int sourceRight = fragment.piece().hFlip() ? fragment.piece().widthTiles() - firstScreenCol : endScreenCol;
             sourceLeft = Math.max(sourceLeft, fragment.piece().startColTile());
             sourceRight = Math.min(sourceRight, fragment.piece().startColTile() + fragment.piece().colCountTiles());
-            int top = Math.max(Math.max(admitted.visibleTopY(), admitted.piece().y()),
-                    Math.max(fragment.piece().y(), fragment.visibleTopY()));
-            int bottom = Math.min(Math.min(admitted.visibleBottomY(), admitted.piece().endYExclusive()),
-                    Math.min(fragment.piece().endYExclusive(), fragment.visibleBottomY()));
+            int top = Math.max(groupTop, Math.max(fragment.piece().y(), fragment.visibleTopY()));
+            int bottom = Math.min(groupBottom, Math.min(fragment.piece().endYExclusive(), fragment.visibleBottomY()));
             if (sourceRight > sourceLeft && bottom > top) {
                 output.add(fragment.clipRectAndScanlines(sourceLeft, sourceRight - sourceLeft,
                         fragment.piece().startRowTile(), fragment.piece().rowCountTiles(), top, bottom));

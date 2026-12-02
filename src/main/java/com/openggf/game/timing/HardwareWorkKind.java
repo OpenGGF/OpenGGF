@@ -1,10 +1,8 @@
 package com.openggf.game.timing;
 
 /**
- * Hardware work classes. The first three may have their final readiness recorded for replay; the
- * Sonic CD kinds are normal-play load pacing only and never appear in a trace stream (contract
- * section "2026-11-13 extension: Sonic CD normal-play load kinds",
- * docs/architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md).
+ * Hardware work classes for normal-play pacing and recorded readiness. See the timing contract
+ * in docs/architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md.
  */
 public enum HardwareWorkKind {
     KOS_MODULE_QUEUE,
@@ -19,9 +17,11 @@ public enum HardwareWorkKind {
     /**
      * A Sonic CD stage load: {@code LevelStart} from {@code .ClearFlowers} to {@code Level_MainLoop}'s first
      * {@code VSync} (Level/Main.asm:182-333), keyed by the stage program file and the art list
-     * {@code LoadLevelData} queues for the entry. Normal-play pacing only.
+     * {@code LoadLevelData} queues for live pacing.
      */
-    SCD_STAGE_LOAD,
+    CD_LEVEL_INIT,
+    /** Verified, production-prepared disc work eligible for run-root replay readiness. */
+    DISC_WORK,
     /**
      * A Sonic CD video stream read's readiness: {@code ROMREADN} to the first sector
      * ({@code ReadFMVSectors}, CD System Program/SP.asm:720-757), keyed by file position and sector count.
@@ -30,11 +30,10 @@ public enum HardwareWorkKind {
     CD_READ_READY;
 
     /**
-     * Whether a trace stream may carry this kind's readiness. The Sonic CD kinds may not: trace replay
-     * never admits them, and recorded admission keeps them live.
+     * Whether a trace stream may carry this kind's readiness.
      */
     public boolean recordable() {
-        return this != SCD_STAGE_LOAD && this != CD_READ_READY;
+        return this != CD_READ_READY && this != CD_LEVEL_INIT;
     }
 
     public static HardwareWorkKind fromWireName(String wireName) {
@@ -47,8 +46,11 @@ public enum HardwareWorkKind {
         if ("nemesis_plc_queue".equals(wireName)) {
             return NEMESIS_PLC_QUEUE;
         }
-        if ("scd_stage_load".equals(wireName)) {
-            return SCD_STAGE_LOAD;
+        if ("disc_work".equals(wireName)) {
+            return DISC_WORK;
+        }
+        if ("cd_level_init".equals(wireName)) {
+            return CD_LEVEL_INIT;
         }
         if ("cd_read_ready".equals(wireName)) {
             return CD_READ_READY;

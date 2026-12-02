@@ -138,13 +138,14 @@ The save screen (Data Select) offers its built-in teams, followed by any extra
 teams in `characters.dataSelectExtraCombos`, written as
 `main,sidekick;main,sidekick` (for example `"sonic,knuckles;knuckles,tails"`).
 **Settings > Advanced > Extra character teams** edits them without typing: add a
-team, choose its player and sidekicks, and reorder or remove teams.
+team, choose its player and sidekicks, and reorder or remove teams. Both team
+editors warn above 32 sidekicks. Launching a team requires enough space for its
+character art, which depends on the characters and the level.
 
 Player 2 bindings control Tails in Sonic 2's Competition mode (2 PLAYER on the
-title) and the configured sidekick/manual-input paths elsewhere. Native
-S2 level debug placement (`Debug_placement_mode`, including ring/item placement)
-also has no configuration or input route; the `D` shortcut is engine free-fly
-debug movement only.
+title) and the configured sidekick/manual-input paths elsewhere. **Level debug
+mode** selects [ROM placement](controls.md#rom-item-placement) by default.
+Choose **Engine free-fly** to use the `D` shortcut with Debug tools enabled.
 
 ## How do I enable cross-game features?
 
@@ -159,15 +160,40 @@ crossGame:
   source: "s2"
 ```
 
-Both the base game ROM and the donor game ROM must be present.
+Both games need their own media. Use `source: "scd"` to borrow CD Sonic's
+sprites, timed spin dash, super peel-out and charge sounds in Sonic 1, 2 or 3&K.
+Sonic CD uses the USA disc configured under `roms.soniccd` (CHD or CUE).
+Gameplay capture accepts `--donor scd` and can take a disc path via `--donor-media`.
+When playing Sonic CD with cartridge art, the stage still supports super peel-out.
+Hold Up, press Jump and keep holding Up through the charge, then release Up.
+In Mushroom Hill, release a full CD spin dash to free the sticky vine. With
+a donor that has no spin dash, press Jump while holding Left or Right to escape.
+With a donor that has no spin dash, roll along the ground into the base of a
+segmented column to lower it in IceCap Act 1. In Act 2, a moving ground roll
+also breaks a snow pile after a short run-up.
+In Lava Reef Act 1, charge CD's spin dash while standing on a dash lift to
+move it. With a donor that has no spin dash, stand on the lift and hold Down
+with Left to lower it or with Right to raise it. If Toxomister gas attaches
+to you, alternate Left and Right to shake it off. A full CD spin-dash release
+also scatters the gas.
 
-When the donor is `s3k`, Sonic 1 and Sonic 2 can also use the donated S3K Data Select
-save screen. The frontend comes from S3K, but slot validation, progression, restart
-rules, and save writes still belong to the host game.
+In the Sonic CD campaign, all seven Time Stones unlock Super Sonic with the S2
+or S3K donor and Super Knuckles with the S3K donor. The donor's ring requirement
+and activation input still apply. Hyper and Super Tails are disabled in CD.
+With CD as the donor, cartridge games retain their own collectible progression
+and CD Sonic has no powered form.
 
-On that donated save screen, zone previews and emerald progress are host-owned metadata.
-Emeralds keep the S3K save-card layout, but their colors are adapted from the host
-game's emerald palette rather than reusing raw host palette slots directly.
+With the S3K donor, Sonic 1, Sonic 2 and Sonic CD can use the borrowed Data Select
+screen. Each host owns its save and progression rules. CD shows one campaign
+slot and a No Save option. Continue resumes at Act 1 Present of the stored zone
+with its Time Stones and good-future flags. The selected card shows a generated
+view of that stage from the loaded disc and uses the borrowed jewel icons for
+Time Stones. Deleting the CD campaign checkpoint preserves Time
+Attack records and unlocks. Choose CD's character team in Game Setup.
+
+Cartridge save cards use host zone metadata and emerald colors. If a cartridge
+slot names a character the current donor cannot supply, the launch uses an
+available team while subsequent saves preserve the slot's original team.
 
 ## How do I change controls?
 
@@ -276,11 +302,11 @@ rewind:
 
 With that enabled, hold the configured live rewind key during normal level play to rewind the live
 gameplay buffer. The on-screen live rewind HUD is hidden during ordinary play and
-shows remaining seconds and a draining bar while rewinding. At zero, rewind stops immediately; pressing again shows an amber empty frame and dashed meter for one second.
+shows remaining seconds and a draining bar while rewinding. At zero, rewind stops immediately; the plate turns red and its empty bar's outline pulses red for one second, and pressing again shows it again. When a checkpoint, act, zone or life lost refills time you had spent, the plate appears briefly and its bar and seconds fill back to the maximum. With an **Unlimited** budget the plate shows a full bar with an infinity mark instead of seconds, and its border pulses gently while you hold the key.
 
-Choose **Off**, **Per checkpoint**, **Per act** (default), or **Per zone** to set when the consumable allowance refills. **Rewind budget** defaults to **10 seconds**, with **Unlimited** available instead of zero. Starting a new game always starts a fresh allowance. Forward play does not refund time, and replaying the same refill boundary does not refill again. **Refill on life loss** defaults to On and refills after respawn completes.
+Choose **Off**, **Per checkpoint**, **Per act** (default), **Per zone** or **Never** to set when the consumable allowance refills. **Off** disables rewind. **Never** (`budgetScope: never`) keeps rewind on but gives you one allowance for the whole game: it starts full when you start a new game or load a save, and no checkpoint, act, zone or lost life refills it. **Refill on life loss** has no effect under **Never**, and Settings shows it dimmed with that reason. **Rewind budget** defaults to **10 seconds**, with **Unlimited** available instead of zero. Starting a new game always starts a fresh allowance. Forward play does not refund time, and replaying the same refill boundary does not refill again. **Refill on life loss** defaults to On and refills after respawn completes.
 
-**Bonus-stage rewind** and **Special-stage rewind** both default to On. Each supported stage visit gets a fresh allowance using the same maximum; your main-stage balance is preserved until you return. These options and the budget controls are inactive while Rewind is Off. Unlimited still uses the retained gameplay history; it does not remove storage limits. Rewind history resets at committed level and act transition boundaries.
+**Bonus-stage rewind** and **Special-stage rewind** both default to On. Each supported stage visit gets a fresh allowance using the same maximum, also under **Never**; your main-stage balance is preserved until you return, and a stage visit never refills it. These options and the budget controls are inactive while Rewind is Off. Unlimited still uses the retained gameplay history; it does not remove storage limits. Rewind history resets at committed level and act transition boundaries.
 
 Live rewind currently requires native level geometry. Standalone creator levels using custom geometry run normally without live rewind.
 
@@ -383,14 +409,19 @@ little differently from a 4:3 one. To play exactly the original game at any widt
 display:
   aspect: "WIDE_16_9"
   widescreenDrawMode: "NATIVE"
-  widescreenDormantStyle: "GREYSCALE"
+  widescreenDormantStyle: "NORMAL"
 ```
 
 `NATIVE` keeps the game on the original 320-pixel screen and draws the extra width as
-scenery. Objects and rings there that the original game has not woken up yet are shown frozen
-where they start: `GREYSCALE` (the default), `NORMAL` colours, or `HIDDEN`. They come to
-life when the original screen reaches them. `EDGE` (the default draw mode) keeps the
-existing behaviour. Both settings take effect at the next level load.
+scenery. Objects and rings there that the original game has not woken up yet are shown
+where they start in `NORMAL` colours (the default). Choose `GREYSCALE` to desaturate
+them or `HIDDEN` to hide them. Rings spin in step with the live rings. Objects that
+animate in place play their animation, while moving objects are shown still. They come
+to life when the original
+screen reaches them. An object that stood still when the original screen left it keeps
+the look it had then; one that moved goes back to where it starts, because that is where
+the game will bring it back. None of this changes the game itself. `EDGE` (the default
+draw mode) keeps the existing behaviour. Both settings take effect at the next level load.
 
 By default (`display.windowAutosize: true`), the OS window is automatically sized to
 twice the preset pixel width (e.g. `WIDE_16_9` → 800×448). To keep a custom window size,
@@ -439,3 +470,8 @@ debug:
 ```
 
 This skips sequences like the AIZ biplane intro and boots straight into gameplay.
+
+Sonic CD's Game Setup profile is saved under `launch.cd`: `crossGameSource`
+(`off`, `s1`, `s2`, `s3k`), `mainCharacter`, `sidekick`, `aspect`, `rewind`
+and `debugTools`. Defaults are donation off, Sonic alone, and global display,
+rewind and debug preferences. The chosen donor's media is required when donation is on.

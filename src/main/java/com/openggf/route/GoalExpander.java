@@ -24,6 +24,7 @@ final class GoalExpander implements PrefixSearch.Expander {
     private static final int[] OFFSETS = {0, -24, 24, -48, 48, 0, 0, 0, 0, 0, 0, 0};
     private static final int ENCOUNTER_POLICIES = 12;
     private static final int A = PhysicalButton.A.bit();
+    private static final int ACTION_BUTTONS = A | PhysicalButton.B.bit() | PhysicalButton.C.bit();
     private static final int LEFT = PhysicalButton.LEFT.bit();
     private static final int RIGHT = PhysicalButton.RIGHT.bit();
     private static final int DOWN = PhysicalButton.DOWN.bit();
@@ -31,8 +32,10 @@ final class GoalExpander implements PrefixSearch.Expander {
     private final GoalProgram goals;
     private final GoalProgram.Cursor prefixCursor;
 
-    /** Controller cursor: the current leg, where it began, and the target's hits when it began. */
-    record State(int leg, int legStart, int startHits, int jumpEnd) { }
+    private static final int[] TAKEOFF_DELAYS = {1, 2, 4, 8};
+
+    /** Progress retained at the end of the committed rows. */
+    record State(int leg, int legStart, int startHits, RouteGoal.Motion.Flight flight) { }
 
     GoalExpander(GoalProgram goals, int prefixRows) {
         if (goals.legs().isEmpty()) throw new IllegalArgumentException("an authored route needs at least one leg");
@@ -65,7 +68,7 @@ final class GoalExpander implements PrefixSearch.Expander {
     private State state(PrefixSearch.Node node) {
         if (node.data instanceof State state) return state;
         int leg=prefixCursor.completedLegs();
-        return new State(leg, prefixCursor.legStartRow(), hits(goals.legs().get(leg), node.sample), -1);
+        return new State(leg, prefixCursor.legStartRow(), hits(goals.legs().get(leg), node.sample), prefixCursor.flight());
     }
 
     @Override public PrefixSearch.Node expand(PrefixSearch search, PrefixSearch.Node node, TreeSet<PrefixSearch.Node> frontier) {
@@ -98,7 +101,7 @@ final class GoalExpander implements PrefixSearch.Expander {
             if(child!=null) search.push(frontier,child);
             return null;
         }
-        boolean encounter = defeatTarget(leg).isPresent();
+        boolean encounter = encounterTarget(leg).isPresent();
         int horizon = encounter ? ENCOUNTER_HORIZON : HORIZON;
         var families = new ArrayList<Policy>();
         for (int hold : HOLDS) families.add(steer(leg, hold, hold));
@@ -126,6 +129,15 @@ final class GoalExpander implements PrefixSearch.Expander {
                 Policy first = lanePolicy(leg, i), second = lanePolicy(leg, j);
                 families.add((t, now, previous) -> new PadRow(first.row(t, now, previous).p1(),
                         second.row(t, now, previous).p2()));
+            }
+        }
+        if (leg.goal() instanceof RouteGoal.Motion motion) {
+            for (int hold : HOLDS) {
+                families.add(motionSteering(motion, hold, 0));
+                if (hold > 0 && motion.takeoffWindow().isPresent()) {
+                    for (int delay : TAKEOFF_DELAYS)
+                        families.add(motionSteering(motion, hold, delay));
+                }
             }
         }
         families.add(charge(leg));
@@ -170,7 +182,15 @@ final class GoalExpander implements PrefixSearch.Expander {
         PadRow lastRow = node.lastRow();
         RouteSample commitSample = null;
         boolean hurt = false;
+        var flight = state.flight();
+        var committedFlight = flight;
+        var motion = leg.goal() instanceof RouteGoal.Motion m ? m : null;
+        double landingScore = Double.NEGATIVE_INFINITY;
+        int flightRows = 0;
+        boolean flightHurt = false;
+        RouteSample flightSample = null;
         int completedAt = -1;
+        int committedRows = 0;
         boolean boundaryLeg = leg.goal() instanceof RouteGoal.EnterBoundary;
         for (int t = 0; t < horizon; t++) {
             if(search.cancelled() || search.outOfSteps() || node.rows+t-state.legStart()>=leg.maxRows()) break;
@@ -188,28 +208,58 @@ final class GoalExpander implements PrefixSearch.Expander {
             end = now;
             hurt |= players(leg).stream().anyMatch(slot ->
                     (slot != PlayerSlot.P2 || now.p2().isPresent()) && now.player(slot).hurt());
-            if (leg.goal() instanceof RouteGoal.Wait wait
-                    ? node.rows + t + 1 - state.legStart() >= wait.rows() : achieved(leg, previous, now)) {
+            boolean done;
+            if (motion != null) {
+                var before = flight;
+                flight = motion.advance(flight, previous, now);
+                if (motion.landingRegion().isPresent() && (before == RouteGoal.Motion.Flight.AIRBORNE
+                        || flight == RouteGoal.Motion.Flight.AIRBORNE)) {
+                    double progress = landingProgress(motion, now);
+                    landingScore = flight == RouteGoal.Motion.Flight.AIRBORNE
+                            ? Math.max(landingScore, progress) : progress;
+                    flightRows = t + 1;
+                    flightHurt = hurt;
+                    flightSample = now;
+                }
+                done = flight == RouteGoal.Motion.Flight.COMPLETE;
+            } else {
+                done = leg.goal() instanceof RouteGoal.Wait wait
+                        ? node.rows + t + 1 - state.legStart() >= wait.rows() : achieved(leg, previous, now);
+            }
+            if (done) {
                 completedAt = t;
                 commitSample = now;
                 break;
             }
-            if (t == COMMIT - 1) commitSample = now;
+            // Keep a committed launch's sampled hold and steering together.
+            if (t == COMMIT - 1 || (t >= COMMIT && committedFlight == RouteGoal.Motion.Flight.AIRBORNE)) {
+                commitSample = now;
+                committedFlight = flight;
+                committedRows = t + 1;
+            }
             previous = now;
         }
+        InputTape trialRows = rows.build();
+        if (completedAt < 0 && flightSample != null) {
+            int progress = state.leg() * 1000;
+            long rank = Math.round((landingScore - (flightHurt ? 100 : 0)) * 1000);
+            search.retainUnfinishedFlight(search.node(node, trialRows.slice(0, flightRows),
+                    new PrefixSearch.Origin.Authored(flightRows), progress, rank, 0, progress, null, flightSample));
+        }
         if (commitSample == null) return null;
-        int keep = completedAt >= 0 ? completedAt + 1 : Math.min(COMMIT, rows.size());
-        InputTape edge = rows.build().slice(0, keep);
+        int keep = completedAt >= 0 ? completedAt + 1 : committedRows;
+        InputTape edge = trialRows.slice(0, keep);
         double value;
         State next;
         if (completedAt >= 0) {
             value = 1_000_000 - completedAt;
             int nextLeg = state.leg() + 1;
             int nextHits = nextLeg < goals.legs().size() ? hits(goals.legs().get(nextLeg), commitSample) : -1;
-            next = new State(nextLeg, node.rows + keep, nextHits, -1);
+            next = new State(nextLeg, node.rows + keep, nextHits, RouteGoal.Motion.Flight.APPROACH);
         } else {
-            value = score(leg, state, end, hurt);
-            next = new State(state.leg(), state.legStart(), state.startHits(), -1);
+            value = landingScore == Double.NEGATIVE_INFINITY
+                    ? score(leg, state, end, hurt) : landingScore - (hurt ? 100 : 0);
+            next = new State(state.leg(), state.legStart(), state.startHits(), committedFlight);
         }
         int stuck = completedAt >= 0 || value > score(leg, state, node.sample, false) + 1 ? 0 : node.stuck + 1;
         // Joint spatial goals must not keep selecting the same blocked lane pairing.
@@ -220,10 +270,21 @@ final class GoalExpander implements PrefixSearch.Expander {
         return search.node(node, edge, new PrefixSearch.Origin.Authored(keep), k, rank, stuck, k, next, commitSample);
     }
 
+    static double landingProgress(RouteGoal.Motion goal, RouteSample sample) {
+        if (goal.player() == PlayerSlot.P2 && sample.p2().isEmpty()) return -1_000_000;
+        var actor = sample.player(goal.player());
+        var landing = goal.landingRegion().orElseThrow();
+        double dx = Math.max(0, Math.max(landing.left() - actor.x(), actor.x() - landing.right()));
+        double dy = Math.max(0, Math.max(landing.top() - actor.y(), actor.y() - landing.bottom()));
+        return -Math.hypot(dx, dy);
+    }
+
     /** Whether {@code now} completes the leg (a boundary leg completes on the epoch change). */
     private static boolean achieved(Leg leg, RouteSample previous, RouteSample now) {
         return switch (leg.goal()) {
             case RouteGoal.Achieve achieve -> achieve.condition().test(now);
+            case RouteGoal.TargetHit hit -> hit.achieved(previous, now);
+            case RouteGoal.Motion ignored -> throw new IllegalStateException("motion requires flight state");
             case RouteGoal.Wait ignored -> false; // elapsed rows are evaluated by the trial
             case RouteGoal.EnterBoundary ignored -> now.epoch() != previous.epoch();
         };
@@ -238,7 +299,7 @@ final class GoalExpander implements PrefixSearch.Expander {
         Optional<ObjectView> target = target(leg, end);
         int targetX = target.map(ObjectView::centreX).orElse(regionX(leg).orElse(p.centreX()));
         int targetY = target.map(ObjectView::centreY).orElse(regionY(leg).orElse(p.centreY()));
-        var defeat = defeatTarget(leg);
+        var defeat = encounterTarget(leg);
         if (defeat.isPresent()) {
             var boss = defeat.get().resolve(end, PlayerSlot.P1);
             return encounterScore(p.dead(), state.startHits(), boss.map(ObjectView::hitsRemaining).orElse(null),
@@ -252,6 +313,12 @@ final class GoalExpander implements PrefixSearch.Expander {
             int x = region.map(r -> (r.left() + r.right()) / 2).orElse(targetX);
             int y = region.map(r -> (r.top() + r.bottom()) / 2).orElse(targetY);
             distance += Math.abs(x - actor.centreX()) + Math.abs(y - actor.centreY());
+        }
+        if (leg.goal() instanceof RouteGoal.Motion motion &&
+                (motion.player() == PlayerSlot.P1 || end.p2().isPresent())) {
+            var actor = end.player(motion.player());
+            distance += Math.max(0, Math.max(1, motion.minimumSpeed()) - motion.signedSpeed(actor)) / 16.0;
+            if (actor.air() != (motion.stance() == RouteGoal.Motion.Stance.AIRBORNE)) distance += 32;
         }
         // Copied numeric facts can express a deliberate wait for an owner's counter.
         // This ranks bounded candidates only; the exact predicate and linear replay
@@ -308,6 +375,58 @@ final class GoalExpander implements PrefixSearch.Expander {
         };
     }
 
+    Policy motionSteering(RouteGoal.Motion goal, int hold, int delay) {
+        int forward = goal.direction() == RouteGoal.Motion.Direction.RIGHT ? RIGHT : LEFT;
+        int backward = forward == RIGHT ? LEFT : RIGHT;
+        boolean rightward = forward == RIGHT;
+        Region window = goal.takeoffWindow().orElse(goal.region());
+        return new Policy() {
+            private int jumpStart = -1;
+            private int jumpRows = hold;
+            private int eligibleRows;
+
+            @Override public PadRow row(int tick, RouteSample now, PadRow previous) {
+                if (goal.player() == PlayerSlot.P2 && now.p2().isEmpty()) return PadRow.NEUTRAL;
+                var actor = now.player(goal.player());
+                boolean past = rightward ? actor.centreX() > window.right() : actor.centreX() < window.left();
+                int lane = past ? backward : forward;
+                if (actor.air() && goal.landingRegion().isPresent()) {
+                    Region landing = goal.landingRegion().get();
+                    int target = landing.left() + (landing.right() - landing.left()) / 2;
+                    int direction = NativeRouteSteering.movementDirection(actor.x(), actor.xSpeed(),
+                            actor.motion().runAccel(), actor.motion().runDecel(), Math.max(actor.motion().maxSpeed(), 0x600),
+                            true, target, 1);
+                    lane = direction < 0 ? LEFT : direction > 0 ? RIGHT : 0;
+                }
+                if (hold > 0 && jumpStart < 0 && goal.stance() == RouteGoal.Motion.Stance.AIRBORNE) {
+                    if (goal.takeoffWindow().isEmpty() && attached(now, goal.player(), actor)) {
+                        // Object owners consume a fresh action edge. A held B or C also
+                        // has to clear because the engine exposes a combined jump level.
+                        if ((previous.lane(goal.player()) & ACTION_BUTTONS) == 0) {
+                            jumpStart = tick;
+                            jumpRows = 1;
+                            lane = forward;
+                        }
+                    } else if (goal.windowContains(actor) && !actor.air()
+                            && goal.signedSpeed(actor) >= Math.max(1, goal.minimumSpeed())
+                            && (previous.lane(goal.player()) & A) == 0
+                            && eligibleRows++ >= delay) {
+                        jumpStart = tick;
+                    }
+                }
+                if (jumpStart >= 0 && tick - jumpStart < jumpRows) lane |= A;
+                return PadRow.NEUTRAL.with(goal.player(), lane);
+            }
+        };
+    }
+
+    private static boolean attached(RouteSample sample, PlayerSlot player, PlayerView actor) {
+        return actor.objectControlled() || sample.interactions().stream().anyMatch(interaction ->
+                interaction.participant() == player && !interaction.releasing()
+                        && interaction.kind() != InteractionKind.STANDING
+                        && interaction.kind() != InteractionKind.AIRFLOW);
+    }
+
     /** Same native-state-gated charge policy as StageplayRouteSteering, followed by normal steering. */
     private Policy charge(Leg leg) {
         Policy travel=steer(leg,0,0);
@@ -343,6 +462,7 @@ final class GoalExpander implements PrefixSearch.Expander {
 
     private static java.util.List<PlayerSlot> players(Leg leg) {
         var slots = new java.util.LinkedHashSet<PlayerSlot>();
+        if (leg.goal() instanceof RouteGoal.Motion motion) return java.util.List.of(motion.player());
         if (leg.goal() instanceof RouteGoal.Achieve a) collectPlayers(a.condition(), slots);
         if (slots.isEmpty()) slots.add(PlayerSlot.P1);
         return java.util.List.copyOf(slots);
@@ -360,6 +480,7 @@ final class GoalExpander implements PrefixSearch.Expander {
     }
 
     private static Optional<Region> playerRegion(Leg leg, PlayerSlot slot) {
+        if (leg.goal() instanceof RouteGoal.Motion motion && motion.player() == slot) return Optional.of(motion.region());
         return leg.goal() instanceof RouteGoal.Achieve a ? playerRegion(a.condition(), slot) : Optional.empty();
     }
 
@@ -380,10 +501,10 @@ final class GoalExpander implements PrefixSearch.Expander {
     private Policy encounter(Leg leg, int policy) {
         return (t, now, previous) -> {
             PlayerView p = now.p1();
-            var boss = defeatTarget(leg).flatMap(target -> target.resolve(now, PlayerSlot.P1));
+            var boss = encounterTarget(leg).flatMap(target -> target.resolve(now, PlayerSlot.P1));
             int centre = boss.map(ObjectView::centreX).orElse(p.centreX());
             int target = centre;
-            if (boss.isPresent() && boss.get().hitsRemaining() > 0) {
+            if (boss.isPresent() && canAttack(leg, boss.get())) {
                 int bx = boss.get().centreX();
                 target = bx + OFFSETS[policy];
                 if (policy == 6) target = bx - 136;
@@ -395,7 +516,7 @@ final class GoalExpander implements PrefixSearch.Expander {
             double speed = p.xSpeed() / 256.0;
             int lane = speed > desired + 0.2 ? LEFT : speed < desired - 0.2 ? RIGHT : 0;
             boolean held = (previous.p1() & A) != 0;
-            boolean jump = boss.isPresent() && boss.get().hitsRemaining() > 0 && (p.air() ? held : !held);
+            boolean jump = boss.isPresent() && canAttack(leg, boss.get()) && (p.air() ? held : !held);
             if (policy == 10) {
                 lane = DOWN;
                 jump = !held;
@@ -408,7 +529,13 @@ final class GoalExpander implements PrefixSearch.Expander {
         };
     }
 
-    private static Optional<ObjectTarget> defeatTarget(Leg leg) {
+    private static boolean canAttack(Leg leg, ObjectView target) {
+        if (leg.goal() instanceof RouteGoal.TargetHit) return !target.defeated();
+        return target.hitsRemaining() > 0;
+    }
+
+    private static Optional<ObjectTarget> encounterTarget(Leg leg) {
+        if (leg.goal() instanceof RouteGoal.TargetHit hit) return Optional.of(hit.target());
         if (leg.goal() instanceof RouteGoal.Achieve achieve && achieve.condition() instanceof SamplePredicate.Defeated d) {
             return Optional.of(d.target());
         }
@@ -416,11 +543,12 @@ final class GoalExpander implements PrefixSearch.Expander {
     }
 
     private static int hits(Leg leg, RouteSample sample) {
-        return defeatTarget(leg).flatMap(t -> t.resolve(sample, PlayerSlot.P1)).map(ObjectView::hitsRemaining).orElse(-1);
+        return encounterTarget(leg).flatMap(t -> t.resolve(sample, PlayerSlot.P1)).map(ObjectView::hitsRemaining).orElse(-1);
     }
 
     /** The object a leg's goal names, resolved in {@code sample}. */
     private static Optional<ObjectView> target(Leg leg, RouteSample sample) {
+        if (leg.goal() instanceof RouteGoal.TargetHit hit) return hit.target().resolve(sample, PlayerSlot.P1);
         if (!(leg.goal() instanceof RouteGoal.Achieve achieve)) return Optional.empty();
         return objectTarget(achieve.condition()).flatMap(t -> t.resolve(sample, PlayerSlot.P1));
     }
@@ -446,6 +574,7 @@ final class GoalExpander implements PrefixSearch.Expander {
     }
 
     private static Optional<Region> region(Leg leg) {
+        if (leg.goal() instanceof RouteGoal.Motion motion) return Optional.of(motion.region());
         if (!(leg.goal() instanceof RouteGoal.Achieve achieve)) return Optional.empty();
         return region(achieve.condition());
     }

@@ -213,14 +213,13 @@ class TestGameLoopBonusStageOwnership {
     }
 
     private static Fixture fixture(BonusStageProvider provider) throws Exception {
-        GameLoop loop = mock(GameLoop.class, CALLS_REAL_METHODS);
         var config = SonicConfigurationService.createStandalone();
         var input = new InputHandler();
+        GameLoop loop = new GameLoop(input);
         var levels = mock(LevelManager.class);
         var title = mock(TitleCardProvider.class);
         var playback = mock(PlaybackDebugManager.class);
         set(loop, "configService", config);
-        set(loop, "inputHandler", input);
         set(loop, "levelManager", levels);
         set(loop, "gameplayMode", TestEnvironment.activeGameplayMode());
         com.openggf.TitleCardLifecycleTestAccess.provider(loop, title);

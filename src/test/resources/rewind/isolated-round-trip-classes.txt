@@ -223,6 +223,7 @@ com.openggf.game.sonic2.objects.SmallMetalPformObjectInstance
 com.openggf.game.sonic2.objects.SmallMetalPformObjectInstance$SmallMetalPformChildInstance
 com.openggf.game.sonic2.objects.SmashableGroundObjectInstance
 com.openggf.game.sonic2.objects.SmashableGroundObjectInstance$SmashableGroundFragmentInstance
+com.openggf.game.sonic2.objects.Sonic2DebugRingObjectInstance
 com.openggf.game.sonic2.objects.Sonic2GameOverCardObjectInstance
 com.openggf.game.sonic2.objects.Sonic2LayerSwitcherObjectInstance
 com.openggf.game.sonic2.objects.SpeedBoosterObjectInstance
@@ -340,6 +341,7 @@ com.openggf.game.sonic3k.objects.AizHollowTreeObjectInstance$AizTreeRevealContro
 com.openggf.game.sonic3k.objects.AizLrzRockObjectInstance
 com.openggf.game.sonic3k.objects.AizMinibossCutsceneInstance
 com.openggf.game.sonic3k.objects.AizMinibossDebrisChild
+com.openggf.game.sonic3k.objects.AizMinibossDefeatDebrisChild
 com.openggf.game.sonic3k.objects.AizMinibossImpactFlameChild
 com.openggf.game.sonic3k.objects.AizMinibossInstance
 com.openggf.game.sonic3k.objects.AizMinibossNapalmExplosionChild
@@ -620,6 +622,7 @@ com.openggf.game.sonic3k.objects.IczSnowPileObjectInstance$SnowdustParticle
 com.openggf.game.sonic3k.objects.IczSnowboardIntroInstance
 com.openggf.game.sonic3k.objects.IczSnowboardIntroInstance$SnowboardDustInstance
 com.openggf.game.sonic3k.objects.IczSnowboardIntroInstance$SnowboardFlyAwayInstance
+com.openggf.game.sonic3k.objects.IczTailsIntroInstance
 com.openggf.game.sonic3k.objects.IczStalagtiteObjectInstance
 com.openggf.game.sonic3k.objects.IczStalagtiteObjectInstance$StalagtiteDebris
 com.openggf.game.sonic3k.objects.IczSwingingPlatformChainLinkInstance
@@ -920,6 +923,7 @@ com.openggf.game.sonic3k.objects.SszSwingingCarrierBarObjectInstance
 com.openggf.game.sonic3k.objects.SszSwingingCarrierObjectInstance
 com.openggf.game.sonic3k.objects.SszTailsArrivalHelperObjectInstance
 com.openggf.game.sonic3k.objects.StillSpriteInstance
+com.openggf.game.sonic3k.objects.SuperStarsObjectInstance
 com.openggf.game.sonic3k.objects.TensionBridgeObjectInstance
 com.openggf.game.sonic3k.objects.TensionBridgeObjectInstance$BridgeFragment
 com.openggf.game.sonic3k.objects.UpdraftObjectInstance

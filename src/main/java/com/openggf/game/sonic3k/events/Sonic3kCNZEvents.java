@@ -100,7 +100,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
      */
     private static final int MINIBOSS_EARLY_TUNNEL_X_THRESHOLD = 0x3000;
     /*
-     * ROM writes #2*60 into the original Obj_Wait object (sonic3k.asm:144903-144905).
+     * ROM loc_6D9A8 writes #2*60 into the wait object (sonic3k.asm:144900-144910).
      * This event handler arms and ticks the engine-side mirror in the same update,
      * so the stored value is one larger to leave the first visible release frame
      * aligned with Obj_CNZMinibossGo installing Obj_CNZMinibossStart.
@@ -783,12 +783,17 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
                 // preloaded-camera Wait2 tail (sonic3k.asm:62284-62319,
                 // 180407-180419).
                 .inLevelTitleCardPreloadedActCameraReleaseDispatches(0)
-                // CNZ1BGE_DoTransition offsets the live camera bounds after
-                // Load_Level, and copies the offset max Y into the target max
-                // (docs/skdisasm/sonic3k.asm:107684-107692).
+                // loc_51EC0 offsets the live bounds and makes the bottom
+                // its own target (sonic3k.asm:107677-107697). Keep the
+                // engine's other easing targets at the shifted bounds
+                // until Obj_EndSignControlDoStart calls Change_Act2Sizes
+                // (sonic3k.asm:180511-180515).
                 .postTransitionMinX(postTransitionMinX)
+                .postTransitionMinXTarget(postTransitionMinX)
                 .postTransitionMaxX(postTransitionMaxX)
+                .postTransitionMaxXTarget(postTransitionMaxX)
                 .postTransitionMinY(postTransitionMinY)
+                .postTransitionMinYTarget(postTransitionMinY)
                 .postTransitionMaxY(postTransitionMaxY)
                 .postTransitionMaxYTarget(postTransitionMaxY)
                 .playerOffset(transitionWorldOffsetX, transitionWorldOffsetY)
@@ -1121,6 +1126,14 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
     }
 
     private void tickScreenShake() {
+        // ShakeScreen_Setup (sonic3k.asm:104234-104256): routine >= 6
+        // suppresses output without consuming the timed flag (shipped FixBugs = 0).
+        var player = spriteManager().getMainPlayable();
+        if (player != null && com.openggf.sprites.playable.NativePlayableRoutine
+                .isAtOrBeyondDeathForNativeRead(player)) {
+            screenShakeOffsetY = 0;
+            return;
+        }
         if (screenShakeTimer <= 0) {
             screenShakeOffsetY = 0;
             return;

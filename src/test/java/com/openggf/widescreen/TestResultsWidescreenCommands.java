@@ -99,19 +99,23 @@ class TestResultsWidescreenCommands {
         for (int width : WIDTHS) {
             graphics.setProjectionWidth(width);
             graphics.clearPatterns();
-            List<PatternCommand> expected = List.of(
-                    command(5, 0x14C - 128, 0xCC - 128, width),
+            // Got_ItemData (_incObj/3A Got Through Card.asm:286-327) sets the slot order.
+            // BuildSprites (_inc/BuildSprites.asm:23-37) reads the shared bucket in order.
+            // The direct painter reverses that order so earlier sprite-table entries stay on top.
+            List<PatternCommand> nativeOrder = List.of(
                     command(0, 0x124 - 128, 0xBC - 128, width),
                     command(1, 0x120 - 128, 0xD0 - 128, width),
                     command(6, 0x14C - 128, 0xD6 - 128, width),
-                    command(9, 0x120 - 128, 0xEC - 128, width),
                     command(2, 0x120 - 128, 0xEC - 128, width),
+                    command(9, 0x120 - 128, 0xEC - 128, width),
                     command(3, 0x120 - 128, 0xFC - 128, width),
-                    command(4, 0x120 - 128, 0x10C - 128, width));
+                    command(4, 0x120 - 128, 0x10C - 128, width),
+                    command(5, 0x14C - 128, 0xCC - 128, width));
 
             results.appendRenderCommands(new ArrayList<>());
 
-            assertEquals(expected, graphics.patterns(), "S1 commands at width " + width);
+            assertEquals(nativeOrder.reversed(), graphics.patterns(),
+                    "S1 direct commands in reverse native submission order at width " + width);
         }
     }
 
@@ -136,6 +140,50 @@ class TestResultsWidescreenCommands {
 
             assertEquals(expected, graphics.patterns(), "S2 commands at width " + width);
         }
+    }
+
+    /**
+     * NATIVE draw mode: the 400px picture starts 40px left of the 320px gameplay camera,
+     * so results centred in the picture start at the camera's own X (not 40px right of it).
+     */
+    @Test
+    void nativeDrawModeCentresResultsInThePictureNotTheGameplayWindow() throws Exception {
+        SonicConfigurationService configuration = mock(SonicConfigurationService.class);
+        when(configuration.getShort(SonicConfiguration.SCREEN_WIDTH_PIXELS)).thenReturn((short) 400);
+        when(configuration.getShort(SonicConfiguration.SCREEN_HEIGHT_PIXELS)).thenReturn((short) 224);
+        when(configuration.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE)).thenReturn("NATIVE");
+        Camera nativeCamera = new Camera(configuration);
+        nativeCamera.setMinX((short) 0);
+        nativeCamera.setMaxX((short) 0x4000);
+        nativeCamera.setX((short) 0x1000);
+        assertEquals(40, com.openggf.camera.CameraPresentationAccess.inset(nativeCamera),
+                "precondition: the picture extends 40px left of the gameplay window");
+        TestObjectServices nativeServices = new TestObjectServices() {
+            @Override
+            public ObjectRenderManager renderManager() {
+                return renderManager;
+            }
+        }.withCamera(nativeCamera).withGraphicsManager(graphics)
+                .withGameState(mock(GameStateManager.class));
+        graphics.setProjectionWidth(400);
+
+        ResultsScreenObjectInstance sonic2 = new ResultsScreenObjectInstance(0, 0, 1, false);
+        sonic2.setServices(nativeServices);
+        graphics.clearPatterns();
+        sonic2.appendRenderCommands(new ArrayList<>());
+        assertEquals(0x1000 + 160 - 256, graphics.patterns().get(0).x(),
+                "S2 Got Through text at native X in the picture, not doubled by the inset");
+
+        Sonic1ResultsScreenObjectInstance sonic1 = new Sonic1ResultsScreenObjectInstance(0, 0, 1);
+        sonic1.setServices(nativeServices);
+        setField(sonic1, "plcReadinessPassed", true);
+        setIntArrayField(sonic1, "elemCurrentX",
+                0x124, 0x120, 0x14C, 0x120, 0x120, 0x120, 0x14C);
+        graphics.clearPatterns();
+        sonic1.appendRenderCommands(new ArrayList<>());
+        assertTrue(graphics.patterns().contains(new PatternCommand("PATTERN", TEST_PATTERN_BASE, 0,
+                        0x1000 + 0x124 - 128, 0xBC - 128)),
+                "S1 Got Through text at native X in the picture: " + graphics.patterns());
     }
 
     @Test

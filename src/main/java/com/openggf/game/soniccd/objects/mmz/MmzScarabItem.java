@@ -88,7 +88,8 @@ final class MmzScarabItem extends MmzObject
         } else if (player instanceof AbstractPlayableSprite) {
             solidObject(Entry.SOLID);                                // sub_20E2F6
         }
-        if (animator != null) {
+        // ScarabObject_0_Routine6 (objects/r8/scarab.asm:548-552).
+        if (animator != null && !flags().timeStopped()) {
             animator.step();
             mapFrame = animator.mapFrame();
         }
@@ -124,8 +125,10 @@ final class MmzScarabItem extends MmzObject
 
     boolean gone() { return gone; }
 
+    /** loc_20DE4A (scddisasm/src/objects/r8/scarab.asm:182-185). */
     void deleteOther() {
         setDestroyed(true);
+        services().objectManager().removeDynamicObject(this);
     }
 
     @Override public int solidXVelocity() { return xVel; }
@@ -148,7 +151,7 @@ final class MmzScarabItem extends MmzObject
             if (phase == 0) phase += 4;                              // tst.b oRoutine2(a1); addq.b #4
             return;
         }
-        if (player.getAnimationId() != CdSonicAnimation.ROLL.id()) return;   // cmpi.b #2,oAnim(a0); bne
+        if (player.getAnimationId() != player.resolveAnimationId(com.openggf.game.CanonicalAnimation.ROLL)) return;   // cmpi.b #2,oAnim(a0); bne
         player.setYSpeed((short) -player.getYSpeed());
         routine = 4;                                                 // addq.b #2,oRoutine(a1) (Routine2 -> Routine4)
     }

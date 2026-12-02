@@ -1,8 +1,6 @@
 package com.openggf.game.sonic1.titlescreen;
 
 import com.openggf.audio.AudioManager;
-import com.openggf.configuration.SonicConfiguration;
-import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputActionMasks;
 import com.openggf.control.InputHandler;
 import com.openggf.control.LogicalInputSnapshot;
@@ -111,9 +109,7 @@ class TestSonic1IntroInputPhases {
     }
 
     private static Sonic1TitleScreenManager manager(TitleScreenProvider.State state) throws Exception {
-        SonicConfigurationService config = SonicConfigurationService.getInstance();
-        config.setConfigValue(SonicConfiguration.JUMP, "SPACE");
-        Sonic1TitleScreenManager manager = new Sonic1TitleScreenManager(config);
+        Sonic1TitleScreenManager manager = new Sonic1TitleScreenManager();
         set(manager, "state", state);
         return manager;
     }

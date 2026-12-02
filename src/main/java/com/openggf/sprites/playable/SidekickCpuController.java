@@ -192,12 +192,9 @@ public class SidekickCpuController {
     private int normalFrameCount;
     private int sidekickCount = 1;
     private int deadFallingRomCpuRoutine = -1;
-    // Set by updateDeadFallingDeferredS2 when running the per-frame Obj02_Dead
-    // ObjectMoveAndFall continuation (frame N+1+ of the deferred death-fall,
-    // before crossing Tails_Max_Y_pos + $100). ROM Obj02_Dead (s2.asm:41131-41137)
-    // runs ONLY ObjectMoveAndFall (no Tails_DoLevelCollision), so PlayableSpriteMovement
-    // skips its post-kill collision pass when this flag is set. Cleared at the start of
-    // every CPU update tick.
+    // The native dead-fall dispatch owns the whole tick, including the tick
+    // that writes the despawn marker and changes the object routine to control.
+    // Cleared at the start of the next CPU update.
     private boolean deferredDespawnDeadFallContinuingThisFrame;
     private boolean levelStartLeaderHistoryPrefillPending;
     private boolean bootstrapPreludePlacementApplied;
@@ -1282,10 +1279,8 @@ public class SidekickCpuController {
     }
 
     /**
-     * Returns true when {@link #updateDeadFallingDeferredS2()} ran the
-     * below-threshold Obj02_Dead continuation step this frame. The S2
-     * deferred-despawn flow keeps Tails in DEAD_FALLING for N+1..N+threshold
-     * frames; on each of those frames ROM {@code Obj02_Dead}
+     * Returns true during a deferred-despawn dead-fall dispatch, including
+     * the marker write on its final tick. The S2 {@code Obj02_Dead}
      * (docs/s2disasm/s2.asm:40736-40742) executes
      * {@code jsr (ObjectMoveAndFall).l} but does NOT call
      * {@code Tails_DoLevelCollision} — Tails simply falls without colliding
@@ -1300,7 +1295,11 @@ public class SidekickCpuController {
 
     public boolean deadFallBypassesScreenYWrapValue() {
         SidekickCpuRules rules = sidekickCpuRulesOrNull();
-        return rules != null && rules.sidekickDeathUsesDeferredDespawn();
+        // S3K loc_157C8 (sonic3k.asm:29323-29327) still runs after sub_123C2
+        // changes routine to $02. The mask belongs to the next Tails_Control
+        // dispatch, loc_1388C (sonic3k.asm:26272-26276).
+        return rules != null && rules.sidekickDeathUsesDeferredDespawn()
+                && (sidekick.getDead() || deferredDespawnDeadFallContinuingThisFrame);
     }
 
     /**
@@ -1321,6 +1320,7 @@ public class SidekickCpuController {
         if (killPlane == Integer.MIN_VALUE || sidekick.getCentreY() <= killPlane + 0x100) {
             return false;
         }
+        deferredDespawnDeadFallContinuingThisFrame = true;
         short oldXSpeed = sidekick.getXSpeed();
         short oldYSpeed = sidekick.getYSpeed();
         applyDespawnMarker();
@@ -1469,7 +1469,7 @@ public class SidekickCpuController {
         if (!started) {
             return; // Strategy can't start — stay in SPAWNING
         }
-        clearRespawnAnimationState();
+        clearRespawnEntryAnimationState();
         state = State.APPROACHING;
         controlCounter = 0;
         approachFrameCount = 0;
@@ -1602,6 +1602,14 @@ public class SidekickCpuController {
                 || currentDx == 0
                 || (previousDx < 0 && currentDx > 0)
                 || (previousDx > 0 && currentDx < 0);
+    }
+
+    private void clearRespawnEntryAnimationState() {
+        // Knuckles' strategy publishes the first glide mapping during beginApproach.
+        if (!(respawnStrategy instanceof KnucklesRespawnStrategy)) {
+            sidekick.setObjectMappingFrameControl(false);
+        }
+        sidekick.clearDrowningDeathState();
     }
 
     private void clearRespawnAnimationState() {
@@ -2124,7 +2132,7 @@ public class SidekickCpuController {
         if (!leader.getAir()) {
             // ROM loc_14016 (sonic3k.asm:26963-26986) runs BEFORE Tails_Carry_Sonic
             // branches to loc_1445A. It resets Tails's own airborne state so the
-            // next tick runs Tails_FlyingSwimming from a freshly-zeroed velocity
+            // same tick runs Tails_FlyingSwimming from a freshly-zeroed velocity
             // (y_vel=0, then Tails_Move_FlySwim's +$08 gravity):
             //   move.w #0, x_vel(a0)     ; Tails
             //   move.w #0, y_vel(a0)     ; Tails
@@ -2141,14 +2149,16 @@ public class SidekickCpuController {
             // Small upward impulse on the carried Sonic before clearing
             // object_control, matching ROM fall-through into loc_14460/loc_14466.
             leader.setYSpeed((short) -0x100);
-            carryController().setParentagePending(false);
-            releaseCarry(0);
-            if (transientCarrySidekick) {
-                // ROM loc_14016: when Sonic lands while being carried, the routine
-                // goes STRAIGHT to $10 (fly off) — not the loc_14534 cooldown/regrab
-                // loop that a mid-air jump-off enters. Override releaseCarry()'s
-                // released sub-state with the fly-off transition.
-                enterCarryFlyoff();
+            // loc_1445A falls through loc_1446A (sonic3k.asm:27308-27320).
+            // The intro's cooldown is independent of the routine written by loc_14016.
+            if (mgzBossTransitionCarry) {
+                releaseCarry(0);
+            } else {
+                releaseCarry(carryTrigger.carryLatchReleaseCooldownFrames(),
+                        transientCarrySidekick ? State.CARRY_FLYOFF : State.NORMAL);
+                if (!transientCarrySidekick) {
+                    carryController().retainIntroFlightAfterRelease();
+                }
             }
             return;
         }
@@ -2181,14 +2191,14 @@ public class SidekickCpuController {
     }
 
     private void runCpuCarryParentagePassBeforeMovement() {
-        // Every active CPU carry routine reaches Tails_Carry_Sonic from
-        // Tails_CPU_Control before Player 2 movement, then reaches it again
-        // from Tails_FlyingSwimming after collision. Both passes decrement the
-        // carried player's shared raw-animation timer.
+        // The CPU routine carries Sonic before Player 2 movement. The native
+        // flight body can run a second carry pass after collision, depending
+        // on the gameplay mode.
         carryController().updateAfterTailsCollision(0);
-        if (carryController().isCarryingMainCharacter()) {
-            carryController().setParentagePending(true);
-        }
+        var admission = carryTrigger instanceof com.openggf.game.internal.ScriptedCarryAdmission nativeAdmission
+                ? nativeAdmission : null;
+        carryController().setParentagePending(carryController().isCarryingMainCharacter()
+                && (admission == null || admission.runsPostMovementCarry(resolvePlayerCharacter())));
     }
 
     private void updateMgzBossTransitionCarryInput() {
@@ -2285,8 +2295,8 @@ public class SidekickCpuController {
      * exits are a regrab (back to CARRYING) or, once Sonic lands, the fly-off.
      */
     private void updateReleasedCarry() {
+        // loc_13FFA/loc_14016 (sonic3k.asm:26955-26986) leave the flight timer running.
         sidekick.setAir(true);
-        sidekick.setDoubleJumpProperty((byte) 0xF0);
         sidekick.setForcedAnimationId(flyAnimId);
 
         // ROM loc_14016: a landed Sonic ends the carry routine. Throwaway intro
@@ -2877,43 +2887,33 @@ public class SidekickCpuController {
 
     private void releaseCarry(int cooldownFrames) {
         boolean mgzBossTransitionCarry = carryTrigger != null && carryTrigger.usesMgzBossTransitionControl();
-        carryController().releaseWithCooldown(cooldownFrames);
-        if (cooldownFrames > 0) {
-            // A release from the CPU-side Tails_Carry_Sonic call does not skip
-            // Tails_FlyingSwimming's later call. With the carry flag now clear,
-            // that post-movement pass immediately consumes the first cooldown
-            // tick and may move the eventual proximity regrab to the CPU pass.
-            carryController().setParentagePending(true);
-        }
-        sidekick.setControlLocked(false);
-        sidekick.setForcedAnimationId(mgzBossTransitionCarry ? flyAnimId : -1);
+        State nextState = mgzBossTransitionCarry || cooldownFrames > 0 || transientCarrySidekick
+                ? State.CARRYING : State.NORMAL;
+        releaseCarry(cooldownFrames, nextState);
         if (!mgzBossTransitionCarry && cooldownFrames == 0) {
-            // loc_14016 clears Tails's anim byte before the same object slot
-            // continues through Tails_FlyingSwimming/Animate_Tails. The shared
-            // engine separates CPU control from animation selection, so publish
-            // the resulting ordinary flight animation at the handoff here.
             sidekick.setAnimationId(flyAnimId);
         }
+    }
+
+    private void releaseCarry(int cooldownFrames, State nextState) {
+        carryController().releaseWithCooldown(cooldownFrames);
+        sidekick.setControlLocked(false);
         mgzCarryIntroAscend = false;
         mgzReleasedChaseLatched = false;
-        if (mgzBossTransitionCarry) {
-            state = State.CARRYING;
+        state = nextState;
+        if (nextState == State.CARRYING) {
+            // The CPU carry routine will continue to check cooldown/regrab.
+            // The post-movement pass can also consume a cooldown tick.
+            carryController().setParentagePending(cooldownFrames > 0);
             sidekick.setAir(true);
-            sidekick.setDoubleJumpProperty((byte) 0xF0);
-        } else if (cooldownFrames > 0 || transientCarrySidekick) {
-            // ROM Tails_Carry_Sonic jump-out / external-velocity / hurt release
-            // (loc_14428/loc_1445A/loc_14460/loc_14466) clears
-            // Flying_carrying_Sonic_flag and sets the cooldown byte, but leaves
-            // Tails_CPU_routine at $0E. Tails keeps flying and runs loc_14534's
-            // cooldown/regrab loop until pickup succeeds or the landed-Sonic path
-            // transitions out. Only the ground-release path uses cooldown 0 and
-            // falls back to NORMAL for a persistent sidekick.
-            state = State.CARRYING;
-            sidekick.setAir(true);
-            sidekick.setDoubleJumpProperty((byte) 0xF0);
+            if (carryTrigger != null && carryTrigger.usesMgzBossTransitionControl()) {
+                sidekick.setDoubleJumpProperty((byte) 0xF0);
+            }
             sidekick.setForcedAnimationId(flyAnimId);
+        } else if (nextState == State.CARRY_FLYOFF) {
+            enterCarryFlyoff();
         } else {
-            state = State.NORMAL;
+            sidekick.setForcedAnimationId(-1);
             normalFrameCount = 0;
         }
     }
@@ -3564,6 +3564,7 @@ public class SidekickCpuController {
         // ROM Obj02_CheckGameOver reads y_pos BEFORE ObjectMoveAndFall on
         // each frame (s2.asm:40747-40759). Use the current centre-Y, which
         // matches y_pos for a CPU sidekick.
+        deferredDespawnDeadFallContinuingThisFrame = true;
         int currentY = sidekick.getCentreY();
         int markerThreshold = resolveDeadFallMarkerThresholdY();
         if (markerThreshold != Integer.MIN_VALUE && currentY > markerThreshold) {
@@ -3606,13 +3607,6 @@ public class SidekickCpuController {
         // exactly once per dead-falling frame, matching ROM s2.asm:40738).
         // Do NOT apply gravity here — that would compound with the airborne
         // path's gravity step and double-count y_vel and y_pos per frame.
-        //
-        // Mark this frame as a deferred-fall continuation so
-        // PlayableSpriteMovement skips its post-kill Tails_DoLevelCollision
-        // pass: ROM Obj02_Dead (s2.asm:41131-41137) calls ObjectMoveAndFall
-        // but NOT Tails_DoLevelCollision; only the kill frame itself ran the
-        // level collision at the end of Obj02_MdAir (s2.asm:39616-39627).
-        deferredDespawnDeadFallContinuingThisFrame = true;
     }
 
     private int resolveDeadFallMarkerThresholdY() {
@@ -3796,7 +3790,7 @@ public class SidekickCpuController {
         boolean started = respawnStrategy.beginApproach(sidekick, target);
         state = started ? State.APPROACHING : State.SPAWNING;
         if (started) {
-            clearRespawnAnimationState();
+            clearRespawnEntryAnimationState();
         }
         despawnCounter = 0;
         controlCounter = 0;

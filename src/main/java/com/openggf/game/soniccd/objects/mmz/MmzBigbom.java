@@ -1,10 +1,12 @@
 package com.openggf.game.soniccd.objects.mmz;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rewind.RewindCapturedReference;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -19,20 +21,21 @@ import java.util.List;
  * frame is 0 lights the fuse; the controller then sequences fuse, explosion and seven debris pieces.
  */
 @CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
-public final class MmzBigbom extends MmzObject implements TouchResponseProvider, ObjectVisualFacing.Source {
+public final class MmzBigbom extends MmzObject implements TouchResponseProvider, ObjectVisualFacing.Source,
+        SpawnRewindRecreatable {
     /** CheckObjDespawn2: cmpi.w #$80+(320+$40)+$80,d0; bls (Level/Object Spawner.asm:385-399). */
-    private static final int DESPAWN_RANGE = 0x80 + (320 + 0x40) + 0x80;
     /** word_20D8B0 (objects/r8/bigbom.asm:386-392): frames to show each walk frame. */
     private static final int[] FRAME_TIMES = {0x19, 0x0F, 0x19, 0x12};
 
     private enum Role { CONTROLLER, BODY }
 
-    private final Role role;
-    private final MmzBigbom controller;          // oVar3E of the body
-    /** The slot of {@code controller} the native child stores and tests each turn ({@code cmpi.b #$23,obj.id(a1)}). */
-    private int controllerSlot = -1;
+    private Role role;
+    /** The slot the body tests each turn in BigbomObject_0_Routine2 (objects/r8/bigbom.asm:195-211). */
+    private int controllerSlot;
+    @RewindCapturedReference(reason = "The controller advances the live body during the fuse and explosion sequence")
     private MmzBigbom body;                      // oVar3C of the controller
-    private final int sub2;                      // oSubtype2
+    private int sub2;                            // oSubtype2
+    private boolean sub2Resolved;
     private int routine;                         // oRoutine
     private int timer;                           // oVar2A
     private int speed;                           // oVar2C (the body's 16.16 X speed)
@@ -45,31 +48,23 @@ public final class MmzBigbom extends MmzObject implements TouchResponseProvider,
 
     /** The layout entry: a controller. */
     public MmzBigbom(ObjectSpawn spawn) {
-        super(spawn, "Bigbom");
-        this.role = Role.CONTROLLER;
-        this.controller = null;
-        this.sub2 = 0;
-        this.sub2Resolved = false;
+        this(spawn, Role.CONTROLLER, -1, 0);
     }
 
-    private boolean sub2Resolved;
-    private int resolvedSub2;                    // the layout entry's oSubtype2 (the controller's own)
-
-    private MmzBigbom(ObjectSpawn spawn, MmzBigbom controller, int sub2) {
+    private MmzBigbom(ObjectSpawn spawn, Role role, int controllerSlot, int sub2) {
         super(spawn, "Bigbom");
-        this.role = Role.BODY;
-        this.controller = controller;
-        this.controllerSlot = controller == null ? -1 : controller.getSlotIndex();
+        this.role = role;
+        this.controllerSlot = controllerSlot;
         this.sub2 = sub2;
-        this.sub2Resolved = true;
+        this.sub2Resolved = role == Role.BODY;
     }
 
     private int sub2() {
         if (!sub2Resolved) {
-            resolvedSub2 = subtype2();
+            sub2 = subtype2();
             sub2Resolved = true;
         }
-        return role == Role.BODY ? sub2 : resolvedSub2;
+        return sub2;
     }
 
     @Override
@@ -100,11 +95,13 @@ public final class MmzBigbom extends MmzObject implements TouchResponseProvider,
     private void controllerInit() {
         anchorX = x;
         initialised = true;
-        var objects = services().objectManager();
         ObjectSpawn s = new ObjectSpawn(x, y, spawn.objectId(), 2, 0, false, 0);
-        MmzBigbom made = new MmzBigbom(s, this, sub2());
-        if (objects == null) return;
-        objects.addDynamicObject(made);                                    // jsr SpawnObject; beq (loc_20D4E6)
+        MmzBigbom made = spawnFreeChild(() -> new MmzBigbom(s, Role.BODY, getSlotIndex(), sub2()));
+        if (made.isDestroyed()) {
+            setDestroyedByOffscreen();                                   // SpawnObject failed: jmp DespawnObject
+            return;
+        }
+        if (made.getSlotIndex() < 0) return;                                // A presentation probe never admits children.
         body = made;
         routine = 2;
     }
@@ -113,31 +110,33 @@ public final class MmzBigbom extends MmzObject implements TouchResponseProvider,
     private void countdownToFuse() {
         timer = (timer - 1) & 0xFFFF;
         if (timer != 0) return;
+        if (body == null) {
+            setDestroyed(true);
+            return;
+        }
         body.routine += 2;
-        var objects = services().objectManager();
-        if (objects == null) return;
         ObjectSpawn s = new ObjectSpawn(x, (y - 0x1F) & 0xFFFF, spawn.objectId(), 4, 0, false, 0);
-        objects.addDynamicObject(new MmzBigbomPart(s, MmzBigbomPart.Kind.FUSE, this, sub2(),
-                (body.spriteFlip & 1) != 0 ? 1 : 0, 0, 0));
+        spawnFreeChild(() -> new MmzBigbomPart(s, MmzBigbomPart.Kind.FUSE, getSlotIndex(), sub2(),
+                body.spriteFlip & 1, 0, 0));
         routine = 8;
     }
 
     /** BigbomObject_1_RoutineC (objects/r8/bigbom.asm:117-170): at call $1E the explosion, $1F the debris, $28 gone. */
     private void countUp() {
         timer = (timer + 1) & 0xFFFF;
-        var objects = services().objectManager();
-        if (timer == 0x20) body.routine += 2;
-        if (timer == 0x1E && objects != null) {
-            objects.addDynamicObject(new MmzBigbomPart(
-                    new ObjectSpawn(x, y, spawn.objectId(), 6, 0, false, 0), MmzBigbomPart.Kind.EXPLOSION, this, sub2(), 0, 0, 0));
+        if (timer == 0x20 && body != null) body.routine += 2;
+        if (timer == 0x1E) {
+            spawnFreeChild(() -> new MmzBigbomPart(
+                    new ObjectSpawn(x, y, spawn.objectId(), 6, 0, false, 0), MmzBigbomPart.Kind.EXPLOSION,
+                    -1, sub2(), 0, 0, 0));
         }
-        if (timer == 0x1F && objects != null) {
+        if (timer == 0x1F) {
             // The seven debris pieces' X speed, Y speed (loc_20D5C8, :139-163), 16.16.
             int[][] pieces = {{-0x10000, -0x42000}, {-0x20000, -0x52000}, {-0x30000, -0x62000}, {0x10000, -0x42000},
                     {0x20000, -0x52000}, {0x30000, -0x62000}, {0, -0x32000}};
             for (int[] piece : pieces) {
-                objects.addDynamicObject(new MmzBigbomPart(
-                        new ObjectSpawn(x, y, spawn.objectId(), 8, 0, false, 0), MmzBigbomPart.Kind.DEBRIS, this, sub2(),
+                spawnFreeChild(() -> new MmzBigbomPart(
+                        new ObjectSpawn(x, y, spawn.objectId(), 8, 0, false, 0), MmzBigbomPart.Kind.DEBRIS, -1, sub2(),
                         0, piece[0], piece[1]));
             }
         }
@@ -147,7 +146,7 @@ public final class MmzBigbom extends MmzObject implements TouchResponseProvider,
     // ---- body (BigbomObject_0_Routine2, off_20D6EC) ----------------------------------------------------------
 
     private void bodyStep(PlayableEntity player) {
-        if (!slotHoldsId(controllerSlot, 0x23)) {                                    // cmpi.b #$23,oID(a1); bne DeleteObject
+        if (!(slotOccupant(controllerSlot) instanceof MmzBigbom controller)) { // cmpi.b #$23,oID(a1); bne DeleteObject
             setDestroyed(true);
             return;
         }
@@ -158,9 +157,9 @@ public final class MmzBigbom extends MmzObject implements TouchResponseProvider,
             case 6 -> bodyStart();
             case 8 -> bodyChase();
             case 0xA -> bodyCheckArrival(player);
-            case 0xC -> bodyPatrolStart(player);
-            case 0xE -> bodyPatrol(player);
-            case 0x10 -> bodyIgnite();
+            case 0xC -> bodyPatrolStart(player, controller);
+            case 0xE -> bodyPatrol(player, controller);
+            case 0x10 -> bodyIgnite(controller);
             case 0x12, 0x16 -> bodyHold();
             case 0x14 -> { mapFrame = 4; routine = 0x16; bodyHold(); }      // Routine14 falls into Routine16 (:434-440)
             case 0x18 -> { setDestroyed(true); return; }                   // Routine18: DeleteObject
@@ -254,18 +253,18 @@ public final class MmzBigbom extends MmzObject implements TouchResponseProvider,
     }
 
     /** BigbomObject_2_RoutineC (objects/r8/bigbom.asm:338-344): start the patrol. */
-    private void bodyPatrolStart(PlayableEntity player) {
+    private void bodyPatrolStart(PlayableEntity player, MmzBigbom controller) {
         routine = 0xE;
         speed = -0xA000;
         timer = 0;
         walkTimer = 0;
         mapFrame = 3;
         // Falls into RoutineE.
-        bodyPatrol(player);
+        bodyPatrol(player, controller);
     }
 
     /** BigbomObject_2_RoutineE (objects/r8/bigbom.asm:345-380). */
-    private void bodyPatrol(PlayableEntity player) {
+    private void bodyPatrol(PlayableEntity player, MmzBigbom controller) {
         addToX(speed);
         y = (y + floorDistanceAt(y, yRadius)) & 0xFFFF;                    // jsr CheckBlockDown; add.w d1,oY(a0)
         timer = (timer - 1) & 0xFFFF;
@@ -275,11 +274,11 @@ public final class MmzBigbom extends MmzObject implements TouchResponseProvider,
             timer = sub2 != 0 ? 0x19 : 0xCC;                                // loc_20D878 (:360-362)
         }
         advanceWalkFrame();
-        if (mapFrame == 0 && playerInRange(player)) bodyIgnite();           // loc_20D8A0 (:374-379), loc_20D8DC falls into Routine10
+        if (mapFrame == 0 && playerInRange(player)) bodyIgnite(controller);           // loc_20D8A0 (:374-379), loc_20D8DC falls into Routine10
     }
 
     /** BigbomObject_2_Routine10 (objects/r8/bigbom.asm:413-417): tell the controller to start its countdown. */
-    private void bodyIgnite() {
+    private void bodyIgnite(MmzBigbom controller) {
         routine = 0x12;
         controller.routine += 2;
         bodyHold();
@@ -307,9 +306,7 @@ public final class MmzBigbom extends MmzObject implements TouchResponseProvider,
     @Override
     public boolean isCustomOutOfRange(int cameraX) {
         if (!despawnsByCheckObjDespawn()) return false;
-        int chunk = despawnX() & 0xFF80;
-        int cameraChunk = (cameraX - 0x80) & 0xFF80;
-        return ((chunk - cameraChunk) & 0xFFFF) > DESPAWN_RANGE;
+        return outsideDespawnRange(despawnX(), cameraX, false);
     }
 
     @Override
@@ -320,6 +317,14 @@ public final class MmzBigbom extends MmzObject implements TouchResponseProvider,
     public int routine() { return routine; }
     public int mapFrame() { return mapFrame; }
     boolean isBody() { return role == Role.BODY; }
+
+    @Override
+    public void onUnload() {
+        if (role == Role.BODY && slotOccupant(controllerSlot) instanceof MmzBigbom owner && owner.body == this) {
+            owner.body = null;
+        }
+    }
+
     /** {@code addq.b #2,oRoutine(a1)} on the controller by a part (objects/r8/bigbom.asm:505-511). */
     void advanceRoutine() { routine += 2; }
 

@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
@@ -181,7 +182,7 @@ public final class MasterTitleCaptureTool {
                 glfwMakeContextCurrent(window);
             }
             GL.createCapabilities();
-            float[] projection = new org.joml.Matrix4f().ortho2D(0, width, 0, 224).get(new float[16]);
+            float[] projection = OrthoMatrix.ortho2D(0, width, 0, 224);
             List<Scene> all = new java.util.ArrayList<>(scenes);
             if (paused != null) all.addAll(pausedScenes);
             else all.addAll(pausedScenes.subList(10, 13));
@@ -228,7 +229,7 @@ public final class MasterTitleCaptureTool {
                 MasterTitleScreen screen;
                 if (scene.name().contains("standalone")) {
                     var entries = new java.util.ArrayList<MasterTitleEntry>();
-                    for (var game : MasterTitleScreen.GameEntry.values()) entries.add(new MasterTitleEntry.Stock(game));
+                    for (var game : MasterTitleScreen.GameEntry.values()) if (game.cartridge()) entries.add(new MasterTitleEntry.Stock(game));
                     entries.add(new MasterTitleEntry.Standalone("sample", "Sample game", false));
                     screen = new MasterTitleScreen(config, new com.openggf.game.launch.LaunchProfileStore(config), entries);
                 } else screen = new MasterTitleScreen(config);

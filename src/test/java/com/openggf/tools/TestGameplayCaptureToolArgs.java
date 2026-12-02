@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Path;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -73,6 +74,7 @@ class TestGameplayCaptureToolArgs {
         assertEquals(0x1CF0, args.startX());
         assertEquals(0x76C, args.startY());
         assertEquals(400, args.width());
+        assertEquals("NORMAL", args.dormantStyle());
         assertEquals("s1", args.donor());
         assertEquals("", args.sidekickCharacter());
         assertEquals(Path.of("in.txt"), args.input());
@@ -108,6 +110,57 @@ class TestGameplayCaptureToolArgs {
         flags.add("--interactive-pacing");
         assertThrows(IllegalArgumentException.class,
                 () -> GameplayCaptureTool.Arguments.parse(flags.toArray(String[]::new)));
+    }
+
+    @Test
+    void severalRewindWindowsCarryTheirOwnSpeedsAndTheFirstKeepsTheLegacyFields() {
+        String[] base = {"--zone", "ehz", "--act", "1", "--out-dir", "out"};
+        var args = GameplayCaptureTool.Arguments.parse(with(base,
+                "--rewind", "900:60:double", "--rewind", "100:30", "--rewind", "400:45:HALF"));
+        var plan = args.rewindPlan();
+        assertEquals(3, plan.windows().size());
+        assertEquals(100, args.rewindFrom(), "the earliest window keeps the single-window fields");
+        assertEquals(30, args.rewindFrames());
+        assertEquals(GameplayCaptureRewindPlan.Speed.NORMAL, plan.heldAt(100));
+        assertNull(plan.heldAt(130));
+        assertEquals(GameplayCaptureRewindPlan.Speed.HALF, plan.heldAt(444));
+        assertNull(plan.heldAt(445));
+        assertEquals(GameplayCaptureRewindPlan.Speed.DOUBLE, plan.heldAt(959));
+        assertTrue(args.rewindHeldAt(900));
+        assertTrue(plan.active());
+        assertNull(plan.scope(), "unset budget values keep the configuration's");
+        for (String[] bad : new String[][] {{"--rewind", "10:5:fast"}, {"--rewind", "10:5:half:x"},
+                {"--rewind", "10:20", "--rewind", "29:5"}}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> GameplayCaptureTool.Arguments.parse(with(base, bad)), String.join(" ", bad));
+        }
+        assertDoesNotThrow(() -> GameplayCaptureTool.Arguments.parse(with(base,
+                "--rewind", "10:20", "--rewind", "30:5")), "adjacent windows release for no frame");
+    }
+
+    @Test
+    void rewindBudgetFlagsPinTheCapturesOwnSettings() {
+        String[] base = {"--zone", "ehz", "--act", "1", "--out-dir", "out"};
+        assertFalse(GameplayCaptureTool.Arguments.parse(base).rewindPlan().active());
+        var plan = GameplayCaptureTool.Arguments.parse(with(base, "--rewind-scope", "Checkpoint",
+                "--rewind-seconds", "6", "--rewind-refill-on-life-loss", "false",
+                "--rewind-bonus-stages", "true", "--rewind-special-stages", "off")).rewindPlan();
+        assertTrue(plan.active(), "budget settings alone record history, so a refill can be filmed");
+        assertEquals("checkpoint", plan.scope());
+        assertEquals("6", plan.seconds());
+        assertEquals(Boolean.FALSE, plan.refillOnLifeLoss());
+        assertEquals(Boolean.TRUE, plan.bonusStages());
+        assertEquals(Boolean.FALSE, plan.specialStages());
+        assertEquals("unlimited", GameplayCaptureTool.Arguments.parse(
+                with(base, "--rewind-seconds", "UNLIMITED")).rewindPlan().seconds());
+        assertEquals("never", GameplayCaptureTool.Arguments.parse(with(base, "--rewind-scope", "never"))
+                .rewindPlan().scope());
+        for (String[] bad : new String[][] {{"--rewind-scope", "level"}, {"--rewind-seconds", "0"},
+                {"--rewind-seconds", "ten"}, {"--rewind-refill-on-life-loss", "maybe"},
+                {"--rewind-scope", "act", "--interactive-pacing"}}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> GameplayCaptureTool.Arguments.parse(with(base, bad)), String.join(" ", bad));
+        }
     }
 
     @Test
@@ -157,6 +210,61 @@ class TestGameplayCaptureToolArgs {
         assertTrue(declared.starPost());
         assertEquals(17, declared.rings());
         assertTrue(declared.reverseGravity());
+    }
+
+    @Test
+    void phasedPicturesAreOptInAndInterpolationNeedsMoreThanOnePicture() {
+        String[] base = {"--zone", "cnz", "--act", "1", "--out-dir", "out"};
+        var bare = GameplayCaptureTool.Arguments.parse(base);
+        assertEquals(1, bare.picturesPerFrame());
+        assertFalse(bare.interpolation());
+        var repeated = GameplayCaptureTool.Arguments.parse(with(base, "--pictures-per-frame", "4"));
+        assertEquals(4, repeated.picturesPerFrame());
+        assertFalse(repeated.interpolation(), "more pictures alone repeat the exact picture");
+        var blended = GameplayCaptureTool.Arguments.parse(with(base, "--pictures-per-frame", "4", "--interpolation"));
+        assertEquals(4, blended.picturesPerFrame());
+        assertTrue(blended.interpolation());
+        for (String[] bad : new String[][] {
+                {"--interpolation"}, {"--pictures-per-frame", "1", "--interpolation"},
+                {"--pictures-per-frame", "0"}, {"--pictures-per-frame", "17"},
+                {"--pictures-per-frame", "2", "--interactive-pacing"},
+                {"--pictures-per-frame", "2", "--interpolation", "--rewind", "10:5"}}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> GameplayCaptureTool.Arguments.parse(with(base, bad)), String.join(" ", bad));
+        }
+        assertEquals(2, GameplayCaptureTool.Arguments.parse(
+                with(base, "--pictures-per-frame", "2", "--rewind", "10:5")).picturesPerFrame(),
+                "repeated exact pictures keep the rewind capture");
+    }
+
+    @Test
+    void interactivePacingCanInterpolateOnePicturePerService() {
+        var options = GameplayCaptureTool.Arguments.parse(new String[] {
+                "--zone", "ehz", "--act", "1", "--out-dir", "out",
+                "--interactive-pacing", "--interpolation"});
+        assertTrue(options.interactivePacing());
+        assertTrue(options.interpolation());
+        assertEquals(1, options.picturesPerFrame());
+    }
+
+    @Test
+    void picturePhasesDivideTheLogicFrameEvenlyAndNeverReachTheNextOne() {
+        for (int count = 2; count <= GameplayCaptureTool.MAX_PICTURES_PER_FRAME; count++) {
+            for (int phase = 0; phase < count; phase++) {
+                var selection = GameplayCaptureTool.picturePhase(phase, count);
+                var between = org.junit.jupiter.api.Assertions.assertInstanceOf(
+                        com.openggf.level.PictureSelection.Between.class, selection);
+                assertEquals((double) phase / count, between.alpha());
+            }
+        }
+        assertThrows(IllegalArgumentException.class, () -> GameplayCaptureTool.picturePhase(4, 4));
+        assertThrows(IllegalArgumentException.class, () -> GameplayCaptureTool.picturePhase(-1, 4));
+    }
+
+    private static String[] with(String[] base, String... extra) {
+        var flags = new java.util.ArrayList<>(java.util.List.of(base));
+        flags.addAll(java.util.List.of(extra));
+        return flags.toArray(String[]::new);
     }
 
     @Test
@@ -281,5 +389,25 @@ class TestGameplayCaptureToolArgs {
         assertEquals(0, GameplayCaptureTool.ZoneIds.resolve("s2", "ehz"));
         assertThrows(IllegalArgumentException.class, () -> GameplayCaptureTool.ZoneIds.resolve("s3k", "nowhere"));
         assertThrows(IllegalArgumentException.class, () -> GameplayCaptureTool.ZoneIds.resolve("s4", "ghz"));
+    }
+
+    @Test
+    void mutatorRequestsAreRepeatableNeedTheirModAndCheckSyntaxEarly() {
+        String[] base = {"--game", "s2", "--zone", "ehz", "--act", "1", "--out-dir", "out", "--mod", "lab.jar",
+                "--mutator", "start-rings:rings=85", "--mutator", "start-time:seconds=270",
+                "--mutator", "hungry-for-rings"};
+        var args = GameplayCaptureTool.Arguments.parse(base);
+        assertEquals(java.util.List.of("start-rings:rings=85", "start-time:seconds=270", "hungry-for-rings"),
+                args.mutators());
+        assertTrue(GameplayCaptureTool.Arguments.parse(new String[] {
+                "--zone", "ehz", "--act", "1", "--out-dir", "out"}).mutators().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> GameplayCaptureTool.Arguments.parse(new String[] {
+                "--zone", "ehz", "--act", "1", "--out-dir", "out", "--mutator", "start-rings"}), "needs --mod");
+        assertThrows(IllegalArgumentException.class, () -> GameplayCaptureTool.Arguments.parse(new String[] {
+                "--zone", "ehz", "--act", "1", "--out-dir", "out", "--mod", "lab.jar",
+                "--mutator", "start-rings:rings"}), "option without a value");
+        assertThrows(IllegalArgumentException.class, () -> GameplayCaptureTool.Arguments.parse(new String[] {
+                "--zone", "ehz", "--act", "1", "--out-dir", "out", "--mod", "lab.jar",
+                "--mutator", "start-rings", "--mutator", "start-rings"}), "one request per mutator");
     }
 }

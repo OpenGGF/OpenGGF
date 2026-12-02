@@ -1,15 +1,33 @@
 package com.openggf.game.soniccd.special;
 
+import com.openggf.game.soniccd.CdDiscWork;
+import com.openggf.game.timing.DiscWorkRole;
+import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.ResultsScreen;
 import com.openggf.game.SpecialStageAccessType;
 import com.openggf.game.SpecialStageDebugProvider;
 import com.openggf.game.SpecialStageProvider;
 import com.openggf.game.SpecialStageViewport;
+import com.openggf.game.internal.NativeSpecialStageResultsSetup;
+import com.openggf.game.internal.SpecialStageStartInput;
+import com.openggf.game.nativemenu.NativeMenuSpecialStage;
+import com.openggf.game.rewind.RewindSnapshottable;
+import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdLoadTiming;
+import com.openggf.game.soniccd.CdNativeFile;
+import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
+import com.openggf.game.timing.HardwareServiceBoundary;
+import com.openggf.game.timing.HardwareWorkHandle;
+import com.openggf.game.timing.HardwareWorkKind;
+import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -18,33 +36,63 @@ import java.util.function.Supplier;
  * {@link #initializeStage(int)} enters stage {@code n} in normal mode with the stones last
  * reported, for development. When it ends, {@link #result()} is the exit contract.
  */
-public final class CdSpecialStageProvider implements SpecialStageProvider {
+public final class CdSpecialStageProvider implements SpecialStageProvider, NativeMenuSpecialStage, SpecialStageStartInput,
+        NativeSpecialStageResultsSetup {
     private final Supplier<CdDiscDataSource> disc;
     private CdSpecialStageAssets assets;
     private CdSpecialStageSession session;
-    private CdSpecialStagePresentation presentation;
+    private HardwareWorkHandle entryLoad;
+    /** Draws the program's picture ({@link CdSpecialStageScreen}): planes, HUD, sprites and fades. */
+    private final CdProgramScreenRenderer renderer = new CdProgramScreenRenderer();
+    private final CdSpecialStageFloorSidesRenderer floorSidesRenderer = new CdSpecialStageFloorSidesRenderer();
     private CdSpecialStageEntry pending;
+    private MenuVisit pendingVisit;
+    private MenuVisit activeVisit;
     private int timeStones;
     private int held;
+    private CdSpecialStageResultsSetup resultsSetup;
+    private CdSpecialStageResultsSetup.Admission resultsSetupAdmission;
+    private int resultsSetupOrdinal;
     private SpecialStageViewport viewport = SpecialStageViewport.nativeViewport();
 
     public CdSpecialStageProvider(Supplier<CdDiscDataSource> disc) {
         this.disc = Objects.requireNonNull(disc, "disc");
     }
 
-    private java.util.function.Consumer<CdSpecialStageResult> onEnded = result -> { };
+    private Consumer<CdSpecialStageResult> onEnded = result -> { };
     private boolean reported;
     /** The exit contract of the stage that ended last; the engine resets the session before its results. */
     private CdSpecialStageResult ended;
 
     /** Receives the exit contract once, when the stage ends (the program flow's return). */
-    public void onEnded(java.util.function.Consumer<CdSpecialStageResult> listener) {
+    public void onEnded(Consumer<CdSpecialStageResult> listener) {
         this.onEnded = Objects.requireNonNull(listener, "listener");
     }
 
     /** Primes the next {@link #initializeStage(int)} with the flow's entry, without starting it. */
     public void prepare(CdSpecialStageEntry entry) {
         pending = Objects.requireNonNull(entry, "entry");
+    }
+
+    private record MenuVisit(CdSpecialStageEntry entry, GameMode returnMode,
+                             Consumer<CdSpecialStageResult> onReturn) { }
+
+    public void prepareMenuStage(CdSpecialStageEntry entry, GameMode returnMode,
+                                 Consumer<CdSpecialStageResult> onReturn) {
+        pendingVisit = new MenuVisit(Objects.requireNonNull(entry, "entry"),
+                Objects.requireNonNull(returnMode, "returnMode"), Objects.requireNonNull(onReturn, "onReturn"));
+    }
+
+    @Override public boolean returnsToNativeMenu() { return pendingVisit != null || activeVisit != null; }
+
+    @Override public int nativeMenuStageIndex() { return pendingVisit.entry().stageId(); }
+
+    @Override
+    public GameMode finishNativeMenuStage(boolean cleared) {
+        MenuVisit visit = activeVisit;
+        activeVisit = null;
+        visit.onReturn().accept(CdSpecialStageResult.of(session.stage()));
+        return visit.returnMode();
     }
 
     /** The program-flow entry: stage, mode and stones (see {@link CdSpecialStageEntry}). */
@@ -55,12 +103,28 @@ public final class CdSpecialStageProvider implements SpecialStageProvider {
 
     @Override
     public void initializeStage(int stageIndex) throws IOException {
+        MenuVisit visit = pendingVisit;
+        pendingVisit = null;
         if (assets == null) assets = CdSpecialStageAssets.load(Objects.requireNonNull(disc.get(), "Sonic CD disc"));
-        CdSpecialStageEntry entry = pending != null && pending.stageId() == stageIndex ? pending
+        CdSpecialStageEntry entry = visit != null ? visit.entry()
+                : pending != null && pending.stageId() == stageIndex ? pending
                 : CdSpecialStageEntry.normal(stageIndex, timeStones);
+        boolean pendingCampaignLoad = pending != null && pending.stageId() == stageIndex;
         pending = null;
-        session = new CdSpecialStageSession(assets, entry);
-        presentation = new CdSpecialStagePresentation(assets, entry.stageId());
+        session = new CdSpecialStageSession(assets, entry, GameServices.graphics().getProjectionWidth());
+        var runtime = SessionManager.getCurrentGameplayMode();
+        if (visit == null && pendingCampaignLoad && runtime != null
+                && runtime.hardwareTiming().admissionPolicyFor(HardwareWorkKind.DISC_WORK)
+                == HardwareReadinessAdmissionPolicy.RECORDED) {
+            // SPCmd_LoadSpecStage (SPX.asm:1468-1494) loads both programs before
+            // the first startup fade wait (scddisasm/src/Special Stage/Main.asm:162-166).
+            var program = disc.get().assets().entry(CdNativeFile.SPECMAIN);
+            entryLoad = runtime.hardwareTiming().submit(
+                    CdDiscWork.resolve(program, DiscWorkRole.RUN_MMD).preparedDiscWorkSubmission());
+        }
+        activeVisit = visit;
+        renderer.reset();
+        floorSidesRenderer.reset();
         held = 0;
         reported = false;
     }
@@ -70,11 +134,18 @@ public final class CdSpecialStageProvider implements SpecialStageProvider {
     @Override
     public void update() {
         if (session == null) return;
-        session.frame(held);
+        if (entryLoad != null) {
+            var runtime = SessionManager.getCurrentGameplayMode();
+            runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_PROGRAM_ENTRY);
+            if (!runtime.hardwareTiming().isReady(entryLoad)) return;
+            runtime.hardwareTiming().claim(entryLoad);
+            entryLoad = null;
+        }
+        session.frame(held, GameServices.graphics().getProjectionWidth());
         // PlaySubFMSounds: the update's FM requests reach the driver when its output is collected
         // (Main.asm:3233, 2686-2696). They are requested by native FM ID.
         for (CdSpecialSound sound : session.takeSounds()) GameServices.audio().playSfx(sound.fmId());
-        if (session.ended() && !reported) {
+        if (session.ended() && !reported && activeVisit == null) {
             reported = true;
             CdSpecialStageResult result = result();
             ended = result;
@@ -93,13 +164,37 @@ public final class CdSpecialStageProvider implements SpecialStageProvider {
 
     @Override
     public void draw() {
-        if (session == null || presentation == null) return;
-        presentation.draw(GameServices.graphics(), session, viewport.innerH32OriginX());
+        if (session == null) return;
+        var frame = session.screen().frame();
+        if (viewport.logicalWidth() > SpecialStageViewport.NATIVE_WIDTH) {
+            renderer.drawWideSpecialStage(frame, () -> floorSidesRenderer.draw(
+                    GameServices.graphics(), viewport.innerH32OriginX(), session.displayedFloorSides()));
+        } else {
+            renderer.draw(frame);
+        }
+    }
+
+    /** The backdrop is CRAM entry $20 ({@code StageVDPRegs} register 7, scddisasm/src/Special Stage/Main.asm:3503). */
+    @Override
+    public void setClearColor() {
+        if (session != null) renderer.setClearColor(session.screen().frame(), 0x20);
     }
 
     @Override public void handleInput(int heldButtons, int pressedButtons) { held = heldButtons & 0xFF; }
     @Override public boolean isFinished() { return session != null && session.ended(); }
-    @Override public void reset() { session = null; presentation = null; }
+    @Override
+    public void reset() {
+        session = null;
+        entryLoad = null;
+        activeVisit = null;
+        resultsSetup = null;
+    }
+
+    @Override
+    public boolean ownsStartInput() {
+        return session != null && !session.ended() && session.stage().flags().temporary();
+    }
+    @Override public boolean isEntryPresentationReady() { return entryLoad == null; }
     @Override public boolean isInitialized() { return session != null; }
     @Override public boolean hasSpecialStages() { return true; }
     @Override public SpecialStageAccessType getAccessType() { return SpecialStageAccessType.GIANT_RING; }
@@ -141,10 +236,87 @@ public final class CdSpecialStageProvider implements SpecialStageProvider {
         CdSpecialStageResult result = session != null && session.ended() ? session.result() : ended;
         // Temporary and Time Attack runs branch past the results screen (Special Stage/Main.asm:239-241).
         if (result != null && !result.showsResults()) return com.openggf.game.NoOpResultsScreen.INSTANCE;
+        return prepareResults(result).get();
+    }
+
+    @Override
+    public int whiteoutPassesPerChannel() {
+        // FadeToWhite (Special Stage/Main.asm:2409-2468) services eight passes per channel.
+        return returnsToNativeMenu() ? 7 : 8;
+    }
+
+    public void installResultsSetupAdmission(CdSpecialStageResultsSetup.Admission admission) {
+        if (resultsSetup != null) throw new IllegalStateException("SPMM results setup is already pending");
+        resultsSetupAdmission = admission;
+        resultsSetupOrdinal = 0;
+    }
+
+    @Override
+    public boolean prepareResultsSetup() {
+        var result = session != null && session.ended() ? session.result() : ended;
+        if (result == null || !result.showsResults()) return false;
+        if (resultsSetup != null) throw new IllegalStateException("SPMM results setup is already pending");
+        try {
+            var program = disc.get().residentResultsProgramFingerprint();
+            resultsSetup = new CdSpecialStageResultsSetup(resultsSetupOrdinal++,
+                    CdSpecialStageResultsSetup.fingerprint(program), prepareResults(result));
+            return true;
+        } catch (IOException e) {
+            throw new UncheckedIOException("Identify resident SPMM results setup", e);
+        }
+    }
+
+    @Override
+    public boolean hasPendingResultsSetup() { return resultsSetup != null; }
+
+    @Override
+    public ResultsScreen resumeResultsSetup() {
+        var ready = resultsSetup.resume(resultsSetupAdmission);
+        if (ready != null) resultsSetup = null;
+        return ready;
+    }
+
+    private Supplier<ResultsScreen> prepareResults(CdSpecialStageResult result) {
         var game = GameServices.gameStateOrNull();
         var policy = GameServices.module().getGameService(com.openggf.game.internal.ScoreAdditionPolicy.class);
-        int nextLife = policy instanceof com.openggf.game.soniccd.program.CdScorePolicy cd ? cd.nextLifeScore() / 10 : 5000;
-        return new CdSpecialStageResults(result, game == null ? 0 : game.getScore() / 10, nextLife,
-                game == null ? 3 : game.getLives());
+        var cd = policy instanceof com.openggf.game.soniccd.program.CdScorePolicy p ? p : null;
+        int nextLife = cd != null ? cd.nextLifeScore() / 10 : 5000;
+        int score = game == null ? 0 : game.getScore() / 10;
+        int lives = game == null ? 3 : game.getLives();
+        var resultsAssets = assets;
+        return () -> new CdSpecialStageResults(result, score, nextLife, lives, resultsAssets, tally -> {
+                    if (game != null && cd != null) {
+                        cd.commitSpecialStageResults(game, tally.score() * 10, tally.nextLifeScore() * 10, tally.lives());
+                    }
+                });
     }
+
+    @Override public boolean ownsEmeraldReward() { return activeVisit != null; }
+
+    @Override public boolean supportsRewind() { return true; }
+    @Override public Optional<RewindSnapshottable<?>> rewindAdapter() {
+        return Optional.of(new CdSpecialStageRewindAdapter(this));
+    }
+
+    State capture() {
+        return new State(session, session == null ? null : session.capture(), pending, timeStones,
+                held, reported, ended, entryLoad);
+    }
+
+    void restore(State s) {
+        if (session != s.owner()) throw new IllegalStateException("Sonic CD special-stage session changed during rewind");
+        if (session != null) session.restore(s.session());
+        pending = s.pending();
+        timeStones = s.timeStones();
+        held = s.held();
+        reported = s.reported();
+        ended = s.ended();
+        entryLoad = s.entryLoad();
+        renderer.reset(); // the restored screen re-uploads every tile
+        floorSidesRenderer.reset();
+    }
+
+    record State(CdSpecialStageSession owner, CdSpecialStageSession.State session,
+                 CdSpecialStageEntry pending, int timeStones, int held,
+                 boolean reported, CdSpecialStageResult ended, HardwareWorkHandle entryLoad) { }
 }

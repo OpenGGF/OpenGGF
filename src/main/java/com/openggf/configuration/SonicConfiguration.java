@@ -640,12 +640,14 @@ public enum SonicConfiguration {
 	CROSS_GAME_S1_DATA_SELECT_IMAGE_COORD_LOG_KEY,
 
 	/**
-	 * Which game to use as the donor for cross-game features: "s2" or "s3k".
+	 * Which game to use as the donor for cross-game features: "s1", "s2", "s3k" or "scd".
 	 * Only used when CROSS_GAME_FEATURES_ENABLED is true.
 	 */
 	CROSS_GAME_SOURCE,
 
 	/** Per-game launch profile for Sonic 1: launch.s1.rewind. */
+	LAUNCH_CD_REWIND, LAUNCH_CD_CROSS_GAME_SOURCE, LAUNCH_CD_DEBUG_TOOLS, LAUNCH_CD_ASPECT,
+	LAUNCH_CD_MAIN_CHARACTER, LAUNCH_CD_SIDEKICK,
 	LAUNCH_S1_REWIND,
 	/** Per-game launch profile for Sonic 1: launch.s1.crossGameSource. */
 	LAUNCH_S1_CROSS_GAME_SOURCE,
@@ -738,6 +740,19 @@ public enum SonicConfiguration {
 	 * lossless chdman {@code .chd} (YAML {@code roms.soniccd}, listed with the other games' ROM keys). Blank means the disc is
 	 * found by its header in {@code roms.directory}. Appended to preserve existing enum ordinals.
 	 */
-	SONIC_CD_DISC;
+	SONIC_CD_DISC,
+	/**
+	 * First-run setup guide state (YAML {@code hub.setupGuide}): blank until the guide is
+	 * finished ({@code done}) or skipped ({@code skipped}); the hub opens it automatically only
+	 * while blank. Appended to preserve existing enum ordinals.
+	 */
+	SETUP_GUIDE,
+
+	/** Selects native placement or engine free-fly for supported games. */
+	LEVEL_DEBUG_MODE,
+
+    SONIC_3_ROM,
+    SONIC_KNUCKLES_ROM,
+    KNUCKLES_IN_SONIC_2_ROM;
 
 }

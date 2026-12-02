@@ -1,4 +1,6 @@
-# OpenGGF
+<h1 align="center">
+  <img src="docs/assets/brand/openggf-logo-animated.svg" alt="OpenGGF" width="640">
+</h1>
 
 OpenGGF is a free, open-source game engine that plays the classic Sega Mega Drive /
 Genesis games *Sonic the Hedgehog*, *Sonic the Hedgehog 2* and *Sonic 3 & Knuckles*.
@@ -169,7 +171,7 @@ starting points. We are responsible for making this code easier to contribute to
 | Make levels | [Level editor](docs/guide/creating/level-editor.md) |
 | Make films and cutscenes | [Stageplay](docs/guide/creating/stageplay.md), [your first film](docs/guide/creating/stageplay-first-film.md) |
 | Make mods | [Mod creator handbook](docs/modding/index.md), [installing mods](docs/modding/installing-mods.md) |
-| Contribute code | [Contributing](CONTRIBUTING.md), [dev setup](docs/guide/contributing/dev-setup.md), [architecture](docs/guide/contributing/architecture.md), [testing](docs/guide/contributing/testing.md) |
+| Contribute code | [Make your first small change](docs/guide/contributing/dev-setup.md), [contributing](CONTRIBUTING.md), [architecture](docs/guide/contributing/architecture.md), [testing](docs/guide/contributing/testing.md) |
 | Compare the engine with the disassembly | [How the engine reads ROMs](docs/guide/cross-referencing/how-the-engine-reads-roms.md), [68000 primer](docs/guide/cross-referencing/68000-primer.md), [per-game notes](docs/guide/cross-referencing/per-game-notes.md) |
 
 The [user guide](docs/guide/index.md) lists every guide, and
@@ -272,8 +274,9 @@ lets a mod that doesn't copy engine code take any licence, or none. See [Licence
 
 ### How can I contribute?
 
-Start with [CONTRIBUTING.md](CONTRIBUTING.md). Then check the issue tracker,
-[game status](docs/guide/playing/game-status.md) and the
+Follow [Make your first small change](docs/guide/contributing/dev-setup.md) from
+clone to pull request. For ways to help, see [CONTRIBUTING.md](CONTRIBUTING.md),
+the issue tracker, [game status](docs/guide/playing/game-status.md) and the
 [coverage backlog](docs/status/level-test-coverage.md) for gaps. Right now our main
 goal is finishing and testing the three original games. See the
 [0.7 roadmap](docs/project/v0.7-roadmap.md).

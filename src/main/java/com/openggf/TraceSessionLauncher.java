@@ -11,6 +11,10 @@ import com.openggf.configuration.GlfwKeyNameResolver;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameMode;
+import com.openggf.game.GameId;
+import com.openggf.game.GameModule;
+import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.game.BonusStageType;
 import com.openggf.game.GameServices;
 import com.openggf.game.MasterTitleScreen;
@@ -18,6 +22,7 @@ import com.openggf.game.SpecialStageProvider;
 import com.openggf.game.SpecialStageStartupPolicy;
 import com.openggf.game.resources.DynamicArtDiagnosticsSnapshot;
 import com.openggf.game.resources.DynamicArtLifecycleService;
+import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.ScheduledPlaybackInputOps;
@@ -55,6 +60,7 @@ import com.openggf.trace.catalog.TraceEntry;
 import com.openggf.trace.catalog.TraceCatalog;
 import com.openggf.trace.live.LiveTraceComparator;
 import com.openggf.trace.replay.TraceReplayDriver;
+import com.openggf.trace.replay.CdStageReplaySession;
 import com.openggf.trace.replay.TraceGhostHook;
 import com.openggf.trace.replay.TraceReplayFixture;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
@@ -374,6 +380,9 @@ public final class TraceSessionLauncher {
                     "A master-title fade is already in progress");
             return false;
         }
+        if (GameId.SCD.code().equals(entry.gameId())) {
+            return launchCdStage(entry, loop);
+        }
         // Snapshot the user's gameplay config BEFORE prepareConfiguration
         // mutates it, so teardown can restore the team / cross-game /
         // S3K_SKIP_INTROS preferences the user actually had.
@@ -419,6 +428,114 @@ public final class TraceSessionLauncher {
             // resumes with their preferences intact.
             restoreFailedLaunch(configSnapshot, configMutated);
             return false;
+        }
+    }
+
+    private static boolean launchCdStage(TraceEntry entry, GameLoop loop) {
+        if (entry.isRun()) {
+            TraceLaunchStatus.record(entry, "Continuous Sonic CD runs are unavailable");
+            return false;
+        }
+        var host = GameModuleRegistry.createStockModule(GameId.SCD);
+        try {
+            var availability = HostedGameMedia.of(host).probe(GameServices.configuration());
+            if (!availability.available()) {
+                TraceLaunchStatus.record(entry, availability.detail());
+                return false;
+            }
+            var replay = CdStageReplaySession.prepare(TraceData.load(entry.dir()), entry.bk2Path(), host);
+            clearLaunchSessionOverridesBeforeTraceSnapshot(GameServices.configuration());
+            var snapshot = TraceReplaySessionBootstrap.snapshotGameplayConfig();
+            var session = new TraceSessionLauncher(entry, replay.trace(), replay.movie(), snapshot);
+            loop.fadeOutTo(() -> session.finishCdStageLaunch(loop, host, replay));
+            return true;
+        } catch (IOException | IllegalArgumentException | IllegalStateException e) {
+            TraceLaunchStatus.record(entry, e);
+            LOGGER.log(java.util.logging.Level.WARNING, "Could not prepare Sonic CD trace " + entry.dir(), e);
+            return false;
+        }
+    }
+
+    private void finishCdStageLaunch(GameLoop loop, GameModule host, CdStageReplaySession replay) {
+        try {
+            TraceReplaySessionBootstrap.prepareConfiguration(trace, trace.metadata());
+            GameplayTeamBootstrapContext.registryOnly().loadHostedTrace(loop, EngineServices.current(), host, replay);
+            loop.setGameMode(GameMode.LEVEL);
+            GameServices.level().consumeTitleCardRequest();
+            GameServices.level().consumeInLevelTitleCardRequest();
+            comparator = LiveTraceComparator.forCdStage(replay, loop::getMainPlayableSprite, null, null);
+            var hud = new TraceHudOverlay(comparator);
+            hud.setPlaybackStatusSupplier(() -> new com.openggf.testmode.TracePlaybackStatus(
+                    entry.bk2Path().getFileName().toString(), GameMode.LEVEL.name(),
+                    Math.max(0, comparator.cursor() - 1), trace.frameCount() - 1, playbackRateDisplay()));
+            overlay = hud;
+            var playback = GameServices.playbackDebug();
+            playback.startSession(replay.movie(), replay.movieOffset());
+            // The load has already executed row zero. Its first scheduling
+            // admission moves only the movie cursor, even on the launch frame.
+            playback.setFrameObserver(new CdStagePlaybackObserver(replay));
+            becomeActiveSession();
+            launchPhase.markActive();
+            GameServices.fade().startFadeFromBlack(null);
+        } catch (IOException failure) {
+            abortLaunchFailure(failure, "visual Sonic CD trace launch failed", loop,
+                    "Failed to finish trace launch for " + entry.dir());
+        } catch (RuntimeException | Error failure) {
+            abortIncompleteSession(failure, "visual Sonic CD trace launch failed", loop);
+            throw failure;
+        }
+    }
+
+    /**
+     * Adapts standalone hosted rows to the live level scheduler. The run driver
+     * retains ownership of continuous segments and their physical movie cursor.
+     */
+    private final class CdStagePlaybackObserver implements PlaybackDebugManager.PlaybackFrameObserver {
+        private final CdStageReplaySession replay;
+        private CdStageReplaySession.Row row;
+
+        private CdStagePlaybackObserver(CdStageReplaySession replay) {
+            this.replay = replay;
+        }
+
+        @Override
+        public void prepareFrame(Bk2FrameInput input) {
+            if (!replay.isComplete()) {
+                row = replay.prepareNextRow();
+                if (!row.input().equals(input)) {
+                    throw new IllegalStateException("Sonic CD movie cursor disagrees with trace row " + row.index());
+                }
+            }
+        }
+
+        @Override
+        public boolean shouldSkipGameplayTick(Bk2FrameInput input) {
+            return replay.isComplete() || prepareAdmission(input) != CdStageReplaySession.Admission.MAIN_LOOP;
+        }
+
+        private CdStageReplaySession.Admission prepareAdmission(Bk2FrameInput input) {
+            prepareFrame(input);
+            return row.admission();
+        }
+
+        @Override
+        public int vblankAdvanceCountOnSkippedTick(Bk2FrameInput input) {
+            return !replay.isComplete() && row.admission() == CdStageReplaySession.Admission.VBLANK_ONLY ? 1 : 0;
+        }
+
+        @Override
+        public void afterFrameAdvanced(Bk2FrameInput input, boolean skipped) {
+            if (replay.isComplete()) return;
+            if (row == null || skipped != (row.admission() != CdStageReplaySession.Admission.MAIN_LOOP)) {
+                throw new IllegalStateException("Sonic CD playback advanced without the matching row admission");
+            }
+            comparator.acceptCdStageRow(replay.commitRow(row, LiveFixture.toReplayValidationMask(input)));
+            row = null;
+            if (replay.isComplete()) {
+                // Keep the observer installed to hold the world during the completion plate.
+                var playback = GameServices.playbackDebug();
+                playback.seekSessionFrame(playback.getCursorFrame(), false);
+            }
         }
     }
 
@@ -2215,12 +2332,10 @@ public final class TraceSessionLauncher {
 
     /**
      * Seeds the object VBlank clock a special stage's results-screen bridge
-     * plays on. Nothing on that bridge runs a level loop, so the production
-     * counter is frozen for the whole of it and the level after it would
-     * otherwise inherit an anchor short by the stage interior and the bridge
-     * together. The seed derives only from the level that entered the stage and
-     * the manifest's movie-row distance; the bridge's own tail is derived by
-     * {@link TraceRunVblankClock} from the game's profiled non-advancing rows.
+     * plays on, accounting for the shortened stage interior. The seed derives
+     * from the level that entered the stage and the manifest's movie-row
+     * distance. The destination budget stays anchored to that seed so it
+     * includes each bridge wait once.
      */
     private void applyRunPresentationBridgeVblankAdmission(
             int destinationIndex,

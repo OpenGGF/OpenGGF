@@ -115,10 +115,11 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual('passed', self.summary('status.json')['status'])
         self.assertFalse((self.diagnostics() / 'preparation.log').exists())
 
-    def test_headless_gl_reaches_preparation_every_batch_and_guards_without_environment_changes(self):
+    def test_headless_gl_uses_display_free_children_and_keeps_caller_environment(self):
         self.plan['headless_gl'] = 'surfaceless-egl'
         argument = '-Dopenggf.headless.gl=surfaceless-egl'
-        with patch.dict(os.environ, {'JAVA_TOOL_OPTIONS': 'preserve-java-options',
+        with patch.dict(os.environ, {'DISPLAY': ':42', 'WAYLAND_DISPLAY': 'wayland-42',
+                                    'JAVA_TOOL_OPTIONS': 'preserve-java-options',
                                     'MAVEN_OPTS': 'preserve-maven-options'}), \
                 patch.object(runner, 'run_logged', side_effect=self.maven) as launch:
             environment = dict(os.environ)
@@ -128,8 +129,15 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual(['ordinary', 'ordinary', 'ordinary', 'guards'], self.admissions)
         for command in self.commands:
             self.assertEqual(1, command.count(argument), command)
-        self.assertTrue(all('environment' not in call.kwargs for call in launch.call_args_list))
-        self.assertEqual('surfaceless-egl', self.summary('plan.json')['headless_gl'])
+        for call in launch.call_args_list:
+            child = call.kwargs.get('environment', environment)
+            self.assertNotIn('DISPLAY', child)
+            self.assertNotIn('WAYLAND_DISPLAY', child)
+            self.assertEqual('preserve-java-options', child['JAVA_TOOL_OPTIONS'])
+            self.assertEqual('preserve-maven-options', child['MAVEN_OPTS'])
+        plan = self.summary('plan.json')
+        self.assertEqual('surfaceless-egl', plan['headless_gl'])
+        self.assertFalse(plan['skip_capabilities']['gl'])
         for filename in ['preparation-command.json', 'ordinary-command-001.json',
                          'ordinary-command-002.json', 'ordinary-command-003.json',
                          'guards-command.json']:

@@ -2,6 +2,7 @@ package com.openggf.game.launch;
 
 import com.openggf.configuration.WidescreenAspect;
 import com.openggf.game.MasterTitleScreen;
+import com.openggf.catalog.StockGameCatalog;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +39,7 @@ public record LaunchProfile(
         crossGameSource = normalizeLower(crossGameSource, OFF);
         aspect = normalizeAspect(aspect);
         mainCharacter = normalizeLower(mainCharacter, SONIC);
-        sidekick = normalizeLower(sidekick, NONE);
+        sidekick = joinedSidekicks(parseSidekicks(normalizeLower(sidekick, NONE)));
     }
 
     /** Legacy shape: {@code true} overrides the switch on; {@code false} follows the all-games value. */
@@ -59,7 +60,7 @@ public record LaunchProfile(
 
     public static LaunchProfile stockFor(MasterTitleScreen.GameEntry entry) {
         Objects.requireNonNull(entry, "entry");
-        String stockSidekick = entry == MasterTitleScreen.GameEntry.SONIC_1 ? NONE : TAILS;
+        String stockSidekick = entry == MasterTitleScreen.GameEntry.SONIC_2 || entry == MasterTitleScreen.GameEntry.SONIC_3K ? TAILS : NONE;
         return new LaunchProfile(LaunchToggle.DEFAULT, OFF, LaunchToggle.DEFAULT, GLOBAL, SONIC, stockSidekick);
     }
 
@@ -82,6 +83,11 @@ public record LaunchProfile(
         return "s3k".equals(crossGameSource);
     }
 
+    /** The donated save screen chooses the team for cartridge launches. */
+    public boolean teamChosenOnSaveScreen(MasterTitleScreen.GameEntry entry) {
+        return entry.cartridge() && usesS3kDataSelectCharacters();
+    }
+
     public LaunchProfile withNext(Row row, MasterTitleScreen.GameEntry entry) {
         return withNext(row, entry, List.of());
     }
@@ -100,6 +106,26 @@ public record LaunchProfile(
         return withValue(row, entry, false, patchBackedMainCharacters);
     }
 
+    private static List<String> parseSidekicks(String value) {
+        return java.util.Arrays.stream(value.split(","))
+                .map(String::strip)
+                .filter(code -> !code.isEmpty() && !NONE.equals(code))
+                .toList();
+    }
+
+    private static String joinedSidekicks(List<String> sidekicks) {
+        return sidekicks.isEmpty() ? NONE : String.join(",", sidekicks);
+    }
+
+    /** Companion codes in follow order, with an empty list for solo play. */
+    public List<String> sidekickCodes() {
+        return parseSidekicks(sidekick);
+    }
+
+    public LaunchProfile withSidekicks(String codes) {
+        return new LaunchProfile(rewind, crossGameSource, debugTools, aspect, mainCharacter, codes);
+    }
+
     public LaunchProfile withStock(MasterTitleScreen.GameEntry entry) {
         return stockFor(entry);
     }
@@ -113,7 +139,11 @@ public record LaunchProfile(
         Objects.requireNonNull(entry, "entry");
         String sanitizedMainCharacter = sanitize(mainCharacter,
                 mainCharacterValues(entry, patchBackedMainCharacters), SONIC);
-        String sanitizedSidekick = sanitize(sidekick, sidekickValues(entry, patchBackedMainCharacters), stockFor(entry).sidekick());
+        List<String> allowed = sidekickValues(entry, patchBackedMainCharacters);
+        List<String> sidekicks = sidekickCodes();
+        List<String> available = sidekicks.stream().filter(allowed::contains).toList();
+        String sanitizedSidekick = sidekicks.size() == 1 && available.isEmpty()
+                ? sanitize(sidekick, allowed, stockFor(entry).sidekick()) : joinedSidekicks(available);
         if (mainCharacter.equals(sanitizedMainCharacter) && sidekick.equals(sanitizedSidekick)) {
             return this;
         }
@@ -163,7 +193,7 @@ public record LaunchProfile(
         List<String> patchCharacters = List.copyOf(
                 Objects.requireNonNull(patchBackedMainCharacters, "patchBackedMainCharacters"));
         return switch (entry) {
-            case SONIC_1 -> pair(SONIC, NONE);
+            case SONIC_1, SONIC_CD -> pair(SONIC, NONE);
             case SONIC_2 -> pair(SONIC, NONE) || pair(SONIC, TAILS) || pair(TAILS, NONE)
                     || (patchCharacters.contains(KNUCKLES) && pair(KNUCKLES, NONE));
             case SONIC_3K -> pair(SONIC, NONE) || pair(SONIC, TAILS)
@@ -184,7 +214,9 @@ public record LaunchProfile(
             case DEBUG_TOOLS -> toggleLabel(debugTools);
             case WIDESCREEN -> aspectLabel(aspect);
             case MAIN_CHARACTER -> characterLabel(mainCharacter, registry);
-            case SIDEKICK -> characterLabel(sidekick, registry);
+            case SIDEKICK -> sidekickCodes().isEmpty() ? "None" : sidekickCodes().stream()
+                    .map(code -> characterLabel(code, registry))
+                    .collect(java.util.stream.Collectors.joining(", "));
         };
     }
 
@@ -257,7 +289,7 @@ public record LaunchProfile(
         return List.copyOf(values);
     }
 
-    private List<String> sidekickValues(MasterTitleScreen.GameEntry entry, List<String> patchCharacters) {
+    List<String> sidekickValues(MasterTitleScreen.GameEntry entry, List<String> patchCharacters) {
         String donor = effectiveCharacterDonor(entry);
         String stock = stockFor(entry).sidekick();
         List<String> values = new ArrayList<>();
@@ -279,13 +311,7 @@ public record LaunchProfile(
     }
 
     private String effectiveCharacterDonor(MasterTitleScreen.GameEntry entry) {
-        if (OFF.equals(crossGameSource)) {
-            return gameId(entry);
-        }
-        return switch (crossGameSource) {
-            case "s1", "s2", "s3k" -> crossGameSource;
-            default -> gameId(entry);
-        };
+        return StockGameCatalog.isStockCode(crossGameSource) ? crossGameSource : gameId(entry);
     }
 
     private static List<String> sidekickCandidatesForDonor(String donor) {
@@ -380,7 +406,7 @@ public record LaunchProfile(
         };
     }
 
-    private static String characterLabel(String value,
+    static String characterLabel(String value,
             com.openggf.game.PlayableCharacterRegistry registry) {
         return switch (value) {
             case SONIC -> "Sonic";

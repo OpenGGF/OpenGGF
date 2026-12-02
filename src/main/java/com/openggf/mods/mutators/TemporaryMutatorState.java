@@ -72,7 +72,9 @@ public final class TemporaryMutatorState implements TransientMutatorPolicySource
         outcomes.values().removeIf(value -> !faults.isOwnerAvailable(value.owner()));
     }
     @Override public List<Entry> entries() {
-        prune(); var result = new ArrayList<Entry>();
+        prune();
+        if (leases.isEmpty()) return List.of();
+        var result = new ArrayList<Entry>();
         leases.values().forEach(value -> value.policies().forEach(policy -> result.add(new Entry(value.owner(),
                 value.id(),policy,value.agePresentations(),value.remaining(),value.oneShot()))));
         return List.copyOf(result);

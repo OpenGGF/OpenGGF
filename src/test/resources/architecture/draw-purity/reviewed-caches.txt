@@ -30,9 +30,11 @@
 1 com.openggf.game.sonic3k.objects.MgzDrillingRobotnikInstance#airZoomCueRenderer # Renderer memo over cue patterns.
 2 com.openggf.game.sonic3k.objects.MgzDrillingRobotnikInstance#airZoomCueSourceRaster # Rasterization scratch buffer for the cue art.
 1 com.openggf.game.sonic3k.objects.StillSpriteInstance#placeholder # Fallback renderer object; never updated as a native object.
-1 com.openggf.game.sonic3k.objects.TensionBridgeObjectInstance#artKey # Resolved ROM art registration key memo.
 1 com.openggf.game.sonic3k.specialstage.S3kSpecialStageResultsScreen#artCached # GPU residency memo for ROM-derived art.
 1 com.openggf.game.sonic3k.specialstage.S3kSpecialStageResultsScreen#lastScoreValue # Memo key for regenerated score tiles; does not advance score.
 1 com.openggf.level.objects.InvincibilityStarsObjectInstance#sonic1TrailMode # Immutable module capability memo selecting the star renderer.
 1 com.openggf.level.objects.SkidDustObjectInstance#dplcPreloaded # ROM DPLC preload readiness memo.
 2 com.openggf.level.objects.SkidDustObjectInstance#renderer # Renderer memo over ROM-derived art.
+1 com.openggf.game.soniccd.objects.common.CdResults#drawnRings # Derived digit-upload memo only; RewindTransient and invalidated on restore; never advances ring bonus.
+1 com.openggf.game.soniccd.objects.common.CdResults#drawnScore # Derived digit-upload memo only; RewindTransient and invalidated on restore; never advances score.
+1 com.openggf.game.soniccd.objects.common.CdResults#drawnTime # Derived digit-upload memo only; RewindTransient and invalidated on restore; never advances time bonus.

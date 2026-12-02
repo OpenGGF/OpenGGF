@@ -17,6 +17,7 @@ import com.openggf.game.sonic3k.objects.bosses.MhzEndBossArenaHelperInstance;
 import com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState;
 import com.openggf.game.sonic3k.scroll.SwScrlMhz;
 import com.openggf.level.Level;
+import com.openggf.level.LevelManager;
 import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.level.scroll.M68KMath;
 import com.openggf.level.Palette;
@@ -35,6 +36,7 @@ import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -46,7 +48,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static com.openggf.level.scroll.M68KMath.negWord;
 import static com.openggf.level.scroll.M68KMath.unpackBG;
 import static com.openggf.level.scroll.M68KMath.unpackFG;
@@ -258,16 +269,23 @@ class TestSonic3kMHZEvents {
                 .startPositionIsCentre()
                 .build();
 
-        Sonic3kMHZEvents events = getMhzEvents();
         Sonic3kLevelEventManager manager =
                 (Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider();
         manager.signalActTransition();
+        Sonic3kMHZEvents events = spy(getMhzEvents());
+        LevelManager level = mock(LevelManager.class, delegatesTo(GameServices.level()));
+        doReturn(level).when(events).levelManager();
+        // Inspect the request at the synchronous ScreenEvents handoff.
+        // The separate reload test executes the request on the real level.
+        doNothing().when(level).applySynchronousScreenEventTransition(any());
         assertTrue(events.isActTransitionFlagActive(),
                 "Obj_LevelResultsCreate should route Events_fg_5 through the MHZ event handler");
 
         events.update(0, 1);
 
-        SeamlessLevelTransitionRequest request = GameServices.level().consumeSeamlessTransitionRequest();
+        var requestCaptor = ArgumentCaptor.forClass(SeamlessLevelTransitionRequest.class);
+        verify(level).applySynchronousScreenEventTransition(requestCaptor.capture());
+        SeamlessLevelTransitionRequest request = requestCaptor.getValue();
         assertNotNull(request,
                 "MHZ1_BackgroundEvent should request the seamless act reload when Events_fg_5 is set");
         assertEquals(SeamlessLevelTransitionRequest.TransitionType.RELOAD_TARGET_LEVEL, request.type(),
@@ -296,16 +314,102 @@ class TestSonic3kMHZEvents {
                 "the engine target must mirror ROM's single Camera_Max_X_pos word");
         assertTrue(request.resetLevelGamestateAtInLevelTitleCardDisplay(),
                 "the carried results globals reset only when the in-level Act 2 title card is displayed");
-        assertEquals(10, request.inLevelTitleCardExitAdditionalDispatches(),
-                "the retained Obj_EndSignControl owner reaches Change_Act2Sizes after the title children retire");
-        assertTrue(request.showInLevelTitleCard(),
-                "MHZ1_BackgroundEvent should request the Act 2 title card after the seamless reload");
+        assertEquals(com.openggf.game.TitleCardResetGates.NATIVE_WAIT_GATE,
+                request.inLevelTitleCardResetAdditionalDispatches(),
+                "the retained title waits for its own children's movement latch");
+        assertEquals(0, request.inLevelTitleCardExitAdditionalDispatches(),
+                "retained title retirement publishes the flag directly");
+        assertFalse(request.showInLevelTitleCard(),
+                "the reload must leave title publication to the carried results object");
+        assertTrue(request.preserveEndOfLevelFlag(),
+                "Load_Level preserves the results and title completion flags");
         assertFalse(events.isActTransitionFlagActive(),
                 "MHZ1_BackgroundEvent should clear Events_fg_5 after consuming the transition signal");
         assertFalse(events.isBossFlag(),
                 "MHZ1_BackgroundEvent should clear Boss_flag after queuing the Act 2 reload");
         assertEquals(0, events.getSpecialEventsRoutine(),
                 "MHZ1_BackgroundEvent should clear Special_events_routine after queuing the Act 2 reload");
+    }
+
+    @Test
+    void resultsSignalRebasesInScreenEventsAndRetainsCameraBoundsUntilTitleEnd() {
+        SonicConfigurationService config = SonicConfigurationService.getInstance();
+        config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+        var fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 0)
+                .startPosition((short) 0x43C0, (short) 0x07AC)
+                .startPositionIsCentre()
+                .build();
+
+        var level = GameServices.level();
+        var state = GameServices.gameState();
+        var camera = fixture.camera();
+        var tails = GameServices.sprites().getSidekicks().getFirst();
+        tails.setCentreX((short) 0x4387);
+        tails.setCentreY((short) 0x07B0);
+        camera.setX((short) 0x4298);
+        camera.setXCopy((short) 0x4299);
+        camera.setY((short) 0x0710);
+        camera.setMinX((short) 0x4298);
+        camera.setMaxX((short) 0x4298);
+        camera.setMinY((short) 0x0710);
+        camera.setMinYTarget((short) 0x0710);
+        camera.setMaxY((short) 0x0710);
+        camera.setMaxYTarget((short) 0x0710);
+        state.setEndOfLevelActive(true);
+        level.getLevelGamestate().setRings(87);
+        int levelFrameCounter = level.getFrameCounter();
+
+        var outgoing = getMhzEvents();
+        outgoing.setBossFlag(true);
+        outgoing.setSpecialEventsRoutine(8);
+        var manager = (Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider();
+        manager.signalActTransition();
+        assertTrue(outgoing.isActTransitionFlagActive());
+
+        outgoing.update(0, levelFrameCounter);
+
+        assertNull(level.consumeSeamlessTransitionRequest(), "ScreenEvents completes the reload itself");
+        assertEquals(1, level.getCurrentAct());
+        assertEquals(0, level.getApparentAct(), "the carried results owner still owns apparent act");
+        assertEquals(0x01C0, fixture.sprite().getCentreX());
+        assertEquals(0x07AC, fixture.sprite().getCentreY());
+        assertEquals(0x0187, tails.getCentreX());
+        assertEquals(0x07B0, tails.getCentreY());
+        assertEquals(0x0098, camera.getX());
+        assertEquals(0x0099, camera.getXCopy());
+        assertEquals(0x0098, camera.getMinX());
+        assertEquals(0x0098, camera.getMaxX());
+        assertEquals(0x0098, camera.getMinXTarget());
+        assertEquals(0x0098, camera.getMaxXTarget());
+        assertEquals(0x0710, camera.getY());
+        assertEquals(0x0710, camera.getYCopy());
+        assertEquals(levelFrameCounter, level.getFrameCounter());
+        assertFalse(level.isSidekickRomVisibleReloadFrameCounterBridgeActive());
+        assertTrue(state.isEndOfLevelActive());
+        assertFalse(state.isEndOfLevelFlag());
+        assertEquals(87, level.getLevelGamestate().getRings());
+        assertFalse(level.consumeInLevelTitleCardRequest());
+        assertFalse(outgoing.isActTransitionFlagActive());
+        assertFalse(outgoing.isBossFlag());
+        assertEquals(0, outgoing.getSpecialEventsRoutine());
+
+        var incoming = getMhzEvents();
+        assertNotSame(outgoing, incoming);
+        incoming.update(1, levelFrameCounter + 1);
+        assertEquals(0, incoming.getEventRoutine());
+        assertEquals(0x0710, camera.getMinY());
+        assertEquals(0x0710, camera.getMaxY());
+        assertEquals(0x0710, camera.getMinYTarget());
+        assertEquals(0x0710, camera.getMaxYTarget());
+
+        state.setEndOfLevelFlag(true);
+        incoming.update(1, levelFrameCounter + 2);
+        assertEquals(4, incoming.getEventRoutine(), "loc_54DB0 observes title completion");
+        assertEquals(0x0710, camera.getMaxY(), "normal Act 2 bounds start on the following dispatch");
+        incoming.update(1, levelFrameCounter + 3);
+        assertEquals(0x09A0, camera.getMaxY(), "loc_54DBE now owns the vertical bounds");
     }
 
     @Test
@@ -332,10 +436,8 @@ class TestSonic3kMHZEvents {
                 previous.getPattern(starts[range] + tile).copyInto(expected[range], tile * Pattern.PATTERN_SIZE_IN_MEM);
         }
         ((Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider()).signalActTransition();
-        getMhzEvents().update(0, 1);
-        var request = levelManager.consumeSeamlessTransitionRequest();
+        var request = captureSynchronousAct2Reload(getMhzEvents(), levelManager, 1);
         assertNotNull(request);
-        levelManager.applySeamlessTransition(request);
         assertEquals(1, levelManager.getCurrentAct());
         var newState = com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentMhz(GameServices.zoneRuntimeRegistry()).orElseThrow();
         assertEquals(retainedBgX, newState.publishedBgCameraX(), "MHZ1_BackgroundEvent retains Events_fg_1 across camera rebase");
@@ -914,25 +1016,93 @@ class TestSonic3kMHZEvents {
     }
 
     @Test
-    void act2BackgroundEventRoutine8RunsShakeSetupWhileWaitingBelowArenaThreshold() {
-        HeadlessTestFixture.builder()
+    void act2BackgroundEventRoutine8FallthroughRunsShakeSetupInTheSameDispatch() {
+        var fixture = HeadlessTestFixture.builder()
                 .withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 1)
                 .startPosition((short) 0x3700, (short) 0x0400)
+                .startPositionIsCentre().build();
+        var events = getMhzEvents();
+        fixture.sprite().setCentreY((short) 0x400);
+        fixture.sprite().setAir(false);
+        GameServices.camera().setX((short) 0x3E00);
+        events.setAct2BackgroundRoutineForTest(8);
+        events.requestScreenShake(-1);
+        events.setScreenShakeOffsetForTest(2);
+        events.update(1, 3);
+        assertEquals(0x10, events.getAct2BackgroundRoutine(), "loc_5528A falls into loc_55312 below $3F00");
+        assertEquals(2, events.getScreenShakeLastOffset(), "loc_554B4 saves the preceding offset");
+        assertEquals(3, events.getScreenShakeOffset(), "same dispatch samples Level_frame_counter=3");
+    }
+
+    @Test
+    void realActHandoffCarriesLoopHistoryAndRebuildsTheScrollOutput() {
+        var fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 0)
+                .startPosition((short) 0x43C0, (short) 0x07AC)
+                .startPositionIsCentre().build();
+        fixture.stepIdleFrames(1);
+        var level = GameServices.level();
+        var outgoing = getMhzEvents();
+        int logical = outgoing.loopAdjustedCameraX();
+        // Reverse $200 image change: Adjust_BGDuringLoop retains Events_fg_1.
+        // Declare a component camera displacement, never import trace state.
+        fixture.camera().setX((short) (fixture.camera().getX() + 0x200));
+        outgoing.update(0, level.getFrameCounter());
+        assertEquals(logical, outgoing.loopAdjustedCameraX());
+        int background = outgoing.publishedBgCameraX();
+        ((Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider()).signalActTransition();
+        var request = captureSynchronousAct2Reload(outgoing, level, level.getFrameCounter() + 1);
+        assertNotNull(request);
+        assertNotNull(request.resourceHandoffId(), "production request carries MhzActTransitionHandoff");
+        assertEquals(1, level.getCurrentAct());
+        var incoming = getMhzEvents();
+        assertNotSame(outgoing, incoming);
+        assertEquals(logical, incoming.loopAdjustedCameraX());
+        assertEquals(background, incoming.publishedBgCameraX());
+        var handler = GameServices.parallax().getHandler(Sonic3kZoneIds.ZONE_MHZ);
+        int[] output = new int[224];
+        handler.update(output, fixture.camera().getX(), fixture.camera().getY(), level.getFrameCounter(), 1);
+        assertEquals(com.openggf.level.scroll.M68KMath.packScrollWords(
+                negWord(fixture.camera().getX()), negWord(background)), output[0]);
+        byte[] saved = incoming.captureMhzState();
+        level.recomputeParallaxOnlyForCurrentFrame();
+        level.recomputeParallaxOnlyForCurrentFrame();
+        assertArrayEquals(saved, incoming.captureMhzState(), "rebuild cannot consume the carried history");
+    }
+
+    private SeamlessLevelTransitionRequest captureSynchronousAct2Reload(
+            Sonic3kMHZEvents outgoing, LevelManager level, int frameCounter) {
+        var observedLevel = mock(LevelManager.class, delegatesTo(level));
+        var observedEvents = spy(outgoing);
+        doReturn(observedLevel).when(observedEvents).levelManager();
+        observedEvents.update(0, frameCounter);
+        var requestCaptor = ArgumentCaptor.forClass(SeamlessLevelTransitionRequest.class);
+        verify(observedLevel).applySynchronousScreenEventTransition(requestCaptor.capture());
+        return requestCaptor.getValue();
+    }
+
+    @Test
+    void act2BackgroundEventRoutine8ReturnsWithoutShakeSetupWhileWaitingBelowArenaThreshold() {
+        var fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 1)
+                .startPosition((short) 0x3700, (short) 0x0450)
                 .startPositionIsCentre()
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
         events.setAct2BackgroundRoutineForTest(0x08);
+        fixture.sprite().setCentreY((short) 0x0450);
+        fixture.sprite().setAir(true);
         events.setScreenShakeFlagForTest(-1);
         events.setScreenShakeOffsetForTest(2);
         GameServices.camera().setX((short) 0x3E00);
 
         events.update(1, 3);
 
-        assertEquals(2, events.getScreenShakeLastOffset(),
-                "loc_55486 should preserve Screen_shake_offset into Screen_shake_last_offset before ticking shake");
-        assertEquals(3, events.getScreenShakeOffset(),
-                "negative Screen_shake_flag should use ScreenShakeArray2[Level_frame_counter & $3F]");
+        assertEquals(8, events.getAct2BackgroundRoutine(), "native airborne wait branch remains selected");
+        assertEquals(0, events.getScreenShakeLastOffset(),
+                "loc_552E0 returns through loc_552E4/PlainDeformation, bypassing loc_554B4");
+        assertEquals(2, events.getScreenShakeOffset(), "no setup on the early redraw/wait branch");
     }
 
     @Test
@@ -1914,6 +2084,8 @@ class TestSonic3kMHZEvents {
                 .orElseThrow();
         int[] hScroll = new int[M68KMath.VISIBLE_LINES];
 
+        camera.setX((short) 0x4080);
+        events.update(1, 8);
         new SwScrlMhz().update(hScroll, 0x4080, 0x0500, 1, 1);
         tallSupport.update(1, fixture.sprite());
 

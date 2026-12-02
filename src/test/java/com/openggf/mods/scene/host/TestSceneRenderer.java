@@ -1,9 +1,9 @@
 package com.openggf.mods.scene.host;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneImage;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.opengl.GL;
 
@@ -38,7 +38,7 @@ class TestSceneRenderer {
             glViewport(0, 0, 64, 64);
             glDisable(GL_DITHER);
             renderer.init();
-            float[] projection = new Matrix4f().ortho(0, 64, 0, 64, -1, 1).get(new float[16]);
+            float[] projection = OrthoMatrix.ortho2D(0, 64, 0, 64);
             SceneImage stream = SceneImage.streaming(1, 1);
             SceneImage white = new SceneImage(1, 1, new int[] {0xFFFFFFFF});
             for (int frame = 0; frame < 3; frame++) {

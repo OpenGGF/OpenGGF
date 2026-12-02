@@ -110,6 +110,29 @@ class TestKnucklesGlidePreludeContract {
                 heldJump, false, false, false);
     }
 
+    static Stream<Arguments> glideAccelerationCases() {
+        return Stream.of(false, true).flatMap(kis2 -> Stream.of(
+                Arguments.of(kis2, false, 0x400, 0, 0x404),
+                Arguments.of(kis2, true, 0x400, 0, 0x40C),
+                Arguments.of(kis2, true, 0x3FF, 0, 0x407),
+                Arguments.of(kis2, true, 0x400, 2, 0x400),
+                Arguments.of(kis2, true, 0x1800, 0, 0x1800)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("glideAccelerationCases")
+    void straightMediumSpeedGlideAddsThePoweredBonus(boolean kis2, boolean powered,
+                                                     int speed, int turn, int expected) {
+        configure(kis2, 1);
+        player.setSuperSonic(powered);
+        player.setGSpeed((short) speed);
+        player.setDoubleJumpProperty((byte) turn);
+        try (var ports = new TerrainPorts()) {
+            step(true);
+            assertEquals(expected, player.getGSpeed() & 0xFFFF);
+        }
+    }
+
     static Stream<Arguments> biasCases() {
         // Initial WORD, result after one native tail, result after two tails.
         int[][] words = {{0, 2, 4}, {94, 96, 96}, {95, 97, 95}, {96, 96, 96},
@@ -321,6 +344,6 @@ class TestKnucklesGlidePreludeContract {
     private static final class Kis2PreludeModule extends DelegatingGameModule {
         Kis2PreludeModule() { super(new Sonic2GameModule(), "test:kis2-glide-prelude-contract"); }
         @Override public PhysicsProvider getPhysicsProvider() { return new Kis2PhysicsProvider(); }
-        @Override public GameRules getRules() { return Kis2Rules.RULES; }
+        @Override public com.openggf.game.rules.GamePolicies getPolicies() { return new com.openggf.game.rules.GamePolicies(Kis2Rules.RULES); }
     }
 }

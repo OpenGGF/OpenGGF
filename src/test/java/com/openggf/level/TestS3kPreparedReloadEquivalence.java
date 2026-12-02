@@ -4,6 +4,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.level.resources.DeferredLevelResourceTracker;
 import com.openggf.level.resources.PreparableLevelLoader;
 import com.openggf.level.resources.PreparedLevelBuild;
 import com.openggf.tests.HeadlessTestFixture;
@@ -128,7 +129,8 @@ class TestS3kPreparedReloadEquivalence {
         assertEquals(installs, manager.preparedLevelInstallCount());
         assertNull(manager.preparedLoads.preparer.pendingPurpose());
         assertTrue(LevelReloadPreparationAccess.prepareCurrentLevelReload(manager));
-        assertNull(manager.preparedLoads.takeActTransition(manager, levelIndex(manager), null),
+        assertNull(manager.preparedLoads.takeActTransition(manager, levelIndex(manager), null,
+                        DeferredLevelResourceTracker.none()),
                 "a reload build is not an act-transition build");
     }
 
@@ -141,6 +143,22 @@ class TestS3kPreparedReloadEquivalence {
         LevelReloadPreparationAccess.prepareCurrentLevelReload(manager);
         manager.respawnPlayer();
         assertEquals(installs, manager.preparedLevelInstallCount());
+    }
+
+    @Test
+    void zoneEntryFallsBackToTheSynchronousLoadWhenPreparationIsDisabled() throws Exception {
+        LevelLoadPreparer.setEnabledForTests(false);
+        LevelManager manager = load(Sonic3kZoneIds.ZONE_CNZ, 1);
+        int installs = manager.preparedLevelInstallCount();
+
+        LevelReloadPreparationAccess.prepareZoneEntry(manager, Sonic3kZoneIds.ZONE_ICZ, 0);
+        manager.loadZoneAndActAtFreshTitleCardBoundary(Sonic3kZoneIds.ZONE_ICZ, 0);
+
+        assertEquals(installs, manager.preparedLevelInstallCount());
+        assertNull(manager.preparedLoads.preparer.pendingPurpose());
+        assertEquals(Sonic3kZoneIds.ZONE_ICZ, manager.getCurrentZone());
+        assertEquals(0, manager.getCurrentAct());
+        assertTrue(manager.hasPendingFreshLevelTransitionBoundary());
     }
 
     static void assertLevelsEqual(Level expected, Level actual, String what) {

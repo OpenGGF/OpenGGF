@@ -1,6 +1,7 @@
 package com.openggf.game;
 
 import com.openggf.architecture.CompositionRoot;
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.data.Rom;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.Sonic2GameModule;
@@ -73,11 +74,11 @@ public final class GameModuleRegistry {
 
     /** The media a stock game boots from; the launcher lists and boots each kind its own way. */
     public static MediaKind mediaKind(GameId gameId) {
-        return switch (java.util.Objects.requireNonNull(gameId, "gameId")) {
-            case S1, S2, S3K -> MediaKind.CARTRIDGE_ROM;
-            case SCD -> MediaKind.HOSTED_MEDIA;
-            case STANDALONE -> throw new IllegalArgumentException("Standalone has no stock media");
-        };
+        String code = java.util.Objects.requireNonNull(gameId, "gameId").code();
+        if (!StockGameCatalog.isStockCode(code)) {
+            throw new IllegalArgumentException("Standalone has no stock media");
+        }
+        return StockGameCatalog.isCartridgeCode(code) ? MediaKind.CARTRIDGE_ROM : MediaKind.HOSTED_MEDIA;
     }
 
     /** The stock games hosted from media other than a ROM, in {@link GameId} order. */
@@ -120,7 +121,7 @@ public final class GameModuleRegistry {
                     com.openggf.game.sonic2.audio.Sonic2Music.TITLE.id);
             case S3K -> new StockMenuAudio(new com.openggf.game.sonic3k.audio.Sonic3kAudioProfile(),
                     com.openggf.game.sonic3k.audio.Sonic3kMusic.TITLE.id);
-            case SCD -> throw new IllegalArgumentException("Sonic CD title audio is not hosted yet");
+            case SCD -> throw new IllegalArgumentException("Hosted media owns its menu audio source");
             case STANDALONE -> throw new IllegalArgumentException("Standalone has no stock title theme");
         };
     }
@@ -131,7 +132,7 @@ public final class GameModuleRegistry {
             case S1 -> com.openggf.game.sonic1.audio.Sonic1AudioProfile.nativeSounds();
             case S2 -> com.openggf.game.sonic2.audio.Sonic2AudioProfile.nativeSounds();
             case S3K -> com.openggf.game.sonic3k.audio.Sonic3kAudioProfile.nativeSounds();
-            case SCD -> throw new IllegalArgumentException("Sonic CD has no cartridge ROM sound catalog");
+            case SCD -> com.openggf.game.soniccd.audio.SonicCdAudioProfile.nativeSounds();
             case STANDALONE -> throw new IllegalArgumentException("Standalone has no ROM sound catalog");
         };
     }

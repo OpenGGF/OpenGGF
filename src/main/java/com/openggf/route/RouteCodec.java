@@ -336,6 +336,22 @@ public final class RouteCodec {
                     goal.put("kind", "achieve");
                     goal.set("condition", predicate(achieve.condition()));
                 }
+                case RouteGoal.TargetHit hit -> {
+                    goal.put("kind", "target-hit");
+                    goal.set("target", target(hit.target()));
+                    hit.hitPhase().ifPresent(phase -> goal.put("hitPhase", phase));
+                }
+                case RouteGoal.Motion motion -> {
+                    goal.put("kind", "motion");
+                    goal.put("player", motion.player().name());
+                    putRegion(goal, "region", motion.region());
+                    goal.put("speed", motion.speed().name());
+                    goal.put("minimumSpeed", motion.minimumSpeed());
+                    goal.put("direction", motion.direction().name());
+                    goal.put("stance", motion.stance().name());
+                    motion.takeoffWindow().ifPresent(window -> putRegion(goal, "takeoffWindow", window));
+                    motion.landingRegion().ifPresent(landing -> putRegion(goal, "landingRegion", landing));
+                }
                 case RouteGoal.Wait wait -> { goal.put("kind", "wait"); goal.put("rows", wait.rows()); }
                 case RouteGoal.EnterBoundary ignored -> goal.put("kind", "enter-boundary");
             }
@@ -354,6 +370,21 @@ public final class RouteCodec {
                     object(goal, "goal", Set.of("kind", "condition"), Set.of("kind", "condition"));
                     yield new RouteGoal.Achieve(predicate(goal.get("condition")));
                 }
+                case "target-hit" -> {
+                    object(goal, "goal", Set.of("kind", "target", "hitPhase"), Set.of("kind", "target"));
+                    yield new RouteGoal.TargetHit(target(goal.get("target")),
+                            goal.has("hitPhase") ? Optional.of(text(goal, "hitPhase")) : Optional.empty());
+                }
+                case "motion" -> {
+                    var required = Set.of("kind", "player", "region", "speed", "minimumSpeed", "direction", "stance");
+                    object(goal, "goal", Set.of("kind", "player", "region", "speed", "minimumSpeed",
+                            "direction", "stance", "takeoffWindow", "landingRegion"), required);
+                    yield new RouteGoal.Motion(PlayerSlot.valueOf(text(goal, "player")), readRegion(goal, "region"),
+                            RouteGoal.Motion.Speed.valueOf(text(goal, "speed")), integer(goal, "minimumSpeed"),
+                            RouteGoal.Motion.Direction.valueOf(text(goal, "direction")),
+                            RouteGoal.Motion.Stance.valueOf(text(goal, "stance")),
+                            optionalRegion(goal, "takeoffWindow"), optionalRegion(goal, "landingRegion"));
+                }
                 case "wait" -> {
                     object(goal, "goal", Set.of("kind", "rows"), Set.of("kind", "rows"));
                     yield new RouteGoal.Wait(integer(goal, "rows"));
@@ -367,6 +398,25 @@ public final class RouteCodec {
             legs.add(new Leg(text(l, "id"), parsed, guard(l.get("guard")), integer(l, "maxRows")));
         }
         return new GoalProgram(guard(node.get("guard")), legs, node.has("startRow") ? integer(node, "startRow") : 0);
+    }
+
+    private static void putRegion(ObjectNode node, String name, Region region) {
+        node.putArray(name).add(region.left()).add(region.top()).add(region.right()).add(region.bottom());
+    }
+
+    private static java.util.Optional<Region> optionalRegion(JsonNode node, String name) throws IOException {
+        return node.has(name) ? java.util.Optional.of(readRegion(node, name)) : java.util.Optional.empty();
+    }
+
+    private static Region readRegion(JsonNode node, String name) throws IOException {
+        ArrayNode coordinates = array(node.get(name), name);
+        if (coordinates.size() != 4) throw new IOException(name + " must be [left, top, right, bottom]");
+        for (JsonNode coordinate : coordinates) {
+            if (!coordinate.isIntegralNumber() || !coordinate.canConvertToInt())
+                throw new IOException(name + " coordinates must be integers");
+        }
+        return new Region(coordinates.get(0).intValue(), coordinates.get(1).intValue(),
+                coordinates.get(2).intValue(), coordinates.get(3).intValue());
     }
 
     private static ObjectNode guard(Guard guard) {

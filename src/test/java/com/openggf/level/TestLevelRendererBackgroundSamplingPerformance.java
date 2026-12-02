@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.Engine;
 import com.openggf.audio.AudioManager;
 import com.openggf.camera.Camera;
@@ -35,7 +36,6 @@ import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.util.IntIndexedView;
 import com.openggf.util.ShortIndexedView;
 import com.sun.management.ThreadMXBean;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFWErrorCallback;
@@ -212,7 +212,7 @@ class TestLevelRendererBackgroundSamplingPerformance {
         glMatrixMode(GL_PROJECTION);
         glLoadIdentity();
         float[] matrix = new float[16];
-        new Matrix4f().identity().ortho2D(0, LIVE_WIDTH, 0, LIVE_HEIGHT).get(matrix);
+        OrthoMatrix.ortho2D(matrix, 0, LIVE_WIDTH, 0, LIVE_HEIGHT);
         glLoadMatrixf(matrix);
         graphics.setProjectionMatrixBuffer(matrix.clone());
         glMatrixMode(GL_MODELVIEW);
@@ -365,12 +365,14 @@ class TestLevelRendererBackgroundSamplingPerformance {
             super(camera(), mock(SpriteManager.class), parallax, null, water,
                     new GameStateManager(), engine(graphics), new WorldSession(mock(GameModule.class)));
             this.tilemapManager = tilemapManager;
-            this.cachedScreenWidth = 320;
+            // This harness records the period compositor's inputs without native GL.
+            // Use a display as wide as its period so the direct tile path is not selected.
+            this.cachedScreenWidth = 512;
             this.cachedScreenHeight = 224;
         }
 
         @Override
-        void ensureBackgroundTilemapData() {
+        void ensureBackgroundTilemapData(int windowBgCameraX) {
         }
 
         @Override

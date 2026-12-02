@@ -16,11 +16,13 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
+import com.openggf.game.GameId;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceExecutionPhase;
+import com.openggf.trace.TraceFiles;
 import com.openggf.trace.TraceFrame;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceReplayBootstrap;
@@ -33,7 +35,9 @@ import java.nio.file.Path;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Command-line trace-capture driver. Boots a headless gameplay session against
@@ -83,7 +87,7 @@ public final class TraceCaptureTool {
     private static final DateTimeFormatter UTC_STAMP =
             DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'");
 
-    private TraceCaptureTool() {
+    TraceCaptureTool() {
     }
 
     /**
@@ -341,7 +345,7 @@ public final class TraceCaptureTool {
      * frame, and finalizes the MKV. Returns the boot so {@code main} can tear
      * it down in {@code finally}.
      */
-    private HeadlessGameBoot run(Args args) throws Exception {
+    HeadlessGameBoot run(Args args) throws Exception {
         TraceCaptureDimensions dimensions = captureDimensions(args);
         disableExternalContentForDeterminism();
         // Apply the desync-ghost toggle so the shared LevelRenderer gate
@@ -362,14 +366,17 @@ public final class TraceCaptureTool {
         TraceEntry entry;
         try {
             entry = resolveTrace(args.trace());
-        } catch (IllegalArgumentException notInCatalog) {
-            // A trace directory of a game hosted from other media (a disc) is
-            // not in the cartridge catalog; its module's media service runs it.
-            HostedTraceCapture hosted = HostedTraceCapture.resolve(args.trace(), args.movie());
+        } catch (UnmatchedTrace unmatched) {
+            HostedTraceCapture hosted = resolveHostedStage(args, unmatched.catalog, unmatched.entries);
             if (hosted == null) {
-                throw notInCatalog;
+                throw unmatched;
             }
-            return hosted.run(args, dimensions);
+            hosted.run(args, dimensions);
+            return null;
+        }
+        if (GameId.SCD.code().equals(entry.gameId())) {
+            HostedTraceCapture.resolve(entry.dir(), entry.bk2Path(), args.movie()).run(args, dimensions);
+            return null;
         }
         printCaptureSetup(entry, args, dimensions, args.verifyFrames() != null);
         System.out.println("Capturing trace: " + entry.dir()
@@ -422,7 +429,7 @@ public final class TraceCaptureTool {
         // frame-0 state, replay cursor). Build the recording driver over the
         // already-spawned player sprite and wire the BK2 movie + start frame.
         RecordingFrameDriver frameDriver =
-                new RecordingFrameDriver(GameServices.camera().getFocusedSprite());
+                new RecordingFrameDriver(GameServices.camera().getFocusedSprite(), () -> loop);
         TraceReplayDrive.DriverFixture fixture = new TraceReplayDrive.DriverFixture(frameDriver);
         frameDriver.setBk2Movie(movie,
                 TraceReplayBootstrap.recordingStartFrameForTraceReplay(trace));
@@ -1022,51 +1029,94 @@ public final class TraceCaptureTool {
         System.out.println("=== VERIFY complete ===");
     }
 
-    /**
-     * Resolves {@code --trace} against the catalog by directory name, or by
-     * 0-based catalog index, or as a direct filesystem path to a trace dir.
-     *
-     * <p>Multi-segment trace <em>runs</em> ({@link TraceEntry#isRun()}) share
-     * the catalog with ordinary single-segment traces but are not capturable:
-     * a run drives the engine through mode changes (level to special/bonus stage
-     * and back), which this single-scene capture pipeline does not follow. When
-     * a spec resolves to a run, {@link #requireCapturable} rejects it up front
-     * with a clear message instead of failing opaquely mid-capture — capture the
-     * run's individual segments (each an ordinary trace) instead.
-     */
+    /** Resolves the shared catalog for capture and for the cartridge benchmark. */
     static TraceEntry resolveTrace(String spec) {
-        Path catalogDir = Path.of(GameServices.configuration()
-                .getString(SonicConfiguration.TRACE_CATALOG_DIR));
-        List<TraceEntry> entries = TraceCatalog.scan(catalogDir);
+        Path catalog = Path.of(GameServices.configuration().getString(SonicConfiguration.TRACE_CATALOG_DIR));
+        List<TraceEntry> entries = TraceCatalog.scan(catalog);
+        TraceEntry entry = findTrace(spec, entries);
+        if (entry == null) {
+            throw new UnmatchedTrace(spec, catalog, entries);
+        }
+        // Run capture can dispatch here once shared continuous replay is available.
+        return requireCapturable(entry);
+    }
 
-        // by 0-based catalog index
-        try {
-            int index = Integer.parseInt(spec.trim());
-            if (index >= 0 && index < entries.size()) {
-                return requireCapturable(entries.get(index));
+    private static final class UnmatchedTrace extends IllegalArgumentException {
+        private final Path catalog;
+        private final List<TraceEntry> entries;
+
+        private UnmatchedTrace(String spec, Path catalog, List<TraceEntry> entries) {
+            super("No trace matched '" + spec + "' (catalog " + catalog + " has " + entries.size() + " entries)");
+            this.catalog = catalog;
+            this.entries = entries;
+        }
+    }
+
+    /** Resolve the shared catalog first so cartridge names and indices retain their meaning. */
+    private static TraceEntry findTrace(String spec, List<TraceEntry> entries) {
+        int index = catalogIndex(spec);
+        if (index >= 0 && index < entries.size()) {
+            return entries.get(index);
+        }
+        for (TraceEntry entry : entries) {
+            if (entry.dir().getFileName().toString().equalsIgnoreCase(spec)) {
+                return entry;
             }
-        } catch (NumberFormatException ignored) {
-            // not an index
         }
 
-        // by trace directory name
-        for (TraceEntry e : entries) {
-            if (e.dir().getFileName().toString().equalsIgnoreCase(spec)) {
-                return requireCapturable(e);
-            }
-        }
-
-        // as a direct filesystem path to a trace dir
         Path asPath = Path.of(spec);
-        for (TraceEntry e : TraceCatalog.scan(asPath.getParent() != null
-                ? asPath.getParent() : asPath)) {
-            if (e.dir().equals(asPath) || e.dir().toAbsolutePath().equals(asPath.toAbsolutePath())) {
-                return requireCapturable(e);
+        Path absolute = asPath.toAbsolutePath().normalize();
+        for (TraceEntry entry : TraceCatalog.scan(asPath.getParent() == null ? asPath : asPath.getParent())) {
+            if (entry.dir().toAbsolutePath().normalize().equals(absolute)) {
+                return entry;
             }
         }
+        return null;
+    }
 
-        throw new IllegalArgumentException("No trace matched '" + spec
-                + "' (catalog " + catalogDir + " has " + entries.size() + " entries)");
+    private static HostedTraceCapture resolveHostedStage(Args args, Path catalog, List<TraceEntry> entries)
+            throws java.io.IOException {
+        Path literal = Path.of(args.trace()).toAbsolutePath().normalize();
+        HostedTraceCapture direct = HostedTraceCapture.resolve(literal, null, args.movie());
+        if (direct != null) {
+            return direct;
+        }
+
+        // CD stage discovery is also being added to the shared catalog. Until
+        // then, append these directories to preserve existing cartridge indices.
+        Path cdCatalog = catalog.resolve(GameId.SCD.code());
+        if (!Files.isDirectory(cdCatalog)) {
+            return null;
+        }
+        var known = entries.stream().map(e -> e.dir().toAbsolutePath().normalize())
+                .collect(Collectors.toSet());
+        List<Path> stages;
+        try (var children = Files.list(cdCatalog)) {
+            stages = children.filter(Files::isDirectory)
+                    .filter(dir -> !known.contains(dir.toAbsolutePath().normalize()))
+                    .filter(dir -> Files.isRegularFile(dir.resolve("metadata.json")))
+                    .filter(dir -> TraceFiles.resolve(dir, "physics.csv") != null)
+                    .sorted(Comparator.comparing(dir -> dir.getFileName().toString()))
+                    .toList();
+        }
+        int index = catalogIndex(args.trace());
+        if (index >= entries.size() && index - entries.size() < stages.size()) {
+            return HostedTraceCapture.resolve(stages.get(index - entries.size()), null, args.movie());
+        }
+        for (Path stage : stages) {
+            if (stage.getFileName().toString().equalsIgnoreCase(args.trace())) {
+                return HostedTraceCapture.resolve(stage, null, args.movie());
+            }
+        }
+        return null;
+    }
+
+    private static int catalogIndex(String spec) {
+        try {
+            return Integer.parseInt(spec.trim());
+        } catch (NumberFormatException ignored) {
+            return -1;
+        }
     }
 
     /**

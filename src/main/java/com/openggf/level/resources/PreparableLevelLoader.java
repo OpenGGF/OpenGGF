@@ -22,9 +22,8 @@ import java.util.concurrent.Callable;
  *   <li>{@link #installPreparedLevel} runs on the frame thread and performs
  *       everything the synchronous load does after construction (graphics
  *       publication, load-time palette overrides).</li>
- *   <li>The install frame is chosen by the transition owner exactly as before;
- *       a build that is not yet complete is joined there, never skipped, so
- *       preparation can only change timing, not gameplay state.</li>
+ *   <li>The transition owner chooses the install frame. A build that is not
+ *       available uses the synchronous load on that same frame.</li>
  * </ul>
  */
 public interface PreparableLevelLoader {
@@ -42,6 +41,24 @@ public interface PreparableLevelLoader {
     Callable<PreparedLevelBuild> prepareLevelBuildTask(int levelIndex, String mutationKey);
 
     /**
+     * Prepares the destination's ROM data without sampling any predecessor resource bank.
+     * Called from an event that knows the destination and its secondary PLC selection.
+     */
+    default Callable<PreparedLevelBuild> prepareResidentActTransitionTask(
+            int levelIndex, boolean omitSecondaryLevelPlc) {
+        return null;
+    }
+
+    /**
+     * Checks the prepared inputs against the load the executing transition owns now.
+     * A rejection takes the same synchronous path as a preparation miss.
+     */
+    default boolean transitionInputsStillMatch(
+            PreparedLevelBuild build, DeferredLevelResourceTracker deferredResources) {
+        return !deferredResources.hasExplicitPolicy();
+    }
+
+    /**
      * Installs a prepared build on the frame thread and returns the level
      * exactly as a synchronous {@code loadLevel(levelIndex)} would have.
      */
@@ -51,8 +68,8 @@ public interface PreparableLevelLoader {
      * Captures, on the frame thread, the inputs a synchronous {@code loadLevel(levelIndex)}
      * would use if it ran now, and returns the ROM-only task that builds that level from
      * them, or {@code null} when this load cannot be built ahead (it would read live level
-     * state beyond those inputs). Used once the game has committed to reloading a level
-     * (a death respawn's fade to black), so the decode runs during the fade.
+     * state beyond those inputs). Used during a committed zone-entry or death
+     * respawn fade so the decode can finish before the full load.
      */
     default Callable<PreparedLevelBuild> prepareReloadBuildTask(int levelIndex) {
         return null;

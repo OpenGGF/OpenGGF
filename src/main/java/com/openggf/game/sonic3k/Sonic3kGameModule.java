@@ -1,9 +1,14 @@
 package com.openggf.game.sonic3k;
 
 import com.openggf.audio.GameAudioProfile;
+import com.openggf.game.internal.LevelDebugPlacementProvider;
+import com.openggf.game.sonic3k.debug.Sonic3kLevelDebugPlacement;
 import com.openggf.game.Game;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
+import com.openggf.data.RomFingerprint;
+import com.openggf.data.RomIdentity;
+import com.openggf.data.RomIdentityTable;
 import com.openggf.game.GameOverFlowProvider;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
@@ -39,6 +44,8 @@ import com.openggf.game.sonic3k.objects.AizIntroTerrainSwap;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.game.sonic3k.scroll.Sonic3kScrollHandlerProvider;
 import com.openggf.game.sonic3k.sidekick.Sonic3kCnzCarryTrigger;
+import com.openggf.game.internal.TitleAttractDemo;
+import com.openggf.game.sonic3k.attract.Sonic3kAttractProgram;
 import com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageProvider;
 import com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardManager;
 import com.openggf.game.sonic3k.dataselect.S3kDataSelectManager;
@@ -93,6 +100,8 @@ import java.util.logging.Logger;
  * data select, special/bonus-stage providers, and level initialization hooks.
  */
 public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.SpriteTableBuildProfile {
+    @Override public java.util.List<String> getStockRunCharacters() { return java.util.List.of("sonic", "tails", "knuckles"); }
+
     @Override
     public PlacedRings placedRingEmission() {
         return PlacedRings.BEFORE_OBJECT_BUCKETS;
@@ -166,11 +175,15 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     private final Sonic3kGlobalAnimationState globalAnimationState =
             new Sonic3kGlobalAnimationState();
     private final Sonic3kLevelEventManager levelEventManager = new Sonic3kLevelEventManager();
+    private final com.openggf.game.internal.WallGrabSuppression wallGrabSuppression =
+            levelEventManager::isKnucklesBgRiseWallGrabSuppressed;
     private final Sonic3kTitleCardManager titleCardManager = new Sonic3kTitleCardManager();
     private final Sonic3kZoneRegistry zoneRegistry = new Sonic3kZoneRegistry();
     private final Sonic3kTitleScreenManager titleScreenProvider = new Sonic3kTitleScreenManager();
     private final Sonic3kLevelSelectManager levelSelectProvider = new Sonic3kLevelSelectManager();
     private final Sonic3kCheatFlags cheatFlags = new Sonic3kCheatFlags();
+    private final Sonic3kLevelDebugPlacement levelDebugPlacement = new Sonic3kLevelDebugPlacement(cheatFlags);
+    private boolean lockedOnDebugCatalogue;
     private final com.openggf.game.nativemenu.NativeTitleModeProvider nativeTitleModes =
             new com.openggf.game.sonic3k.competition.S3kNativeTitleModeProvider(
                     titleScreenProvider::standaloneSinglePlayerExit);
@@ -202,13 +215,38 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         return GameId.S3K;
     }
 
+    private RomByteReader boundAttractReader;
+    private Sonic3kAttractProgram attractProgram;
+
+    private Sonic3kAttractProgram attractProgram() {
+        var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
+        if (world == null) return null;
+        var rom = world.getDataSource().rom().orElse(null);
+        if (rom == null) return null;
+        try {
+            var reader = RomByteReader.fromRom(rom);
+            if (reader != boundAttractReader) {
+                boolean lockedOn = reader.size() == 0x400000 && RomIdentityTable.verify(RomIdentity.S3K,
+                        RomFingerprint.of(reader.slice(0, reader.size()))).isPresent();
+                attractProgram = lockedOn ? new Sonic3kAttractProgram(reader, specialStageProvider) : null;
+                boundAttractReader = reader;
+            }
+            return attractProgram;
+        } catch (java.io.IOException failure) {
+            throw new java.io.UncheckedIOException("Cannot bind the Sonic 3 & Knuckles attract program", failure);
+        }
+    }
+
     @Override
     public Game createGame(Rom rom) {
         try {
             activeGame = new Sonic3k(rom, globalAnimationState);
+            // The provider reads the locked-on DebugOffs and Sprite_Listing tables.
+            lockedOnDebugCatalogue = rom.getSize() >= 0x400000;
             return activeGame;
         } catch (java.io.IOException e) {
             activeGame = null;
+            lockedOnDebugCatalogue = false;
             LOGGER.severe("Failed to create S3K game: " + e.getMessage());
             return null;
         }
@@ -517,6 +555,14 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         return physicsProvider;
     }
 
+    private static final com.openggf.game.rules.GamePolicies POLICIES =
+            new com.openggf.game.rules.GamePolicies(com.openggf.game.rules.GameRules.SONIC_3K);
+
+    @Override
+    public com.openggf.game.rules.GamePolicies getPolicies() {
+        return POLICIES;
+    }
+
     @Override
     public WaterDataProvider getWaterDataProvider() {
         return new Sonic3kWaterDataProvider();
@@ -587,9 +633,26 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     private final com.openggf.game.internal.NativeLevelInputOwner nativeLevelInputOwner = this::handleNativeLevelInput;
     private final com.openggf.game.LevelInputOverlay nativeLevelInputOverlay = this::handleNativeLevelInput;
 
+    // loc_1693E (sonic3k.asm:30794-30809) needs at least 12 seconds of air to arm.
+    // loc_18CE4 (sonic3k.asm:34137-34145) reloads the timer but skips allocation underwater.
+    private static final com.openggf.game.internal.GlideLandingDustPolicy GLIDE_LANDING_DUST =
+            new com.openggf.game.internal.GlideLandingDustPolicy(false);
+
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == LevelDebugPlacementProvider.class && lockedOnDebugCatalogue) {
+            return type.cast(levelDebugPlacement);
+        }
+        if (type == TitleAttractDemo.class) return type.cast(attractProgram());
+        // HUD_AddToScore (sonic3k.asm:17681-17701) checks the capped score.
+        // loc_5C48A (sonic3k.asm:122965-122979) resets the threshold on Continue.
+        if (type == com.openggf.game.internal.ScoreAdditionPolicy.class)
+            return type.cast(com.openggf.game.internal.RetailScoreAdditionPolicy.SCORE_LIVES);
+        if (type == com.openggf.game.internal.GlideLandingDustPolicy.class)
+            return type.cast(GLIDE_LANDING_DUST);
+        if (type == com.openggf.game.internal.WallGrabSuppression.class)
+            return type.cast(wallGrabSuppression);
         if (type == com.openggf.game.sonic3k.objects.IczSnowboardArtLoader.CustomArt.class)
             return type.cast(levelEventManager.snowboardCustomArt());
         if (type == com.openggf.game.internal.ProfileSuperHostRules.class)
@@ -855,6 +918,8 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
 
         @Override
         public int resolveNativeId(CanonicalAnimation canonical) {
+            // CPU recovery asks for the generic flying pose before art is bound.
+            if (tails && canonical == CanonicalAnimation.FLY) canonical = CanonicalAnimation.TAILS_FLY;
             int familyId = com.openggf.game.AnimationFamilies.resolve(getAnimationFamilies(), canonical);
             if (familyId >= 0) return familyId;
             return tails ? -1 : Sonic3kAnimationIds.fromCanonical(canonical);
@@ -868,7 +933,11 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         }
     }
 
-    private static final class Sonic3kCrossGameDonorProvider implements CrossGameDonorProvider {
+    private static final class Sonic3kCrossGameDonorProvider implements CrossGameDonorProvider, com.openggf.game.internal.DonorLifeArt {
+        @Override public java.util.Map<Character, com.openggf.game.CharacterPresentation.Image> nameFont(com.openggf.data.Rom rom)
+                throws java.io.IOException { return Sonic3kCharacterFont.title(rom); }
+        @Override public int lifeArtAddress(String character) { return "tails".equals(character) ? com.openggf.game.sonic3k.constants.Sonic3kConstants.ART_NEM_TAILS_LIFE_ICON_ADDR : "knuckles".equals(character) ? com.openggf.game.sonic3k.constants.Sonic3kConstants.ART_NEM_KNUCKLES_LIFE_ICON_ADDR : com.openggf.game.sonic3k.constants.Sonic3kConstants.ART_NEM_SONIC_LIFE_ICON_ADDR; }
+
         @Override
         public java.util.function.BiFunction<AbstractPlayableSprite, com.openggf.game.ShieldType,
                 com.openggf.level.objects.ShieldObjectInstance> getShieldFactory() {

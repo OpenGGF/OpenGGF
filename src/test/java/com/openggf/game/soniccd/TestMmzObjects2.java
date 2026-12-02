@@ -2,6 +2,10 @@ package com.openggf.game.soniccd;
 
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
+import com.openggf.game.rewind.RewindSnapshotDiff;
+import com.openggf.game.rewind.identity.RewindIdentityTable;
+import com.openggf.game.rewind.schema.RewindCaptureContext;
+import com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.DynamicObjectEntry;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.SessionManager;
@@ -34,11 +38,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -171,6 +178,37 @@ class TestMmzObjects2 {
     }
 
     @Test
+    void twinWalkerUsesTopSolidOnEachPlatformDuringTheControllerTurn() throws Exception {
+        boot(CdStagePayload.R82A);
+        var manager = GameServices.level().getObjectManager();
+        var camera = GameServices.camera();
+        int x = camera.getX() + 0x90;
+        int y = camera.getY() + 0x50;
+        var walker = add(new MmzTwinWalker(new ObjectSpawn(x, y, 0x26, 0, 0, false, 0)));
+        runner.stepIdleFrames(2);
+
+        // One pixel of side overlap on the left must pass through TopSolidObject (common/solid_object.asm:240-244).
+        int edgeX = walker.getX() - 0x21;
+        sonic.setCentreX((short) edgeX);
+        sonic.setCentreY((short) (walker.getY() - 0x35));
+        sonic.setAir(true);
+        sonic.setXSpeed((short) 0x600);
+        sonic.setYSpeed((short) 0x5B0);
+        manager.update(camera.getX(), sonic, List.of(), 0, false, true, true);
+        assertEquals(edgeX, sonic.getCentreX());
+        assertEquals(0x600, sonic.getXSpeed());
+        assertTrue(sonic.getAir());
+
+        // The right pivot is a separate solid even though its own slot only tests the controller's lifetime.
+        var right = walker.rightPlatform();
+        sonic.setCentreX((short) right.getX());
+        sonic.setCentreY((short) (right.getY() - 0x29 - sonic.getYRadius() + 1));
+        manager.update(camera.getX(), sonic, List.of(), 0, false, true, true);
+        assertTrue(manager.isRidingObject(sonic, right));
+        assertFalse(manager.isRidingObject(sonic, walker));
+    }
+
+    @Test
     void bigbomBodyFallsThenPatrolsAndLightsItsFuseNearAPlayer() throws Exception {
         boot(CdStagePayload.R82A);
         sonic.setInvincibleFrames(4000);                 // loc_20696C: the hurt types skip an invincible player
@@ -194,6 +232,65 @@ class TestMmzObjects2 {
         runner.stepIdleFrames(0x1E);
         assertEquals(0x16, body.routine(), "Routine14 falls into Routine16 (:434-440)");
         assertEquals(3, live(0x23).size());
+
+        // Advance into the fuse animation, then force cold reconstruction of all three actors.
+        runner.stepIdleFrames(17);
+        var manager = GameServices.level().getObjectManager();
+        var registry = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+        var fuseSnapshot = registry.capture();
+        var whileFuseBurns = bigbomEntries();
+        runner.stepIdleFrames(154);
+        var afterExplosion = bigbomEntries();
+        assertTrue(afterExplosion.stream().anyMatch(entry -> entry.spawn().subtype() == 6), "explosion");
+        assertTrue(afterExplosion.stream().anyMatch(entry -> entry.spawn().subtype() == 8), "debris");
+        var explosionSnapshot = registry.capture();
+
+        manager.setRewindInPlaceRestoreEnabledForTest(false);
+        registry.restore(fuseSnapshot);
+        MmzBigbom restoredBody = (MmzBigbom) live(0x23).stream()
+                .filter(o -> o.getSpawn().subtype() == 2).findFirst().orElseThrow();
+        assertNotSame(body, restoredBody);
+        assertBigbomEntries(whileFuseBurns);
+        runner.stepIdleFrames(154);
+        assertBigbomEntries(afterExplosion);
+
+        // The controller and body retire before the last debris and explosion graphics.
+        runner.stepIdleFrames(20);
+        var detachedParts = bigbomEntries();
+        assertTrue(detachedParts.stream().anyMatch(entry -> entry.spawn().subtype() == 6), "explosion still active");
+        assertFalse(detachedParts.stream().anyMatch(entry -> entry.spawn().subtype() <= 2), "controller and body retired");
+        var detachedSnapshot = registry.capture();
+        registry.restore(explosionSnapshot);
+        assertBigbomEntries(afterExplosion);
+        registry.restore(detachedSnapshot);
+        assertBigbomEntries(detachedParts);
+    }
+
+    @Test
+    void bigbomRestoreRejectsSnapshotWithMissingBodyIdentity() throws Exception {
+        boot(CdStagePayload.R82A);
+        MmzBigbom controller = add(new MmzBigbom(at(0x08, -0x40, 0x23, 0)));
+        runner.stepIdleFrames(1);
+        var manager = GameServices.level().getObjectManager();
+        var state = controller.captureRewindState(manager.captureIdentityContext());
+        var bodyEntry = bigbomEntries().stream().filter(entry -> entry.spawn().subtype() == 2)
+                .findFirst().orElseThrow();
+        var absentBody = RewindCaptureContext.withIdentityTable(new RewindIdentityTable());
+        var target = new MmzBigbom(controller.getSpawn());
+
+        var failure = assertThrows(IllegalStateException.class, () -> target.restoreRewindState(state, absentBody));
+        assertTrue(failure.getMessage().contains("Missing required object reference"), failure::getMessage);
+        assertTrue(failure.getMessage().contains(bodyEntry.objectId().toString()), failure::getMessage);
+    }
+
+    private List<DynamicObjectEntry> bigbomEntries() {
+        return GameServices.level().getObjectManager().rewindSnapshottable().capture().dynamicObjects().stream()
+                .filter(entry -> entry.spawn().objectId() == 0x23)
+                .sorted(Comparator.comparingInt(DynamicObjectEntry::slotIndex)).toList();
+    }
+
+    private void assertBigbomEntries(List<DynamicObjectEntry> expected) {
+        assertEquals(List.of(), RewindSnapshotDiff.diffKey("bigbom", expected, bigbomEntries()));
     }
 
     @Test
@@ -226,5 +323,22 @@ class TestMmzObjects2 {
         assertEquals(-1, beetle.pauseTimer(), "the 61st call is the last that walks");
         runner.stepIdleFrames(29);
         assertEquals(60, beetle.pauseTimer(), "oVar34 reaches -30 on the 90th call and reloads 60 (:376-383)");
+    }
+
+    @Test
+    void scarabEnemyTouchHurtsSonicAcrossLayers() throws Exception {
+        boot(CdStagePayload.R81B);
+        add(new MmzScarab(at(0x50, -0x20, 0x2F, 0x80)));
+        runner.stepIdleFrames(2);
+        MmzScarabBody beetle = live(0x2F).stream().filter(MmzScarabBody.class::isInstance)
+                .map(MmzScarabBody.class::cast).findFirst().orElseThrow();
+
+        // loc_206CD8 (r8/player_object_collide.asm:456-463): the right side of this $F0 beetle uses enemy touch.
+        if (signals().stageLayer() == 0) signals().flipStageLayer();
+        sonic.setRingCount(1);
+        sonic.setCentreX((short) (beetle.getX() + 6));
+        sonic.setCentreY((short) beetle.getY());
+        GameServices.level().getObjectManager().runTouchResponsesForPlayer(sonic, 3);
+        assertTrue(sonic.isHurt());
     }
 }

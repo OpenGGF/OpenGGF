@@ -186,8 +186,8 @@ public final class SpritePieceRenderer {
         if (piece == null || consumer == null) {
             return;
         }
-        preparePiece(piece, originX, originY, basePatternIndex, defaultPaletteIndex,
-                frameHFlip, frameVFlip, false, preparedPiece -> renderPreparedPiece(preparedPiece, consumer));
+        SpriteMappingEmitter.emit(piece, originX, originY, basePatternIndex, defaultPaletteIndex, frameHFlip, frameVFlip,
+                false, null, null, consumer, null, null);
     }
 
     public static void renderPieces(
@@ -204,8 +204,8 @@ public final class SpritePieceRenderer {
             return;
         }
         for (SpriteFramePiece piece : pieces) {
-            preparePiece(piece, originX, originY, basePatternIndex, defaultPaletteIndex,
-                    frameHFlip, frameVFlip, false, preparedPiece -> renderPreparedPiece(preparedPiece, consumer));
+            renderPiece(piece, originX, originY, basePatternIndex, defaultPaletteIndex, frameHFlip, frameVFlip,
+                    consumer);
         }
     }
 
@@ -223,74 +223,17 @@ public final class SpritePieceRenderer {
         if (piece == null || consumer == null) {
             return;
         }
-        int widthTiles = piece.widthTiles();
-        int heightTiles = piece.heightTiles();
-        int widthPixels = widthTiles * Pattern.PATTERN_WIDTH;
-        int heightPixels = heightTiles * Pattern.PATTERN_HEIGHT;
-
-        int pieceXOffset = piece.xOffset();
-        int pieceYOffset = piece.yOffset();
-        boolean pieceHFlip = piece.hFlip();
-        boolean pieceVFlip = piece.vFlip();
-
-        if (frameHFlip) {
-            pieceXOffset = -pieceXOffset - widthPixels;
-            pieceHFlip = !pieceHFlip;
-        }
-        if (frameVFlip) {
-            pieceYOffset = -pieceYOffset - heightPixels;
-            pieceVFlip = !pieceVFlip;
-        }
-
-        int pieceX = originX + pieceXOffset;
-        int pieceY = originY + pieceYOffset;
-        // If defaultPaletteIndex is negative, use piece's palette directly (absolute).
-        // Otherwise, ADD piece's palette to the default (matching Sonic 2 art_tile behavior
-        // where the pattern name word is added to art_tile, including palette bits).
-        int paletteIndex;
-        if (defaultPaletteIndex < 0) {
-            paletteIndex = piece.paletteIndex();
-        } else {
-            int paletteBankBits = (piece.paletteIndex() & ~0x3) != 0
-                    ? piece.paletteIndex() & ~0x3 : defaultPaletteIndex & ~0x3;
-            int paletteLineLowBits = (piece.paletteIndex() + defaultPaletteIndex) & 0x3;
-            paletteIndex = paletteBankBits | paletteLineLowBits;
-        }
-
-        consumer.render(new PreparedPiece(
-                pieceX,
-                pieceY,
-                widthTiles,
-                heightTiles,
-                basePatternIndex + piece.tileIndex(),
-                piece.tileIndex() & 0x7FF,
-                paletteIndex,
-                pieceHFlip,
-                pieceVFlip,
-                piece.priority(),
-                globalHighPriority,
-                SpriteMaskReplayRole.NORMAL,
-                0,
-                widthTiles,
-                0,
-                heightTiles,
-                null));
+        SpriteMappingEmitter.emit(piece, originX, originY, basePatternIndex, defaultPaletteIndex, frameHFlip, frameVFlip,
+                globalHighPriority, null, consumer, null, null, null);
     }
 
     public static void renderPreparedPiece(PreparedPiece piece, TileConsumer consumer) {
         if (piece == null || consumer == null) {
             return;
         }
-        toGraphicsPiece(piece).forEachTile(consumer::render);
-    }
-
-    // Compatibility snapshot for direct rendering; SAT ingress owns its own boundary copy.
-    private static SpritePiece toGraphicsPiece(PreparedPiece piece) {
-        return new SpritePiece(piece.x(), piece.y(), piece.widthTiles(), piece.heightTiles(),
-                piece.firstPatternIndex(), piece.rawTileWordLow11(), piece.paletteIndex(),
-                piece.hFlip(), piece.vFlip(), piece.piecePriority(), piece.globalHighPriority(),
-                piece.maskReplayRole(), piece.startColTile(), piece.colCountTiles(),
-                piece.startRowTile(), piece.rowCountTiles(), piece.debugSource());
+        SpritePiece.forEachTile(consumer::render, piece.x(), piece.y(), piece.widthTiles(), piece.heightTiles(),
+                piece.firstPatternIndex(), piece.paletteIndex(), piece.hFlip(), piece.vFlip(),
+                piece.startColTile(), piece.colCountTiles(), piece.startRowTile(), piece.rowCountTiles());
     }
 
     public static FrameBounds computeFrameBounds(

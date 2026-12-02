@@ -1,6 +1,7 @@
 package com.openggf.stageplay;
 
 import com.openggf.game.ModApi;
+import com.openggf.catalog.StockGameCatalog;
 
 import java.util.HashSet;
 import java.util.List;
@@ -425,7 +426,7 @@ public record StageplayDocument(int version, String name, int durationFrames, in
             name = label(name, "actor name");
             gameId = game(gameId);
             require(character != null && switch (gameId) {
-                case "s1" -> character.equals("sonic");
+                case "s1", "scd" -> character.equals("sonic");
                 case "s2" -> character.equals("sonic") || character.equals("tails");
                 case "s3k" -> character.equals("sonic") || character.equals("tails") || character.equals("knuckles");
                 default -> false;
@@ -883,7 +884,7 @@ public record StageplayDocument(int version, String name, int durationFrames, in
     public enum AudioKind { ROM_MUSIC, ROM_SFX, VOICE, MUSIC_STOP }
 
     private static String game(String value) {
-        require("s1".equals(value) || "s2".equals(value) || "s3k".equals(value), "Unknown gameId: " + value);
+        require(StockGameCatalog.isStockCode(value), "Unknown gameId: " + value);
         return value;
     }
 

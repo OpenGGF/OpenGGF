@@ -11,8 +11,17 @@ public final class FadeManagerInternalAccess {
                 .bindWhiteFadePresentation(paletteWhiteFade, fromWhiteVintsPerStep);
     }
 
+    public static boolean isNextUpdateDeferred(FadeManager fade) {
+        return fade.isNextUpdateDeferred();
+    }
+
     /** Native palette routines may retain counted waits after their colour steps. */
     public static void startFadeFromWhite(FadeManager fade, Runnable onComplete, int terminalNoOpFrames) {
         java.util.Objects.requireNonNull(fade, "fade").startFadeFromWhite(onComplete, terminalNoOpFrames);
+    }
+
+    public static void startFadeToWhite(FadeManager fade, Runnable onComplete, int passesPerChannel) {
+        if (passesPerChannel < 7) throw new IllegalArgumentException("Whiteout must reach white");
+        java.util.Objects.requireNonNull(fade, "fade").startFadeToWhite(onComplete, 0, passesPerChannel);
     }
 }

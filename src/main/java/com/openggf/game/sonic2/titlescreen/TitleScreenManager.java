@@ -5,9 +5,12 @@ import com.openggf.game.CharacterPresentation.Host;
 import com.openggf.game.CharacterPresentation.TitlePart;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.PlayerInputState;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.sonic2.audio.Sonic2Music;
+import com.openggf.game.sonic2.options.Sonic2NativeModeProvider;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.audio.Sonic2SmpsConstants;
 import com.openggf.game.TitleScreenProvider;
@@ -55,7 +58,8 @@ import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPresse
  *   <li>Lines 192-207 (rows 24-25): Scroll + ripple effect</li>
  * </ul>
  */
-public class TitleScreenManager implements TitleScreenProvider {
+public class TitleScreenManager implements TitleScreenProvider,
+        com.openggf.game.internal.TitleAttractDemo.TitleClock {
     private TitleCharacterPresentation titleLead;
     private TitleCharacterPresentation titleSidekick;
     private boolean titleCharactersResolved;
@@ -85,6 +89,7 @@ public class TitleScreenManager implements TitleScreenProvider {
     // Scrolling - camera starts at -0x280 per disassembly line 4447
     private int cameraX = -0x280;
     private int frameCounter = 0;
+    private int attractTitleTicks;
 
     // Fade timing
     private int fadeTimer = 0;
@@ -363,6 +368,9 @@ public class TitleScreenManager implements TitleScreenProvider {
         clearCompetitionExitPalette();
         LOGGER.info("Initializing title screen");
 
+        // SegaScreen (s2.asm:4095-4099) submits MusID_Stop through PlayMusic.
+        GameServices.audio().playMusicMailboxNativeRequest(Sonic2SmpsConstants.CMD_STOP_ALL);
+
         // Load data if not already loaded
         if (!dataLoader.isDataLoaded()) {
             dataLoader.loadData();
@@ -385,6 +393,7 @@ public class TitleScreenManager implements TitleScreenProvider {
         creditTextCached = false;
         cameraX = -0x280;  // From disassembly: move.w #-$280,(Camera_X_pos).w
         frameCounter = 0;
+        attractTitleTicks = 0;
         introComplete = false;
         musicPlaying = false;
         sonicPaletteLoaded = false;
@@ -542,9 +551,19 @@ public class TitleScreenManager implements TitleScreenProvider {
         if (segaLogoFadePhase == SegaLogoFadePhase.FADING_OUT) {
             return;
         }
-        GameServices.audio().stopSegaPcm();
+        // TitleScreen (s2.asm:4238-4247) submits MusID_Stop before fading.
+        // zPlaySegaSound (s2.sounddriver.asm:1603-1638) exits when QueueToPlay changes.
+        GameServices.audio().playMusicMailboxNativeRequest(Sonic2SmpsConstants.CMD_STOP_ALL);
         segaLogoFadePhase = SegaLogoFadePhase.FADING_OUT;
         segaLogoFadeTimer = 0;
+    }
+
+    @Override public int attractTitleTicks() { return attractTitleTicks; }
+
+    @Override
+    public void initializeDirectTitle() {
+        initialize();
+        beginIntroTextScreen();
     }
 
     private void beginIntroTextScreen() {
@@ -654,6 +673,8 @@ public class TitleScreenManager implements TitleScreenProvider {
     }
 
     private void updateActive(InputHandler input) {
+        // Vint_Title (s2.asm:679-685) debits Demo_Time_left before TitleScreen_Loop.
+        attractTitleTicks++;
         // Auto-scroll background
         cameraX++;
         frameCounter++;
@@ -666,8 +687,14 @@ public class TitleScreenManager implements TitleScreenProvider {
         if (introComplete) {
             updateMenuSelection(input.logical());
             if (!skippedIntro && nativeStartPressed(input)) {
+                // TitleScreen_Loop (s2.asm:4513-4525) clears Continue_count before branching.
+                var gameState = GameServices.gameStateOrNull();
+                if (gameState != null) {
+                    NativeGameStateOps.restoreContinues(gameState, 0);
+                }
                 exitAction = switch (titleSelection) {
-                    case 0 -> TitleScreenAction.ONE_PLAYER;
+                    case 0 -> requestsNativeLevelSelect(input.logical().player1())
+                            ? TitleScreenAction.LEVEL_SELECT : TitleScreenAction.ONE_PLAYER;
                     case 1 -> TitleScreenAction.TWO_PLAYER;
                     default -> TitleScreenAction.OPTIONS;
                 };
@@ -676,6 +703,15 @@ public class TitleScreenManager implements TitleScreenProvider {
                 LOGGER.info("Title screen exiting");
             }
         }
+    }
+
+    /** TitleScreen_Loop (s2.asm:4533-4550) checks the options unlock and P1's held A. */
+    private static boolean requestsNativeLevelSelect(PlayerInputState player) {
+        if ((player.actionHeldMask() & com.openggf.control.InputActionMasks.ACTION_A) == 0) {
+            return false;
+        }
+        var nativeModes = GameServices.module().getGameService(Sonic2NativeModeProvider.class);
+        return nativeModes != null && nativeModes.optionsState().isLevelSelectUnlocked();
     }
 
     /** Obj0F_Main (s2.asm:27205-27235), both pad press bytes ORed before ordered tests. */
@@ -2028,6 +2064,7 @@ public class TitleScreenManager implements TitleScreenProvider {
         flashingStarVisible = false;
         cameraX = -0x280;
         frameCounter = 0;
+        attractTitleTicks = 0;
         fadeTimer = 0;
         introTextTimer = 0;
         segaLogoTimer = 0;

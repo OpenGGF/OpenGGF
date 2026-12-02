@@ -8,56 +8,212 @@ deliberate bug-fixes of ROM data), see
 
 For general (cross-game) bugs, see [known-bugs.md](known-bugs.md).
 
-## Ordinary Knuckles boss-glide exit is held — 2026-11-08
+## Hidden Palace is missing from S3K object discovery
 
-`Touch_Enemy .bossnotdefeated` (sonic3k.asm:20961-20977) ends active character 2
-flight with flag 2, animation `$21` and default radii, without moving the centre or
-setting airborne status. The generic S3K ordinary rebound still retains active
-glide. Local component `60b2e6137` models the native tail and advances Mega, but
-introduces a maintained solo Knuckles/800px SOZ end-boss route failure. The
-[bounded observations and held decision](../architecture/validation/levels/s3k-aiz2.md#ordinary-boss-glide-rebound--2026-11-07)
-are preserved; the component is excluded from this delivery rather than weakening
-route assertions or tuning runtime/input constants. Both unsuccessful controller
-hypotheses are discarded, and the original destination rules/touch tests remain.
+`Sonic3kObjectProfile.LEVELS` includes Hidden Palace, but `LEVEL_ZONE_ACT` has
+no entry for its `$1601` payload. The stock `ObjectDiscoveryTool` iterates
+every configured level, and `loadObjects` dereferences the missing mapping
+when the scan reaches Hidden Palace. The 25-level checklist excludes it.
 
-Removal condition: qualify the native hit transition together with all six
-maintained SOZ routes through eight hits, capsule/results/redraws, graph rewind
-and playable LRZ; preserve other characters, velocity-only contacts, KiS2 and
-baseline-agreeing trace rows. The precise SOZ fatal-contact ownership and broader
-route/pixel parity are not established by the measured native hit writes.
+Remove this entry once the stock discovery tool scans all configured levels
+and the regenerated checklist includes Hidden Palace's object placements.
 
-## Mega Chopper shake escape counts held directions, not new presses — 2026-11-05
+## Blue Spheres fixed-stage support (owner decision)
 
-`Check_LRControllerShake` (sonic3k.asm:179972-179993) counts a change only when
-Left or Right is newly pressed. `MegaChopperBadnikInstance.processShakeEscape`
-reads the held Left/Right state, so an overlapping pattern such as pressing Left
-while Right is still held counts differently from the ROM. Strict alternation,
-as the HCZ1 route controller uses, counts the same in both. Found while fixing
-the HCZ1 first-fan route regression for 0.7. Removal condition: count newly
-pressed directions as the ROM does, with a focused overlap-pattern test.
+DetermineWhichGame (sonic3k.asm:319-355) routes the supported Sonic 2 serials
+to Knuckles in Sonic 2 and the Sonic 3 serial to Sonic 3 & Knuckles.
+sub_4CCA6 (sonic3k.asm:100423-100465) selects the full Blue Spheres game for
+both supported Sonic 1 revisions. Other eligible cartridges take the
+single-stage route, where sub_4CD18 (sonic3k.asm:100470-100605) derives
+layout pieces from the attached ROM's header fields.
+
+The fixed-stage route is unreachable with supported media. Adding cartridge
+support for that route or exposing fixed stages as an engine feature awaits
+an owner decision.
+
+## S3K PAL songless fades omit the extra driver service
+
+`zVInt` (Sound/Z80 Sound Driver.asm:470-499) uses the global PAL divider to
+repeat `zUpdateEverything`. The extra update also runs `zDoMusicFadeOut`
+(Sound/Z80 Sound Driver.asm:2331-2355) while music slots are empty. OpenGGF
+selects the PAL repeat rule from a loaded song, so songless fades take one
+step of the delay per V-blank in both forward and direct-read presentation.
+
+Remove this entry once the PAL host services the divider without a loaded song
+and tests verify the terminal stop on the correct V-blank.
+
+## Level select cartridge and launch boundaries
+
+- **Standalone tables (0.9).** Standalone Sonic 3 still uses the engine's
+  legacy list. Its own `LS_Level_Order` and `LevelSelectText`
+  (`s3.asm:8542-8571` and `s3.asm:9089-9104`) need separate qualification.
+  Standalone Sonic & Knuckles also retains the legacy screen. In the native
+  source, `LevelSelect_PressStart` (`sonic3k.asm:10121-10129`),
+  `LevelSelect_SpecialStageCheck` (`sonic3k.asm:10163-10167`) and
+  `loc_7DBA` (`sonic3k.asm:10243-10253`) apply its cartridge-specific
+  team, zone and special-stage rules.
+- **Direct mini-game lifecycle.** The locked-on menu can load both bonus
+  interiors and both special-stage banks. Its direct bonus restart rebuilds
+  the interior without carrying the exit ring and shield state that
+  `loc_4A024` (`sonic3k.asm:96716-96733`) and
+  `loc_4BC6A` (`sonic3k.asm:99035-99049`) save.
+- **Sound-test audio.** `zPlaySoundByIndex` (Sound/Z80 Sound Driver.asm:1641-1655)
+  accepts unused SFX slots `$DD–$DF`. The engine's SFX loader does not load
+  those slots.
+- **Removal condition.** Qualify each standalone table and its dispatch
+  against its own cartridge, carry the direct bonus restart state, and
+  verify the three unused sound IDs against the ROM before adding their audio
+  content.
+
+## S3K sidekick death checks can read a cached boundary
+
+`Tails_Check_Screen_Boundaries` (sonic3k.asm:28447-28483) and the hurt-stop
+routine `sub_15716` (sonic3k.asm:29256-29273) read the live camera limit.
+The engine's CPU controller can override that limit with a cached value from a
+level load or event. During the AIZ2 ship loop, the event mirror can also take
+the farther-down of the live and target limits. A mismatch can change the frame
+the sidekick crosses the kill plane.
+
+Remove this entry once the normal and hurt-stop tests use the camera word
+visible on the sidekick's native slot, with replay coverage across a resize.
+
+## Special-stage award presentation and persistence details
+
+- `SaveGame_SpecialStage` (sonic3k.asm:15966-15999) writes the Continue byte at
+  results entry and leaves the saved life byte alone. OpenGGF captures the save
+  after results and includes the live life count. Close this gap when active-slot
+  tests verify both the write boundary and the untouched saved life byte.
+- The level HUD caps its display at 99 lives. `HUD_Lives` (sonic3k.asm:18185-18238)
+  uses the live byte for two tile lookups even in No Save. Test the ROM's
+  overflow tiles before closing this gap.
+- The rotating Slot Machine bonus stage's `loc_4BE10` (sonic3k.asm:99218-99225)
+  awards a Continue upon reaching 50 rings. Java's separate bonus-stage ring
+  path increments a deferred life instead. Close this gap when a native route
+  verifies the Continue count and life count before and after the bonus stage.
+
+
+## Standalone S&K Chaos Special Stage layouts
+
+`sub_85B0` (sonic3k.asm:10845-10865) selects the decompressed S&K layout
+table when `SK_alone_flag` is set. `loc_8630` (sonic3k.asm:10893-10906)
+then skips the lock-on address adjustment. Tier 1 gap 5 in the standalone cartridge
+audit identified that `Sonic3kSpecialStageManager.loadRomData` sends ordinary
+Chaos stages to the Sonic 3 table at `$26A0E0`, above the standalone image's
+`$200000` limit. The source confirms the address mismatch. The audit did
+not reproduce the resulting load failure.
+
+Deferred to 0.9. Remove this entry when ordinary giant-ring entry from the
+standalone cartridge loads the S&K Chaos layout bank, with ROM-backed
+coverage across the seven layouts.
+
+## Standalone Sonic 3 and Sonic & Knuckles title attract demos
+
+The original Sonic 3 title cycles Angel Island, Hydrocity and Marble Garden
+without a Special Stage (loc_3978 and DemoLevels, s3.asm:5058-5093). The
+standalone Sonic & Knuckles title has its own timer and rotates through
+Mushroom Hill, Flying Battery, Sandopolis and the second S&K Special Stage
+(loc_546C, sonic3k.asm:6655-6703).
+Both standalone cartridges still remain on the title after the idle timeout.
+Remove this entry when the 0.9 standalone titles use their own cartridge
+tables, player selections and return paths.
+
+## HCZ geyser child lifetimes and cleanup sound commands
+
+The water-wall parent's lifetime is covered by the
+[HCZ1 water-wall checks](../architecture/validation/levels/s3k-hcz1-sonic.md#water-wall-lifetime-and-spray-admission).
+Its children and the cleanup audio still differ from the ROM.
+
+- `HCZGeyserDebris_MoveInWater` (sonic3k.asm:65088-65093) and
+  `HCZGeyserSpray_Fall` via `HCZGeyserSpray_Animate` (sonic3k.asm:65100-65115)
+  check the previous render pass's bit 7 before queuing `Draw_Sprite`.
+  Java checks the current sprite bounds after moving the sinking debris and
+  falling spray.
+- `HCZGeyserSpray_OnWater` (sonic3k.asm:65118-65125) also checks the previous
+  render bit and retires when `Animate_Sprite` changes the routine. Java runs
+  the surface spray without that render-bit check and deletes it after 13
+  animation ticks.
+- `HCZGeyserSplash_Animate` (sonic3k.asm:65128-65135) checks the previous
+  render bit and retires when `Animate_SpriteIrregularDelay` changes the
+  routine. Java uses eight fixed three-frame ticks without the render-bit check.
+- `HCZWaterWall_Horizontal_UpdateChildSprites` (sonic3k.asm:65016-65029)
+  submits `cmd_MutePSG` then `cmd_StopSFX` at cleanup entry.
+  `HCZWaterWall_Vertical_Fall` (sonic3k.asm:65327-65343) submits
+  `cmd_StopSFX`, `cmd_MutePSG`, then `cmd_StopSFX`. Java omits both
+  transitions' audio commands. The two-slot `Play_SFX` queue
+  (sonic3k.asm:1515-1533) determines which commands reach the sound driver.
+
+Remove the entry once tests verify each child's previous-render-bit and
+native animation retirement, including slot release across rewind, and
+both cleanup transitions deliver the native sound-command effects with
+the ROM's queue admission and ordering.
 
 ## LBZ final boss laser heads skip their Obj_FlickerMove flight — 2026-11-01
 
-`Child_Draw_Sprite_FlickerMove` turns a laser head whose segment detaches into
-`Obj_FlickerMove` debris: it sets the head's status bit 7, gives it an indexed
-velocity and lets it fall until it leaves the screen (sonic3k.asm:178205-178215).
-`LbzFinalBoss1Instance.LaserHeadChild` retires instead. A muzzle that is still
-blinking or charging (`loc_73270` / `loc_732A8`) keeps refreshing from that
-moving head in the ROM; the engine muzzle holds the head's last position. The
-retirement also frees the head's SST slot earlier than the ROM. Removal
-condition: model the head's FlickerMove flight and slot lifetime, then let the
-muzzle follow it.
+`Child_Draw_Sprite_FlickerMove` turns a detached turret's laser heads into
+`Obj_FlickerMove` debris in their existing slots. It sets status bit 7, clears
+the heads' collision flags and gives them indexed velocities
+(sonic3k.asm:178205-178217). `Obj_FlickerMove` runs the flight and queues
+off-screen deletion (sonic3k.asm:179086-179100). Develop retires the heads
+immediately.
+A muzzle that is blinking or charging keeps following the moving head in
+`loc_73270` and `loc_732A8` (sonic3k.asm:152796-152817).
 
-## AIZ hollow tree Player 2 standing-bit leak is not modelled — 2026-10-31
+The Knuckles LBZ2 comparison uses a native BizHawk 2.11 / Genesis Plus GX BK2
+recording starting at movie offset 222779. The develop, held-flight, and
+grab-range runs used base `d5335e3b25` and a post-dispatch slot and RNG probe.
+The held flight and rewind witness are at
+`38c01422e4c21e8ba290c81687847b9588a4fd61` on the unmerged
+`bugfix/ai-lbz-laser-heads` branch, following the park note `d3389e3f53`.
+[Diagnostic run and disposition](../architecture/audits/2026-11-29-lbz-laser-head-flight.md)
+[Recording metadata](../../src/test/resources/traces/s3k/runs/s3k-knuckles-complete-superemeralds/lbz_2/metadata.json)
 
-`AIZHollowTree_CheckPlayers` (sonic3k.asm:43693-43707) ships with
-`addq.b #p2_standing_bit-p1_standing_bit,d6`. While Player 1 rides the tree, d6
-still holds whatever `Perform_Player_DPLC` left behind, so Player 2 tests an
-unrelated status bit and can grab or release the tree erratically.
-`AizHollowTreeObjectInstance` always uses Player 2's own bit, which is the
-`FixBugs` branch. Removal condition: derive the residual d6 value from the
-player DPLC routines as a semantic rule (not register emulation) and apply it
-to Player 2's ride test, or record a user-authorised exception.
+| Row | Native | Develop and held flight |
+| --- | --- | --- |
+| 1086, 1218 | Slots 11/12 and then 13/14 enter `Obj_FlickerMove`. At 1086 the first pair starts at Y `$03A9`. | Develop frees each pair on detachment. The held patch keeps both pairs. The diagnostic run measured its first pair starting eight pixels low at Y `$03B1`. The engine detaches from the prior segment position. Native `loc_730B0` (sonic3k.asm:152639-152643) refreshes the segment before `sub_7361E` (sonic3k.asm:153149-153169) tests the detach bit. Held flight releases slots 11 and 14 one row early, at 1140 and 1280. |
+| 1238–1278 | The last muzzle in slot 17 fires at `$4390,$0392` at 1238. It schedules deletion at 1273 and clears slot 17 at 1274. | The frozen muzzle fires from `$43B8,$0399` on develop. Flight brings it to `$4390,$039A`. The held bolt stops after its 1273 trail draw. Develop draws once more per row from 1274 through 1278, first splitting the seed at 1274 (`$4351438B` versus `$512A4C93` with flight). The extra occupied head slots also move the bottom-segment explosion controller from 36 to 38 at 1252. The two engine seeds stay equal through 1273. |
+| 1454–1544 | Big Arm enters in slot 6. The parent-following defeat shower in slot 7 switches to delete at 1454 and clears at 1455. The Robotnik head is in 16 and the arm controller and grab sensor take 7 and 14 at 1544. | Both runs start Big Arm in 6 and keep the old shower in 7 until 1636. It still advances RNG at 1455. The Robotnik head is in 11, the arm controller in 9 and the grab sensor in 23. |
+| 2054, 2110 | The second Big Arm movement draw selects 6. The sensor in slot 14 is at `$436C,$03C8` at 2110. Knuckles stays at `$439D,$03CC` and is first grabbed at 2122. | The movement draw in slot 6 selects 2 on develop and 6 with flight. Both admit Knuckles from `$4389,$03CC` at 2110. Slot 23 snaps him to `$436C,$03AF` on develop or `$436C,$03C8` with flight. |
+| 2909 | Knuckles X is `$43BC`. | Develop matches X. Flight has X `$43B4`, the first newly mismatched row and field. |
+
+The held heads cannot hit Knuckles directly. The first seed difference between
+the two builds comes from the bolt's shorter travel and its five fewer calls to
+the trail RNG
+in `loc_732F6` (sonic3k.asm:152841-152859) and
+`sub_734E4` (sonic3k.asm:153037-153044).
+Big Arm chooses its starting height and velocity from that stream in
+`loc_74F24` (sonic3k.asm:155404-155427). Both engine grabs at 2110 also
+use a box with an inflated upper edge. `word_74C84` gives a lower offset
+of `-$10` and a span of `$20` on each axis, so `Check_PlayerInRange`
+excludes `+$10`. The engine admits as far as `+$1F` and accepts Knuckles
+at `+$1D` X in both builds (sonic3k.asm:155144-155188,180085-180118).
+
+The handoff is part of the existing LBZ2 trace frontier. The subtype-4
+defeat shower uses `Obj_WaitForParent` (sonic3k.asm:176817-176825), which follows
+the boss and schedules deletion when `loc_73070` sets the parent's bit 5
+(sonic3k.asm:152619-152628). The engine shower retains copied coordinates
+and its own timer after handoff. Both engine builds also miss the native RNG
+advance on the first detachment at row 1086.
+[LBZ2 trace frontier](../architecture/audits/2026-11-02-test-failure-triage.md#consolidated-remaining-inventory)
+
+**Parked.** All runs completed 6,309 comparisons over 6,444 planned rows
+with zero skipped tests. The first mismatch in every run was rings at row 76.
+
+| Replay configuration | Error groups | First grab |
+| --- | ---: | ---: |
+| Develop | 263 | 2110 |
+| Held flight | 269 | 2110 |
+| Flight with native grab bounds | 317 | 2115 |
+
+Held flight introduced 11 newly mismatched row/field cells and corrected 393.
+In the diagnostic run, the grab-bounds correction passed the focused boundary
+test. Its replay grab still came seven rows early, and its first additional
+mismatch against develop was the player mapping frame at row 2123.
+
+**Removal condition.** Implement native segment refresh and deferred slot
+deletion for the heads. Restore the subtype-4 shower's parent-following
+position and handoff lifetime while preserving rewind reference closure.
+Require the native replay to stay at or below 263 error groups with zero
+new mismatches.
 
 ## Entry snapshot picture differences — 2026-11-03
 
@@ -309,7 +465,7 @@ Entries should include:
 36. [S3K Sound Driver: PSG Stale-IX Writes and Mailbox Items Still Open](#s3k-sound-driver-psg-stale-ix-writes-and-mailbox-items-still-open)
 37. [SOZ Act 2 Pushable Rock Puzzle Reachability Unverified](#soz-act-2-pushable-rock-puzzle-reachability-unverified)
 38. [SOZ Recording: Presentation Certification](#soz-recording-presentation-certification)
-39. [S3K Cheat Flags Have No Consumers Yet](#s3k-cheat-flags-have-no-consumers-yet)
+39. [Remaining S3K Cheat Paths](#remaining-s3k-cheat-paths)
 40. [Gumball Exit: Title-Card Loop and Load Span Not Row-Matched](#gumball-exit-title-card-loop-and-load-span-not-row-matched)
 41. [S3K Mega Run Chain: Duplicate VINT_SERVICE Boundary in Segment 0](#s3k-mega-run-chain-duplicate-vint_service-boundary-in-segment-0)
 42. [Doomsday: Presentation Gaps and Unseeded Entry](#doomsday-presentation-gaps-and-unseeded-entry)
@@ -6330,6 +6486,24 @@ against `sub_32F56` (sonic3k.asm:68990-69032) and Obj_Bumper
 
 ---
 
+## MGZ2 background lift and dynamic slot admission
+
+`loc_518C0` (sonic3k.asm:107062-107065) and `loc_51AA4`
+(sonic3k.asm:107267-107272) allocate the MGZ2 background movers in a dynamic
+slot after selecting the terrain routine. If the object table is full, the
+ROM keeps the selected terrain routine but has no mover. The engine dispatches
+both movers through the existing zone-event phase after player movement,
+without checking capacity. Close this gap when both movers respect native
+slot admission and the terrain routine survives an exhausted table.
+
+`loc_51B00` (sonic3k.asm:107316-107322) also copies `Camera_X_pos_copy`
+to the camera minimum for both movers. The lower-route event still uses the
+live camera X. Once a mover starts, that routine replaces its object update
+with `loc_51B1C` (sonic3k.asm:107324-107333), which clears wall-grab suppression
+on completion. The engine still stops dispatching the active mover when the
+terrain routine leaves the rising state. Check both behaviours when moving
+the events to native object lifetimes.
+
 ## MGZ Swinging Platform Endpoint: Fractional Input Ownership
 
 - **Location** — `MGZSwingingPlatformObjectInstance.hasLaterSlotRiderCosineResidue` (fitted angle/slot table, about lines 202-208); ROM `sub_34074` (`sonic3k.asm:70572-70575`), `GetSineCosine` (`:3025`), `Process_Sprites` (`:35983-35988`)
@@ -6379,14 +6553,32 @@ against `sub_32F56` (sonic3k.asm:68990-69032) and Obj_Bumper
 
 ---
 
-## S3K Cheat Flags Have No Consumers Yet
+## Remaining S3K Cheat Paths
 
-- **Location** — `Sonic3kCheatFlags` (levelSelect, slowMotion, debugCheat; rewind adapter `s3k-cheat-flags`), `MhzPulleyLiftObjectInstance` (writer)
-- **Symptom** — The MHZ pulley-lift button sequence (`sub_3E598`, `sonic3k.asm:82663-82694`) now writes `Debug_cheat_flag` when the level-select word is set, but nothing sets that word or reads any of the flags: the AIZ1 vine cheat (`AIZRideVineHandle_CheckButtonSequence`, `:46560-46586`) that writes `Level_select_flag`/`Slow_motion_flag` is not implemented, the title menu's level-select option is absent, `Debug_cheat_flag` is not read at level start (`:7635-7638`, A held starts debug placement), by `LevelSelect_CheckKnuckles` (`:10174-10175`), or by the sound-test extras (`loc_663A`, `loc_85F4`). In play the pulley sequence therefore always takes the silent no-op branch.
-- **Suspected cause** — The cheat surface was never ported; the flag store landed first so the writers are ROM-faithful.
-- **Removal condition** — AIZ1 vine cheat writer, title-screen level select and slow-motion consumers, debug-placement start, `LevelSelect_CheckKnuckles` and sound-test readers implemented against the ROM, with tests.
-
----
+- **Location** — Other consumers of `Sonic3kCheatFlags` and the level debug
+  presentation.
+- **Symptom** — The locked-on AIZ vine and MHZ pulley enable level select and
+  item placement. Level select reads the debug flag for its character-denial
+  bypass and its A-held Blue Spheres override. The level-start sound-test
+  extra (`loc_663A`), the Blue Spheres override from ordinary stage entry,
+  single-player slow motion, reverse gravity and the animation debugger
+  remain unimplemented. The placement timer lacks the 10:00-to-9:00 wrap.
+  The Pachinko catalogue retains `Obj_PachinkoInvisibleUnknown` (S3KL $E9)
+  without a placement factory.
+- **ROM behavior** — `LevelSelect_CheckKnuckles` (sonic3k.asm:10210-10222)
+  reads the debug cheat word before applying character-specific entry gates.
+  `loc_85F4` (sonic3k.asm:10867-10872) reads the debug word and held A when
+  selecting the Blue Spheres stage from the sound test value.
+  `Sonic_Control` (sonic3k.asm:21983-21999) gives held C plus B to the
+  animation debugger and consumes A for reverse gravity while debug is armed.
+  `UpdateHUD` (sonic3k.asm:17708-17714) selects the alternate HUD during
+  active placement. `loc_DE46` (sonic3k.asm:17825-17844) keeps ticking,
+  bypasses Time Over, and caps the minutes digit at 9.
+  `Debug_Pachinko_Special` (sonic3k.asm:200431) includes the Pachinko row at
+  Levels/Pachinko/Debug/Main.asm:8.
+- **Removal condition** — Implement and verify those consumers and the
+  remaining debug timer, HUD and preview differences against locked-on retail.
+  Add the Pachinko slot's native factory.
 
 ## Gumball Exit: Title-Card Loop and Load Span Not Row-Matched
 
@@ -6426,6 +6618,10 @@ with seven Chaos Emeralds and no inherited clock/fraction seed (2passed, no skip
 2026-09-23). Those cold-route witnesses are separate from the recorded-entry qualification below.
 The separate widescreen background wrap seam is corrected and covered by a live
 render regression; see the DDZ plan and matrix.
+Doomsday installs `loc_8242A` (`sonic3k.asm:174601-174634`) in the Super stars
+slot. It drifts and repeats continuously. Ordinary Super Sonic and Super
+Knuckles use `Obj_SuperSonicKnux_Stars` (`sonic3k.asm:34353-34427`), which shares
+the art and mapping table and starts each burst at the ground-speed gate.
 The Hyper-star display-list priority is also corrected to the fixed ROM `$80`;
 only its art-word high bit follows Sonic. This does not establish the cause of
 the separate sparkle-size/animation-phase difference below.

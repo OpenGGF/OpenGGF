@@ -21,6 +21,8 @@ public final class TransportHud {
     // Gameplay overlay budget: one row, a second only for an exception, plate sized to content.
     private static final int MAX_WIDTH = 144;
     private static final int TOP_MAX_WIDTH = 180;
+    // Leave the 116 px native HUD and a gap at 320 px, even with a long key name.
+    private static final int PAUSE_MAX_WIDTH = 192;
     private static final int MARGIN = 8;
     private static final int PAD_X = 4;
     private static final int PAD_Y = 2;
@@ -36,7 +38,7 @@ public final class TransportHud {
     public enum Placement { ABOVE_LIVES, BOTTOM_RIGHT, TOP_RIGHT, TOP_RIGHT_SECOND }
 
     public enum Status {
-        REWIND(MenuChrome.CYAN), REWIND_LOW(MenuChrome.AMBER), REWIND_EMPTY(MenuChrome.AMBER),
+        REWIND(MenuChrome.CYAN), REWIND_LOW(MenuChrome.AMBER), REWIND_EMPTY(MenuChrome.RED),
         HOLD(MenuChrome.GOLD), RECORD(MenuChrome.RED),
         PLAY(MenuChrome.CYAN), PLAY_WARNING(MenuChrome.AMBER), STOP(MenuChrome.MUTED),
         WARNING(MenuChrome.AMBER), ERROR(MenuChrome.RED), PAUSE(MenuChrome.TEXT);
@@ -48,20 +50,53 @@ public final class TransportHud {
         }
     }
 
+    /** An authored glyph drawn in the value position when there is no value text. */
+    public enum ValueMark {
+        NONE,
+        /** An endless allowance: a full meter with no counter to read. */
+        INFINITY
+    }
+
     /**
      * {@code title} and {@code value} share the only routine row; {@code note} adds a second row
      * for an exception. A negative progress value omits the hold meter. A non-empty
      * {@code valueReserve} keeps room for that wider value and right-aligns the value in it, so a
-     * counting value and the meter under it keep one plate width.
+     * counting value and the meter under it keep one plate width. {@code valueMark} draws an
+     * authored glyph in place of an empty value. {@code edgeGlowPercent} (0 for none, at most 100)
+     * mixes the plate's edge line toward the status colour, for a low-contrast pulse.
+     * {@code meterOutlinePercent} (0 for none, at most 100) draws a one-pixel outline round the
+     * meter's track, mixed from the shared edge toward the status colour: an emptied meter that
+     * keeps its solid track and carries the state in its outline.
      */
     public record Message(Status status, String title, String value, String note, int progressPercent,
-                          String valueReserve) {
+                          String valueReserve, ValueMark valueMark, int edgeGlowPercent,
+                          int meterOutlinePercent) {
+        public Message {
+            valueMark = valueMark == null ? ValueMark.NONE : valueMark;
+            edgeGlowPercent = Math.clamp(edgeGlowPercent, 0, 100);
+            meterOutlinePercent = Math.clamp(meterOutlinePercent, 0, 100);
+        }
+
+        public Message(Status status, String title, String value, String note, int progressPercent,
+                       String valueReserve, ValueMark valueMark, int edgeGlowPercent) {
+            this(status, title, value, note, progressPercent, valueReserve, valueMark, edgeGlowPercent, 0);
+        }
+
         public Message(Status status, String title, String value, String note, int progressPercent) {
             this(status, title, value, note, progressPercent, "");
+        }
+
+        public Message(Status status, String title, String value, String note, int progressPercent,
+                       String valueReserve) {
+            this(status, title, value, note, progressPercent, valueReserve, ValueMark.NONE, 0);
         }
     }
 
     record Layout(int x, int y, int width, int height, String title, String value, String note, int valueWidth) { }
+
+    // Authored 9x5 infinity mark; every set bit is one projection pixel, like the status icons.
+    private static final int[] INFINITY_ROWS = {0xC6, 0x129, 0x111, 0x129, 0xC6};
+    static final int MARK_WIDTH = 9;
 
     /** Logical-frame rectangle a plate occupies, so other overlays can keep clear of it. */
     public record Bounds(int x, int y, int width, int height) {
@@ -79,8 +114,7 @@ public final class TransportHud {
             // Match the shader picker's translucent navy. Only the one-pixel edge is opaque;
             // a filled opaque frame underneath would erase the scenery before alpha blending.
             rect(graphics, layout.x + 1, layout.y + 1, layout.width - 2, layout.height - 2, MenuChrome.NAVY, 209);
-            // A drained rewind takes its status colour into the frame: the plate itself reads as spent.
-            float[] edge = message.status == Status.REWIND_EMPTY ? message.status.color : MenuChrome.EDGE;
+            float[] edge = mix(MenuChrome.EDGE, message.status.color, message.edgeGlowPercent);
             rect(graphics, layout.x, layout.y, layout.width, 1, edge, 255);
             rect(graphics, layout.x, layout.y + layout.height - 1, layout.width, 1, edge, 255);
             rect(graphics, layout.x, layout.y + 1, 1, layout.height - 2, edge, 255);
@@ -88,20 +122,31 @@ public final class TransportHud {
             if (!usesWarningGlyph(message.status)) {
                 icon(graphics, layout.x + PAD_X, layout.y + PAD_Y + 2, message.status);
             }
+            if (layout.value.isEmpty() && message.valueMark == ValueMark.INFINITY) {
+                // Centred on the capitals' height, in the value's colour and right-aligned like a value.
+                int markX = layout.x + TEXT_X + text.measureWidth(layout.title, TEXT_SCALE)
+                        + text.measureWidth(" ", TEXT_SCALE) + layout.valueWidth - MARK_WIDTH;
+                mask(graphics, markX, layout.y + PAD_Y + 2, INFINITY_ROWS, MARK_WIDTH, MenuChrome.TEXT);
+            }
             if (message.progressPercent >= 0) {
                 int trackWidth = layout.width - 2 * PAD_X;
                 int y = layout.y + layout.height - 4;
-                if (message.status == Status.REWIND_EMPTY) {
-                    // Drained: the track breaks into 2 px dashes, so empty is a shape as well as a colour.
-                    for (int dash = 0; dash < trackWidth; dash += 4) {
-                        rect(graphics, layout.x + PAD_X + dash, y, Math.min(2, trackWidth - dash), 2, message.status.color, 255);
-                    }
-                } else {
-                    rect(graphics, layout.x + PAD_X, y, trackWidth, 2, MenuChrome.EDGE, 255);
-                    int percent = Math.clamp(message.progressPercent, 0, 100);
-                    // Any remaining amount keeps at least one lit pixel; only zero reads as empty.
-                    int filled = percent == 0 ? 0 : Math.max(1, trackWidth * percent / 100);
-                    if (filled > 0) rect(graphics, layout.x + PAD_X, y, filled, 2, message.status.color, 255);
+                if (message.meterOutlinePercent > 0) {
+                    // A one-pixel ring in the free rows round the track; the track itself stays solid.
+                    float[] ring = mix(MenuChrome.EDGE, message.status.color, message.meterOutlinePercent);
+                    int ringX = layout.x + PAD_X - 1;
+                    rect(graphics, ringX, y - 1, trackWidth + 2, 1, ring, 255);
+                    rect(graphics, ringX, y + 2, trackWidth + 2, 1, ring, 255);
+                    rect(graphics, ringX, y, 1, 2, ring, 255);
+                    rect(graphics, ringX + trackWidth + 1, y, 1, 2, ring, 255);
+                }
+                rect(graphics, layout.x + PAD_X, y, trackWidth, 2, MenuChrome.EDGE, 255);
+                int percent = Math.clamp(message.progressPercent, 0, 100);
+                // Any remaining amount keeps at least one lit pixel; only zero reads as empty.
+                int filled = percent == 0 ? 0 : Math.max(1, trackWidth * percent / 100);
+                if (filled > 0) {
+                    float[] fill = message.status == Status.PAUSE ? MenuChrome.GOLD : message.status.color;
+                    rect(graphics, layout.x + PAD_X, y, filled, 2, fill, 255);
                 }
             }
             // Text batches draw immediately; complete their backing and glyphs first.
@@ -145,7 +190,7 @@ public final class TransportHud {
                 + text.measureWidth("F:" + Integer.MAX_VALUE, TEXT_SCALE) + PAD_X;
         // The top-right lane has no rewind lane beside it; a session notice keeps its whole reason.
         int maxWidth = placement == Placement.ABOVE_LIVES ? MAX_WIDTH
-                : placement != Placement.BOTTOM_RIGHT ? TOP_MAX_WIDTH
+                : placement != Placement.BOTTOM_RIGHT ? (message.status == Status.PAUSE ? PAUSE_MAX_WIDTH : TOP_MAX_WIDTH)
                 : Math.max(MAX_WIDTH, viewportWidth - Math.max(0, (viewportWidth - 320) / 2) - rewindWidth - 3 * MARGIN);
         int textRoom = maxWidth - TEXT_X - PAD_X;
         String title = fit(text, message.title, textRoom);
@@ -153,9 +198,10 @@ public final class TransportHud {
         String value = fit(text, message.value, textRoom - titleWidth - gap);
         String note = fit(text, message.note, textRoom);
         String reserve = fit(text, message.valueReserve, textRoom - titleWidth - gap);
-        int valueWidth = value.isEmpty() ? 0
+        int valueWidth = value.isEmpty()
+                ? (message.valueMark == ValueMark.NONE ? 0 : MARK_WIDTH)
                 : Math.max(text.measureWidth(value, TEXT_SCALE), text.measureWidth(reserve, TEXT_SCALE));
-        int rowWidth = titleWidth + (value.isEmpty() ? 0 : gap + valueWidth);
+        int rowWidth = titleWidth + (valueWidth == 0 ? 0 : gap + valueWidth);
         int width = TEXT_X + Math.max(rowWidth, text.measureWidth(note, TEXT_SCALE)) + PAD_X;
         int height = 2 * PAD_Y + ROW * (note.isEmpty() ? 1 : 2) + (message.progressPercent >= 0 ? 3 : 0);
         // All three games place lives at y=200 and score/time/rings at the upper left.
@@ -193,6 +239,10 @@ public final class TransportHud {
             case PAUSE -> new int[] {0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0};
             case WARNING, ERROR -> throw new IllegalArgumentException("Warnings use the font's ! glyph");
         };
+        mask(graphics, x, y, rows, 9, status.color);
+    }
+
+    private static void mask(GraphicsManager graphics, int x, int y, int[] rows, int width, float[] rgb) {
         // One-pixel silhouette like the font's own outline. Horizontal runs keep both
         // passes cheaper than submitting each filled icon pixel as a separate rectangle.
         for (int row = -1; row <= rows.length; row++) {
@@ -203,10 +253,10 @@ public final class TransportHud {
             }
             int mask = neighbours << 1;
             mask |= (mask << 1) | (mask >>> 1);
-            iconRow(graphics, x - 1, y + row, mask, 11, MenuChrome.INK);
+            iconRow(graphics, x - 1, y + row, mask, width + 2, MenuChrome.INK);
         }
         for (int row = 0; row < rows.length; row++) {
-            iconRow(graphics, x, y + row, rows[row], 9, status.color);
+            iconRow(graphics, x, y + row, rows[row], width, rgb);
         }
     }
 
@@ -225,6 +275,14 @@ public final class TransportHud {
 
     private static boolean usesWarningGlyph(Status status) {
         return status == Status.WARNING || status == Status.ERROR;
+    }
+
+    /** {@code percent} of the way from {@code from} to {@code to}; both are {@link MenuChrome} colours. */
+    static float[] mix(float[] from, float[] to, int percent) {
+        if (percent <= 0) return from;
+        float t = Math.min(100, percent) / 100f;
+        return new float[] {from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t,
+                from[2] + (to[2] - from[2]) * t};
     }
 
     private static DebugColor color(float[] rgb) {

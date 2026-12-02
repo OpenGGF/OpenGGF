@@ -7,6 +7,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.AbstractBadnikInstance;
 
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
+import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.graphics.GLCommand;
@@ -358,10 +359,9 @@ public class CrawlBadnikInstance extends AbstractBadnikInstance implements Sonic
             return;
         }
         touchAppliedThisFrame = true;
-        // ROM: cmpi.b #AniIDSonAni_Roll,anim(a1) — checks roll/spin ANIMATION (ID=2), set for
-        // ground rolling, rolling jumps, AND normal jumps (Sonic always curls during any jump).
-        // getRolling() = ground roll only; getRollingJump() = roll-jump; isJumping() = normal jump.
-        boolean isRolling = player.getRolling() || player.getRollingJump() || player.isJumping();
+        // loc_3D2D4 (s2.asm:82520-82568) reads anim, including when KiS2
+        // Knuckles still has jumping set while displaying the Glide animation.
+        boolean isRolling = player.getAnimationId() == Sonic2AnimationIds.ROLL.id();
         boolean inAir = player.getAir();
 
         if (!isRolling) {

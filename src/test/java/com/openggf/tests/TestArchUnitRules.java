@@ -141,6 +141,12 @@ class TestArchUnitRules {
             "trace",
             "util");
     private static final Set<String> CORE_RUNTIME_TOP_LEVEL_DEPENDENCY_EDGES = Set.of(
+            // Stock game IDs and media kinds are data shared with configuration and Stageplay.
+            // The Stageplay owner rule verifies the catalogue has no engine dependencies.
+            "editor -> catalog",
+            "game -> catalog",
+            "tools -> catalog",
+            "trace -> catalog",
             // Host wording is shared by menus, editor and trace UI. The locale owner
             // activates only the graphics text context; it owns no gameplay service.
             "editor -> i18n",
@@ -874,6 +880,12 @@ class TestArchUnitRules {
                 typeOrNested(origin, entry.getKey()) && entry.getValue().contains(targetSlice));
     }
 
+    /** Source descriptors may reopen only through the existing scene source owner. */
+    private static boolean stageplaySourceTransportHost(String origin, String target) {
+        return typeOrNested(origin, "com.openggf.stageplay.runtime.StageplayRomTransport")
+                && target.equals("com.openggf.mods.scene.host.SceneRomLibrary");
+    }
+
     @ArchTest
     static void stageplay_boundaries_have_explicit_owners(JavaClasses classes) {
         assertTrue(authoredStageplayServiceOwner().test(classes.get("com.openggf.mods.code.AuthoredStageplayServices")));
@@ -918,6 +930,16 @@ class TestArchUnitRules {
         assertTrue(approvedStageplayRuntimeDependency("com.openggf.stageplay.runtime.StageplaySpeechSynth", "audio"));
         assertTrue(!approvedStageplayRuntimeDependency("com.openggf.stageplay.StageplaySpeech", "audio"));
         assertTrue(!approvedStageplayRuntimeDependency("com.openggf.stageplay.runtime.StageplaySpeechSynth", "editor"));
+        assertTrue(stageplaySourceTransportHost("com.openggf.stageplay.runtime.StageplayRomTransport",
+                "com.openggf.mods.scene.host.SceneRomLibrary"));
+        assertTrue(!stageplaySourceTransportHost("com.openggf.stageplay.runtime.StageplayRomTransport",
+                "com.openggf.mods.code.ModRuntime"));
+        assertTrue(!stageplaySourceTransportHost("com.openggf.stageplay.runtime.StageplayRomTransport",
+                "com.openggf.mods.scene.SceneRomArt"));
+        assertTrue(!stageplaySourceTransportHost("com.openggf.stageplay.StageplayDocument",
+                "com.openggf.mods.scene.host.SceneRomLibrary"));
+        assertTrue(!approvedStageplayRuntimeDependency("com.openggf.stageplay.runtime.StageplayRomTransport", "game"));
+        assertTrue(!approvedStageplayRuntimeDependency("com.openggf.stageplay.runtime.StageplayRomTransport", "configuration"));
         Set<String> violations = new TreeSet<>();
         for (JavaClass origin : classes) {
             String originSlice = topLevelSlice(origin);
@@ -927,7 +949,16 @@ class TestArchUnitRules {
                 // to their element type, just as for ordinary value-type references.
                 if (target.isArray()) target = target.getBaseComponentType();
                 String targetSlice = topLevelSlice(target);
+                String stockGameCatalog = "com.openggf.catalog.StockGameCatalog";
+                if (typeOrNested(origin.getName(), stockGameCatalog)
+                        && target.getName().startsWith("com.openggf.") && !typeOrNested(target.getName(), stockGameCatalog)) {
+                    violations.add(dependency.getDescription());
+                }
                 if (targetSlice == null || isCompatibilityMarker(target)) continue;
+                // Stageplay file values may validate against the shared, dependency-free stock codes.
+                if (target.getName().equals(stockGameCatalog)
+                        && (typeOrNested(origin.getName(), "com.openggf.stageplay.StageplayDocument")
+                        || origin.getName().equals("com.openggf.stageplay.StageplayGround$Player"))) continue;
                 // This transient authoring model must never enter runtime playback or export.
                 if (typeOrNested(target.getName(), "com.openggf.stageplay.editor.StageplayRouteOverlay")
                         && !typeOrNested(origin.getName(), "com.openggf.stageplay.editor.StageplayRouteOverlay")
@@ -938,7 +969,8 @@ class TestArchUnitRules {
                     if (stageplayCoreType(origin.getName())) {
                         if (!stageplayCoreType(target.getName())) violations.add(dependency.getDescription());
                     } else if (!"stageplay".equals(targetSlice)
-                            && !approvedStageplayRuntimeDependency(origin.getName(), targetSlice)) {
+                            && !approvedStageplayRuntimeDependency(origin.getName(), targetSlice)
+                            && !stageplaySourceTransportHost(origin.getName(), target.getName())) {
                         violations.add(dependency.getDescription());
                     }
                 } else if (originSlice != null && "stageplay".equals(targetSlice)

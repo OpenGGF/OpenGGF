@@ -1097,3 +1097,12 @@ compared with the cartridge and none has an established cause:
   not `loc_591D6`'s mask squares, which are allocated at input 11,450.
 - An 8-pixel jump of the island and cloud bank at input 10,196, with the camera
   and every object at rest.
+
+## Standalone entry assembly (2026-12-01)
+
+`TestLevelEntryProvenance#standaloneFreshAssemblyDispatchesLateZoneStartupObjects`
+checks the Sonic+Tails ending entry after the placement reset. The rescue
+director dispatch precedes LevelLoop, establishes the player's `$0800`
+ground speed and retires the sidekick. The trace fixture names this ending
+segment `ddz`.
+[Trace results](../../../status/trace-frontier-log.md#2026-12-01--late-zone-startup-dispatch).

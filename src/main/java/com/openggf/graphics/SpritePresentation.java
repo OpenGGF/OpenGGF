@@ -169,7 +169,23 @@ public final class SpritePresentation {
     /** A version of a mutable virtual DPLC slot, packed as four immutable groups of sixteen pixels. */
     public record PatternVersion(long a, long b, long c, long d) { }
 
-    public record Attributes(int palette, boolean hFlip, boolean vFlip, boolean priority) { }
+    public record Attributes(int palette, boolean hFlip, boolean vFlip, boolean priority) {
+        private static final Attributes[] NATIVE = new Attributes[4 * 8];
+
+        static {
+            for (int i = 0; i < NATIVE.length; i++) {
+                NATIVE[i] = new Attributes(i >>> 3, (i & 1) != 0, (i & 2) != 0, (i & 4) != 0);
+            }
+        }
+
+        public static Attributes of(int palette, boolean hFlip, boolean vFlip, boolean priority) {
+            if (palette >= 0 && palette < 4) {
+                int flags = (hFlip ? 1 : 0) | (vFlip ? 2 : 0) | (priority ? 4 : 0);
+                return NATIVE[(palette << 3) | flags];
+            }
+            return new Attributes(palette, hFlip, vFlip, priority);
+        }
+    }
 
     public interface Geometry {
         GLCommandable command(int cameraX, int cameraY);

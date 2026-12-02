@@ -15,6 +15,7 @@ import com.openggf.game.solid.SolidExecutionRegistry;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.Sonic2ZoneFeatureProvider;
+import com.openggf.game.sonic2.objects.badniks.GrounderBadnikInstance;
 import com.openggf.game.sonic2.objects.badniks.SlicerBadnikInstance;
 import com.openggf.game.sonic2.objects.badniks.SlicerPincerInstance;
 import com.openggf.game.sonic2.objects.badniks.SpinyBadnikInstance;
@@ -24,6 +25,7 @@ import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.objects.TouchResponseProfile;
@@ -955,6 +957,36 @@ class TestSonic2TriggerParticipation {
     }
 
     @Test
+    void lateralCannonContactDiagnosticsUseCallbackFactsAndSurviveRewind() {
+        TestablePlayableSprite sonic = player("sonic", 0x1100, 0x1200);
+        ObjectSpawn spawn = new ObjectSpawn(0x1000, 0x1000, Sonic2ObjectIds.LATERAL_CANNON, 0, 0, false, 0);
+        LateralCannonObjectInstance cannon = new LateralCannonObjectInstance(spawn, "LateralCannon");
+        SolidContact contact = new SolidContact(false, true, false, false, true, -7, true);
+        assertTrue(cannon.traceDebugDetails().endsWith("solid=none"));
+
+        String expectedContact = String.format("solid=%s p=(%04X,%04X) r=(%d,%d) yTarget=%04X",
+                contact, sonic.getCentreX() & 0xFFFF, sonic.getCentreY() & 0xFFFF,
+                sonic.getXRadius(), sonic.getYRadius(), (0x1000 - 0x19 - sonic.getYRadius()) & 0xFFFF);
+        cannon.onSolidContact(sonic, contact, 0);
+        var snapshot = cannon.captureRewindState();
+
+        sonic.setX((short) 0x1300);
+        assertTrue(cannon.traceDebugDetails().endsWith(expectedContact));
+
+        String expectedClear = String.format("solid=clear p=(%04X,%04X) r=(%d,%d)",
+                sonic.getCentreX() & 0xFFFF, sonic.getCentreY() & 0xFFFF,
+                sonic.getXRadius(), sonic.getYRadius());
+        cannon.onSolidContactCleared(sonic, 1);
+        assertTrue(cannon.traceDebugDetails().endsWith(expectedClear));
+        cannon.onSolidContactCleared(null, 2);
+        assertTrue(cannon.traceDebugDetails().endsWith("solid=clear"));
+
+        LateralCannonObjectInstance restored = new LateralCannonObjectInstance(spawn, "LateralCannon");
+        restored.restoreRewindState(snapshot);
+        assertTrue(restored.traceDebugDetails().endsWith(expectedContact));
+    }
+
+    @Test
     void lateralCannonUsesRomRenderWidth() {
         LateralCannonObjectInstance cannon = new LateralCannonObjectInstance(
                 new ObjectSpawn(0x1000, 0x1000, Sonic2ObjectIds.LATERAL_CANNON, 0, 0, false, 0),
@@ -1130,6 +1162,35 @@ class TestSonic2TriggerParticipation {
         conveyor.update(0, player);
 
         assertEquals(0x1011, player.getCentreX() & 0xFFFF);
+    }
+
+    @Test
+    void grounderDetectsAndFacesTheNearestTeamMember() {
+        var main = player("sonic", 0x0E00, 0x1000);
+        var first = player("tails", 0x0F00, 0x1000);
+        var extra = player("knuckles", 0x1020, 0x1000);
+        first.setCpuControlled(true);
+        extra.setCpuControlled(true);
+        var grounder = new GrounderBadnikInstance(
+                new ObjectSpawn(0x1000, 0x1000, Sonic2ObjectIds.GROUNDER_IN_WALL, 0, 0, false, 0), false);
+        grounder.setServices(new QueryOnlyPlayerServices(main, List.of(first, extra)));
+
+        grounder.update(0, main);
+        grounder.update(1, main);
+        assertTrue(grounder.isActivated(), "Only the extra sidekick is within detection range");
+        for (int frame = 2; frame <= 19; frame++) {
+            grounder.update(frame, main);
+        }
+        assertEquals(ObjectVisualFacing.Basis.RIGHT, grounder.nativeFacing());
+
+        var exposed = new GrounderBadnikInstance(
+                new ObjectSpawn(0x1000, 0x1000, Sonic2ObjectIds.GROUNDER_IN_WALL2, 0, 0, false, 0), true);
+        exposed.setServices(new QueryOnlyPlayerServices(main, List.of(first, extra)));
+        first.setCentreX((short) 0x0FF0);
+        exposed.update(0, main);
+        exposed.update(1, main);
+        assertEquals(ObjectVisualFacing.Basis.LEFT, exposed.nativeFacing(),
+                "Native P2 still wins when it is closer than the extra sidekick");
     }
 
     @Test

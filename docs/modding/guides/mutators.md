@@ -27,7 +27,7 @@ The catalogue can stand alone. It cannot by itself publish objects, object art,
 previews or service bundles. Add a startup scene, title entry or concrete stock-game
 `GamePatch` to give the package a code role; mixed packages may then share those
 contributions while retaining the catalogue. No scene is required for patches.
-The host expands the package into three owned plans, copying shared contributions
+The host expands the package into four owned plans, copying shared contributions
 and filtering each plan's patches to its concrete game. Zones, characters, ROM-art
 intake, launch teams, input/HUD policies and decoded level patches always require
 a single base game. Manifest stock overrides remain unavailable to `any` packages.
@@ -62,6 +62,11 @@ short sentences, as `Gravity.java` and `Stealth.java` do, and check them on the
 options page.
 
 ## Admit settings at a real boundary
+
+During live play, press Pause or Start for the ordinary pause. With a mutator
+catalogue available, press and hold Player 1 Up from the pause screen for about
+half a second. The pause plate names your Up binding and shows the hold progress.
+Choose **Resume play** to apply live changes and return to gameplay.
 
 Requested preferences, admission targets, admitted values and effective immutable
 policies serve different purposes. Editing an inactive mutator or toggling it
@@ -157,6 +162,17 @@ creator opt-in. Live rewind records the admitted logical player sample and the
 post-tick pacing state separately from physical BK2 input, so a short press and
 fractional remainder survive older-keyframe replay without trace-state authority.
 
+Players can enable **Settings → Display → Interpolation** to smooth fractional
+Game Speed in ordinary levels, including at 60 Hz and under vsync. The display
+can trail by one native tick (about 67 ms at 25% in NTSC). Positions can blend
+while animation mappings, palettes, tiles, HUD, and object spawns still change
+on ticks. Special and bonus stages keep their existing presentation.
+
+To film the same smoothing at 60 fps, use `GameplayCaptureTool` with
+`--mod /absolute/path/example-mutators.jar --mutator game-speed:percent=25
+--interactive-pacing --interpolation --fps 60`. Set `percent=50` for half speed.
+See the [complete capture command](../../../tools/media/README.md#game-speed-smoothing-captures).
+
 Saved requested preferences are bounded, schema-versioned, profile-namespaced
 JSON. The host selects the root; creators cannot supply paths. Secure directory
 streams, directory/file identity checks and atomic replacement protect byte
@@ -173,6 +189,52 @@ before queueing a command. A failure keeps the previous admitted/effective
 revision and the visible draft/error; retry the same action after repairing the
 settings path. Closing the Engine window remains available if the path stays
 unavailable.
+
+### Starting values and ring hunger
+
+`StartingStatePolicy.Rings(rings, delaySeconds)`, `Time(seconds)`, `Score(score)`
+and `Lives(lives)` and `RingHungerPolicy(graceSeconds, ringsLost, periodSeconds,
+threshold, starveSeconds)` are bounded requests; the host's world-owned
+`StartingStateRuntime` and `RingHungerRuntime` act before each active native tick
+and write only through the native counter owners. A full assembly names the start
+it begins (fresh act, restart or death reload); a native level-state replacement
+without an assembly, such as the Sonic 3 & Knuckles results screen's next act, is a
+fresh act. Stage returns, checkpoint restores and seamless handoffs grant nothing.
+`STARTING_SCORE` and `STARTING_LIVES` have a LAUNCH minimum scope: a definition that
+declares them must enable, disable and edit at LAUNCH, because a session value can
+only be seeded when a session begins. Ring grants mark the 100/200 extra-life
+thresholds they reach as paid, so a seeded count never awards a life. Hunger clocks
+hold whenever the native level timer is stopped, during object control and boss
+fights, sharing `MotionMutatorRuntime`'s boss-fight/end-of-level pause gate (Sonic 2's
+boss id stays set after the boss until the act ends, so its clocks stay held); their state is captured with the world's mutator rewind adapter. When
+several owners contribute the same starting value or hunger policy, the first in
+catalogue order applies.
+
+The HUD draws the hunger dial beside the RINGS counter from two indexed sets cached
+at HUD art load: the RINGS label's ink on the text line, and the warning line's
+reddest entry. Each ring is a light band (the digit fill, or the warning line's
+lightest entry) inside the line's darkest entry, so the empty draining dial stays
+legible on any background. Only the palette indices
+come from ROM art and palettes; the dial geometry is host-drawn presentation.
+
+### Long sliders
+
+The common screen accelerates a held Left/Right on sliders with at least 200
+positions: after about half a second of repeating it moves ten steps per repeat,
+then 100 and 1000 steps on sliders long enough to keep 20 positions per step.
+Values stay on the minimum-plus-step lattice and clamp to the last value; single
+presses move one step. A 570-value slider therefore needs no coarser step.
+
+### Capture requests
+
+`GameplayCaptureTool` and `MutatorGameplayCaptureTool` accept a repeatable
+`--mutator <id>[:<option>=<value>,...]` with `--mod`. `<id>` is a local id, or
+`owner/local` when two owners share one; slider values are integers, checkboxes
+`true`/`false`, choices their tokens. The engine-internal `MutatorLaunchRequests`
+service lays them over the saved preferences when the capture's world opens; the
+LAUNCH boundary admits them and nothing is saved. Invalid requests fail the
+launch, and `verifyRequestedMutators` fails the capture if any request was not
+admitted.
 
 ## Observe ordinary play and issue temporary effects
 
@@ -257,8 +319,8 @@ timers use native ticks, while the scheduler's lease uses active presentations.
 3. Run the builder with `--run`, or install/enable/trust the jar in the JVM Mod
    Manager and restart. Select a native game with Sonic as leader. Open How to
    play, configure Gravity at 50%, enable it, then start that game's opening act.
-4. Jump/run through real terrain; Pause, enable Stealth, and Resume. Collision,
-   rings, targeting and sound remain. Pause, turn effects off, Resume; restart
+4. Jump/run through real terrain; Pause, hold Up, enable Stealth, and Resume. Collision,
+   rings, targeting and sound remain. Pause, hold Up, turn effects off, Resume; restart
    clears the checkpoint and uses a full assembly. Return to the hub and relaunch.
 5. Verify schema/invalid graphs and mixed scopes with `TestMutatorSessionState`,
    `TestMutatorPreferenceStore`, `TestMutatorRegistration`; verify native hooks

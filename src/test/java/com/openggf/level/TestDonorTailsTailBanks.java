@@ -72,7 +72,10 @@ class TestDonorTailsTailBanks {
         String mainCode = main.getCode();
         when(level.resolveMainCharacterCode()).thenReturn(mainCode);
         when(config.getString(SonicConfiguration.MAIN_CHARACTER_CODE)).thenReturn(mainCode);
-        try (var active = mockStatic(CrossGameFeatureProvider.class)) {
+        try (var active = mockStatic(CrossGameFeatureProvider.class);
+             var roster = mockStatic(CrossGameFeatureInternalAccess.class)) {
+            // This fixture supplies built-in donor sheets; declare their ownership as production does.
+            roster.when(() -> CrossGameFeatureInternalAccess.suppliesCharacter(any(), any())).thenReturn(true);
             active.when(CrossGameFeatureProvider::isActive).thenReturn(true);
             new LevelPlayableArtInitializer(level, sprites, graphics, config, donor).initialize();
         }
@@ -127,15 +130,22 @@ class TestDonorTailsTailBanks {
         SpriteArtSet art = new Sonic2PlayerArt(RomByteReader.fromRom(TestEnvironment.currentRom())).loadTails();
         LevelManager level = mock(LevelManager.class);
         level.gameModule = new com.openggf.game.sonic2.Sonic2GameModule();
-        var initializer = new LevelPlayableArtInitializer(level, mock(SpriteManager.class), graphics,
-                mock(SonicConfigurationService.class), mock(CrossGameFeatureProvider.class));
+        Game game = mock(Game.class, withSettings().extraInterfaces(
+                com.openggf.sprites.art.PlayerSpriteArtProvider.class));
+        level.game = game;
+        when(level.playableCharacterRegistry()).thenReturn(PlayableCharacterRegistry.empty());
+        when(((com.openggf.sprites.art.PlayerSpriteArtProvider) game).loadPlayerSpriteArt("tails"))
+                .thenReturn(art);
         AbstractPlayableSprite tails = playable(CharacterKey.TAILS, false);
-        var method = LevelPlayableArtInitializer.class.getDeclaredMethod("initTailsTailsLegacy",
-                AbstractPlayableSprite.class, SpriteArtSet.class);
-        method.setAccessible(true);
+        SpriteManager sprites = mock(SpriteManager.class);
+        when(sprites.getSprite("tails")).thenReturn(tails);
+        when(sprites.getSidekicks()).thenReturn(List.of());
+        when(level.resolveMainCharacterCode()).thenReturn("tails");
+        var initializer = new LevelPlayableArtInitializer(level, sprites, graphics,
+                mock(SonicConfigurationService.class), mock(CrossGameFeatureProvider.class));
         try (var active = mockStatic(CrossGameFeatureProvider.class)) {
             active.when(CrossGameFeatureProvider::isActive).thenReturn(false);
-            method.invoke(initializer, tails, art);
+            initializer.initialize();
         }
         assertEquals(0x7B0, tailRenderer(tails).patternBankBase());
     }

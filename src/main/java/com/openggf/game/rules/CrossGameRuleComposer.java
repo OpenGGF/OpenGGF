@@ -3,8 +3,15 @@ package com.openggf.game.rules;
 import com.openggf.game.DonorCapabilities;
 
 /**
- * Composes typed cross-game rules by keeping runtime behavior owned by the host
- * game while importing only explicitly donated player capabilities.
+ * Rule-level composition helpers.
+ *
+ * <p>{@link #withPlayerRules} and {@link #withPlayerAndCameraRules} define a stock
+ * game's rules from a base game's constants (KiS2 over Sonic 2, Sonic CD over
+ * Sonic 1); they are not cross-game donation, and a guard limits their callers to
+ * the stock rule factories. Donation goes through
+ * {@link CrossGamePolicyComposer#donatePlayerCapabilities}; {@link #compose} is its
+ * rule-level implementation with the same capability-only contract, and a guard
+ * limits its production caller to that composer.
  */
 public final class CrossGameRuleComposer {
 
@@ -90,11 +97,11 @@ public final class CrossGameRuleComposer {
 
         PlayerCapabilityRules hostCapability = host.playerCapability();
         PlayerCapabilityRules donorCapability = donor.playerCapability();
-        short[] spindashSpeedTable = donorCapabilities.hasSpindash()
-                ? donorCapability.spindashSpeedTable()
-                : null;
+        boolean donatesTimedDash = donorCapabilities.hasSpindash() && donorCapability.timedChargeMoves();
+        boolean donatesRevDash = donorCapabilities.hasSpindash() && !donatesTimedDash;
+        short[] spindashSpeedTable = donatesRevDash ? donorCapability.spindashSpeedTable() : null;
         PlayerCapabilityRules hybridCapability = new PlayerCapabilityRules(
-                donorCapabilities.hasSpindash(),
+                donatesRevDash,
                 spindashSpeedTable,
                 donorCapabilities.hasElementalShields(),
                 donorCapabilities.hasInstaShield(),
@@ -105,8 +112,9 @@ public final class CrossGameRuleComposer {
                 hostCapability.glideAttacksEnabled()
                         || (donorCapability.glideAttacksEnabled()
                         && donorCapabilities.getPlayableCharacters().contains(com.openggf.game.PlayerCharacter.KNUCKLES)),
-                // The host's standing tail and roll entry own these; no donor lists them.
-                hostCapability.timedChargeMoves(),
+                // A timed donor brings its charge moves. A timed host keeps its standing
+                // tail and peel-out available with any donor, including those without a dash.
+                hostCapability.timedChargeMoves() || donatesTimedDash,
                 hostCapability.rollEntryRaisesForwardSpeedToMinimum());
 
         return new GameRules(

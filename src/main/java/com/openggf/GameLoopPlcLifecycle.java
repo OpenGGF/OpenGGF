@@ -6,6 +6,7 @@ import com.openggf.game.TitleCardProvider;
 import com.openggf.game.internal.FreshLevelTitleBoundaryPublication;
 import com.openggf.game.internal.LevelEntryPresentation;
 import com.openggf.game.internal.LevelPaletteFadeOwner;
+import com.openggf.game.internal.NativeTitleOnlyVBlankWait;
 import com.openggf.game.internal.WorldTitleCardUpdate;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame;
@@ -21,13 +22,16 @@ import java.util.function.Supplier;
 /** Bridges GameLoop-owned modes and fades to the session PLC lifecycle. */
 final class GameLoopPlcLifecycle {
     record TitleLoadScan(boolean parked, boolean preparedByFrameStep,
-                         boolean clockOwned, LevelFrameContext frameContext) { }
+                         boolean clockOwned, boolean titleOnlyWaitServiced, LevelFrameContext frameContext) { }
 
     /** Services the title scan around native load work; title release remains with its lifecycle owner. */
     static TitleLoadScan scanTitleLoad(TitleCardProvider titleCard, PlcLifecycleFrame frame,
                                       GameplayModeContext gameplayMode, LevelManager levelManager) {
         var load = com.openggf.level.NativeLevelLoadAccess.beginTitleScan(levelManager);
-        if (load.parked()) return new TitleLoadScan(true, false, false, null);
+        if (load.parked()) return new TitleLoadScan(true, false, false, false, null);
+        // NATIVE widescreen: bake dormant pose slices while the title card holds gameplay (D18).
+        com.openggf.level.objects.DormantObjectPresentationAccess.prepareDuringTitleCard(levelManager, titleCard,
+                gameplayMode == null ? null : gameplayMode.getRewindRegistry());
         boolean nativeLoadCompletedBeforeScan = load.completedBeforeScan();
         boolean nativeTitleClockOwned = load.clockOwned()
                 && titleCard != null && titleCard.shouldAdvanceVblankClockDuringLockedPhase();
@@ -41,6 +45,13 @@ final class GameLoopPlcLifecycle {
         // hardware service boundary -- VINT_SERVICE stays owned by
         // LevelFrameStep alone.
         if (!nativeLoadCompletedBeforeScan) LevelFrameStep.dispatchGameVBlank(frameContext, frame);
+        boolean titleOnlyWaitServiced = !nativeLoadCompletedBeforeScan
+                && frame.isOwnedBy(PlcLifecyclePhase.LEVEL_TITLE_CARD)
+                && titleCard instanceof NativeTitleOnlyVBlankWait wait
+                && wait.ownsTitleOnlyVBlankWait();
+        if (titleOnlyWaitServiced) {
+            frame.serviceAlternateNativeVBlankClock(levelManager::advanceTitleCardVblankOnly);
+        }
         // This caller claimed the title token before querying its provider;
         // the external scan only prepares a token it claimed itself.
         // The world-bound operation is resolved inside the object scan, after its
@@ -52,33 +63,33 @@ final class GameLoopPlcLifecycle {
                 && GameLoopPlcLifecycle.updateTitleCardProvider(
                         frameContext, frame, titleCard, gameplayMode,
                         () -> { if (nativeTitleClockOwned) levelManager.advanceTitleCardVblankOnly(); });
-        if (com.openggf.level.NativeLevelLoadAccess.finishTitleScan(levelManager)) return new TitleLoadScan(true, false, false, null);
+        if (com.openggf.level.NativeLevelLoadAccess.finishTitleScan(levelManager)) return new TitleLoadScan(true, false, false, false, null);
 
-        return new TitleLoadScan(false, preparedByFrameStep, nativeTitleClockOwned, frameContext);
+        return new TitleLoadScan(false, preparedByFrameStep, nativeTitleClockOwned, titleOnlyWaitServiced, frameContext);
     }
 
     private GameLoopPlcLifecycle() {
     }
 
     /** Palette-fade rows publish VBlank work before the fade and iteration body. */
-    static void runLogicalIteration(PlcFrameLifecycleCoordinator lifecycle,
+    static <T> T runLogicalIteration(PlcFrameLifecycleCoordinator lifecycle,
                                     GameplayModeContext context, Runnable updateFade,
-                                    Function<PlcLifecycleFrame, Void> body) {
-        runLogicalIteration(lifecycle, context, false, updateFade, body);
+                                    Function<PlcLifecycleFrame, T> body) {
+        return runLogicalIteration(lifecycle, context, false, updateFade, body);
     }
 
     /** Captures the outgoing held loop before a fade callback can replace it. */
-    static void runLogicalIteration(PlcFrameLifecycleCoordinator lifecycle,
+    static <T> T runLogicalIteration(PlcFrameLifecycleCoordinator lifecycle,
                                     GameplayModeContext context, boolean sourceGameplayHeld,
-                                    Runnable updateFade, Function<PlcLifecycleFrame, Void> body) {
-        runLogicalIteration(lifecycle, context, sourceGameplayHeld, updateFade, body, frame -> { });
+                                    Runnable updateFade, Function<PlcLifecycleFrame, T> body) {
+        return runLogicalIteration(lifecycle, context, sourceGameplayHeld, updateFade, body, frame -> { });
     }
 
-    static void runLogicalIteration(PlcFrameLifecycleCoordinator lifecycle,
+    static <T> T runLogicalIteration(PlcFrameLifecycleCoordinator lifecycle,
                                     GameplayModeContext context, boolean sourceGameplayHeld,
-                                    Runnable updateFade, Function<PlcLifecycleFrame, Void> body,
+                                    Runnable updateFade, Function<PlcLifecycleFrame, T> body,
                                     java.util.function.Consumer<PlcLifecycleFrame> beforeFade) {
-        lifecycle.runLogicalIteration(
+        return lifecycle.runLogicalIteration(
                 frame -> {
                     if (frame.isOwnedBy(PlcLifecyclePhase.PALETTE_FADE)) {
                         var source = LevelFrameContext.from(context);
@@ -120,6 +131,7 @@ final class GameLoopPlcLifecycle {
     static boolean resumeNativeInitialization(LevelManager level,
             Supplier<GameplayModeContext> context, PlcLifecycleFrame frame) {
         return level != null && (com.openggf.level.NativeLevelLoadAccess.resumeScreenInitialization(level)
+                || com.openggf.level.NativeLevelLoadAccess.resumeBeforeGameplay(level)
                 || com.openggf.level.NativeLevelLoadAccess.resumeTitleless(level, context.get(), frame));
     }
 
@@ -324,6 +336,13 @@ final class GameLoopPlcLifecycle {
     static void startToWhiteAfterFrameFadeTick(
             GameplayModeContext context, FadeManager fade, Runnable completion) {
         fade.startFadeToWhite(wrap(context, completion));
+    }
+
+    static void startCountedWhiteout(GameplayModeContext context, FadeManager fade, Runnable completion,
+                                     int passesPerChannel, boolean afterFadeTick) {
+        com.openggf.graphics.FadeManagerInternalAccess.startFadeToWhite(
+                fade, wrap(context, completion), passesPerChannel);
+        if (!afterFadeTick) fade.deferFirstStepToNextVint();
     }
 
     static void startFromWhite(GameplayModeContext context, FadeManager fade, Runnable completion) {

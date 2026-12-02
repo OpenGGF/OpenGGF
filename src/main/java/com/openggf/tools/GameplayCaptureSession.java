@@ -21,6 +21,8 @@ import com.openggf.control.RecordedInputOwnership;
 import com.openggf.graphics.pipeline.UiRenderPipeline;
 import com.openggf.graphics.shaderlib.RewindVhsEffectPass;
 import com.openggf.level.LevelManager;
+import com.openggf.level.LevelMotionAccess;
+import com.openggf.level.PictureSelection;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -80,7 +82,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
         config.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE,
                 settings.drawMode() == null ? "EDGE" : settings.drawMode());
         config.setSessionOverride(SonicConfiguration.WIDESCREEN_DORMANT_STYLE,
-                settings.dormantStyle() == null ? "GREYSCALE" : settings.dormantStyle());
+                settings.dormantStyle() == null ? "NORMAL" : settings.dormantStyle());
         config.setSessionOverride(SonicConfiguration.DISPLAY_WINDOW_AUTOSIZE, false);
         config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH, settings.width());
         config.setSessionOverride(SonicConfiguration.SCREEN_HEIGHT, HEIGHT);
@@ -99,6 +101,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
                 case "s1" -> SonicConfiguration.SONIC_1_ROM;
                 case "s2" -> SonicConfiguration.SONIC_2_ROM;
                 case "s3k" -> SonicConfiguration.SONIC_3K_ROM;
+                case "scd" -> SonicConfiguration.SONIC_CD_DISC;
                 default -> throw new IllegalArgumentException("Unknown donor game: " + settings.donor());
             };
             config.setSessionOverride(donorKey, settings.donorRom().toAbsolutePath().toString());
@@ -108,6 +111,8 @@ public final class GameplayCaptureSession implements AutoCloseable {
 
     private boolean startAtTitle;
     private boolean liveRewindKeyHeld;
+    private boolean liveRewindHalfHeld;
+    private boolean liveRewindDoubleHeld;
     private com.openggf.graphics.PixelFontTextRenderer liveRewindHudText;
     private com.openggf.mods.code.DevelopmentPatchLoader.PreparedDecorator developmentMod;
     private final DevelopmentResolverScope developmentResolver = new DevelopmentResolverScope();
@@ -131,16 +136,52 @@ public final class GameplayCaptureSession implements AutoCloseable {
     }
 
     /**
+     * Records live rewind history and pins the plan's budget settings for this capture's session
+     * (unset values keep the configuration's), as the player's settings would.
+     */
+    public void enableLiveRewind(GameplayCaptureRewindPlan plan) {
+        enableLiveRewind();
+        SonicConfigurationService config = GameServices.configuration();
+        if (plan.scope() != null) config.setSessionOverride(SonicConfiguration.REWIND_BUDGET_SCOPE, plan.scope());
+        if (plan.seconds() != null) config.setSessionOverride(SonicConfiguration.REWIND_BUDGET_SECONDS, plan.seconds());
+        if (plan.refillOnLifeLoss() != null)
+            config.setSessionOverride(SonicConfiguration.REWIND_REFILL_ON_LIFE_LOSS, plan.refillOnLifeLoss());
+        if (plan.bonusStages() != null) config.setSessionOverride(SonicConfiguration.REWIND_BONUS_STAGES, plan.bonusStages());
+        if (plan.specialStages() != null)
+            config.setSessionOverride(SonicConfiguration.REWIND_SPECIAL_STAGES, plan.specialStages());
+    }
+
+    /**
      * Holds or releases the configured live rewind key before the next step, as a player
      * would; LiveRewindManager reads the physical key, which the recorded controller
      * override leaves untouched.
      */
     public void holdLiveRewind(boolean held) {
+        holdLiveRewind(held ? GameplayCaptureRewindPlan.Speed.NORMAL : null);
+    }
+
+    /**
+     * Holds the live rewind key with the configured half- or double-speed modifier key for
+     * {@code speed}, or releases all of them when it is null. Key events go through the same
+     * physical input path a player's keyboard uses.
+     */
+    public void holdLiveRewind(GameplayCaptureRewindPlan.Speed speed) {
         requireBooted();
-        if (held == liveRewindKeyHeld) return;
-        liveRewindKeyHeld = held;
-        loop.getInputHandler().handleKeyEvent(
-                GameServices.configuration().getInt(SonicConfiguration.LIVE_REWIND_KEY),
+        SonicConfigurationService config = GameServices.configuration();
+        // Modifiers first, so the rewind key's first held frame already reads its speed.
+        setKey(config.getInt(SonicConfiguration.LIVE_REWIND_HALF_SPEED_KEY),
+                speed == GameplayCaptureRewindPlan.Speed.HALF, liveRewindHalfHeld);
+        liveRewindHalfHeld = speed == GameplayCaptureRewindPlan.Speed.HALF;
+        setKey(config.getInt(SonicConfiguration.LIVE_REWIND_DOUBLE_SPEED_KEY),
+                speed == GameplayCaptureRewindPlan.Speed.DOUBLE, liveRewindDoubleHeld);
+        liveRewindDoubleHeld = speed == GameplayCaptureRewindPlan.Speed.DOUBLE;
+        setKey(config.getInt(SonicConfiguration.LIVE_REWIND_KEY), speed != null, liveRewindKeyHeld);
+        liveRewindKeyHeld = speed != null;
+    }
+
+    private void setKey(int key, boolean held, boolean wasHeld) {
+        if (held == wasHeld) return;
+        loop.getInputHandler().handleKeyEvent(key,
                 held ? org.lwjgl.glfw.GLFW.GLFW_PRESS : org.lwjgl.glfw.GLFW.GLFW_RELEASE);
     }
 
@@ -162,6 +203,17 @@ public final class GameplayCaptureSession implements AutoCloseable {
 
     private boolean showTitleCard;
     private boolean completeSpecialStage;
+    private boolean interpolation;
+    private final LevelMotionAccess.Paced pacedMotion = new LevelMotionAccess.Paced();
+
+    /**
+     * Retains the production display-interpolation history ({@code display.interpolation}) after
+     * each direct gameplay step or interactive Game Speed tick, so {@link #render(PictureSelection)}
+     * can draw pictures between the two newest logic frames. Off by default: captures stay exact.
+     */
+    public void enableInterpolation() {
+        interpolation = true;
+    }
 
     /** Boots with a packaged patch mod applied, as if it were enabled in the launcher. */
     public void applyMod(Path modJar) throws IOException {
@@ -170,7 +222,59 @@ public final class GameplayCaptureSession implements AutoCloseable {
         if (developmentMod != null) developmentMod.close();
         developmentMod = next;
         boot.setLaunchModuleDecorator((module, request) ->
-                developmentResolver.decorate(developmentMod, module, request));
+                withMutatorRequests(developmentResolver.decorate(developmentMod, module, request)));
+    }
+
+    private com.openggf.mods.mutators.MutatorLaunchRequests mutatorRequests;
+
+    /**
+     * Declared capture setup: enables mutators of the applied mod package for this capture's
+     * world, each {@code id[:option=value,...]}. They are laid over the saved preferences as
+     * requested settings, admitted at the world's LAUNCH boundary like a Start from the
+     * mutator title, and never saved. Call after {@link #applyMod} and before boot.
+     */
+    public void requestMutators(java.util.List<String> specs) {
+        if (loop != null) throw new IllegalStateException("capture session is already booted");
+        if (developmentMod == null) throw new IllegalStateException("--mutator needs --mod");
+        mutatorRequests = specs.isEmpty() ? null : com.openggf.mods.mutators.MutatorLaunchRequests.parse(specs);
+    }
+
+    private com.openggf.game.GameModule withMutatorRequests(com.openggf.game.GameModule decorated) {
+        var requests = mutatorRequests;
+        if (requests == null || decorated == null) return decorated;
+        return new com.openggf.game.patch.DelegatingGameModule(decorated, decorated.getIdentifier()) {
+            @Override public <T> T getGameService(Class<T> type) {
+                if (type == com.openggf.mods.mutators.MutatorLaunchRequests.class) return type.cast(requests);
+                return super.getGameService(type);
+            }
+        };
+    }
+
+    /**
+     * After boot, every requested mutator must be admitted and enabled. A package that does
+     * not support this game/team, or a launch that refused the settings, fails the capture
+     * instead of filming stock play.
+     */
+    public void verifyRequestedMutators() {
+        requireBooted();
+        if (mutatorRequests == null) return;
+        var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
+        var state = world == null ? null : com.openggf.mods.mutators.MutatorWorldAccess.state(world);
+        if (state == null) throw new IllegalStateException("--mutator: the --mod package installed no mutators for this "
+                + "game and team");
+        String admission = com.openggf.mods.mutators.MutatorWorldAccess.admissionError(world);
+        for (var request : mutatorRequests.requests()) {
+            var owned = state.definitions().stream().filter(o -> o.key().equals(request.id().replace('/', ':'))
+                    || o.definition().localId().equals(request.id())).findFirst().orElseThrow();
+            var admitted = state.admitted().get(owned.key());
+            if (admitted == null || !admitted.enabled())
+                throw new IllegalStateException("--mutator " + request.id() + " was not admitted"
+                        + (admission.isBlank() ? "" : ": " + admission));
+        }
+    }
+
+    void declareNativeLevelStart() {
+        boot.setEntryProvenance(com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START);
     }
 
     /** Boots the level, consumes the title card, and optionally teleports the leader. */
@@ -292,11 +396,17 @@ public final class GameplayCaptureSession implements AutoCloseable {
             sidekickSeedX = player.getCentreX();
             sidekickSeedY = player.getCentreY();
             sidekickSeedFramesLeft = SIDEKICK_SEED_FRAMES;
-            Camera camera = GameServices.camera();
-            camera.updatePosition(true);
+            if (GameServices.module().getGameService(com.openggf.game.internal.SpawnerBeforeObjectPass.class) == null) {
+                GameServices.camera().updatePosition(true);
+            }
             com.openggf.level.LevelCameraInitialization.recenterPositionedEntry(level);
             level.initLevelEventsForLevel();
-            level.updateObjectPositions();
+            // Level/loc_6468 (sonic3k.asm:7880-7899) owns the initial
+            // sprite walk. A second ordinary object tick here would advance
+            // the positioned world before any LevelLoop input is admitted.
+            if (showTitleCard || startAtTitle || !level.hasPendingInitialProcessSpritesPass()) {
+                level.updateObjectPositions();
+            }
         }
         if (settings.rings() != null) {
             // Declared capture setup: the ring count the route carried in. A boss filmed from a
@@ -310,6 +420,16 @@ public final class GameplayCaptureSession implements AutoCloseable {
             // Declared inherited End_of_level_flag, once after checkpoint/position/ring setup.
             // Production writers remain authoritative on subsequent steps.
             GameServices.gameState().setEndOfLevelFlag(true);
+        }
+
+        // loc_6468 (sonic3k.asm:7880-7899) completes the positioned entry's
+        // initial object pass before LevelLoop (7916-7927) admits input and
+        // increments Level_frame_counter. Positioned logs begin after seed
+        // and setup. Legacy unpositioned logs include a pre-arm setup row
+        // that also establishes their previous held buttons.
+        if (!showTitleCard && !startAtTitle && (settings.startX() != null || settings.startY() != null)
+                && level.consumePendingInitialProcessSpritesPass()) {
+            com.openggf.level.LevelSpritePresentation.prepare(level, GameServices.sprites());
         }
     }
 
@@ -443,7 +563,10 @@ public final class GameplayCaptureSession implements AutoCloseable {
         if (pressComplete) {
             loop.debugCompleteSpecialStageWithEmerald();
         }
+        // Engine's live tick installs capture intent before the service and observes it after.
+        if (interpolation) LevelMotionAccess.prepareService(GameServices.level(), true);
         loop.step();
+        if (interpolation) LevelMotionAccess.observeService(GameServices.level(), GameServices.spritesOrNull(), true);
         // Native menu launches replace the entire runtime. Capture state must
         // follow the same current participant the renderer and GameLoop use.
         var currentSprites = GameServices.spritesOrNull();
@@ -464,8 +587,11 @@ public final class GameplayCaptureSession implements AutoCloseable {
     /** Optional interactive owner; one input-log row is one presentation, including menu and hold rows. */
     void stepPresentation(Bk2FrameInput input, MutatorGameplayCaptureTool.PresentationInput driver) {
         requireBooted();
+        pacedMotion.beginService(interpolation);
         try (var recordedInput = RecordedInputOwnership.acquire(loop.getInputHandler())) {
-            driver.step(loop, input, showTitleCard);
+            driver.step(loop, input, showTitleCard, () -> loop.stepPresentationFrameWithMotion(pacedMotion));
+        } finally {
+            pacedMotion.endService();
         }
         previousInput = input;
         if (startAtTitle) {
@@ -475,9 +601,32 @@ public final class GameplayCaptureSession implements AutoCloseable {
         seedSidekickPosition();
     }
 
+    PictureSelection presentationPicture() {
+        var picture = pacedMotion.picture(0);
+        return picture == null ? PictureSelection.LATEST : picture;
+    }
+
     /** Renders the current frame through the gameplay renderer and reads it back. */
     public RgbaImage render() {
         return render(true);
+    }
+
+    /**
+     * Renders one picture of the newest logic frame at {@code selection} through the live window's
+     * interpolation owner ({@link LevelMotionAccess#present}, as {@code Engine} draws a window
+     * picture). The phase is the caller's: nothing here reads a clock. Needs
+     * {@link #enableInterpolation()}; scenes the production path does not blend draw exact.
+     */
+    public RgbaImage render(PictureSelection selection) {
+        requireBooted();
+        if (!interpolation) throw new IllegalStateException("enableInterpolation() before the first step");
+        LevelMotionAccess.present(GameServices.level(), selection, () -> drawFrame(true));
+        return ScreenshotCapture.captureFramebuffer(width, presentationHeight());
+    }
+
+    /** What the production path did with the last phased picture (BLENDED, SNAPPED, PRIMING, ...); diagnostics only. */
+    public String lastMotionOutcome() {
+        return LevelMotionAccess.panelOutcome(GameServices.level()).substring("lvl ".length());
     }
 
     /** Renders with or without the sprite pass; the tiles-only image is a baseline for pixel checks. */
@@ -603,6 +752,17 @@ public final class GameplayCaptureSession implements AutoCloseable {
         if (ui != null) {
             ui.renderFadePass();
         }
+        drawLiveRewindPresentation(graphics);
+        loop.renderHostedRunOverlay();
+        glFinish();
+    }
+
+    /**
+     * Engine's post-scene order for every gameplay mode: after the fade pass, the VHS picture
+     * search while live rewind runs, then the live rewind transport plate. Special stages draw
+     * through their own provider but rewind (and show both) like levels and bonus stages.
+     */
+    private void drawLiveRewindPresentation(GraphicsManager graphics) {
         if (GameServices.configuration().getBoolean(SonicConfiguration.LIVE_REWIND_VHS_EFFECT)) {
             rewindEffect.apply(loop.liveRewindEffectIntensity(), loop.liveRewindEffectSpeed(),
                     RewindVhsEffectPass.REWIND_SCROLL_DIRECTION,
@@ -610,12 +770,9 @@ public final class GameplayCaptureSession implements AutoCloseable {
                     width, HEIGHT, graphics.getViewportX(), graphics.getViewportY(),
                     graphics.getViewportWidth(), graphics.getViewportHeight());
         }
-        // Engine.draw: the live rewind transport plate follows the fade and VHS passes.
         if (liveRewindHudText == null) liveRewindHudText = com.openggf.graphics.PixelFontTextRenderer.compactMenu();
         liveRewindHudText.setProjectionMatrix(com.openggf.mods.scene.host.SceneSurface.projection(width, HEIGHT));
         loop.renderLiveRewindHud(liveRewindHudText);
-        loop.renderHostedRunOverlay();
-        glFinish();
     }
 
     /** Engine.drawSpecialStageResults: optional level backdrop, then the results sprites. */
@@ -658,6 +815,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
         if (ui != null) {
             ui.renderFadePass();
         }
+        drawLiveRewindPresentation(graphics);
         loop.renderHostedRunOverlay();
         glFinish();
     }
@@ -878,7 +1036,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
                         boolean endOfLevel) {
             this(width, mainCharacter, sidekickCharacter, donor, donorRom, startX, startY, emeraldStates,
                     showTitleCard, completeSpecialStage, vIntRunCount, cameraXSub, starPost, rings, reverseGravity,
-                    endOfLevel, "EDGE", "GREYSCALE");
+                    endOfLevel, "EDGE", "NORMAL");
         }
 
         public Settings(int width, String mainCharacter, String sidekickCharacter, String donor,

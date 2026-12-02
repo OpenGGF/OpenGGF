@@ -6,6 +6,7 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.BonusStageProvider;
 import com.openggf.game.BonusStageState;
 import com.openggf.game.BonusStageType;
+import com.openggf.game.GameMode;
 import com.openggf.game.GameRng;
 import com.openggf.game.GameServices;
 import com.openggf.game.InitStep;
@@ -28,6 +29,7 @@ import com.openggf.physics.FrameCollisionPlan;
 import com.openggf.physics.GroundSensor;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SidekickCpuController;
+import com.openggf.trace.LevelEntryPlacementSource;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceEvent;
 import com.openggf.trace.TraceExecutionPhase;
@@ -37,8 +39,10 @@ import com.openggf.trace.TraceReplayBootstrap;
 import com.openggf.trace.timing.HardwareTimingReplayPort;
 import com.openggf.trace.timing.HardwareTimingSchedule;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 /**
@@ -425,7 +429,6 @@ public final class TraceReplaySessionBootstrap {
                             player.getCentreX(), player.getCentreY(), seed.tornadoYSubpixel8());
                 } else if (tornado != null && tornado.isWfzStartRideStartPreludeObject()) {
                     objectManager.update(cameraX, player, sidekicks, 0, false);
-                    tornado.compensateForCollapsedWfzInit();
                 }
             }
             if (interleaveSidekickPrelude) {
@@ -485,6 +488,49 @@ public final class TraceReplaySessionBootstrap {
         TraceReplayBootstrap.ReplayStartState replayStart =
                 TraceReplayBootstrap.applyReplayStartStateForTraceReplay(trace, fixture);
         return new BootstrapResult(snapshotReport, replayStart);
+    }
+
+    /**
+     * Builds a standalone S2-family Tornado entry through the
+     * production title owner. The locked passes between Obj01_Init and
+     * Level_MainLoop record the player before the dynamic object slots move it
+     * (s2.asm:5004-5008, 5060-5066, 36201-36250).
+     */
+    public static TraceSegmentCarriedState prepareNativeS2TitleEntry(
+            TraceData trace, TraceReplayFixture fixture, Supplier<GameLoop> loopFactory)
+            throws IOException {
+        var metadata = trace.metadata();
+        if (!"s2".equals(metadata.game()) || !metadata.hasNativePreludeBootstrap()
+                || metadata.levelEntryPlacementSource() != LevelEntryPlacementSource.START_TABLE
+                || TraceReplayBootstrap.requiresFreshLevelLoadForTraceReplay(trace)
+                || TraceReplayBootstrap.replaySeedTraceIndexForTraceReplay(trace) != 0) {
+            return null;
+        }
+        var level = fixture.gameplayMode().getLevelManager();
+        var tornado = findRideStartTornado(level.getObjectManager());
+        if (tornado == null || !tornado.isRideStartPreludeObject()) {
+            return null;
+        }
+        level.loadZoneAndActWithTitleCard(level.getCurrentZone(), level.getCurrentAct());
+
+        var loop = loopFactory.get();
+        TraceSegmentCarriedState carried =
+                TraceSegmentCarriedStateImport.importS2EmeraldsAtNativeSegmentEntry(trace);
+        loop.step();
+        if (loop.getCurrentGameMode() != GameMode.TITLE_CARD) {
+            throw new IllegalStateException("S2 standalone title card did not start");
+        }
+        for (int frames = 0; frames < 600 && loop.getCurrentGameMode() == GameMode.TITLE_CARD; frames++) {
+            loop.step();
+        }
+        if (loop.getCurrentGameMode() != GameMode.LEVEL) {
+            throw new IllegalStateException("S2 standalone title card did not release");
+        }
+        // The title iterations precede the standalone comparison window.
+        // Its first gameplay VBlank opens row zero through the normal PLC
+        // lifecycle, keeping the production DPLC queue and transfer identities.
+        fixture.gameplayMode().endDynamicArtComparisonSegment();
+        return carried;
     }
 
     /**
@@ -1149,7 +1195,7 @@ public final class TraceReplaySessionBootstrap {
     }
 
     private static int liveRingFloorCheckPhase() {
-        return GameServices.module().getRules().ring().ringFloorCheckCounterPhase();
+        return GameServices.module().getPolicies().rules().ring().ringFloorCheckCounterPhase();
     }
 
     public static int s3kCompleteRunFrameCounterSeedForReplayStart(
@@ -1283,6 +1329,13 @@ public final class TraceReplaySessionBootstrap {
                                                TraceReplayFixture fixture,
                                                boolean preserveProductionLoadCamera) {
         if (!TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace)) {
+            // The standalone start-table load owns placement. Its retained run
+            // counter still comes from the prior segment before the first row.
+            if (TraceReplayBootstrap.entryProvenanceForTraceReplay(trace) == com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START
+                    && TraceReplayBootstrap.replaySeedTraceIndexForTraceReplay(trace) == 0
+                    && !TraceReplayBootstrap.hasRecordedPreLevelPrefix(trace)) {
+                TraceSegmentCarriedStateImport.importS2EmeraldsAtNativeSegmentEntry(trace);
+            }
             return null;
         }
         AbstractPlayableSprite sprite = fixture.sprite();

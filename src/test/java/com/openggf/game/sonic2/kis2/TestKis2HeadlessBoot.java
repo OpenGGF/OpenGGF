@@ -19,9 +19,18 @@ import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
+import com.openggf.game.sonic2.objects.CheckpointObjectInstance;
+import com.openggf.graphics.SpritePresentation;
+import com.openggf.graphics.SpriteSatInternalAccess;
+import com.openggf.graphics.SpriteSatMaskPostProcessor;
 import com.openggf.level.Level;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.render.SpritePresentationRenderer;
+import com.openggf.level.rings.RingDrawInternalAccess;
+import com.openggf.level.rings.RingManager;
 import com.openggf.physics.GroundSensor;
 import com.openggf.sprites.playable.Knuckles;
 import com.openggf.game.CanonicalAnimation;
@@ -38,8 +47,10 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -311,8 +322,14 @@ class TestKis2HeadlessBoot {
             player.setRingCount(120);
             manager.getLevelGamestate().setRingExtraLifeFlags(2);
             var checkpoint = assertInstanceOf(com.openggf.game.CheckpointState.class, manager.getCheckpointState());
-            checkpoint.saveCheckpoint(1, 0x100, 0x290, false);
+            var objects = manager.getObjectManager();
+            assertNotNull(objects.createDynamicObject(() -> new CheckpointObjectInstance(
+                    new ObjectSpawn(0x100, 0x290, Sonic2ObjectIds.CHECKPOINT, 1, 0, false, 0), "Star post")));
+            player.setCentreX((short) 0x100);
+            player.setCentreY((short) 0x290);
+            objects.update(GameServices.camera().getX(), player, List.of(), 0, false);
             var saved = checkpoint.captureRewindState();
+            assertEquals(1, saved.lastCheckpointIndex());
             assertEquals(120, saved.savedRings());
             assertEquals(2, saved.savedRingExtraLifeFlags());
 
@@ -324,7 +341,7 @@ class TestKis2HeadlessBoot {
             player.setRingCount(0);
             manager.getLevelGamestate().setRingExtraLifeFlags(0);
             manager.respawnPlayer();
-            assertEquals(character.equals("knuckles"), module.getRules().ring().checkpointRestoresSavedRings(),
+            assertEquals(character.equals("knuckles"), module.getPolicies().rules().ring().checkpointRestoresSavedRings(),
                     "reload keeps host checkpoint rule");
             assertEquals(120, ((com.openggf.game.CheckpointState) manager.getCheckpointState()).getSavedRings(),
                     "reload carries the bank before restoring the player");
@@ -342,6 +359,106 @@ class TestKis2HeadlessBoot {
             manager.loadZoneAndAct(0, 1);
             assertEquals(0, player.getRingCount(), "a new act must not inherit the checkpoint bank");
         }
+    }
+
+    @Test
+    void lockOnSoundTestCheatEnablesBAndUsesTheChipMonitorRow() throws Exception {
+        var s2 = RomTestUtils.ensureSonic2RomAvailable();
+        assumeTrue(Kis2TestRoms.lockOnDumpOrNull() != null, "KiS2 lock-on dump required");
+        try (var rom = new Rom()) {
+            assertTrue(rom.open(s2.getAbsolutePath()));
+            var config = SonicConfigurationService.createStandalone(tempDir);
+            config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "knuckles");
+            config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+            config.setConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
+            var engine = catalogueBackedContext(config);
+            EngineServices.configure(engine);
+            engine.roms().setRom(rom);
+            var context = HeadlessGameBoot.openResolvedSessionForBoot(engine, new Sonic2GameModule());
+            GameplaySessionFactory.attachManagers(context, engine);
+            engine.graphics().initHeadless();
+            var module = SessionManager.requireCurrentGameModule();
+            var team = GameplayTeamBootstrap.registerActiveTeam(module, GameServices.sprites(), config);
+            var player = assertInstanceOf(Knuckles.class, team.mainSprite());
+            GameServices.camera().setFocusedSprite(player);
+            var level = GameServices.level();
+            level.loadZoneAndAct(0, 0);
+            var select = assertInstanceOf(Kis2LevelSelect.class, module.getLevelSelectProvider());
+
+            com.openggf.game.sonic2.debug.TestSonic2NativeDebugPlacement.enableFromSoundTest(
+                    select, 1, 9, 9, 4, 1, 0, 1, 8);
+            var input = new com.openggf.control.InputHandler();
+            updateDebugPad(input, com.openggf.control.InputActionMasks.ACTION_B);
+            var placement = com.openggf.game.LevelDebugPlacement.of(GameServices.gameState());
+            assertTrue(placement.isActive());
+
+            updateDebugPad(input, com.openggf.control.InputActionMasks.ACTION_A);
+            updateDebugPad(input, com.openggf.control.InputActionMasks.ACTION_C);
+            assertTrue(level.getObjectManager().getActiveObjects().stream().anyMatch(object -> {
+                var spawn = object.getSpawn();
+                return spawn.objectId() == 0x26 && spawn.subtype() == 4
+                        && spawn.x() == player.getCentreX() && spawn.y() == player.getCentreY();
+            }));
+            assertEquals(2, com.openggf.game.LevelDebugPlacement.provider(level).entries(level).size());
+        }
+    }
+
+    /** Tier one (no lock-on chip): no attract program, stock S2 placement rows. */
+    @Test
+    void withoutTheChipKis2HasNoAttractAndPlacesFromTheStockList() throws Exception {
+        File s2File = RomTestUtils.ensureSonic2RomAvailable();
+        File s3kFile = RomTestUtils.ensureSonic3kRomAvailable();
+        assumeTrue(s2File != null && s3kFile != null, "KiS2 tier one needs the S2 and S3K ROMs");
+        try (var rom = new Rom()) {
+            assertTrue(rom.open(s2File.getAbsolutePath()));
+            var config = SonicConfigurationService.createStandalone(tempDir);
+            config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "knuckles");
+            config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+            config.setConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
+            var engine = injectedContext(config, Files.readAllBytes(s3kFile.toPath()));
+            EngineServices.configure(engine);
+            engine.roms().setRom(rom);
+            var context = HeadlessGameBoot.openResolvedSessionForBoot(engine, new Sonic2GameModule());
+            GameplaySessionFactory.attachManagers(context, engine);
+            engine.graphics().initHeadless();
+            var module = assertInstanceOf(Kis2GameModule.class, SessionManager.requireCurrentGameModule());
+            assertEquals(null, module.getGameService(com.openggf.game.internal.TitleAttractDemo.class),
+                    "tier one has no chip demo program");
+            var served = module.getGameService(com.openggf.game.internal.LevelDebugPlacementProvider.class);
+            assertInstanceOf(Sonic2GameModule.class, module.base());
+            assertSame(module.base().getGameService(com.openggf.game.internal.LevelDebugPlacementProvider.class),
+                    served, "without the image the stock S2 placement service is inherited");
+
+            var team = GameplayTeamBootstrap.registerActiveTeam(module, GameServices.sprites(), config);
+            var player = assertInstanceOf(Knuckles.class, team.mainSprite());
+            GameServices.camera().setFocusedSprite(player);
+            var level = GameServices.level();
+            level.loadZoneAndAct(0, 0);
+            var provider = com.openggf.game.LevelDebugPlacement.provider(level);
+            assertSame(served, provider, "tier one keeps the stock S2 placement");
+            int stockRows = new com.openggf.game.sonic2.debug.Sonic2LevelDebugPlacement().entries(level).size();
+            assertEquals(stockRows, provider.entries(level).size());
+            assertTrue(stockRows > 2, "stock EHZ list, not the chip's two rows");
+
+            var placement = com.openggf.game.LevelDebugPlacement.of(GameServices.gameState());
+            placement.enableCheat();
+            var input = new com.openggf.control.InputHandler();
+            updateDebugPad(input, com.openggf.control.InputActionMasks.ACTION_B);
+            assertTrue(placement.isActive());
+            updateDebugPad(input, com.openggf.control.InputActionMasks.ACTION_C);
+            assertTrue(level.getObjectManager().getActiveObjects().stream().anyMatch(object ->
+                    object.getSpawn().x() == player.getCentreX() && object.getSpawn().y() == player.getCentreY()
+                            && object.getSpawn().objectId() == provider.entries(level).get(0).objectId()));
+            updateDebugPad(input, com.openggf.control.InputActionMasks.ACTION_B);
+            assertFalse(placement.isActive());
+        }
+    }
+
+    private static void updateDebugPad(com.openggf.control.InputHandler input, int action) {
+        input.setLogicalOverride(com.openggf.control.LogicalInputSnapshot.ofPlayers(
+                com.openggf.control.PlayerInputState.of(0, 0, action, action, false, false),
+                com.openggf.control.PlayerInputState.neutral()));
+        GameServices.sprites().update(input);
     }
 
     @Test
@@ -384,6 +501,53 @@ class TestKis2HeadlessBoot {
             level.loadZoneAndAct(0, 1);
             assertNotSame(current, module.getGameService(
                     com.openggf.game.resources.PlcLifecycleService.class));
+        }
+    }
+
+    @Test
+    void kiS2PlacedRingDisappearsWhenItsCentreCrossesTheTopEdge() throws Exception {
+        File s2File = RomTestUtils.ensureSonic2RomAvailable();
+        assumeTrue(Kis2TestRoms.lockOnDumpOrNull() != null, "KiS2 lock-on dump required");
+        try (var rom = new Rom()) {
+            assertTrue(rom.open(s2File.getAbsolutePath()));
+            var config = SonicConfigurationService.createStandalone(tempDir);
+            config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "knuckles");
+            config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+            config.setConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
+            var engine = catalogueBackedContext(config);
+            EngineServices.configure(engine);
+            engine.roms().setRom(rom);
+            var context = HeadlessGameBoot.openResolvedSessionForBoot(engine, new Sonic2GameModule());
+            GameplaySessionFactory.attachManagers(context, engine);
+            var graphics = engine.graphics();
+            graphics.initHeadless();
+
+            var module = assertInstanceOf(Kis2GameModule.class, SessionManager.requireCurrentGameModule());
+            assertEquals(Kis2GameModule.Fidelity.TIER_TWO, module.fidelity());
+            var team = GameplayTeamBootstrap.registerActiveTeam(module, GameServices.sprites(), config);
+            var camera = GameServices.camera();
+            camera.setFocusedSprite(team.mainSprite());
+            var levelManager = GameServices.level();
+            levelManager.loadZoneAndAct(0, 0);
+            Level level = levelManager.getCurrentLevel();
+            var ring = level.getRings().stream()
+                    .filter(spawn -> spawn.y() - 4 >= camera.getMinY() && spawn.y() + 4 <= camera.getMaxY())
+                    .findFirst().orElseThrow();
+            int cameraX = Math.max(0, ring.x() - 32);
+            var rings = new RingManager(List.of(ring), level.getRingSpriteSheet(), null, null, null);
+            rings.ensurePatternsCached(graphics, 200);
+            rings.reset(cameraX);
+
+            java.util.function.IntFunction<SpritePresentation.Frame> frameAt = cameraY ->
+                    SpritePresentationRenderer.prepare(graphics, cameraX, cameraY, () -> {
+                        SpriteSatInternalAccess.beginCollection(graphics,
+                                SpriteSatMaskPostProcessor.Raster.h40(cameraX, cameraY, 224));
+                        RingDrawInternalAccess.drawPlaced(rings, 0, cameraY, camera.screenYWrapValue());
+                        graphics.endSpriteSatCollectionAndReplay();
+                    });
+            assertFalse(frameAt.apply(ring.y() - 4).tiles().isEmpty(), "centre four pixels on screen");
+            assertTrue(frameAt.apply(ring.y() + 4).tiles().isEmpty(),
+                    "the shipped mask-before-bias cull rejects a ring centred four pixels above the screen");
         }
     }
 

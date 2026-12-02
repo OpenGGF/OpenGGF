@@ -23,6 +23,8 @@ The initial native/default binding covers all three solo mains at 320; the finit
 | ENTRY / CAMERA: normal character start and current focus | `Sonic_Start_Locations` / `Knux_Start_Locations`; [`TestS3kMgz2EntryMatrix#normalEntryAppliesTheProductionPresetAndEveryDeclaredParticipantThenReplaysTwice`](../../../../src/test/java/com/openggf/tests/TestS3kMgz2EntryMatrix.java) | 140 supported products: actual host-ROM start table, all resolved production widths, typed admitted roster/ordered CPU leaders/current native P2 and camera focus, decoded current mappings and unchanged P1 lives. This is a fresh entry floor, not every intro/alternate-entry mechanism. |
 | REWIND: normal entry world | Complete registered-world capture/restore and 45 ordinary Right-input frames twice; all title-card pattern bytes compared by content | Qualified for all 140 finite products. Held Right is requalified by the 2026-10-17 input correction below; the 2026-10-14 runs held Down. No P1 death or hidden life loss is permitted. This does not certify later event/interaction/child lifetimes or cross-load history policy. |
 | EVENT / CAMERA / REWIND: quakes, chunk edits, collapse and BG rise | `TestSonic3kMgz2QuakeEvents`, `TestSonic3kMgz2ChunkEvents`, `TestSonic3kMgz2CollapseEvents`, `TestSonic3kMgz2BgRiseEvents`, `TestS3kMgz2BgRiseHeadless` | Explicit event/positioned contexts; natural trigger thresholds, full-world named spots and configuration products remain open. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
+| EVENT / REWIND: Upper and lower background lifts | `TestS3kCharacterEvents` | Both upper entrance checks are position-only. Tests cover all three characters, movement and completion, mid-lift rewind, and lower-route wall-grab suppression. Cold traversal and wider configurations remain open. |
+| PIXELS: Upper lift redraw | `TestGameplayCaptureSmoke#mgz2UpperLiftKeepsLowPrioritySpritesVisibleDuringRedraw` | Native-width negative Plane B scroll on entry and throughout the delayed redraw. `MGZ2_ClearBottomBG` (sonic3k.asm:107155-107162) redirects the bottom rows of the `Get_LevelAddrChunkRow` workspace (sonic3k.asm:103029-103042). Those rows supply native priority through the ordinary sprite mask. |
 | BOSS / LOAD: rescue, Knuckles boss, capsule/results and CNZ fade | `TestSonic3kMgz2EndBossEvents`, `TestMgzEndBossHandoffHeadless` | Late component fights and actual local handoff checks. The method named `eventSpawnedKnucklesBossCompletesRealFightCapsuleResultsAndAutoWalk` changes the config code after the shared Sonic fixture exists; it is a Knuckles event/boss context, not typed cold-Knuckles traversal. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
 | LIFE / LOAD: physical post, actual death/restart and incoming/outgoing worlds | Native checkpoint/death/reload owners and the edges listed above | All 140 supported preset/donor/main/roster products are qualified by `TestS3kMgz2EntryMatrix#actualDeathReloadPreservesTheSupportedProductAndReplaysEachIncomingWorldTwice`: two actual deaths/reloads, exactly one life lost per restart, new world owners, outgoing live-history retirement, restored current roster/camera and two complete-world 45-frame restore/replay cycles after each released destination. Physical post activation and incoming/outgoing route edges remain separate obligations. |
 | PRESENT: actual viewport, palette/scroll/plane and audio | Act-owned ROM art/AniPLC/AnPal/event and music/SFX owners | Decoded playable source is checked at entry. Scene pixels, native audiovisual timing and viewport-edge parity require their own bounded native/GPU evidence. |
@@ -205,3 +207,19 @@ records corrected native request IDs and/or level-restore selection affecting
 this route. Restoration selects the apparent playlist and P1 invincibility at
 the native boundary. These local checks do not requalify this matrix’s inherited
 route, viewport/donor/team, lifecycle or audible-comparison gaps.
+
+## Event publication follow-up (2026-11-15)
+
+The [MGZ audit](../../audits/2026-11-15-s3k-mgz-event-publication.md) records
+shake/cloud/collision ownership and the exact bounded verification.
+`TestS3kMgzScreenPublication` exercises real MGZ1/MGZ2 loads, repeated projection,
+registered restore/forward publication and the MGZ2 trigger-frame payload. `TestMgzComposedRewindState` covers
+standalone payload framing and rejection. These do not certify complete acts,
+Knuckles BG movement, wider viewport/donor/team combinations or native pixels;
+this matrix's inherited obligations remain open.
+
+Review corrections add exact collapse arm/BG ordering, late-load no-SST effects,
+and whole-manager malformed-payload rejection. The causal follow-up corrects
+end-boss waits and transition-object admission/first dispatch. All eleven replay
+JSON reports are exactly baseline-identical; 1792 focused/rewind/guard checks pass. The audit
+retains the inherited eight failing replay classes and wider coverage limits.

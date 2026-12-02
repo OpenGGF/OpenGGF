@@ -64,6 +64,8 @@ import java.util.Set;
  */
 public final class TraceSegmentCarriedStateImport {
 
+    private static final String NO_CD_CARRY = "Sonic CD standalone carried state has no approved fields";
+
     // status_secondary bits: Status_FireShield 4, Status_LtngShield 5,
     // Status_BublShield 6 (loc_69E0 masks exactly these three).
     private static final int FIRE_SHIELD = 1 << 4;
@@ -84,6 +86,9 @@ public final class TraceSegmentCarriedStateImport {
     public static TraceSegmentCarriedState importAtSegmentEntry(
             TraceData trace, AbstractPlayableSprite player) {
         Objects.requireNonNull(trace, "trace");
+        if ("scd".equals(trace.metadata().game())) {
+            return TraceSegmentCarriedState.none(NO_CD_CARRY);
+        }
         // Saved_solid_bits / Saved2_solid_bits (Load_Starpost_Settings,
         // sonic3k.asm:61815/61847; S2 Obj79_LoadData s2.asm:44827) put the star
         // post's path pair back on Player 1 at the reload.
@@ -91,7 +96,30 @@ public final class TraceSegmentCarriedStateImport {
         applyRecordedCameraXFraction(trace);
         TraceSegmentCarriedState carried = resolve(trace);
         applyRunState(carried, player);
+        if ("s2".equals(trace.metadata().game())) {
+            applyS2EmeraldCount(carried);
+        }
         return carried;
+    }
+
+    /** At a native-placement standalone entry, only import the S2-family run counter. */
+    static TraceSegmentCarriedState importS2EmeraldsAtNativeSegmentEntry(TraceData trace) {
+        if (!"s2".equals(trace.metadata().game())) {
+            return null;
+        }
+        var carried = resolve(trace);
+        applyS2EmeraldCount(carried);
+        return carried;
+    }
+
+    private static void applyS2EmeraldCount(TraceSegmentCarriedState carried) {
+        var gameState = GameServices.gameStateOrNull();
+        if (gameState != null && carried.chaosEmeraldCount() != null) {
+            // loc_36172 (s2.asm:72583-72593) increments Emerald_count separately
+            // from Got_Emeralds_array. Sonic_CheckGoSuper (s2.asm:37456-37462)
+            // reads that retained count. The manifest samples only the count.
+            NativeGameStateOps.restoreEmeraldCount(gameState, carried.chaosEmeraldCount());
+        }
     }
 
     /**
@@ -163,6 +191,9 @@ public final class TraceSegmentCarriedStateImport {
     public static TraceSegmentCarriedState resolve(Path traceDir, TraceMetadata meta) {
         Objects.requireNonNull(traceDir, "traceDir");
         Objects.requireNonNull(meta, "meta");
+        if ("scd".equals(meta.game())) {
+            return TraceSegmentCarriedState.none(NO_CD_CARRY);
+        }
         Optional<RunContext> located = locateRun(traceDir, meta);
         if (located.isEmpty()) {
             return new TraceSegmentCarriedState(

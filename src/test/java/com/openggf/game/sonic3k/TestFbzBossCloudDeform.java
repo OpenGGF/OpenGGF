@@ -33,6 +33,9 @@ class TestFbzBossCloudDeform {
         assertEquals(2, events.getScreenShakeLastOffset(), "ScreenEvent consumes the earlier sample");
         assertEquals(0x302, camera.getYCopy());
         assertEquals(0x300, camera.getY(), "shake changes the render copy, not the live camera word");
+        var projection = new SwScrlFbz();
+        projection.update(new int[224], camera.getX(), camera.getY(), 0, 1);
+        assertEquals(0x302, projection.getVscrollFactorFG(), "ordinary foreground uses the shaken publication");
         var runtime = com.openggf.game.GameServices.zoneRuntimeRegistry().current();
         byte[] snapshot = runtime.captureBytes();
         events.setScreenShakeState(false, 7, 3);
@@ -41,6 +44,70 @@ class TestFbzBossCloudDeform {
         assertEquals(levelFrame, events.getScreenShakePhase());
         assertEquals(0, events.getScreenShakeOffset());
         assertEquals(2, events.getScreenShakeLastOffset());
+    }
+
+    @Test
+    @com.openggf.tests.rules.RequiresRom(com.openggf.tests.rules.SonicGame.SONIC_3K)
+    void aCloudAddressHoleDoesNotConsumeAScrollWord() {
+        com.openggf.tests.HeadlessTestFixture.builder().withZoneAndAct(4, 1).build();
+        var manager = (Sonic3kLevelEventManager) com.openggf.game.GameServices.module()
+                .getLevelEventProvider();
+        var events = manager.getFbzEvents();
+        events.initializeAct2Screen(0x2C40);
+        var objects = com.openggf.game.GameServices.level().getObjectManager();
+        var omitted = objects.activeObjectsOfType(com.openggf.game.sonic3k.objects.FbzCloudInstance.class)
+                .stream().filter(cloud -> cloud.addressSlot() == 1).findFirst().orElseThrow();
+        objects.removeDynamicObject(omitted);
+        events.setCloudRewindId(1, null);
+        events.setBossBackgroundState(16, 0, 0);
+        events.restoreHScrollAccumulatorState(0, false, 0, 0);
+
+        events.publishDeformation(123, 0x2800, 0x400);
+
+        // At this camera X, words 0..2 are $68, $40, $20. Address slot 2
+        // uses word 1 after the empty address, with selector 7's base X $160.
+        assertEquals(0x20C, events.cloudPositionAtAddressSlot(0).x());
+        assertEquals(0x174, events.cloudPositionAtAddressSlot(2).x());
+        var projection = new SwScrlFbz();
+        projection.update(new int[224], 0x2800, 0x400, 123, 1);
+        assertEquals(events.cloudPositionAtAddressSlot(2), projection.cloudPositionAtAddressSlot(2));
+
+        var runtime = com.openggf.game.GameServices.zoneRuntimeRegistry().current();
+        byte[] snapshot = runtime.captureBytes();
+        events.publishDeformation(124, 0x2A00, 0x400);
+        runtime.restoreBytes(snapshot);
+        projection.update(new int[224], 0x2800, 0x400, 123, 1);
+        assertEquals(0x174, projection.cloudPositionAtAddressSlot(2).x());
+    }
+
+    @Test
+    @com.openggf.tests.rules.RequiresRom(com.openggf.tests.rules.SonicGame.SONIC_3K)
+    void seamlessTerrainReloadPreservesOutdoorModeAndDrift() {
+        var fixture = com.openggf.tests.HeadlessTestFixture.builder().withZoneAndAct(4, 0).build();
+        fixture.sprite().setCentreX((short) 0x2F20);
+        fixture.camera().setMinX((short) 0x2E20);
+        fixture.camera().setMaxX((short) 0x2EA0);
+        fixture.camera().setMinXTarget((short) 0x2E20);
+        fixture.camera().setMaxXTarget((short) 0x2EA0);
+        fixture.camera().setX((short) 0x2EA0);
+        fixture.camera().setY((short) 0x0540);
+        fixture.stepIdleFrames(1);
+        var manager = (Sonic3kLevelEventManager) com.openggf.game.GameServices.module()
+                .getLevelEventProvider();
+        var origin = manager.getFbzEvents();
+        origin.setBackgroundOutdoor(true);
+        origin.setOutdoorBobOffset(3);
+        origin.restoreHScrollAccumulatorState(0x123456, false, 0, 0);
+        origin.setEventsFg5(true);
+
+        origin.update(0, 42);
+
+        var target = manager.getFbzEvents();
+        assertEquals(1, com.openggf.game.GameServices.level().getCurrentAct());
+        assertEquals(1, target.scrollPublication().mode(), "Events_bg+$04 survives Load_Level");
+        assertEquals(0x123456, target.scrollPublication().drift(), "FBZ_Deform samples the old long");
+        assertEquals(0x124256, target.getHScrollAccumulator(), "outdoor FBZ_Deform adds $E00");
+        assertEquals(3, target.scrollPublication().bob());
     }
 
     @Test
@@ -66,6 +133,7 @@ class TestFbzBossCloudDeform {
         FbzZoneRuntimeState state = new FbzZoneRuntimeState(1, PlayerCharacter.SONIC_AND_TAILS, events);
         SwScrlFbz handler = new SwScrlFbz(() -> state);
         handler.init(1, 0, 0);
+        events.restoreScrollPublication(new Sonic3kFBZEvents.ScrollPublication(2, 0x2800, 0x400, 0, 3, 0x20, 0x10, 4, 0x404));
         int[] scroll = new int[224];
 
         handler.update(scroll, 0x2800, 0x0400, 0, 1);
@@ -86,6 +154,7 @@ class TestFbzBossCloudDeform {
         FbzZoneRuntimeState state = new FbzZoneRuntimeState(1, PlayerCharacter.SONIC_AND_TAILS, events);
         SwScrlFbz handler = new SwScrlFbz(() -> state);
         handler.init(1, 0, 0);
+        events.restoreScrollPublication(new Sonic3kFBZEvents.ScrollPublication(2, 0x2800, 0x400, 0, 3, 0x20, 0x10, 4, 0x404));
         int[] scroll = new int[224];
 
         handler.update(scroll, 0x2800, 0x0400, 0, 1);

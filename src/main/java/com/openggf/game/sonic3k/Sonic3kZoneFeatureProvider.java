@@ -80,9 +80,10 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         // SpawnLevelMainSprites loc_6B42 (sonic3k.asm:8415-8423). Only a declared
         // post-SpawnPlayers body authorizes undoing Tails-alone's later +4.
         boolean tails = com.openggf.game.CharacterKey.TAILS.equals(player.characterKey());
-        // loc_1BEC6 (sonic3k.asm:38202-38231) bypasses the generic focus for
-        // fresh ICZ1 Tails. Its absolute entry camera is separate bring-up work.
-        if (tails && zone == Sonic3kZoneIds.ZONE_ICZ && act == 0 && !provenance.isReturn()) return;
+        if (tails && zone == Sonic3kZoneIds.ZONE_ICZ && act == 0 && !provenance.isReturn()) {
+            Sonic3kLevelStartCamera.initializeIcz1Tails(camera);
+            return;
+        }
         int focusX = player.getCentreX();
         int focusY = player.getCentreY();
         if (provenance.isReturn()) {
@@ -124,6 +125,15 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
     @Override
     public void initializeLevelStartCamera(Camera camera, AbstractPlayableSprite player,
                                            int zone, int act, boolean checkpoint) {
+        if (!checkpoint && zone == Sonic3kZoneIds.ZONE_ICZ && act == 0
+                && com.openggf.game.CharacterKey.TAILS.equals(player.characterKey())) {
+            // loc_1BEC6 (sonic3k.asm:38228-38251) writes the alternate start.
+            // loc_6B42 (sonic3k.asm:8415-8422) adds four before the first player slot.
+            com.openggf.sprites.NativePositionOps.writeXPosPreserveSubpixel(player, 0x3780);
+            com.openggf.sprites.NativePositionOps.writeYPosPreserveSubpixel(player, 0x1E4);
+            Sonic3kLevelStartCamera.initializeIcz1Tails(camera);
+            return;
+        }
         boolean standaloneSk = Sonic3kCartridgePolicy.isStandaloneSk();
         boolean knuckles = com.openggf.game.CharacterKey.KNUCKLES.equals(player.characterKey());
         Sonic3kLevelStartCamera.initialize(camera, player.getCentreX(), player.getCentreY(),
@@ -215,6 +225,18 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
                 && GameServices.level().getFeatureActId() == 0
                 && GameServices.zoneRuntimeState() instanceof
                 com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState;
+    }
+
+    /**
+     * AIZ2_DoShipLoop (sonic3k.asm:105251-105272) writes Camera_X_pos + 4 to both
+     * Camera_min_X_pos and Camera_max_X_pos every frame of the battleship loop, and
+     * subtracts the $200 loop distance once it reaches Events_bg+$02. Those bounds are the
+     * moving screen, so a wide picture's margins show the scenery about to scroll in.
+     */
+    @Override public boolean nativeBoundsFollowAutoScroll() {
+        if (getFeatureZoneId() != Sonic3kZoneIds.ZONE_AIZ || !GameServices.hasRuntime()) return false;
+        AizZoneRuntimeState aizState = getAizState();
+        return aizState != null && aizState.isBattleshipAutoScrollActive();
     }
 
     /**
@@ -990,7 +1012,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
                 && actIndex == 1
                 && GameServices.hasRuntime()
                 && S3kRuntimeStates.currentMgz(GameServices.zoneRuntimeRegistry())
-                .map(state -> state.bgRiseRoutine() == 8)
+                .map(state -> state.hasRisingBgTerrain())
                 .orElse(false)
                 && bgCameraX != Integer.MIN_VALUE
                 && cachedBgContiguousWidthPx > VDP_BG_PLANE_WIDTH_PX;
@@ -1129,16 +1151,10 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             }
         }
         if (zoneIndex == Sonic3kZoneIds.ZONE_HCZ && player != null && !player.getDead()) {
-            int act = levelManager != null ? levelManager.getFeatureActId() : 0;
             HCZWaterSkimHandler.beginFrame();
             if (GameServices.module().getLevelEventProvider()
                     instanceof Sonic3kLevelEventManager mgr) {
                 mgr.ensureZoneRuntimeStateInstalled();
-                var events = mgr.getHczEvents();
-                if (events != null) {
-                    int frameCounter = levelManager != null ? levelManager.getFrameCounter() : 0;
-                    events.updatePrePhysics(act, frameCounter);
-                }
             }
         }
         if (zoneIndex == Sonic3kZoneIds.ZONE_MGZ && player != null && !player.getDead()) {

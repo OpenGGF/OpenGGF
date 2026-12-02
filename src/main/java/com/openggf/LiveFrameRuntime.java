@@ -12,10 +12,10 @@ import java.util.function.LongSupplier;
  * Deliberate mutator/movie/trace pacing remains inside the tick owner.
  *
  * <p>The runtime owns its monotonic wall anchor and one service cadence. {@code Exact}
- * admits services on host time and shows each completed service, thinned by the picture
- * cap. {@code Probing} keeps exact services while it measures every swap at the nominated
- * interval. {@code Locked} runs one service per paced swap. Capture and forced pictures
- * remain explicit per-service exceptions in every cadence.
+ * admits services on host time and presents each completed service at full picture rate.
+ * Lower caps thin pictures. {@code Probing} keeps exact services while it measures every
+ * swap at the nominated interval. {@code Locked} runs one service per paced swap.
+ * Capture and forced pictures remain explicit per-service exceptions in every cadence.
  */
 final class LiveFrameRuntime {
     // Low caps allow bounded catch-up before the host polls again.
@@ -37,6 +37,8 @@ final class LiveFrameRuntime {
         /** Called once per admitted service. The iteration's decision tells the owner whether
          * to retain interpolation history after advancing; false drops old history. */
         boolean tick(boolean interpolationActive);
+        /** Fractional Game Speed can supply a native phase even at one picture per service. */
+        default PictureSelection pacingPicture(double hostPhase) { return null; }
         boolean draw(LivePictureRequest picture);
         void swap();
         /** Sole live writer of the window swap interval. */
@@ -194,7 +196,10 @@ final class LiveFrameRuntime {
         LivePictureRequest picture = exactPicture(false);
         if (host.screenshotPending() || forcedPicture || changed) latestBarrier = true;
         InterpolationStatus inactive = inactiveStatus(host);
-        if (!active || inactive != null) {
+        var paced = !active && !drawn && !latestBarrier ? pacingPicture(host, 0) : null;
+        if (paced != null) {
+            picture = windowPicture(paced);
+        } else if (!active || inactive != null) {
             interpolationStatus = inactive != null ? inactive
                     : changed ? InterpolationStatus.BOUNDARY : InterpolationStatus.DISPLAY_LOCKED;
         } else if (drawn || latestBarrier) {
@@ -202,12 +207,17 @@ final class LiveFrameRuntime {
         } else {
             var phase = scheduler.observePhase(clock.getAsLong() - anchor);
             if (phase instanceof FixedSimulationScheduler.Available available) {
-                picture = new LivePictureRequest.Window(PictureSelection.between(available.alpha()));
-                interpolationStatus = InterpolationStatus.BLENDING;
-                lastAlpha = available.alpha();
-                blendedPictures++;
+                var selection = pacingPicture(host, available.alpha());
+                picture = windowPicture(selection != null ? selection : PictureSelection.between(available.alpha()));
             } else {
-                interpolationStatus = InterpolationStatus.BEHIND;
+                // A stall resets host phase. Fractional Game Speed still has the
+                // native remainder from the one admitted service.
+                var selection = batch.discardedWallNanos() > 0 ? pacingPicture(host, 0) : null;
+                if (selection != null) {
+                    picture = windowPicture(selection);
+                } else {
+                    interpolationStatus = InterpolationStatus.BEHIND;
+                }
             }
         }
         if (!drawn && !owner.draw(picture)) return aborted(completed);
@@ -242,21 +252,39 @@ final class LiveFrameRuntime {
 
     /** One service per paced swap; a missed vblank is one slow interval, never a catch-up burst. */
     private Step runLocked(HostState host) {
-        if (suspended || boundary != null && !boundary.equals(host.boundary())) policy.boundaryChanged();
+        boolean changed = suspended || boundary != null && !boundary.equals(host.boundary());
+        if (changed) policy.boundaryChanged();
         suspended = false;
         boundary = host.boundary();
         if (!owner.tick(false)) return aborted(0);
         services++;
         host = owner.hostState();
-        if (host.forcedPicture() || !boundary.equals(host.boundary())) policy.boundaryChanged();
-        if (!owner.draw(exactPicture(host.captureActive()))) return aborted(1);
+        boolean changedDuringTick = !boundary.equals(host.boundary());
+        if (host.forcedPicture() || changedDuringTick) policy.boundaryChanged();
+        var paced = changed || changedDuringTick || host.screenshotPending() ? null : pacingPicture(host, 0);
+        if (!owner.draw(paced == null ? exactPicture(host.captureActive()) : windowPicture(paced))) return aborted(1);
         pictures++;
-        latestBarrier = true;
         long returned = swap();
         boundary = owner.hostState().boundary();
         pendingTicks = 0;
         if (policy.observeSwap(returned) == DisplayCadencePolicy.Verdict.EXACT) return rebaseExact(1, returned);
         return new Step(1, true, returned, NO_REANCHOR);
+    }
+
+    private PictureSelection pacingPicture(HostState host, double hostPhase) {
+        return host.interpolation() && host.focused() && !host.hostPaused() && !host.captureActive() && !host.forcedPicture()
+                ? owner.pacingPicture(hostPhase) : null;
+    }
+
+    private LivePictureRequest windowPicture(PictureSelection selection) {
+        if (selection instanceof PictureSelection.Between between) {
+            interpolationStatus = InterpolationStatus.BLENDING;
+            lastAlpha = between.alpha();
+            blendedPictures++;
+        } else {
+            interpolationStatus = InterpolationStatus.EXACT_PICTURE;
+        }
+        return new LivePictureRequest.Window(selection);
     }
 
     private static boolean usable(HostState host) {
@@ -309,6 +337,8 @@ final class LiveFrameRuntime {
         applySwapInterval(1);
         scheduler.reset();
         pendingTicks = 0;
+        // Wait for a fresh service before using host phase after a cadence demotion.
+        latestBarrier = true;
         anchor = returned;
         return new Step(completed, true, returned + ceilingPeriod(regionHz), NO_REANCHOR);
     }

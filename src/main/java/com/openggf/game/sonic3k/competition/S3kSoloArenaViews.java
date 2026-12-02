@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.competition;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.arena.GhostArtSource;
 import com.openggf.game.competition.NativeCompetitionRoster;
 import com.openggf.game.resources.PlcLifecyclePhase;
@@ -19,7 +20,6 @@ import com.openggf.sprites.ghost.GhostArtBankAllocator;
 import com.openggf.sprites.managers.TailsTailPose;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
 import com.openggf.util.FboHelper;
-import org.joml.Matrix4f;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -115,7 +115,8 @@ public final class S3kSoloArenaViews implements S3kCompetitionNativeHost.Views, 
 
     private Published image(GameplayModeContext context, S3kCompetitionNativeHost host) {
         var scroll = host.scroll();
-        var view = scroll.view(0);
+        int cameraX = scroll.cameraX(0), cameraY = scroll.cameraY(0);
+        int foreground = scroll.foregroundVScroll(0), background = scroll.backgroundVScroll(0);
         var zoomed = host.spritePages().projectZoomed(context.getObjectManager(), host.players(), scroll, WINDOW_ROWS);
         var poses = host.fullSizeArt().poses();
         var bodies = new ArrayList<Body>();
@@ -138,9 +139,9 @@ public final class S3kSoloArenaViews implements S3kCompetitionNativeHost.Views, 
         }
         var lead = host.session().player(0);
         return new Published(zoomed.world(), zoomed.screen(), List.copyOf(bodies), host.camera(0).capture(),
-                view.foregroundVScroll(), view.backgroundVScroll(), scroll.projectSoloHorizontalScroll(view.camera().y()),
-                projectedOrigin(lead.centreX(), view.camera().x(), scroll.profile().xWrapMask()),
-                projectedOrigin(lead.centreY(), view.camera().y(), scroll.profile().yWrapMask()),
+                foreground, background, scroll.projectSoloHorizontalScroll(cameraY),
+                projectedOrigin(lead.centreX(), cameraX, scroll.profile().xWrapMask()),
+                projectedOrigin(lead.centreY(), cameraY, scroll.profile().yWrapMask()),
                 nativeViews.capture().registers());
     }
 
@@ -354,7 +355,7 @@ public final class S3kSoloArenaViews implements S3kCompetitionNativeHost.Views, 
             // 3. Screen-scale bodies, ghosts and HUD over the magnified window.
             glBindFramebuffer(GL_FRAMEBUFFER, composite.fboId());
             glViewport(0, 0, width, height);
-            float[] matrix = new Matrix4f().ortho2D(0, width, 0, height).get(new float[16]);
+            float[] matrix = OrthoMatrix.ortho2D(0, width, 0, height);
             RenderProjection projection = new RenderProjection() {
                 @Override public float[] getProjectionMatrixBuffer() { return matrix; }
                 @Override public boolean isFBOProjectionActive() { return true; }

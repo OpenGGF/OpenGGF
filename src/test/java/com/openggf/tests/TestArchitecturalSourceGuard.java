@@ -52,7 +52,7 @@ class TestArchitecturalSourceGuard {
                 WorldSession publishedWorld(); boolean editorPlaytestActive(); AudioLogicalSnapshot captureAudioIfEnabled();
                 void fadeMusic(); RgbaImage captureViewportThumbnail(); int thumbnailWidth(); int thumbnailHeight();
                 SuspendedSettings suspendSettings(); SuspendedGame.CameraPosition captureCameraPosition();
-                void resumeSettings(SuspendedSettings settings, MasterTitleScreen.GameEntry entry, boolean inLevel);
+                void resumeSettings(SuspendedSettings settings, MasterTitleEntry entry, boolean inLevel);
                 void restoreCamera(SuspendedGame.CameraPosition position); void restoreAudio(AudioLogicalSnapshot snapshot);
                 """,
             "HubEffects", """
@@ -317,7 +317,8 @@ class TestArchitecturalSourceGuard {
         String root = "class GameLoop { private final GameLoopSpecialStageLifecycle specialStageLifecycle = null; "
                 + "private boolean specialStageRewindBoundaryThisFrame; private final GameLoopSpecialStageInput specialStagePacingInput = null; }";
         String owner = "final class GameLoopSpecialStageLifecycle { " + String.join(" ", SPECIAL_STAGE_FIELDS)
-                + " GameLoopSpecialStageLifecycle(Host host, AudioManager audioManager) { this.host = host; this.audioManager = audioManager; } "
+                + " GameLoopSpecialStageLifecycle(Host host, AudioManager audioManager, Supplier<AttractDemoPlayback> attractPlayback) { "
+                + "this.host = host; this.audioManager = audioManager; this.attractPlayback = attractPlayback; } "
                 + "interface Host { " + SPECIAL_STAGE_HOST_CONTRACT + " } "
                 + SPECIAL_STAGE_METHODS.stream().sorted().map(name -> "void " + name + "() {}")
                         .collect(java.util.stream.Collectors.joining(" ")) + " }";
@@ -341,6 +342,9 @@ class TestArchitecturalSourceGuard {
         assertFalse(specialStageOwnershipViolations(root, owner.replace("void notifyModeChanged(GameMode oldMode);",
                 "void runWholeFrame(Runnable frame);")).isEmpty(), "no concealed whole-frame callback");
         assertFalse(specialStageOwnershipViolations(root, owner.replace("this.host = host;", "this.host = host; host.module();")).isEmpty(), "constructor has no eager Host reads");
+        assertFalse(specialStageOwnershipViolations(root, owner.replace("this.attractPlayback = attractPlayback;",
+                "this.attractPlayback = attractPlayback; attractPlayback.get();")).isEmpty(),
+                "constructor has no eager attract playback reads");
         assertFalse(specialStageOwnershipViolations(root.replace("class GameLoop {", "class GameLoop { private ResultsScreen mirror;"), owner).isEmpty());
     }
 
@@ -375,8 +379,8 @@ class TestArchitecturalSourceGuard {
         Matcher host = Pattern.compile("interface\\s+Host\\s*\\{([^}]*)}").matcher(ownerCode);
         if (!host.find() || !host.group(1).replaceAll("\\s+", "").equals(SPECIAL_STAGE_HOST_CONTRACT.replaceAll("\\s+", "")))
             violations.add("host retains narrow typed live capabilities");
-        Matcher constructor = Pattern.compile("GameLoopSpecialStageLifecycle\\(Host host, AudioManager audioManager\\)\\s*\\{([^}]*)}").matcher(ownerCode);
-        if (!constructor.find() || !constructor.group(1).replaceAll("\\s+", "").equals("this.host=host;this.audioManager=audioManager;"))
+        Matcher constructor = Pattern.compile("GameLoopSpecialStageLifecycle\\(Host host, AudioManager audioManager, Supplier<AttractDemoPlayback> attractPlayback\\)\\s*\\{([^}]*)}").matcher(ownerCode);
+        if (!constructor.find() || !constructor.group(1).replaceAll("\\s+", "").equals("this.host=host;this.audioManager=audioManager;this.attractPlayback=attractPlayback;"))
             violations.add("constructor only retains collaborators");
         return violations;
     }
@@ -715,7 +719,7 @@ class TestArchitecturalSourceGuard {
             new MethodBudget(ENGINE_PATH, "display", 4),
             // The live advance/presentation extraction keeps each new owner ratcheted.
             new MethodBudget(ENGINE_PATH, "displayFrame", 5),
-            new MethodBudget(ENGINE_PATH, "renderScheduledFrame", 32),
+            new MethodBudget(ENGINE_PATH, "renderScheduledFrame", 31),
             new MethodBudget(ENGINE_PATH, "advanceFrame", 32),
             new MethodBudget(ENGINE_PATH, "renderAdvancedFrame", 153),
             // 2026-07-07: stepInternal 213 -> 235 in the develop->next merge (develop's
@@ -728,8 +732,8 @@ class TestArchitecturalSourceGuard {
             new MethodBudget(TITLE_CARD_LIFECYCLE_PATH, "runInputNeutralTitleCardPlayerPrelude", 19),
             new MethodBudget(GAME_LOOP_PATH, "stepInternal", 42),
             // 2026-10-27: native code mods remove the obsolete boot-notice dispatch.
-            new MethodBudget(GAME_LOOP_PATH, "stepInternalBody", 256),
-            new MethodBudget(BONUS_SESSION_PATH, "doExitBonusStage", 90),
+            new MethodBudget(GAME_LOOP_PATH, "stepInternalBody", 239),
+            new MethodBudget(BONUS_SESSION_PATH, "doExitBonusStage", 74),
             new MethodBudget(SPECIAL_STAGE_LIFECYCLE_PATH, "updateSpecialStageInput", 9),
             new MethodBudget(ENDING_SESSION_PATH, "loadEndingDemoZone", 29),
             // 2026-08-26: exact merged spans after title-card destination/return

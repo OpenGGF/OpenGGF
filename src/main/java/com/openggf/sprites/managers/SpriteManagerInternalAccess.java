@@ -149,8 +149,23 @@ public final class SpriteManagerInternalAccess {
                 != SpriteManagerInternalAccess.class.getClassLoader()) throw new SecurityException("Engine motion access only");
     }
 
+    /** Current controller press byte from the playable dispatch preceding the object pass. */
+    public static int objectControllerPressed(SpriteManager manager, boolean secondController) {
+        return manager.objectControllerPressed(secondController);
+    }
+
     public static com.openggf.control.LogicalInputSnapshot publishedInput(SpriteManager manager) {
         return manager.publishedLogicalInput();
+    }
+
+    /** Use current physical input at the level-load boundary, including title or menu fades. */
+    public static void bindLevelEntryController(SpriteManager manager,
+            java.util.function.Supplier<com.openggf.control.InputHandler> controller) {
+        manager.bindLevelEntryController(controller);
+    }
+
+    public static com.openggf.control.PlayerInputState levelEntryPlayerOne(SpriteManager manager) {
+        return manager.levelEntryPlayerOne();
     }
 
     /** S2's locked pre-main-loop player slots, without advancing the level clock. */

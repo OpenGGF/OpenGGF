@@ -3,7 +3,8 @@ package com.openggf.game.sonic2.kis2;
 import com.openggf.game.PhysicsModifiers;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.PhysicsProvider;
-import com.openggf.game.rules.GameRules;
+import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /**
  * Physics for the Knuckles in Sonic 2 lock-on patch
@@ -13,7 +14,47 @@ import com.openggf.game.rules.GameRules;
  * code falls through to the stock Sonic 2 profiles. Stateless per call: it
  * does not copy {@code Sonic3kPhysicsProvider}'s last-character caching.
  */
-public final class Kis2PhysicsProvider implements PhysicsProvider {
+public final class Kis2PhysicsProvider implements PhysicsProvider, com.openggf.game.internal.PlayerStageRoutines {
+    private final java.util.function.BooleanSupplier demoMode;
+
+    public Kis2PhysicsProvider() {
+        this(() -> false);
+    }
+
+    Kis2PhysicsProvider(java.util.function.BooleanSupplier demoMode) {
+        this.demoMode = demoMode;
+    }
+
+    @Override
+    public int jumpImpulse(com.openggf.sprites.playable.AbstractPlayableSprite player, int impulse) {
+        // KiS2 c336fede Sonic_Jump :39968-39980 adds $80 even underwater.
+        return demoMode.getAsBoolean() ? impulse + 0x80 : impulse;
+    }
+
+    @Override
+    public boolean allowsMidairAbility(com.openggf.sprites.playable.AbstractPlayableSprite player) {
+        // KiS2 c336fede Sonic_CheckGoSuper :40086-40095 skips both Glide and Super.
+        return !demoMode.getAsBoolean();
+    }
+
+    @Override
+    public boolean alwaysCapsAirSpeed(com.openggf.sprites.playable.AbstractPlayableSprite player) {
+        // KiS2 c336fede Sonic_ChgJumpDir :39763-39796 retains the stock cap in demos.
+        return demoMode.getAsBoolean();
+    }
+
+    @Override
+    public boolean clearRollingOnTerrainLanding(AbstractPlayableSprite player) {
+        // KiS2 c336fede Sonic_ResetOnFloor_Part2, s2.asm lines 40963–40995.
+        // gameRevision=3 uses the previous radius, with no angle test.
+        int centreX = player.getCentreX();
+        int centreY = player.getCentreY();
+        int radiusDelta = (byte) (player.getYRadius() - player.getStandYRadius());
+        player.setRolling(false);
+        NativePositionOps.writeXPosPreserveSubpixel(player, centreX);
+        NativePositionOps.writeYPosPreserveSubpixel(player, centreY + radiusDelta);
+        return true;
+    }
 
     @Override
     public PhysicsProfile getProfile(String characterType) {
@@ -35,10 +76,5 @@ public final class Kis2PhysicsProvider implements PhysicsProvider {
     @Override
     public PhysicsModifiers getModifiers() {
         return PhysicsModifiers.KNUCKLES;
-    }
-
-    @Override
-    public GameRules getRules() {
-        return Kis2Rules.RULES;
     }
 }

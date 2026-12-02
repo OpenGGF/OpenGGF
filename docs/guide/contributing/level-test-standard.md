@@ -221,6 +221,17 @@ must enforce this. Ordinary developer runs may retain documented missing-asset s
 but their matrix cells remain skipped/unverified. Tests that terminate before their
 assertions do not establish the downstream obligations.
 
+### Re-authoring after an accuracy fix
+
+When an accuracy fix breaks an authored route, bisect the regression and replay
+the original inputs on the verified ROM from the equivalent inlet. If the ROM
+meets the tested milestones, fix the engine using the native divergence. If the
+ROM also misses a milestone, re-author only the inputs and retain the inlet,
+assertions and milestones. Qualify the replacement in both the engine and
+headless BizHawk 2.11. Record the accuracy commit, owning ROM routine, and old
+and new native observations in the route's validation evidence. An unmatched
+native inlet leaves the route unqualified for this exception.
+
 ## Cost and quality acceptance
 
 Track cold invocation overhead separately from per-class/case elapsed time, simulated

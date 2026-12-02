@@ -220,6 +220,11 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
     protected AbstractObjectInstance(ObjectSpawn spawn, String name) {
         this.spawn = spawn;
         this.name = name;
+        if (ObjectConstructionContext.isProbeConstruction()) {
+            // Probe children bypass slot admission. Keep their service handle so
+            // the parent can finish initialization after the factory scope closes.
+            this.services = currentConstructionContext();
+        }
         // ROM parity: consume the pre-allocated slot so that getSlotIndex()
         // returns the correct value if the constructor spawns children.
         // Only the first super() call gets the slot; child constructors see null.
@@ -1000,7 +1005,8 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
         if (module == null) {
             return true;
         }
-        GameRules rules = module.getRules();
+        var modulePolicies = module.getPolicies();
+        GameRules rules = modulePolicies != null ? modulePolicies.rules() : null;
         if (rules == null || rules.objectInteraction() == null) {
             return true;
         }

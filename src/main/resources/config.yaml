@@ -17,7 +17,7 @@ display:
   shaderDefaultPhase: PRESENTATION   # Fallback render phase for standalone display shaders
   deadzoneMode: "PROPORTIONAL"   # Camera horizontal deadzone behaviour on wide screens
   widescreenDrawMode: "EDGE"   # EDGE: objects run to the screen edge; NATIVE: gameplay stays 320 wide, extra width is drawn only
-  widescreenDormantStyle: "GREYSCALE"   # NATIVE mode: GREYSCALE, NORMAL or HIDDEN for not-yet-loaded objects in the extra width
+  widescreenDormantStyle: "NORMAL"      # NATIVE mode: NORMAL (default), GREYSCALE or HIDDEN for not-yet-loaded objects in the extra width
   hudAnchor: "DEFAULT"   # Widescreen HUD position: centered native frame or screen left edge
   hudTimeHundredths: false   # TIME in hundredths (0:00.00), as Sonic CD shows it; the original games show whole seconds
   spriteScanlineLimit: false  # Enable native per-row count/pixel budgets for ROM image comparisons
@@ -25,7 +25,7 @@ display:
   colorProfileToggleKey: V   # Runtime key to cycle the display color profile
   interpolationToggleKey: N # Runtime key to toggle and save presentation interpolation
   fps: AUTO # Display refresh (region rate if unknown), or a positive rendering limit; gameplay/audio stay at 50/60 Hz
-  interpolation: false # Smooths motion above the region rate; up to one tick of visual latency; recordings/screenshots stay exact
+  interpolation: false # Smooths above the region rate and at fractional Game Speed in levels; live recordings/screenshots stay exact
   pacing: "AUTO"   # AUTO locks to a display refresh near the region rate; EXACT keeps nominal game speed
 
 # ── Interface ──
@@ -111,6 +111,9 @@ roms:
   sonic2: "s2.gen"   # Filename of the Sonic 2 ROM
   sonic3k: "s3k.gen"   # Filename of the Sonic 3&K ROM
   soniccd: ""   # Path of the Sonic CD (USA) disc's .cue sheet or lossless .chd; blank finds the disc in roms.directory
+  sonic3: ""   # Path to the Sonic 3 half of a split pair
+  sonicKnuckles: ""   # Path to the Sonic & Knuckles half of a split pair
+  knucklesInSonic2: ""   # Path to the optional Knuckles in Sonic 2 lock-on dump
   directory: "."   # Directory scanned for ROM images (*.gen, *.bin, *.md); images are identified by size and header
   preferComposite: false   # Prefer separate Sonic 3 and Sonic & Knuckles images over a single lock-on dump
   default: "s2"   # Which game to load by default
@@ -128,7 +131,7 @@ mods:
 # ── Rewind (live) ──
 rewind:
   liveEnabled: true # Legacy enable gate for launch profiles and tools
-  budgetScope: act # off, checkpoint, act, zone
+  budgetScope: act # off, checkpoint, act, zone, never
   budgetSeconds: "10" # 5, 10, 15, 20, 30, 60, unlimited
   refillOnLifeLoss: true
   bonusStages: true
@@ -156,6 +159,13 @@ crossGame:
 # ── Launch Profiles ──
 # Per-game launch defaults edited from the master title screen.
 launch:
+  cd:
+    rewind: "global"   # Sonic CD live rewind: global follows rewind.liveEnabled, or on/off
+    crossGameSource: "off"   # Default Sonic CD launch profile: cross-game donor
+    debugTools: "global"   # Sonic CD debug tools: global follows debug.flags.debugView, or on/off
+    aspect: "global"   # Default Sonic CD launch profile: display aspect override
+    mainCharacter: "sonic"   # Default Sonic CD launch profile: main character
+    sidekick: "none"   # Default Sonic CD launch profile: sidekick character
   s1:
     rewind: "global"   # Sonic 1 live rewind: global follows rewind.liveEnabled, or on/off
     crossGameSource: "off"   # Default Sonic 1 launch profile: cross-game donor
@@ -243,6 +253,7 @@ capture:
 # ════════════════════════════════════════════
 debug:
   flags:
+    levelDebugMode: "rom"  # ROM item placement where available, or "engine" for free-fly
     debugView: false   # Enable the debug overlay subsystem; visible HUD starts hidden until toggled
     editor: false   # Allow entering the level editor from gameplay
   keys:

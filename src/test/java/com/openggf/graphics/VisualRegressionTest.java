@@ -1,6 +1,5 @@
 package com.openggf.graphics;
 
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Assumptions;
@@ -67,8 +66,6 @@ public class VisualRegressionTest {
     private static boolean initialized;
     private static boolean originalDebugViewEnabled;
 
-    // JOML matrix for projection
-    private static final Matrix4f projectionMatrix = new Matrix4f();
     private static final float[] matrixBuffer = new float[16];
 
     @BeforeAll
@@ -116,11 +113,10 @@ public class VisualRegressionTest {
             // Set viewport
             glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
-            // Set up projection matrix using JOML
+            // Set up projection matrix
             glMatrixMode(GL_PROJECTION);
             glLoadIdentity();
-            projectionMatrix.identity().ortho2D(0, SCREEN_WIDTH, 0, SCREEN_HEIGHT);
-            projectionMatrix.get(matrixBuffer);
+            OrthoMatrix.ortho2D(matrixBuffer, 0, SCREEN_WIDTH, 0, SCREEN_HEIGHT);
             glLoadMatrixf(matrixBuffer);
 
             // Provide projection matrix to GraphicsManager for shader-based rendering

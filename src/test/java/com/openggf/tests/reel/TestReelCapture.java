@@ -1,5 +1,6 @@
 package com.openggf.tests.reel;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.Engine;
 import com.openggf.debug.playback.Bk2FrameInput;
@@ -9,7 +10,6 @@ import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tools.GameplayCaptureSession;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import java.io.*;
 import java.nio.file.*;
 import java.security.MessageDigest;
@@ -123,7 +123,7 @@ public final class TestReelCapture implements AutoCloseable {
         cachedArt.upload(graphics);
         glViewport(0,0,320,224); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         graphics.setProjectionWidth(320); graphics.applyResolvedDisplayWidth(320);
-        graphics.setProjectionMatrixBuffer(new Matrix4f().ortho2D(0,320,0,224).get(new float[16]));
+        graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, 320, 0, 224));
         graphics.setViewport(0,0,320,224);
         var level = GameServices.level().getCurrentLevel();
         for (int i=0;i<level.getPaletteCount();i++) graphics.cachePaletteTexture(level.getPalette(i),i);

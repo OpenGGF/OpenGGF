@@ -45,6 +45,12 @@ class TestRewindArchitectureGuard {
             "\\bpublic\\s+void\\s+restoreRewindState\\s*\\(");
 
     private static final Map<String, Integer> OBJECT_REWIND_OVERRIDE_BASELINE = Map.ofEntries(
+            // Results checkpoints share the immutable claimed ROM art. The scalar
+            // schema remains in use for gameplay fields, but copying the art
+            // through it would duplicate payload bytes at every checkpoint.
+            // TestS3kResultsKosQueueRewind covers reconstruction after job eviction.
+            Map.entry("src/main/java/com/openggf/game/sonic3k/objects/S3kResultsScreenObjectInstance.java#captureRewindState", 1),
+            Map.entry("src/main/java/com/openggf/game/sonic3k/objects/S3kResultsScreenObjectInstance.java#restoreRewindState", 1),
             // Stageplay complete-cast control release: the AIZ boss embeds its post-defeat
             // controller outside the SST graph, so its acquired-player sets travel with the
             // owning boss. Sanctuary already has a bespoke runtime snapshot; its added context
@@ -284,6 +290,9 @@ class TestRewindArchitectureGuard {
     );
 
     private static final Map<String, Integer> OBJECT_REWIND_ANNOTATION_BASELINE = Map.ofEntries(
+            // The display group's immutable bridge link comes from the captured
+            // construction family. TestS3kTensionBridgeObject recreates both slots.
+            Map.entry("src/main/java/com/openggf/game/sonic3k/objects/TensionBridgeObjectInstance.java#@RewindTransient", 1),
             // 2026-07-28 develop merge. Each is a structural or derived reference —
             // hardware work handles, cutscene/render scratch, and the queued
             // results-art handle — rebuilt from its owner or the timing ledger on

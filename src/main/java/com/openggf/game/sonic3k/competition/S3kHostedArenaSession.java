@@ -101,11 +101,11 @@ public final class S3kHostedArenaSession implements HostedArenaSession {
                 catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
             }
             @Override public int cameraX() {
-                return projectedOrigin(host.session().player(0).centreX(),host.scroll().view(0).camera().x(),
+                return projectedOrigin(host.session().player(0).centreX(),host.scroll().cameraX(0),
                         host.scroll().profile().xWrapMask());
             }
             @Override public int cameraY() {
-                return projectedOrigin(host.session().player(0).centreY(),host.scroll().view(0).camera().y(),
+                return projectedOrigin(host.session().player(0).centreY(),host.scroll().cameraY(0),
                         host.scroll().profile().yWrapMask());
             }
         };

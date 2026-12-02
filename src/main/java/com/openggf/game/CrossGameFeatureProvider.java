@@ -14,9 +14,10 @@ import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomManager;
 import com.openggf.sprites.art.SpindashDustArtProvider;
+import com.openggf.game.internal.HostedGameDonor;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
-import com.openggf.game.rules.CrossGameRuleComposer;
-import com.openggf.game.rules.GameRules;
+import com.openggf.game.rules.CrossGamePolicyComposer;
+import com.openggf.game.rules.GamePolicies;
 import com.openggf.graphics.RenderContext;
 import com.openggf.level.Palette;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
@@ -31,9 +32,8 @@ import java.util.Map;
 import java.util.logging.Logger;
 
 /**
- * Provides cross-game feature donation: loads player sprites, spindash dust,
- * and physics from a donor game (S2 or S3K) while the base game (e.g., S1)
- * handles levels, collision, objects, and audio.
+ * Loads donated player art, abilities and effects while the host owns levels,
+ * collision, objects and the main audio source.
  *
  * <p>Singleton. Activated via {@code CROSS_GAME_FEATURES_ENABLED} config key.
  * The donor ROM is opened as a secondary ROM (no module detection side-effect).
@@ -59,11 +59,12 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
     private GameId donorGameId;
     private RomByteReader donorReader;
     private CrossGameDonorProvider donorProvider;
+    private HostedGameDonor hostedDonor;
     private PlayerSpriteArtProvider donorPlayerArtProvider;
     private SpindashDustArtProvider donorDustArtProvider;
     private SmpsLoader donorSmpsLoader;
     private DacData donorDacData;
-    private GameRules hybridRules;
+    private GamePolicies hybridPolicies;
     private RenderContext donorRenderContext;
     private PlayerSpriteRenderer instaShieldRenderer;
     private final com.openggf.sprites.render.ShieldPatternBanks instaShieldBanks =
@@ -104,8 +105,11 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         PlayerCharacter archetype = CharacterKey.TAILS.equals(character) ? PlayerCharacter.TAILS_ALONE
                 : CharacterKey.KNUCKLES.equals(character) ? PlayerCharacter.KNUCKLES
                 : PlayerCharacter.SONIC_ALONE;
-        return donorCapabilities.getPlayableCharacters().contains(archetype)
-                ? resolveDonorNativeAnimation(animation) : -1;
+        if (!donorCapabilities.getPlayableCharacters().contains(archetype)) return -1;
+        var vocabulary = donorCapabilities.forPlayableCharacter(archetype);
+        int id = vocabulary.resolveNativeId(animation);
+        var fallback = vocabulary.getAnimationFallbacks().get(animation);
+        return id >= 0 || fallback == null ? id : vocabulary.resolveNativeId(fallback);
     }
 
     private int resolveDonorNativeAnimation(CanonicalAnimation animation) {
@@ -146,58 +150,76 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
     }
 
     /**
-     * Initializes the provider by opening the donor ROM and creating art loaders.
+     * Initializes the provider from the donor game's configured media.
      *
-     * @param donorGameId "s2" or "s3k"
-     * @throws IOException if the donor ROM cannot be opened
+     * @throws IOException if the donor media cannot be opened
      */
     public void initialize(String donorGameCode) throws IOException {
-        instaShieldBanks.clear();
-        familyAnimationIds.clear();
-        this.donorGameId = GameId.fromCode(donorGameCode);
-
-        // Same-game guard: disable donation when donor == host
-        GameId hostId = resolveHostGameId();
-        if (donorGameId == hostId) {
-            LOGGER.info("Donor same as host (" + donorGameId.code() + "), donation disabled");
-            active = false;
+        if (!GameServices.module().supportsCrossGameHost()) {
+            close();
+            throw new IOException("Cross-game donation is unsupported by host " + GameServices.module().getIdentifier()
+                    + ": native animation-family composition is not available");
+        }
+        close();
+        GameId requestedDonor = GameId.fromCode(donorGameCode);
+        if (requestedDonor == resolveHostGameId()) {
+            LOGGER.info("Donor same as host (" + requestedDonor.code() + "), donation disabled");
             return;
         }
 
-        Rom donorRom = romManager().getSecondaryRom(donorGameId.code());
-        this.donorReader = RomByteReader.fromRom(donorRom);
-        GameModule donorModule = resolveDonorModule(donorRom, donorGameId);
-        if (donorModule == null) {
-            LOGGER.warning("Unable to resolve donor module for: " + donorGameId.code());
-            active = false;
-            return;
+        GameModule donorModule;
+        Rom donorRom = null;
+        try {
+            donorGameId = requestedDonor;
+            if (GameModuleRegistry.mediaKind(donorGameId) == GameModuleRegistry.MediaKind.HOSTED_MEDIA) {
+                donorModule = GameModuleRegistry.createStockModule(donorGameId);
+                var source = donorModule.getGameService(HostedGameDonor.Source.class);
+                if (source == null) {
+                    throw new IOException("No donor source for " + donorGameId.code());
+                }
+                hostedDonor = source.load(configService());
+                donorCapabilities = hostedDonor.capabilities();
+            } else {
+                donorRom = romManager().getSecondaryRom(donorGameId.code());
+                donorReader = RomByteReader.fromRom(donorRom);
+                donorModule = resolveDonorModule(donorRom, donorGameId);
+                if (donorModule == null) {
+                    throw new IOException("Unable to resolve donor module for " + donorGameId.code());
+                }
+                donorProvider = donorModule.getCrossGameDonorProvider();
+                donorCapabilities = donorProvider == null ? null : donorProvider.getDonorCapabilities();
+                if (donorCapabilities == null) {
+                    throw new IOException("No donor capabilities for " + donorGameId.code());
+                }
+            }
+
+            requireDonorCharacter(ActiveGameplayTeamResolver.resolveMainCharacterCode(configService()));
+            for (String companion : ActiveGameplayTeamResolver.resolveSidekicks(configService())) {
+                // Native scripted followers retain host-owned art. Admission here precedes
+                // their registration, so do not reject a character the host supplies.
+                var host = GameServices.module().getDonorCapabilities();
+                var character = builtinArchetype(companion);
+                if (host == null || character == null || !host.getPlayableCharacters().contains(character))
+                    requireDonorCharacter(companion);
+            }
+            donorPlayerArtProvider = hostedDonor == null
+                    ? donorProvider.createPlayerArtProvider(donorReader) : hostedDonor.art();
+            donorDustArtProvider = donorProvider == null ? null : donorProvider.createSpindashDustArtProvider(donorReader);
+
+            hybridPolicies = CrossGamePolicyComposer.donatePlayerCapabilities(
+                    GameServices.module().getPolicies(), donorModule.getPolicies(), donorCapabilities);
+            donorRenderContext = RenderContext.getOrCreateDonor(donorGameId);
+            syncDonorRenderPalette(ActiveGameplayTeamResolver.resolveMainCharacterCode(configService()));
+
+            initializeDonorAudio(donorRom);
+            loadInstaShieldArt();
+
+            active = true;
+            LOGGER.info("Cross-game feature provider initialized with donor: " + donorGameId.code());
+        } catch (IOException | RuntimeException failure) {
+            close();
+            throw failure;
         }
-        this.donorProvider = donorModule.getCrossGameDonorProvider();
-        if (donorProvider == null) {
-            LOGGER.warning("No donor provider for: " + donorGameId.code());
-            active = false;
-            return;
-        }
-        this.donorCapabilities = donorProvider.getDonorCapabilities();
-        if (donorCapabilities == null) {
-            LOGGER.warning("No donor capabilities for: " + donorGameId.code());
-            active = false;
-            return;
-        }
-        this.donorPlayerArtProvider = donorProvider.createPlayerArtProvider(donorReader);
-        this.donorDustArtProvider = donorProvider.createSpindashDustArtProvider(donorReader);
-
-        hybridRules = buildHybridRules(donorModule.getRules());
-
-        // Create donor render context for palette isolation
-        donorRenderContext = RenderContext.getOrCreateDonor(donorGameId);
-        syncDonorRenderPalette(ActiveGameplayTeamResolver.resolveMainCharacterCode(configService()));
-
-        initializeDonorAudio();
-        loadInstaShieldArt();
-
-        active = true;
-        LOGGER.info("Cross-game feature provider initialized with donor: " + donorGameId.code());
     }
 
     /**
@@ -225,6 +247,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         if (donorPlayerArtProvider == null) {
             return null;
         }
+        requireDonorCharacter(characterCode);
         SpriteArtSet donorArt = donorPlayerArtProvider.loadPlayerSpriteArt(characterCode);
         if (donorArt == null) {
             return donorArt;
@@ -240,17 +263,24 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         if (donorArt.animationProfile() instanceof ScriptedVelocityAnimationProfile donorProfile) {
             ScriptedVelocityAnimationProfile translated = AnimationTranslator.translate(
                     donorCapabilities, donorProfile, donorArt.animationSet());
+            if (hostedDonor != null) {
+                translated.setPushUsesWalkSpecialHandler(donorProfile.isPushUsesWalkSpecialHandler());
+                translated.setStaticFrameScriptFlags(donorProfile.isStaticFrameScriptFlags());
+            }
             // Host-owned object scripts borrow phases from the same profile used by creator sheets.
             var scripts = donorArt.animationSet();
             if (active && "sonic".equalsIgnoreCase(characterCode)) {
                 var host = GameServices.module().getDonorCapabilities();
-                if (host != null) {
-                    var nativeHost = host.getPlayerArtProvider(RomByteReader.fromRom(romManager().getRom()))
-                            .loadPlayerSpriteArt(characterCode);
+                var source = GameServices.module().getGameService(com.openggf.game.internal.HostAnimationSource.class);
+                if (host != null || source != null) {
+                    var nativeHost = source != null ? source.load(characterCode)
+                            : host.getPlayerArtProvider(RomByteReader.fromRom(romManager().getRom()))
+                                    .loadPlayerSpriteArt(characterCode);
                     if (nativeHost != null) {
                         var donated = new com.openggf.sprites.animation.SpriteAnimationSet();
                         scripts.getAllScripts().forEach(donated::addScript);
-                        AnimationFamilies.donate(host, nativeHost.animationSet(), donorCapabilities, scripts)
+                        AnimationFamilies.donate(source != null ? source.families() : host.getAnimationFamilies(),
+                                nativeHost.animationSet(), donorCapabilities, scripts)
                                 .forEach((animation, script) -> {
                                     int id = FAMILY_ANIMATION_BASE + animation.ordinal();
                                     familyAnimationIds.put(animation, id);
@@ -318,11 +348,11 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
     }
 
     /**
-     * Returns typed hybrid game rules: host runtime behavior with explicitly
-     * donated player capabilities.
+     * Returns hybrid policies: the host's policies with only the explicitly
+     * donated player capabilities taken from the donor.
      */
-    public GameRules getHybridRules() {
-        return hybridRules;
+    public GamePolicies getHybridPolicies() {
+        return hybridPolicies;
     }
 
     /**
@@ -352,6 +382,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
      */
     @Override
     public Palette loadCharacterPalette(String characterCode) {
+        if (hostedDonor != null) return hostedDonor.characterPalette().deepCopy();
         if (donorProvider == null || donorReader == null) {
             return null;
         }
@@ -405,36 +436,40 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
      * Base game's sound map always takes priority at playback time, so
      * shared sounds (JUMP, RING) still use the base game's versions.
      */
-    private void initializeDonorAudio() {
-        GameAudioProfile donorProfile;
-        donorProfile = donorProvider.getAudioProfile();
+    private void initializeDonorAudio(Rom donorRom) {
+        GameAudioProfile donorProfile = hostedDonor == null ? donorProvider.getAudioProfile() : hostedDonor.audio();
         if (donorProfile == null) {
             LOGGER.warning("No donor audio profile for: " + donorGameId.code());
             return;
         }
 
-        try {
-            Rom donorRom = romManager().getSecondaryRom(donorGameId.code());
-            donorSmpsLoader = donorProfile.createSmpsLoader(donorRom);
-            donorDacData = donorSmpsLoader.loadDacData();
+        donorSmpsLoader = hostedDonor == null ? donorProfile.createSmpsLoader(donorRom) : hostedDonor.effects();
+        donorDacData = donorSmpsLoader.loadDacData();
 
-            AudioManager am = GameServices.audio();
-            am.registerDonorLoader(donorGameId.code(), donorSmpsLoader, donorDacData,
-                    donorProfile.getSequencerConfig(), donorProfile);
-            Map<GameMusic, Integer> donorMusic = donorProfile.getMusicMap();
-            am.registerDonorMusicMap(donorGameId.code(), donorMusic);
+        AudioManager am = GameServices.audio();
+        am.registerDonorLoader(donorGameId.code(), donorSmpsLoader, donorDacData,
+                donorProfile.getSequencerConfig(), donorProfile);
+        Map<GameMusic, Integer> donorMusic = hostedDonor == null ? donorProfile.getMusicMap() : Map.of();
+        am.registerDonorMusicMap(donorGameId.code(), donorMusic);
 
-            Map<GameSound, Integer> donorSounds = donorProfile.getSoundMap();
-            for (Map.Entry<GameSound, Integer> entry : donorSounds.entrySet()) {
-                am.registerDonorSound(entry.getKey(), donorGameId.code(), entry.getValue());
-            }
-
-            LOGGER.info("Donor audio initialized from " + donorGameId.code()
-                    + " (" + donorSounds.size() + " sounds, " + donorMusic.size() + " music cues registered)");
-        } catch (IOException e) {
-            LOGGER.warning("Failed to initialize donor audio from " + donorGameId.code()
-                    + ": " + e.getMessage());
+        Map<GameSound, Integer> donorSounds = donorProfile.getSoundMap();
+        for (Map.Entry<GameSound, Integer> entry : donorSounds.entrySet()) {
+            am.registerDonorSound(entry.getKey(), donorGameId.code(), entry.getValue());
         }
+
+        LOGGER.info("Donor audio initialized from " + donorGameId.code()
+                + " (" + donorSounds.size() + " sounds, " + donorMusic.size() + " music cues registered)");
+    }
+
+    /** A timed charge uses its donor's own FM cues, even when the host maps the same sound. */
+    boolean playDonatedChargeSound(AbstractPlayableSprite player, AudioManager audio, GameSound sound) {
+        if (!active || hostedDonor == null || player.getGameRules() != hybridPolicies.rules()) return false;
+        if (sound != GameSound.SPINDASH_CHARGE && sound != GameSound.SPINDASH_RELEASE
+                && sound != GameSound.CHARGE_STOP) return false;
+        Integer id = hostedDonor.audio().getSoundMap().get(sound);
+        if (id == null) return false;
+        audio.playDonorSfx(donorGameId.code(), id);
+        return true;
     }
 
     public String getDonorGameId() {
@@ -524,17 +559,66 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         donorGameId = null;
         donorReader = null;
         donorProvider = null;
+        hostedDonor = null;
         donorPlayerArtProvider = null;
         donorDustArtProvider = null;
         donorSmpsLoader = null;
         donorDacData = null;
-        hybridRules = null;
+        hybridPolicies = null;
         donorRenderContext = null;
         instaShieldRenderer = null;
         instaShieldBanks.clear();
         instaShieldArtSet = null;
         donorCapabilities = null;
         active = false;
+    }
+
+    java.util.Map<Character, CharacterPresentation.Image> donorNameFont() throws IOException {
+        if (!(donorProvider instanceof com.openggf.game.internal.DonorLifeArt art))
+            throw new IOException("Donor does not supply name lettering");
+        return art.nameFont(romManager().getSecondaryRom(donorGameId.code()));
+    }
+
+    com.openggf.level.Pattern[] loadLifeArt(String character) throws IOException {
+        if (!(donorProvider instanceof com.openggf.game.internal.DonorLifeArt art))
+            throw new IOException("Donor does not supply a life icon");
+        int address = art.lifeArtAddress(character);
+        try (var channel = java.nio.channels.Channels.newChannel(new java.io.ByteArrayInputStream(
+                donorReader.slice(address, donorReader.size() - address)))) {
+            return com.openggf.util.PatternDecompressor.fromBytes(
+                    com.openggf.data.compression.NemesisReader.decompress(channel));
+        }
+    }
+
+    private static PlayerCharacter builtinArchetype(String characterCode) {
+        return switch (characterCode == null ? "" : characterCode.trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "sonic" -> PlayerCharacter.SONIC_ALONE;
+            case "tails" -> PlayerCharacter.TAILS_ALONE;
+            case "knuckles" -> PlayerCharacter.KNUCKLES;
+            default -> null;
+        };
+    }
+
+    boolean suppliesCharacter(CharacterKey character) {
+        var archetype = character == null ? null : builtinArchetype(character.persisted());
+        return donorCapabilities != null && archetype != null
+                && donorCapabilities.getPlayableCharacters().contains(archetype);
+    }
+
+    boolean allowsHostedDonorCharacter(String code) {
+        PlayerCharacter archetype = builtinArchetype(code);
+        return !active || hostedDonor == null || archetype == null
+                || donorCapabilities.getPlayableCharacters().contains(archetype);
+    }
+
+    private void requireDonorCharacter(String characterCode) {
+        String normalized = characterCode == null ? "" : characterCode.trim().toLowerCase(java.util.Locale.ROOT);
+        if (java.util.Set.of("sonic", "tails", "knuckles").contains(normalized)) {
+            PlayerCharacter character = "tails".equals(normalized) ? PlayerCharacter.TAILS_ALONE
+                    : "knuckles".equals(normalized) ? PlayerCharacter.KNUCKLES : PlayerCharacter.SONIC_ALONE;
+            if (!donorCapabilities.getPlayableCharacters().contains(character))
+                throw new IllegalArgumentException("Donor " + donorGameId.code() + " does not supply " + characterCode);
+        }
     }
 
     private GameId resolveHostGameId() {
@@ -579,12 +663,6 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
 
     public SpriteArtSet getInstaShieldArtSet() {
         return instaShieldArtSet;
-    }
-
-    private GameRules buildHybridRules(GameRules donorRules) {
-        GameRules baseRules = GameServices.module().getRules();
-
-        return CrossGameRuleComposer.compose(baseRules, donorRules, donorCapabilities);
     }
 
     private GameModule resolveDonorModule(Rom donorRom, GameId expectedGameId) {

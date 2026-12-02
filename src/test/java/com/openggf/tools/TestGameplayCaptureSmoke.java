@@ -1,6 +1,11 @@
 package com.openggf.tools;
 
+import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.game.GameServices;
+import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.graphics.RgbaImage;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tests.rules.RequiresRom;
@@ -96,6 +101,45 @@ class TestGameplayCaptureSmoke {
             assertTrue(changed > 100, "playable sprite pixels expected near (" + sx + "," + sy + "), changed=" + changed);
         }
     }
+    @Test
+    void mgz2UpperLiftKeepsLowPrioritySpritesVisibleDuringRedraw() throws Exception {
+        Path rom = RomTestUtils.ensureSonic3kRomAvailable().toPath();
+        var settings = new GameplayCaptureSession.Settings(
+                320, "knuckles", "", "off", null, 0x37E0, 0x101);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(rom, Sonic3kZoneIds.ZONE_MGZ, 1, settings);
+            var manager = (Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider();
+            var camera = GameServices.camera();
+            int refreshFrames = 0;
+            for (int frame = 0; frame < 75 && refreshFrames < 8; frame++) {
+                session.step(new Bk2FrameInput(frame, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "Right"));
+                if (manager.getMgzEvents().getBgRiseRoutine() != 4) continue;
+                assertTrue(GameServices.parallax().getVscrollFactorBG() < 0,
+                        "The redraw must exercise negative Plane B scroll");
+                var tiles = session.render(false);
+                var full = session.render(true);
+                int playerX = session.player().getRenderCentreX() - camera.getX();
+                int playerY = session.player().getRenderCentreY() - camera.getY();
+                assertTrue(changedPixels(full, tiles, playerX, playerY, 19) > 80,
+                        "Knuckles must be visible on redraw frame " + refreshFrames);
+                assertTrue(changedPixels(full, tiles, 92, 91, 29) > 30,
+                        "The rings must be visible on redraw frame " + refreshFrames);
+                refreshFrames++;
+            }
+            assertEquals(8, refreshFrames, "The route must enter and refresh the rising background");
+        }
+    }
+
+    private static int changedPixels(RgbaImage image, RgbaImage tiles, int centerX, int centerY, int radius) {
+        int changed = 0;
+        for (int y = Math.max(0, centerY - radius); y < Math.min(image.height(), centerY + radius); y++) {
+            for (int x = Math.max(0, centerX - radius); x < Math.min(image.width(), centerX + radius); x++) {
+                if (image.argb(x, y) != tiles.argb(x, y)) changed++;
+            }
+        }
+        return changed;
+    }
+
     @Test
     void omittedTitleStillCreatesNativeSozControllerAndGhosts() throws Exception {
         Path rom = RomTestUtils.ensureSonic3kRomAvailable().toPath();

@@ -4,7 +4,6 @@ import com.openggf.game.mutation.LayoutMutationContext;
 import com.openggf.game.mutation.LevelMutationSurface;
 import com.openggf.game.mutation.MutationEffects;
 import com.openggf.level.Level;
-import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.level.Pattern;
 import com.openggf.level.SeamlessTransitionResourceHandoff;
 import com.openggf.level.resources.DeferredLevelResourceManifest;
@@ -12,7 +11,7 @@ import com.openggf.level.resources.DeferredLevelResourceManifest;
 import java.util.BitSet;
 
 /** Retained background VRAM from MHZ1_BackgroundEvent's Load_Level call. */
-record MhzActTransitionHandoff(Level previous, Sonic3kMHZEvents access, Object inheritedScroll)
+record MhzActTransitionHandoff(Level previous, Sonic3kMHZEvents access, int adjustedCameraX)
         implements SeamlessTransitionResourceHandoff {
     @Override
     public DeferredLevelResourceManifest deferredResources() {
@@ -23,12 +22,9 @@ record MhzActTransitionHandoff(Level previous, Sonic3kMHZEvents access, Object i
     public void transferAfterTargetInit() {
         var manager = access.levelManager();
         var target = manager.getCurrentLevel();
-        // Establish the destination handler before restoring the native
-        // Events_fg_1 carry; otherwise its first lazy init erases the carry.
-        // Recompute deformation only: no Animate_Tiles or gameplay tick.
-        manager.recomputeParallaxOnlyForCurrentFrame();
-        access.module().getScrollHandlerProvider().getHandler(Sonic3kZoneIds.ZONE_MHZ)
-                .restoreRewindState(inheritedScroll);
+        var events = ((com.openggf.game.sonic3k.Sonic3kLevelEventManager)
+                access.module().getLevelEventProvider()).getMhzEvents();
+        events.restoreAct1Transition(adjustedCameraX);
         manager.recomputeParallaxOnlyForCurrentFrame();
         // AnimateTiles_MHZ writes $80 words at tile $1B8 and $200 at $1D5.
         // MHZ1_BackgroundEvent calls Load_Level/LoadSolids without replacing
@@ -36,8 +32,8 @@ record MhzActTransitionHandoff(Level previous, Sonic3kMHZEvents access, Object i
         // contain unrelated glyphs until the next Animate_Tiles pass. Retain
         // the previous level's final DMA pixels instead of ticking animation
         // again (which would also advance the mushroom-cap counter).
-        // Keep the outgoing level until transfer so a final animation pass
-        // after the event requests its reload is included in this handoff.
+        // The ordinary Animate_Tiles pass follows ScreenEvents and can
+        // replace these pixels on the same iteration.
         var context = new LayoutMutationContext(LevelMutationSurface.forLevel(target), manager::applyMutationEffects);
         access.zoneLayoutMutationPipeline().applyImmediately(mutation -> {
             BitSet changed = new BitSet();

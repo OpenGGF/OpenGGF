@@ -151,6 +151,7 @@ both sine directions and preserved fraction-word curve centres are implemented.
 first circle's exact position/fraction/velocity writes, allocation exhaustion,
 P2 versus extra followers, ring-animation termination and actual Act-1 entry
 at 320/800 with countdown, transport graph recreation, release and exit replay.
+`TestCdGameDonation` checks CD donor pose selection in the shared capture routine.
 The S3KL MGZ trigger-platform alias retains its own implementation and checks.
 At that checkpoint placement counts were 364/365 and 493/494. Both bosses are now registered: 365/365 and 494/494; this census does not certify either act.
 Native per-mode cadence, all seven cold entries, Act-2 positioned traversal,

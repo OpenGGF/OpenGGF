@@ -5,6 +5,7 @@ import com.openggf.audio.AudioManagerTestDiagnostics;
 import com.openggf.audio.GameMusic;
 import com.openggf.audio.GameSound;
 import com.openggf.audio.LiveCaptureAudioHandle;
+import com.openggf.audio.synth.ChipWriteObserver;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
@@ -24,7 +25,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -103,7 +106,37 @@ class TestSonic1UnifiedAudioPresentationRomIntegration {
     }
 
     @Test
-    void coldGameplayAndTitleHaveAudibleDacPercussionWithoutSegaChant() throws Exception {
+    void coldGhzLoadClosesFixedSlotsBeforeFirstInstrument() throws Exception {
+        List<String> writes = new ArrayList<>();
+        audio.setChipWriteObserver(new ChipWriteObserver() {
+            @Override
+            public void onYm2612Write(int port, int register, int value) {
+                writes.add("YM:%d:%02X:%02X".formatted(port, register, value));
+            }
+
+            @Override
+            public void onPsgWrite(int value) {
+                writes.add("PSG:%02X".formatted(value));
+            }
+        });
+        try {
+            HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                    .withZoneAndAct(ZONE, ACT).build();
+            fixture.stepFrame(false, false, false, false, false);
+            int fm6Stereo = writes.indexOf("YM:1:B6:C0");
+            int firstVoice = writes.indexOf("YM:0:B0:36");
+            assertTrue(fm6Stereo >= 0 && firstVoice > fm6Stereo, writes::toString);
+            assertEquals(List.of("YM:0:28:00", "YM:0:28:01", "YM:0:28:02",
+                    "YM:0:28:04", "YM:0:28:05", "YM:0:28:00",
+                    "PSG:9F", "PSG:BF", "PSG:DF"),
+                    writes.subList(fm6Stereo + 1, firstVoice));
+        } finally {
+            audio.setChipWriteObserver(null);
+        }
+    }
+
+    @Test
+    void coldGameplayTitleAndPostSpecialStageGameplayHaveAudibleDacPercussion() throws Exception {
         HeadlessTestFixture fixture = HeadlessTestFixture.builder()
                 .withZoneAndAct(ZONE, ACT).build();
         speaker = AudioManagerTestDiagnostics.attachPresentationCapture(audio, audio.presentationFrameRate());
@@ -111,7 +144,7 @@ class TestSonic1UnifiedAudioPresentationRomIntegration {
         // missing drum bank, DAC enable, or stereo routing during a cold load.
         audio.toggleSolo(com.openggf.audio.ChannelType.DAC, 5);
         short[] packet = new short[speaker.maxStereoFramesPerPacket() * 2];
-        for (int music : new int[] {Sonic1Music.GHZ.id, Sonic1Music.TITLE.id}) {
+        for (int music : new int[] {Sonic1Music.GHZ.id, Sonic1Music.TITLE.id, Sonic1Music.SPECIAL_STAGE.id, Sonic1Music.GHZ.id}) {
             audio.playMusic(music);
             boolean percussion = false;
             for (int frame = 0; frame < 120; frame++) {
@@ -127,6 +160,8 @@ class TestSonic1UnifiedAudioPresentationRomIntegration {
                 }
                 percussion |= leftMax - leftMin > 256 && rightMax - rightMin > 256;
             }
+            // The special-stage song uses FM6. Check the DAC again on return to GHZ.
+            if (music == Sonic1Music.SPECIAL_STAGE.id) continue;
             assertTrue(percussion, "ROM drum waveform must reach both output channels for music " + music);
         }
     }

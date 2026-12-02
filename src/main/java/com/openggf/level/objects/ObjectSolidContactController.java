@@ -1018,7 +1018,9 @@ public final class ObjectSolidContactController {
             contactState.clearRidingObject(player);
             return null;
         }
-        if (player.isDebugMode()) {
+        // SolidObject_ChkBounds (s2.asm:35375-35382) gates both player slots.
+        if (player.isDebugMode() || player instanceof AbstractPlayableSprite actor
+                && com.openggf.game.LevelDebugPlacement.isActive(actor.currentGameStateOrNull())) {
             contactState.clearRidingObject(player);
             return null;
         }
@@ -1776,10 +1778,6 @@ public final class ObjectSolidContactController {
                 SolidContact probe = resolveSlopedContact(player, anchorX, anchorY, params.halfWidth(),
                         params.groundHalfHeight(), solidProfile.topSolidOnly(), useStickyBuffer,
                         instance, false, slopedAdapter);
-                if (probe != null && probe.standing() && player.getAir()
-                        && InitialObjectDispatchController.afterCallback(initialDispatch, multiPiece.defersNewSlopedPieceLanding(i, player, frameCounter))) {
-                    continue;
-                }
                 contact = probe == null ? null : resolveSlopedContact(
                         player, anchorX, anchorY, params.halfWidth(), params.groundHalfHeight(),
                         solidProfile.topSolidOnly(), useStickyBuffer, instance, true, slopedAdapter);

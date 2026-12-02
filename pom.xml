@@ -14,7 +14,6 @@
         <maven.compiler.release>25</maven.compiler.release>
         <lwjgl.version>3.4.1</lwjgl.version>
         <lwjgl.core.classifier></lwjgl.core.classifier>
-        <joml.version>1.10.5</joml.version>
         <mockito.version>5.20.0</mockito.version>
         <slf4j.version>2.0.17</slf4j.version>
         <mockito.agent.path>"${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar"</mockito.agent.path>
@@ -1848,13 +1847,6 @@ To bypass deliberately (not for test runs): -Dopenggf.jdk.check.skip=true
         <dependency>
             <groupId>org.lwjgl</groupId>
             <artifactId>lwjgl-harfbuzz</artifactId>
-        </dependency>
-
-        <!-- JOML (math library for matrices/vectors) -->
-        <dependency>
-            <groupId>org.joml</groupId>
-            <artifactId>joml</artifactId>
-            <version>${joml.version}</version>
         </dependency>
 
         <dependency>

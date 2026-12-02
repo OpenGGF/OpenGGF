@@ -1,5 +1,9 @@
 package com.openggf.game.session;
 
+import com.openggf.GameLoop;
+import com.openggf.InputBindingFactory;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.control.InputHandler;
 import com.openggf.game.*;
 import com.openggf.game.patch.*;
 import com.openggf.game.sonic2.Sonic2GameModule;
@@ -7,6 +11,7 @@ import com.openggf.mods.*;
 import com.openggf.mods.code.*;
 import com.openggf.mods.mutators.*;
 import com.openggf.mods.runtime.OwnerBoundGamePatch;
+import com.openggf.sprites.playable.Sonic;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
@@ -14,6 +19,8 @@ import org.junit.jupiter.api.parallel.Isolated;
 import java.nio.file.*;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
+import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 
 /** Real session/assembly/fault owners; no trace rows or fixture-driven physics. */
 @Isolated
@@ -21,6 +28,7 @@ class TestMutatorWorldIntegration {
     @TempDir Path temp;
     String oldRoot;
     ModFaultBoundary faults;
+    private MutatorConfigurationScreen levelScreen;
     @BeforeEach void setup() {
         EngineServices.configure(EngineContext.fromLegacySingletonsForBootstrap()); SessionManager.clear();
         oldRoot=System.getProperty("openggf.saveRoot"); System.setProperty("openggf.saveRoot",temp.resolve("fresh/player").toString());
@@ -39,6 +47,7 @@ class TestMutatorWorldIntegration {
         return new DelegatingGameModule(new Sonic2GameModule(),"test-mutators:fixture") {
             @Override public boolean supportsSidekick() { return false; }
             @Override public <T> T getGameService(Class<T> type) {
+                if (type == LevelInputOverlay.class) return type.cast(levelScreen);
                 if(type==WorldSessionPolicyProvider.class) return type.cast(new MutatorWorldProvider(catalog));
                 if(type==MutatorCatalog.class) return type.cast(catalog);
                 if(type==MutatorSupportProfile.class) return type.cast(new MutatorSupportProfile(){
@@ -199,8 +208,8 @@ class TestMutatorWorldIntegration {
         state.requestEnabled("test-mutators:gravity",true);
         var prior=Map.copyOf(state.admitted());long revision=state.effective().revision();
         var screen=new MutatorConfigurationScreen(world,"Save regression",null,c->{});screen.initialize();
-        var input=new com.openggf.control.InputHandler();
-        press(screen,input,GameServices.configuration().getInt(com.openggf.configuration.SonicConfiguration.PAUSE_KEY),true);
+        var input = new InputHandler(InputBindingFactory.supplier(GameServices.configuration()));
+        openFromPauseHold(screen, input);
         int row=switch(expected){case RESUME->1;case FULL_RESTART->2;case RETURN_TO_HUB->4;default->throw new AssertionError(expected);};
         for(int i=0;i<row;i++) press(screen,input,org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN,true);
         press(screen,input,org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER,true);
@@ -253,6 +262,32 @@ class TestMutatorWorldIntegration {
         press(screen,input,org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE,false);
         assertEquals(LevelInputOverlay.Command.NONE,screen.consumeCommand());
     }
+    private void openFromPauseHold(MutatorConfigurationScreen screen, InputHandler input) {
+        levelScreen = screen;
+        var gameplay = TestEnvironment.activeGameplayMode();
+        gameplay.getCamera().setFocusedSprite(new Sonic("sonic", (short) 0, (short) 0));
+        var loop = new GameLoop(input);
+        loop.setGameMode(GameMode.LEVEL);
+
+        var configuration = GameServices.configuration();
+        int pause = configuration.getInt(SonicConfiguration.PAUSE_KEY);
+        input.handleKeyEvent(pause, GLFW_PRESS);
+        loop.step();
+        input.handleKeyEvent(pause, GLFW_RELEASE);
+        loop.step();
+        assertTrue(loop.isUserPaused(), "Pause freezes ordinary gameplay");
+        assertFalse(screen.pausesGameplay(), "Pause alone keeps the catalogue closed");
+
+        int up = configuration.getInt(SonicConfiguration.UP);
+        input.handleKeyEvent(up, GLFW_PRESS);
+        for (int frame = 0; frame < MutatorPauseMenuAccess.HOLD_UP_FRAMES; frame++) {
+            loop.step();
+        }
+        input.handleKeyEvent(up, GLFW_RELEASE);
+        loop.step();
+        assertTrue(screen.pausesGameplay(), "a full Up hold while paused opens the catalogue");
+    }
+
     private Path preferenceDestination() { return temp.resolve("fresh/player/mutators/mutator-preferences-s2.json"); }
     private static void press(MutatorConfigurationScreen screen,com.openggf.control.InputHandler input,int key,boolean overlay) {
         input.handleKeyEvent(key,org.lwjgl.glfw.GLFW.GLFW_PRESS);

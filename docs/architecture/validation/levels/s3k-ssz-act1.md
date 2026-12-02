@@ -2722,13 +2722,13 @@ physical FIFO preserves immediate head initialization and deferred successor
 initialization, actual child receipts, queued DMA and the sparse rewind journal.
 Ordinary full-FIFO rejection leaves pairing and actor deletion in native order.
 
-Rejected shortcut: exposing `MgzEndBossArtScaler` or projecting only its
-mapping-selected `Pattern[]` cannot supply native `$FFD000` scratch writes.
-The first `$7C` scale's mapping references 256 bytes but native DMA transmits 384.
-Current module transfers clone payloads; they do not read then-current shared RAM
-at drain. Full scratch/knownness, causal interrupted Kos writes/backreferences,
-live DMA source lifetime and displayed `$A000` generation closure remain open.
-There is no scaled-art completion, trace parity or natural-route claim here.
+The [EggRobo fly-by renderer](#eggrobo-fly-by-scaled-art) shares
+`S3kPackedArtScaler` with the MGZ end boss to produce the mapping-selected
+`Pattern[]`. At the first `$7C` scale, native DMA transmits 384 bytes from
+`$FFD000`, of which the mapping references 256. Current module transfers drain
+from cloned payloads. Full scratch contents and knownness, interrupted Kosinski
+writes and backreferences, live DMA source lifetime, and displayed `$A000`
+generations remain open, along with trace parity and natural-route coverage.
 
 | Contract | Focused control | Scope |
 | --- | --- | --- |
@@ -4843,3 +4843,93 @@ both cold-route checks and nine traversal cases. This is local contract coverage
 full-act, donor and participant breadth beyond these cases remains inherited.
 See the [ROM and trace audit](../../audits/2026-11-03-s3k-ssz-diagonal-transfer.md)
 for executed branch evidence, profile coverage and the remaining frontiers.
+
+
+## EggRobo fly-by scaled art
+
+`loc_91874` (sonic3k.asm:198842-198862) binds the zero-animation bank
+of `ArtScaled_EggRoboFly` at `$17B6E0`.
+`loc_91526` (sonic3k.asm:198552-198563) descends from `$7F` in steps of
+three, first scaling at `$7C` and stopping at `$04`.
+`ObjDat3_9199A` (sonic3k.asm:198961-198965) uses palette line 1, high art
+priority and `Map_ScaledArt`. The shared scaler routine
+`sub_246DA` (sonic3k.asm:49570-49675) samples a packed 128×64 raster, and
+`sub_2468A` (sonic3k.asm:49530-49553) caps the mapping index at `$1C`
+while keeping the full scale for sampling.
+
+`TestSszEggRoboPresentation#flyByDrawsStockScaledTilesAndRestoresItsEarlierPicture`
+compares emitted tiles at `$7C`, `$40` and `$04` with an independent
+decode of the ROM source and mapping. The first two steps share a mapping and
+differ in pixel data. The component runs all four placement flip combinations,
+checks the unscaled fighter bank, and verifies the early picture after
+destroying and recreating the fly-by through world rewind.
+
+The gameplay clip uses the placed group 6 fly-by and a declared checkpoint at
+`($1500,$0C80)` with native Sonic at 320 pixels. Synchronized cartridge
+framebuffer comparison, additional donor and team combinations, and shared
+scratch or DMA publication timing remain open.
+
+## Custom-team retracting spring
+
+`TestSszRetractingSpringTeam` drives the installed spring update with a
+three-player query and controlled side-contact results. An extra sidekick alone
+extends and arms the spring, a later rider starts a separate launch sequence, and
+restoring the spring between contact and launch recovers the first rider's
+pending launch. The existing positioned native cases in
+`TestS3kSszCarriersAndSprings` cover real sloped contact, the two launch directions
+and world-level replay. Custom-team traversal of the entire act remains an
+inherited coverage gap.
+
+## Matched level-select physical post 2
+
+`TestLrzSszCheckpointRoutes#ordinarySszOpeningPhysicallySavesTheFirstAuthoredPost`
+uses the 7,912-input `ssz1-sonic-tails-first-post-320.route.json` and
+`ssz1-sonic-tails-first-post-320.script`. Both replays start SSZ1 with Sonic and
+Tails, zero rings, no emeralds and an inactive checkpoint. Stock level select
+on the verified locked-on ROM in BizHawk 2.11 leaves `V_int_run_count` at 4344
+(`$10F8`) at the first level input boundary. At input 193 the native encounter
+seed copies the live counter, 4536 (`$11B8`), through
+`loc_659CC` (sonic3k.asm:133810-133820). The route declares 4344 at its engine
+entry. Neither replay injects gameplay state during the run.
+
+Accuracy commit `42821ffe33` restores the 1..16-pixel landing window in
+`loc_1E45A` (sonic3k.asm:42044-42063). With the old inputs, the matched native
+replay still has post 1 and Sonic has died by input 7912. The replacement uses
+StageplayRoutePlanner to reach the upper shelf and continue to the post. Its
+first 137 inputs are unchanged. The replacement then inserts one neutral row
+and reuses the old inputs shifted by one through old row 1597. Both hosts
+physically save post 2 at input 6256 with saved coordinates (`$640`, `$5E8`), and Sonic is
+alive with post 2 saved at input 6499. The complete-act tape is consumed by its
+own existing fixtures. This evidence covers the first-post test and no later
+encounter or level transition.
+
+The engine fixes restore native diagonal bridge carry and standing-bit
+release, rotating platform release position, retracting spring side overlap,
+and GHZ replica chain setup. In particular, initializing the chain links on
+their first dispatch restores the two CPU Tails hits at inputs 5124 and 5156.
+
+### Solo Tails GHZ authoring fixture
+
+The retracting spring catch range fix `482d4980e5` in the reviewed series
+uses `loc_1DECE` (sonic3k.asm:41360-41394). The former engine authored a
+defeat at input 4896 from the old 4829-row prefix. The exact old generated
+inputs leave the native GHZ replica at seven HP at both 4829 and 4896.
+The comparison starts at stock solo Tails level select, menu entry 22,
+with no memory writes. At the first level input boundary Tails is at
+(256,4014), with zero rings, no emeralds, an inactive post, RNG `$CFCD80F3`
+and `V_int_run_count` 4348. The engine author and final engine replay
+use that measured clock.
+
+StageplayRoutePlanner kept the old first 4652 inputs through the first
+native hit. The new fixture freezes the resulting prefix through input
+4829 at four hits remaining. The engine author generates 97 more rows
+from this prefix. BizHawk 2.11 replays those exact pads from stock level
+select. Both runs defeat the replica at input 4926, with Tails alive.
+The native ship changes to `Wait_FadeToLevelMusic` with zero HP on that
+input. The author test retains its 240-input limit, clean engine replay,
+per-row state comparison and overwrite protection assertions.
+
+On the replacement's approach, the native ship initializes at input 4459.
+The engine formerly initialized at 4455, which led to a premature hit
+at 4555. The camera bounds pass now follows easing, matching the native
+order of `DeformBgLayer` and `ScreenEvents`.

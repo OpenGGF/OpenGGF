@@ -1,12 +1,24 @@
 package com.openggf.game.soniccd.objects.common;
 
+import com.openggf.audio.GameSound;
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.game.DamageCause;
+import com.openggf.game.PlayableEntity;
+import com.openggf.game.internal.ObjectTerrainProbeLayout.SpriteState;
+import com.openggf.game.solid.SolidExecutionFrames;
 import com.openggf.game.soniccd.audio.CdSoundRequests;
-
+import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
+import com.openggf.game.soniccd.player.CdSonicAnimation;
+import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.EnemyDefeatBounce;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.render.PatternSpriteRenderer;
-import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
+import com.openggf.physics.ObjectTerrainUtils;
+import com.openggf.physics.TerrainCheckResult;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /**
  * Shared Sonic CD object semantics on the shared object owner.
@@ -25,10 +37,7 @@ import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
  *   <li>{@code oPriority} n is render bucket n; bit 15 of the tile word is high priority.</li>
  * </ul>
  */
-public abstract class CdObject extends AbstractObjectInstance {
-    /** CheckObjDespawn2: cmpi.w #$80+(320+$40)+$80,d0; bls (Object Spawner.asm:398-399). */
-    private static final int DESPAWN_RANGE = 0x80 + (320 + 0x40) + 0x80;
-
+public abstract class CdObject extends AbstractObjectInstance implements SpriteState {
     protected int x;
     protected int y;
     protected int priority;
@@ -49,6 +58,33 @@ public abstract class CdObject extends AbstractObjectInstance {
     @Override public int getOnScreenHalfWidth() { return width; }
     @Override public int getOnScreenHalfHeight() { return yRadius; }
     @Override protected boolean usesCustomRenderHeight() { return true; }
+
+    /** The object path bit in oSprFlags, captured by the object's rewind schema. */
+    private boolean terrainProbeLoopPath;
+
+    @Override public final boolean terrainProbeLoopPath() { return terrainProbeLoopPath; }
+    @Override public final void setTerrainProbeLoopPath(boolean onLoopPath) { terrainProbeLoopPath = onLoopPath; }
+
+    @Override
+    public final void setTerrainProbePriority(boolean high) {
+        tileWord = high ? tileWord | 0x8000 : tileWord & 0x7FFF;
+    }
+
+    protected final TerrainCheckResult checkFloor(int probeX, int probeY, int radius) {
+        return ObjectTerrainUtils.checkObjectFloor(services().levelManager(), probeX, probeY + radius, this);
+    }
+
+    protected final TerrainCheckResult checkWall(int probeX, int probeY, boolean left) {
+        return ObjectTerrainUtils.checkObjectWall(services().levelManager(), probeX, probeY, left, this);
+    }
+
+    protected final TerrainCheckResult checkCeiling(int probeX, int probeY, int radius) {
+        return ObjectTerrainUtils.checkObjectCeiling(services().levelManager(), probeX, probeY, radius, this);
+    }
+
+    protected final boolean timeAttackMode() {
+        return com.openggf.game.soniccd.program.CdSceneCoordinator.isTimeAttack(services().gameModule());
+    }
 
     /** True once a DrawObjects pass has run since this object was created. */
     private boolean renderPassSeen;
@@ -161,7 +197,7 @@ public abstract class CdObject extends AbstractObjectInstance {
     /** {@code DrawObject}'s on-screen test (Object Functions.asm:136-191) at camera ({@code cameraX}, {@code cameraY}). */
     private boolean drawObjectOnScreen(int cameraX, int cameraY) {
         int dx = (short) (x - cameraX);
-        if ((short) (dx + width) < 0 || (short) (dx - width) >= 320) return false;
+        if ((short) (dx + width) < 0 || (short) (dx - width) >= com.openggf.game.soniccd.objects.CdObjectWindowing.simulationWidth()) return false;
         int objectY = y & 0xFFFF;
         if (cameraY < 0x100) {
             if (objectY >= 0x800) objectY -= 0x800;                    // wrap to the top of the screen
@@ -192,18 +228,22 @@ public abstract class CdObject extends AbstractObjectInstance {
     }
 
     /** CheckObjDespawn2 (Object Spawner.asm:388-399): on screen keeps; else chunk distance > range. */
-    static boolean outsideDespawnRange(int objX, int cameraX, boolean onScreen) {
+    protected static boolean outsideDespawnRange(int objX, int cameraX, boolean onScreen) {
         if (onScreen) return false;
-        int chunk = objX & 0xFF80;
-        int cameraChunk = (cameraX - 0x80) & 0xFF80;
-        return ((chunk - cameraChunk) & 0xFFFF) > DESPAWN_RANGE;
+        return com.openggf.game.soniccd.objects.CdObjectWindowing.outside(objX, cameraX,
+                com.openggf.game.soniccd.objects.CdObjectWindowing.simulationWidth());
+    }
+
+    /** Engine observation only; unlike the ROM end flag this never changes player physics. */
+    protected final void signalActCompletion() {
+        var game = services().gameState();
+        if (game != null) game.setActCompletionSignalActive(true);
     }
 
     /** The stage's object art owner, or {@code null} before art is loaded. */
     protected CdObjectArtProvider artProvider() {
-        var renderManager = services().renderManager();
-        return renderManager != null && renderManager.getArtProvider() instanceof CdObjectArtProvider provider
-                && provider.image() != null ? provider : null;
+        var provider = services().gameModule().getGameService(CdObjectArtProvider.class);
+        return provider != null && provider.image() != null ? provider : null;
     }
 
     /** An animator over one of the stage's script tables, or {@code null} before art is loaded. */
@@ -219,8 +259,22 @@ public abstract class CdObject extends AbstractObjectInstance {
         return renderer == null || !renderer.isReady() ? null : renderer;
     }
 
+    /**
+     * DrawObject (Level/Object Functions.asm:137-191) rejects camera-relative objects
+     * before they consume sprite-table entries. When limits apply, use the visibility
+     * from the completed object pass, whose camera predates level scroll. Native widescreen margins also
+     * display objects beyond the simulation camera.
+     */
+    protected final boolean admitsWorldSprite() {
+        return !renderPassSeen || drawnOnScreen
+                || !services().graphicsManager().isSpriteSatCollectionActive()
+                || !services().configuration().getBoolean(SonicConfiguration.DISPLAY_SPRITE_SCANLINE_LIMIT)
+                || CameraPresentationAccess.hasMargin(services().camera());
+    }
+
     /** Draws frame {@code frame} at the object's position with its tile word's palette line. */
     protected void drawFrame(String key, int frame, boolean hFlip, boolean vFlip) {
+        if (!admitsWorldSprite()) return;
         PatternSpriteRenderer renderer = art(key);
         if (renderer != null) {
             renderer.drawFrameIndex(frame, x, y, hFlip, vFlip, CdObjectArtProvider.tilePalette(tileWord));
@@ -260,8 +314,15 @@ public abstract class CdObject extends AbstractObjectInstance {
         return playerLayerForObjects() >= 0 && subtype2() == 0;
     }
 
+    private int debugPlacementSubtype2 = -1;
+
+    public final void setDebugPlacementSubtype2(int subtype2) {
+        debugPlacementSubtype2 = subtype2;
+    }
+
     /** {@code oSubtype2} of a layout entry (SpawnObject, Object Spawner.asm:312-314). */
     protected int subtype2() {
+        if (debugPlacementSubtype2 >= 0) return debugPlacementSubtype2;
         var level = services().levelManager() != null ? services().levelManager().getCurrentLevel() : null;
         return level instanceof com.openggf.game.soniccd.level.CdLevel cd ? cd.subtype2(getSpawn()) : 0;
     }
@@ -278,7 +339,12 @@ public abstract class CdObject extends AbstractObjectInstance {
     protected boolean solidObject(com.openggf.level.objects.ReevaluatingSolidObject.Entry entry) {
         solidEntry = entry;
         try {
-            var batch = services().solidExecution().resolveSolidNowAll();
+            var context = services().solidExecution();
+            // TwinWalkerObject_0_Routine2/Routine6 switch a0 to the right platform for their helper calls
+            // (objects/r8/twin_walker.asm:60-65, 98-104). Its own slot only checks that the controller is alive.
+            var batch = context.isInert() || context.object() == this
+                    ? context.resolveSolidNowAll()
+                    : SolidExecutionFrames.resolveNativeReceiver(services().solidExecutionRegistry(), this);
             for (var result : batch.perPlayer().values()) {
                 if (result != null && (result.kind() == com.openggf.game.solid.ContactKind.TOP
                         || result.kind() == com.openggf.game.solid.ContactKind.BOTTOM)) {
@@ -348,7 +414,38 @@ public abstract class CdObject extends AbstractObjectInstance {
             case 1000 -> 6;
             default -> 0xA;               // the sixteenth kill on: move.w #$A,oVar3E(a1)
         };
+        // Player_TouchEnemy .KillEnemy (Palmtree Panic/Player Object Collision.asm:174-175).
+        services().playSfx(GameSound.BADNIK_HIT);
         becomeExplosion(pointsIndex, layer, 1, fromBadnik);
+    }
+
+    /** sub_206D70 (r7/player_object_collide.asm:125-131) and sub_2069E8 (r8/player_object_collide.asm:161-167). */
+    protected final boolean attacksOnEnemyTouch(PlayableEntity player) {
+        return CdTimeTravel.starsActive(services().gameModule()) || player.getInvincibleFrames() > 0
+                || player.getAnimationId() == CdSonicAnimation.ROLL.id();
+    }
+
+    /**
+     * A special touch that branches into the normal enemy kill owns the rebound as well.
+     * loc_206DE6 (r7/player_object_collide.asm:167-192) and loc_206A5E (r8/player_object_collide.asm:203-228).
+     */
+    protected final void killAsEnemyFromSpecialTouch(PlayableEntity player, int layer, boolean fromBadnik) {
+        killAsEnemy(player, layer, fromBadnik);
+        EnemyDefeatBounce.apply(player, y, services().worldSession());
+    }
+
+    /**
+     * sub_206E3A (r7/player_object_collide.asm:208-242) and sub_206AB2 (r8/player_object_collide.asm:244-282).
+     * HurtPlayer (r8/player_object_collide.asm:266-282) allocates $11 during the player turn.
+     * UpdateObjects (common/object.asm:5-23) reaches its slot in the same pass.
+     */
+    protected final void hurtFromSpecialEnemyTouch(AbstractPlayableSprite player, int frameCounter) {
+        if (player.getInvulnerable()) return;
+        boolean hadRings = player.getRingCount() > 0;
+        if (hadRings && !player.hasShield() && !player.suppressesLostRingSpawnOnHurt()) {
+            services().spawnLostRings(player, frameCounter);
+        }
+        player.applyHurtOrDeath(x, DamageCause.NORMAL, hadRings);
     }
 
     /**
@@ -431,6 +528,7 @@ public abstract class CdObject extends AbstractObjectInstance {
     protected final void copyDrawState(CdObject source) {
         renderPassSeen = source.renderPassSeen;
         drawnOnScreen = source.drawnOnScreen;
+        terrainProbeLoopPath = source.terrainProbeLoopPath;
         drawCameraKnown = source.drawCameraKnown;
         drawCameraX = source.drawCameraX;
         drawCameraY = source.drawCameraY;

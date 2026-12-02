@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.LWJGLAudioBackend;
 import com.openggf.audio.presentation.PresentationMode;
@@ -68,7 +69,7 @@ public final class MenuAudioProbeTool {
                     cue -> audio.playSfx(cue.sfxName()));
             screen.initialize();
             screen.setViewportWidth(width);
-            screen.setProjectionMatrix(new org.joml.Matrix4f().ortho2D(0, width, 0, 224).get(new float[16]));
+            screen.setProjectionMatrix(OrthoMatrix.ortho2D(0, width, 0, 224));
             InputHandler input = new InputHandler();
             int[] framebufferWidth = new int[1], framebufferHeight = new int[1];
             glfwGetFramebufferSize(window, framebufferWidth, framebufferHeight);

@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -163,9 +164,26 @@ class ClassifierTests(unittest.TestCase):
 class CheckedInPolicyTests(unittest.TestCase):
     def test_policy_loads_and_every_rule_is_exact(self):
         pol = csk.load_policy(POLICY)
-        self.assertGreaterEqual(len(pol["rules"]), 45)
+        self.assertGreaterEqual(len(pol["rules"]), 1353)
         for r in pol["rules"]:
             self.assertNotIn("*", r["match"])
+
+    def test_canonical_cd_run_cases_skip_only_without_the_disc(self):
+        pol = csk.load_policy(POLICY)
+        prefix = "com.openggf.game.soniccd.TestSonicCdRunChain#"
+        skipped = {prefix + method: "USA disc absent" for method in (
+            "bossMovieAdvancesToNextRound",
+            "bossMovieRejectsEarlyNextRoundReadiness",
+            "openingMovieReturnsNaturallyToTitle",
+            "openingMovieDetectsAlteredReturningTitleCounter",
+        )}
+        for present, expected_bucket in ((False, "allowed"), (True, "required_skipped")):
+            with self.subTest(soniccd_disc=present):
+                result = csk.classify(skipped, pol, {"soniccd_disc": present})
+                self.assertEqual(set(skipped), {case["identity"] for case in result[expected_bucket]})
+                self.assertTrue(all(case["category"] == "optional-fixture"
+                                    and case["input"] == "soniccd_disc" for case in result[expected_bucket]))
+                self.assertTrue(all(not cases for bucket, cases in result.items() if bucket != expected_bucket))
 
     def test_release_runner_never_treats_gl_tests_as_optional(self):
         pol = csk.load_policy(POLICY)
@@ -173,10 +191,17 @@ class CheckedInPolicyTests(unittest.TestCase):
         self.assertGreaterEqual(len(gl), 19)
         self.assertTrue(all(r["allowed_when_absent"] == "gl" for r in gl))
 
+    def test_release_workflow_declares_every_policy_input(self):
+        # An undeclared input turns each of its skips into an unexplained one and fails the release.
+        workflow = (ROOT / ".github/workflows/release.yml").read_text()
+        line = next(l for l in workflow.splitlines() if "--capabilities " in l)
+        declared = set(re.findall(r"(?:^|,)([a-z0-9_]+)=", line.split("--capabilities ", 1)[1]))
+        missing = sorted(set(csk.load_policy(POLICY)["inputs"]) - declared)
+        self.assertEqual(missing, [], "release.yml --capabilities must declare every policy input")
+
     def test_policy_evidence_sources_all_exist(self):
         pol = csk.load_policy(POLICY)
         self.assertEqual(csk.stale_rules(pol, ROOT), [])
-        self.assertEqual(len(pol["rules"]), 955)
 
     @unittest.skipUnless(EVIDENCE.is_dir(), "preserved f56d4fae1 ordinary reports not present")
     def test_preserved_f56d4fae1_reports(self):

@@ -1,5 +1,6 @@
 """Fast snapshot audit and integration regressions for release history admission."""
 import importlib.util
+import gzip
 import os
 from pathlib import Path
 import shutil
@@ -23,6 +24,15 @@ EXEMPT_COMMIT = 'aafbb4ba77d87b91050a3ab982dbf2398038bf92'
 OID = 'a' * 40
 AUTHORED_ROOT = 'src/test/resources/mods/sample-two-act-campaign-src/project/src/main/resources/levels/tide'
 AUTHORED_PATH = AUTHORED_ROOT + '/act1/patterns.bin'
+CHD_ROOT = 'src/test/resources/cd/chd'
+CHD_PATH = CHD_ROOT + '/cooked-default.chd'
+BLOCKED_MEDIA = ('Sonic CD (USA).chd', 'docs/user-disc.iSo', 'media/user-disc.cue',
+                 'docs/BizHawk-linux.tar.gz', 'BizHawk-backup.TAR.GZ',
+                 'downloads/tools.zip', 'downloads/tools.7z', 'downloads/tools.tar',
+                 'downloads/tools.tgz', 'downloads/tools.tar.xz', 'downloads/tools.tar.bz2',
+                 'downloads/tools.tar.zst', 'downloads/tools.rar', 'downloads/tool.AppImage',
+                 'downloads/setup.exe', 'downloads/setup.msi', 'downloads/setup.dmg',
+                 'downloads/setup.deb', 'downloads/setup.rpm')
 
 
 class TreeAuditTests(unittest.TestCase):
@@ -44,6 +54,11 @@ class TreeAuditTests(unittest.TestCase):
         for extension in ['GEN', 'smd', 'bin', 'sms', 'gg', '32x']:
             with self.subTest(extension=extension), self.assertRaisesRegex(ValueError, 'ROM/binary'):
                 self.check_entry('nested/game.' + extension)
+
+    def test_release_tree_rejects_downloaded_media(self):
+        for path in BLOCKED_MEDIA:
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, 'disc images'):
+                self.check_entry(path)
 
     def test_exact_authored_fixture_blobs_are_admitted(self):
         fixtures = sorted((ROOT / AUTHORED_ROOT).glob('act*/*.bin'))
@@ -475,6 +490,45 @@ public record Rules(int value) {
         self.assert_staged_policy(None)
         head = self.commit('reviewed original authored fixtures')
         self.assert_policy(self.base, self.base, head, 'feature/release', None)
+
+    def test_downloaded_media_are_rejected_by_both_hooks(self):
+        for path in BLOCKED_MEDIA:
+            self.write_fixture(path, b'downloaded media sample')
+        for command in self.policies(self.base):
+            with self.subTest(implementation=command[0]):
+                result = subprocess.run(command + ['pre-commit'], cwd=self.repo, text=True,
+                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                self.assertNotEqual(0, result.returncode, result.stdout)
+                for path in BLOCKED_MEDIA:
+                    self.assertIn(f'`{path}`', result.stdout)
+
+    def test_renamed_disc_at_repo_root_is_rejected(self):
+        self.write_fixture('unclassified.data', (ROOT / CHD_PATH).read_bytes())
+        self.commit('original name')
+        self.git('mv', 'unclassified.data', 'Renamed disc.CHD')
+        self.assert_staged_policy('`Renamed disc.CHD`')
+
+    def test_git_quoted_disc_path_is_rejected(self):
+        self.git('config', 'core.quotePath', 'true')
+        self.write_fixture('média.chd', b'disc image sample')
+        self.assert_staged_policy('disc images')
+
+    def test_reviewed_chds_and_compressed_trace_pass_both_hooks(self):
+        for source in sorted((ROOT / CHD_ROOT).glob('*.chd')):
+            self.write_fixture(source.relative_to(ROOT).as_posix(), source.read_bytes())
+        self.write_fixture('src/test/resources/traces/run/physics.csv.gz', gzip.compress(b'frame,x\n0,0\n'))
+        self.assert_staged_policy(None)
+        head = self.commit('reviewed synthetic discs and compressed trace')
+        self.assert_policy(self.base, self.base, head, 'feature/release', None)
+
+    def test_chd_exemption_requires_reviewed_path_and_bytes(self):
+        chd = (ROOT / CHD_PATH).read_bytes()
+        for path, content in ((CHD_PATH, chd[:-1] + bytes([chd[-1] ^ 1])),
+                              (CHD_ROOT + '/unreviewed.chd', chd)):
+            with self.subTest(path=path):
+                self.write_fixture(path, content)
+                self.assert_staged_policy(f'`{path}`')
+                self.git('rm', '-f', '--', path)
 
     def test_authored_bytes_are_read_from_index_not_working_tree(self):
         payload = (ROOT / AUTHORED_PATH).read_bytes()

@@ -24,11 +24,31 @@ public interface CdBackupRamHost {
 
     void commit(Images images);
 
+    /** A player-confirmed reset must report disk errors before the screen exits. */
+    default void commitReset(Images images) { commit(images); }
+
     /** No host file: the backup RAM lives for this session only (tests, replays, capture tools). */
     CdBackupRamHost SESSION = new CdBackupRamHost() {
         @Override public Optional<Images> load() { return Optional.empty(); }
         @Override public void commit(Images images) { }
     };
+
+    /** Validate the movie's internal device image and keep only a session-local copy. */
+    static CdBackupRamHost replayInternalImage(byte[] image) throws IOException {
+        Images initial = new Images(image.clone(), null);
+        String damage = CdBackupRam.damage(initial);
+        if (damage != null || CdBackupRamVolume.of(initial.internal()).search(CdSaveRecord.FILE_NAME).isEmpty()) {
+            throw new IOException("Invalid Sonic CD movie backup RAM: "
+                    + (damage == null ? "saved game is missing" : damage));
+        }
+        return new CdBackupRamHost() {
+            @Override public Optional<Images> load() {
+                return Optional.of(new Images(initial.internal().clone(), null));
+            }
+
+            @Override public void commit(Images images) { }
+        };
+    }
 
     /**
      * Atomic durable commits through the engine's save owner: one {@link SaveManager} slot whose payload is
@@ -103,15 +123,27 @@ public interface CdBackupRamHost {
         }
 
         @Override public void commit(Images images) {
+            try {
+                saves.writeSlotAsync(GAME, SLOT, payload(images));
+            } catch (IOException failure) {
+                throw new UncheckedIOException(failure);
+            }
+        }
+
+        @Override public void commitReset(Images images) {
+            try {
+                saves.writeSlot(GAME, SLOT, payload(images));
+            } catch (IOException failure) {
+                throw new UncheckedIOException(failure);
+            }
+        }
+
+        private static Map<String, Object> payload(Images images) {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("format", FORMAT);
             payload.put("internal", Base64.getEncoder().encodeToString(images.internal()));
             if (images.cartridge() != null) payload.put("cartridge", Base64.getEncoder().encodeToString(images.cartridge()));
-            try {
-                saves.writeSlotAsync(GAME, SLOT, payload);
-            } catch (IOException failure) {
-                throw new UncheckedIOException(failure);
-            }
+            return payload;
         }
 
         /** The stored file was unusable: keep it aside ({@code .corrupt}) rather than losing it. */

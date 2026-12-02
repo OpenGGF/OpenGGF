@@ -56,6 +56,30 @@ class TestLevelPlayableArtInitializerModArt {
         org.junit.jupiter.api.Assertions.assertSame(sideWater, sideContext.getUnderwaterPalette(0));
     }
 
+    @Test
+    void sharedAtlasSpaceIsCheckedBeforePublishingAnyModTeamRenderer() {
+        CharacterKey mainKey = CharacterKey.mod("owner", "main");
+        CharacterKey sideKey = CharacterKey.mod("owner", "side");
+        var registry = PlayableCharacterRegistry.empty()
+                .register(mainKey, definition(mainKey, code -> art(1)))
+                .register(sideKey, definition(sideKey, code -> art(3)));
+        var follower = sprite(sideKey, sideKey.persisted());
+
+        // A two-page atlas with four physical slots, one already taken by scene art.
+        var atlas = new com.openggf.graphics.PatternAtlas(16, 8);
+        atlas.cachePatternHeadless(new Pattern(), 0);
+        var graphics = mock(GraphicsManager.class);
+        when(graphics.getPatternAtlas()).thenReturn(atlas);
+        var fixture = fixture(registry, mainKey, List.of(follower), graphics);
+
+        var rejected = org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class,
+                fixture.initializer()::initialize);
+        org.junit.jupiter.api.Assertions.assertTrue(rejected.getMessage().contains(
+                "requires 4 additional atlas slots, with 3 available"));
+        verify(fixture.main(), never()).setSpriteRenderer(any());
+        verify(follower, never()).setSpriteRenderer(any());
+    }
+
     private static CharacterDefinition withWater(CharacterDefinition d, Palette water) {
         return new CharacterDefinition(d.key(), d.displayName(), d.spriteFactory(), d.respawnStrategyFactory(),
                 d.behavesLike(), d.secondaryAbility(), false, d.artSupplier(), d.paletteSupplier(),
@@ -164,7 +188,10 @@ class TestLevelPlayableArtInitializerModArt {
     }
 
     private static void initializeDonated(Fixture fixture, CrossGameFeatureProvider donor) {
-        try (var active = mockStatic(CrossGameFeatureProvider.class)) {
+        try (var active = mockStatic(CrossGameFeatureProvider.class);
+             var roster = mockStatic(CrossGameFeatureInternalAccess.class)) {
+            // This fixture supplies built-in donor sheets; declare their ownership as production does.
+            roster.when(() -> CrossGameFeatureInternalAccess.suppliesCharacter(any(), any())).thenReturn(true);
             active.when(CrossGameFeatureProvider::isActive).thenReturn(true);
             new LevelPlayableArtInitializer(fixture.level(), fixture.sprites(), mock(GraphicsManager.class),
                     fixture.config(), donor).initialize();
@@ -242,7 +269,10 @@ class TestLevelPlayableArtInitializerModArt {
             shared.setUnderwaterPalette(0, isKnuckles ? knuxWater : sonicWater);
             return art(8);
         });
-        try (var active = mockStatic(CrossGameFeatureProvider.class)) {
+        try (var active = mockStatic(CrossGameFeatureProvider.class);
+             var roster = mockStatic(CrossGameFeatureInternalAccess.class)) {
+            // This fixture supplies built-in donor sheets; declare their ownership as production does.
+            roster.when(() -> CrossGameFeatureInternalAccess.suppliesCharacter(any(), any())).thenReturn(true);
             active.when(CrossGameFeatureProvider::isActive).thenReturn(true);
             new LevelPlayableArtInitializer(fixture.level(), fixture.sprites(), graphics,
                     fixture.config(), donor).initialize();
@@ -593,7 +623,7 @@ class TestLevelPlayableArtInitializerModArt {
         Fixture fixture = fixture(PlayableCharacterRegistry.empty(), CharacterKey.SONIC, List.of(tails));
         GameModule module = mock(GameModule.class);
         var rules = mock(com.openggf.game.rules.GameRules.class);
-        when(module.getRules()).thenReturn(rules);
+        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(rules));
         when(module.getGameId()).thenReturn(GameId.S2);
         when(module.getGameService(com.openggf.game.resources.PlayerArtTransferPlan.class))
                 .thenReturn(new com.openggf.game.sonic2.Sonic2GameModule()
@@ -627,6 +657,11 @@ class TestLevelPlayableArtInitializerModArt {
 
     private static Fixture fixture(PlayableCharacterRegistry registry, CharacterKey mainKey,
                                    List<AbstractPlayableSprite> sidekicks) {
+        return fixture(registry, mainKey, sidekicks, mock(GraphicsManager.class));
+    }
+
+    private static Fixture fixture(PlayableCharacterRegistry registry, CharacterKey mainKey,
+                                   List<AbstractPlayableSprite> sidekicks, GraphicsManager graphics) {
         LevelManager level = mock(LevelManager.class);
         when(level.playableCharacterRegistry()).thenReturn(registry);
         SpriteManager sprites = mock(SpriteManager.class);
@@ -641,7 +676,7 @@ class TestLevelPlayableArtInitializerModArt {
         when(config.getString(SonicConfiguration.MAIN_CHARACTER_CODE)).thenReturn(mainKey.persisted());
         when(level.resolveMainCharacterCode()).thenReturn(mainKey.persisted());
         return new Fixture(new LevelPlayableArtInitializer(level, sprites,
-                mock(GraphicsManager.class), config, mock(CrossGameFeatureProvider.class)),
+                graphics, config, mock(CrossGameFeatureProvider.class)),
                 main, level, sprites, config);
     }
 
