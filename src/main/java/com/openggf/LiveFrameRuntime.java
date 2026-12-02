@@ -18,8 +18,7 @@ import java.util.function.LongSupplier;
  * remain explicit per-service exceptions in every cadence.
  */
 final class LiveFrameRuntime {
-    // Four services bound the interval before the host polls again. A quarter-second
-    // debt budget absorbs ordinary stalls; prolonged overload slows admitted time.
+    // Low caps allow bounded catch-up before the host polls again.
     static final int MAX_TICKS_PER_BATCH = 4;
     static final long MAX_DEBT_NANOS = 250_000_000L;
     // An unfocused window only watches for focus; about 30 polls a second is enough.
@@ -183,13 +182,14 @@ final class LiveFrameRuntime {
         }
         if (changed) policy.boundaryChanged();
         boolean probing = cadence instanceof Probing;
-        // Exact pictures thin services; interpolation also uses render-only deadlines.
+        // At full rate, a completed service needs a picture even between render deadlines.
         // A probe measures every swap, so it presents on each paced return.
         boolean present = probing || changed || forcedPicture || host.screenshotPending()
-                || batch.render() && (unpresented || active);
+                || scheduler.preservesPictures() && completed > 0
+                || batch.render() && (unpresented || active && !latestBarrier);
         pendingTicks = changed || paused ? 0 : batch.pendingTicks();
-        long wake = anchor + (changed ? ceilingPeriod(regionHz) : batch.nanosUntilTick());
-        if (active) wake = Math.min(wake, anchor + batch.nanosUntilRender());
+        long tickDelay = changed ? ceilingPeriod(regionHz) : batch.nanosUntilTick();
+        long wake = anchor + (active && !latestBarrier ? Math.min(tickDelay, batch.nanosUntilRender()) : tickDelay);
         if (!present) return new Step(completed, false, wake, reanchorDelay);
         LivePictureRequest picture = exactPicture(false);
         if (host.screenshotPending() || forcedPicture || changed) latestBarrier = true;
@@ -208,11 +208,16 @@ final class LiveFrameRuntime {
                 blendedPictures++;
             } else {
                 interpolationStatus = InterpolationStatus.BEHIND;
-                wake = clock.getAsLong();
             }
         }
         if (!drawn && !owner.draw(picture)) return aborted(completed);
         if (!drawn) pictures++;
+        if (picture.selection() instanceof PictureSelection.Latest) {
+            // Once latest is shown, another blend of this pair would move backwards.
+            // Wait for the next service to supply a new pair, even if phase returns earlier.
+            latestBarrier = true;
+            wake = anchor + tickDelay;
+        }
         long returned = swap();
         // The picture consumed any forced request; compare later samples with this state.
         if (changed) boundary = owner.hostState().boundary();
@@ -246,6 +251,7 @@ final class LiveFrameRuntime {
         if (host.forcedPicture() || !boundary.equals(host.boundary())) policy.boundaryChanged();
         if (!owner.draw(exactPicture(host.captureActive()))) return aborted(1);
         pictures++;
+        latestBarrier = true;
         long returned = swap();
         boundary = owner.hostState().boundary();
         pendingTicks = 0;

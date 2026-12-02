@@ -75,13 +75,15 @@ playback rate.
 
 | Cadence | Service source | Pictures | Wake |
 |---|---|---|---|
-| `Exact` | `FixedSimulationScheduler` on host time (unchanged arithmetic, ≤4 per batch, 250 ms debt) | Only when a service is unpresented, thinned by the cap gate | Next service deadline |
+| `Exact` | `FixedSimulationScheduler` on host time. At full picture rate, at most one service. At lower caps, ≤4 per batch with a 250 ms debt bound. | At full rate, each service gets a picture before the next service. At lower caps, render deadlines thin pictures. | Next service deadline or optional interpolation deadline |
 | `Probing` | `Exact` services | One picture per swap; swap returns are measured | Immediately after the swap |
 | `Locked` | One service per paced swap, at most one per swap | One picture per service | Immediately after the swap |
 
 - **Nomination.** `AUTO` preference, a known advertised refresh, a regulated (or silent) speaker,
   a cap at or above the region rate, and refresh ≈ `n × regionHz` for integer `n` (GLFW reports
   integers, so allow ±1 Hz) nominate swap interval `n`. Anything else stays `Exact` with a reason.
+  Auto picture cap treats a 59 Hz report as full rate for NTSC, keeping the original refresh report
+  for cadence probing. An explicit 59 FPS cap on NTSC still thins pictures.
 - **Probe.** Present every swap at interval `n` while services stay on the exact clock. Accept after
   two consecutive one-second windows whose mean swap period, measured as Δ/round(Δ/P), is within
   ±0.2% of `n/regionHz`, with no immediate returns. Windows containing a boundary change, focus
@@ -94,7 +96,7 @@ playback rate.
   swap. A refusal for not-blocking or out-of-band waits for a changed output/config epoch; a
   refusal for misses may re-probe after the next boundary change.
 - The game runs at display speed while locked (59.94 Hz is 0.1% slow). `display.pacing=EXACT`
-  keeps nominal elapsed speed on any display.
+  uses the nominal region rate as its host-time target.
 
 ### Types (engine-internal)
 
@@ -131,8 +133,12 @@ record DisplayOutput(long epoch, int advertisedRefreshHz) { }   // 0 = unknown; 
 ```
 
 `FixedSimulationScheduler.Batch` splits `nanosUntilNextIteration` into `nanosUntilTick` and
-`nanosUntilRender`. The runtime wakes on ticks and uses `render` only as a thinning gate. The render
-phase and `tickRemainderUnits` stay as the dormant interpolation inputs.
+`nanosUntilRender`. At full rate a service's picture is independent of the render deadline,
+including during probing and after a demotion. If at least two services are due, the scheduler
+admits one, records the wall time beyond the first due service as discarded, and starts a fresh
+tick period at the current observation. With fewer than two due, the fractional tick phase carries
+forward. Render phase stays independent for lower-cap thinning and optional interpolation.
+Discarded host time never advances native gameplay, input, audio or rewind.
 
 ### Speaker regulation
 
@@ -194,8 +200,8 @@ Two independent candidates (Opus, Sol) converged on exclusive wall/display caden
 - We accept judder on fixed 75/144/165 Hz panels without VRR, in exchange for not building
   presentation history now. On a VRR panel, tick-gated `Exact` swaps once per service and the panel
   follows; this is expected, not claimed as qualified.
-- We accept a missed vblank slowing one interval while locked, in exchange for no catch-up bursts at
-  the moment a frame is already late. Repeated misses fall back to `Exact`, which owns catch-up.
+- A missed vblank slows one locked interval. Repeated misses fall back to `Exact`, where full-rate
+  presentation continues to admit at most one service before its picture.
 - We accept a pitch trim of at most ±0.5% (about 9 cents) and about 21 ms of extra speaker backlog, in
   exchange for bounded latency and no periodic FIFO drops or underruns.
 - We accept per-service capture draws below the region-rate cap, in exchange for recordings that hold

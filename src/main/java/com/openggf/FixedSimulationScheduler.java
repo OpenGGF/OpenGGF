@@ -41,8 +41,9 @@ final class FixedSimulationScheduler {
     }
 
     /**
-     * Reserves one bounded batch and coalesces missed presentation deadlines.
-     * Zero elapsed time drains tick debt without requesting another picture.
+     * Reserves services and coalesces missed optional presentation deadlines.
+     * At full picture rate, a service always requires its own picture. At lower
+     * caps, zero elapsed time can drain tick debt without a render deadline.
      *
      * <p>Elapsed time must include work and swap time since the previous observation.
      * Tick allowances are consumed here, not acknowledged as completed gameplay.
@@ -55,14 +56,25 @@ final class FixedSimulationScheduler {
             throw new IllegalArgumentException("elapsedNanos must be nonnegative; reset after a clock discontinuity");
         }
 
-        // Clip before multiplying: even an arbitrarily long host stall cannot overflow.
-        // Whole-nanosecond admission preserves every existing fractional tick unit.
-        long admittedNanos = Math.min(elapsedNanos, (maxDebtUnits - tickUnits) / simulationHz);
-        long discardedNanos = elapsedNanos - admittedNanos;
+        int ticks;
+        long discardedNanos;
+        if (preservesPictures() && elapsedNanos >= ceilingDivide(2 * SECOND - tickUnits, simulationHz)) {
+            // Charge elapsed time beyond the first due service and start a fresh tick period.
+            // Compare in nanoseconds before multiplying, even for arbitrarily long stalls.
+            discardedNanos = elapsedNanos - ceilingDivide(SECOND - tickUnits, simulationHz);
+            ticks = 1;
+            tickUnits = 0;
+        } else {
+            // Low caps retain bounded catch-up. At full rate this path has less than
+            // two periods accrued, so ordinary lateness keeps its fractional phase.
+            long admittedNanos = preservesPictures() ? elapsedNanos
+                    : Math.min(elapsedNanos, (maxDebtUnits - tickUnits) / simulationHz);
+            discardedNanos = elapsedNanos - admittedNanos;
+            tickUnits += admittedNanos * simulationHz;
+            ticks = (int) Math.min(tickUnits / SECOND, maxTicksPerBatch);
+            tickUnits -= ticks * SECOND;
+        }
         phaseUnavailable = discardedNanos > 0;
-        tickUnits += admittedNanos * simulationHz;
-        int ticks = (int) Math.min(tickUnits / SECOND, maxTicksPerBatch);
-        tickUnits -= ticks * SECOND;
 
         boolean render = elapsedNanos >= ceilingDivide(SECOND - renderUnits, renderHz);
         // Complete elapsed seconds cannot change fractional presentation phase.
@@ -75,6 +87,8 @@ final class FixedSimulationScheduler {
         long untilRender = ceilingDivide(SECOND - renderUnits, renderHz);
         return new Batch(ticks, render, pendingTicks, remainder, discardedNanos, untilTick, untilRender);
     }
+
+    boolean preservesPictures() { return renderHz >= simulationHz; }
 
     /**
      * Discards scheduling debt/phases only. The caller excludes paused time and
@@ -119,9 +133,8 @@ final class FixedSimulationScheduler {
      * it is not a valid interpolation fraction while {@code pendingTicks > 0}.
      * Discarded wall nanoseconds are per call, not a lifetime total.
      * Both relative deadlines start at the supplied elapsed-time observation, before
-     * executing this batch; account for subsequent work before sleeping. The live caller
-     * wakes on ticks and treats {@code render} as a thinning gate; the render deadline and
-     * tick remainder stay available for presentation-time interpolation.
+     * executing this batch; account for subsequent work before sleeping. The render
+     * deadline gates low-cap pictures and optional interpolated redraws.
      */
     record Batch(int ticks, boolean render, long pendingTicks, long tickRemainderUnits,
                  long discardedWallNanos, long nanosUntilTick, long nanosUntilRender) { }

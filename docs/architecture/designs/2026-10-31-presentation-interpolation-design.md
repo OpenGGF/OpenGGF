@@ -194,13 +194,14 @@ known relocation owners.
   the scene is not paused, capturing or stepping. While usable, nomination accepts a lock only at
   interval 1; any other display runs `Exact` at interval 1. `Probing` never presents a blended
   picture, and `Locked` never borrows a phase.
-- **Wake.** `min(nanosUntilTick, nanosUntilRender)` while usable, reviving the render deadline the
-  pacing design kept dormant. A picture is presented whenever `render` is due, even with no new
-  service.
-- **Alpha.** `observePhase` runs after all reserved services, immediately before the draw, and is
-  pure: services are identical with interpolation on or off. It returns `Unavailable` when a whole
-  tick is due, debt is pending, time was clipped, or the batch aborted; the runtime then draws
-  latest and wakes at once to service.
+- **Wake.** A full-rate service requires a picture even between render deadlines. While the
+  current pair can still blend, wake at the earlier of the tick and optional render deadlines.
+  An optional deadline can present a blend with no new service.
+- **Alpha.** `observePhase` runs after service work, immediately before the draw. It observes the
+  clock without reserving services. When a whole tick is due or scheduling discarded wall time,
+  phase is unavailable and the runtime draws latest. Once latest has been shown, optional redraws
+  of that pair wait for the next service. If a tick became due during work, its deadline is already
+  past. Following a stall reset, the next tick is due one full period after the reset.
 - **VRR.** `DisplayOutput` makes no VRR claim today. When it can, a qualified VRR display selects
   tick-gated latest without changing these interfaces.
 
