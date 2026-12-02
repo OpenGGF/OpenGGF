@@ -28,6 +28,9 @@ under the matching area heading; see the
 - **Sandworm sand effects** supply their original slot code to Tails, so
   his off-screen recovery can detect when the slot he remembers becomes empty.
 
+- **Tails collects placed rings while riding Sandopolis rappel wires** when
+  the object's control permits his touch scan.
+
 - **Sonic 3 & Knuckles invisible blocks** keep the original push response
   when a grounded player slips sideways from under an edge.
 

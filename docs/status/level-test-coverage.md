@@ -873,6 +873,8 @@ The SOZ2 [bridge collapse check](../architecture/validation/levels/s3k-soz-act2.
 
 The SOZ2 [Sandworm slot reuse check](../architecture/validation/levels/s3k-soz-act2.md#sandworm-slot-reuse-and-tails-recovery-2026-12-02) covers the live warning code, the retained Tails CPU word and recovery after the slot clears.
 
+The SOZ2 [rappel rider ring check](../architecture/validation/levels/s3k-soz-act2.md#rappel-wire-rider-ring-collection-2026-12-02) covers Tails collecting a placed ring while the wire owns movement and permits his touch scan.
+
 The SOZ1 [Hyper attack check](../architecture/validation/levels/s3k-soz-act1.md#hyper-attack-contact-2026-12-01) covers a placed Skorp's same-slot explosion, repeat contact and rewind recreation.
 
 The SOZ1 [invisible block check](../architecture/validation/levels/s3k-soz-act1.md#invisible-block-push-while-riding-2026-12-02) covers the block's underside edge and the later Rockn shell ride.

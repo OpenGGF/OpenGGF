@@ -125895,3 +125895,57 @@ the AIZ2 forest loop, S3K loading, bootstrap and decoding, and all
 selected SOZ and sidekick component cases passed. Both new component
 witnesses failed on the lane parent at the corresponding push or
 interact-word check.
+
+## 2026-12-02 — Sandopolis rappel rider ring collection
+
+On `35d0d4e084`, SOZ2 first differs at frame 24505, when the cartridge
+count is 186 and the engine count is 185. Both riders finish frame
+24504 at `($2F79,$0764)`. The placed ring at `($2F78,$0776)` reaches
+Tails' touch box because his Y radius is `$0F`. The rappel setup gives
+him `$03` object control and holds movement. `loc_138E4`
+(`sonic3k.asm:26302-26309`) still calls `TouchResponse`, which runs
+the placed-ring scan (`sonic3k.asm:20646-20649`). The engine rejected
+CPU-controlled riders even when touch was enabled. The scoped player-slot
+gate uses native touch eligibility. The [rappel rider ring witness](../architecture/validation/levels/s3k-soz-act2.md#rappel-wire-rider-ring-collection-2026-12-02)
+fails on the parent and passes with the change.
+
+The engine's player-slot probe observed the same eligibility gap at frames
+24631, 24885 and 25012. The lane advances from frame 24505 to frame 28839,
+where player mapping is `$0096/$0097`. Error groups drop from nine to five.
+The change removes exactly four ring frame and field pairs and adds zero.
+With L11 `34bb4dfc3e` and L12 `553046da74` composed onto the lane, SOZ2
+matches all 30,176 compared rows at the 30,322-row gate. The composition
+also removes the 27 Super reversion mapping differences and adds zero pairs.
+
+The lane qualification used Java 25 and the verified S3K ROM.
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestRingManager,TestS3kAttractedRingAwardPhase,TestSozSwingAndWireProduction,TestSozBadnikProduction,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-soz-next \
+  -Dopenggf.trace.reports=target/trace-l8-soz-next test -B
+```
+
+135 of 137 cases passed. Both SOZ traces completed their comparison gates.
+SOZ2 has the five mapping groups above on the lane alone. SOZ1's lane-only
+frame 6399 assertion and all 2,381 groups are unchanged. The run has zero
+skips and zero execution errors. AIZ opening matches all 2,290 rows, and
+AIZ1 skip, the AIZ2 forest loop and all selected component cases pass.
+
+SOZ1 on the same two dependencies still first differs at frame 11909.
+Sonic enters `Player_HitLeftWall`'s engine counterpart at `($25EA,$053D)`.
+The wall probe moves him to `$260A` and the ceiling probe then moves him to
+`$0553` before any object runs. The Rockn shell in slot 11 then writes
+`$25F1` to X. The cartridge finishes at `($25F5,$053D)` with Y speed `$0038`
+and Sonic airborne. A scratch trial of the `$14` ceiling-depth branch
+(`Player_HitCeiling` and `loc_12054`, `sonic3k.asm:24211-24240`)
+keeps Y at `$053D` but leaves X at `$260A`. The shell then lands Sonic and
+clears his Y speed. The trial stays at frame 11909 and increases the error
+groups from 1,664 to 2,090 at the same 17,646 of 17,767 comparison gate.
+The movement quadrant disables the right sensor before collision dispatch.
+A cold SOZ terrain probe at `($260A,$053D)` with that sensor enabled
+returns `-21` on both collision paths, giving the cartridge X position
+`$25F5`. The ROM explicitly calls `CheckRightWallDist` from `loc_12054`
+at this boundary (`sonic3k.asm:24232-24240`).

@@ -407,7 +407,11 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
      * only for callers that explicitly request it.
      */
     public void collectStageRings(AbstractPlayableSprite player, int frameCounter) {
-        if (cannotCollectRings(player)) {
+        // loc_138E4 (sonic3k.asm:26302-26309) calls TouchResponse for
+        // Tails while a wire's $03 object control holds his movement.
+        // Obj02_Control_Part2 (s2.asm:38972-39001) also admits the
+        // player-slot ring scan when the object's control is nonnegative.
+        if (playerTouchSuppressesRings(player)) {
             return;
         }
         // Test_Ring_Collisions chooses its lightning-shield branch instead
@@ -672,13 +676,12 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     }
 
     private static boolean cannotCollectRings(AbstractPlayableSprite player) {
-        if (player == null || player.getDead()) {
-            return true;
-        }
-        if (player.isTouchResponseSuppressedByObjectControl()) {
-            return true;
-        }
-        return player.isCpuControlled() && player.isObjectControlled();
+        return playerTouchSuppressesRings(player)
+                || (player.isCpuControlled() && player.isObjectControlled());
+    }
+
+    private static boolean playerTouchSuppressesRings(AbstractPlayableSprite player) {
+        return player == null || player.getDead() || player.isTouchResponseSuppressedByObjectControl();
     }
 
     private static boolean ringOverlapsPlayer(int playerX, int playerY, int playerHeight,

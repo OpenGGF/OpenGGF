@@ -1049,3 +1049,15 @@ the on-object bit. `loc_8EBE2` (`sonic3k.asm:195076-195112`) keeps the
 live warning's code in bank `$0008`. `sub_13EFC`
 (`sonic3k.asm:26856-26883`) reads the current slot occupant on each
 eligible pass. The scenario checks Sonic and Tails at the default viewport.
+
+## Rappel wire rider ring collection (2026-12-02)
+
+`TestRingManager#testCpuSidekickHeldByNativeObjectCanCollectPlacedRing`
+checks that a CPU sidekick held under `$03` object control collects a ring
+at the lower edge of his touch box. The recovery and bit-7 cases check
+suppression. The wire rider setup in `loc_4B13E`
+(`sonic3k.asm:98158-98194`) gives Tails `$03` object control.
+The Tails dispatch in `loc_138E4` (`sonic3k.asm:26302-26309`) admits
+`TouchResponse` for that control byte. `TouchResponse`
+(`sonic3k.asm:20646-20649`) runs the placed-ring scan before the object touch
+scan. The Sonic and Tails segment observes this phase at four rappel pickups.
