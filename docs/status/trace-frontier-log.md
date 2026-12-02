@@ -127186,3 +127186,41 @@ SOZ patch over the unmodified lane tip, without cross-lane source overlays.
 It passed 260 of 263 tests, including all 60 S3K keep-green cases. Only the
 three named replay comparisons remained red, with zero execution errors or
 skips. All three comparison interval sets matched the diagnostics above.
+
+## 2026-12-02 — Sonic 2 death-restart rings belong to the native reload
+
+This supersedes the standalone `death_restart` import from `d25c6c143b`.
+KiS2 `Obj79_SaveData` (docs/kis2disasm/s2.asm:47931-47942) banks
+`Saved_Ring_count` when the player touches the star post. On death
+`Obj79_LoadData` restores that bank (docs/kis2disasm/s2.asm:47974-47985).
+Stock `Obj79_LoadData` clears rings and extra-life flags after loading
+the bank (docs/s2disasm/s2.asm:44776-44783). The live level load already
+implements those branches. The resolver leaves its ring field empty for
+a death restart and the carried-state design no longer permits that import.
+
+The production restart witness now activates an actual Obj79 before
+running the native level restart, with separate stock and lock-on arms.
+Stock clears live rings and extra-life flags. KiS2 restores the active
+checkpoint's bank, including after rollback to an earlier checkpoint.
+The separate resolver witness fails with the previous import (7 versus
+absent) and passes after removal.
+
+A read-only checkpoint journal on KiS2 Seg13 records the actual touch
+storing seven rings in checkpoint 1 when composed with the unpublished
+Obj40 standing-gate correction. That replay compares all 1,998 rows
+with only the existing frame-1800 camera interval. The baseline hits
+an erroneous springboard launch at frame 963 and does not reach the
+checkpoint save. The explicit cold Seg14 entry supplies checkpoint
+identity and lacks preceding gameplay. Its frame-0 count now differs
+from the cartridge comparison until the real bank is earned by replaying
+the preceding gameplay. Neither the fixture's destination count nor a
+computed difference between comparison rows supplies the bank.
+
+The combined `tools/testing/maven_queue.py -Dmse=off -Ptrace-replay
+-Dtest=<selection> test -B` check covered both changes. It passed 273 of
+275 tests with zero execution errors or skips. All four Sonic 1 controls,
+the stock ARZ2 replay, the solid-ordering and carry-state tests, and all
+60 S3K keep-green cases passed. KiS2 Seg13 retained its existing f963
+comparison and identical intervals. Cold Seg14 compared all 5,183 rows
+and reported 12 ring-only intervals, starting at frame 0 (7 expected,
+0 actual).
