@@ -22,6 +22,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.events.Sonic3kMHZEvents;
+import com.openggf.game.sonic3k.objects.S3kNativeP2LockInstance;
 import com.openggf.game.sonic3k.objects.badniks.JawzBadnikInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossArenaHelperInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance;
@@ -3053,6 +3054,7 @@ class TestMhzBossObjects {
         camera.setX((short) 0x4598);
         camera.setY((short) 0x0180);
         TestablePlayableSprite sidekick = new TestablePlayableSprite("tails", (short) 0x45C0, (short) 0x0200);
+        TestablePlayableSprite extra = new TestablePlayableSprite("extra", (short) 0x45B0, (short) 0x0200);
         List<ObjectInstance> freeSpawned = new ArrayList<>();
         int[] lastSfx = {-1};
         when(gameState.isEndOfLevelFlag()).thenReturn(true);
@@ -3083,7 +3085,7 @@ class TestMhzBossObjects {
 
             @Override
             public ObjectPlayerQuery playerQuery() {
-                return new ObjectPlayerQuery(() -> null, () -> List.of(sidekick));
+                return new ObjectPlayerQuery(() -> null, () -> List.of(sidekick, extra));
             }
 
             @Override
@@ -3128,20 +3130,25 @@ class TestMhzBossObjects {
         assertEquals(0x20, endBoss.getCustomFlag(0x38) & 0x20,
                 "loc_76356 sets $38 bit 5 once Camera_Y_pos-$40 is at or below the ship y_pos");
         assertEquals(1, freeSpawned.stream()
-                        .filter(instance -> "MHZEndBossSidekickLock".equals(instance.getName()))
+                        .filter(S3kNativeP2LockInstance.class::isInstance)
                         .count(),
                 "loc_76356 allocates loc_863C0 when the ship reaches the camera-Y handoff threshold");
         ObjectInstance sidekickLock = freeSpawned.stream()
-                .filter(instance -> "MHZEndBossSidekickLock".equals(instance.getName()))
+                .filter(S3kNativeP2LockInstance.class::isInstance)
                 .findFirst()
                 .orElseThrow();
         ((AbstractObjectInstance) sidekickLock).setServices(services);
         sidekick.setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
+        sidekick.setLogicalInputState(false, false, false, true, true, true);
         sidekickLock.update(8, null);
-        assertEquals(true, sidekick.isControlLocked(),
+        assertTrue(sidekick.isControlLocked(),
                 "loc_863C0 sets Ctrl_2_locked while Player_2 exists");
-        assertEquals(0, sidekick.getForcedInputMask(),
-                "loc_863D6 clears Ctrl_2_logical every frame while Ctrl_2_locked remains set");
+        assertFalse(extra.isControlLocked(), "MHZ retains native P2-only participation");
+        assertEquals(0, sidekick.getForcedInputMask());
+        assertEquals(0, sidekick.getLogicalInputState(),
+                "loc_863D6 clears the held byte during the locked pass");
+        assertFalse(sidekick.isLogicalJumpPressActive(),
+                "loc_863D6 also clears the pressed byte");
         sidekick.setControlLocked(false);
         sidekick.setForcedInputMask(AbstractPlayableSprite.INPUT_LEFT);
         sidekickLock.update(9, null);

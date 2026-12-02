@@ -16,6 +16,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.S3kIncLevelEndXGradualInstance;
+import com.openggf.game.sonic3k.objects.S3kNativeP2LockInstance;
 import com.openggf.game.sonic3k.objects.SongFadeTransitionInstance;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState;
@@ -775,7 +776,8 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         }
         finalDefeatPhase = FINAL_PHASE_ROBOTNIK_SHIP_CAMERA_FLAG_SET;
         setCustomFlag(STATE_FLAGS_OFFSET, getCustomFlag(STATE_FLAGS_OFFSET) | 0x20);
-        spawnFreeChild(MhzEndBossSidekickLockChild::new);
+        // loc_76356 (sonic3k.asm:157261-157275) admits the shared native P2 lock.
+        spawnFreeChild(S3kNativeP2LockInstance::forNativeSidekick);
         applyLevelRepeatOffset(levelRepeatOffset);
     }
 
@@ -1089,79 +1091,6 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         return highPriority;
     }
 
-    private static final class MhzEndBossSidekickLockChild extends AbstractObjectInstance
-            implements ZeroArgRewindRecreatable {
-        // Player-only native control tail; directing must not advance this controller's
-        // routine, timers, world flags, camera or level transition.
-        private final PlayerControlOwners visualControlOwners = new PlayerControlOwners();
-
-        @Override
-        public void releasePlayersForVisualDirection() {
-            for (var player : visualControlOwners.players()) {
-                player.setControlLocked(false);
-            }
-            visualControlOwners.clear();
-        }
-
-        private boolean lockIssued;
-
-        private MhzEndBossSidekickLockChild() {
-            super(new ObjectSpawn(0, 0, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0),
-                    "MHZEndBossSidekickLock");
-        }
-
-        @Override
-        public int getX() {
-            return 0;
-        }
-
-        @Override
-        public int getY() {
-            return 0;
-        }
-
-        @Override
-        public boolean isPersistent() {
-            return true;
-        }
-
-        @Override
-        public void update(int vIntRunCount, PlayableEntity player) {
-            AbstractPlayableSprite sidekick = nativeSidekickOrNull();
-            if (sidekick == null) {
-                setDestroyed(true);
-                return;
-            }
-            if (!lockIssued) {
-                visualControlOwners.acquire(sidekick).setControlLocked(true);
-                lockIssued = true;
-            }
-            if (sidekick.isControlLocked()) {
-                sidekick.setForcedInputMask(0);
-                return;
-            }
-            sidekick.setForcedInputMask(0);
-            setDestroyed(true);
-        }
-
-        private AbstractPlayableSprite nativeSidekickOrNull() {
-            try {
-                PlayableEntity sidekick = services().playerQuery().nativeP2OrNull();
-                if (sidekick instanceof AbstractPlayableSprite sprite) {
-                    return sprite;
-                }
-            } catch (RuntimeException ignored) {
-                // Partial object-unit harnesses may not provide player-query services.
-            }
-            return null;
-        }
-
-        @Override
-        public void appendRenderCommands(List<GLCommand> commands) {
-            // Invisible controller for shared ROM helper loc_863C0.
-        }
-    }
-
     private static final class MhzEndBossWalkoffPrepChild extends AbstractObjectInstance
             implements RewindRecreatable {
         // Player-only native control tail; directing must not advance this controller's
@@ -1218,7 +1147,7 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             }
             if (!handoffAcknowledged) {
                 handoffAcknowledged = true;
-                parent.spawnFreeChild(MhzEndBossSidekickLockChild::new); // loc_768B6 -> loc_863C0
+                parent.spawnFreeChild(S3kNativeP2LockInstance::forNativeSidekick); // loc_768B6 -> loc_863C0
             }
             if (!forcingWalkoff) {
                 sprite.setDirection(Direction.RIGHT);

@@ -43,6 +43,7 @@ under the matching area heading; see the
 
 - **Mushroom Hill Act 2** preserves the end boss's fractional position at the
   arena anchor and retains the logical pad on the first locked walkoff pass.
+  The walkoff and ship also use the native helper that clears Tails’ logical pad.
 - **Mushroom Hill's falling mushroom platforms** start their drop timer on
   landing and carry riders down until terrain causes them to detach.
 

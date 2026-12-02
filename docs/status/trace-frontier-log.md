@@ -126043,3 +126043,20 @@ the engine shows `$00`. The baseline was already divergent there in
 position, status and air state. MHZ5 stays green. MHZ6 and ZoneSlice
 have identical error-pair sets. The 676 selected cases have only the
 three strict replay assertions, with zero execution errors or skips.
+
+### 2026-12-02 — MHZ9 native P2 lock
+
+Both the ship and walkoff helper allocate the common native P2 lock.
+`loc_863C0` (sonic3k.asm:181445-181463) sets the positive controller lock
+and clears the CPU idle timer. Its locked tail clears both bytes of
+`Ctrl_2_logical` after the Player 2 slot runs. The previous MHZ helper
+cleared the forced mask while the CPU-generated logical word survived.
+MHZ still targets the native sidekick. The common helper captures that
+participant scope across rewind.
+
+The focused Java 25 replay advances MHZ9 from f4849 to the recorded
+f5507 capsule pose. Error groups fall from 92 to 90, with 309 field/frame
+errors removed and zero added. MHZ5 stays green. The MHZ6 and ZoneSlice
+error pairs are unchanged. All four replay gates completed. The 754
+selected cases had only three strict replay failures, zero execution
+errors and zero skips.
