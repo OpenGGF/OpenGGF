@@ -24,6 +24,8 @@ under the matching area heading; see the
 
 - **Angel Island Act 1 saved returns** select the post-intro resources and
   skip the plane cutscene.
+- Sonic 2 and Sonic 3 & Knuckles retain the terrain wall correction on
+  the frame a spindash releases.
 
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
