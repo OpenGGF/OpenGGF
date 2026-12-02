@@ -61,6 +61,19 @@ public final class LevelContinuationCarry {
                 ? state.phase(Phase.LOADED) : null;
     }
 
+    /**
+     * Stages the ring-only bank for an already-loaded standalone entry.
+     * The destination screen event owns the live ring write.
+     */
+    public static void installLoadedRingBank(LevelManager manager, int rings) {
+        var transitions = manager.getTransitions();
+        if (transitions.continuationCarry != null) {
+            throw new IllegalStateException("continuation bank already owned");
+        }
+        transitions.continuationCarry = new State(manager.getCurrentZone(), manager.getCurrentAct(),
+                rings, 0, null, Phase.LOADED, true);
+    }
+
     /** One-shot destination screen-event bank, distinct from the fresh-player shield restore. */
     public static void restoreCounters(LevelManager manager) {
         var transitions = manager.getTransitions();

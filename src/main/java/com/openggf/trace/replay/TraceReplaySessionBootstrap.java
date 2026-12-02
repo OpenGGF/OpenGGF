@@ -1316,6 +1316,7 @@ public final class TraceReplaySessionBootstrap {
     static TraceSegmentCarriedState applyStartPositionAndGroundSnap(TraceData trace,
                                                TraceReplayFixture fixture,
                                                boolean preserveProductionLoadCamera) {
+        TraceSegmentCarriedStateImport.importAct3RingsAtStandaloneLevelEntry(trace.metadata());
         if (TraceReplayBootstrap.hasStandaloneS3kStartTableEntry(trace)) {
             // Keep the cartridge team, camera and event objects for their first dispatch.
             return TraceSegmentCarriedStateImport.importEmeraldProgressAtNativeS3kStart(trace);
