@@ -136151,3 +136151,32 @@ The pair still needs qualification. A later unmatched Badnik Explosion
 request at f15918 stays in the shared queue and a subsequent custom
 terrain submission stops replay at 23,206/28,156 compared rows, before
 the previous 28,004-row comparison gate.
+
+### 2026-12-02 — MHZ9 pillar and spike uploads, results exit
+
+The arena backgrounds submit Pillar at `loc_5535A`
+(sonic3k.asm:113053-113062). The spike producer submits its archive at
+`loc_76896` (sonic3k.asm:157738-157744). The two existing arena
+gates submit paired physical and timed KosM work in the original order.
+The physical queue publishes the resident patterns through DMA. The direct payloads
+are jobs 866 and 867 in the MHZ9 replay. Results General follows at 868
+with the matching native fingerprint. The last results module completes
+at f5514, and the results owner retires at f6125.
+
+`loc_76270` (sonic3k.asm:157207-157231) writes Up to the live held and
+pressed bytes after the player passes. The ship's later `loc_863C0`
+(sonic3k.asm:181445-181463) replaces the signed P2 lock with the positive
+lock. These writes preserve the physical pad sample and the native
+sidekick scope.
+
+The Java 25 comparison over lane base `ba30252d91` and L1's exact capsule
+source from `85a700517a` advances MHZ9 from f6125 logical P2 held to
+f6620 Tails status `$20/$21`. The replay completes the same 7,033
+compared rows out of 7,192, with zero warnings. The combined fix removes
+8,668 field/row errors and adds 127 on already-divergent rows from
+f6620. Six focused arena assertions fail on the parent and pass with the
+new producers. The focused tests check the installed Pillar pattern.
+They also check the paired queue order for Sonic, Tails, Knuckles and
+the native team.
+MHZ5 remains green, and the MHZ6 and ZoneSlice error pairs are unchanged
+by the arena art submissions.

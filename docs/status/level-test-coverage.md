@@ -51,6 +51,10 @@ covers contact before and after patrol initialization.
 The [Launch Base setup check](../architecture/validation/levels/s3k-lbz-act1.md#orbinaut-setup-and-rolling-drum-handoff-2026-12-02)
 covers Orbinaut allocation and the rolling-drum handoff.
 
+The [Mushroom Hill Act 2 arena art checks](../architecture/validation/levels/s3k-mhz-act2.md#arena-pillar-and-spike-art--2026-12-02)
+cover the two camera-gated KosM submissions for each native player mode and
+the resident Pillar pattern upload.
+
 S2 native debug placement uses focused EHZ1 controller, cursor acceleration,
 rewind and sidekick collision checks, a CPZ1 tube entry control, SCZ1 camera
 bound restoration and the chip-backed EHZ1 sound-test launch for Knuckles.

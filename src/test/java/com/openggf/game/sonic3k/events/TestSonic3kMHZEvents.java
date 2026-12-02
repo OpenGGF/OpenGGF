@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.events;
 
 import com.openggf.camera.Camera;
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.Rom;
@@ -41,6 +42,8 @@ import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 
 import java.io.IOException;
@@ -1498,7 +1501,7 @@ class TestSonic3kMHZEvents {
 
     @Test
     void act2EndBossArenaSetupLoadsRomPillarArtAtVramTile580() throws IOException {
-        HeadlessTestFixture.builder()
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
                 .withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 1)
                 .startPosition((short) 0x4300, (short) 0x0280)
                 .startPositionIsCentre()
@@ -1523,8 +1526,64 @@ class TestSonic3kMHZEvents {
         events.update(1, 1);
         GameServices.level().flushQueuedLayoutMutations();
 
+        assertFalse(patternPixelsMatch(level.getPattern(Sonic3kConstants.ART_TILE_MHZ_END_BOSS_PILLAR),
+                        expectedPattern),
+                "the arena setup must wait for the native KosM upload to write the pattern");
+        fixture.stepIdleFrames(12);
         assertPatternPixelsMatch(level.getPattern(Sonic3kConstants.ART_TILE_MHZ_END_BOSS_PILLAR), expectedPattern,
                 "loc_5535A should queue ArtKosM_MHZEndBossPillar to ArtTile_MHZEndBossPillar ($580)");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"sonic,tails", "sonic,''", "tails,''", "knuckles,''"})
+    void act2EndBossArenaQueuesPillarThenSpikesAtNativeThresholds(String main, String sidekick) {
+        SonicConfigurationService config = SonicConfigurationService.getInstance();
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, main);
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, sidekick);
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 1)
+                .startPosition((short) 0x4300, (short) 0x0280).startPositionIsCentre().build();
+        assertEquals(main, fixture.sprite().getCode());
+        assertEquals(sidekick.isEmpty() ? 0 : 1, GameServices.sprites().getSidekicks().size());
+        Sonic3kMHZEvents events = getMhzEvents();
+        var camera = GameServices.camera();
+        events.setEventRoutine(0x10);
+        events.setAct2BackgroundRoutineForTest(0x10);
+        var art = S3kRuntimeArtCoordinator.current();
+        var services = GameServices.level().getObjectManager().getObjectServices();
+        int previousLogical = pendingModuleSources(art).size();
+        int previousPhysical = services.kosinskiModuleQueue().queuedArchiveCount();
+        var boss = GameServices.level().getObjectManager().createDynamicObject(
+                () -> new MhzEndBossInstance(new ObjectSpawn(
+                        0x4200, 0x0300, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0)));
+        boss.getState().routine = 0x0A;
+        boss.setCustomFlag(0x2E, 0);
+
+        camera.setX((short) NativeViewportFraming.visibleLeft(0x3EFF, camera.getWidth()));
+        events.update(1, 0);
+        boss.update(0, null);
+        assertEquals(previousLogical, pendingModuleSources(art).size());
+
+        camera.setX((short) NativeViewportFraming.visibleLeft(0x3F00, camera.getWidth()));
+        events.update(1, 1);
+        assertEquals(List.of(0x159CFE), pendingModuleSources(art).stream().skip(previousLogical).toList());
+        assertEquals(previousPhysical + 1, services.kosinskiModuleQueue().queuedArchiveCount());
+
+        camera.setX((short) NativeViewportFraming.visibleLeft(0x400F, camera.getWidth()));
+        boss.update(2, null);
+        assertEquals(previousPhysical + 1, services.kosinskiModuleQueue().queuedArchiveCount());
+        camera.setX((short) NativeViewportFraming.visibleLeft(0x4010, camera.getWidth()));
+        boss.update(3, null);
+        boss.update(4, null);
+        events.update(1, 4);
+
+        var submissions = GameServices.hardwareTiming().pendingHandles().stream()
+                .filter(handle -> handle.kind() == HardwareWorkKind.KOS_MODULE_QUEUE)
+                .skip(previousLogical).map(art.moduleQueue()::descriptor).toList();
+        assertEquals(List.of(0x159CFE, 0x16942E),
+                submissions.stream().map(descriptor -> descriptor.sourceAddress()).toList());
+        assertEquals(List.of(0xB000, 0x75E0),
+                submissions.stream().map(descriptor -> descriptor.destinationAddress()).toList());
+        assertEquals(previousPhysical + 2, services.kosinskiModuleQueue().queuedArchiveCount());
     }
 
     @Test

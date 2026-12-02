@@ -34,8 +34,6 @@ import com.openggf.game.RuntimeArtAdmissionPolicy;
 import com.openggf.game.TitleCardResetGates;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.resources.KosinskiModuleQueue;
-import com.openggf.level.resources.LoadOp;
-import com.openggf.level.resources.ResourceLoader;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -699,21 +697,6 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         return effects;
     }
 
-    private MutationEffects copyArtToPatternTile(LayoutMutationContext context, byte[] art, int startPatternIndex) {
-        LevelMutationSurface surface = context.surface();
-        MutationEffects effects = MutationEffects.NONE;
-        int patternCount = art.length / Pattern.PATTERN_SIZE_IN_ROM;
-        for (int i = 0; i < patternCount; i++) {
-            int patternIndex = startPatternIndex + i;
-            int srcOffset = i * Pattern.PATTERN_SIZE_IN_ROM;
-            Pattern pattern = new Pattern();
-            pattern.fromSegaFormat(Arrays.copyOfRange(art, srcOffset,
-                    srcOffset + Pattern.PATTERN_SIZE_IN_ROM));
-            effects = mergeEffects(effects, surface.setPattern(patternIndex, pattern));
-        }
-        return effects;
-    }
-
     private void copyCustomLayoutLayer(LevelMutationSurface surface, byte[] layoutData, int layer, int rowPtrOffset,
                                        int cols, int rows) {
         LevelManager manager = levelManager();
@@ -825,26 +808,22 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         endBossArenaScrollDataByte = currentEndBossScrollData()[endBossArenaScrollDataIndex];
         camera().setFrozen(true);
         specialEventsRoutine = ACT2_BG_END_BOSS_SPECIAL_EVENTS_ROUTINE;
-        endBossPillarArtQueued = true;
-        queueEndBossPillarArtMutation();
+        queueEndBossPillarArt();
     }
 
-    private void queueEndBossPillarArtMutation() {
-        if (zoneLayoutMutationPipelineOrNull() == null) {
-            return;
-        }
-
-        byte[] pillarArt;
+    private void queueEndBossPillarArt() {
+        // loc_5535A (sonic3k.asm:113053-113062) submits the Pillar archive
+        // when the background event freezes the arena scroll.
         try {
-            ResourceLoader loader = new ResourceLoader(rom());
-            pillarArt = loader.loadSingle(
-                    LoadOp.kosinskiMBase(Sonic3kConstants.ART_KOSM_MHZ_END_BOSS_PILLAR_ADDR));
+            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(objectServices(),
+                    Sonic3kConstants.ART_KOSM_MHZ_END_BOSS_PILLAR_ADDR,
+                    Sonic3kConstants.ART_TILE_MHZ_END_BOSS_PILLAR * Pattern.PATTERN_SIZE_IN_ROM)) {
+                throw new IllegalStateException("MHZ end-boss pillar art was rejected");
+            }
         } catch (IOException ex) {
-            throw new IllegalStateException("Unable to read MHZ end-boss pillar art from S3K ROM", ex);
+            throw new IllegalStateException("Unable to submit MHZ end-boss pillar art", ex);
         }
-
-        zoneLayoutMutationPipeline().queue(context ->
-                copyArtToPatternTile(context, pillarArt, Sonic3kConstants.ART_TILE_MHZ_END_BOSS_PILLAR));
+        endBossPillarArtQueued = true;
     }
 
     private void advanceAct2EndBossArenaBottomUpDraw() {
