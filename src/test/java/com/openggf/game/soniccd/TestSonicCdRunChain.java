@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.openggf.LevelFrameResult;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.control.RecordedInputOwnership;
@@ -18,6 +20,7 @@ import com.openggf.tools.HeadlessGameBoot;
 import com.openggf.tools.RecordingFrameDriver;
 import com.openggf.trace.ToleranceConfig;
 import com.openggf.trace.TraceBinder;
+import com.openggf.trace.TraceFiles;
 import com.openggf.trace.TraceRunManifest;
 import com.openggf.trace.replay.CdStageReplaySession.Admission;
 import com.openggf.trace.replay.CdStageTraceComparison;
@@ -38,6 +41,7 @@ import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
@@ -62,6 +66,34 @@ class TestSonicCdRunChain {
     @ValueSource(strings = {"act-clear", "present-to-past", "present-to-future"})
     void campaignMovieCrossesItsNativeBoundary(String name) throws Exception {
         replayCampaign(runRoot().resolve(name), CdTestMedia.usaCue());
+    }
+
+    @Test
+    void bossMovieAdvancesToNextRound() throws Exception {
+        replayCampaign(runRoot().resolve("boss-to-next-round"), CdTestMedia.usaCue());
+    }
+
+    @Test
+    void bossMovieRejectsEarlyNextRoundReadiness() throws Exception {
+        Path disc = CdTestMedia.usaCue();
+        Path altered = temporaryDirectory.resolve("boss-to-next-round-early");
+        copyRun(runRoot().resolve("boss-to-next-round"), altered);
+        Path payload = altered.resolve("hardware_timing.jsonl.gz");
+        List<String> rows;
+        try (var reader = TraceFiles.openReader(payload)) {
+            rows = new ArrayList<>(reader.lines().toList());
+        }
+        var event = (ObjectNode) new ObjectMapper().readTree(rows.getLast());
+        assertEquals(2, event.path("ordinal").asInt());
+        assertEquals(15059, event.path("raw_frame").asInt());
+        event.put("raw_frame", 15058);
+        rows.set(rows.size() - 1, event.toString());
+        try (var output = new GZIPOutputStream(Files.newOutputStream(payload))) {
+            output.write((String.join("\n", rows) + "\n").getBytes(StandardCharsets.UTF_8));
+        }
+
+        var failure = assertThrows(IOException.class, () -> replayCampaign(altered, disc));
+        assertEquals("Disc work does not match the verified program and service at ordinal 2", failure.getMessage());
     }
 
     @Test

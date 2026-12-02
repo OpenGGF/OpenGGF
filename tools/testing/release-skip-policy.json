@@ -57,6 +57,20 @@
       "note": "user's Sonic CD disc"
     },
     {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#bossMovieAdvancesToNextRound",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical boss-clear movie requires the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#bossMovieRejectsEarlyNextRoundReadiness",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The boss-clear readiness control requires the user-supplied USA disc."
+    },
+    {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#openingMovieReturnsNaturallyToTitle",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",

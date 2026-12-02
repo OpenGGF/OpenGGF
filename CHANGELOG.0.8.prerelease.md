@@ -1084,7 +1084,8 @@ under the matching area heading; see the
 
 - Sonic CD trace tooling can record consecutive stage programs from one native
   BK2 and compare their boundaries against the engine's production campaign
-  flow, including a boss clear into the next round. Continuous replay uses
+  flow. The canonical USA boss-clear movie follows Palmtree Panic through
+  its boss and into Collision Chaos Act 1 Present. Continuous replay uses
   recorded disc-work completions to release prepared RunMMD loads at the exact
   physical BK2 row across disc-loading gaps. The V5 stream uses ISO file
   identity, operation role, and run-local order. Both disc work boundaries
