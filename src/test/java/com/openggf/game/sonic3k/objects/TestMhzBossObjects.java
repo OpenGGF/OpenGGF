@@ -5363,7 +5363,7 @@ class TestMhzBossObjects {
         doAnswer(invocation -> {
             spawned.add(invocation.getArgument(0));
             return null;
-        }).when(objectManager).addDynamicObjectAfterCurrentNextFrame(any(ObjectInstance.class));
+        }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
         ObjectServices services = new StubObjectServices() {
             @Override
             public ObjectManager objectManager() {
@@ -5395,25 +5395,43 @@ class TestMhzBossObjects {
     }
 
     @Test
-    void mhzMinibossTreeChipDoesNotRunMovementRoutineInItsAllocationFrame() {
-        AbstractObjectInstance.updateCameraBounds(0x1700, 0x0300, 0x1900, 0x0500, 0);
+    void mhzMinibossTreeChipInitializesOnAllocationPassAndMovesOnNextPass() {
+        Camera camera = new Camera();
+        camera.setX((short) 0x1700);
+        camera.setY((short) 0x0380);
+        var audio = mocks.mock(com.openggf.audio.AudioManager.class);
+        ObjectManager[] managerRef = new ObjectManager[1];
+        ObjectServices services = new MhzMinibossTestServices() {
+            @Override public com.openggf.audio.AudioManager audioManager() { return audio; }
+            @Override public Camera camera() { return camera; }
+            @Override public ObjectManager objectManager() { return managerRef[0]; }
+        };
+        ObjectManager manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0,
+                null, null, mocks.mock(com.openggf.graphics.GraphicsManager.class), camera, services);
+        managerRef[0] = manager;
         MhzMinibossInstance miniboss = new MhzMinibossInstance(new ObjectSpawn(
                 0x1800, 0x0400, Sonic3kObjectIds.MHZ_MINIBOSS, 0, 0, false, 0));
+        manager.addDynamicObjectAtSlot(miniboss, 4);
+        manager.update(camera.getX(), null, List.of(), 0, false);
+        miniboss.getState().routine = 0x7E;
         miniboss.setCustomFlag(0x42, 1);
         MhzMinibossTreeInstance tree = new MhzMinibossTreeInstance(new ObjectSpawn(
                 0x1810, 0x0410, Sonic3kObjectIds.MHZ_MINIBOSS_TREE, 0, 0, false, 0));
-        ObjectManager objectManager = mocks.mock(ObjectManager.class);
-        when(objectManager.getActiveObjects()).thenReturn(List.of(miniboss, tree));
-        tree.setServices(new StubObjectServices() {
-            @Override
-            public ObjectManager objectManager() {
-                return objectManager;
-            }
-        });
+        manager.addDynamicObjectAtSlot(tree, 10);
 
-        tree.update(0, null);
+        manager.update(camera.getX(), null, List.of(), 1, false);
+        AbstractObjectInstance chip = manager.getActiveObjects().stream()
+                .filter(object -> "MHZMinibossTreeChip".equals(object.getName()))
+                .map(AbstractObjectInstance.class::cast)
+                .findFirst().orElseThrow();
+        var touch = assertInstanceOf(TouchResponseProvider.class, chip);
+        assertTrue(chip.getSlotIndex() > tree.getSlotIndex(), "CreateChild6_Simple scans later slots");
+        assertEquals(0x1810, chip.getX(), "loc_75AD4 initializes without motion on the birth pass");
+        assertEquals(0, touch.getCollisionFlags(), "loc_75AD4 draws without collision-list publication");
 
-        verify(objectManager).addDynamicObjectAfterCurrentNextFrame(any(ObjectInstance.class));
+        manager.update(camera.getX(), null, List.of(), 2, false);
+        assertEquals(0x180C, chip.getX(), "loc_75B34 moves on the first pass after allocation");
+        assertEquals(0x86, touch.getCollisionFlags(), "loc_75B34 reaches Sprite_CheckDeleteTouch");
     }
 
     @Test
@@ -5430,7 +5448,7 @@ class TestMhzBossObjects {
         doAnswer(invocation -> {
             spawned.add(invocation.getArgument(0));
             return null;
-        }).when(objectManager).addDynamicObjectAfterCurrentNextFrame(any(ObjectInstance.class));
+        }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
         tree.setServices(new StubObjectServices() {
             @Override
             public ObjectManager objectManager() {
@@ -5486,7 +5504,7 @@ class TestMhzBossObjects {
         doAnswer(invocation -> {
             spawned.add(invocation.getArgument(0));
             return null;
-        }).when(objectManager).addDynamicObjectAfterCurrentNextFrame(any(ObjectInstance.class));
+        }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
         StubObjectServices services = new StubObjectServices() {
             @Override
             public ObjectManager objectManager() {
@@ -5537,7 +5555,7 @@ class TestMhzBossObjects {
         doAnswer(invocation -> {
             spawned.add(invocation.getArgument(0));
             return null;
-        }).when(objectManager).addDynamicObjectAfterCurrentNextFrame(any(ObjectInstance.class));
+        }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
         ObjectServices services = new StubObjectServices() {
             @Override
             public ObjectManager objectManager() {

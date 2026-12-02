@@ -125906,3 +125906,31 @@ The remaining MHZ6 error is the previously recorded titleless Hidden Palace
 initialization frontier. ZoneSlice's next difference is Tails's contact with
 a tree chip whose first motion pass is deferred an extra dispatch. The replay
 inputs and the carried-state and hardware-timing contracts are unchanged.
+
+### 2026-12-02 — MHZ tree-chip birth dispatch
+
+`CreateChild6_Simple` (sonic3k.asm:177210-177225) calls
+`AllocateObjectAfterCurrent` (sonic3k.asm:37957-37969). The chip occupies a
+later slot and `Process_Sprites` (sonic3k.asm:36005-36034) dispatches it
+on that pass. `loc_75AD4` (sonic3k.asm:156456-156483) initializes and draws.
+On the following pass, `loc_75B34` (sonic3k.asm:156490-156503) moves the chip
+and publishes touch. The engine's chip-local skip postponed initialization
+an extra pass. The shared slot walk already supported the native order.
+
+The real-manager witness on `c4f3cb0edd` observes X=`$1810` when the first
+movement pass should have reached `$180C`. With the skip removed, the
+birth pass still has no movement or touch and the following pass publishes
+both. In the ZoneSlice, the chip is in range for Tails to take the native
+hit at row 11644.
+
+The queued Java 25 `-Ptrace-segments` selection covered the ZoneSlice, all
+nine MHZ segments, the authored route, object and architecture guards, the
+forward-slot and fragment controls, and all four S3K keep-greens. Of 341
+tests, 332 passed with zero execution errors or skips. All ten replays
+reached their comparison gates. The ZoneSlice advanced from row 11644 Tails
+X speed to row 12114 camera X (`$4299/$4298`), with 28,004 of 28,156 rows
+compared. Error groups fell from 3,472 to 3,401. The completed reports have
+1,471 fewer field/frame error pairs and zero additions. MHZ5 and MHZ6
+reports are byte-identical to the checkpoint baseline. MHZ9 retains the
+row 3929 direct Kosinski completion error, and the other six segments
+retain their recorded titleless-load routine frontiers.

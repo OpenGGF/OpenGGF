@@ -17,6 +17,8 @@ under the matching area heading; see the
 ## Gameplay and presentation
 
 - **Mushroom Hill Act 1** queues the miniboss body and log art on arena setup.
+  Tree chips initialize on their birth pass and can hit players after their
+  first movement pass.
   The defeated miniboss keeps its object slot for the signpost controller.
   The Act 2 handoff rebases the players and camera during the results frame
   and holds the arena's vertical bounds until the carried title card finishes.
