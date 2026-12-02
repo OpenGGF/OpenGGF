@@ -6,6 +6,13 @@ S3K character events have focused ROM-backed checks for the
 and [LBZ1 camera adjustment](../architecture/validation/levels/s3k-lbz-act1.md).
 The act matrices retain their route, viewport and configuration obligations.
 
+Hydrocity Knuckles animation has a fresh-entry witness for the first
+`Animate_Knuckles` dispatch and a slide-detach witness using the native
+animation profile. The [strict replay checks](trace-frontier-log.md#2026-12-02--hydrocity-knuckles-animation)
+cover the opening and slide passages in the Mega and Knuckles Super Emerald
+routes. Full campaign playback, native pixels and other team configurations
+remain open.
+
 S2 native debug placement uses focused EHZ1 controller, cursor acceleration,
 rewind and sidekick collision checks, a CPZ1 tube entry control, SCZ1 camera
 bound restoration and the chip-backed EHZ1 sound-test launch for Knuckles.

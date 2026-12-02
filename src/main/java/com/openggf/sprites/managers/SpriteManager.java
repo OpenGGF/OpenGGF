@@ -1167,9 +1167,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// A custom-physics playable is a dedicated player object, not
 		// Obj_Sonic/Tails/Knuckles: the Slot stage's Obj_Sonic_RotatingSlotBonus
 		// spawn routine loc_4B9CE (sonic3k.asm:98756-98788) never reaches
-		// Sonic_Init, and its runtime already models that spawn pass. Applying
-		// Sonic_Init's prev_anim write here re-ran Animate's change branch on
-		// the first LevelLoop pass, putting every roll step one frame late.
+		// Sonic_Init. The Slot stage already initializes its own animation
+		// state during that pass.
 		if (playable instanceof CustomPlayablePhysics) {
 			return;
 		}
@@ -1187,7 +1186,9 @@ public class SpriteManager implements PlayableSstDispatcher {
 			playable.setObjectRoutineOverride(null);
 			playable.getDrowningController().reset();
 			playable.setFlipSpeed(4);
-			playable.getAnimationManager().publishPreviousAnimationId(0);
+			// Knuckles_Init (sonic3k.asm:30389-30426) leaves the previous
+			// animation byte written by SpawnLevelMainSprites intact.
+			playable.getAnimationManager().initializePreviousAnimationIdIfUnset();
 			return;
 		}
 

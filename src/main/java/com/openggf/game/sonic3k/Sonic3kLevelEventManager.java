@@ -1565,9 +1565,14 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         PlayerCharacter character = getPlayerCharacter();
 
         if (character == PlayerCharacter.KNUCKLES) {
-            // ROM: move.w #($21<<8)|$21,anim(a1)  — anim=$21, prev_anim=$21
-            //      move.b #1,anim_frame(a1)
-            player.setForcedAnimationId(Sonic3kAnimationIds.GLIDE_DROP);
+            // loc_6834 (sonic3k.asm:8164-8177) seeds both animation bytes and
+            // starts at the second mapping. Shipped FixBugs=0 clears the timer
+            // through a0, while FixBugs=1 clears the player's timer through a1.
+            int glideDrop = Sonic3kAnimationIds.GLIDE_DROP.id();
+            player.setAnimationId(glideDrop);
+            player.getAnimationManager().publishPreviousAnimationId(glideDrop);
+            player.setAnimationFrameIndex(1);
+            player.setForcedAnimationId(glideDrop);
         } else {
             // ROM: move.b #$1B,anim(a1)
             player.setForcedAnimationId(Sonic3kAnimationIds.HURT_FALL);

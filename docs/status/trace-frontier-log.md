@@ -126033,3 +126033,64 @@ Change-based smoke used
 `python3 tools/testing/run_categories.py --base 9cf21c24216f5581f163c5a0c3e9c638ae2dedf0 --workers 2 --headless-gl surfaceless-egl --run`.
 Both batches completed, for 1,075 tests with zero failures, errors or skips.
 The bounded selection deferred 1,069 classes.
+
+## 2026-12-02 — Hydrocity Knuckles animation
+
+Hydrocity Act 1's `loc_6834` writes anim and prev_anim as $21 and seeds the
+next frame index to 1 (sonic3k.asm:8164-8177). `Knuckles_Init` leaves those
+bytes intact (30389-30426). The first ordinary `Animate_Knuckles` dispatch
+then reads the second fall mapping, $CB (33069-33102). The engine now
+preserves the explicit previous-animation write during initial player setup.
+
+On the Act 2 detach pass, `Knux_Spin_Path` can leave the ground with the
+published slide pose (sonic3k.asm:31762-31773). `loc_71B8` clears the slide
+latch and sets the move lock after the playable animation dispatch
+(9034-9041,7923-7932). Knuckles now uses the existing S3K slide-animation
+policy, preserving the slide byte even if terrain detach sets InAir
+before the later feature pass.
+
+The Java 25 r7 census selected 30 independent HCZ, MGZ and CNZ replays for
+the Mega, Knuckles Super Emerald and Tails campaigns. The composed base
+was `489da1096e` plus authored Java and regression-test patches
+`d12cd15ca0`, `fc095571e1`, `f2254851e0`, `b3ec22d877` and `1ed03692e4`.
+It matched all 30 prescribed comparison gates, comparing 250,758 of
+253,130 planned rows. Four passed and 26 had comparison assertions.
+There were no execution errors, skips, comparison warnings or bootstrap
+errors. Seven first discrepancies require an object, ring or shield
+bank earned during predecessor gameplay. The standalone bonus title and
+terrain timing differences remain pending represented load phases.
+
+The focused parent witnesses reproduced $CA instead of $CB on the
+first ordinary animation pass and $02 instead of $1B on slide detach.
+All five pre-existing focused checks passed in the same parent run.
+
+The qualification applied only the six authored Java/test files to the
+frozen census. Its patch ID was
+`43d4bca418484e84033ae27a424843808cfedccb`. The same patch applies to the
+delivery branch based on `ee6bf130c4`.
+
+| Replay | Parent first mismatch | Candidate first mismatch | Groups | Compared / planned |
+| --- | --- | --- | --- | --- |
+| KnucklesSuper HCZ | f0 mapping $CB/$CA | f2141 Y $07EC/$07ED | 557 → 556 | 4096 / 4265 |
+| Mega HCZ | f0 mapping $CB/$CA | f3061 early direct queue publication | 13 → 12 | 3041 / 3176 |
+| KnucklesSuper HCZ6 | f1110 animation $1B/$02 | GREEN | 2 → 0 | 1974 / 1975 |
+| Mega HCZ4 | f1110 animation $1B/$02 | GREEN | 2 → 0 | 2097 / 2097 |
+
+The first two replays each removed eight discrepant field rows. The
+last two each removed forty. There were no added discrepant field rows.
+The seven other trace reports were identical by full comparator payload.
+All eleven comparisons reached their prescribed gates.
+
+The focused check used Java 25 and the verified S3K ROM.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7 \
+  '-Dtest=TestS3kKnucklesSuperHczSegmentTraceReplay,TestS3kMegaHczSegmentTraceReplay,TestS3kKnucklesSuperHcz6SegmentTraceReplay,TestS3kMegaHcz4SegmentTraceReplay,TestS3kKnucklesSuperHcz5SegmentTraceReplay,TestS3kKnucklesSuperHcz7SegmentTraceReplay,TestS3kMegaHcz6SegmentTraceReplay,TestS3kTailsFullChainHczSegmentTraceReplay,TestS3kTailsFullChainHcz4SegmentTraceReplay,TestS3kTailsFullChainHcz5SegmentTraceReplay,TestS3kTailsFullChainMgzSegmentTraceReplay,TestS3kCanonicalEntryLifecycle#hcz1KnucklesSetupDispatchStartsAtTheSecondGlideDropMapping,TestSonic3kHczSlideTerrain,TestScriptedVelocityAnimationProfile,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.test.reel.enabled=false -Dtrace.print.summary=true test -B
+```
+
+109 of 114 tests passed, including both new witnesses, 35 animation profile
+checks and all 61 keep-green cases. The five assertions were the two later
+frontiers in the table and the unchanged KnucklesSuper HCZ5, KnucklesSuper
+HCZ7 and Mega HCZ6 controls. No skips, execution errors or comparison
+warnings occurred. These are independent replays and focused checks.
