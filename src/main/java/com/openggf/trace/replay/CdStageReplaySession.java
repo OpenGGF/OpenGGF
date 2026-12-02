@@ -8,6 +8,7 @@ import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.soniccd.CdStageDemo;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.level.CdLevel;
@@ -107,6 +108,14 @@ public final class CdStageReplaySession {
         if (!(GameServices.level().getCurrentLevel() instanceof CdLevel loaded) || loaded.payload() != payload()
                 || !HostedGameMedia.loadIsFirstTraceRow(GameServices.module())) {
             throw new IllegalStateException("Replay requires the freshly loaded " + payload() + " stage");
+        }
+    }
+
+    /** {@link #validateLoadedStage} for a stage the live title rotation entered as an attract demo. */
+    public void validateLoadedDemo(CdStageDemo demo) throws IOException {
+        validateLoadedStage();
+        if (((CdLevel) GameServices.level().getCurrentLevel()).demo() != demo) {
+            throw new IllegalStateException("Production did not enter the verified " + demo + " attract demo");
         }
     }
 

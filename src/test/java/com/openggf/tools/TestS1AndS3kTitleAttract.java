@@ -7,6 +7,7 @@ import com.openggf.control.InputHandler;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.TitleScreenProvider.State;
+import com.openggf.game.internal.LevelDemoPlayback;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.sonic1.specialstage.Sonic1SpecialStageProvider;
 import com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageManager;
@@ -128,10 +129,18 @@ class TestS1AndS3kTitleAttract {
         visit.advance(30);
         assertNotEquals(startX, GameServices.camera().getFocusedSprite().getCentreX());
         int lastLiveFrame = level.getFrameCounter();
+        int scrolledFrames = 0;
         for (int i = 0; i < 1900 && visit.loop.getCurrentGameMode() != GameMode.TITLE_SCREEN; i++) {
             lastLiveFrame = level.getFrameCounter();
+            // Sonic CD's end-of-tape exit before scroll (LevelFrameStep) is reachable only through this service.
+            assertNull(GameServices.module().getGameService(LevelDemoPlayback.class));
+            int cameraX = GameServices.camera().getX();
             visit.advance(1);
+            if (visit.loop.getCurrentGameMode() == GameMode.LEVEL && GameServices.camera().getX() != cameraX) {
+                scrolledFrames++;
+            }
         }
+        assertTrue(scrolledFrames > 0, "Cartridge demo frames still scroll");
         assertEquals(s3k ? State.INTRO_TEXT_FADE_IN : State.SEGA_LOGO, visit.titleState());
         assertNotSame(demoWorld, GameServices.worldSession());
         // Returning retires the level and clears its clock. Use the last live

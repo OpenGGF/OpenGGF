@@ -537,6 +537,14 @@ public final class LevelFrameStep {
             levelManager.getObjectManager().advanceVblaCounter();
         }
 
+        // Level_MainLoop .NotPaused (Level/Main.asm:397-406) branches to
+        // LevelStart when the demo tape ends, after objects and before scroll.
+        if (GameLoopLevelDemo.endsAfterObjects(context.gameModule())) {
+            if (phase == PlcLifecyclePhase.ORDINARY_LEVEL)
+                com.openggf.game.session.WorldSessionPolicyAccess.afterNativeTick(context);
+            return LevelFrameResult.GAMEPLAY_FRAME;
+        }
+
         // 4. Camera scroll + dynamic level events, in ROM order.
         //
         //    ROM DeformLayers (s1disasm DeformLayers (REV01).asm:16-18) runs

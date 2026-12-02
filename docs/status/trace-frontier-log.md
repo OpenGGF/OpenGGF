@@ -127537,3 +127537,43 @@ and R51A without its first lost V-INT (row 1369) fails the completed V-INT
 counter at BK2 3582.
 BK2 rows before 2212 are consumed as physical input but not compared, as
 the run has no native observation member for the BIOS and title prefix.
+
+## 2026-12-02 — Sonic CD DEMO11A attract round trip
+
+On baseline `dfc84f4ef9`, the production witness takes the recorded
+24 routine-zero initialization interrupts at BK2 row 11012. The first
+completed clock is 48. The existing completed-clock comparison passes
+at row 11143 with an absolute value of 179. Row 11142 was sampled before
+VInt_Done and uses the existing mid-handler rule. The demo is built with
+DEMO=1 from the Palmtree Panic Act 1 Present source, which includes
+Level/Main.asm.
+
+The first compared difference in the executed production witness was
+camera X at BK2 row 13097, native 4447 and engine 4449.
+Level_MainLoop (Level/Main.asm:397-406) checks tape exhaustion immediately
+after RunObjects and branches to LevelStart before scroll. With the
+branch restored, the last object pass preserves camera X at 4447. The
+witness consumes 2,025 gameplay iterations and 61 VBlank-only rows.
+The returning title is independently prepared at row 13121. Its verified
+TITLEM RunMMD release is at the first native armed service on row 13258.
+The title witness continues through the final BK2 row 14099.
+
+The existing three-row opening-film drive/sub-CPU discrepancy remains
+documented. The demo count and returning title use the existing timing
+streams, and the BK2 pad remains distinct from the disc-owned demo tape.
+
+TraceChaser `81aa6a8` (merged as `747c8533`) captured the movie twice from
+the verified USA disc, with identical bytes. The owner approved the 16
+files, now the canonical `scd/runs/attract-demo` run. Headless replay
+follows them from BK2 row 1332 through 14099 with no divergence. It
+compares the title service counter and armed routine in all three titles.
+In the demo it compares the level iteration on every row, the V-INT clock
+where the native row advanced it, and player, camera and ring state on
+completed level rows. The film, the program gaps and the aux events are
+not compared. An altered load count (first clock at 11012), an altered
+demo identity, a returning-title edge moved one row and an altered
+returning-title counter each fail the replay.
+
+The matched fixture frontiers on candidate `4cc44585a3` and develop
+`4e4952e135` are identical by identity and green: 70 in `rehost-fixtures`
+(57,049 rows) and 28 in `rehost-long` (149,633 rows).
