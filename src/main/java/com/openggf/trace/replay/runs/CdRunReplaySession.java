@@ -10,6 +10,7 @@ import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.title.CdTitleScreen;
 import com.openggf.game.soniccd.program.CdProgramFlow;
 import com.openggf.game.soniccd.CdNativeFile;
+import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.special.CdSpecialStageResults;
 import com.openggf.game.soniccd.special.CdSpecialStageResultsSetup;
 import com.openggf.game.soniccd.special.CdSpecialStageProvider;
@@ -220,6 +221,13 @@ public final class CdRunReplaySession {
                                      CdStagePayload destination) throws IOException {
         var from = source.stage();
         var to = destination.stage();
+        // RunR4 / RunR5 (IPX.asm:211-234) enter the next round's Present
+        // act 1 after its predecessor's boss returns through RunBossLevel (IPX.asm:606-629).
+        if ("level_advance".equals(edge.entryKind()) && from.actNumber() == 3
+                && to.zone().ordinal() == from.zone().ordinal() + 1
+                && to.actNumber() == 1 && to.period() == CdPeriod.PRESENT) {
+            return;
+        }
         boolean warp = "time_warp".equals(edge.entryKind());
         boolean matchingAct = to.actNumber() == from.actNumber() + (warp ? 0 : 1);
         boolean changedPeriod = CdTimeZone.of(from.period()) != CdTimeZone.of(to.period());

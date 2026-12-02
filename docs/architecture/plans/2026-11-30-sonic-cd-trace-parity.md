@@ -101,7 +101,19 @@ steps production through every gap row.
 The native distinction comes from IPX `RunLevel` (IPX.asm:549–602). It tests
 bit 7 of `timeZone`, runs `SCMD_WARP`, then chooses the period's file for
 the same act. Its normal exit considers `specialStage` before reaching the
-next act. Lane C observes the warp flag while the source still owns RAM and
+next act. The campaign also advances from a returned Act 3 boss into the
+next round's Act 1 Present (`RunBossLevel`, IPX.asm:606-629, and
+`RunR4` / `RunR5`, IPX.asm:211-234). Both advances use `level_advance`
+and the same recorded stage-entry readiness boundary.
+
+A USA native boss-clear candidate recorded R11A [2388, 6608), R12A
+[6948, 11192), R13D [11625, 14564), and R31A [15059, 15600). The
+producer qualified the R31A entry interrupt at BK2 row 15059.
+IPX `WriteSaveData` uses Word RAM as a temporary buffer between rounds
+(IPX.asm:1438-1475). The producer distinguishes that buffer from an
+intervening executable MMD through the entry field IPX uses
+(`RunMMD`, IPX.asm:1319-1321). All four lost-V-INT streams were present
+and empty. Lane C observes the warp flag while the source still owns RAM and
 checks that the stage program changed during a warp gap. On the engine side,
 `CdProgramFlow.stageEnded`, `CdSceneCoordinator` and the production
 level loader own both paths. A warp keeps the live `CdWarpRequest` and its

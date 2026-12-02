@@ -125707,6 +125707,30 @@ ended `VERDICT INCOMPLETE` before starting tests. Preparation took 99.04 s.
 Maven admission used the remaining wall budget (777.89 s measured queue
 wait). No ROM inputs were missing.
 
+## 2026-12-01 - Sonic CD boss clear into the next round
+
+TraceChaser `e6990d908` rejected the USA campaign at R13D → R31A. On
+`e26b88975`, `bizhawk-headless/run.sh --scd-run` recorded R11A, R12A, R13D
+and R31A. IPX `RunBossLevel` returns to the campaign sequence after the Act
+3 clear (`IPX.asm:606-629`). `RunR4` and `RunR5` then start the next round's
+Act 1 Present (`IPX.asm:211-234`). The between-round save temporarily uses
+Word RAM (`WriteSaveData`, `IPX.asm:1438-1475`). The producer identifies a
+loaded MMD by its executable entry (`RunMMD`, `IPX.asm:1319-1321`).
+
+`python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestSonicCdRunChain`
+with the scratch `soniccd.run.root` on the OpenGGF boss-boundary worktree
+over `816a077287` admitted R12A at BK2 6948, R13D at 11625 and R31A at
+15059. Physical replay ended at row 15599 with zero comparison errors.
+All four segments included empty lost-V-INT streams. The separate R51B
+lost-V-INT control dropped event 1651 and reported a counter mismatch on
+segment row 1652, with native 1699 and engine 1700.
+
+Moving only the R31A readiness release from 15059 to 15058 in a scratch
+copy produced one error at BK2 row 15058. Replay observed `LEVEL` there
+and expected its first iteration at 15059. Both canonical warps passed
+in that invocation. The canonical run and strict R11A/R51A checks also
+passed on the baseline and the boss-boundary worktree.
+
 ## 2026-12-01 — Sonic CD SPMM results setup and R12A return
 
 The merged fade-lag replay stopped at results entry on BK2 14267 / 11243
