@@ -1878,6 +1878,11 @@ adds 320/800 title-entry camera-lock checks, ROM swing/landing camera checks, an
 an independent beam draw/flicker regression. Existing arrival rewind breadth
 remains covered; whole-scene visual and donor products remain open.
 
+The [small Death Egg art check](trace-frontier-log.md#2026-12-02--sky-sanctuary-arrival-art)
+in `TestS3kSszArrivalHeadless` covers the beam-release handoff. It checks
+the physical archive and its paired timing job on the release update and
+checks for duplicate submission on the fall update.
+
 SSZ presentation fixes (2026-09-30): the [Act1 matrix](../architecture/validation/levels/s3k-ssz-act1.md#ssz-presentation-fixes-2026-09-30)
 tracks the seven requested local corrections and focused validation. The opening
 Death Egg now uses its native skyline sprite mask, and bridge rendering covers

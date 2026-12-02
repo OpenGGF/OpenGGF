@@ -390,7 +390,8 @@ under the matching area heading; see the
   and his palette keeps cycling through the white exit fade.
 
 - **Sky Sanctuary Act 1:** distant EggRobos grow into view using the cartridge's
-  scaled fly-by art.
+  scaled fly-by art. The small Death Egg's art loads when Knuckles leaves
+  the arrival beam.
 
 - **Hydrocity Zone Act 2:** the boss turbine starts the rising water platform
   on the correct frame, so rolling Tails lands at the original height.

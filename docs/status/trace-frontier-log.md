@@ -126033,3 +126033,32 @@ Change-based smoke used
 `python3 tools/testing/run_categories.py --base 9cf21c24216f5581f163c5a0c3e9c638ae2dedf0 --workers 2 --headless-gl surfaceless-egl --run`.
 Both batches completed, for 1,075 tests with zero failures, errors or skips.
 The bounded selection deferred 1,069 classes.
+
+## 2026-12-02 — Sky Sanctuary arrival art
+
+The legacy `hpz_completerun` replay starts in Sky Sanctuary Act 1.
+At row 158, native cutscene Knuckles in slot 27 advances from routine
+$02 to $04 and the Kosinski module tail starts the small Death Egg
+archive. The active source is $17DBC4, after the header at $17DBC2,
+and the VRAM byte destination is $A000. The port had decoded this
+archive for its renderer but omitted the gameplay submission.
+
+`loc_6575E` (sonic3k.asm:133635-133645) calls `Queue_Kos_Module` as the
+beam releases Knuckles. The object now makes that request through the
+paired global module queue on the same routine transition. The real-level
+witness checks both queues and the following fall update. It fails on
+the parent with zero requests and passes with one.
+
+The matched Java 25 replays on bundle `961236a6b8` move the legacy HPZ
+frontier from row 158, direct Kosinski busy true/false, to row 2459,
+Y speed $02C8/$0000 at a collapsing column. Both reach the full comparison
+gate with 18,462 of 18,641 rows compared. The fix removes 31,902 differing
+frame/field pairs and adds 31 from row 4120 on already divergent rows.
+Grouped errors fall from 3,588 to 3,485.
+
+The canonical Sonic-and-Tails HPZ segment previously aborted after 3,961
+compared rows with a full module FIFO. With the beam's actual request,
+it reaches the full gate at 7,474 of 7,638 rows, with the first assertion
+at row 4861, Tails animation $06/$05. Both Death Egg control reports are
+identical between arms. All 133 component cases pass, including the
+arrival, rewind, paired queue and S3K keep-green checks.
