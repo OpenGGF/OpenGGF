@@ -93,10 +93,17 @@ listed in this matrix.
 ## Native hazard dispatch (2026-12-02)
 
 The Toxomister child-slot witness leaves an earlier slot empty and verifies
-that the cloud still follows the body. The fireball launcher witness puts
-the launcher's centre outside the viewport and leaves its sprite bounds
-visible on the next dispatch. The Fireworm witness checks the position on
-both the velocity initialization and first movement dispatches.
+that the cloud still follows the body. The wake witness places the badnik's
+centre outside the viewport and checks the waiting sprite's wider bounds,
+the saved routine's return dispatch, and the first breath. The fireball
+launcher witness puts the launcher's centre outside the viewport and leaves its
+sprite bounds visible on the next dispatch. The Fireworm witness checks the
+position on both the velocity initialization and first movement dispatches.
+`TestIwamodokiBadnikInstance.detonationWaitsForEveryFuseScriptEntry`
+checks the full `byte_8FC30` fuse through the native explosion dispatch.
+`TestIwamodokiBadnikInstance.theFragmentsPublishCollisionBeforeTheirFirstMovement`
+checks the child initialization, collision publication, and first gravity step
+as separate operations.
 The [R7 comparisons](../../../status/trace-frontier-log.md#2026-12-02--s3k-lava-reef-hazard-dispatch)
 cover the corresponding character contacts and record the later frontiers.
 Broader cold routes, viewports, donors and native presentation remain open.

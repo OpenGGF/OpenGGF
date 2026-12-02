@@ -66,10 +66,13 @@ under the matching area heading; see the
   once. They resume catching players on the following pass. The rock crusher
   restores Fireworm and Iwamodoki art when it retires.
 
-- **Lava Reef hazards** follow the cartridge's object order. A Toxomister's
-  cloud gets a slot after its body, fireball launchers can fire when their
-  sprite still crosses the screen edge, and Fireworm heads start moving on
-  the dispatch after they set their initial direction.
+- **Lava Reef hazards** follow the cartridge's object order. A Toxomister wakes
+  when its wider waiting sprite reaches the screen edge and gives its cloud a
+  slot after its body. Fireball launchers can fire when their sprite still
+  crosses the screen edge. Fireworm heads start moving on the dispatch after
+  they set their initial direction. Iwamodoki keeps its surface solid for the
+  full cartridge fuse before releasing riders, and its fragments initialize
+  collision before their first movement dispatch.
   Sinking rocks start rising as soon as their last rider transfers to
   another object. The miniboss spends the active slam countdown on its
   fatal dispatch, preserving the timing of the signpost that follows.

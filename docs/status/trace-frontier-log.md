@@ -126192,3 +126192,39 @@ focused cases, including 60 S3K keep-green cases and both named guards,
 passed. The two replay assertions were the only failures. There were
 zero skips, execution errors or trace warnings. Reports are in
 `target/l1-native-results`.
+
+## 2026-12-02 — S3K Lava Reef Toxomister wake and Iwamodoki dispatch
+
+`Obj_WaitOffscreen` (sonic3k.asm:180362-180393) draws its wider waiting
+sprite before restoring Toxomister's routine. The local visibility
+witness checks both the restore pass and the following breath. The
+complete run reaches the native cloud catch and velocity change at
+frame 2660.
+
+Iwamodoki's complete `byte_8FC30` table (sonic3k.asm:196727-196771)
+keeps the fuse active through 164 dispatches and detonates on the 165th.
+The `loc_8FB90` initializer (sonic3k.asm:196677-196686) publishes each
+fragment's collision flags and runs its visibility tail. From its next
+dispatch the fragment moves and animates through `loc_8FBB8`
+(sonic3k.asm:196689-196691). The new fragment witness fails against the
+old first update and passes with this separation. Tails remains clear
+of the native fragment on frame 6203 and is hit on frame 6204.
+
+`TestS3kLrzCompleteRunTraceReplay` moves from frame 2660 `g_speed`
+(-$0149/-$0178) to frame 6568 `tails_x` ($0C7E/$0DD2). Both runs
+compare 38,637 of 38,755 planned rows and reach the full gate.
+Error spans fall from 8,299 to 6,830. The change removes 243,291
+divergent field/row pairs and adds 215,958 on previously divergent rows
+from frame 8507 onward, for 27,333 fewer pairs. One dynamically reported
+pending hardware submission entry appears at the closing row. The
+original compared fields and advertised auxiliary coverage are retained.
+Both powered Knuckles LRZ leaves and the Tails LRZ2 control keep all
+comparison counts and divergent field/row pairs.
+
+The matched runtime is `b7c295e81d` with `dd1322c027`,
+`be901d89cc` and `f810587b13`. The candidate uses Java 25 and the
+verified locked-on ROM in `maven_queue.py -Dmse=off -Ptrace-replay-r7`
+with 15 explicit selectors. All 106 focused cases pass, including the
+two guards and all 60 S3K keep-green cases. The four replay assertions
+are the only failures, with zero skips, execution errors or trace
+warnings. Reports are in `target/l1-fragment`.
