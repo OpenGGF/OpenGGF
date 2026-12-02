@@ -126183,3 +126183,28 @@ zone-slice comparator payloads match the parent byte for byte at
 comparison errors or warnings. The maintained route inputs and
 assertions are unchanged. The timed sparks, body rebound, top collision
 and closed-coil relay remain in scratch.
+
+## 2026-12-02 — CNZ Act 2 title handoff keeps the live camera minimum
+
+On standalone CNZ f14796 (BK2 input 146666, level clock $39CC), the
+native MoveCameraX left clamp reads and publishes $01E0 at loc_1C0F2
+(sonic3k.asm:38444-38453). Change_Act2Sizes writes the stored bounds,
+then Child1_Act2LevelSize allocates only max-X and both Y workers
+(sonic3k.asm:180674-180706). The engine's CNZ bridge also eased live
+min X, so it published $01DF with Sonic held near the left edge.
+
+The source removes the extra worker and retains its reserved rewind
+slot. The title handoff witness holds min X at $01E0 as the max X
+worker accumulates fractional motion. Restoring after three dispatches
+repeats the next five max-X updates. The test fails at $01DA on the parent.
+The matched held-boss diagnostic removes 71 camera-X field/row mismatches
+from f14796 through f14866 on the same complete 36,495/36,644 comparison
+gate. The next mismatch is f16493 rings 32/31 on that scratch composition.
+
+The camera-only Java 25 Maven run passed all 14 maintained route cases,
+all 17 event-flow tests and the strict CNZ release and zone-slice
+replays. Its sole error was a reset test referencing the retired field.
+After refreshing that test, ordinary
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay`
+with the signed invisible-block change passed all 205 selected tests.
+This includes all 38 manager rewind cases and 60 S3K keep-green cases.

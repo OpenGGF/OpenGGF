@@ -111,7 +111,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     private static final int MHZ_POLLEN_SPAWNER_SLOT = 4;
     private static final int PACHINKO_TOP_EXIT_Y = -0x20;
     private static final int CNZ_POST_TITLE_CARD_CONTROL_HANDOFF_DISPATCHES = 9;
-    private static final int CNZ2_CAMERA_MIN_X = 0x0000;
     private static final int CNZ2_CAMERA_MAX_X = 0x6000;
     private static final int CNZ2_CAMERA_MIN_Y = 0x0580;
     private static final int CNZ2_CAMERA_MAX_Y = 0x1000;
@@ -176,7 +175,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     private boolean cnzPendingPostTransitionRelease;
     private int cnzPendingPostTransitionAct2SizeFrames;
     private boolean cnzPostTransitionAct2SizeActive;
-    private int cnzAct2MinXAccumulator;
     private int cnzAct2MaxXAccumulator;
     private int cnzAct2MinYAccumulator;
     private int cnzAct2MaxYAccumulator;
@@ -2208,7 +2206,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         // elapsed-frame estimate drifts when object-slot/Kos queue timing moves.
         this.cnzPendingPostTransitionAct2SizeFrames = -1;
         this.cnzPostTransitionAct2SizeActive = false;
-        this.cnzAct2MinXAccumulator = 0;
         this.cnzAct2MaxXAccumulator = 0;
         this.cnzAct2MinYAccumulator = 0;
         this.cnzAct2MaxYAccumulator = 0;
@@ -2331,7 +2328,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             GameServices.gameState().setEndOfLevelFlag(false);
             cnzPendingPostTransitionAct2SizeFrames = 0;
             cnzPostTransitionAct2SizeActive = true;
-            cnzAct2MinXAccumulator = 0;
             cnzAct2MaxXAccumulator = 0;
             cnzAct2MinYAccumulator = 0;
             cnzAct2MaxYAccumulator = 0;
@@ -2346,27 +2342,15 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             return;
         }
 
-        boolean minXDone = decrementCameraMinXGradual(camera);
+        // Child1_Act2LevelSize (sonic3k.asm:180699-180706) creates
+        // max-X and both Y workers. The live minimum X stays locked.
         boolean maxXDone = incrementCameraMaxXGradual(camera);
         boolean minYDone = decrementCameraMinYGradual(camera);
         boolean maxYDone = incrementCameraMaxYGradual(camera);
         camera.setMaxYTarget((short) CNZ2_CAMERA_MAX_Y);
-        if (minXDone && maxXDone && minYDone && maxYDone) {
+        if (maxXDone && minYDone && maxYDone) {
             cnzPostTransitionAct2SizeActive = false;
         }
-    }
-
-    private boolean decrementCameraMinXGradual(Camera camera) {
-        int current = camera.getMinX() & 0xFFFF;
-        cnzAct2MinXAccumulator += 0x4000;
-        int delta = cnzAct2MinXAccumulator >> 16;
-        int next = current - delta;
-        if (next <= CNZ2_CAMERA_MIN_X) {
-            camera.setMinX((short) CNZ2_CAMERA_MIN_X);
-            return true;
-        }
-        camera.setMinX((short) next);
-        return false;
     }
 
     private boolean incrementCameraMaxXGradual(Camera camera) {
@@ -2571,7 +2555,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         cnzPendingPostTransitionRelease = false;
         cnzPendingPostTransitionAct2SizeFrames = 0;
         cnzPostTransitionAct2SizeActive = false;
-        cnzAct2MinXAccumulator = 0;
         cnzAct2MaxXAccumulator = 0;
         cnzAct2MinYAccumulator = 0;
         cnzAct2MaxYAccumulator = 0;
@@ -2694,7 +2677,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         buf.putInt(cnzPendingPostTransitionRelease ? 1 : 0);
         buf.putInt(cnzPendingPostTransitionAct2SizeFrames);
         buf.put((byte) (cnzPostTransitionAct2SizeActive ? 1 : 0));
-        buf.putInt(cnzAct2MinXAccumulator);
+        buf.putInt(0); // Reserved former CNZ min-X accumulator slot.
         buf.putInt(cnzAct2MaxXAccumulator);
         buf.putInt(cnzAct2MinYAccumulator);
         buf.putInt(cnzAct2MaxYAccumulator);
@@ -2783,7 +2766,9 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         cnzPendingPostTransitionRelease = buf.remaining() >= Integer.BYTES && buf.getInt() != 0;
         cnzPendingPostTransitionAct2SizeFrames = buf.remaining() >= Integer.BYTES ? buf.getInt() : 0;
         cnzPostTransitionAct2SizeActive = buf.remaining() >= 1 && buf.get() != 0;
-        cnzAct2MinXAccumulator = buf.remaining() >= Integer.BYTES ? buf.getInt() : 0;
+        if (buf.remaining() >= Integer.BYTES) {
+            buf.getInt(); // Former CNZ min-X accumulator.
+        }
         cnzAct2MaxXAccumulator = buf.remaining() >= Integer.BYTES ? buf.getInt() : 0;
         cnzAct2MinYAccumulator = buf.remaining() >= Integer.BYTES ? buf.getInt() : 0;
         cnzAct2MaxYAccumulator = buf.remaining() >= Integer.BYTES ? buf.getInt() : 0;

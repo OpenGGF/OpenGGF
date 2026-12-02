@@ -462,3 +462,13 @@ while Tails retains the grounded, CPU-allowed object-control state written
 on that pass. Existing cylinder and rider rewind tests cover ordinary
 cleanup and restoration. The CNZ zone slice exercises this boundary on
 the recorded Sonic and Tails route.
+
+## Post-title camera minimum — 2026-12-02
+
+The Act 2 size workers advance max X and both vertical bounds while the
+live minimum X stays at the carried arena edge. The
+`cnzPostTransitionStartsRomAct2LevelSizeGradualAfterTitleCardHandoff`
+check in `TestS3kCnzAct1EventFlow` observes the end-of-title handoff,
+the first whole-pixel max-X step and the same updates after restoring a
+fractional checkpoint. The maintained 14 completion cases pass with
+the camera change alone. The existing cold-route gaps still apply.
