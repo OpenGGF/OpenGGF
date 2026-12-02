@@ -17,6 +17,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.S3kIncLevelEndXGradualInstance;
 import com.openggf.game.sonic3k.objects.SongFadeTransitionInstance;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.S3kZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
@@ -34,6 +35,7 @@ import com.openggf.physics.SwingMotion;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -158,18 +160,18 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
 
     @Override
     protected void updateBossLogic(int vIntRunCount, PlayableEntity player) {
-        if (!cameraRangePassed) {
-            if (state.defeated || state.routine != ROUTINE_WAIT_FOR_CHILD_SIGNAL
-                    || getCustomFlag(INITIAL_CHILDREN_SPAWNED_OFFSET) != 0) {
-                cameraRangePassed = true;
-            } else if (!isCameraInRange()) {
-                return;
-            } else {
-                cameraRangePassed = true;
-            }
+        boolean enteringNativeArena = !cameraRangePassed
+                && !state.defeated && state.routine == ROUTINE_WAIT_FOR_CHILD_SIGNAL
+                && getCustomFlag(INITIAL_CHILDREN_SPAWNED_OFFSET) == 0;
+        if (enteringNativeArena && !isCameraInRange()) {
+            return;
+        }
+        cameraRangePassed = true;
+        applyInitialArenaSetup();
+        if (enteringNativeArena) {
+            queueBodyArt();
         }
         loadBossPalette();
-        applyInitialArenaSetup();
         updateMhzSpikeArtQueue();
         if (state.defeated) {
             updateFinalDefeatDash(player);
@@ -273,6 +275,20 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         }
         if (services.levelEventProvider() instanceof Sonic3kLevelEventManager manager) {
             manager.setBossFlag(true);
+        }
+    }
+
+    private void queueBodyArt() {
+        // Obj_MHZEndBoss (sonic3k.asm:156969-156985) submits the body archive
+        // at ArtTile_MHZEndBoss ($03EC) immediately after camera admission.
+        try {
+            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
+                    Sonic3kConstants.ART_KOSM_MHZ_END_BOSS_ADDR,
+                    Sonic3kConstants.ART_TILE_MHZ_END_BOSS * 32)) {
+                throw new IllegalStateException("MHZ end-boss body art was rejected");
+            }
+        } catch (IOException ex) {
+            throw new IllegalStateException("Unable to submit MHZ end-boss body art", ex);
         }
     }
 

@@ -125934,3 +125934,62 @@ compared. Error groups fell from 3,472 to 3,401. The completed reports have
 reports are byte-identical to the checkpoint baseline. MHZ9 retains the
 row 3929 direct Kosinski completion error, and the other six segments
 retain their recorded titleless-load routine frontiers.
+
+### 2026-12-02 — MHZ end-boss art queue and held encounter probes
+
+In MHZ9, `loc_5528A` (sonic3k.asm:112987-113005) submits the custom chunk
+and block jobs, followed by the pattern archive. Its three module children
+take the next three direct ordinals. Java's synchronous terrain load skipped
+five direct jobs. The existing Starpost child consequently waited at
+ordinal 858 while its matching recorded completion identified ordinal 863.
+The real submissions restore both queue positions. At camera admission,
+`Obj_MHZEndBoss` (sonic3k.asm:156969-156988) submits its body archive at
+VRAM byte address `$7D80`. The original BK2's native callbacks reach those
+producers at rows 3266, 3906 and 3924. The narrow runtime witness checks
+chunk/block order and the boss archive's source, destination, two modules
+and once-only admission. The terrain witness also checks that assets remain
+unchanged until their queued work has completed.
+
+In the ZoneSlice, `loc_75220` (sonic3k.asm:155704-155725) copies the full
+interrupt clock into `RNG_seed` before creating the miniboss flames. On the
+original BK2, the copy at row 10630 sets `$00035CAF`. At row 12040 the slot
+5 flame leaf initializes from `($42E0,$0742)`. It is still present when
+`loc_75356` (sonic3k.asm:155782-155794) allocates the next camera worker
+into slot 20 at row 12111. The native PC witness follows that worker from
+its first accumulation `$4000` to `loc_75E1A`'s fourth pass at row 12114.
+That pass writes camera X limit `$4299` with accumulator `$10000`
+(sonic3k.asm:156827-156839). The engine's own restart supplies `$00005CAF`
+to the isolated seed probe. Its slot 5 leaf also survives and the worker
+dispatches on its birth pass in slot 26, matching the camera through all
+50 previously differing rows. The leaf trajectory and exact slot population
+still differ. In the combined replay, the seed adds 3,814 differences in the
+MHZ6 control and moves it back to row 2452. Native lift carriers in slots
+25 and 26 initialize on their birth pass at row 2451. Their next pass
+moves both players up `$10` in `loc_633D6` (sonic3k.asm:130565-130592).
+The candidate remains at the previous position on row 2452. The
+ZoneSlice already shows the same one-pass lift delay at row 14028.
+The seed change is held while that slot and initialization order is
+investigated.
+
+The isolated end-boss fraction probe preserves the low words from
+`loc_760C4`'s position writes (sonic3k.asm:157081-157095). The original
+BK2 shows Y changing from `$02D7.F000` to `$02E0.F000` at row 4268.
+Preserving that fraction gives the native proxy Y `$02D6` and hit at
+row 4759. The probe also exposes an earlier-masked walkoff input difference
+at row 4845. `loc_768D2` (sonic3k.asm:157755-157764) locks the
+hardware-to-logical copy. `loc_10BF0` and `loc_10BFC`
+(sonic3k.asm:22003-22021) run movement against the retained pad.
+`loc_768FE` (sonic3k.asm:157770-157776) writes forced Right on the next
+walkoff dispatch. Java's movement drops the retained buttons during that
+first locked pass. The fraction probe is held pending the walkoff correction.
+
+The queued art-only Java 25 `-Ptrace-segments` selection ran 477 cases.
+474 passed, with three remaining replay assertions and zero test errors or
+skips. MHZ9 advanced from row 3929 to row 4759 and retained the same
+7,192-row gate. Its group count fell from 292 to 290 with no added
+field/frame differences. The two removed unmatched-only rows account for
+the report count changing from 7,035 to 7,033. MHZ5, MHZ6 and ZoneSlice
+reports are byte-for-byte identical to `b7ed7a60f8`. The real queue and
+palette fixtures, five-width admission and viewport cases, team authored
+route, rewind checks, source and object-physics guards, and all four S3K
+keep-green checks passed.

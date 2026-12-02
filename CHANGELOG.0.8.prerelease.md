@@ -37,6 +37,10 @@ under the matching area heading; see the
 - **Mushroom Hill's Act 2 press and switch** retire on their own object passes
   while the player carriers finish their lifts independently.
 
+- **Mushroom Hill Act 2** submits the end-boss terrain and body art through
+  the runtime decompression queues, preserving the order of Starpost and
+  arena art loads.
+
 - **Mushroom Hill's falling mushroom platforms** start their drop timer on
   landing and carry riders down until terrain causes them to detach.
 
