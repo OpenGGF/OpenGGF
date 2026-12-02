@@ -136,7 +136,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     @Override
     public com.openggf.level.objects.ObjectRegistry createObjectRegistry() {
         if (objectRegistry == null) objectRegistry = new com.openggf.game.sonic2.objects.Sonic2ObjectRegistry(
-                new com.openggf.game.sonic2.Sonic2ObjectBehaviorProfile(true, true, true));
+                new com.openggf.game.sonic2.Sonic2ObjectBehaviorProfile(true, true, true, true));
         return objectRegistry;
     }
 

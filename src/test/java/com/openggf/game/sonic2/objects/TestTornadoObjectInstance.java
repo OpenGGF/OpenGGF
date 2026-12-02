@@ -226,6 +226,61 @@ public class TestTornadoObjectInstance {
     }
 
     @Test
+    void lockOnWfzExitClearsInputAtTheAirborneApproachAndWaitsForGround() throws Exception {
+        ObjectSpawn spawn = new ObjectSpawn(0x2C60, 0x05EC, Sonic2ObjectIds.TORNADO, 0x54, 0, false, 0);
+        TornadoObjectInstance tornado = new TornadoObjectInstance(spawn, true);
+        TestPlayableSprite main = new TestPlayableSprite("knuckles", (short) 0x2C60, (short) 0x053F);
+        tornado.setServices(new QueryOnlyPlayerServices(main, List.of()));
+        tornado.consumePendingInitRoutine();
+        main.setAir(true);
+
+        tornado.update(1, main);
+        assertFalse(main.isControlLocked());
+        main.setCentreY((short) 0x0540);
+        main.setForcedInputMask(AbstractPlayableSprite.INPUT_LEFT);
+        main.setLogicalInputState(false, false, true, false, false);
+        tornado.update(2, main);
+        assertTrue(main.isControlLocked());
+        assertEquals(0, main.getForcedInputMask());
+        assertEquals(0, main.getLogicalInputState());
+
+        main.setCentreY((short) 0x05EC);
+        tornado.update(3, main);
+        assertEquals(0, getField(tornado, "leaderWaitCounter"));
+        main.setAir(false);
+        tornado.update(4, main);
+        assertEquals(1, getField(tornado, "leaderWaitCounter"));
+    }
+
+    @Test
+    void lockOnTornadoStartsThePlaneJumpAfterTheShorterWait() throws Exception {
+        ObjectSpawn spawn = new ObjectSpawn(0x2E58, 0x066C, Sonic2ObjectIds.TORNADO, 0x54, 0, false, 0);
+        TornadoObjectInstance tornado = new TornadoObjectInstance(spawn, true);
+        var services = new TestObjectServices().withCamera(GameServices.camera())
+                .withParallaxManager(GameServices.parallax());
+        tornado.setServices(services);
+        tornado.consumePendingInitRoutine();
+        TestPlayableSprite main = new TestPlayableSprite("knuckles", (short) 0x2E31, (short) 0x05EC);
+        main.setMappingFrame(0x56);
+        setField(tornado, "routineSecondary", 6);
+        setField(tornado, "scriptTimer", 0x1F);
+
+        tornado.update(1, main);
+
+        assertEquals(8, getField(tornado, "routineSecondary"));
+        assertEquals(0x38, snapshotObjoff2EWord(tornado));
+        assertEquals(0x56, main.getMappingFrame());
+        assertEquals(AbstractPlayableSprite.INPUT_JUMP, main.getForcedInputMask());
+
+        tornado.update(2, main);
+
+        assertEquals(0x37, snapshotObjoff2EWord(tornado));
+        assertEquals(AbstractPlayableSprite.INPUT_RIGHT | AbstractPlayableSprite.INPUT_JUMP,
+                main.getForcedInputMask());
+        assertTrue(main.consumeSuppressNextJumpPress());
+    }
+
+    @Test
     public void wfzLeaderWaitClearsStaleInputForWholeTeam() throws Exception {
         TornadoObjectInstance tornado = createTornado(0x2E58, 0x066C, 0x54);
         TestPlayableSprite main = new TestPlayableSprite("main", (short) 0x2E31, (short) 0x05EC);
@@ -1073,7 +1128,7 @@ public class TestTornadoObjectInstance {
         TornadoObjectInstance tornado = createTornado(100, 0x100, 0x52, services);
         setField(tornado, "scriptTimer", 0x9C0);
 
-        invokePrivate(tornado, "wfzDockOnDez", new Class<?>[0]);
+        invokePrivate(tornado, "wfzDockOnDez", new Class<?>[]{AbstractPlayableSprite.class}, (Object) null);
 
         assertEquals(Sonic2ZoneConstants.ZONE_DEZ, services.requestedZone);
         assertEquals(0, services.requestedAct);

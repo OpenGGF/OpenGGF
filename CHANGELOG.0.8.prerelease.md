@@ -378,7 +378,9 @@ under the matching area heading; see the
   catapults release riders when their platform contact ends. In Knuckles in
   Sonic 2, horizontal propellers release the glide pose when the wind catches
   Knuckles, and a signpost can revert Super Knuckles during a glide without
-  interrupting the pose.
+  interrupting the pose. The Wing Fortress laser case opens on the cartridge's
+  animation schedule. The lock-on Tornado sequence uses Knuckles' scripted
+  inputs and preserves the grabber's hold when Super runs out.
 
 - **Sonic 2 and Knuckles in Sonic 2:** the player collects placed rings
   before checking for enemy or boss contact. Rings collected on a damage

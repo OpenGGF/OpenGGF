@@ -137,7 +137,6 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
     private static final int FRAME_CASE_CLOSED = 0;
     private static final int FRAME_CASE_OPEN_1 = 1;
     private static final int FRAME_CASE_OPEN_2 = 2;
-    private static final int FRAME_CASE_OPEN_3 = 3;
     private static final int FRAME_LASER_SHOOTER = 4;
     private static final int FRAME_PLATFORM_RELEASER = 5;
     // Frame 6 is unused
@@ -169,7 +168,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
     private int rightBound;
     private boolean collisionActive;
     private boolean collisionSuppressedAfterHit;
-    private int openAnimFrame;
+    private int caseAnimCursor;
     private int animSpeedCounter; // Counts down game frames per animation frame
     private boolean laserSignaled; // Set by laser child when fully extended (issue 6)
     private boolean childrenSpawned;
@@ -198,7 +197,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         collisionSuppressedAfterHit = false;
         actionTimer = 0;
         defeatTimer = 0;
-        openAnimFrame = 0;
+        caseAnimCursor = 0;
         animSpeedCounter = 0;
         laserSignaled = false;
         childrenSpawned = false;
@@ -221,7 +220,8 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             case ROUTINE_WAIT_PLAYER -> updateWaitPlayer(player);
             case ROUTINE_SPAWN_CHILDREN -> updateSpawnChildren();
             case ROUTINE_DESCEND -> applyVelocity = updateDescend();
-            case ROUTINE_SET_DIRECTION -> updateSetDirection(player);
+            // ObjC5_CaseStartOver (s2.asm:81630-81633) calls CaseXSpeed immediately.
+            case ROUTINE_SET_DIRECTION, ROUTINE_LOOP -> updateSetDirection(player);
             case ROUTINE_BOUNCE -> applyVelocity = updateBounce();
             case ROUTINE_OPEN_ANIM -> updateOpenAnim();
             case ROUTINE_SIGNAL_SHOOTER -> updateSignalShooter();
@@ -231,7 +231,6 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             case ROUTINE_BOUNCE_WITH_LASER -> applyVelocity = updateBounceWithLaser();
             case ROUTINE_RETRACT_SHOOTER -> updateRetractShooter();
             case ROUTINE_CLOSE_ANIM -> updateCloseAnim();
-            case ROUTINE_LOOP -> updateLoop();
             case ROUTINE_DEFEAT -> updateDefeat(vIntRunCount);
         }
 
@@ -369,12 +368,10 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         // the opening animation setup without ObjectMove.
         actionTimer--;
         if (actionTimer < 0) {
-            // ROM: ObjC5_CaseOpeningAnim - clr.b anim(a0)
-            // Start open animation
+            // ObjC5_CaseOpeningAnim (s2.asm:81510-81514) changes anim and displays.
             state.xVel = 0;
-            openAnimFrame = 0;
-            animSpeedCounter = OPEN_ANIM_SPEED; // ROM: animation speed counter
-            currentFrame = OPEN_ANIM_FRAMES[0]; // Frame 0 (closed)
+            caseAnimCursor = 0;
+            animSpeedCounter = 0;
             state.routine = ROUTINE_OPEN_ANIM;
             return false;
         }
@@ -414,21 +411,22 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
     // ========================================================================
 
     private void updateOpenAnim() {
-        // ROM: Ani_objC5 anim 0: speed=5, frames {0,1,2,3,3,3,3}, then $FA loop.
-        // AnimateSprite counts down speed counter; on 0 advances to next entry.
-        // Speed=5 means 6 game frames per animation frame (counter: 5,4,3,2,1,0 then advance).
-        animSpeedCounter--;
-        if (animSpeedCounter < 0) {
-            animSpeedCounter = OPEN_ANIM_SPEED;
-            openAnimFrame++;
-            if (openAnimFrame >= OPEN_ANIM_FRAMES.length) {
-                // Animation complete, advance to signal shooter
-                currentFrame = FRAME_CASE_OPEN_3;
-                state.routine = ROUTINE_SIGNAL_SHOOTER;
-                return;
-            }
-            currentFrame = OPEN_ANIM_FRAMES[openAnimFrame];
+        advanceCaseAnimation(OPEN_ANIM_FRAMES, OPEN_ANIM_SPEED, ROUTINE_SIGNAL_SHOOTER);
+    }
+
+    private void advanceCaseAnimation(int[] frames, int delay, int nextRoutine) {
+        // AnimateSprite publishes the first mapping on the next animation
+        // dispatch, then reads $FA after the last mapping's full duration
+        // (s2.asm:30422-30451,30499-30503,82214-82215).
+        if (--animSpeedCounter >= 0) {
+            return;
         }
+        animSpeedCounter = delay;
+        if (caseAnimCursor == frames.length) {
+            state.routine = nextRoutine;
+            return;
+        }
+        currentFrame = frames[caseAnimCursor++];
     }
 
     // ========================================================================
@@ -559,11 +557,10 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         // ROM: ObjC5_CaseLSUp - subq.w #1,objoff_2A / beq -> closing
         actionTimer--;
         if (actionTimer == 0) {
-            // ROM: ObjC5_CaseClosingAnim - move.b #1,anim(a0)
+            // ObjC5_CaseClosingAnim (s2.asm:81624-81628) changes anim and displays.
             state.routine = ROUTINE_CLOSE_ANIM;
-            openAnimFrame = 0; // Start at beginning of close sequence
-            animSpeedCounter = CLOSE_ANIM_SPEED; // ROM: animation speed counter
-            currentFrame = CLOSE_ANIM_FRAMES[0]; // Frame 3 (fully open)
+            caseAnimCursor = 0;
+            animSpeedCounter = 0;
             return;
         }
         if (laserShooter != null) {
@@ -576,28 +573,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
     // ========================================================================
 
     private void updateCloseAnim() {
-        // ROM: Ani_objC5 anim 1: speed=3, frames {3,2,1,0,0}, then $FA loop.
-        // Speed=3 means 4 game frames per animation frame.
-        animSpeedCounter--;
-        if (animSpeedCounter < 0) {
-            animSpeedCounter = CLOSE_ANIM_SPEED;
-            openAnimFrame++;
-            if (openAnimFrame >= CLOSE_ANIM_FRAMES.length) {
-                // Animation complete, loop back
-                currentFrame = FRAME_CASE_CLOSED;
-                state.routine = ROUTINE_LOOP;
-                return;
-            }
-            currentFrame = CLOSE_ANIM_FRAMES[openAnimFrame];
-        }
-    }
-
-    // ========================================================================
-    // Routine $1C: Loop back to $08
-    // ========================================================================
-
-    private void updateLoop() {
-        state.routine = ROUTINE_SET_DIRECTION;
+        advanceCaseAnimation(CLOSE_ANIM_FRAMES, CLOSE_ANIM_SPEED, ROUTINE_LOOP);
     }
 
     // ========================================================================

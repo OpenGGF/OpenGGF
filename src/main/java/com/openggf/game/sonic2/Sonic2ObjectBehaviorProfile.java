@@ -4,7 +4,8 @@ package com.openggf.game.sonic2;
 public record Sonic2ObjectBehaviorProfile(
         boolean heldVinePinsPlayer,
         boolean propellerClearsAirAbility,
-        boolean fallingPillarAlwaysSquashesGroundedContact) {
+        boolean fallingPillarAlwaysSquashesGroundedContact,
+        boolean wfzTornadoUsesKnucklesExit) {
     public static final Sonic2ObjectBehaviorProfile STOCK =
-            new Sonic2ObjectBehaviorProfile(false, false, false);
+            new Sonic2ObjectBehaviorProfile(false, false, false, false);
 }

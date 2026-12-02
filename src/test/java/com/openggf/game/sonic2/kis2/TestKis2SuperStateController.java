@@ -86,6 +86,28 @@ class TestKis2SuperStateController {
     }
 
     @Test
+    void ringExhaustionPreservesTheGrabbersObjectControl() {
+        var dump = Kis2TestRoms.lockOnDumpOrNull();
+        assumeTrue(dump != null, "KiS2 lock-on dump required");
+        var player = new Knuckles("knuckles", (short) 0, (short) 0);
+        var controller = new Kis2SuperStateController(player, dump);
+        player.addRings(1);
+        player.setSuperSonic(true);
+        controller.restoreRewindState(new com.openggf.sprites.playable.SuperStateController.RewindState(
+                com.openggf.sprites.playable.SuperState.SUPER, 0, -1, 0, 0, 0, -1, -1L, -1L));
+        player.setAnimationId(0x11);
+        com.openggf.sprites.playable.ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(player);
+
+        controller.updateNativeControlBeforeAnimation();
+
+        assertFalse(controller.isSuper());
+        assertEquals(0, player.getRingCount());
+        assertEquals(0x11, player.getAnimationId());
+        assertTrue(player.isObjectControlAllowsCpu());
+        assertTrue(player.isObjectControlSuppressesMovement());
+    }
+
+    @Test
     void signpostReversionRetainsTheActiveGlidePose() {
         var dump = Kis2TestRoms.lockOnDumpOrNull();
         assumeTrue(dump != null, "KiS2 lock-on dump required");

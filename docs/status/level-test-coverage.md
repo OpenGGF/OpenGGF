@@ -218,6 +218,14 @@ signpost. Wing Fortress's catapult checks cover the jump pass, the next
 pass after contact clears, and the stored standing mask after rewind.
 Other approach timings and continuous-run entry remain open.
 
+Wing Fortress exercises the laser case opening script and restart through
+[graph and rewind checks](../../src/test/java/com/openggf/game/sonic2/objects/bosses/TestS2WfzBossGraphRewind.java).
+Both stock WFZ replays and the KiS2 replay cover the boss fight. The KiS2
+Tornado checks cover the airborne input lock, the scripted jump and profile
+restoration through rewind. The campaign compares the exit through the
+grabber hold and Super ring exhaustion. The missing f2 pilot transfer
+remains a recording coverage gap.
+
 S2 Competition monitor outcomes (2026-11-09): eight cold-title EHZ1 fixtures
 exercise P1 breaking for all eight outcomes and hold the award for six seconds.
 The [bounded matrix](../architecture/plans/2026-11-07-s2-competition-parity.md#question-mark-monitor-outcomes-2026-11-09)

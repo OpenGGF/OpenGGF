@@ -126358,3 +126358,32 @@ clears another 49,776 pairs and adds 10,032, beginning with art at f7248.
 All 3,867 additions before f10066 are art fields on previously red rows.
 The 11 later Tornado warnings start at f11397. The strict f2 transfer
 assertion remains pending a new recording.
+
+### KiS2 Wing Fortress boss and exit gameplay (2026-12-02)
+
+At f10066 Java had already accepted the hit while ObjC5 was still in the
+native shooter descent. `ObjC5_CaseOpeningAnim` and `ObjC5_CaseClosingAnim`
+(s2.asm:81510-81518,81624-81628) change the animation and display. The
+following `AnimateSprite` pass publishes the first mapping and the script
+reads the `$FA` end code after the last mapping's full duration
+(s2.asm:30422-30451,30499-30503,82214-82215). `ObjC5_CaseStartOver`
+(s2.asm:81630-81633) calls `ObjC5_CaseXSpeed` on the same dispatch.
+With those changes the native case becomes hittable and takes the third
+hit on the same passes in Java and the ROM.
+
+The lock-on Tornado clears logical input as Knuckles drops past Y `$0540`
+and starts the wait only when grounded
+(`ObjB2_Wait_Leader_position`, docs/kis2disasm/s2.asm:82300-82319).
+The Tornado writes the three speed words at the ledge while Super is active.
+The lock-on plane approach uses the native `$0380` scroll threshold and
+`$20` jump preparation timer. Its jump continuations write the held input
+byte. The standing result follows the moving `ObjB2_Align_plane` checkpoint
+(docs/kis2disasm/s2.asm:82354-82426,82468-82493,82714-82722). When the last
+ring drains at f13226, `Sonic_RevertToNormal`
+(docs/kis2disasm/s2.asm:40225-40242) preserves the grabber's object control.
+
+KiS2 WFZ1 now matches all 14,347 gameplay rows with zero warnings. The
+strict error groups fall from 10,788 to 9,311. KiS2 SCZ26 and SCZ27
+continue to match all 1,644 and 7,638 gameplay rows, respectively.
+All three strict comparisons still show the missing Tails pilot transfer
+at f2. The stock WFZ level-select and campaign comparisons remain green.

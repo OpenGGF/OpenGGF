@@ -665,7 +665,7 @@ public class Sonic2ObjectRegistry extends AbstractObjectRegistry implements com.
 
         // SCZ Cloud (ObjB3) - decorative scrolling clouds
         registerFactory(Sonic2ObjectIds.TORNADO,
-                (spawn, registry) -> new TornadoObjectInstance(spawn));
+                (spawn, registry) -> new TornadoObjectInstance(spawn, behavior.wfzTornadoUsesKnucklesExit()));
         registerFactory(Sonic2ObjectIds.CLOUD,
                 (spawn, registry) -> new CloudObjectInstance(spawn));
 
