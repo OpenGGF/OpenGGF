@@ -197,7 +197,7 @@ disc-drive timing. The cases below describe how those limits affect play.
   arrives while the 68000 decompresses with interrupts on (from :239). That
   count is hardware time. The engine's load is synchronous; with
   `gameplay.loadTimeSimulation` `FAST` (the default) or `PROFILED` it submits
-  the load as `SCD_STAGE_LOAD` work and starts the counter from the count the
+  the load as `CD_LEVEL_INIT` work and starts the counter from the count the
   emulator measured for that stage file and entry
   (`load-time-profiles/soniccd-v1.json`, `game/soniccd/CdLevelVIntCounter.java`):
   every fresh entry of the 70 stage programs, one checkpoint restart (R11A)
@@ -217,11 +217,15 @@ disc-drive timing. The cases below describe how those limits affect play.
   rings (HUD and Points/Main.asm:120-131). Where the counter differs, a player
   sees spilled rings settle on different frames than on the console (so a
   re-collection can come out one ring different) and the RINGS flash on a
-  different phase. Trace replay ignores the setting: it seeds the native count once before the load,
+  different phase. Standalone trace replay seeds the native count once before the load,
   the hardware-relative initial base of the
   [timing contract](../architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md#4-hardware-relative-initial-base)
-  that the other games' replays also take, and the counter then equals native
-  on every row.
+  that the other games' replays also take. A continuous run's later stage
+  loads use the production estimate. The destination establishes its base
+  at its first gameplay service, so earlier host fade VBlanks do not count
+  a second time. Native variability within a load remains visible. Quartz
+  Quadrant Act 2 Present (R52A) starts at 48 with the profile measurement,
+  and the native act-clear route starts at 47.
 
   **Palmtree Panic Act 2 Present (R12A).** USA disc observations in BizHawk
   2.11 counted 44 V-INTs after the counter clear on the stage-select route
