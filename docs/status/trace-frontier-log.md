@@ -126096,3 +126096,29 @@ transition. Its comparison report matches the read-only observation.
 SOZ2 matched all 30,176 compared rows and AIZ opening matched all 2,290.
 The forest-loop and slot witnesses passed, with zero skips or execution
 errors in the selection.
+
+## 2026-12-02 — Sandopolis Act 2 seamless fade clock
+
+The Act 2 fade uses the retained `Level_frame_counter` in `loc_56324` and
+`loc_56366` (`sonic3k.asm:114434-114470`). The resettable screen-event counter
+was odd when that level word was even. The source update releases both locks
+after the camera pass on the correct odd frame. The focused check uses
+opposite clock parities to exercise both the hold and release.
+
+`TestS3kTailsFullChainSozSegmentTraceReplay` advances from row 18209
+`camera_y` (`$034C/$0350`, native/engine) to row 21351 `routine`
+(`$00/$02`) on the DEZ23 handoff. Three fields clear with zero new differences.
+The remaining 10 groups are identical, and both runs compare 21,335 rows at
+the complete 21,412-row gate. The measurement used `53673fd98d` with the
+authored patches from `1ed03692e4`, `4d2e19de4f` and `d12cd15ca0` in both arms.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+  -Dtest=TestS3kTailsFullChainSozSegmentTraceReplay,TestSozScreenEvents,TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.headless.gl=surfaceless-egl test -B
+```
+
+With Java 25 and the verified ROM, 78 of 79 tests pass. The sole assertion is
+the remaining Tails handoff. The Sonic+Tails SOZ1, SOZ2 and AIZ opening traces,
+the forest-loop check, and the AIZ startup and decoding controls pass. There
+are zero execution errors and zero skips.

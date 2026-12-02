@@ -22,6 +22,9 @@ under the matching area heading; see the
 - **Sandopolis Act 2's Hyudoro capsule** lets players land on the full
   top surface measured by the original game's collision routine.
 
+- **Sandopolis' Act 2 fade-in** uses the retained level clock, releasing
+  player controls on the original frame after the camera scroll.
+
 - **Collapsing bridges** keep their riders on the frame the bridge breaks.
   The following collapse-wave update releases each rider at the original boundary.
 

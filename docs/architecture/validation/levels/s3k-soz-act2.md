@@ -1061,3 +1061,24 @@ The Tails dispatch in `loc_138E4` (`sonic3k.asm:26302-26309`) admits
 `TouchResponse` for that control byte. `TouchResponse`
 (`sonic3k.asm:20646-20649`) runs the placed-ring scan before the object touch
 scan. The Sonic and Tails segment observes this phase at four rappel pickups.
+
+## Seamless fade release clock — 2026-12-02
+
+`loc_56324` and `loc_56366` (`sonic3k.asm:114434-114470`) test the low bit of
+`Level_frame_counter`. The last odd pass releases both controller locks.
+`LevelLoop` (`sonic3k.asm:7916-7930`) runs player objects and scrolls the camera
+before `ScreenEvents`, so the player first consumes unlocked input on the next
+iteration.
+
+In the solo Tails route, the engine's level and event counters were `$471C`
+and `$0063` at row 18208. The event counter had restarted on the act reload,
+so the fade released control on an even level frame. The retained level clock
+puts the release on row 18209, after the player and camera passes. Tails reads
+Down on row 18210. The title overlay owns neither controller lock during the
+sampled window.
+
+`TestSozScreenEvents#seamlessEntryReleasesControlOnTheOddLevelClock` supplies
+opposite clock parities and checks that the even level frame preserves the
+fade timer and lock, then the odd level frame advances the background routine
+and unlocks control. This check covers the seamless fade release. The broader
+viewport, donor and team obligations remain open.
