@@ -95,7 +95,11 @@ class TestLevelEntryProvenance {
         var meta = trace.metadata();
         TraceReplaySessionBootstrap.prepareConfiguration(trace, meta);
         var provenance = TraceReplayBootstrap.entryProvenanceForTraceReplay(trace);
-        assertEquals(LevelEntryProvenance.NATIVE_LEVEL_START, provenance);
+        var expected = switch (segment) {
+            case "hpz22", "dez23_8" -> LevelEntryProvenance.NATIVE_TITLELESS_CONTINUATION;
+            default -> LevelEntryProvenance.NATIVE_LEVEL_START;
+        };
+        assertEquals(expected, provenance);
         assertFalse(TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace));
         fixture = HeadlessTestFixture.builder().withZoneAndAct(meta.zoneId(), act)
                 .withHardwareReadinessAdmissionPolicy(trace.hardwareTimingSchedule().hasRecordedInput()
@@ -113,6 +117,11 @@ class TestLevelEntryProvenance {
 
         // These owners execute in loc_6468's uncounted assembly, before LevelLoop.
         assertEquals(0, GameServices.level().getFrameCounter());
+        if (expected == LevelEntryProvenance.NATIVE_TITLELESS_CONTINUATION) {
+            assertTrue(manager.activeObjectsOfType(
+                    com.openggf.game.sonic3k.objects.S3kFreshTitleCardOwnerObjectInstance.class).isEmpty(),
+                    "loc_62B6 omits the Act 3 title owner");
+        }
         switch (segment) {
             case "hpz22" -> {
                 assertEquals(1, lava.size());

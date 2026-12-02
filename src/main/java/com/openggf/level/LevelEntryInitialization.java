@@ -34,6 +34,11 @@ public final class LevelEntryInitialization {
         return level.getTransitions().isDeclaredNativeStart();
     }
 
+    /** Whether entry provenance selects the native titleless continuation branch. */
+    public static boolean isDeclaredTitlelessContinuation(LevelManager level) {
+        return level.getTransitions().isDeclaredTitlelessContinuation();
+    }
+
     /** Whether the loaded level was declared a saved-placement return. */
     public static boolean isDeclaredReturnEntry(LevelManager level) {
         return level.getTransitions().isDeclaredReturnEntry();

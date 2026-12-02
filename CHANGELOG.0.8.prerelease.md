@@ -31,7 +31,10 @@ under the matching area heading; see the
 - **Lava Reef's boss approach** clears Tails' inputs during the autoscroll
   flash and registers missile contact after impact. The boss arena keeps
   the original lava surface through startup and recognizes it during
-  Tails' offscreen recovery.
+  Tails' offscreen recovery. Collapsing bridges keep their rider contacts
+  through the breakup frame and release airborne riders on the fragment's
+  next update. Floating arena platforms dismount riders as they break against
+  the boss, and the title card queues the arena's teleporter art.
 - **Sky Sanctuary** uses the eased arena boundary for Tails' next update.
   Mecha Sonic's entrance queues its extra art through the level's deferred
   art loader.

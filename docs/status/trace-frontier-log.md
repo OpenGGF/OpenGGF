@@ -126025,3 +126025,78 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dopenggf.surefire.reports=target/l12/hpz-after-s4 \
   -Dopenggf.trace.reports=target/l12/hpz-after-s4-traces test -B
 ```
+
+## 2026-12-02 — Lava Reef bridge and arena platform breakup
+
+Fleet L12 on `3db3828554`. The standard collapsing bridge reaches the
+fragment creation branch from `loc_209A0` (sonic3k.asm:45193-45194).
+That dispatch runs without the intact bridge's top-solid helper. The
+engine keeps the jumping player's standing state until fragment zero
+checks it in `Check_CollapsePlayerRelease` (sonic3k.asm:45394-45428).
+The focused witness checks the player and object bits on both passes.
+
+For an arena platform that breaks against the boss, `sub_79FFE`
+(sonic3k.asm:162424-162438) creates debris, marks the platform for its
+next-pass deletion and dismounts both native riders on the current pass.
+`Displace_PlayerOffObject` (sonic3k.asm:180142-180159) sets airborne and
+clears standing without moving either rider. The witnesses exercise
+that release, limited debris allocation and rewind across the retained slot.
+
+The arena checkpoint's title owner also submits `ArtKosM_Teleporter` at
+tile `$52E`. `LoadEnemyArt` (sonic3k.asm:64321-64350) remaps zone `$16`
+to the `PLCKosM_Pachinko` entry (sonic3k.asm:64482-64484). The ROM archive
+at `$17588A` matches both recorded completion fingerprints at f35 and f36.
+With that submission missing, the later boss modules occupied the preceding
+ordinals and the replay exhausted the FIFO when the corrected fight reached
+the results screen. Adding the native submission restores the full gate.
+The title regression checks its pending work, source and destination.
+
+Fresh Act 3 continuations use the titleless entry branch instead.
+`loc_62B6` (sonic3k.asm:7762-7767) checks `Act3_flag` before creating the
+title owner. Standalone replay classifies that branch from the recorder's
+first PreLevel observation and takes the ordinary title bypass. This keeps
+the checkpoint's teleporter job out of the fresh continuation and leaves
+the counter bank with the predecessor's live exit. The tests check both
+fresh titleless entries and the distinct Lava Reef checkpoint title tail.
+
+| Segment | First affected comparison before → after | Grouped errors before → after | Compared rows |
+| --- | --- | ---: | ---: |
+| HPZ22 | f810 P1 status `$0E/$06` → f1980 P1 Y fraction `$C000/$6000` | 53 → 52 | 1,991/2,132 |
+| HPZ222 | f1633 P1 air `1/0` → f1693 P1 X `$0A80/$0A7F` | 1,993 → 2,619 | 14,592/14,850 |
+
+HPZ22 removes one field/row pair and adds none. The f0 ring mismatch
+of 233/0 remains. HPZ222 removes 104,301 field/row pairs and adds 4,143
+later pairs from f1962. DDZ remains green. DEZ238 and HPZ3 match their
+baselines, with the DEZ238 ruling-driven 163/0 bank still open. L2's
+composed chain reaches the IceCap admission gap at BK2 168515. It has
+yet to reach either Act 3 bank.
+
+HPZ3's f985 hurt mismatch is downstream of Mecha's landing branch.
+`loc_7B2DC` (sonic3k.asm:164276-164281) seeds the full native V-int
+longword `$00071373` at f402. The engine seeds `$00001373`.
+`loc_45AB0` (sonic3k.asm:91481-91488) launches the stationary explosion
+controller. Its successful child allocations draw 31 RNG values over
+f428–f518. The engine's single generic explosion does not draw RNG.
+Native landing words `$325A` and `$B8EF` select short then long.
+The second long landing turns Mecha through `loc_7B520`
+(sonic3k.asm:164443-164447), placing his hurt child to the right on f985.
+Standalone replay still needs a directly recorded full entry clock and
+one-time admission under the hardware timing contract. The replay has
+only the low word, and currently the recorder emits a longword for bonus
+entries alone.
+
+The queued Java 25 run passed 98 of 102 cases. All five comparison gates
+completed. The four remaining failures are the strict HPZ22, HPZ222, HPZ3
+and DEZ238 assertions. The run had zero execution errors, skips or trace
+warnings. All 60 required startup, loading and decoding cases passed,
+along with 37 bridge and arena cases. Supplemental checks passed the eight
+entry provenance cases, the skipped-title isolation guard, and both Mod API
+pin checks. The Maven run took 2m11s after about 58 minutes in the machine
+queue and 222 seconds in the Maven queue.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kCollapsingBridgeParity,TestS3kLrzBossPlatformsHeadless,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsHpz3SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestS3kSonicTailsDez238SegmentTraceReplay' \
+  -Dopenggf.surefire.reports=target/l12/hpz22-collapse/surefire \
+  -Dopenggf.trace.reports=target/l12/hpz22-collapse/traces test -B
+```

@@ -704,9 +704,15 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
         // standing bits and replaces the parent with the first debris piece.
         // AUTO_AFTER_UPDATE publishes callbacks one player at a time, which
         // can shatter after P1 and incorrectly prevent P2's same-slot landing.
-        return mode == CollapseMode.MGZ_STOMP
-                ? SolidExecutionMode.MANUAL_CHECKPOINT
-                : SolidExecutionMode.AUTO_AFTER_UPDATE;
+        if (mode == CollapseMode.MGZ_STOMP) {
+            return SolidExecutionMode.MANUAL_CHECKPOINT;
+        }
+        // loc_209A0 enters CollapsingPtfmHandlePlayerAndSmash without the
+        // SolidObjectTop call at loc_209B8 (sonic3k.asm:45193-45212).
+        if (state == 1 && collapseTimer <= 1) {
+            return SolidExecutionMode.MANUAL_CHECKPOINT;
+        }
+        return SolidExecutionMode.AUTO_AFTER_UPDATE;
     }
 
     // ===== Update =====
@@ -1131,12 +1137,12 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
         player.setOnObject(false);
         player.setPushing(false);
         // Check_CollapsePlayerRelease writes prev_anim=1 after clearing the
-        // standing bits (sonic3k.asm:45389-45423). This intentionally restarts
+        // standing bits (sonic3k.asm:45394-45428). This intentionally restarts
         // an unchanged Roll animation on the following player slot.
         player.getAnimationManager().publishPreviousAnimationId(1);
         try {
             if (services().objectManager() != null) {
-                services().objectManager().clearRidingObject(player);
+                services().objectManager().releaseRidingObject(player, this);
             }
         } catch (Exception e) {
             // Keep release logic robust when called outside a fully-wired runtime.
