@@ -209,6 +209,11 @@ inspected. This is engine presentation evidence, not native-emulator parity.
 Tails Act 2 completion and wider/donor/other-roster route breadth remain open.
 Execution and integration evidence belongs to the campaign audit.
 
+**Current status.** The committed tape is red on develop (three of seven
+checkpoints). With the solo Tails spawn Y corrected to match loc_6B42,
+BizHawk 2.11 and the engine both show Tails dying at input 1,396 at
+centre (1446, 1418). The tape needs a new native-verified suffix.
+
 
 ## 2026-09-26 — native-pair cold completion
 

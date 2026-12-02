@@ -412,7 +412,7 @@ under the matching area heading; see the
   independent last-offset rewind witnesses cover the publication boundaries.
 
 - **Sonic 3 & Knuckles** places solo Tails four pixels below the ROM
-  start-table position when assembling a fresh level.
+  entry position on level starts and saved-position returns, after native camera setup.
 - **Mushroom Hill Act 2** keeps its entry camera bound until the title
   card that follows the Act 1 results finishes. Sonic can advance when
   the signpost controller opens the bound.

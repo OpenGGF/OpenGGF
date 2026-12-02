@@ -51,7 +51,6 @@ import com.openggf.data.RomManager;
 import com.openggf.data.Rom;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SessionSaveRequests;
-import com.openggf.game.SpecialStageReturnSpawn;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.WorldSessionPolicyAccess;
@@ -2443,7 +2442,7 @@ public class GameLoop {
 
     private void restoreBigRingReturn(AbstractPlayableSprite playable) {
         SpecialStageTransitionSupport.restoreBigRingReturn(levelManager.getBigRingReturn(),
-                playable, camera, levelManager, waterSystem);
+                playable, camera, levelManager, waterSystem, configService);
     }
 
     /**
