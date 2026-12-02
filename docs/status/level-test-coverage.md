@@ -211,6 +211,13 @@ covers stock single-player and native competition. The lock-on Sky Chase
 restart covers simultaneous placed-ring pickup and damage. Alternate
 approaches, rewind on the collision row and continuous-run entry remain open.
 
+Hill Top's [Rexon rewind checks](../../src/test/java/com/openggf/game/rewind/TestS2RexonSolOwnershipRewind.java)
+cover lowest-free head allocation and family links. The KiS2 Hill Top 1
+replay compares the downstream monitor award and Super glide at the
+signpost. Wing Fortress's catapult checks cover the jump pass, the next
+pass after contact clears, and the stored standing mask after rewind.
+Other approach timings and continuous-run entry remain open.
+
 S2 Competition monitor outcomes (2026-11-09): eight cold-title EHZ1 fixtures
 exercise P1 breaking for all eight outcomes and hold the award for six seconds.
 The [bounded matrix](../architecture/plans/2026-11-07-s2-competition-parity.md#question-mark-monitor-outcomes-2026-11-09)

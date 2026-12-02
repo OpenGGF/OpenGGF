@@ -84,4 +84,28 @@ class TestKis2SuperStateController {
         assertEquals(0, controller.captureRewindState().paletteState());
         assertEquals(Kis2Physics.KNUCKLES, player.getPhysicsProfile());
     }
+
+    @Test
+    void signpostReversionRetainsTheActiveGlidePose() {
+        var dump = Kis2TestRoms.lockOnDumpOrNull();
+        assumeTrue(dump != null, "KiS2 lock-on dump required");
+        var player = new Knuckles("knuckles", (short) 0, (short) 0);
+        var controller = new Kis2SuperStateController(player, dump);
+        player.setSuperSonic(true);
+        controller.restoreRewindState(new com.openggf.sprites.playable.SuperStateController.RewindState(
+                com.openggf.sprites.playable.SuperState.SUPER, 60, -1, 0, 0, 0, -1, -1L, -1L));
+        player.setAir(true);
+        player.setDoubleJumpFlag(1);
+        player.setAbilityMappingFrameControl(true);
+        player.setMappingFrame(0xC0);
+        player.setAnimationId(Kis2Constants.ANIM_GLIDE);
+        player.setForcedAnimationId(Kis2Constants.ANIM_GLIDE);
+        player.currentLevelState().pauseTimer();
+
+        controller.updateNativeControlBeforeAnimation();
+
+        assertFalse(controller.isSuper());
+        assertEquals(Kis2Constants.ANIM_GLIDE, player.getForcedAnimationId());
+        assertEquals(0xC0, player.getMappingFrame());
+    }
 }

@@ -374,8 +374,11 @@ under the matching area heading; see the
   Wall grabs use the top collision bit when checking for a ledge.
 
 - **Sonic 2 Hill Top and Wing Fortress:** seesaws use the impact speed from
-  the landing frame. In Knuckles in Sonic 2, horizontal propellers release
-  the glide pose when the wind catches Knuckles.
+  the landing frame, Rexon heads use the first free object slots, and launch
+  catapults release riders when their platform contact ends. In Knuckles in
+  Sonic 2, horizontal propellers release the glide pose when the wind catches
+  Knuckles, and a signpost can revert Super Knuckles during a glide without
+  interrupting the pose.
 
 - **Sonic 2 and Knuckles in Sonic 2:** the player collects placed rings
   before checking for enemy or boss contact. Rings collected on a damage

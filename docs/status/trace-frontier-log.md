@@ -126322,3 +126322,39 @@ stock level-select controls. The five assertions were the known f8410
 stock HTZ2 regression, the remaining KiS2 HTZ1 ring count and the three
 pilot-transfer assertions. There were zero skipped cases and execution
 errors.
+
+### KiS2 Hill Top 1 completion and Wing Fortress catapult (2026-12-02)
+
+At f4041 in KiS2 Hill Top 1, `Obj94_CreateHead` and `loc_375CE`
+(s2.asm:74641-74667, docs/kis2disasm/s2.asm:77855-77879) allocate the
+five Rexon heads into the lowest free slots, including slots below the body.
+Java had allocated each after the body. The resulting placement order put
+the ring monitor's award icon before the monitor instead of after it.
+Native `Obj26_SpawnIcon` (s2.asm:25690-25700) allocates above the monitor
+on this route, so the icon dispatches on the same pass and awards the
+rings on f8128. The
+Rexon allocation change restores the icon's dispatch timing.
+
+At f8287, `Sonic_RevertToNormal` (docs/kis2disasm/s2.asm:40225-40230)
+writes Run to the previous-animation byte while the glide animation
+remains active. KiS2 now preserves that glide after the shared Super
+controller releases its animation override.
+
+At f7191 in Wing Fortress, `ObjC0_Main` (s2.asm:80889-80897) runs the
+catapult movement before `PlatformObject`. The movement reads the prior
+standing mask, then the platform pass clears it for the jumping rider.
+On f7192 Java had still carried the rider and cleared his X speed.
+The catapult now reuses the platform standing mask for transport and launch.
+
+| KiS2 segment | First gameplay mismatch, native/Java | Strict errors before → after | Rows |
+| --- | --- | ---: | ---: |
+| 17 HTZ1 | f8128 rings `63/53` → green | 2 → 0 | 8,911 |
+| 28 WFZ1 | f7192 X speed `$0030/$0000` → f10066 Y speed `$0230/-$0230` | 7,461 → 10,788 | 14,347 |
+
+The earlier WFZ increase from 7,177 to 7,461 groups contains 2,588 added
+dynamic-art frame/field pairs before f7192 on 991 already-red rows.
+It clears 3,484 pairs and adds no gameplay mismatches. The catapult change
+clears another 49,776 pairs and adds 10,032, beginning with art at f7248.
+All 3,867 additions before f10066 are art fields on previously red rows.
+The 11 later Tornado warnings start at f11397. The strict f2 transfer
+assertion remains pending a new recording.

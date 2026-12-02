@@ -110,6 +110,14 @@ public final class Kis2SuperStateController extends SuperStateController {
     @Override protected void onRevertStarted() {
         paletteState = 2;
         paletteFrame = 0x28; // Sonic_RevertToNormal; palette owner clears it next pass.
+        // Restore the active glide's raw animation owner after the shared
+        // controller releases its transformation override.
+        if (getState() == com.openggf.sprites.playable.SuperState.SUPER
+                && player.getDoubleJumpFlag() == 1
+                && player.isObjectMappingFrameControl()
+                && player.getAnimationId() == Kis2Constants.ANIM_GLIDE) {
+            player.setForcedAnimationId(Kis2Constants.ANIM_GLIDE);
+        }
         player.setInvincibleFrames(1); // Obj01_ChkInvin restores level music.
         player.setShieldVisible(true);
         // Stars are rewind-owned objects. Resolve current instances instead of

@@ -49,6 +49,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -300,14 +301,36 @@ class TestSonic2TriggerParticipation {
 
         launcher.update(0, main);
         main.setOnObject(false);
-        launcher.onSolidContactCleared(main, 1);
-
         launcher.update(1, main);
+        launcher.onSolidContactCleared(main, 1);
 
         assertTrue(main.getAir(),
                 "ObjC0 must launch from its latched standing bit before PlatformObject refreshes it");
         assertEquals(0xF380, main.getXSpeed() & 0xFFFF);
         assertEquals(0xFC00, main.getYSpeed() & 0xFFFF);
+    }
+
+    @Test
+    void speedLauncherStopsCarryingAfterItsPlatformTailClearsTheJumpingRider() {
+        TestablePlayableSprite main = player("sonic", 0x1000, 0x1000);
+        SpeedLauncherObjectInstance launcher = new SpeedLauncherObjectInstance(
+                new ObjectSpawn(0x1000, 0x1000, 0xC0, 8, 0, false, 0), "SpeedLauncher");
+        launcher.setServices(new QueryOnlyPlayerServices(main, List.of()));
+        launcher.onSolidContact(main, new SolidContact(true, false, false, true, false), 0);
+        launcher.update(1, main);
+
+        main.setAir(true);
+        main.setOnObject(false);
+        launcher.update(2, main);
+        int jumpX = main.getCentreX();
+        assertEquals(launcher.getX(), jumpX, "the routine reads the prior mask before the platform tail");
+        launcher.onSolidContactCleared(main, 2);
+
+        main.setXSpeed((short) 0x30);
+        launcher.update(3, main);
+        assertNotEquals(jumpX, launcher.getX());
+        assertEquals(jumpX, main.getCentreX());
+        assertEquals(0x30, main.getXSpeed());
     }
 
     @Test
