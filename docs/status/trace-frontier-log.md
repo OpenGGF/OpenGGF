@@ -126382,3 +126382,52 @@ after machine and repository admission.
 The lock-on source equivalent of `BossCollision_CNZ` was read from
 the local `docs/kis2disasm` checkout. It is unpinned. The stock S2
 citation above uses the repository's pinned disassembly.
+
+## 2026-12-02 — Metropolis twin-stomper continued ride uses live Y
+
+`loc_26A50` (s2.asm:52808-52812) writes the stomper's live `y_pos`
+before `Obj64_Main` (s2.asm:52732-52753) calls `SolidObject`. Only
+the previous X goes on the stack for horizontal carry. The continuing
+ride calls `MvSonicOnPtfm` (s2.asm:35641-35661), which reads the new
+object Y and subtracts the solid ground radius and the player's
+Y radius. The local KiS2 disassembly has the equivalent routines.
+The KiS2 checkout is unpinned, and the stock S2 citations use the
+repository pin.
+
+L7's source bisect found stock MTZ1 green on both develop and
+`3c50cbd911`. The stock level-select replay first fails at frame 1268
+after `f169db779b` corrects Obj64's object-pass motion. The old
+`7eb8e0f824` ride override still used pre-update Y `$00CC`, producing
+rider Y `$00AC`. The native object has already retracted to `$00C4`,
+giving rider Y `$00A4` after subtracting `$0D` and `$13`. The corrected
+occupancy witness checks both object coordinates, Sonic's exact
+seat and the retained standing state on that pass.
+
+Both arms use L3 `4d25d3f8fc`, the L4 `2895f154ad` Obj98 slice,
+L5 `6e0f4732d7`, L6 `ccd8676214`, and L7 `74ad655e93` with its
+published Cog and Steam Spring sources through `e63fa68d43`.
+The parent witness reports expected 164 and actual 172 on the live
+seat. The patch passes both that witness and the MTZ3 side-contact
+clearing witness. All 35 lifecycle guards pass.
+
+| Replay | Compared rows | Result |
+| --- | ---: | --- |
+| Stock MTZ1 level select | 10,134 | Green. Removes 34,792 groups and 277,215 mismatched field/row pairs. |
+| Stock MTZ2 level select | 12,811 | Green. |
+| Stock MTZ3 level select | 15,705 | Green. |
+| Stock MTZ1 campaign | 7,590 | Green. |
+| Stock MTZ2 campaign | 6,542 | Green. |
+| Stock MTZ3 campaign | 11,341 | Green. |
+| KiS2 MTZ1 | 11,358 | Green. |
+| KiS2 MTZ2 | 11,893 | Unchanged frame 9540 `y`, $04EE / $04F1, 278 groups. |
+| KiS2 MTZ3 | 13,804 | Unchanged frame 11616 `y_speed`, −$00D0 / +$00D0, 1,154 groups. |
+
+Eight reports are byte-identical to the parent. All nine complete
+their full strict gates with zero comparison or bootstrap warnings,
+zero skips, and no added mismatched field/row pairs.
+Java 25 qualification ran through
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=<nine MTZ leaves, two occupancy methods, object bug fixes, lifecycle guard>" test -B`.
+The result is 111 of 114 cases with the two trace assertions above and
+one Cog fixture setup exception. The selected Cog test needs the
+pre-existing on-screen setup from L6 `25b0064323`, whose test-only
+hunk was absent from the production-file composition used by Maven.

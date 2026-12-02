@@ -1231,6 +1231,10 @@ movement, the repeated extension and the KiS2 MTZ2 glide contact. Stock
 MTZ3 matches its full level-select replay. The KiS2 MTZ2 comparison reaches
 the later Super activation and leaves the remaining route open. See the
 [Metropolis verification](trace-frontier-log.md#2026-12-01--metropolis-twin-stomper-first-dispatch-and-cycle).
+The continuing-rider witness observes the retraction and live seat
+in stock MTZ1. Stock and KiS2 standalone replays cover all three acts.
+See the [live rider Y comparison](trace-frontier-log.md#2026-12-02--metropolis-twin-stomper-continued-ride-uses-live-y)
+for the selected routes and remaining KiS2 frontiers.
 
 The Casino Night flipper checks cover the exact mirrored right edge in
 both stock and lock-on data, flipper roll ownership, and graph rewind.

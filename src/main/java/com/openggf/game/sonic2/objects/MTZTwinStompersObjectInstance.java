@@ -203,24 +203,13 @@ public class MTZTwinStompersObjectInstance extends AbstractObjectInstance
     }
 
     @Override
-    public boolean usesPreUpdateYForContinuedRide(PlayableEntity player) {
-        // Obj64_Main updates y_pos before JmpTo9_SolidObject (s2.asm:52726-52750),
-        // but the MTZ1 trace shows the continued top ride remains seated on the
-        // previous surface while loc_269FA starts retracting (s2.asm:52766-52805).
-        // Keep this to downward/retracting motion so MTZ3 side-push cleanup still
-        // observes the live post-update body position.
-        return moveMode == 1 && !extending && currentY < getPreUpdateY();
-    }
-
-    @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if (isDestroyed()) return;
 
-        // ROM Obj64_Main (s2.asm:52719-52743) runs the movement mode first, then
-        // (gated on render_flags.on_screen) JmpTo9_SolidObject, then the
-        // coarse-X delete test. Solid participation is provided to the engine via
-        // SolidObjectProvider (getSolidParams), so movement runs here first.
+        // Obj64_Main (s2.asm:52732-52753) runs movement before SolidObject.
+        // MvSonicOnPtfm (s2.asm:35641-35661) seats the rider using the new
+        // y_pos. Only the previous X is passed to SolidObject for carry.
         //
         // Push old x_pos (for SolidObject delta): s2.asm:52251
         // Execute movement mode: s2.asm:52252-52260

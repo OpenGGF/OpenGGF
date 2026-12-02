@@ -936,6 +936,7 @@ under the matching area heading; see the
 
 - **S2 Metropolis twin stompers:** the first extension starts on the first
   object pass. Later extensions start as soon as the lower wait expires.
+  Riders follow the new surface height on the same pass that it retracts.
 
 - **Knuckles in Sonic 2 Casino Night reels:** with the lock-on dump, the slot
   machine reads its fallback reel target from the original lock-on table.
