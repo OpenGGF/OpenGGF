@@ -126062,3 +126062,23 @@ it reaches the full gate at 7,474 of 7,638 rows, with the first assertion
 at row 4861, Tails animation $06/$05. Both Death Egg control reports are
 identical between arms. All 133 component cases pass, including the
 arrival, rewind, paired queue and S3K keep-green checks.
+
+## 2026-12-02 — Sky Sanctuary teleporter balance
+
+`Obj_SSZHPZTeleporter` (sonic3k.asm:90975-90980) publishes `width_pixels=$18` for
+standing players. `loc_45616` (91055-91061) passes `$23` to the top-solid helper.
+Tails' `loc_14A16` (27847-27871) reads the smaller width when choosing his
+balance pose. At the pad centered on `$0200`, Tails at `$01E6` selects animation
+`$06` through `loc_14A92` and `loc_14A98` (27892-27897). The teleporter now exposes
+its native balance width to player movement. The ROM-backed pad witness fails
+with the old width and passes with the corrected width and collision extent.
+
+Matched Java 25 replays on composed tree `b6008b2dba` move canonical Sonic and
+Tails HPZ from row 4861 (Tails animation `$06/$05`) to row 6329 (player Y speed
+`-$06B0/$06B0`). Both arms compare 7,474 of 7,638 rows at the full gate. Grouped
+errors fall from 352 to 345, with 169 frame-and-field differences removed and
+zero added. The legacy HPZ, canonical SSZ and both sanctuary control reports
+are identical. The candidate passes 72 of 75 selected cases, including both
+green sanctuary replays and all 61 S3K keep-green cases. The three remaining
+strict replay assertions complete their comparison gates with zero execution
+errors, skips or comparison warnings.

@@ -1882,6 +1882,9 @@ The [small Death Egg art check](trace-frontier-log.md#2026-12-02--sky-sanctuary-
 in `TestS3kSszArrivalHeadless` covers the beam-release handoff. It checks
 the physical archive and its paired timing job on the release update and
 checks for duplicate submission on the fall update.
+The [teleporter balance check](trace-frontier-log.md#2026-12-02--sky-sanctuary-teleporter-balance)
+in `TestS3kSszTeleporterPads` covers the cartridge's rider balance width and
+its wider collision extent on a ROM-placed pad.
 
 SSZ presentation fixes (2026-09-30): the [Act1 matrix](../architecture/validation/levels/s3k-ssz-act1.md#ssz-presentation-fixes-2026-09-30)
 tracks the seven requested local corrections and focused validation. The opening
