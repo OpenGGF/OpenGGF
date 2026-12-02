@@ -37,9 +37,11 @@ under the matching area heading; see the
 - **Mushroom Hill's Act 2 press and switch** retire on their own object passes
   while the player carriers finish their lifts independently.
 
-- **Mushroom Hill Act 2** submits the end-boss terrain and body art through
-  the runtime decompression queues, preserving the order of Starpost and
-  arena art loads.
+- **Mushroom Hill Act 2** submits the end-boss terrain, body, pillar and spike
+  art through the runtime decompression queues, preserving the order from
+  Starpost art through the results screen. The boss restores the scripted Up
+  input when results end and switches Tails to the native positive lock
+  during the ship escape.
 
 - **Mushroom Hill Act 2** preserves the end boss's fractional position at the
   arena anchor and retains the logical pad on the first locked walkoff pass.

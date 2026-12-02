@@ -258,6 +258,16 @@ public final class PlayableSpriteInternalAccess {
         sprite.logicalInputStateForScript(heldMask, jumpPress);
     }
 
+    /** Writes a level object's signed P2 lock and its separate logical held and press bytes. */
+    public static void lockController2WithScriptedLogicalInput(
+            AbstractPlayableSprite sidekick, int heldMask, int pressedMask) {
+        writeScriptedLogicalInput(sidekick, heldMask, (pressedMask & AbstractPlayableSprite.INPUT_JUMP) != 0);
+        SidekickCpuController cpu = sidekick.getCpuController();
+        if (cpu != null) {
+            cpu.lockController2WithScriptedLogicalInput(heldMask, pressedMask);
+        }
+    }
+
     /**
      * Refreshes the physical sample when a primary routine skips ordinary input
      * publication. Do not merge forced/logical input or advance its edge latch:

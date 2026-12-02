@@ -65,6 +65,10 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             player.setControlLocked(false);
             player.clearForcedInputMask();
             player.clearLogicalInputState();
+            if (player.getCpuController() != null) {
+                player.getCpuController().setController2SignedLocked(false);
+                player.getCpuController().clearController2LogicalLatch();
+            }
         }
         visualControlOwners.clear();
     }
@@ -408,6 +412,17 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         if (nativeCameraX(services.camera()) < SPIKE_ART_CAMERA_THRESHOLD_X) {
             return;
         }
+        // loc_76896 (sonic3k.asm:157738-157744) submits Spikes once the camera
+        // reaches $4010, then retires the one-shot producer.
+        try {
+            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services,
+                    Sonic3kConstants.ART_KOSM_MHZ_END_BOSS_SPIKES_ADDR,
+                    Sonic3kConstants.ART_TILE_MHZ_END_BOSS_SPIKES * 32)) {
+                throw new IllegalStateException("MHZ end-boss spikes art was rejected");
+            }
+        } catch (IOException ex) {
+            throw new IllegalStateException("Unable to submit MHZ end-boss spikes art", ex);
+        }
         setCustomFlag(SPIKE_ART_QUEUE_PENDING_OFFSET, 0);
         ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.MHZ_END_BOSS_SPIKES);
     }
@@ -717,14 +732,14 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             return;
         }
         try {
-            lockPostCapsulePlayerUp(services.playerQuery().mainPlayerOrNull());
-            lockPostCapsulePlayerUp(services.playerQuery().nativeP2OrNull());
+            lockPostCapsulePlayerUp(services.playerQuery().mainPlayerOrNull(), false);
+            lockPostCapsulePlayerUp(services.playerQuery().nativeP2OrNull(), true);
         } catch (RuntimeException ignored) {
             // Partial object-unit harnesses may not provide player-query services.
         }
     }
 
-    private void lockPostCapsulePlayerUp(PlayableEntity player) {
+    private void lockPostCapsulePlayerUp(PlayableEntity player, boolean nativeSidekick) {
         if (player instanceof AbstractPlayableSprite sprite) {
             // loc_76270 calls Restore_PlayerControl/2 before its separate
             // controller lock: results' object_control=$81 must not survive.
@@ -739,7 +754,21 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             sprite.setAnimationTick(0);
             sprite.setHighPriority(true);
             visualControlOwners.acquire(sprite).setControlLocked(true);
-            visualControlOwners.acquire(sprite).setForcedInputMask(AbstractPlayableSprite.INPUT_UP);
+            // loc_76270 (sonic3k.asm:157224-157228) writes $0101 to both
+            // logical pad words after the player slots have already run.
+            int up = AbstractPlayableSprite.INPUT_UP;
+            if (nativeSidekick) {
+                PlayableSpriteInternalAccess.lockController2WithScriptedLogicalInput(sprite, up, up);
+            } else {
+                PlayableSpriteInternalAccess.writeScriptedLogicalInput(sprite, up, false);
+            }
+            // sub_8638A/sub_8639C faces each visible native player toward
+            // the ship without changing the existing vertical flip.
+            if (!nativeSidekick || sprite.isRenderFlagOnScreen()) {
+                boolean left = state.x < (sprite.getCentreX() & 0xFFFF);
+                sprite.setDirection(left ? Direction.LEFT : Direction.RIGHT);
+                sprite.setRenderFlips(left, sprite.getRenderVFlip());
+            }
         }
     }
 

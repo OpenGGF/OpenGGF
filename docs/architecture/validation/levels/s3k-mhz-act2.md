@@ -1627,3 +1627,15 @@ surface on the next pass. `TestS3kMhzMushroomCapRewind` exercises restored
 riders and bounce state. The standalone Sonic/Tails MHZ9 replay observes
 the corrected Tails support and launch. Broader route, donor/team, viewport
 and native pixel coverage remain open.
+
+### Arena pillar and spike art — 2026-12-02
+
+The arena background event submits the Pillar archive at `loc_5535A`
+(sonic3k.asm:113053-113062). The encounter's one-shot Spikes producer
+follows at `loc_76896` (sonic3k.asm:157738-157744). Both requests use the
+physical KosM queue and publish to their native pattern destinations.
+`TestSonic3kMHZEvents` checks order, both sides of the camera gates, and
+one submission per archive for Sonic, Tails, Knuckles and the native pair.
+It also checks the resident Pillar pattern after DMA. These are bounded
+arena checks. The inherited cold-route, donor and whole-scene presentation
+obligations remain open.
