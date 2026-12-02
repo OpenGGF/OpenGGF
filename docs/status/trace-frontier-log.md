@@ -135627,3 +135627,41 @@ are identical. The candidate passes 72 of 75 selected cases, including both
 green sanctuary replays and all 61 S3K keep-green cases. The three remaining
 strict replay assertions complete their comparison gates with zero execution
 errors, skips or comparison warnings.
+
+## 2026-12-02 — Legacy S3K complete-run entry branches
+
+The verified original Sonic-and-Tails BK2 observes `loc_1BE7A`
+(sonic3k.asm:38205-38212) on the LRZ3, Death Egg 1 and Death Egg boss entries.
+First PreLevel at completed inputs 380391 and 459444 latches `Act3_flag=$FF`
+for LRZ3 and the Death Egg boss. `loc_62B6` (sonic3k.asm:7762-7767) uses
+that flag to skip title assembly. The Death Egg 1 entry at 415198 observes a
+zero flag and the normal title. For that entry, `loc_1BF70`
+(sonic3k.asm:38267-38286) computes the start-table camera's X bias before
+subtracting `$A0`. These samples match the original fixtures' row-zero clocks,
+cameras and player positions.
+
+The three fixtures declare their observed placement branch. The two titleless
+entries also declare the observed flag, with no ring or timer bank in the
+metadata. The declaration uses the existing production startup and titleless
+provider. The strict Java 25 comparisons use the same physics, auxiliary and
+hardware timing files in both arms on composed tree `b6008b2dba`.
+
+- Legacy HPZ22 reaches the full comparison gate at 15,960 of 16,260 rows.
+  Previously, the extra title-owned teleporter request produced a full module
+  FIFO and stopped replay after 3,502 rows. The first non-ring mismatch moves
+  from row 34 (direct Kosinski busy) to row 412 (player Y `$0481/$048B`). The
+  predecessor's ring bank still differs at row zero, 144/0.
+- Legacy DEZ reaches the same full gate at 6,040 of 6,103 rows. The first
+  non-ring mismatch moves from row zero (camera Y `$0010/$0020`) to row 1374
+  (Tails X `$053B/$053A`). Groups fall from 722 to 582. The predecessor's
+  ring bank still differs at row zero, 1/0.
+- Legacy SSZ reaches the same full gate at 44,083 of 44,147 rows. Its first
+  mismatch moves from row zero (camera X `$0040/$0018`) to row 969 (player
+  mapping frame `$07/$08`). Groups fall from 8,146 to 8,144.
+
+Legacy HPZ remains red at row 2459. Its unmanifested replay gives `loc_659CC`
+(sonic3k.asm:133808-133820) `$00000E2E` for the small Death Egg's RNG reseed.
+The native callback reads `$00060E2E`. An isolated manifest-backed probe using
+existing clock reconstruction moves the mismatch past the collapsing-column
+landing to row 4618 and reduces error groups from 3,485 to 2,013. The checked-in
+legacy fixture retains its original layout and clock rules.

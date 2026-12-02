@@ -2311,6 +2311,10 @@ The [teleporter balance check](trace-frontier-log.md#2026-12-02--sky-sanctuary-t
 in `TestS3kSszTeleporterPads` covers the cartridge's rider balance width and
 its wider collision extent on a ROM-placed pad.
 
+The [legacy complete-run entry checks](trace-frontier-log.md#2026-12-02--legacy-s3k-complete-run-entry-branches)
+verify the LRZ3, Death Egg 1 and Death Egg boss start branches and record their
+remaining standalone replay frontiers.
+
 SSZ presentation fixes (2026-09-30): the [Act1 matrix](../architecture/validation/levels/s3k-ssz-act1.md#ssz-presentation-fixes-2026-09-30)
 tracks the seven requested local corrections and focused validation. The opening
 Death Egg now uses its native skyline sprite mask, and bridge rendering covers

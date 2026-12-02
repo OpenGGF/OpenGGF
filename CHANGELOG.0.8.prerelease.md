@@ -2512,6 +2512,9 @@ under the matching area heading; see the
   The attempt-report tests reuse the fixture resolver's override property name,
   preserving the guard that keeps the property literal confined to the resolver
   and its direct test.
+  The legacy Lava Reef and Death Egg entry replays now select the cartridge's
+  observed startup branches, including the LRZ3 title skip and the Death Egg 1
+  start-table camera.
 
 - **Fresh-level admission:** named phases expose title completion, initial
   boundary publication and player assembly while preserving their existing
