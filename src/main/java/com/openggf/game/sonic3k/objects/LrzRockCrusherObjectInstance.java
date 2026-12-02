@@ -207,6 +207,9 @@ public final class LrzRockCrusherObjectInstance extends AbstractObjectInstance
                 return;
             }
             initialise();
+            // Obj_LRZRockCrusher ends in CreateChild1_Normal. loc_901D0 starts
+            // routine 0 on the next object pass (sonic3k.asm:197151-197170).
+            return;
         }
         art.service(services());
         switch (routine) {

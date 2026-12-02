@@ -126228,3 +126228,30 @@ with 15 explicit selectors. All 106 focused cases pass, including the
 two guards and all 60 S3K keep-green cases. The four replay assertions
 are the only failures, with zero skips, execution errors or trace
 warnings. Reports are in `target/l1-fragment`.
+
+## 2026-12-02 — S3K Lava Reef crusher entry wall
+
+`Obj_LRZRockCrusher` (sonic3k.asm:197095-197155) sets the far camera
+bounds and ends its entry pass by creating children. Routine 0
+`loc_901F4` (sonic3k.asm:197170-197200) starts moving the near bounds
+on the following pass. In the cold native movie, Tails's boundary
+check on frame 6568 reads minimum X of zero. He keeps X `$0C7E` and
+speed `-$0200` before the crusher raises the minimum to `$0DC6`.
+Tails first clamps on frame 6569. The engine's earlier write made him
+clamp one frame early. The object witness fails on the old entry code
+and passes with the two dispatches separated.
+
+`TestS3kLrzCompleteRunTraceReplay` advances from frame 6568 Tails X
+(`$0C7E/$0DD2`) to frame 6804 camera X (`$0EA0/$0E9F`).
+The full gate compares 38,637 of 38,755 rows in both runs. The fix
+removes exactly three field-row errors without adding any. Both
+powered Knuckles LRZ leaves and the Tails LRZ2 control keep the same
+row counts and field-row errors.
+
+The matched Java 25 runtime uses `b7c295e81d` with L2 `dd1322c027`,
+L7 `be901d89cc` and `f810587b13`, and the local `6eabcd586b` changes.
+The queued `-Dmse=off -Ptrace-replay-r7` run passes all 121 focused
+cases, including the crusher route and rewind witnesses, both guards and
+60 S3K keep-green cases. Four pre-existing strict replay assertions
+complete with zero execution errors, skips or comparison warnings.
+Reports are in `target/l1-crusher-entry`.

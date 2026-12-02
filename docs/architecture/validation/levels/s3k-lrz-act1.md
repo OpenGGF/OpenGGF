@@ -77,6 +77,15 @@ Historical slice3 baseline: **21 built a `PlaceholderObjectInstance`**, `$9A` an
 3a and 3c, 83 after `$21`, 77 after `$22`, 75 after `$9C`); 331 live rings (332 records minus
 the leading `(0,0)` sentinel). The baseline only ratchets down.
 
+## Rock crusher camera bounds on entry (2026-12-02)
+
+`Obj_LRZRockCrusher` (sonic3k.asm:197095-197155) sets the maximum X
+and target maximum Y before creating its children. `loc_901F4`
+(sonic3k.asm:197170-197200) starts moving the minimum bounds on the
+following object pass. `TestLrzRockCrusher` checks both dispatches
+with different camera positions. The complete Sonic and Tails replay
+crosses this handoff while Tails is still recoiling.
+
 ## Collapsing slab and crusher cleanup (2026-12-01)
 
 `TestSolidObjectManager.lrzSlabSkipsOnlyTheCollapsePassAndResolvesBeforeFinalRelease`
