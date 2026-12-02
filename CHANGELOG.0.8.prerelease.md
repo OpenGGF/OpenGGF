@@ -28,6 +28,8 @@ under the matching area heading; see the
   camera's object range.
   The spiral tube preserves controller history and separate pad locks while
   it carries riders.
+  Tails can duck while slowing down during a movement lock and returns to
+  his walking animation when Down and both horizontal directions are clear.
 
 - **Sonic 3 & Knuckles path markers** apply collision and sprite priority
   changes from their loaded object slots.

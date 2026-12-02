@@ -5711,6 +5711,14 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// + not left/right + not on object → enter duck animation.
 		PlayerMovementRules movementRules = playerMovementRulesOrNull();
 		short movingThreshold = (movementRules != null) ? movementRules.groundPose().movingCrouchThreshold() : 0;
+		boolean publishLockedCpuRollAnimation = movingThreshold > 0 && moveLockActiveAtDispatch
+				&& sprite.isCpuControlled() && !sprite.isSliding() && sprite.getForcedAnimationId() < 0;
+		if (publishLockedCpuRollAnimation && !inputDown && !inputRawLeft && !inputRawRight
+				&& sprite.getAnimationId() == getDuckAnimId()) {
+			// loc_14FAA (sonic3k.asm:28521-28525) restores Walk when the held directions clear.
+			int walk = sprite.resolveAnimationId(CanonicalAnimation.WALK);
+			if (walk >= 0) sprite.setAnimationId(walk);
+		}
 		boolean nativePlayerSlotOnObject = sprite.isOnObject();
 		int movingCrouchSpeed = preRollGroundSpeed != NO_PRE_FRICTION_SNAPSHOT
 				? preRollGroundSpeed
@@ -5744,6 +5752,14 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			sprite.setCrouching(true);
 			sprite.setLookingUp(false); // the later Roll Duck write replaces Move's LookUp
 			sprite.setBalanceState(0);
+			if (publishLockedCpuRollAnimation) {
+				// Tails_Roll consumes the resolved CPU input from this movement
+				// dispatch after Tails_InputAcceleration_Path skips the Move pose.
+				// Publish the raw Roll write here while the logical input is live.
+				// Tails_Roll (sonic3k.asm:28498-28515).
+				int duck = getDuckAnimId();
+				if (duck >= 0) sprite.setAnimationId(duck);
+			}
 			return;
 			}
 		}

@@ -126087,3 +126087,49 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dopenggf.surefire.reports=target/l9/hcz-spin-pose/surefire \
   -Dopenggf.trace.reports=target/l9/hcz-spin-pose/trace test -B
 ```
+
+## 2026-12-02 — Tails' low-speed Duck write survives movement lock
+
+In the standalone Sonic and Tails CNZ movie, BK2 input 140118 is raw
+frame 8248 at `Level_frame_counter=$2039`. The locked-on ROM enters
+`loc_14F94` (sonic3k.asm:28510-28515) with `move_lock=$000B`,
+`Ctrl_2_held_logical=$02`, `D0=$006C`, and status `$01`. At
+`locret_14FA8` the animation has changed from Walk `$00` to Duck `$08`.
+`Animate_Tails` (sonic3k.asm:29393-29417) resets the script cursor and
+timer, then `loc_158C0` (sonic3k.asm:29431-29433) publishes mapping
+`$99`. The move lock is `$000A` by animation dispatch. Tails retains
+Duck through frame 8256 and starts charging a spindash at 8257.
+
+`Tails_Stand_Path` (sonic3k.asm:27551-27567) calls `Tails_Roll` after
+`Tails_InputAcceleration_Path` (sonic3k.asm:27830-27837), whose move-lock
+branch suppresses its pose selection. The movement owner now publishes
+the Duck byte from the CPU player's current ground dispatch.
+`loc_14FAA` (sonic3k.asm:28521-28525) also restores Walk when Down and
+both horizontal directions clear. The focused test fails at the Duck
+write on the parent, fails at the Walk write with the Duck-only draft,
+and passes both with the paired correction.
+
+The independently matched run clears both animation fields on frames
+8248–8256 and advances from frame 8248 to frame 12229, Tails Y
+`$02CC/$02CD`. The same 36,512 keys are compared on the complete
+36,644-row gate. The bounded correction removes 43 differing field/row
+pairs and adds 18, all in the later divergent section. At frame 16700
+the engine's Tails is grounded at `$12D9,$0A0D` with Down alone and
+move lock active. Native Tails is airborne and rolling at
+`$14B8,$0B52` with Right+Down held. On the engine's path, the Duck
+write followed by the neutral Walk write restarts its script cursor.
+That clears 25 later mapping differences and adds 18 mapping
+differences on frames 16788–16789, 16794–16797, and 16800–16811.
+The later path and input already differ in the parent. The bounded
+correction adds no physics or raw-animation differences and moves no
+comparison gate.
+
+The queued Java 25 run on `cd418b5920` plus the pose change used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay`
+with the standalone CNZ, CNZ slice, CNZ release, AIZ and HCZ2 trace classes,
+the new CPU animation check, `TestScriptedVelocityAnimationProfile` and
+the four S3K keep-green classes. It passed 125 of 127 tests with no
+execution errors or skips. The standalone CNZ and inherited HCZ2
+assertions accounted for both failures. The CNZ release (all 27 cases),
+CNZ slice and AIZ control passed. Those three reports and the standalone
+HCZ2 report matched their parent payloads exactly.
