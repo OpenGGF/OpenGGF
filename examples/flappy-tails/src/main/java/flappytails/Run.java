@@ -272,7 +272,7 @@ final class Run {
     /**
      * A whole lap of the tour turns Tails Super for twenty seconds, as fifty rings and the emeralds
      * do in the game ({@code Tails_Transform}: the transformation sound and the invincibility
-     * theme): he glows, Flickies circle him, and pillars and badniks burst when he hits them.
+     * theme): his colours cycle, Flickies circle him, and pillars and badniks burst when he hits them.
      */
     private void goSuper() {
         superTicks = SUPER_FRAMES;
@@ -415,6 +415,8 @@ final class Run {
     int invulnerable() { return invulnerable; }
     int superTicks() { return superTicks; }
     boolean isSuper() { return superTicks > 0; }
+    /** Frames since Tails turned Super, or -1 when he is not. */
+    int superAge() { return superTicks > 0 ? SUPER_FRAMES - superTicks : -1; }
     String crashCause() { return crashCause; }
     List<Event> events() { return events; }
     List<Spill> spills() { return spills; }
