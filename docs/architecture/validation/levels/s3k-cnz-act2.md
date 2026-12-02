@@ -452,3 +452,13 @@ already returned. The placement remains latched.
 restored proximity and flash graph. These cases use the Sonic and Tails
 button variants. The matrix's broader configuration and presentation
 obligations still apply.
+
+## Cylinder retirement with a captured rider (2026-12-02)
+
+`TestS3kCnzDirectedTraversalHeadless#cnzCylinderRangeRetirementLeavesNativeSidekickCaptureOnTheSamePass`
+uses the real object manager to carry a prior standing bit into an
+offscreen capture. It checks that the cylinder leaves the object manager
+while Tails retains the grounded, CPU-allowed object-control state written
+on that pass. Existing cylinder and rider rewind tests cover ordinary
+cleanup and restoration. The CNZ zone slice exercises this boundary on
+the recorded Sonic and Tails route.

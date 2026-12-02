@@ -24,6 +24,8 @@ under the matching area heading; see the
   preserving the allocation order for later objects and spilled rings.
   Trace replay now compares complete gameplay rows where a Tails animation
   restart publishes the same sprite mapping twice.
+  Cylinders preserve their last native rider update when they leave the
+  camera's object range.
 
 - **Sonic 3 & Knuckles path markers** apply collision and sprite priority
   changes from their loaded object slots.

@@ -780,6 +780,30 @@ public class TestS3kCnzDirectedTraversalHeadless {
     }
 
     @Test
+    void cnzCylinderRangeRetirementLeavesNativeSidekickCaptureOnTheSamePass() {
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_CNZ, 0)
+                .build();
+        AbstractPlayableSprite sidekick = ensureCnzSidekick();
+        prepareRiderForCylinderStanding(sidekick, 0x38C0, 0x0800);
+        ObjectManager objectManager = GameServices.level().getObjectManager();
+        CnzCylinderInstance cylinder = new CnzCylinderInstance(new ObjectSpawn(
+                0x38C0, 0x0800, Sonic3kObjectIds.CNZ_CYLINDER, 0x01, 0, false, 0));
+        objectManager.addDynamicObject(cylinder);
+        cylinder.onSolidContact(sidekick, new SolidContact(true, false, false, true, false), 0);
+
+        sidekick.setRenderFlagOnScreen(false);
+        sidekick.setAir(true);
+        fixture.camera().setX((short) 0x3A00);
+        objectManager.update(0x3A00, fixture.sprite(), List.of(sidekick), 1);
+
+        assertFalse(objectManager.getActiveObjects().contains(cylinder));
+        assertTrue(sidekick.isObjectControlled(), "range deletion preserves the P2 capture from sub_324C0");
+        assertTrue(sidekick.isObjectControlAllowsCpu());
+        assertFalse(sidekick.getAir());
+    }
+
+    @Test
     void cnzCylinderMaintainsIndependentRiderStateForPlayerAndSidekick() {
         HeadlessTestFixture fixture = HeadlessTestFixture.builder()
                 .withZoneAndAct(Sonic3kZoneIds.ZONE_CNZ, 0)

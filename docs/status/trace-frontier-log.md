@@ -125949,3 +125949,47 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dopenggf.surefire.reports=target/l9/cnz-resume-hold/surefire \
   -Dopenggf.trace.reports=target/l9/cnz-resume-hold/trace test -B
 ```
+
+## 2026-12-02 — CNZ cylinder keeps the native rider write on retirement
+
+At raw frame 31217 in the CNZ zone slice, original BK2 input 129269
+executes Tails with status `$0B` and object control `$00`. Cylinder
+slot 6 still holds `loc_32188`. Its retained P2 standing bit admits a
+capture through `loc_324E2` (sonic3k.asm:68042-68057), clearing air and
+writing object control `$03`. At the end of the row, Tails has status
+`$09` and the cylinder slot is empty. On the next row the native Tails
+CPU moves him to `$7F00,$0000` and writes status `$02` and object control
+`$81`. The native capture was taken in BizHawk 2.11 with the verified
+locked-on ROM.
+
+The cylinder now calls its existing solid helper at the native checkpoint
+in `loc_32188` (sonic3k.asm:67701-67726) and evaluates its saved placement
+X at the `loc_321D8` tail. `Sprite_OnScreen_Test2`
+(sonic3k.asm:37321-37336) clears placement and frees the slot, preserving
+the native riders' same-pass writes. Ordinary unload still cleans up
+owned riders, and the range retirement also cleans up extension riders.
+The focused real-manager test reproduces and checks the native capture
+and retirement boundary.
+
+The completed December 1 runs on `436d8719b5` plus the exact harness and
+cylinder sources qualify this checkpoint. The resumed harness-only run
+provides the comparison against `e699e544ae`. Adding the cylinder
+change removes the two fields on frame 31217 and matches every comparison
+on the same 39,878-key, 40,064-row gate. The standalone CNZ, AIZ, HCZ2
+and release replay reports are identical to their matched controls.
+The segment selection passes 138 of 140 cases, including 60 S3K
+keep-greens. The standalone CNZ and HCZ2 assertions remain. All 27
+release cases pass. Both selections find the verified S3K ROM and
+finish with zero execution errors or skips. The isolated cylinder
+assertion fails with the earlier unload behavior.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kCnzZoneSliceTraceReplay,TestS3kSonicTailsCnzSegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestCnzCylinderInstance,TestS3kCnzDirectedTraversalHeadless,TestS3kCnzHczRiderRewindMaps,TestTraceReplayStartPositionPolicy#s3kCompleteRowDispatchesSidekickWalkEvenWhenItsMappingRepeats,TestBuildToolingGuard#traceReplaySchedulingDoesNotInferPhaseFromFirstRowOutcomeValues,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-slice-final/segments/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-slice-final/segments/trace test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS3kCnzTraceReplay' \
+  -Dopenggf.surefire.reports=target/l9/cnz-slice-final/replay/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-slice-final/replay/trace test -B
+```
