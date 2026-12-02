@@ -280,7 +280,7 @@ public final class CdRunReplaySession {
     }
 
     public void beginContinueRow(int physicalRow) {
-        if (!startsFromBackupRam() || segment != 0 || physicalRow > movieRow) {
+        if (readinessPort == null || !startsFromBackupRam() || segment != 0 || physicalRow > movieRow) {
             throw new IllegalStateException("Outside the represented Sonic CD Continue window");
         }
         readinessPort.beginRawFrame(physicalRow);

@@ -195,14 +195,8 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
                             + "SpawnObjects, RunObjects, LevelScroll, PaletteCycle (Level/Main.asm:246, 312, "
                             + "333-335, 400-425, 837)",
                     () -> {
-                        // LevelStart clears the clock and waits for PLCs (Level/Main.asm:178-184, 253-259).
-                        // Its measured load base also covers FadeFromBlack (Level/Palette Fade.asm:12-32)
-                        // or the white entry fade. Install that base at Level_MainLoop's first VSync
-                        // (Level/Main.asm:333-335), after any host fade while the stage was prepared.
-                        levelVIntCounter.establishAtStageStart(
-                                com.openggf.game.GameServices.level().getObjectManager(),
-                                loadClockTiming.get(), this::stageLoad);
-                        CdFirstMainLoopIteration.run();
+                        CdFirstMainLoopIteration.run(objects ->
+                                levelVIntCounter.establishAtStageStart(objects, loadClockTiming.get(), this::stageLoad));
                         loadFrame.markFirstIterationRun();
                     }));
         }
