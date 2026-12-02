@@ -1334,3 +1334,17 @@ saw `$07D7`. `loc_1E45A` (sonic3k.asm:42038-42063) applies the incoming-radius
 snap, and `Tails_TouchFloor` (sonic3k.asm:29173-29210) adds the radius delta of
 `-1` while retaining `$EC00`. The corrected final Y is `$07BA`. The independent
 HCZ slice keeps its strict result. [Replay commands and residuals](../../../status/trace-frontier-log.md#2026-11-22--hcz-end-boss-platform-landing).
+
+## Spinning-column animation handoff (2026-12-02)
+
+`TestS3kHczSpinningColumn` checks that capture publishes the twist mapping
+while preserving the rider's animation frame index and timer. Its jump-release
+check still follows the native launch path. On the original Sonic and Tails
+movie, Tails recaptures into a retiring column with his Walk script active and
+resumes the same script phase on the next player pass.
+
+With the retained-results handoff from `af7bede766` composed in, the standalone
+Sonic and Tails HCZ2 replay compares all 14,149 keys on its 14,208-row gate and
+matches every comparison. This adds evidence for one cross-act team and route.
+Viewport, donor, roster, lifecycle, and native presentation breadth remain
+open. [Replay evidence](../../../status/trace-frontier-log.md#2026-12-02--hcz-spinning-column-preserves-the-animation-cursor).

@@ -126045,3 +126045,45 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
   -Dopenggf.surefire.reports=target/l9/cnz-resume-spiral/replay/surefire \
   -Dopenggf.trace.reports=target/l9/cnz-resume-spiral/replay/trace test -B
 ```
+
+## 2026-12-02 — HCZ spinning column preserves the animation cursor
+
+At raw frame 9020 of the standalone Sonic and Tails HCZ2 replay, original
+BK2 input 72095 reaches `loc_159A4` (sonic3k.asm:29534-29541) at
+`Level_frame_counter=$2302`. Walk publishes mapping `$08`. Later in the
+same object pass, `HCZSpinningColumn_CapturePlayer`
+(sonic3k.asm:68285-68300) writes Walk `$00`, and `PlayerTwist_UpdateFrame`
+(sonic3k.asm:68126-68141) publishes twist mapping `$55`. The native
+animation cursor and timer are `$01/$07` as the column retires. At frame
+9021, `Animate_Tails` (sonic3k.asm:29393-29410) consumes that cursor and
+publishes `$08` with timer `$06`.
+
+The engine also reset the cursor and timer at capture, so the next Walk
+dispatch returned to `$07`. The capture now leaves script advancement
+and restart to the player animator. The focused spinning-column test
+fails on the old cursor reset and passes with both the native twist
+mapping and the running script state preserved.
+
+The matched scratch composition combines lane parent `0bd8f5df54` with
+the production files from L2 handoff `af7bede766` and preserves the lane's
+CNZ changes in the shared level event manager. Its baseline exactly
+matches L2's standalone report. Removing just the cursor and timer stores
+clears all 18 animation groups, including both the Tails differences from
+9021 and the Sonic differences from 11487. The complete 14,208-row gate
+compares the same 14,149 keys. All 45 differing field/row pairs clear.
+The replay has zero warnings, errors, or skipped tests.
+
+The ordinary lane run passes 74 of 75 cases. All 60 S3K keep-greens, the
+eight column cases, the five rider-map rewind cases, and AIZ pass. The
+lane's standalone HCZ2 assertion stays at frame 6640 until L2's retained
+results work is composed in. It drops from 26 to eight groups and clears
+the same 45 mapping comparisons with no new differences. The complete
+gate, AIZ report and comparison warnings match their controls. Maven
+finds the verified ROMs and reports zero execution errors or skips.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kHczSpinningColumn,TestS3kCnzHczRiderRewindMaps,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/hcz-spin-pose/surefire \
+  -Dopenggf.trace.reports=target/l9/hcz-spin-pose/trace test -B
+```
