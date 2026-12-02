@@ -126186,3 +126186,61 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dopenggf.trace.reports=target/trace-l11-frontiers \
   -Dtrace.print.summary=true test -B
 ```
+
+## 2026-12-02 — L11 elevator side stop, speed shoes and trigger bridge retirement
+
+Flying Battery's `loc_3CA9E` (sonic3k.asm:80584-80594) calls the sloped
+solid helper. The left-side branch at `loc_1E042`
+(sonic3k.asm:41513-41528) clears both speed words when the contact
+penetrates the left edge and X velocity is zero. At f21815 the descending
+car carries out the native five-pixel separation while clearing Tails'
+remaining $00F0 ground speed. The elevator uses the existing left-contact
+policy for this branch.
+
+The Launch Base monitor in slot 25 gives Sonic speed shoes at f4237.
+`Monitor_Give_SpeedShoes` (sonic3k.asm:40860-40877) overwrites the three
+speed words with $C00/$18/$80 while Super stays active. At f4238 Sonic
+moves with X speed $00E1 and Tails reads its high byte in
+`loc_13C88` (sonic3k.asm:26619-26626), stepping to X $1658. The
+stock S3K participant now uses the existing native speed bank for the
+shoe award, the water edges, and the expiry writer.
+
+IceCap's triggered bridges clear their respawn address in `loc_20B40`
+(sonic3k.asm:45339-45347), so the placement stays occupied after the
+live object retires. The earlier engine respawned two collapsed bridges
+and occupied the slots the button and path platform needed. At f7266
+the native platform occupies slot 5, before the wall that eventually
+uses slot 7. In that order the platform carries Sonic first and the
+wall separates him to X $5BA5 in the same f8087 pass.
+
+Three new witnesses fail on the parent. The focused four-class check
+with the exact source passes 43 tests, including the original FBZ
+object-loop, native speed-bank and bridge compatibility coverage.
+
+| Replay | Prior first error | Candidate first error | Grouped errors | Compared / planned rows | Field/row pairs removed / added |
+| --- | --- | --- | --- | --- | --- |
+| FBZ Sonic+Tails segment | f21815 `tails_g_speed` ($0000/$00F0) | f22343 `tails_y_sub` ($0B00/$8B00) | 1,714 → 1,713 | 33,712 / 33,834 | 4 / 0 |
+| LBZ Sonic+Tails segment | f4238 `tails_x` ($1658/$1659) | f5971 `tails_x_speed` ($0000/−$1DCC) | 6,975 → 4,739 | 32,581 / 32,740 | 172,636 / 42,814 |
+| ICZ Sonic+Tails segment | f8087 `x` ($5BA5/$5BA9) | f9928 `y_speed` (−$002B/$0000) | 1,963 → 1,960 | 17,947 / 18,043 | 4 / 0 |
+
+The baseline is `c4f310334b`. Both arms retain L1's
+`a46c646a08` and `72e835248e` in the disposable comparison tree.
+All seven reports reach their full gate with the same row totals,
+gameplay field inventory and auxiliary coverage. The LBZ slice, AIZ,
+HCZ and HCZ2 comparison payloads are identical. All added LBZ pairs
+occur on previously divergent rows. The LBZ field inventory gains
+only the pending-submission bookkeeping entry at f32717. The ICZ
+slice measurement still awaits L1's published frost fix.
+
+The queued Java 25 run used the verified locked-on ROM. It passed
+178 of 182 tests, including all 60 required S3K cases. The four
+remaining failures are strict replay assertions, with zero execution
+errors, comparison warnings or skips.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestFbzElevator,TestFbzElevatorObjectManagerIntegration,TestFbzMagneticPlatformObjectManagerIntegration,TestNativePlayerSpeedWords,TestS3kCharacterSpeeds,TestSpeedShoesTimer,TestSonic3kSuperStateRewind,TestS3kCollapsingBridgeParity,TestS3kIczPathFollowPlatformObject,TestS3kIcz1PathFollowPlatformHeadless,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay' \
+  -Dopenggf.surefire.reports=target/surefire-l11-round4 \
+  -Dopenggf.trace.reports=target/trace-l11-round4 \
+  -Dtrace.print.summary=true test -B
+```

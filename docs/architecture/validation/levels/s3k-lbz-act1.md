@@ -171,3 +171,11 @@ checks that an active Super form retains its ring counter during a hurt
 dispatch. `loc_122BE` (sonic3k.asm:24479-24506) omits ordinary powered
 control, including when that pass lands. The live Sonic+Tails segment
 covers the cup's ejection and the ring count before normal control resumes.
+
+## Speed shoes during Super (2026-12-02)
+
+`TestNativePlayerSpeedWords#s3kShoesReplaceThePoweredBankAndSurvivePlayerRewind`
+checks the shoe award, expiry and player restoration. The Sonic+Tails
+segment checks the native monitor award and the resulting Tails flight
+step. The ordinary S3K roster uses the native speed words while the
+monitor, water transitions and shoe expiry own their writes.

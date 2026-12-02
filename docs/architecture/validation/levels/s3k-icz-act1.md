@@ -869,3 +869,11 @@ counter if Player 1 releases both horizontal directions. After a new
 full hold, the stock direction check starts movement away from the
 nearest native player. The Sonic+Tails segment exercises the released
 input at a still-active side contact.
+
+## Triggered bridge placement retirement (2026-12-02)
+
+`TestS3kCollapsingBridgeParity#triggeredIczBridgeFallRetiresWithItsPlacementLatched`
+checks the falling parent's removal after a trigger. The Sonic+Tails
+segment crosses the two collapsed bridges again, preserving the
+native slot order when the path platform carries Sonic into the wall.
+The separate early-slot frost-capture frontier remains with L1.

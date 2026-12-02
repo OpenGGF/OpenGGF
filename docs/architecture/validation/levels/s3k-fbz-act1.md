@@ -827,3 +827,11 @@ checks the lifetime with an empty cage outside the vertical viewport.
 horizontal distance after player processing. The replay moves the camera
 far enough vertically to exercise the retained cage and Sonic's return
 into its capture range.
+
+## Elevator left-side stop (2026-12-02)
+
+`TestFbzElevatorObjectManagerIntegration#descendingCarClearsGroundSpeedForAnAirborneZeroXSpeedLeftContact`
+runs the car's sloped solid through the object loop. It covers the
+horizontal separation, clearing both speed words with zero incoming X
+velocity, and preserving the airborne state and Y velocity. The
+Sonic+Tails segment observes the same contact while Tails is falling.

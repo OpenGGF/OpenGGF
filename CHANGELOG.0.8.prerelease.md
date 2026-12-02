@@ -47,12 +47,18 @@ under the matching area heading; see the
   level's look-up camera bias, and Launch Base's trigger bridge keeps its
   riders latched while its solid check is offscreen.
   Super Sonic's ring clock pauses during the Launch Base cup's hurt dispatch.
+  Speed shoes replace the current movement speeds when the monitor awards
+  them during Super.
 
 - Releasing a spindash keeps the current velocity until rolling movement.
   In Flying Battery, a spike's left face clears stored inertia even at zero X velocity.
   The vertical wire cage follows the cartridge's Player 2 capture check
   when a new Player 1 cage pose changes the art footprint. Wire cages stay
-  available when the camera moves vertically out of view.
+  available when the camera moves vertically out of view. Flying Battery's
+  elevators can also clear stored ground speed during a left-side stop.
+
+- IceCap's triggered collapsing bridges stay retired when the camera returns,
+  preserving the original order of the path platform and its breakable walls.
 
 - Super and Hyper Sonic use the original single balance pose at ledges in
   Sonic 3 & Knuckles.

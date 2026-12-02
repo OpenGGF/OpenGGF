@@ -13,6 +13,7 @@ import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.StubObjectServices;
+import com.openggf.sprites.playable.Tails;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -78,6 +79,28 @@ class TestFbzElevatorObjectManagerIntegration {
         harness.manager().update(0, null, null, 2);
         assertEquals(0x702, car.getCentreY());
         assertTrue(harness.manager().activeObjectsOfType(FbzElevatorObjectInstance.Car.class).isEmpty());
+    }
+
+    @Test
+    void descendingCarClearsGroundSpeedForAnAirborneZeroXSpeedLeftContact() {
+        Harness harness = harness(0x1000);
+        var car = new FbzElevatorObjectInstance.Car(0x1000, 0x700, 16, 1);
+        harness.manager().addDynamicObjectAtSlot(car, 40);
+        var tails = new Tails("tails", (short) 0, (short) 0);
+        tails.setCentreX((short) (0x1000 - 0x36));
+        tails.setCentreY((short) (0x701 - 27));
+        tails.setAir(true);
+        tails.setXSpeed((short) 0);
+        tails.setYSpeed((short) 0x510);
+        tails.setGSpeed((short) 0xF0);
+
+        harness.manager().update(0x1000, tails, List.of(), 1, false, true, true);
+
+        assertEquals(0x1000 - 0x3B, tails.getCentreX());
+        assertEquals(0, tails.getXSpeed());
+        assertEquals(0, tails.getGSpeed(), "loc_1E056 clears both speed words at an interior left-side contact");
+        assertEquals(0x510, tails.getYSpeed());
+        assertTrue(tails.getAir());
     }
 
     @Test

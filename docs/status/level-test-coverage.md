@@ -3020,3 +3020,9 @@ simultaneous AIZ1 hollow-tree ride, new direction presses with overlapping
 inputs during HCZ1 Mega Chopper capture, and DEZ2 collision path selection
 with synthetic spring subtypes. The DEZ2 cartridge placements all use
 subtype $02. Existing team, width, donor and route obligations still apply.
+
+The 2026-12-02 Sonic+Tails segment checks cover the
+[FBZ1 elevator stop](../architecture/validation/levels/s3k-fbz-act1.md#elevator-left-side-stop-2026-12-02),
+[LBZ1 powered shoe award](../architecture/validation/levels/s3k-lbz-act1.md#speed-shoes-during-super-2026-12-02)
+and [ICZ1 trigger bridge retirement](../architecture/validation/levels/s3k-icz-act1.md#triggered-bridge-placement-retirement-2026-12-02).
+The act matrices retain the other route and configuration obligations.
