@@ -78,8 +78,9 @@ twice is identical.
 
 Clear all five zones and Tails turns Super for twenty seconds, as fifty rings and the
 emeralds make him in the game: the transformation sound (`sfx_SuperTransform`), the
-invincibility theme, a golden glow, a trail of sparkles and four Flickies circling him, the
-ROM's blue Flicky washed gold as his Super Flickies are. Pillars and badniks he touches burst
+invincibility theme, a trail of sparkles and four Flickies circling him. `SuperTails` reads the
+ROM's own palette cycles: Tails' fur steps through `PalCycle_SuperTails` every 12 frames, and
+his Flickies fade from blue to gold through `PalCycle_SuperSonic`. Pillars and badniks he touches burst
 into explosions; the ground bounces him back up. His theme plays on through the next zone's
 card; when it ends, the zone's music returns.
 
