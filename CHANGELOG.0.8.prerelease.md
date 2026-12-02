@@ -32,7 +32,7 @@ under the matching area heading; see the
   entrance before their first forced step.
 
 - **Standalone Sonic 3 & Knuckles replays** carry the prior level's Act 3
-  rings when the recording observes its ring persistence flag. The
+  rings and elemental shield when the recording observes its ring persistence flag. The
   destination screen event applies the bank at the native boundary. Gumball,
   Pachinko and Slots keep the rings of the level they were opened from.
 

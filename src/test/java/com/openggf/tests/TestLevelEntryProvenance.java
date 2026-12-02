@@ -141,13 +141,17 @@ class TestLevelEntryProvenance {
         }
         switch (segment) {
             case "hpz22" -> {
+                assertEquals(com.openggf.game.ShieldType.LIGHTNING, fixture.sprite().getShieldType());
                 assertEquals(1, lava.size());
                 assertSame(lava.getFirst(), manager.activeObjectsOfType(
                         com.openggf.game.sonic3k.objects.LrzBossLavaSurfaceObjectInstance.class).getFirst(),
                         "LRZ3_BackgroundInit's original lava surface survives both bootstrap phases");
                 assertAct3RingsAreConsumedOnce(233);
             }
-            case "dez23_8" -> assertAct3RingsAreConsumedOnce(163);
+            case "dez23_8" -> {
+                assertEquals(com.openggf.game.ShieldType.LIGHTNING, fixture.sprite().getShieldType());
+                assertAct3RingsAreConsumedOnce(163);
+            }
             case "ssz" -> assertTrue(fixture.sprite().isControlLocked(), "DEZ1's loc_44A26 locks P1");
             case "ddz" -> {
                 assertEquals(0x800, fixture.sprite().getGSpeed(), "loc_5D8BC installs the ending pose speed");
@@ -181,6 +185,26 @@ class TestLevelEntryProvenance {
         TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
         LevelContinuationCarry.restoreCounters(GameServices.level());
         assertEquals(12, state.getRings());
+        assertNull(fixture.sprite().getShieldType(), "the stale Saved2 word is not an Act 3 bank");
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void unrecordedSaved2StatusGivesNoShield(@TempDir Path dir) throws Exception {
+        var trace = act3Trace(dir, "255", "");
+        bootAct3Destination();
+        TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+        assertNull(fixture.sprite().getShieldType());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"16,FIRE", "32,LIGHTNING", "33,LIGHTNING", "64,BUBBLE", "112,FIRE"})
+    @RequiresRom(SonicGame.SONIC_3K)
+    void act3FlagRestoresTheSavedElementalShield(int status, String shield, @TempDir Path dir) throws Exception {
+        var trace = act3Trace(dir, "255", ",\"saved2_status_secondary\":" + status);
+        bootAct3Destination();
+        TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+        assertEquals(shield, fixture.sprite().getShieldType().name());
     }
 
     @Test
@@ -203,6 +227,7 @@ class TestLevelEntryProvenance {
         TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(trace, fixture, false);
         LevelContinuationCarry.restoreCounters(GameServices.level());
         assertEquals(12, state.getRings());
+        assertNull(fixture.sprite().getShieldType(), "the predecessor's exit owns a run-chain shield");
     }
 
     private LevelState bootAct3Destination() {
@@ -213,13 +238,17 @@ class TestLevelEntryProvenance {
     }
 
     private static TraceData act3Trace(Path dir, String flag) throws Exception {
+        return act3Trace(dir, flag, ",\"saved2_status_secondary\":33");
+    }
+
+    private static TraceData act3Trace(Path dir, String flag, String saved2) throws Exception {
         var file = dir.resolve("metadata.json");
         String flagField = flag.equals("missing") ? "" : ", \"act3_flag\": " + flag;
         Files.writeString(file, """
                 {"trace_schema":5,"game":"s3k","zone":"dez","zone_id":23,"act":1,
                  "level_entry_placement_source":"start_table","start_x":"0x0360","start_y":"0x0020",
-                 "level_entry_ram":{"act3_ring_count":163%s}}
-                """.formatted(flagField));
+                 "level_entry_ram":{"act3_ring_count":163%s%s}}
+                """.formatted(flagField, saved2));
         return TraceFixtures.trace(TraceMetadata.load(file), List.of(TraceFixtures.frameWithCounters(0, 0)));
     }
 

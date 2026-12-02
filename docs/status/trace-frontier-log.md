@@ -134857,3 +134857,11 @@ the import.
 stage reloads it. Standalone Gumball, Pachinko and Slots segments start from the start
 table, and that path imported only emeralds, so every cold bonus segment failed on
 rings at row zero. The path now also imports the recorded count, once.
+
+## 2026-12-02 — Act 3 entry shield
+
+`loc_63C14` (sonic3k.asm:131250-131259) and `loc_7F310` (sonic3k.asm:169871-169879)
+save Player 1's `status_secondary` beside the Act 3 rings, and `loc_69E0`
+(sonic3k.asm:8311-8355) gives its elemental shield during the destination load.
+Standalone Lava Reef boss act and Death Egg act 3 entries now restore the recorded
+word under the same `act3_flag` condition as the rings.

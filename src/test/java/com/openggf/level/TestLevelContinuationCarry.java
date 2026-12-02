@@ -56,7 +56,7 @@ class TestLevelContinuationCarry {
         assertFalse(LevelContinuationCarry.bypassesInitialPresentation(manager));
         verifyNoInteractions(level);
         assertThrows(IllegalStateException.class,
-                () -> LevelContinuationCarry.installLoadedRingBank(manager, 127));
+                () -> LevelContinuationCarry.installLoadedBank(manager, 127, ShieldType.LIGHTNING, null));
         var adapter = new LevelTransitionRewindAdapter(transitions, new FreshLevelTransitionBoundaryController(), manager);
         var beforeEvent = adapter.capture();
         LevelContinuationCarry.restoreCounters(manager);

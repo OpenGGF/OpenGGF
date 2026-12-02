@@ -188,8 +188,12 @@ public final class TraceSegmentCarriedStateImport {
      * exit at loc_63C14 (sonic3k.asm:131250-131259) or loc_7F310
      * (sonic3k.asm:169871-169879). ScreenEvents consumes the bank at
      * loc_59B1C (sonic3k.asm:119410-119424) or loc_5A49A (sonic3k.asm:120364-120378).
+     *
+     * <p>The same exits save Player 1's status_secondary to
+     * Saved2_status_secondary, and loc_69E0 (sonic3k.asm:8311-8355) gives the
+     * elemental shield it holds. An unrecorded word gives none.
      */
-    static void importAct3RingsAtStandaloneLevelEntry(TraceMetadata metadata) {
+    static void importAct3BankAtStandaloneLevelEntry(TraceMetadata metadata, AbstractPlayableSprite player) {
         var ram = metadata.levelEntryRam();
         if (!"s3k".equals(metadata.game()) || ram == null) {
             return;
@@ -197,9 +201,21 @@ public final class TraceSegmentCarriedStateImport {
         int flag = ram.getOrDefault("act3_flag", 0);
         Integer rings = ram.get("act3_ring_count");
         var level = GameServices.levelOrNull();
-        if (flag > 0 && flag <= 0xFF && rings != null && rings >= 0 && rings <= 0xFFFF && level != null) {
-            LevelContinuationCarry.installLoadedRingBank(level, rings);
+        if (flag <= 0 || flag > 0xFF || level == null) {
+            return;
         }
+        boolean hasRings = rings != null && rings >= 0 && rings <= 0xFFFF;
+        ShieldType shield = savedShield(ram.getOrDefault("saved2_status_secondary", 0));
+        if (hasRings || shield != null) {
+            LevelContinuationCarry.installLoadedBank(level, hasRings ? rings : 0, shield, player);
+        }
+    }
+
+    /** loc_6A02 (sonic3k.asm:8326-8355) tests fire, then lightning, then bubble. */
+    private static ShieldType savedShield(int status) {
+        return (status & FIRE_SHIELD) != 0 ? ShieldType.FIRE
+                : (status & LIGHTNING_SHIELD) != 0 ? ShieldType.LIGHTNING
+                : (status & BUBBLE_SHIELD) != 0 ? ShieldType.BUBBLE : null;
     }
 
     /**
@@ -880,12 +896,7 @@ public final class TraceSegmentCarriedStateImport {
         }
         Integer shield = carried.player1ShieldStatus();
         if (player != null && shield != null && shield != 0) {
-            // loc_6A02 (sonic3k.asm:8326-8355) tests fire, then lightning,
-            // then bubble, and gives Player 1 that shield.
-            ShieldType type = (shield & FIRE_SHIELD) != 0 ? ShieldType.FIRE
-                    : (shield & LIGHTNING_SHIELD) != 0 ? ShieldType.LIGHTNING
-                    : ShieldType.BUBBLE;
-            player.giveShield(type);
+            player.giveShield(savedShield(shield));
         }
     }
 

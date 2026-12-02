@@ -314,7 +314,7 @@ live counters, predecessor physics rows nor destination identity can fill a
 gap. Timer conversion preserves the exact bank, without Saved's second
 decrement or forced frame59.
 
-The December 2 ruling adds a rings-only exception. At standalone level
+The December 2 rulings add the ring and shield words. At standalone level
 entry, `TraceSegmentCarriedStateImport` may stage an observed
 `act3_ring_count` when the recorded `act3_flag` is a nonzero byte.
 A zero or missing flag makes the recorded word ineligible, including a
@@ -322,6 +322,12 @@ stale nonzero word. The timer is comparison data and its presence is
 irrelevant to ring admission. `LevelContinuationCarry` stages the ring
 word without writing the live count. The destination event consumes it
 once and the transition snapshot captures its lifecycle for rewind.
+The same exits save Player 1's `status_secondary` to
+`Saved2_status_secondary`, which loc_69E0 (sonic3k.asm:8311-8355) reads during
+the destination load. Under the same flag condition a recorded
+`saved2_status_secondary` gives its fire, lightning or bubble shield through
+the load's own restore; an unrecorded word gives none. All four recorded
+Act 3 entries above hold `$21`, a lightning shield.
 Run-chain continuations use the bank created by their live predecessor's
 exit. `TestLevelEntryProvenance` exercises standalone and prepared
 destinations, including DEZ3 and LRZ3 consumption. `TestLevelContinuationCarry`
