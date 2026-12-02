@@ -272,7 +272,7 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
      * {@code spawnMode} is set for a checkpoint restart (1) and a time-warp arrival (2).
      * {@code LoadSectionArt} reads the camera {@code LevelScroll} just placed (Level/Main.asm:245-248).
      */
-    private com.openggf.game.timing.HardwareWorkSubmission stageLoad() {
+    private CdLoadTiming.StageInitialization stageLoad() {
         var level = com.openggf.game.GameServices.level();
         CdDiscDataSource source = disc == null ? null : disc.get();
         if (source == null || !(level.getCurrentLevel() instanceof com.openggf.game.soniccd.level.CdLevel cd)) {
@@ -284,15 +284,16 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
         try {
             boolean spawnModeSet = checkpointSpawn || arrival != null;
             boolean titleCardAlreadyLoaded = arrival != null || !titleCard;
-            int plc = 0;
+            byte[] file = null;
+            int plc = -1;
+            var entry = demo == null ? com.openggf.game.soniccd.level.CdStageCatalogue.entry(payload)
+                    : com.openggf.game.soniccd.level.CdStageCatalogue.entry(demo);
             if (spawnModeSet || titleCardAlreadyLoaded) {
-                byte[] file = source.readFile(fileName);
-                var entry = demo == null ? com.openggf.game.soniccd.level.CdStageCatalogue.entry(payload)
-                        : com.openggf.game.soniccd.level.CdStageCatalogue.entry(demo);
+                file = source.readFile(fileName);
                 plc = CdLoadTiming.levelStartPlc(file, entry, com.openggf.game.GameServices.camera().getX(),
                         spawnModeSet, titleCardAlreadyLoaded);
             }
-            return CdLoadTiming.stageLoad(source.assets().entry(fileName), plc);
+            return CdLoadTiming.stageInitialization(source.assets().entry(fileName), file, entry, plc);
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException("stage load identity for " + payload, e);
         }
