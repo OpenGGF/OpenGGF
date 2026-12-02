@@ -165,6 +165,7 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
     private boolean screenShaking; // ROM: Screen_Shaking_Flag
     private int sineCounter;
     private int currentVIntRunCount;
+    private boolean initDispatchPending = true;
 
     // ── Digger animation sequences (pre-expanded from ROM Ani_obj57 chained anims) ──
     // Speed byte is always 1, so each data frame shows for 2 ticks.
@@ -279,6 +280,13 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
 
     @Override
     protected void updateBossLogic(int vIntRunCount, PlayableEntity playerEntity) {
+        // Obj57_Init (s2.asm:65931-65973) returns after setup.
+        // The arena allocates the slot after RunObjects. The next object pass
+        // executes init, and Obj57_Main starts descent on the pass after that.
+        if (initDispatchPending) {
+            initDispatchPending = false;
+            return;
+        }
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         currentVIntRunCount = vIntRunCount;
 
@@ -823,7 +831,7 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
 
     /** Returns true when Screen_Shaking_Flag is active (descent phases). */
     public boolean isScreenShaking() {
-        return screenShaking;
+        return !initDispatchPending && screenShaking;
     }
 
     private void spawnEggPrison() {
@@ -961,6 +969,9 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
 
     @Override
     public int getCollisionFlags() {
+        if (initDispatchPending) {
+            return 0;
+        }
         // Collision only enabled during horizontal phase when countdown < $28
         if (state.routineSecondary == SUB6_HORIZONTAL && countdown <= COLLISION_ENABLE_THRESHOLD && countdown > 0) {
             return super.getCollisionFlags();
@@ -1000,6 +1011,9 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (initDispatchPending) {
+            return;
+        }
         PatternSpriteRenderer renderer = getRenderer(Sonic2ObjectArtKeys.MCZ_BOSS);
         if (renderer == null) return;
 

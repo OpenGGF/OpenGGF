@@ -125974,3 +125974,57 @@ The next level advance into OOZ1 is absent at BK2 170381 in LEVEL.
 All 24 earlier segment payloads are byte-identical. The added transition
 brings the total to 25 gap receipts with the same five timing assertions.
 Standalone MCZ qualification remains with L6.
+
+## 2026-12-02 — S2 Obj57 initial dispatch in the continuous Mystic Cave route
+
+The stock REV01 Sonic and Tails chain first reached MCZ2 in the prior
+checkpoint. A matched replay on local composition `7d1b8c8bda` with L5's
+published crate and monitor changes reproduced the missing OOZ1 admission
+at BK2 170381 and all 27 saved report payloads. The control and the exact
+`SpikeObjectInstance` source from L6's `bc7d91f0b9` both defeat the boss
+but leave Sonic at ($2225,$066C), left of the authored capsule at
+($22E0,$0660). Neither produces the results screen or an act-completion
+signal. The native results parent appears at MCZ2 f8127.
+
+The existing Obj81 width change from L7's `d76714201d` clears the early
+Tails landing at f4464 and lets the live capsule and results flow advance
+the chain to OOZ1. Both sides of the boss comparison include the published
+Obj36 and Obj81 source changes. No chain admission or carried state was
+changed.
+
+`LevEvents_MCZ2_Routine3` (s2.asm:21475-21490) allocates the boss slot.
+The next object pass executes `Obj57_Init` (s2.asm:65931-65973), which
+returns after setting position, velocity, collision and animation state.
+`Obj57_Main_Sub2` (s2.asm:66062-66073) moves the boss on the following
+pass. The engine previously moved at its first dispatch. In the ROM
+recording the slot appears at f6849, and the engine's extra $C000 fixed-point
+step moves the boss into the attack overlap at f7044, one pass early.
+The focused test fails on that fractional movement against the previous
+source. It checks contact and shake admission, the first descent step, and
+forward dispatch after restoring both pre-init and initialized snapshots.
+
+| Chain composition | First MCZ2 mismatch | MCZ2 groups | First OOZ1 mismatch | OOZ1 groups |
+| --- | --- | ---: | --- | ---: |
+| Prior L5 composition | f4012 mapping $72/$C2 | 80,180 | Unreached | |
+| With published Obj36 | f4464 Tails Y speed $0390/$0000 | 80,114 | Unreached | |
+| With published Obj36 and Obj81 | f7044 Sonic X speed -$00F0/+$00F0 | 18,756 | f0 dynamic-art edges | 213,012 |
+| With Obj57 initialization dispatch | f7089 Sonic X speed +$01D7/-$01D7 | 17,751 | f2896 dynamic-art edges | 205,765 |
+
+Each reached MCZ2 and OOZ1 gate compares all 8,610 and 11,557 rows,
+respectively, with zero comparison warnings. The Obj57 change preserves
+all 25 earlier segment and special-stage payloads byte for byte. On the
+matched composition the chain reaches OOZ1 and the next missing
+`level_advance` is into OOZ2 at BK2 182114. Residual comparisons and gap
+assertions keep the whole-chain test red. Standalone MCZ remains with L6.
+
+The CI-shaped local qualification used Java 25 and the verified stock ROM
+with the exact composed production and test sources.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay '-Dtest=TestS2CompleteEmeraldRunChain,TestTodo4_MCZBossCollision,TestSonic2BossPlcProducerCoverage,TestScalarOnlyCodecDeletion#s2BossControllersRoundTripPassedWithoutCodec' -Dopenggf.surefire.reports=target/l5-chain-mcz2-boss-init/surefire -Dopenggf.trace.reports=target/l5-chain-mcz2-boss-init/trace test -B
+```
+
+All 44 focused tests pass. The single chain assertion reproduces all 28
+diagnostic report payloads byte for byte, with zero execution errors or
+skips across the selection. The chain records 26 gap receipts and six
+remaining gap assertions, including the newly reached MCZ2-to-OOZ1 gap.

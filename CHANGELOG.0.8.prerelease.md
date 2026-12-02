@@ -361,7 +361,8 @@ under the matching area heading; see the
   solid-object pass before its slot is freed. A crate set keeps only the
   children that fit in the object slots available when it loads. In two-player
   mode, crates that survive the unload of their parent's block keep their
-  original display orientation.
+  original display orientation. The Act 2 boss completes its setup before
+  starting its descent, matching when the cartridge first allows contact.
 
 - **Sonic 2 Chemical Plant Act 2:** the visible water surface and underwater
   palette split now bob at the same height where Sonic enters the water.

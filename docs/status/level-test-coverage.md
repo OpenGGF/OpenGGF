@@ -3029,6 +3029,12 @@ remain open.
 
 The [Mystic Cave monitor break check](trace-frontier-log.md#2026-12-01--s2-monitor-break-reads-live-contact)
 covers active and departed standing and pushing contacts in the real object
-manager, native Player 2 contact release, and monitor rewind. The continuous
-comparison covers MCZ1 through entry into MCZ2. The MCZ2 exit and broader
-viewport, donor and team obligations remain open.
+manager, native Player 2 contact release, and monitor rewind. That checkpoint
+verified the continuous comparison through MCZ1 and entry into MCZ2.
+
+The [Mystic Cave Act 2 boss dispatch check](trace-frontier-log.md#2026-12-02--s2-obj57-initial-dispatch-in-the-continuous-mystic-cave-route)
+covers the allocated and initialized phases, rewind on both sides of the
+first dispatch, and the first fractional descent step. The continuous
+Sonic and Tails route now reaches Oil Ocean Act 1 using the published
+spike and drawbridge fixes. Later Mystic Cave boss contacts, Oil Ocean's
+exit, and the wider viewport, donor and team matrix remain open.
