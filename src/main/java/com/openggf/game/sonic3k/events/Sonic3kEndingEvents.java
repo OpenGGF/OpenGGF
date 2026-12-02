@@ -39,6 +39,19 @@ public final class Sonic3kEndingEvents extends Sonic3kZoneEvents {
         // Its following loc_64DC Pal_FillWhite has the same lines1..3 result.
         S3kEndingPalette.fillInitialSceneWhite(services);
     }
+    /** Rebuilds Ending_ScreenInit's allocation before the initial object pass. */
+    public void restoreRescueDirectorAfterPlacementReset() {
+        if (!state().screen().initialized) {
+            return;
+        }
+        var objects = objectServices().objectManager();
+        // Ending_ScreenInit (sonic3k.asm:120904-120908) allocates Obj_5D86A.
+        // The placement reset cleared its slot, while the screen words and palettes survived.
+        if (objects.activeObjectsOfType(EndingRescueDirectorObjectInstance.class).isEmpty()) {
+            objects.createDynamicObject(EndingRescueDirectorObjectInstance::new);
+        }
+    }
+
     public void animateInitialPaletteBeforeObjects(){
         if(levelManager().getAnimatedPatternManager() instanceof
                 com.openggf.game.sonic3k.Sonic3kLevelAnimationManager animation)

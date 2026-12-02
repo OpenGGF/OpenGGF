@@ -1349,6 +1349,13 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         if (currentZone == Sonic3kZoneIds.ZONE_FBZ && fbzEvents != null) {
             fbzEvents.restoreOutdoorMotionAfterPlacementReset();
         }
+        if (!hasSavedPlayerReturnState() && usesLevelIntroPlayerRun()) {
+            // SpawnLevelMainSprites loc_69AE (sonic3k.asm:8288-8292).
+            spawnLevelIntroPlayerRun();
+        }
+        if (endingEvents != null && currentZone == Sonic3kZoneIds.ZONE_INTRO_ENDING && currentAct == 1) {
+            endingEvents.restoreRescueDirectorAfterPlacementReset();
+        }
         if (currentZone == Sonic3kZoneIds.ZONE_DDZ) {
             restoreDdzFlightControllerAfterPlacementReset();
         }
