@@ -449,6 +449,9 @@ under the matching area heading; see the
 - **Sky Sanctuary's flat breakaway bridges** shrink beneath standing riders
   without carrying them horizontally.
 
+- **Death Egg's Act 1 miniboss arms** can be rewound while falling as debris
+  after the encounter ends.
+
 - **Knuckles in Sonic 3 & Knuckles** falls out of a glide when he rebounds
   from a successful boss hit, including the finishing hit.
 
