@@ -35,7 +35,9 @@ under the matching area heading; see the
   The miniboss's open-coil sparks start drawing and hurting on their first
   active update. The post-defeat scroll starts slowing on the pass that
   reaches alignment and hands off on the pass after reaching its
-  final offset.
+  final offset. The Act 2 boss's four arms carry their own magnetic hazards
+  alongside the two fixed fields. Rewind preserves each field's parent,
+  collision centre and lifetime.
 
 - **Sonic 3 & Knuckles path markers** apply collision and sprite priority
   changes from their loaded object slots.

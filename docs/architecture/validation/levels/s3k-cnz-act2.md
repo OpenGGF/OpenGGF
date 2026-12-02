@@ -482,3 +482,19 @@ publishes push while Tails retains control and stays grounded. With bit 7
 set the same overlap leaves his position and push state alone. The
 directed traversal, invisible-block and hurt-variant checks cover the
 affected local contact rules. Cold route gaps remain in the act matrix.
+
+## End-boss magnetic fields — 2026-12-02
+
+`TestS3kCnzEndBossGraphRewind` covers both boss-owned fields and the
+four arm-owned fields. It verifies the subtype setup delay, the collision
+centre and Lightning Shield reaction, retirement on the owning parent's
+signal and out-of-place rewind of the exact graph. Partial allocation
+cases preserve their original slots across rewind and keep missing
+fields absent. The child and defeat checks cover the gravity-machine
+sound and the angle updates across charging, retirement and realignment.
+
+The held standalone Sonic and Tails replay reaches the second arm's
+field at f34548, with the same rebound velocity as the native movie.
+The next difference is Sonic's horizontal speed after boss defeat at
+f34741. This qualifies the measured contact and graph lifecycle. The
+broader encounter and presentation obligations in this matrix remain open.

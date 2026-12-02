@@ -126235,3 +126235,39 @@ the directed traversal checks and the invisible hurt variants. The
 release primary and zone-slice comparator payloads are byte-identical
 to the baseline, with complete gates of 42,242 and 39,878 compared rows.
 The run had zero failures, errors or skips.
+
+## 2026-12-02 — CNZ2 end-boss arms allocate their own magnetic fields
+
+Pinned BizHawk 2.11 on the original Sonic and Tails movie reaches
+loc_102E0 (sonic3k.asm:21126-21146) at f34548, BK2 input 166418,
+level clock $86F3. The native Tails slot $B04A enters with X speed
+-$0074. The attacking pointer in A2 is s29, at $47DA/$02C0, with
+collision $AB and shield reaction $20. Its parent in s22 is the
+subtype-$02 orbiting arm. The row ends with velocity +$0200/-$0400
+and hurt routine $04.
+
+The boss creates two fixed lobes through ChildObjDat_6EDE4
+(sonic3k.asm:146774-146779). Each arm takes loc_6EA02
+(sonic3k.asm:146356-146361) once to create its own lobe. The lobes
+respect the subtype setup and refresh their collision centres from their
+owners before drawing. The active pass that schedules deletion still
+publishes touch. The graph witnesses retain the existing identities
+and allocated prefix after rewind, including the separate retirement
+signals when defeat interrupts an active charge.
+
+On `a4ab19ad0a` with the held CNZ1 changes, L8's ring and block deltas
+and the movement fix already on develop, the standalone first mismatch
+moves from f34548 Tails X speed +$0200/-$0074 to f34741 Sonic X speed
+$02CB/$0311 after defeat. Both comparisons reach the same complete
+36,495/36,644 all-field gate, with zero warnings. Mismatch groups fall
+from 137 to 97. The draft removes 1,152 field and row pairs. Three Tails
+pairs appear at f34772–34773, after the remaining Sonic divergence.
+The isolated change preserves all fourteen maintained completion cases.
+
+The Java 25 qualification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay`
+with the CNZ completion, release and zone-slice replays, the end-boss
+and rewind tests, and the four S3K guard classes. It passed 178 tests
+with zero failures, errors or skips. The release and zone-slice
+comparator reports are byte-identical to the parent at 42,242 and
+39,878 compared rows. Both gates are complete.

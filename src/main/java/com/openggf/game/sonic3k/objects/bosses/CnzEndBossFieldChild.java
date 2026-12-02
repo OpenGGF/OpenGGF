@@ -13,31 +13,68 @@ import com.openggf.level.render.PatternSpriteRenderer;
 
 import java.util.List;
 
-/** ROM {@code ChildObjDat_6EDE4 -> loc_6EADA} magnetic field lobe. */
+/** A ChildObjDat_6EDE4 parent lobe or ChildObjDat_6EDDC arm lobe. */
 final class CnzEndBossFieldChild extends AbstractObjectInstance
         implements TouchResponseProvider, RewindRecreatable {
+    private enum Phase { SETUP, SETUP_DELAY, ACTIVE }
+
     private final CnzEndBossInstance boss;
+    private final CnzEndBossArmChild arm;
     private final int xOffset;
     private int centreX;
     private int centreY;
-    private int frame = 9;
-    private int animIndex;
-    private int animTimer;
-    private static final int[] FRAMES = {9, 6, 9, 7};
-    private static final int[] DELAYS = {0, 0, 2, 0};
+    private Phase phase = Phase.SETUP;
+    private boolean touchPublished;
+    private boolean retirementPending;
+    private int frame = 6;
+    private int animationIndex;
+    private int renderFlip;
+    // byte_6EE2C (sonic3k.asm:146810-146811) advances the frames before
+    // loc_6EB34 (sonic3k.asm:146466-146474) publishes frame 9 and the flip.
+    private static final int[] FRAMES = {6, 9, 7, 9};
 
     CnzEndBossFieldChild(CnzEndBossInstance boss, int xOffset) {
-        super(new ObjectSpawn(boss.getCentreX() + xOffset, boss.getCentreY() + 0x54,
-                0, xOffset < 0 ? 0 : 2, 0, false, 0), "CNZEndBossField");
-        this.boss = boss;
-        this.xOffset = xOffset;
+        this(boss, null, xOffset, xOffset < 0 ? 0 : 2);
     }
 
-    @Override public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-        CnzEndBossInstance restoredBoss = CnzEndBossRewindLinks.boss(ctx);
-        if (restoredBoss == null) return null;
-        return new CnzEndBossFieldChild(restoredBoss, ctx.spawn().subtype() == 0 ? -0x0C : 0x0C);
+    CnzEndBossFieldChild(CnzEndBossInstance boss, CnzEndBossArmChild arm) {
+        this(boss, arm, 0, arm.getSpawn().subtype());
     }
+
+    private CnzEndBossFieldChild(CnzEndBossInstance boss, CnzEndBossArmChild arm,
+                                int xOffset, int subtype) {
+        super(new ObjectSpawn(parentX(boss, arm) + xOffset, parentY(boss, arm) + yOffset(arm),
+                0, subtype, 0, false, 0), "CNZEndBossField");
+        this.boss = boss;
+        this.arm = arm;
+        this.xOffset = xOffset;
+        refreshPosition();
+    }
+
+    private static int parentX(CnzEndBossInstance boss, CnzEndBossArmChild arm) {
+        return arm == null ? boss.getCentreX() : arm.getCentreX();
+    }
+
+    private static int parentY(CnzEndBossInstance boss, CnzEndBossArmChild arm) {
+        return arm == null ? boss.getCentreY() : arm.getCentreY();
+    }
+
+    private static int yOffset(CnzEndBossArmChild arm) {
+        return arm == null ? 0x54 : 0x4C;
+    }
+
+    @Override
+    public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
+        CnzEndBossArmChild restoredArm = ctx.capturedParent(CnzEndBossArmChild.class);
+        if (restoredArm != null) {
+            return new CnzEndBossFieldChild(restoredArm.owningBoss(), restoredArm);
+        }
+        CnzEndBossInstance restoredBoss = ctx.hasKnownConstructionFamily()
+                ? ctx.capturedParent(CnzEndBossInstance.class) : CnzEndBossRewindLinks.boss(ctx);
+        return restoredBoss == null ? null
+                : new CnzEndBossFieldChild(restoredBoss, ctx.spawn().subtype() == 0 ? -0x0C : 0x0C);
+    }
+
     @Override public int getX() { return centreX - 0x10; }
     @Override public int getY() { return centreY - 0x40; }
     public int getCentreX() { return centreX; }
@@ -45,28 +82,58 @@ final class CnzEndBossFieldChild extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        if (!boss.magneticFieldActive() || boss.defeatStarted()) {
+        if (retirementPending) {
             ObjectLifetimeOps.expireDynamic(this);
             return;
         }
-        centreX = boss.getCentreX() + xOffset;
-        centreY = boss.getCentreY() + 0x54;
-        boss.playGravityMachineSfx(vIntRunCount);
-        if (--animTimer < 0) {
-            animIndex = (animIndex + 1) & 3;
-            frame = FRAMES[animIndex];
-            animTimer = DELAYS[animIndex];
+        // loc_6EADA/loc_6EB0C (sonic3k.asm:146440-146463) return before
+        // collision publication, with an extra setup pass for subtype bit 1.
+        switch (phase) {
+            case SETUP -> phase = (getSpawn().subtype() & 2) != 0 ? Phase.SETUP_DELAY : Phase.ACTIVE;
+            case SETUP_DELAY -> phase = Phase.ACTIVE;
+            case ACTIVE -> {
+                refreshPosition();
+                boss.playGravityMachineSfx(vIntRunCount);
+                advanceAnimation();
+                touchPublished = true;
+                updateDynamicSpawn(centreX, centreY);
+            }
         }
-        updateDynamicSpawn(centreX, centreY);
+        // sub_6EC1E (sonic3k.asm:146567-146578) schedules the delete.
+        // The active dispatch still tail-calls Draw_And_Touch_Sprite.
+        retirementPending = arm == null
+                ? !boss.magneticFieldActive() || boss.defeatStarted() || boss.isDestroyed()
+                : !arm.fieldActive();
     }
 
-    @Override public int getCollisionFlags() { return 0xAB; }
+    private void refreshPosition() {
+        centreX = parentX(boss, arm) + xOffset;
+        centreY = parentY(boss, arm) + yOffset(arm);
+    }
+
+    private void advanceAnimation() {
+        frame = FRAMES[animationIndex++];
+        if (animationIndex == FRAMES.length) {
+            animationIndex = 0;
+            renderFlip = (renderFlip + 1) & 3;
+        }
+    }
+
+    @Override public int getCollisionFlags() { return phase == Phase.SETUP || isDestroyed() ? 0 : 0xAB; }
     @Override public int getCollisionProperty() { return 0; }
-    @Override public int getPriorityBucket() { return 2; }
+    @Override public int getShieldReactionFlags() { return 0x20; }
+    @Override public boolean publishesTouchResponseListEntryThisFrame() { return touchPublished; }
+    @Override public TouchRegion[] getMultiTouchRegions() {
+        return new TouchRegion[] {new TouchRegion(centreX, centreY, getCollisionFlags(), getShieldReactionFlags())};
+    }
+    @Override public int getPriorityBucket() { return 1; }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (!touchPublished) return;
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.CNZ_END_BOSS);
-        if (renderer != null && renderer.isReady()) renderer.drawFrameIndex(frame, centreX, centreY, false, false);
+        if (renderer != null && renderer.isReady()) {
+            renderer.drawFrameIndex(frame, centreX, centreY, (renderFlip & 1) != 0, (renderFlip & 2) != 0);
+        }
     }
 }
