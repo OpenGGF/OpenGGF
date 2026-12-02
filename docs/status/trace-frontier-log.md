@@ -125994,3 +125994,59 @@ cases. The two remaining assertions are the standalone MGZ replay and
 the campaign. There were zero execution errors or skips. Reports are
 under `target/l2-mgz-switch-reset-reports` and
 `target/l2-mgz-switch-reset-traces`.
+
+## 2026-12-02 — Hydrocity column release and Marble Garden platform order
+
+The Hydrocity end-boss column publishes Roll and relinquishes its animation
+override when it throws a player. `HCZEndBossColumn_ThrowPlayer`
+(sonic3k.asm:141976-141982) writes Roll after clearing object control.
+The forced Roll override had overwritten Walk on the landing pass, after
+`Tails_TouchFloor_Check_Spindash` (sonic3k.asm:29163-29167) wrote it.
+The HCZ4 standalone landing now records Walk on frame 2049 and matching
+mappings on frames 2049 and 2050. The release assertion is red with the
+old override and passes with the correction.
+
+Each Marble Garden trigger platform executes its own `SolidObjectFull`
+call at `loc_346BE` (sonic3k.asm:71061-71070). The native first-free scan
+at `AllocateObject` (sonic3k.asm:37951-37969) gives the same pair different
+relative slots across these two movies. Both orders now run through ordinary
+engine object dispatch. A focused test fails on the old duplicate contact
+when the side platform precedes the landing platform, and the opposite
+order sets pushing in the same pass in both versions.
+
+Matched observations on `d401fc5a9d` and the two corrections retain complete
+comparison gates:
+
+| Replay | Parent first difference | Candidate first difference | Compared rows | Groups |
+| --- | --- | --- | ---: | ---: |
+| `TestS3kSonicTailsHcz4SegmentTraceReplay` | f2049 Tails animation `$00/$02` | f2054 Sonic X `$40D8/$40D9` | 3542 / 3687 | 241 → 239 |
+| `TestS3kSonicTailsMgzSegmentTraceReplay` | f19312 status `$09/$29` | f28615 Tails animation `$05/$06` | 30814 / 30973 | 109 → 108 |
+| `TestS3kMgzZoneSliceTraceReplay` | Green | Green | 39183 / 39398 | 0 → 0 |
+
+The named `-Ptrace-segments,trace-replay` selection passed 102 of 105
+checks with zero execution errors or skips. The three comparison assertions
+are the residuals above and HCZ2 at f9021, which is green in L9's separate
+composed check. Both object witnesses, both rewind graphs, the MGZ release
+replay, the campaign prefix, reference closure and all 60 S3K keep-green
+cases passed. The full standalone comparisons remove exactly three HCZ4
+field rows and one MGZ field row, with none added. The continuous source
+walk removes three HCZ4 animation errors and retains a byte-identical MGZ
+report through all 30973 MGZ rows. The observer stops at source closure
+before Carnival Night admission.
+
+The continuous MGZ f28339 discrepancy starts when the previous touch list
+contains the thruster. `loc_6CF62` (sonic3k.asm:143802-143814) adds that
+flame only on an even `V_int_run_count`. The engine ends f28338 at `$F8AA`
+while the native count is `$F587`, so Java hurts Tails at f28339 and the
+ROM hurts him at f28340. At BK2 100891 the engine's low word is 800 ticks
+ahead. Direct V-int callbacks on the original BK2 show that `loc_6310`
+(sonic3k.asm:7788-7798) enters its interrupt-masked `j_LevelSetup` on that
+row and services zero V-ints on BK2 100892–100894. The engine advances once
+on each of those rows. The ROM services a zero-routine V-int before initial
+placement at 100895. Over rows 100895–100896 both versions advance twice,
+leaving an odd lead of 803 at MGZ entry. The campaign has queued-art timing
+receipts and lacks the structural initialization and V-int service streams
+for this handoff. Runtime timing authority remains with the dedicated port.
+
+Reports are under `target/l2-hcz4-mgz-contacts-reports` and
+`target/l2-hcz4-mgz-contacts-traces`.

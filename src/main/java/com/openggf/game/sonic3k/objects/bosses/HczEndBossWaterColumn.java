@@ -964,9 +964,11 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
         clearGrabFlag(sprite, playerIndex);
         sprite.setAir(true);
         ObjectControlState.none().applyTo(sprite);
-        // ROM: move.b #2,anim(a2) — roll animation
+        // HCZEndBossColumn_ThrowPlayer writes Roll once after releasing
+        // control (sonic3k.asm:141976-141982). Retire the column's tumble
+        // override so the player's next native animation write can take effect.
+        sprite.setForcedAnimationId(-1);
         sprite.setAnimationId(Sonic3kAnimationIds.ROLL);
-        sprite.setForcedAnimationId(Sonic3kAnimationIds.ROLL.id());
         sprite.setYSpeed((short) -0x200);
     }
 

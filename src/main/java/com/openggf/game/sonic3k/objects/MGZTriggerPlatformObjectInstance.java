@@ -15,8 +15,6 @@ import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
-import com.openggf.level.objects.SolidContact;
-import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -42,7 +40,7 @@ import java.util.List;
  * and vertical variants.
  */
 public class MGZTriggerPlatformObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, RomObjectCodePointerProvider,
+        implements SolidObjectProvider, RomObjectCodePointerProvider,
         SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
 
     // Obj_MGZTriggerPlatform reverses platform travel, not a horizontal-facing body.
@@ -266,36 +264,6 @@ public class MGZTriggerPlatformObjectInstance extends AbstractObjectInstance
     public int getOnScreenHalfHeight() {
         // render_flags bit 2 selects the custom height_pixels visibility path.
         return heightPixels;
-    }
-
-    @Override
-    public void onSolidContact(PlayableEntity playerEntity, SolidContact contact, int frameCounter) {
-        if (playerEntity == null || contact == null || !contact.standing()
-                || (getSpawn().subtype() & 0xF0) != 0x10) {
-            return;
-        }
-
-        // The two vertical variants are adjacent placements, but a backwards
-        // Load_Sprites pass can allocate the right-hand subtype-$1x landing
-        // platform before its left-hand subtype-$2x sibling even when the
-        // engine's placement slots are reversed. The later native
-        // SolidObjectFull then sees the just-grounded player and may publish
-        // Status_Push. A right-hand sibling was loaded in the ordinary forward
-        // order and has already executed in both engines, so it must not be
-        // replayed after the landing.
-        // sonic3k.asm:70950-71069,41410-41574.
-        int landingSlot = getSlotIndex();
-        ObjectManager objectManager = services().objectManager();
-        for (MGZTriggerPlatformObjectInstance sibling :
-                objectManager.activeObjectsOfType(MGZTriggerPlatformObjectInstance.class)) {
-            if (sibling.getSlotIndex() >= landingSlot) {
-                break;
-            }
-            if ((sibling.getSpawn().subtype() & 0xF0) == 0x20
-                    && sibling.getSpawn().x() < getSpawn().x()) {
-                objectManager.processImmediateInlineSolidCheckpoint(sibling, playerEntity, List.of());
-            }
-        }
     }
 
     @Override

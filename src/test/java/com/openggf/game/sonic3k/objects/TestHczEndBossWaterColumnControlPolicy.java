@@ -374,8 +374,8 @@ class TestHczEndBossWaterColumnControlPolicy {
                 () -> assertEquals((short) -0x200, player.getYSpeed(), "release applies ROM upward launch velocity"),
                 () -> assertEquals(Sonic3kAnimationIds.ROLL.id(), player.getAnimationId(),
                         "release writes the native roll anim byte"),
-                () -> assertEquals(Sonic3kAnimationIds.ROLL.id(), player.getForcedAnimationId(),
-                        "release restores the roll animation"));
+                () -> assertEquals(-1, player.getForcedAnimationId(),
+                        "release allows Tails_TouchFloor to replace the native Roll byte"));
     }
 
     @Test

@@ -241,3 +241,13 @@ campaign confirms the destination switch value and the trigger-platform
 position before contact. It completes MGZ and admits Carnival Night,
 with later MGZ comparator differences and the full route still open.
 [Replay results](../../../status/trace-frontier-log.md#2026-12-02--marble-garden-clears-switches-at-the-act-2-reload).
+
+## Adjacent trigger-platform contact order (2026-12-02)
+
+`TestS3kMgzTriggerPlatformObject` runs both orders through live object
+dispatch. A side platform that runs first waits one pass to set pushing, and
+a side platform that runs after the other platform lands Sonic sets it on the
+landing pass. The Sonic+Tails standalone segment and the older zone slice
+exercise the two orders on their original movies. Other layout, team and
+viewport combinations retain the limits above.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-column-release-and-marble-garden-platform-order).

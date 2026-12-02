@@ -1383,3 +1383,12 @@ camera workers and their continued progress after rewind. The HCZ4 replay
 matches the camera ramp and first differs on Tails animation at frame 2049.
 Wider route, viewport and roster obligations remain open.
 [Replay commands and residuals](../../../status/trace-frontier-log.md#2026-12-01--hydrocity-cutscene-exit-bounds-and-marble-garden-launcher-contact).
+
+## Water-column throw and landing pose (2026-12-02)
+
+`TestHczEndBossWaterColumnControlPolicy` checks that a throw clears the
+column's animation override and writes Roll with the native upward velocity.
+The Sonic+Tails HCZ4 replay checks the resulting Walk animation and the first
+two mapping frames after Tails lands. Camera, viewport and alternate team
+coverage retain the limits above.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-column-release-and-marble-garden-platform-order).
