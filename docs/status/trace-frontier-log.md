@@ -133707,3 +133707,32 @@ and the seven clock witnesses passed. The twelve failures are
 inherited strict trace assertions, with no execution errors or
 skips. Its 21 comparator reports match the paired run byte for
 byte. The bundle 3 full run is the integration check.
+
+
+## S3K death camera dispatch — 2026-12-02
+
+In `TestS3kKnucklesSuperEmeraldRunChain`, segment 2 (`aiz_2`) returns
+to Angel Island Act 1. At frame 4194 Knuckles takes a fatal spike hit at
+($0344,$02B9). The ROM camera scrolls from $02A2 to $02A4 on that
+pass and holds $02A4 during the dead routine. The previous engine froze at
+$02A2 as soon as the hit landed. `Kill_Character` (sonic3k.asm:21172-21195)
+selects routine $06. `loc_17CA2` (sonic3k.asm:33004-33009) calls
+`sub_123C2` (sonic3k.asm:24578-24588) during that routine and writes the
+main player's scroll lock. The S3K physics provider now opts into the
+existing dead-player camera policy from `74ad655e93`.
+
+The stock runner and a read-only observer each report 142 → 0 comparison
+errors through frame 4356, with zero warning or bootstrap errors. The
+unchanged next stop is the source-ownership assertion on BK2 row 12780
+(segment frame 4357), where the Java level reload takes ownership while
+the ROM still retains the actor for the last fade row.
+
+Queued Java 25 `-Ptrace-replay-r7,trace-segments` qualification compared
+`961236a6b8` with the authored Java delta to `792bc63d38` and
+`1d63987af3`. The candidate ran alongside a separate AIZ2 bomb and smoke
+draft. Those actors are absent from the Act 1 window that verifies the
+camera. The run passed 114 of 118 methods with zero errors or skips. The
+four assertions are the two incomplete campaigns and their observers.
+`TestMainDeathVerticalWrap` passed all 24 cases. AIZ1 skip, the
+Sonic-and-Tails AIZ opening, the AIZ2 forest loop and the AIZ zone slice
+all passed, along with the loader, bootstrap and decoder controls.

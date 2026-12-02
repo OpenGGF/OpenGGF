@@ -16,6 +16,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 3 & Knuckles** lets the camera follow the player's final movement
+  on the fatal hit. Scrolling locks when the dead player routine runs.
+
 - **Death Egg act 1 and the Sonic 3 & Knuckles ending** keep the objects
   installed by the level loader through their first dispatch in standalone
   replays. The ending queues its banner art at the credits scroll and drains
