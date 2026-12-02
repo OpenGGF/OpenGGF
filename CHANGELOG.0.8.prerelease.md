@@ -57,7 +57,8 @@ under the matching area heading; see the
 
 - **Upright end capsules** apply Tails' victory pose during the capsule's own
   update and clear the body's push before the solid pass. The button keeps its
-  own contact state.
+  own contact state. The lead player's pad remains live for Tails' delayed
+  follow input while the ending pose holds the lead player in place.
 
 - **IceCap tension platforms** use the player's incoming collision radius on
   landing and the rider's current radius during continued rides.
