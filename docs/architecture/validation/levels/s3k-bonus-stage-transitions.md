@@ -2443,6 +2443,9 @@ objects and retains the ring's position in that list across rewind. The
 ROM-backed test `earlierItemOrbPreemptsTheRetainedRingTouch` fails with the old
 owners because the ring accepts the blocked touch. With the corrected owners,
 it stays pending while the orb overlaps and accepts touch when the orb is gone.
+The test recreates the captured world with both contacts published, then scans
+it before the list rebuilds. The restored orb wins again and the resulting
+world matches the first touch pass.
 
 ```bash
 env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true -Dtrace.context.diagnosticChars=full "-Dtest=TestS3kSonicTailsPachinkoBonusTraceReplay,TestS3kSonicTailsPachinko2BonusTraceReplay,TestS3kSonicTailsPachinko3BonusTraceReplay,TestS3kAizZoneSliceTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestAiz2ForestRingCameraGeneration,TestObjectManagerRewindSnapshot,TestObjectTouchResponseRewindCapture,TestInitialCollisionCallbackLifetime,TestInitialProcessSpritesPartialRewind,TestS3kAttractedRingNativeSlotBinding,TestS3kAttractedRingAwardPhase" -Dopenggf.surefire.reports=target/surefire-l8-attracted-order -Dopenggf.trace.reports=target/trace-reports/l8-attracted-order test -B

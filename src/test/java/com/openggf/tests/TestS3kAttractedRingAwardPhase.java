@@ -82,6 +82,8 @@ class TestS3kAttractedRingAwardPhase {
         var player = component.player();
         var rings = component.rings();
         GameServices.camera().setY((short) Math.max(0, placement.y() - 0x60));
+        GameServices.parallax().initZone(level.getCurrentZone(), level.getCurrentAct(),
+                GameServices.camera().getX(), GameServices.camera().getY());
         var orb = new PachinkoItemOrbObjectInstance(
                 new ObjectSpawn(placement.x(), placement.y(),
                         Sonic3kObjectIds.PACHINKO_ITEM_ORB, 0, 0, false, 0));
@@ -92,9 +94,11 @@ class TestS3kAttractedRingAwardPhase {
         level.prepareTouchResponseSnapshots();
         level.updateObjectPositionsPostPhysicsWithoutTouches(null, false);
         level.prepareTouchResponseSnapshots();
+        var beforeTouch = component.registry().capture();
         level.applyTouchResponses(player);
         assertFalse(rings.capture().attractedRings()[0].collected(),
                 "Touch_Loop stops on the earlier overlapping item orb");
+        var afterOrbTouch = component.registry().capture();
 
         orb.setDestroyed(true);
         level.updateObjectPositionsPostPhysicsWithoutTouches(null, false);
@@ -102,6 +106,16 @@ class TestS3kAttractedRingAwardPhase {
         level.applyTouchResponses(player);
         assertTrue(rings.capture().attractedRings()[0].collected(),
                 "the next retained list lets the overlapping ring accept touch");
+
+        objects.setRewindInPlaceRestoreEnabledForTest(false);
+        component.registry().restore(beforeTouch);
+        assertWorld(beforeTouch, component.registry().capture());
+        assertNotSame(orb, objects.activeObjectsOfType(PachinkoItemOrbObjectInstance.class).getFirst());
+
+        level.applyTouchResponses(player);
+        assertFalse(rings.capture().attractedRings()[0].collected(),
+                "the earlier orb must win again using the restored touch order");
+        assertWorld(afterOrbTouch, component.registry().capture());
     }
 
     @Test
