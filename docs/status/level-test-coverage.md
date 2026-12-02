@@ -203,6 +203,14 @@ S2 Sky Chase Nebula bombs have [slot-order and fall checks](../../src/test/java/
 The KiS2 restart and stock level-select replays compare the first eligible
 touch. Bomb rewind and additional player configurations remain open.
 
+Hill Top seesaw landing speed and the lock-on Wing Fortress propeller have
+[component checks](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2TriggerParticipation.java)
+and complete comparisons on the affected standalone campaign routes. The
+[ring and object touch order check](../../src/test/java/com/openggf/game/sonic2/bumpers/TestNativeCompetitionTouchResponseOrder.java)
+covers stock single-player and native competition. The lock-on Sky Chase
+restart covers simultaneous placed-ring pickup and damage. Alternate
+approaches, rewind on the collision row and continuous-run entry remain open.
+
 S2 Competition monitor outcomes (2026-11-09): eight cold-title EHZ1 fixtures
 exercise P1 breaking for all eight outcomes and hold the award for six seconds.
 The [bounded matrix](../architecture/plans/2026-11-07-s2-competition-parity.md#question-mark-monitor-outcomes-2026-11-09)

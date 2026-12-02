@@ -126223,14 +126223,15 @@ comparator, recorder, fixtures and pilot art path intact.
 
 All 17 strict gates completed. The stock HTZ1, HTZ2, both SCZ1, WFZ1 and
 DEZ1 campaign leaves are green, along with the HTZ1, SCZ1, WFZ1 and DEZ1
-level-select controls. Stock HTZ2 level select retains the exact baseline
-3,597 grouped errors over 10,166 rows starting at f8410 X speed
+level-select controls. Stock HTZ2 level select retains the private control
+composition's 3,597 grouped errors over 10,166 rows starting at f8410 X speed
 `-$02B2/+$02B2`. The paired Nebula allocation and motion corrections keep
 the SCZ1 level-select control green through 7,629 rows. The final suite
 passes all 336 focused cases and 348 of 353 selected cases overall, with
 zero execution errors, skips or trace warnings. The five remaining
 assertions are the four KiS2 leaves with strict comparison errors and the
-inherited stock HTZ2 level-select case.
+stock HTZ2 level-select regression introduced by L5 in `fc9927cb57`. The
+archived develop run at `f875283ace` passed this case.
 
 The queued Java 25 command and selected focused classes were:
 
@@ -126265,3 +126266,59 @@ The qualified production and test delta over `6e66eae336` has SHA-256
 Machine admission took about 37 minutes, Maven slot admission took 97 seconds,
 and Maven reported 2 minutes 32 seconds. The Turtloid init-latch change is
 carried as a separate dependency patch for L4's `2895f154ad` Obj98 source.
+
+
+### 2026-12-02 — KiS2 seesaw, propeller and Sky Chase ring order
+
+On composition `6e66eae336` with L6 `8079bd48a0` and the separate Obj98 init
+patch, these changes extend the same standalone comparisons.
+
+- **HTZ1 f3363.** Native Obj14 retains `$0A10` on the plank's landing row
+  f3267. `loc_21A38` (s2.asm:47545-47552) samples velocity from the clear
+  standing bits before the sloped-solid call. Java retained `$09D8` from
+  the prior row, so `Obj14_Ball_Main` (s2.asm:47612-47643) selected the
+  medium launch branch and hit the plank early. The native heavy ball is
+  still at `($0D3B.6000,$017C.8000)` on f3363 while Knuckles remains on the plank.
+- **WFZ1 f1101.** On f1100 a fresh glide clears the native angle word.
+  ObjB5 slot 32 then clears the glide flag and sets flip angle 1, flip count
+  `$7F` and Float2 `$0F` in `ObjB5_CheckPlayer`
+  (docs/kis2disasm/s2.asm:83181-83221). Knuckles' mapping stays `$C0` for
+  that contact row. Java now releases the glide animation override with the
+  flag, so it no longer restores Glide from the next row.
+- **SCZ1 restart f6197.** Native RAM entries `$E914/$E91A` at
+  `($0F60,$0558/$0570)` change from `$0000` to `$0504` on the f6058 Nebula
+  hit, although the HUD count falls from 1 to 0. `TouchResponse`
+  (s2.asm:85174-85185) in stock S2 and the lock-on routine
+  (docs/kis2disasm/s2.asm:88424-88434) call `Touch_Rings` before object
+  contact. Java previously left both entries uncollected and took the
+  `$0558` ring on f6197. The S2 host now orders the placed-ring pass first.
+
+| KiS2 segment | First gameplay mismatch, native/Java | Strict groups before → after | Rows |
+| --- | --- | ---: | ---: |
+| 17 HTZ1 | f3363 Y speed `$0000/-$0A80` → f8128 rings `63/53` | 2,438 → 2 | 8,911 |
+| 27 SCZ1 | f6197 rings `3/4` → gameplay green | 5,335 → 5,334 | 7,638 |
+| 28 WFZ1 | f1101 animation `$0F/$20` → f7192 X speed `$0030/$0000` | 7,177 → 7,461 | 14,347 |
+
+The first strict SCZ and WFZ mismatches remain the f2 pilot transfer. The
+WFZ animation change removes 3,484 divergent frame/field pairs and adds
+2,588, beginning with a dynamic-art edge ordinal at f1107.
+
+For stock HTZ2 level select, the isolated L3, L4, L6 and L7 source tips pass.
+L5's tip and `fc9927cb57` fail identically at f8410. Its parent
+`17745387ca` passes. An isolated replacement of the changed boss class in
+the composition reproduces both arms. On f8410 native
+`Touch_Boss_CheckCollision` (s2.asm:85368-85374) scans Obj52 at Y `$04FA`
+and reflects Sonic. Later in that pass `Obj52_Mobile_Hover`
+(s2.asm:64386-64392) uses cosine for phase `$AC` and publishes Y `$04FB`.
+The changed Java arm reaches that height on f8408 and misses the overlap
+on f8410. L5 owns the remaining Obj52 timing diagnosis.
+
+The Java 25 Maven queue run used `-Dmse=off -Ptrace-replay` with the 17
+standalone campaign and level-select controls and ten focused classes for
+the seesaw, propeller, touch order and ring state. All 17 strict comparisons
+ran to completion. All 180 focused cases passed. The replay selection
+passed 12 of 17, including all six stock campaign leaves and four other
+stock level-select controls. The five assertions were the known f8410
+stock HTZ2 regression, the remaining KiS2 HTZ1 ring count and the three
+pilot-transfer assertions. There were zero skipped cases and execution
+errors.

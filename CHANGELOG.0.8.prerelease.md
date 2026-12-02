@@ -373,6 +373,14 @@ under the matching area heading; see the
 - **Knuckles in Sonic 2:** forced-spin triggers hand off from gliding to Roll.
   Wall grabs use the top collision bit when checking for a ledge.
 
+- **Sonic 2 Hill Top and Wing Fortress:** seesaws use the impact speed from
+  the landing frame. In Knuckles in Sonic 2, horizontal propellers release
+  the glide pose when the wind catches Knuckles.
+
+- **Sonic 2 and Knuckles in Sonic 2:** the player collects placed rings
+  before checking for enemy or boss contact. Rings collected on a damage
+  frame now count toward the spill and stay collected.
+
 - **Sonic 2 Sky Chase:** Nebula bombs allocate after the bomber's slot, so they
   can initialize their hitbox on the frame they spawn. They advance using the
   incoming fall speed before gravity takes effect.

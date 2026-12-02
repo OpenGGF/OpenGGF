@@ -330,6 +330,30 @@ class TestSonic2TriggerParticipation {
     }
 
     @Test
+    void kis2HorizontalPropellerReleasesTheGlidePoseWithoutReplacingItsPublishedMapping() {
+        OscillationManager.reset();
+        TestablePlayableSprite main = player("knuckles", 0x1000, 0x0FB0);
+        main.setDoubleJumpFlag(1);
+        main.setRollingJump(true);
+        main.setForcedAnimationId(0x20);
+        main.setAnimationId(0x20);
+        main.setAbilityMappingFrameControl(true);
+        main.setMappingFrame(0xC0);
+        HPropellerObjectInstance propeller = new HPropellerObjectInstance(
+                new ObjectSpawn(0x1000, 0x1000, 0xB5, 0x66, 0, false, 0), true);
+        propeller.setServices(new QueryOnlyPlayerServices(main, List.of()));
+
+        propeller.update(1, main);
+
+        assertEquals(0, main.getDoubleJumpFlag());
+        assertFalse(main.getRollingJump());
+        assertFalse(main.isObjectMappingFrameControl());
+        assertEquals(-1, main.getForcedAnimationId());
+        assertEquals(Sonic2AnimationIds.FLOAT2.id(), main.getAnimationId());
+        assertEquals(0xC0, main.getMappingFrame());
+    }
+
+    @Test
     void wallTurretShotUsesRomObj98SubtypeIdentity() throws Exception {
         ObjectSpawn parentSpawn = new ObjectSpawn(
                 0x0100, 0x0080, Sonic2ObjectIds.WALL_TURRET, 0x74, 0, false, 0);
@@ -1209,6 +1233,30 @@ class TestSonic2TriggerParticipation {
 
         assertSame(tails, seesaw.getStandingPlayer2(),
                 "Seesaw has native P1/P2 standing bits, so P2 must come from ObjectPlayerQuery NATIVE_P1_P2");
+    }
+
+    @Test
+    void seesawLatchesLandingVelocityBeforeTheStandingBitIsSet() {
+        TestablePlayableSprite main = player("sonic", 0x0FD8, 0x1000);
+        main.setYSpeed((short) 0x0A10);
+        SeesawObjectInstance seesaw = new SeesawObjectInstance(
+                new ObjectSpawn(0x1000, 0x1000, 0x14, 0xFF, 0, false, 0), "Seesaw");
+        seesaw.setServices(new QueryOnlyPlayerServices(main, List.of())
+                .withCheckpointBatch(new SolidCheckpointBatch(seesaw, Map.of(main, standingContact()))));
+
+        seesaw.update(1, main);
+        assertSame(main, seesaw.getStandingPlayer1());
+        assertEquals(0x0A10, seesaw.getStoredPlayerYVel());
+
+        // The next plank pass sees the rider and tilts it. Its child then
+        // reads the stored speed while choosing the high impulse branch.
+        main.setYSpeed((short) 0);
+        seesaw.update(2, main);
+        var ball = new SeesawBallObjectInstance(0x1000, 0x1010, 0x1028, 0x1008, seesaw, false);
+        ball.update(2, main);
+        assertEquals(0x1026, ball.getCentreX());
+        assertEquals(0x0FEC, ball.getCentreY());
+        assertEquals(0x0A10, seesaw.getStoredPlayerYVel());
     }
 
     @Test
