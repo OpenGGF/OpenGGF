@@ -127573,3 +127573,7 @@ completed level rows. The film, the program gaps and the aux events are
 not compared. An altered load count (first clock at 11012), an altered
 demo identity, a returning-title edge moved one row and an altered
 returning-title counter each fail the replay.
+
+The matched fixture frontiers on candidate `4cc44585a3` and develop
+`4e4952e135` are identical by identity and green: 70 in `rehost-fixtures`
+(57,049 rows) and 28 in `rehost-long` (149,633 rows).
