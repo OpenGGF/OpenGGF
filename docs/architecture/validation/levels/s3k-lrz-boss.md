@@ -666,3 +666,24 @@ records corrected native request IDs and/or level-restore selection affecting
 this route. Restoration selects the apparent playlist and P1 invincibility at
 the native boundary. These local checks do not requalify this matrix’s inherited
 route, viewport/donor/team, lifecycle or audible-comparison gaps.
+
+## Autoscroll controller and lava placement (2026-12-01)
+
+The autoscroll flash sets the signed controller locks and clears both logical
+controller words at `loc_78F82` (sonic3k.asm:160993-160998). The flash completion
+releases both locks at `loc_78FAE` (sonic3k.asm:161009-161014).
+`TestLrzAutoscrollGraphHeadless` checks Tails' held and pressed latches and both
+the gameplay and visual-direction release paths.
+
+`LRZ3_BackgroundInit` (sonic3k.asm:119492-119498) allocates the lava surface
+before sprite placement.
+`TestLevelEntryProvenance#standaloneFreshAssemblyDispatchesLateZoneStartupObjects`
+checks that cold standalone replay retains the same lava object from level load
+through the initial dispatch.
+
+Both standalone Sonic+Tails segments reach their comparison gates. The
+`hpz22` replay needs a live predecessor for its opening ring bank, and
+its first movement difference is frame 769. The `hpz22_2` checkpoint
+return first differs at frame 935. Other teams and the continuous route
+remain open.
+[Trace measurements](../../../status/trace-frontier-log.md#2026-12-02--s3k-standalone-startup-retains-the-level-load).

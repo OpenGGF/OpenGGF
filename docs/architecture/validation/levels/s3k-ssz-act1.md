@@ -4933,3 +4933,17 @@ On the replacement's approach, the native ship initializes at input 4459.
 The engine formerly initialized at 4455, which led to a premature hit
 at 4555. The camera bounds pass now follows easing, matching the native
 order of `DeformBgLayer` and `ScreenEvents`.
+
+## Final arena sidekick death plane (2026-12-01)
+
+`sub_575EA` (sonic3k.asm:116244-116256) sets the final arena's bottom-bound
+target. `Do_ResizeEvents` (sonic3k.asm:38806-38835) eases the live bound.
+`Tails_Check_Screen_Boundaries` (sonic3k.asm:28447-28483) reads that live
+bound during the next player dispatch. The S3K zone event now publishes
+the eased bound to Tails in the post-easing phase.
+
+`TestS3kSszTeleporterPads` checks both the pending target and the
+subsequent live bound. The standalone `hpz_3` comparison advances from
+Tails' Y at frame 373 to the existing deferred-art mismatch at frame 410.
+Broader cold-route and presentation evidence retains its original scope.
+[Trace measurements](../../../status/trace-frontier-log.md#2026-12-01--lava-reef-autoscroll-and-lava-placement)

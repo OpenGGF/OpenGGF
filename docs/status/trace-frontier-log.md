@@ -132796,4 +132796,237 @@ python3 tools/testing/maven_queue.py --normal -Dmse=off -Ptrace-segments \
   -Dopenggf.surefire.reports=target/surefire-l11-frost \
   -Dopenggf.trace.reports=target/trace-l11-frost \
   -Dtrace.print.summary=true test -B
+
+## 2026-12-01 — Ending reunion rings and credits art
+
+Fleet L12, branch `bugfix/ai-trace-s3k-late-zones`, based on `5762cc6ee7`.
+The Sonic+Tails `ddz` fixture represents the ending at `$0D01`. Its
+baseline reports two groups, starting with rings on frame 13693 and
+pending art on its closing row, 14824.
+
+`loc_5E39E` (sonic3k.asm:124549-124553) enables the HUD timer, and
+`Ending_Give_SuperSonic` (sonic3k.asm:181537-181544) silently adds 50
+rings and seeds the powered countdown to 60. The shipped signed branch
+in `SonicKnux_SuperHyper` (sonic3k.asm:23615-23652) drains after the
+counter passes zero. The reunion runs this clock in both the
+transformation and powered player dispatch. The palette stays under
+its existing AnPal owner.
+
+`sub_5B42A` (sonic3k.asm:121841-121937) submits the AND KNUCKLES art and
+dispatches the rest of the locked-on credits preload. In the paired
+probe the engine was missing the S3 logo module at this earlier call.
+Its late upload took ordinal 859 after the pose and Hyper stars had
+already borrowed the wrong ordinals. Moving the artwork to the
+credits scroll start gives the recorded native sequence. The observed
+logo is module 857, the reunion pose module 858, and the Hyper stars
+module 859. Their direct children complete at the represented boundaries
+and the engine claims all four formerly pending handles.
+
+The paired probe measured 50 rings after the reunion starts at frame
+13632 and still 50 at frame 13692. The candidate takes one at frame
+13693, another at 13754, and holds the observed 31 through the final
+row. The pre-fix controller holds 50 over the same range.
+
+The paired close probe counted 1,132 different ring rows, seven unmatched
+completion edges and four pending jobs before the change. The candidate
+closed with zero on all three measures. The queued comparison passed its
+full 14,825-row gate with zero errors and zero warnings. All 129 selected
+tests passed with zero skips, including the trace, ending regressions and
+S3K keep-green set.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsDdzSegmentTraceReplay,TestSonic3kEndingSuperState,TestS3kPostCredits,TestS3kCreditsState,TestS3kEndingTitleHandoff,TestS3kKnucklesEnding,TestS3kEndingFreshLevelTerrainWait,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/l12/ddz-reunion \
+  -Dopenggf.trace.reports=target/l12/ddz-reunion-traces test -B
+```
+
+## 2026-12-01 — Death Egg final arena start table
+
+Fleet L12, branch `bugfix/ai-trace-s3k-late-zones`, based on `747fb6a5d0`.
+In `dez23_8` the standalone positioned fresh spawn supplies the boss's
+entrance coordinates before the initial object walk. When the supports
+initialize there, they can seat both players before the boss takes control.
+The cartridge reads `Sonic_Start_Locations` or `Knux_Start_Locations`
+in `loc_1BE7A` (sonic3k.asm:38196-38213), then `loc_6AB8`
+(sonic3k.asm:8384-8402) positions the sidekick. `DEZ3_ScreenInit`
+(sonic3k.asm:120291-120338) allocates the two supports and the boss for the
+initial process pass. The boss's `loc_7FDE2` (sonic3k.asm:171048-171069)
+then places the players at the entrance.
+
+The fresh assembly reads the active cartridge's start table through the
+existing ROM-backed start-position provider. The regression starts with the
+declared positioned body and verifies the history seed at `$0040,$0074`,
+the boss's two entry positions and speeds, and the first grounded advance
+from `$0030` to `$0036` for Sonic and `$0010` to `$0016` for Tails.
+It also checks one-shot dispatch and forward replay after rewind.
+
+The comparison reached the same gate as the baseline, with 5105 physics
+rows compared and 5181 planned trace rows. Grouped errors fell from 504
+to one, removing 19,278 divergent frame/field pairs and adding none. The
+retained span is `player_mapping_frame` on frames 3255–3258, starting
+at expected `$0096` and actual `$0099`. DDZ's 14,825-row report is
+identical to the green ending checkpoint. The selected run passed 82
+of 83 tests with zero skips or harness errors. Dez238's remaining
+animation span causes the one trace assertion failure.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsDez238SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestDezFinalScreenEntry,TestLevelEntryProvenance,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/l12/dez-assembly \
+  -Dopenggf.trace.reports=target/l12/dez-assembly-traces test -B
+```
+
+## 2026-12-01 — Lava Reef autoscroll and lava placement
+
+Fleet L12, branch `bugfix/ai-trace-s3k-late-zones`, based on `620ab9df40`.
+The LRZ3 autoscroll writes the signed controller locks and clears the
+logical input words in `loc_78F82` (sonic3k.asm:160993-160998).
+`loc_78FAE` (sonic3k.asm:161009-161014) releases those locks.
+`LRZ3_BackgroundInit` (sonic3k.asm:119492-119498) also owns the lava
+surface, so resetting placement now recreates that object before the
+initial sprite walk. Both behaviors have focused regressions in
+`TestLrzAutoscrollGraphHeadless`.
+
+In SSZ1, `Do_ResizeEvents` (sonic3k.asm:38806-38835) eases the target from
+`sub_575EA` (sonic3k.asm:116244-116256). The zone now publishes the live
+bound at the end of easing for the following `Tails_Check_Screen_Boundaries`
+(sonic3k.asm:28447-28483) dispatch. The regression checks this publication
+with Tails present.
+
+| Segment | Before | After | Grouped errors | Compared rows |
+| --- | --- | --- | --- | --- |
+| HPZ22 | f87 `tails_cpu_ctrl2_held` $0000/$0010 | f769 `tails_x_speed` $00B4/-$0200 | 384 → 380 | 1991/2132 |
+| HPZ222 | f889 `tails_g_speed` $0000/-$03E7 | f935 `tails_x_sub` $0000/$0C00 | 1756 → 2281 | 14592/14850 |
+| HPZ3 | f373 `tails_y` $0989/$0990 | f410 unmatched Kosinski completion | 299 → 288 | 3792/3937 |
+
+All gates completed. HPZ22 and HPZ3 remove 117 and 15 divergent
+frame/field pairs respectively, with none added. In HPZ222 the lava
+restoration matches the first hurt contact at frame 889. The later
+Tails catch-up transition diverges at frame 935 while the engine keeps
+Tails on the lava surface. The comparison removes 55,468 divergent
+pairs and adds 18,021 downstream. Together these reduce expanded
+mismatches from 363,076 to 325,629 despite the higher grouped count.
+
+The combined run passed 137 of 143 tests with zero skips or harness
+errors. The three HPZ trace assertions, HPZ control, Dez238 and SOZ2
+were the six failures. All focused regressions and S3K keep-green
+cases passed. The HPZ control and DDZ reports match their prior runs.
+The run also included a DEZ-only animation-byte candidate and the
+SOZ2 capsule candidate. The DEZ candidate left its comparison unchanged.
+SOZ2 was transferred to lane L8 with its result. Both candidates are
+excluded from this HPZ checkpoint.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsDez238SegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsHpz3SegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestS3kSonicTailsHpzSegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestSonic3kSuperStateRewind,TestSonic3kEndingSuperState,TestDezFinalCore,TestLrzAutoscrollGraphHeadless,TestLrzBossLavaSurface,TestS3kSszTeleporterPads,TestSozLightAndGhostsProduction,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/l12/dez-roll-late-zones-verified \
+  -Dopenggf.trace.reports=target/l12/dez-roll-late-zone-verified-traces test -B
+```
+
+## S3K Super control before animation (2026-12-01)
+
+Fleet L12 on `6c1ff75300`. `loc_10C36` (sonic3k.asm:22030-22046)
+runs `Sonic_Display` and `SonicKnux_SuperHyper` before recording player
+history, checking water, and selecting the animation frame. Knuckles and
+Tails use the equivalent control order. `.revertToNormal`
+(sonic3k.asm:23650-23666) writes `prev_anim=$01`. With the HUD timer
+stopped, an airborne roll therefore starts its mapping script from the
+first frame during that same player pass.
+
+Ordinary S3K Super control now runs after movement and before animation.
+The player display step advances the previous invincibility timer before
+reversion can install the new one. The separate status tail still advances
+palette and transformation presentation. The focused boss-arena test
+boots through entry, positions airborne rolling Sonic, then stops the
+timer. The original controller publishes roll mapping `$99` with cursor
+6 and the candidate publishes `$96` with cursor 1. The new invincibility
+timer stays at 1 on that pass.
+
+
+The Dez238 standalone segment clears the frame 3255–3258 mapping span and
+reaches the same complete gate with 5,105 of 5,181 planned rows compared.
+The DDZ segment still matches on all 14,825 comparisons. A matched class
+overlay against the exact lane parent produced identical reports for the
+five Knuckles Super AIZ and seven HCZ segments, as well as the early AIZ
+and HCZ Sonic+Tails controls.
+
+The queued run below passed 128 of 142 cases with zero skips or execution
+errors. It includes 123 focused cases, the S3K keep-green set and the Mod API
+signature checks. The 11 inherited Knuckles Super assertions and three
+inherited HPZ assertions account for all failures.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay-r7 \
+  "-Dtest=TestS3kSonicTailsDez238SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsHpz3SegmentTraceReplay,TestS3kKnucklesSuperAiz*SegmentTraceReplay,TestS3kKnucklesSuperHcz*SegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestDezFinalCore,TestSonic3kSuperStateRewind,TestSonic3kEndingSuperState,TestSuperStateController,TestModApiSignatureSurface,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils" \
+  -Dopenggf.surefire.reports=target/l12/dez-native-reversion \
+  -Dopenggf.trace.reports=target/l12/dez-native-reversion-traces test -B
+```
+
+## 2026-12-02 — S3K standalone startup retains the level load
+
+A S3K start-table load already places the team, sets the camera and installs
+background and intro objects before the first sprite pass. Replaying the
+declared comparison-row coordinates recentered the camera and cleared that
+object graph. A synthetic S3K replay prelude also reset placement independently.
+The standalone bootstrap now keeps the native load and consumes its pending
+setup pass once, as at `loc_6468` (sonic3k.asm:7880-7887). Both event restore
+hooks and the DEZ3 position rewrite are gone. `Get_LevelSizeStart` owns DEZ3's
+start-table position (`loc_1BE7A`, sonic3k.asm:38196-38213).
+`DEZ3_ScreenInit` allocates the supports and boss before dispatch
+(sonic3k.asm:120291-120338), and the boss owns the ensuing move to the arena
+entrance (`loc_7FDE2`, sonic3k.asm:171048-171069).
+
+The standalone import supplies only the emerald count on these native
+start-table loads. Earlier special-stage outcomes reconstruct which emeralds
+the player holds. Act 3 rings and timer belong to the predecessor's live exit
+and the ordinary destination screen event. For the Sonic+Tails DEZ3 fixture,
+segment 59 (`ssz`, actual Death Egg) enters with zero rings and ends with 163
+in the recording. Its 1,091,297 auxiliary rows contain no ring acquisition
+event with a placement identity, such as the `loc_EAC6` branch that marks the
+collected ring's status word (sonic3k.asm:18545-18551). The physics stream has
+284 sampled ring-count changes. Those counts lack the identity and cause of
+each award or loss.
+The engine predecessor has yet to reach the final arena with the earned bank.
+The same isolated-entry limitation applies to the 233-ring LRZ3 continuation.
+
+The new `TestLevelEntryProvenance` assertions fail before retiring the bank
+import with actual values 233 and 163, then pass on the final source. The LRZ3
+case also checks the same lava instance stays active through both bootstrap
+phases. The bank lifecycle test exercises a production request and load, then
+checks one-shot consumption and rewind. Twelve focused scratch checks passed
+with zero skips. The candidate also deletes one signature from the unpublished
+0.7 Mod API for the retired level-event callback.
+
+The queued run used Java 25 and the verified locked-on ROM over
+`553046da74` plus the startup and carry correction. All comparison gates
+completed with zero trace warnings or bootstrap errors. The AIZ/HCZ controls
+matched all 14 earlier comparison payloads. Two report files changed only in
+their carried-entry diagnostics.
+
+| Segment | First mismatch | Grouped errors before → after | Compared rows |
+| --- | --- | ---: | ---: |
+| DDZ ending | Green, identical report | 0 → 0 | 14,825/14,825 |
+| DEZ238 | f0 rings 163/0. First non-ring mismatch f2759 Y speed | 0 → 432 | 5,118/5,181 |
+| SSZ directory, Death Egg | f4198 mapping $0031/$0036. Seventeen later field/row pairs removed | 3,036 → 3,030 | 39,988/40,049 |
+| HPZ22, LRZ3 continuation | f0 rings 233/0. First movement mismatch remains f769 | 380 → 389 | 1,991/2,132 |
+| HPZ222, LRZ3 checkpoint return | f935 Tails X fraction $0000/$0C00. 7,992 later field/row pairs removed and 18,572 added starting at f1699 | 2,281 → 2,051 | 14,592/14,850 |
+
+The previous matched startup run with the inherited bank had zero DEZ238
+divergences and left HPZ22 byte-identical. The two newly exposed ring
+mismatches come from the required predecessor bank. HPZ22 adds only ring
+differences while removing none. Its LRZ3 object ownership witness and the
+DEZ3 start-table and first-movement witnesses pass.
+
+The run passed 166 of 181 tests. The 15 failures are strict trace assertions,
+with zero errors and zero skips. All eight entry provenance checks, all 12
+Mod API signature checks, and all four required S3K test classes passed.
+The Maven run took 3m10s after 12 minutes waiting for the machine and
+roughly six minutes waiting for the Maven slot.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay-r7 \
+  '-Dtest=TestS3kSonicTailsDez238SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestS3kSonicTailsSszSegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kKnucklesSuperAiz*SegmentTraceReplay,TestS3kKnucklesSuperHcz*SegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestLevelEntryProvenance,TestDezFinalScreenEntry,TestDezFinalCore,TestLrzAutoscrollGraphHeadless,TestMhzPollenLevelInit,TestS3kBonusTraceInitialSetup,TestS3kEndingFreshLevelTerrainWait,TestTraceSegmentCarriedStateResolution,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestIczSnowboardArtLoader,TestModApiSignatureSurface,TestLevelContinuationCarry' \
+  -Dopenggf.surefire.reports=target/l12/s4-native-strict \
+  -Dopenggf.trace.reports=target/l12/s4-native-strict-traces test -B
 ```

@@ -2841,9 +2841,13 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public void tickStatus() {
+                tickStatus(null);
+        }
+
+        void tickStatus(com.openggf.game.internal.OrdinarySuperControl ordinarySuperControl) {
                 refreshRuntimeBoundStateIfNeeded();
                 tickInvulnerabilityDisplayTimer();
-                if (!(getSuperStateController() instanceof
+                if (ordinarySuperControl == null && !(getSuperStateController() instanceof
                         com.openggf.game.internal.NativeSuperStateBeforeAnimation)) {
                         tickInvincibilityDisplayTimer();
                 }
@@ -2857,7 +2861,9 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 // SpriteManager at the ROM Sonic_Display point.
 
                 // Update Super Sonic state (ring drain, palette cycling, transformation)
-                if (controller != null && controller.getSuperState() != null
+                if (ordinarySuperControl != null) {
+                        ordinarySuperControl.updateAfterControl();
+                } else if (controller != null && controller.getSuperState() != null
                         && !(controller.getSuperState() instanceof
                                 com.openggf.game.internal.NativeSuperStateBeforeAnimation)) {
                         controller.getSuperState().update();

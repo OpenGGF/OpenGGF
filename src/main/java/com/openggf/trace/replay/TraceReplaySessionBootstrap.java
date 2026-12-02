@@ -15,7 +15,6 @@ import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.Sonic3kLevelAnimationManager;
-import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.objects.PachinkoEnergyTrapObjectInstance;
 import com.openggf.game.sonic2.objects.TornadoObjectInstance;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
@@ -288,8 +287,6 @@ public final class TraceReplaySessionBootstrap {
         int zoneFeaturePreludeFrames =
                 TraceReplayBootstrap.zoneFeatureTitleCardPreludeFramesForTraceReplay(trace);
         var gameplayMode = fixture.gameplayMode();
-        boolean representedS3kCompleteRun =
-                TraceReplayBootstrap.isS3kCompleteRunSegment(trace);
         // The level's own Load_Sprites/Process_Sprites setup pass
         // (Level loc_6468, sonic3k.asm:7881-7892) is NOT discarded here for any
         // trace. It runs below, in bootstrap, before the first driven frame --
@@ -325,7 +322,6 @@ public final class TraceReplaySessionBootstrap {
                 objectPreludeFrames = TraceReplayBootstrap
                         .s2GenericObjectTitleCardPreludeFramesForTraceReplay(trace);
             }
-            int objectDispatchFrames = representedS3kCompleteRun ? 1 : objectPreludeFrames;
             int zoneFeatureVblankOffset =
                     TraceReplayBootstrap.zoneFeatureTitleCardPreludeStartVblankOffsetForTraceReplay(trace);
             if (zoneFeaturePreludeFrames > 0
@@ -345,10 +341,9 @@ public final class TraceReplaySessionBootstrap {
                 }
             }
             objectManager.initVblaCounter(
-                    trace.initialVblankCounter() - objectDispatchFrames - 1);
+                    trace.initialVblankCounter() - objectPreludeFrames - 1);
         }
-        int objectDispatchFrames = representedS3kCompleteRun ? 1 : objectPreludeFrames;
-        if (objectDispatchFrames > 0
+        if (objectPreludeFrames > 0
                 && gameplayMode != null
                 && gameplayMode.getLevelManager() != null
                 && gameplayMode.getLevelManager().getObjectManager() != null) {
@@ -368,7 +363,7 @@ public final class TraceReplaySessionBootstrap {
                     ? gameplayMode.getSpriteManager().getSidekicks()
                     : List.of();
             int mainPlayablePreludeFrames = Math.min(
-                    objectDispatchFrames,
+                    objectPreludeFrames,
                     GameServices.module().getLevelInitProfile().freshMainPlayablePreludeFrames());
             if (mainPlayablePreludeFrames > 0 && gameplayMode.getSpriteManager() != null) {
                 // S1 GM_Level creates the fresh Sonic slot, then executes it
@@ -404,12 +399,12 @@ public final class TraceReplaySessionBootstrap {
             int sczTornadoPreludeStartY = tornadoPreludeOrder && player != null
                     ? player.getCentreY() - 4
                     : 0;
-            for (int i = consumedPreludeFrames; i < objectDispatchFrames; i++) {
+            for (int i = consumedPreludeFrames; i < objectPreludeFrames; i++) {
                 if ((interleaveSidekickPrelude || soloLeaderHistoryPrelude) && !tornadoPreludeOrder) {
                     gameplayMode.getSpriteManager().warmUpCpuSidekicksOnly(1, levelManager, player);
                 }
                 objectManager.update(cameraX, player, sidekicks,
-                        -(objectDispatchFrames - i), false);
+                        -(objectPreludeFrames - i), false);
                 if (tornadoPreludeOrder) {
                     applyS2TornadoRecordSamplePosition(
                             findRideStartTornado(objectManager), player, i, sczTornadoPreludeStartY);
@@ -458,22 +453,9 @@ public final class TraceReplaySessionBootstrap {
         // about this decision reads the fixture, its metadata, the zone, or the
         // frame index.
         if (gameplayMode != null && gameplayMode.getLevelManager() != null) {
-            // Objects the ROM creates from SpawnLevelMainSprites (loc_690A /
-            // loc_6926, sonic3k.asm:8237-8248) are written into
-            // Dynamic_object_RAM at main-sprite spawn -- which happens as part
-            // of this same setup pass, after the title card. They are therefore
-            // not resident for any earlier Level_MainLoop tick, and the pass
-            // below is their first and only dispatch before LevelLoop. Install
-            // them here rather than before the prelude loop above: that loop
-            // models title-card-era ticks, when no SpawnLevelMainSprites object
-            // exists yet, so dispatching them there gave every such object two
-            // executions before recorded row 0 where the ROM gives one.
-            if (representedS3kCompleteRun && objectDispatchFrames > 0) {
-                var levelEventProvider = GameServices.module().getLevelEventProvider();
-                if (levelEventProvider instanceof Sonic3kLevelEventManager s3kLem) {
-                    s3kLem.restoreCompleteRunSegmentObjectsAfterPreludeReset();
-                }
-            }
+            // loc_6468 (sonic3k.asm:7880-7887) loads S3K placements and runs
+            // their first dispatch here. Keep the placement window and event
+            // objects already installed by the level load.
             gameplayMode.getLevelManager().consumePendingInitialProcessSpritesPass();
         }
         // loc_6468 setup Animate_Tiles precedes any omitted LevelLoop handoff.
@@ -1334,6 +1316,10 @@ public final class TraceReplaySessionBootstrap {
     static TraceSegmentCarriedState applyStartPositionAndGroundSnap(TraceData trace,
                                                TraceReplayFixture fixture,
                                                boolean preserveProductionLoadCamera) {
+        if (TraceReplayBootstrap.hasStandaloneS3kStartTableEntry(trace)) {
+            // Keep the cartridge team, camera and event objects for their first dispatch.
+            return TraceSegmentCarriedStateImport.importEmeraldProgressAtNativeS3kStart(trace);
+        }
         if (!TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace)) {
             // The standalone start-table load owns placement. Its retained run
             // counter still comes from the prior segment before the first row.

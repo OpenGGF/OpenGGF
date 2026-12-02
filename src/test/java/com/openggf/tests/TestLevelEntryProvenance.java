@@ -97,13 +97,16 @@ class TestLevelEntryProvenance {
     }
 
     @ParameterizedTest
-    @CsvSource({"ssz, 0", "ddz, 1"})
+    @CsvSource({"ssz, 0", "ddz, 1", "hpz22, 0", "dez23_8, 0"})
     @RequiresRom(SonicGame.SONIC_3K)
     void standaloneFreshAssemblyDispatchesLateZoneStartupObjects(String segment, int act) throws Exception {
         var trace = TraceData.load(Path.of(
                 "src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds").resolve(segment));
         var meta = trace.metadata();
         TraceReplaySessionBootstrap.prepareConfiguration(trace, meta);
+        var provenance = TraceReplayBootstrap.entryProvenanceForTraceReplay(trace);
+        assertEquals(LevelEntryProvenance.NATIVE_LEVEL_START, provenance);
+        assertFalse(TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace));
         fixture = HeadlessTestFixture.builder().withZoneAndAct(meta.zoneId(), act)
                 .withHardwareReadinessAdmissionPolicy(trace.hardwareTimingSchedule().hasRecordedInput()
                         ? com.openggf.game.timing.HardwareReadinessAdmissionPolicy.RECORDED
@@ -112,12 +115,23 @@ class TestLevelEntryProvenance {
                 .startPosition(meta.startX(), meta.startY()).startPositionIsCentre()
                 .withFreshLevelStartLifecycle().build();
 
+        var manager = GameServices.level().getObjectManager();
+        var lava = manager.activeObjectsOfType(
+                com.openggf.game.sonic3k.objects.LrzBossLavaSurfaceObjectInstance.class);
         TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
         TraceReplaySessionBootstrap.applyBootstrap(trace, fixture, -1);
 
         // These owners execute in loc_6468's uncounted assembly, before LevelLoop.
         assertEquals(0, GameServices.level().getFrameCounter());
         switch (segment) {
+            case "hpz22" -> {
+                assertEquals(1, lava.size());
+                assertSame(lava.getFirst(), manager.activeObjectsOfType(
+                        com.openggf.game.sonic3k.objects.LrzBossLavaSurfaceObjectInstance.class).getFirst(),
+                        "LRZ3_BackgroundInit's original lava surface survives both bootstrap phases");
+                assertColdEntryHasNoPredecessorRingBank();
+            }
+            case "dez23_8" -> assertColdEntryHasNoPredecessorRingBank();
             case "ssz" -> assertTrue(fixture.sprite().isControlLocked(), "DEZ1's loc_44A26 locks P1");
             case "ddz" -> {
                 assertEquals(0x800, fixture.sprite().getGSpeed(), "loc_5D8BC installs the ending pose speed");
@@ -125,6 +139,14 @@ class TestLevelEntryProvenance {
             }
             default -> throw new AssertionError(segment);
         }
+    }
+
+    private void assertColdEntryHasNoPredecessorRingBank() {
+        var level = GameServices.level();
+        // The destination screen event may restore a bank only from a live predecessor.
+        com.openggf.level.LevelContinuationCarry.restoreCounters(level);
+        assertEquals(0, level.getLevelGamestate().getRings());
+        assertEquals(7, GameServices.gameState().getEmeraldCount());
     }
 
     @Test @RequiresRom(SonicGame.SONIC_3K)

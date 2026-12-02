@@ -121,6 +121,42 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     /**
+     * Imports only the emerald count at a standalone start-table load.
+     * The per-emerald state comes from the run's earlier stage outcomes.
+     * Other carried state belongs to the live predecessor and its exit routine.
+     */
+    static TraceSegmentCarriedState importEmeraldProgressAtNativeS3kStart(TraceData trace) {
+        var located = trace.sourceDirectory().flatMap(dir -> locateRun(dir, trace.metadata()));
+        if (located.isEmpty()) {
+            return TraceSegmentCarriedState.none("no run manifest names this segment");
+        }
+        RunContext run = located.get();
+        int target = run.segmentIndex();
+        Integer count = latestChaosEmeraldCount(run.manifest(), target);
+        var ledger = S3kRunEmeraldLedger.fold(run.manifest(), run.runDir(), target);
+        boolean derived = ledger.consistent() && (count == null || count == ledger.chaosEmeraldCount());
+        var unavailable = new ArrayList<String>();
+        if (!derived) {
+            unavailable.add("Collected_emeralds_array: " + (ledger.consistent()
+                    ? "preceding outcomes disagree with the manifest count" : ledger.note()));
+        }
+        if (trace.metadata().levelEntryRam() != null
+                && trace.metadata().levelEntryRam().getOrDefault("act3_flag", 0) != 0) {
+            unavailable.add("Act3 counters require the live predecessor's exit; recorded counters are comparison data");
+        }
+        var carried = new TraceSegmentCarriedState(
+                run.manifest().runId() + " segment " + target + " (" + run.manifest().segments().get(target).dir() + ")",
+                null, count, derived ? ledger.states() : null, derived ? ledger.superEmeraldCount() : null,
+                List.of(), null, null, null, null, null, null, null, null, null, List.of(), unavailable);
+        if (derived) {
+            applyEmeraldState(carried);
+        } else if (count != null && GameServices.gameStateOrNull() != null) {
+            NativeGameStateOps.restoreEmeraldCount(GameServices.gameState(), count);
+        }
+        return carried;
+    }
+
+    /**
      * The {@code Camera_X_pos} low word the load inherited ({@code level_entry_ram}
      * {@code camera_x_pos}, sampled at the first PreLevel frame). No level load clears
      * it ({@code Get_LevelSizeStart} writes the word only, sonic3k.asm:38241), so 16.16
@@ -776,13 +812,6 @@ public final class TraceSegmentCarriedStateImport {
                 player.setTopSolidBit((byte) restore.topSolidBit());
                 player.setLrbSolidBit((byte) restore.lrbSolidBit());
             }
-        }
-        if (carried.nativeContinuation() != null && level != null) {
-            // Entry restores only the bank. The ordinary destination ScreenEvents
-            // remains the sole live-counter writer/one-shot consumer after entry.
-            var bank = carried.nativeContinuation();
-            com.openggf.level.LevelContinuationCarry.installLoadedCounterBank(
-                    level, bank.ringCount(), bank.timerFrames());
         }
         GameStateManager gameState = GameServices.gameStateOrNull();
         if (gameState != null && carried.lifeCount() != null) {

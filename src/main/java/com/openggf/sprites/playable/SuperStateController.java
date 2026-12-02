@@ -6,6 +6,7 @@ import com.openggf.game.LevelState;
 import com.openggf.game.ModApi;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.internal.NativeSuperStateBeforeAnimation;
+import com.openggf.game.internal.OrdinarySuperControl;
 import com.openggf.graphics.RenderContext;
 import com.openggf.level.Level;
 import com.openggf.level.Palette;
@@ -56,27 +57,32 @@ public abstract class SuperStateController {
     }
 
     public void update() {
-        SuperState stateAtEntry = state;
-        switch (state) {
-            case NORMAL -> {} // the trigger runs pre-move; see checkTransformationBeforeMove
-            case TRANSFORMING -> updateTransformation();
-            case SUPER -> updateSuper();
-            default -> {} // REVERTING not used (revert is instant in ROM)
+        updateStatusAfterMovement(false);
+    }
+
+    void updateStatusAfterMovement(boolean controlAlreadyRan) {
+        if (state == SuperState.TRANSFORMING) {
+            updateTransformation();
         }
-        // Sonic_Super is gated on Super_Sonic_flag (s2.asm:37506), which
-        // Sonic_CheckGoSuper writes on the transformation frame (:37478), and
-        // Obj01_Control calls it behind the movement dispatch on that same frame
-        // (:36249). So it runs on the transformation frame itself and through
-        // the transformation animation, not only once the animation finishes.
-        // updateSuper is the SUPER-state entry into the same body, so this
-        // covers only the frames it does not -- including the one on which the
-        // animation completes and the state becomes SUPER.
-        if (stateAtEntry != SuperState.SUPER
-                && (state == SuperState.TRANSFORMING || state == SuperState.SUPER)) {
-            runSuperFrameWork();
+        // The powered flag is already live through the transformation sequence.
+        if (state == SuperState.SUPER || state == SuperState.TRANSFORMING) {
+            if (controlAlreadyRan) {
+                updateSuperPalette();
+            } else {
+                runSuperFrameWork(true, false);
+            }
         }
-        // Post-revert effects (e.g. palette fade-out) run every frame regardless of state
         updatePostRevertEffects();
+    }
+
+    /** Runs ordinary ring/reversion control while leaving presentation on its existing clock. */
+    OrdinarySuperControl advanceOrdinaryControlBeforeAnimation() {
+        if (!isSuper() || !(this instanceof OrdinarySuperControl ordinary) || !ordinary.runsBeforeAnimation()) {
+            return null;
+        }
+        player.tickInvincibilityDisplayTimer();
+        runSuperFrameWork(false, false);
+        return ordinary;
     }
 
     public SuperState getState() { return state; }
@@ -467,18 +473,10 @@ public abstract class SuperStateController {
         player.setForcedAnimationId(-1);
     }
 
-    private void updateSuper() {
-        runSuperFrameWork();
-    }
-
     /**
      * The ROM's {@code Sonic_Super} (s2.asm:37505-37525), which runs on every
      * frame {@code Super_Sonic_flag} is set.
      */
-    private void runSuperFrameWork() {
-        runSuperFrameWork(true, false);
-    }
-
     private void runSuperFrameWork(boolean advancePalette, boolean retainTransformationPoseOnRevert) {
         // ROM: Sonic_Super checks Update_HUD_timer == 0 every frame.
         // When the signpost/egg prison clears the timer, Super Sonic reverts.
