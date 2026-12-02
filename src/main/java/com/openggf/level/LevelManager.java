@@ -1617,6 +1617,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     public void update() {
+        updateAfterObjects(true);
+    }
+
+    void updateAfterObjects(boolean runsHudTimer) {
         // NOTE: OscillationManager and objectManager are now updated via updateObjectPositions()
         // which is called earlier in GameLoop to fix platform riding sync (1-frame lag fix).
 
@@ -1654,7 +1658,9 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         if (zoneFeatureProvider != null && level != null) {
             zoneFeatureProvider.update(playable, camera.getX(), getFeatureZoneId());
         }
-        frameRuntimeUpdater.updateLevelState(playable, worldSession);
+        if (runsHudTimer) {
+            frameRuntimeUpdater.updateLevelState(playable, worldSession);
+        }
 
         frameRuntimeUpdater.updateParallaxAndAnimatedContent();
     }

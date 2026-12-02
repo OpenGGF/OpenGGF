@@ -126273,3 +126273,54 @@ The final access change uses the existing engine-only level entry and load
 context adapters. The Mod API pin and all 21 provenance and native history
 cases pass against those compiled adapters. The original Competition
 delegate reproduces the frozen dynamic probe with the gate removed.
+
+## 2026-12-02 — S2 HUD clock during locked title-card passes
+
+The original KiS2 movie holds the HUD timer at zero through the CPZ1
+title release at completed BK2 row 60160 and increments it on the next
+ordinary pass. At the tube entry on completed row 63615 the timer reads
+57 seconds and 35 frames. `Obj1E` selects its path from the low bit of
+`Timer_second` in `loc_225FC` (KiS2 `docs/kis2disasm/s2.asm:51760-51804`).
+`Vint_TitleCard` (`s2.asm:1005-1058`) skips `Do_Updates` and `HudUpdate`.
+The engine now omits the HUD timer service during that title pass and keeps
+the existing object, scroll, and art dispatch. The title-loop witness leaves
+an active clock at 59 through release and advances it to 60 on the next
+V-int. The parent advanced it to 85 before release.
+
+The local lane composition `35a1699cd5` joins L4 `2895f154ad`, L7
+`815f03030f`, and the previously composed L3 and L5 pins. Its baseline
+compares all 3,222 EHZ2 Seg8 rows without errors, then diverges on CPZ1
+frame 3490, Y speed `-$00E3` expected and `-$00CC` observed. It reports
+23,755 differences across 5,574 CPZ1 rows and stops at BK2 65856 before
+loading CPZ2.
+
+On the same composition, a read-only production observer measured 3,481
+timer frames at the matched tube entry before the fix and 3,455 with it.
+The extra 26 ticks cross the 58-second boundary. Restoring the odd second
+matches CPZ1's native tube exit and clears all 23,755 differences. The
+chain loads CPZ2 at BK2 65755. Its first CPZ2 segment passes all 6,410 rows.
+Post 3 banks `$0E/$0F` at BK2 72189 and restores it into the second CPZ2
+segment. The original frame 595 collision matches there. The next mismatch
+is the dynamic-art mapping at frame 1674, `$07` expected and `$D0` observed.
+
+ARZ1 compares all 4,591 rows without errors. In ARZ2 the original input
+activates post 1 at BK2 92514 with seven rings. The death reload restores
+all seven. The chain stops at cursor 93229 because Seg14's first recorded
+row at 93227 passes before gameplay admission. The local composition has
+the earlier ARZ2 camera mismatch at frame 1800 and predates the independent
+death-camera fix `74ad655e93`. The chain also retains the initial EHZ1
+history differences and dynamic-art handoff errors.
+
+The standard Java 25 run reproduced those comparison results on the same
+composition with the exact source patch. It passed 32 of 33 tests with zero
+execution errors or skips. The sole failure was the campaign assertion at
+the new frontier. The stock EHZ2 replay and every selected title, entry,
+tube, and Mod API control passed. The focused command used surfaceless EGL
+and discovered all required ROMs.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl \
+  -Dtest=TestKis2CompleteEmeraldRunChain,TestTitleCardObjectExecution,TestTitleCardManagerNativeExitTiming,TestCPZSpinTubeObjectInstance,TestModApiPinPolicy,TestS2NativeEntryHistory,TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay \
+  test -B
+```
