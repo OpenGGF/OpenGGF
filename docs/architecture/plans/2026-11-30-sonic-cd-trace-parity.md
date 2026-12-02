@@ -212,8 +212,9 @@ that start after the title.
 
 The native Continue movie enters R51A at BK2 row 2212 and closes it at 6968.
 It enters R52A at row 7318 after a 350-row gap. TraceChaser records lost
-V-INTs at R51A rows 1369 and 3417 and R52A row 1478. The stage-load
-completion is on BK2 row 7318. Both levels bind the same SaveRAM SHA-256
+V-INTs at R51A rows 1369 and 3417 and R52A row 1478. The R52A `RunMMD`
+completion is a `disc_work` event at `disc_program_entry` on BK2 row 7318.
+Both levels bind the same SaveRAM SHA-256
 `860ba444f35f9d3a1323c608148288c0eed0735217de1568b04da16f0311cb14`.
 
 The full 9,698-row movie is the failing witness. Its BK2 SHA-256 is
@@ -234,7 +235,7 @@ Stage Select movie for the same MMD and fresh-entry PLC serviced 22. Both then
 serviced $0C once, $00 twice, $12 22 times, and the first gameplay $08
 (`r5/main.asm:278-299,675-725`). `LostRingMain` uses the absolute clock plus
 the scan slot before its floor check (`objects/ring.asm:401-417`). The
-existing readiness event identifies the first gameplay iteration. The
+`disc_work` publication edge identifies the first gameplay iteration. The
 absolute stage initialization clock remains an open timing issue.
 
 After these two attempts, the focused candidate keeps the same startup,

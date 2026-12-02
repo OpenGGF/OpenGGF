@@ -125756,7 +125756,8 @@ replays the R52A handoff at 7318 and compares through row 8999. R52A's
 absolute entry clock remains 47 on native and 69 in the engine.
 
 Removing R51A lost V-INT 1369 reported native 1417 against engine 1418
-at BK2 row 3582. Moving R52A readiness from 7318 to 7317 reported early
+at BK2 row 3582. The R52A `RunMMD` completion uses `disc_work` at
+`disc_program_entry`. Moving it from 7318 to 7317 reported early
 entry at 7317. The full movie remains the optional failing witness.
 See the [startup contract and witness command](../architecture/plans/2026-11-30-sonic-cd-trace-parity.md#sonic-cd-v5-movie-backup-ram-start).
 
