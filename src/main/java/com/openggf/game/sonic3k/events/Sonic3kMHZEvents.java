@@ -7,6 +7,9 @@ import com.openggf.game.mutation.MutationEffects;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.rewind.schema.ZoneEventSchemaSidecar;
+import com.openggf.game.sonic3k.resources.S3kKosRamDestinations;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
+import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.game.sonic3k.runtime.S3kScreenShake;
 import com.openggf.sprites.playable.NativePlayableRoutine;
 import java.nio.ByteBuffer;
@@ -30,6 +33,7 @@ import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.game.RuntimeArtAdmissionPolicy;
 import com.openggf.game.TitleCardResetGates;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.resources.KosinskiModuleQueue;
 import com.openggf.level.resources.LoadOp;
 import com.openggf.level.resources.ResourceLoader;
 import com.openggf.sprites.NativePositionOps;
@@ -195,6 +199,8 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
     private int shipPropellerY;
     private int act2BackgroundRoutine;
     private boolean endBossCustomLayoutQueued;
+    private long endBossCustomChunksOrdinal = -1;
+    private long endBossCustomBlocksOrdinal = -1;
     private boolean endBossArenaBackgroundActive;
     private int endBossArenaDrawPosition;
     private int endBossArenaDrawRowCount;
@@ -249,6 +255,8 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         shipPropellerY = 0;
         act2BackgroundRoutine = 0;
         endBossCustomLayoutQueued = false;
+        endBossCustomChunksOrdinal = -1;
+        endBossCustomBlocksOrdinal = -1;
         endBossArenaBackgroundActive = false;
         endBossArenaDrawPosition = 0;
         endBossArenaDrawRowCount = 0;
@@ -509,6 +517,7 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
     }
 
     private void updateAct2BackgroundEvent(int frameCounter) {
+        publishReadyEndBossCustomTerrain();
         if (act2BackgroundRoutine == 0) {
             updateAct2InitialBackgroundEvent();
         } else if (act2BackgroundRoutine == ACT2_BG_INITIAL_REDRAW_ROUTINE) {
@@ -583,44 +592,66 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         }
 
         byte[] customLayout;
-        byte[] customBlocks16x16;
-        byte[] customChunks128x128;
-        byte[] customArt;
         try {
-            customLayout = rom().readBytes(Sonic3kConstants.MHZ_CUSTOM_LAYOUT_ADDR,
+            var rom = rom();
+            customLayout = rom.readBytes(Sonic3kConstants.MHZ_CUSTOM_LAYOUT_ADDR,
                     Sonic3kConstants.LEVEL_LAYOUT_TOTAL_SIZE);
-            ResourceLoader loader = new ResourceLoader(rom());
-            customBlocks16x16 = loader.loadSingle(
-                    LoadOp.kosinskiBase(Sonic3kConstants.MHZ_CUSTOM_BLOCKS_16X16_KOS_ADDR));
-            customChunks128x128 = loader.loadSingle(
-                    LoadOp.kosinskiBase(Sonic3kConstants.MHZ_CUSTOM_CHUNKS_128X128_KOS_ADDR));
-            customArt = loader.loadSingle(
-                    LoadOp.kosinskiMBase(Sonic3kConstants.MHZ_CUSTOM_ART_KOSM_ADDR));
+            // loc_5528A copies the layout and submits chunks, blocks, then tile
+            // patterns to their native owners (sonic3k.asm:112987-113005).
+            var direct = directKosQueue();
+            if (direct.availableCapacity() < 2) {
+                throw new IllegalStateException("MHZ custom terrain needs two direct Kosinski slots");
+            }
+            var services = objectServices();
+            if (!moduleKosQueue().hasCapacity()
+                    || services.kosinskiModuleQueue().queuedArchiveCount()
+                    == KosinskiModuleQueue.CAPACITY) {
+                throw new IllegalStateException("MHZ custom terrain needs one Kosinski module slot");
+            }
+            endBossCustomChunksOrdinal = direct.queueStandardKos(rom,
+                    Sonic3kConstants.MHZ_CUSTOM_CHUNKS_128X128_KOS_ADDR,
+                    S3kKosRamDestinations.CHUNK_TABLE + Sonic3kConstants.MHZ_CUSTOM_CHUNK_TABLE_DEST_OFFSET).ordinal();
+            endBossCustomBlocksOrdinal = direct.queueStandardKos(rom,
+                    Sonic3kConstants.MHZ_CUSTOM_BLOCKS_16X16_KOS_ADDR,
+                    S3kKosRamDestinations.blockTableOffset(Sonic3kConstants.MHZ_CUSTOM_BLOCK_TABLE_DEST_OFFSET)).ordinal();
+            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services,
+                    Sonic3kConstants.MHZ_CUSTOM_ART_KOSM_ADDR, Sonic3kConstants.MHZ_CUSTOM_ART_TILE * 32)) {
+                throw new IllegalStateException("MHZ custom terrain art was rejected after capacity check");
+            }
         } catch (IOException ex) {
-            throw new IllegalStateException("Unable to read MHZ end-boss custom resources from S3K ROM", ex);
+            throw new IllegalStateException("Unable to queue MHZ end-boss custom resources from S3K ROM", ex);
         }
 
         zoneLayoutMutationPipeline().queue(context -> {
-            MutationEffects effects = applyCustomEndBossResourceLoads(
-                    context, customBlocks16x16, customChunks128x128, customArt);
             int fgCols = readWord(customLayout, 0);
             int bgCols = readWord(customLayout, 2);
             int fgRows = readWord(customLayout, 4);
             int bgRows = readWord(customLayout, 6);
             copyCustomLayoutLayer(context.surface(), customLayout, 0, 8, fgCols, fgRows);
             copyCustomLayoutLayer(context.surface(), customLayout, 1, 10, bgCols, bgRows);
-            return mergeEffects(effects, MutationEffects.redrawAllTilemaps());
+            return MutationEffects.redrawAllTilemaps();
         });
     }
 
-    private MutationEffects applyCustomEndBossResourceLoads(LayoutMutationContext context,
-                                                            byte[] customBlocks16x16,
-                                                            byte[] customChunks128x128,
-                                                            byte[] customArt) {
-        MutationEffects effects = MutationEffects.NONE;
-        effects = mergeEffects(effects, copyCustom16x16Blocks(context, customBlocks16x16));
-        effects = mergeEffects(effects, copyCustom128x128Chunks(context, customChunks128x128));
-        return mergeEffects(effects, copyCustomArt(context, customArt));
+    private void publishReadyEndBossCustomTerrain() {
+        byte[] chunks = claimEndBossCustomTerrain(endBossCustomChunksOrdinal);
+        if (chunks != null) {
+            endBossCustomChunksOrdinal = -1;
+            zoneLayoutMutationPipeline().queue(context -> copyCustom128x128Chunks(context, chunks));
+        }
+        byte[] blocks = claimEndBossCustomTerrain(endBossCustomBlocksOrdinal);
+        if (blocks != null) {
+            endBossCustomBlocksOrdinal = -1;
+            zoneLayoutMutationPipeline().queue(context -> copyCustom16x16Blocks(context, blocks));
+        }
+    }
+
+    private byte[] claimEndBossCustomTerrain(long ordinal) {
+        if (ordinal < 0) return null;
+        var handle = hardwareTiming().pendingHandle(HardwareWorkKind.KOS_DECOMPRESSION_QUEUE, ordinal)
+                .orElseThrow();
+        var queue = directKosQueue();
+        return queue.isReady(handle) ? queue.claim(handle) : null;
     }
 
     private MutationEffects copyCustom16x16Blocks(LayoutMutationContext context, byte[] customBlocks16x16) {
@@ -666,10 +697,6 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
             effects = mergeEffects(effects, surface.restoreBlockState(blockIndex, state));
         }
         return effects;
-    }
-
-    private MutationEffects copyCustomArt(LayoutMutationContext context, byte[] customArt) {
-        return copyArtToPatternTile(context, customArt, Sonic3kConstants.MHZ_CUSTOM_ART_TILE);
     }
 
     private MutationEffects copyArtToPatternTile(LayoutMutationContext context, byte[] art, int startPatternIndex) {

@@ -745,6 +745,7 @@ com.openggf.game.sonic3k.objects.MhzCurledVineObjectInstance
 com.openggf.game.sonic3k.objects.MhzMinibossExplosionController
 com.openggf.game.sonic3k.objects.MhzMinibossFlameInstance
 com.openggf.game.sonic3k.objects.MhzMinibossInstance
+com.openggf.game.sonic3k.objects.MhzMinibossLeafInstance
 com.openggf.game.sonic3k.objects.MhzMinibossTreeInstance
 com.openggf.game.sonic3k.objects.MhzMinibossTreeInstance$MhzMinibossTreeChipInstance
 com.openggf.game.sonic3k.objects.MhzMushroomCapObjectInstance
@@ -1056,7 +1057,6 @@ com.openggf.game.sonic3k.objects.bosses.MhzEndBossEggCapsuleInstance
 com.openggf.game.sonic3k.objects.bosses.MhzEndBossEggCapsuleInstance$MhzResults
 com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance
 com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance$MhzEndBossPlayerTwoCarryChild
-com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance$MhzEndBossSidekickLockChild
 com.openggf.game.sonic3k.objects.bosses.MhzEndBossPaletteFadeController
 com.openggf.game.sonic3k.objects.bosses.MhzEndBossRobotnikShipFlameInstance
 com.openggf.game.sonic3k.objects.bosses.SszBossExplosionController

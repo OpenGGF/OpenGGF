@@ -131993,3 +131993,196 @@ and zone-slice comparisons are green at complete gates of 42,242 and
 with a Lightning Shield and passes with the correction. Fire, basic,
 and unflagged-contact controls pass. The standalone f12406 observation
 depends on the held timed-spark and rebound changes.
+
+### 2026-12-02 — MHZ miniboss leaves, signpost and press slots
+
+In the ZoneSlice, the camera-release worker belongs after the boss in object
+dispatch order. The flame's `loc_757D6` routine uses its retained draw flag
+on every sixteenth V-int to allocate a leaf from the lowest free slot
+(sonic3k.asm:156167-156189). Each leaf consumes RNG on its first dispatch and
+moves through `loc_75A24` and `loc_75A48` (sonic3k.asm:156376-156424).
+Those slots let the worker run on its allocation pass. Camera X reaches
+`$4299` on row 10878.
+
+In MHZ6, `loc_75DCC` installs the defeat wait after the live routine
+(sonic3k.asm:156797-156806). The timer stays at `$3F` on that dispatch.
+`loc_757BA` replaces the boss in its own slot with the signpost controller
+(sonic3k.asm:156156-156157). Its signpost now reveals the monitor on row
+1079, and the monitor's first solid pass falls on the following row.
+Sonic's X at 1079 stays at `$4396`.
+
+Defeated flames and the Act 2 press retire on their clearing dispatch. The
+press's switch drops its parent reference when `Child_Draw_Sprite` sees the
+mark and keeps its slot through its own marking pass
+(sonic3k.asm:130513-130527, 178137-178142). Both press slot orders and
+independent carrier motion have focused coverage. The controller-only MHZ
+route reaches Act 2 and passes its rewind checks.
+
+The Java 25 queued `-Ptrace-segments` run used the locked-on ROM and compared
+against `46030d052e`. Of 534 tests, 532 passed with zero skips or execution
+errors. All three replays reached their comparison gates. MHZ5 stays green.
+
+| Replay | Compared / planned rows | First error before → after | Error groups before → after | Removed / added field-frame pairs |
+| --- | --- | --- | --- | --- |
+| ZoneSlice | 28,004 / 28,156 | 10878 camera X → 11644 Tails X speed | 3482 → 3472 | 39 / 0 |
+| MHZ6 | 4,442 / 4,516 | 1079 Sonic X → 4454 routine `$00/$02` | 233 → 12 | 3892 / 0 |
+| MHZ5 | 739 / 845 | Green → green | 0 → 0 | 0 / 0 |
+
+The remaining MHZ6 error is the previously recorded titleless Hidden Palace
+initialization frontier. ZoneSlice's next difference is Tails's contact with
+a tree chip whose first motion pass is deferred an extra dispatch. The replay
+inputs and the carried-state and hardware-timing contracts are unchanged.
+
+### 2026-12-02 — MHZ tree-chip birth dispatch
+
+`CreateChild6_Simple` (sonic3k.asm:177210-177225) calls
+`AllocateObjectAfterCurrent` (sonic3k.asm:37957-37969). The chip occupies a
+later slot and `Process_Sprites` (sonic3k.asm:36005-36034) dispatches it
+on that pass. `loc_75AD4` (sonic3k.asm:156456-156483) initializes and draws.
+On the following pass, `loc_75B34` (sonic3k.asm:156490-156503) moves the chip
+and publishes touch. The engine's chip-local skip postponed initialization
+an extra pass. The shared slot walk already supported the native order.
+
+The real-manager witness on `c4f3cb0edd` observes X=`$1810` when the first
+movement pass should have reached `$180C`. With the skip removed, the
+birth pass still has no movement or touch and the following pass publishes
+both. In the ZoneSlice, the chip is in range for Tails to take the native
+hit at row 11644.
+
+The queued Java 25 `-Ptrace-segments` selection covered the ZoneSlice, all
+nine MHZ segments, the authored route, object and architecture guards, the
+forward-slot and fragment controls, and all four S3K keep-greens. Of 341
+tests, 332 passed with zero execution errors or skips. All ten replays
+reached their comparison gates. The ZoneSlice advanced from row 11644 Tails
+X speed to row 12114 camera X (`$4299/$4298`), with 28,004 of 28,156 rows
+compared. Error groups fell from 3,472 to 3,401. The completed reports have
+1,471 fewer field/frame error pairs and zero additions. MHZ5 and MHZ6
+reports are byte-identical to the checkpoint baseline. MHZ9 retains the
+row 3929 direct Kosinski completion error, and the other six segments
+retain their recorded titleless-load routine frontiers.
+
+### 2026-12-02 — MHZ end-boss art queue and held encounter probes
+
+In MHZ9, `loc_5528A` (sonic3k.asm:112987-113005) submits the custom chunk
+and block jobs, followed by the pattern archive. Its three module children
+take the next three direct ordinals. Java's synchronous terrain load skipped
+five direct jobs. The existing Starpost child consequently waited at
+ordinal 858 while its matching recorded completion identified ordinal 863.
+The real submissions restore both queue positions. At camera admission,
+`Obj_MHZEndBoss` (sonic3k.asm:156969-156988) submits its body archive at
+VRAM byte address `$7D80`. The original BK2's native callbacks reach those
+producers at rows 3266, 3906 and 3924. The narrow runtime witness checks
+chunk/block order and the boss archive's source, destination, two modules
+and once-only admission. The terrain witness also checks that assets remain
+unchanged until their queued work has completed.
+
+In the ZoneSlice, `loc_75220` (sonic3k.asm:155704-155725) copies the full
+interrupt clock into `RNG_seed` before creating the miniboss flames. On the
+original BK2, the copy at row 10630 sets `$00035CAF`. At row 12040 the slot
+5 flame leaf initializes from `($42E0,$0742)`. It is still present when
+`loc_75356` (sonic3k.asm:155782-155794) allocates the next camera worker
+into slot 20 at row 12111. The native PC witness follows that worker from
+its first accumulation `$4000` to `loc_75E1A`'s fourth pass at row 12114.
+That pass writes camera X limit `$4299` with accumulator `$10000`
+(sonic3k.asm:156827-156839). The engine's own restart supplies `$00005CAF`
+to the isolated seed probe. Its slot 5 leaf also survives and the worker
+dispatches on its birth pass in slot 26, matching the camera through all
+50 previously differing rows. The leaf trajectory and exact slot population
+still differ. In the combined replay, the seed adds 3,814 differences in the
+MHZ6 control and moves it back to row 2452. Native lift carriers in slots
+25 and 26 initialize on their birth pass at row 2451. Their next pass
+moves both players up `$10` in `loc_633D6` (sonic3k.asm:130565-130592).
+The candidate remains at the previous position on row 2452. The
+ZoneSlice already shows the same one-pass lift delay at row 14028.
+The seed change is held while that slot and initialization order is
+investigated.
+
+The isolated end-boss fraction probe preserves the low words from
+`loc_760C4`'s position writes (sonic3k.asm:157081-157095). The original
+BK2 shows Y changing from `$02D7.F000` to `$02E0.F000` at row 4268.
+Preserving that fraction gives the native proxy Y `$02D6` and hit at
+row 4759. The probe also exposes an earlier-masked walkoff input difference
+at row 4845. `loc_768D2` (sonic3k.asm:157755-157764) locks the
+hardware-to-logical copy. `loc_10BF0` and `loc_10BFC`
+(sonic3k.asm:22003-22021) run movement against the retained pad.
+`loc_768FE` (sonic3k.asm:157770-157776) writes forced Right on the next
+walkoff dispatch. Java's movement drops the retained buttons during that
+first locked pass. The fraction probe is held pending the walkoff correction.
+
+The queued art-only Java 25 `-Ptrace-segments` selection ran 477 cases.
+474 passed, with three remaining replay assertions and zero test errors or
+skips. MHZ9 advanced from row 3929 to row 4759 and retained the same
+7,192-row gate. Its group count fell from 292 to 290 with no added
+field/frame differences. The two removed unmatched-only rows account for
+the report count changing from 7,035 to 7,033. MHZ5, MHZ6 and ZoneSlice
+reports are byte-for-byte identical to `b7ed7a60f8`. The real queue and
+palette fixtures, five-width admission and viewport cases, team authored
+route, rewind checks, source and object-physics guards, and all four S3K
+keep-green checks passed.
+
+### 2026-12-02 — MHZ9 arena fractions and retained walkoff input
+
+The end boss's arena anchor writes the high position words at
+`loc_760C4` (sonic3k.asm:157081-157087). Native Y keeps the fraction
+`$F000` across the anchor. The retained fraction reaches the inclusive
+hit-proxy bound on MHZ9 f4759. The native hit changes Sonic's ground
+speed to `-$0800` and vertical speed to `+$04F8`.
+
+On f4844, the walkoff helper sets the player controller lock while
+`Ctrl_1_logical` still contains `$0800`. `loc_768D2`
+(sonic3k.asm:157755-157764) makes no pad write on that pass.
+Sonic's `loc_10BF0` (sonic3k.asm:22003-22021) skips the hardware copy
+and continues movement with the retained word, keeping `$0800` ground
+speed and X fraction `$D700` on f4845. The helper's next dispatch,
+`loc_768FE` (sonic3k.asm:157770-157776), writes held and pressed Right
+as `$0808`. The stop clears the logical word at `loc_76912`
+(sonic3k.asm:157780-157784).
+
+The player controller captures the copy lock in its internal rewind state.
+The lock is independent of the movement-suppression byte and the forced
+pad mask. Tails and Knuckles have corresponding native copy gates.
+The scoped walkoff owner applies the retained-word behavior. Existing
+neutral-hold scripts, direct masks and CPU-authored input retain their
+own controls. The focused anchor and fatal-hit cases cover both position
+fractions, retained pad input after rewind and the final neutral write.
+
+The separate ZoneSlice seed and MHZ6 lift pair remains held. A Java
+candidate using the live clock at `loc_75220` (sonic3k.asm:155704-155725)
+clears the 50 f12114 camera errors. In MHZ6 it seeds from `$000100AE`
+after the low-word wrap, while the native f185 seed is `$000400AE`.
+The different RNG histories change pollen occupancy before the Knuckles
+controller is admitted. At f2451 the native controller in slot 9 admits
+the two carriers in later slots 25 and 26. The seeded engine's controller
+in slot 28 admits them in already visited slots 23 and 24. Moving setup
+into the carrier's first dispatch leaves both players' first motion one
+pass late. Native-order cutscene leaf setup leaves that earlier allocation
+difference in place. The pair needs a directly witnessed structural
+entry-clock base and another paired slot measurement before publication.
+
+The focused Java 25 run reaches all four replay gates. MHZ9 advances
+from f4759 to the existing P2 logical-held mismatch at f4849, with f4845
+and f4846 also clear. Error groups fall from 290 to 92, with 16,723
+field/frame pairs removed and 1,556 added on the later portion starting
+at f5507. At that frame the native capsule's ending-pose path writes
+Tails animation `$13` (Check_TailsEndPose, sonic3k.asm:182013-182035);
+the engine shows `$00`. The baseline was already divergent there in
+position, status and air state. MHZ5 stays green. MHZ6 and ZoneSlice
+have identical error-pair sets. The 676 selected cases have only the
+three strict replay assertions, with zero execution errors or skips.
+
+### 2026-12-02 — MHZ9 native P2 lock
+
+Both the ship and walkoff helper allocate the common native P2 lock.
+`loc_863C0` (sonic3k.asm:181445-181463) sets the positive controller lock
+and clears the CPU idle timer. Its locked tail clears both bytes of
+`Ctrl_2_logical` after the Player 2 slot runs. The previous MHZ helper
+cleared the forced mask while the CPU-generated logical word survived.
+MHZ still targets the native sidekick. The common helper captures that
+participant scope across rewind.
+
+The focused Java 25 replay advances MHZ9 from f4849 to the recorded
+f5507 capsule pose. Error groups fall from 92 to 90, with 309 field/frame
+errors removed and zero added. MHZ5 stays green. The MHZ6 and ZoneSlice
+error pairs are unchanged. All four replay gates completed. The 754
+selected cases had only three strict replay failures, zero execution
+errors and zero skips.

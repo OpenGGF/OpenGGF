@@ -5390,6 +5390,16 @@ and require exact captured parent identity, not a nearest-parent reconstruction.
 The five-width actual MHZ2 entry regression reproduces the deleted-parent error
 before the fix and verifies fresh child recreation plus whole-registry replay.
 
+On the Sonic/Tails exit, `loc_6244C` marks the press actor through
+`Go_Delete_Sprite`. A switch in a lower slot can only observe that mark on
+the next object pass. Keep the parent identity until its own clearing dispatch.
+When the switch observes the mark in `Child_Draw_Sprite`, release its parent
+reference and keep its slot until its next dispatch. An immediate parent clear
+leaves an unresolvable switch reference at the end of the pass. Exercise both
+slot orders. See `loc_6244C` (sonic3k.asm:129232-129235),
+`Child_Draw_Sprite` (sonic3k.asm:178137-178142) and
+`Go_Delete_Sprite` (sonic3k.asm:179227-179230).
+
 ### MHZ end boss finishes at native health one after the hit flash
 
 `Obj_MHZEndBoss` initializes `collision_property=9`, but that is not nine

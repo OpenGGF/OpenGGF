@@ -11,7 +11,6 @@ import com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.StubObjectServices;
 import com.openggf.sprites.playable.Knuckles;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.reel.S3kTestReelPresentation;
@@ -215,7 +214,7 @@ class TestTasS3kMhzRapidHit {
             var roster = new com.openggf.sprites.managers.SpriteManager() {
                 @Override public Knuckles getMainPlayable() { return player; }
             };
-            var services = new StubObjectServices() {
+            var services = new MhzEndBossTestServices() {
                 @Override public ObjectManager objectManager() { return holder[0]; }
                 @Override public com.openggf.sprites.managers.SpriteManager spriteManager() { return roster; }
                 @Override public MhzZoneRuntimeState zoneRuntimeState() { return runtime; }

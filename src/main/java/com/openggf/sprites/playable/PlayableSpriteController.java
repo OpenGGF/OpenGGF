@@ -32,6 +32,7 @@ public class PlayableSpriteController {
     /** Narrow ownership seam for the MGZ top-platform carry's solid feedback. */
     @RewindDeferred(reason = "active carried solid contact needs stable object identity snapshot")
     private ObjectInstance objectControlledSolidContactOwner;
+    private boolean controllerCopyLocked;
     private boolean springHandoffPending;
     private int springHandoffXVelocity;
     private int springHandoffYVelocity;
@@ -43,6 +44,24 @@ public class PlayableSpriteController {
         this.drowning = new DrowningController(sprite);
         this.tailsFlight = new TailsFlightController(sprite);
         this.tailsCarry = new TailsCarryController(sprite);
+    }
+
+    void setControlLocked(boolean locked) {
+        sprite.controlLocked = locked;
+        controllerCopyLocked = false;
+    }
+
+    void lockControllerCopy() {
+        sprite.controlLocked = true;
+        controllerCopyLocked = true;
+    }
+
+    boolean retainsLockedControllerInput() {
+        return controllerCopyLocked;
+    }
+
+    void restoreControllerCopyLock(boolean retainsInput) {
+        controllerCopyLocked = retainsInput;
     }
 
     public PlayableSpriteMovement getMovement() {
