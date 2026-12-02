@@ -1857,6 +1857,16 @@ preparation permits source and pure-unit work only; its gameplay driver and
 all historical passive observation packages remain disabled.
 
 
+## Resident resources at the seamless handoff — 2026-12-02
+
+`loc_56BD2` (sonic3k.asm:115320-115339) submits the secondary chunks
+to `Chunk_table+$180` and blocks to `Block_table+$128` before the art
+module. The background event claims the direct writes while Act 1's
+layout is live. `loc_56CAA` (sonic3k.asm:115393-115406) then loads the
+Act 2 layout and solids while keeping the resident enemy art.
+`TestS3kLrzSeamlessActChangeHeadless` checks the ordered direct entries
+and the reload's module submissions through the following dispatch.
+
 ## Incoming crusher timer causal correction — 2026-10-29
 
 The [Act1 timer record](s3k-lrz-act1.md#native-crusher-timer-first-dispatch--2026-10-29)

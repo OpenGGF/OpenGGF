@@ -126255,3 +126255,32 @@ cases, including the crusher route and rewind witnesses, both guards and
 60 S3K keep-green cases. Four pre-existing strict replay assertions
 complete with zero execution errors, skips or comparison warnings.
 Reports are in `target/l1-crusher-entry`.
+
+## 2026-12-02 — S3K Lava Reef resident act-change resources
+
+`loc_56BD2` (sonic3k.asm:115320-115339) submits direct secondary chunks
+(`$1BC738` to `Chunk_table+$180`) and blocks (`$1B8A96` to
+`Block_table+$128`) before the module archive at `$1B97D6`. The
+event applies the prepared terrain through the live layout mutation
+pipeline. Its two pending job ordinals travel with the zone's rewind
+state. The ready module remains the reload gate. `loc_56CAA`
+(sonic3k.asm:115393-115406) retains the enemy art during the move to
+the Act 2 layout and solids.
+
+Powered Knuckles LRZ2 advances from frame 5894 direct queue source to
+frame 5987 raw animation (`$13/$05`). Error groups fall from 436 to 329
+on the same full 8,825 of 8,945 rows. The fix removes 26,441 field-row
+errors and adds 4,849 starting at the new frontier on previously red
+rows. The old closing pending-submission entry disappears as the queue
+no longer contains a redundant enemy batch. The strict ICZ2 control
+compares the same 6,263 rows with identical field-row errors.
+
+The Java 25 replay uses `67af9fc7ce` plus L2 `dd1322c027`,
+L7 `be901d89cc` and `f810587b13`, and L12 `553046da74`.
+Both guards, the boss rewind cases and 60 S3K keep-green cases pass.
+After the full run, the focused reload witness was tightened to
+measure submissions around the reload itself. Both tests in that
+class pass with the same production code. The two strict replay
+assertions are the remaining failures, with zero skips, execution
+errors or comparison warnings. Reports are in
+`target/l1-lrz-transition-resident-art`.
