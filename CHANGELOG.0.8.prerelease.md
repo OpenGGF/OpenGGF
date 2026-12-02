@@ -248,6 +248,10 @@ under the matching area heading; see the
 - **Angel Island Act 1 saved returns and star-post restarts** select the
   post-intro resources and skip the plane cutscene.
 
+- **Angel Island and Lava Reef breakable rocks** keep their placement attached
+  to the first piece of debris until it falls out of view. A special-stage
+  return can reload the rock if that piece was still active at entry.
+
 - **Sandopolis Act 2's Hyudoro capsule** lets players land on the full
   top surface measured by the original game's collision routine.
 

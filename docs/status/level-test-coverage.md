@@ -782,6 +782,12 @@ cover offscreen catch-up, the delayed launch press and offscreen bumper contact.
 The [native trap slot and vertical lifetime checks](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-trap-slot-and-vertical-retirement--2026-12-01)
 clear the remaining comparisons in all three Sonic and Tails Pachinko replays.
 
+Breakable-rock special-stage return (2026-12-02): the
+[AIZ2 placement check](../architecture/validation/levels/s3k-aiz2.md#breakable-rock-placement-across-a-special-stage--2026-12-02)
+covers a rock's in-place break, slot retirement, and rewind. It distinguishes
+the live fragment at the Tails campaign return from the already-retired
+rocks in the parked Sonic+Tails standalone entries.
+
 Exact original AIZ standing SST (2026-10-17): the [AIZ2 certificate](../architecture/validation/levels/s3k-aiz2.md#original-fullrun-normal-bridge-standing-sst--2026-10-17)
 qualifies native320 Sonic + CPU Tails rows9510–9513 at SST12, including the actual
 placed bridge and player centre coordinates. One signpost allocation-anchor
