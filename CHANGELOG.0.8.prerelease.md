@@ -382,6 +382,10 @@ under the matching area heading; see the
   object slots before placement, and spinning columns use their original
   anchor to retire. This preserves bridge and wall contact order.
 
+- **Hydrocity Act 2 cutscene exit:** Knuckles uses the previous render pass to
+  leave the scene. Two gradual camera workers restore the vertical and
+  horizontal bounds in their original order.
+
 - **Hydrocity miniboss results:** the retained signpost controller restores
   Sonic and Tails to Wait in the original object order. The separate pad
   controller locks input before the restore and starts the underwater
@@ -390,6 +394,9 @@ under the matching area heading; see the
 - **Marble Garden Zone Act 1:** the retained results object waits for its
   title-card children to leave before the signpost starts the Act 2 camera
   expansion.
+- **Marble Garden Act 2 launcher:** the passive top seats riders from the
+  position its launcher just published. Autonomous tops retain their own
+  pre-movement contact position.
 
 - **Frame interpolation background continuity:** vertical camera movement no longer
   mistakes parallax band crossings for horizontal teleports. The previous frozen

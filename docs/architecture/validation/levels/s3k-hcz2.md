@@ -1375,3 +1375,11 @@ difference at frame 9021. The continuous replay reaches the existing
 Carnival Night admission boundary. Wider entry, viewport and roster
 obligations remain open.
 [Replay commands and residuals](../../../status/trace-frontier-log.md#2026-12-01--hydrocity-miniboss-victory-to-wait-dispatch).
+
+## Knuckles cutscene exit camera bounds (2026-12-01)
+
+`TestHcz2CutsceneFloorContacts` exercises the previous render bit, the ordered
+camera workers and their continued progress after rewind. The HCZ4 replay
+matches the camera ramp and first differs on Tails animation at frame 2049.
+Wider route, viewport and roster obligations remain open.
+[Replay commands and residuals](../../../status/trace-frontier-log.md#2026-12-01--hydrocity-cutscene-exit-bounds-and-marble-garden-launcher-contact).

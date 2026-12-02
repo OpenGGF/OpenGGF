@@ -260,6 +260,11 @@ also records the retained miniboss results owners, their rewind witness
 and the Sonic+Tails title handoff. The standalone and continuous
 comparisons still have later differences.
 
+The [HCZ2 cutscene exit](../architecture/validation/levels/s3k-hcz2.md#knuckles-cutscene-exit-camera-bounds-2026-12-01)
+and [MGZ2 launcher contact](../architecture/validation/levels/s3k-mgz-act2.md#passive-top-launcher-contact-2026-12-01)
+have focused object-pass witnesses and later standalone frontiers. The continuous
+Sonic+Tails route still diverges in Marble Garden before Carnival Night.
+
 ## Shared act-reload shield ownership
 
 The 2026-11-02 shield continuity regression

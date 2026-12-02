@@ -125903,3 +125903,47 @@ are unchanged, including Hydrocity segment 15 and Marble Garden
 segment 16. Carnival Night admission remains denied at BK2 131870.
 Neither selection had an execution error or skip. The chain kept its
 live engine state through each continuation.
+
+## 2026-12-01 — Hydrocity cutscene exit bounds and Marble Garden launcher contact
+
+In Hydrocity Act 2, `loc_62242` (`sonic3k.asm:129069-129090`) reads
+Knuckles' render bit from the prior pass, restores the palette and allocates
+the minimum Y worker before the maximum X worker. Each worker advances by
+the integer part of its own 16.16 accumulator. The native object leaves at
+local frame 937 and the fourth dispatch increases the bound at frame 940.
+The focused witness checks the retained render bit, same-pass worker order
+and fractional progress through rewind.
+
+In Marble Garden Act 2, `loc_35A20` (`sonic3k.asm:72859-72874`) writes the
+passive top's position from its earlier launcher slot. The passive top's
+`loc_34F04` (`sonic3k.asm:71813-71825`) then seats the rider from that position.
+The autonomous top still resolves contact from its own pre-movement position.
+The focused witness drives the actual launcher and both fresh and continued
+rides through the object manager.
+
+Both changes were tested on `af7bede766` with the exact `f531715b50`
+L8 startup sources temporarily overlaid for the standalone controls.
+
+The matched HCZ4 reports cover 3,542 of 3,687 planned rows and remove all
+13 camera-X differences before the next error at frame 2049
+(`tails_animation_id`, ROM `$0000` / engine `$0002`). The matched MGZ
+reports cover 30,830 of 30,973 planned rows and remove all five Tails-Y
+differences before frame 19312 (`status_byte`, `$09` / `$29`). Both complete
+their comparison gates with zero new field-and-frame mismatches, warnings,
+or bootstrap errors. Each focused witness fails on the parent and passes
+with its correction.
+
+The December 2 queued `-Ptrace-segments,trace-replay` run on `1b2bc2f367`
+with the same drafts and startup overlay passed 130 of 133 cases, with
+zero execution errors or skips. All 60 S3K keep-green cases, three campaign
+prefix cases, and reference closure passed. The remaining assertions are
+the two standalone comparisons and the observed continuous chain. The
+chain keeps its earlier level comparison results, removes 13 errors from
+HCZ segment 15 and five from MGZ segment 16, and first differs in MGZ
+physics at frame 27207 on Sonic X. Carnival Night still lacks a production
+load at BK2 131870 on this checkpoint. The switch observation ran through
+the ordinary campaign driver without gameplay writes.
+
+Reports are under `target/l2-exit-launcher-fix-reports` and
+`target/l2-exit-launcher-fix-traces`. The temporary startup overlay and
+diagnostic test are outside the checkpoint.

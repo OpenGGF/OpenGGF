@@ -223,3 +223,12 @@ and whole-manager malformed-payload rejection. The causal follow-up corrects
 end-boss waits and transition-object admission/first dispatch. All eleven replay
 JSON reports are exactly baseline-identical; 1792 focused/rewind/guard checks pass. The audit
 retains the inherited eight failing replay classes and wider coverage limits.
+
+## Passive top launcher contact (2026-12-01)
+
+`TestS3kMgzTopPlatformParityHeadless` exercises an earlier launcher's live
+write through a fresh landing and the next continued ride. The Sonic+Tails
+standalone comparison matches the launcher's five contact rows and first
+differs on Sonic's push bit at frame 19312. The continuous campaign still
+misses the end-boss arena after a later trigger-platform divergence.
+[Replay commands and residuals](../../../status/trace-frontier-log.md#2026-12-01--hydrocity-cutscene-exit-bounds-and-marble-garden-launcher-contact).
