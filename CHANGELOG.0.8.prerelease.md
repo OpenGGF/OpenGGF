@@ -160,6 +160,9 @@ under the matching area heading; see the
   through the pass that kills the player. The first dead player update locks
   the camera.
 
+- **Metropolis cogs** clear remaining ground speed at a tooth's left face
+  when terrain has already stopped the player's horizontal movement.
+
 - **Sonic 3 & Knuckles character routes:** the upper route in Marble Garden Act 2
   activates its rising terrain for any character and keeps the player and rings visible. Tails starts IceCap Act 1
   beside the wall and rebounds from it, and Knuckles' ascent near the end of

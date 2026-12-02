@@ -126047,3 +126047,37 @@ zero execution errors or skips. Four assertions reproduce the known
 uncomposed ARZ1, MCZ1, MCZ2 and cold EHZ1 comparisons. The three
 additional Competition-host cases stopped at the initial requirement
 for an unset display.
+
+## 2026-12-02 — Metropolis cog left-face stop
+
+KiS2 complete-emerald MTZ3 matched its native first 7,288 rows on the
+published L3–L7 composition `6e66eae336e798`. At row 7288 a steep-slope
+landing leaves X velocity zero and ground speed -$02C0. The native cog's
+left-face contact sets the player push bit and clears the remaining ground
+speed. The engine separated the player and left ground speed intact.
+
+`loc_286CA` (s2.asm:55299-55313) calls `SolidObject` for each tooth.
+`SolidObject_LeftRight` (s2.asm:35413-35439) tests penetration first, then
+takes `SolidObject_StopCharacter` for nonnegative X velocity on the
+left face. Obj70 uses the existing object-level zero-X stop policy.
+A one-pixel overlap witness in `TestSonic2ObjectBugFixes` fails on the
+parent at retained -$02C0 and passes with the policy. The exact-edge
+control retains ground speed on both.
+
+On the matched composition and eight complete replay gates, MTZ3 advances
+to row 11616, Y speed -$00D0/+$00D0. Over 13,804 rows the fix reduces
+4,591 grouped errors to 1,154, removing 13,551 field-row differences and
+adding 45 later Y differences from row 11845. The stock campaign MTZ1–3
+remain green across 7,590, 6,542 and 11,341 rows. The stock Act 2 and Act 3
+level-select replays remain green across 12,811 and 15,705 rows. The stock
+Act 1 level-select route retains its prior row 1268 Y difference
+($00A4/$00AC), with all 34,792 groups unchanged over 10,134 rows. KiS2 MTZ2
+is unchanged by the cog fix. All 79 object component checks pass, with no
+replay comparison warnings, bootstrap errors or skips.
+
+The ordinary lane command `python3 tools/testing/maven_queue.py -Dmse=off
+-Ptrace-replay -Dtest=<selection> test -B` passed 78 of 79 checks on the
+same cog source. All three stock level-select traces and all 75 focused
+object, profile and rewind cases pass. The lane without the upstream
+composition retains the KiS2 MTZ3 row 4486 mapping difference, with 8,665
+groups across the complete 13,804-row gate. No tests skipped or errored.

@@ -1345,6 +1345,46 @@ class TestSonic2ObjectBugFixes {
     }
 
     @Test
+    void mtzCogStopsGroundSpeedAtZeroXSpeedInsideLeftFace() {
+        assertMtzCogLeftFaceContact(1, 0);
+    }
+
+    @Test
+    void mtzCogRetainsGroundSpeedAtExactLeftEdge() {
+        assertMtzCogLeftFaceContact(0, -0x02C0);
+    }
+
+    private static void assertMtzCogLeftFaceContact(int overlap, int expectedGroundSpeed) {
+        LevelManager levelManager = mock(LevelManager.class);
+        when(levelManager.getFrameCounter()).thenReturn(1);
+        CogObjectInstance cog = new CogObjectInstance(
+                new ObjectSpawn(0x0480, 0x0480, Sonic2ObjectIds.COG, 0, 0, false, 0), "Cog");
+        cog.setServices(new StubObjectServices() {
+            @Override
+            public LevelManager levelManager() {
+                return levelManager;
+            }
+        });
+        TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        cog.update(0, player);
+        cog.snapshotPreUpdatePosition();
+        ObjectManager manager = buildSingleObjectManager(cog);
+
+        int leftEdge = cog.getPieceX(0) - cog.getPieceParams(0).halfWidth();
+        player.setCentreX((short) (leftEdge + overlap));
+        player.setCentreY((short) cog.getPieceY(0));
+        player.setAir(false);
+        player.setXSpeed((short) 0);
+        player.setGSpeed((short) -0x02C0);
+
+        com.openggf.level.objects.SolidObjectPassTestSupport.resolveSolidCheckpoints(manager, player, true);
+
+        assertEquals(leftEdge, player.getCentreX());
+        assertTrue(player.getPushing());
+        assertEquals(expectedGroundSpeed, player.getGSpeed());
+    }
+
+    @Test
     void mtzCogLeftwardGroundedCpuSideContactWithoutStandingBitStillPushes() {
         LevelManager levelManager = mock(LevelManager.class);
         when(levelManager.getFrameCounter()).thenReturn(0x04E7);
