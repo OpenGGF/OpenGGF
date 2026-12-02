@@ -191,6 +191,9 @@ under the matching area heading; see the
 - **Sonic 3 & Knuckles path markers** apply collision and sprite priority
   changes from their loaded object slots.
 
+- Tails retains the cartridge movement lock when his ending reunion
+  returns from the powered transformation to the hidden pose.
+
 - Launch Base Act 1 arms the solo Knuckles and Tails ground launch on
   the initial sprite pass, preserving the cartridge countdown.
 

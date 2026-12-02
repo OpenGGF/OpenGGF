@@ -135172,3 +135172,20 @@ The report totals decrease from 17,947 to 17,935 retained rows because
 unmatched hardware-completion errors disappear at f17959–17966, f18029,
 f18033 and f18036–18037. The native phase gate still drives and admits
 gameplay comparisons on the same rows.
+
+## 2026-12-02 — Tails DDZ reunion movement lock
+
+The native reunion changes its director from routine `$0A` to `$08`
+at frame 13738. `loc_5E442` and `loc_5E450` reach `loc_5E3DA`
+(sonic3k.asm:124588-124611,124568-124572), restoring the movement lock and
+hiding Tails' mapping after transformation. The previous engine branch
+left Tails free to integrate motion, first differing on X fraction at
+frame 13739. The director now takes ownership again before publishing
+Tails' hidden pose.
+
+The powered donor witness fails at the actual routine transition before
+the correction and passes for all five Tails donor variants with it.
+On the same frozen bundle-3 composition, the strict Tails DDZ replay
+matches all 15,531 rows, removing 28 groups and 11,645 row-and-field
+mismatches. The paired donor control retains the same 20 pre-existing
+ring-count assertions in both arms, with expected 50 and actual 49.
