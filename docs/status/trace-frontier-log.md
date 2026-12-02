@@ -126433,3 +126433,41 @@ python3 tools/testing/maven_queue.py --normal -Dmse=off -Ptrace-segments \
   -Dopenggf.trace.reports=target/trace-l11-icz-penguinator \
   -Dtrace.print.summary=true test -B
 ```
+
+## 2026-12-02 — L11 Launch Base Orbinaut setup and drum handoff
+
+The Orbinaut's `Obj_WaitOffscreen` placeholder restores the active
+body at `loc_85B02` (sonic3k.asm:180391-180393). The following
+`loc_8C64E` setup pass (sonic3k.asm:191737-191741) creates its orbs.
+The engine previously allocated them while the placeholder was still
+below the viewport and while a departing bridge held slot 5.
+
+Native setup at f6643 can use slot 5, so the path switch at ($31C0,$0228)
+uses slot 14 on f6645. The slot later frees and receives the right drum
+on f6723. Previously the engine had placed the path switch in slot 5
+and the right drum in slot 8. The native right drum runs before the left
+drum and `RideObject_SetRide` (sonic3k.asm:42092-42110) transfers the
+standing rider at f6744 with Roll and the prior Y intact.
+
+The full standalone segment advances from f6744 `y` ($01EF/$01EA)
+to f8144 `y` ($05FD/$05FC), with 4,692 → 3,369 groups. Both arms
+compare 32,581 of 32,740 planned rows. The comparison removes 26,704
+field/row pairs and adds 483 starting at f8430 on previously divergent
+rows. The zone slice stays green with an identical report.
+
+The Java 25 qualification compares the 8db489ae48 receipt with
+7b3aa5cf15 plus the Orbinaut change. Both arms compose local L1
+`a46c646a08` and `72e835248e` and L8 `056e2cde05`. It passes 96
+of 97 cases, including all 60 required S3K cases and 35 object and
+contact cases. Only the remaining standalone replay assertion fails.
+The reports show zero execution errors, comparison warnings or skips.
+The Orbinaut witness fails on the parent for allocating during the
+placeholder wait, then passes with the corrected setup.
+
+```bash
+python3 tools/testing/maven_queue.py --normal -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestOrbinautBadnikInstance,TestLbzRollingDrumInstance,TestLbzRollingDrumDeletion,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/surefire-l11-lbz-orbinaut \
+  -Dopenggf.trace.reports=target/trace-l11-lbz-orbinaut \
+  -Dtrace.print.summary=true test -B
+```

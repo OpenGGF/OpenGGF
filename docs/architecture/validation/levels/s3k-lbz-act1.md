@@ -179,3 +179,14 @@ checks the shoe award, expiry and player restoration. The Sonic+Tails
 segment checks the native monitor award and the resulting Tails flight
 step. The ordinary S3K roster uses the native speed words while the
 monitor, water transitions and shoe expiry own their writes.
+
+## Orbinaut setup and rolling-drum handoff (2026-12-02)
+
+`TestOrbinautBadnikInstance#placeholderVisibilityCompletesRestoreBeforeAllocatingChildren`
+checks that an Orbinaut below the viewport holds no orb slots while it
+waits for its placeholder to be drawn. `loc_85B02` (sonic3k.asm:180391-180393)
+restores the body operation. The following `loc_8C64E`
+(sonic3k.asm:191737-191741) allocates the children before the first
+movement. The Sonic+Tails segment exercises the resulting slot order
+when Sonic rolls from one drum onto the next. The act-spanning slice
+retains its existing green comparison.

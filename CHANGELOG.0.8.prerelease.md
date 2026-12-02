@@ -52,6 +52,9 @@ under the matching area heading; see the
   Speed shoes replace the current movement speeds when the monitor awards
   them during Super.
 
+- Launch Base Orbinauts allocate their orbs after the placeholder appears,
+  preserving the cartridge's rolling-drum handoff order.
+
 - Releasing a spindash keeps the current velocity until rolling movement.
   In Flying Battery, a spike's left face clears stored inertia even at zero X velocity.
   The vertical wire cage follows the cartridge's Player 2 capture check

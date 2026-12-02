@@ -34,6 +34,8 @@ Additional checks cover the [IceCap platform input gate](../architecture/validat
 and [wire cage horizontal lifetime](../architecture/validation/levels/s3k-fbz-act1.md#wire-cage-horizontal-lifetime-2026-12-02).
 The [Penguinator touch check](../architecture/validation/levels/s3k-icz-act1.md#penguinator-touch-activation-2026-12-02)
 covers contact before and after patrol initialization.
+The [Launch Base setup check](../architecture/validation/levels/s3k-lbz-act1.md#orbinaut-setup-and-rolling-drum-handoff-2026-12-02)
+covers Orbinaut allocation and the rolling-drum handoff.
 
 S2 native debug placement uses focused EHZ1 controller, cursor acceleration,
 rewind and sidekick collision checks, a CPZ1 tube entry control, SCZ1 camera
