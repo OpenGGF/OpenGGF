@@ -1209,6 +1209,8 @@ public class Sonic3kConstants {
     // matches for the include mapping tables.
     public static final int ART_KOSM_MHZ_MINIBOSS_ADDR = 0x1680CA;
     public static final int ART_KOSM_MHZ_MINIBOSS_LOG_ADDR = 0x16908C;
+    public static final int ARTTILE_MHZ_MINIBOSS = 0x03AD;
+    public static final int ARTTILE_MHZ_MINIBOSS_LOG = 0x049F;
     public static final int ART_KOSM_MHZ_END_BOSS_SPIKES_ADDR = 0x16942E;
     public static final int ART_KOSM_MHZ_KNUX_PEER_ADDR = 0x1695C0;
     public static final int ART_UNC_MHZ_KNUX_PRESS_ADDR = 0x169812;

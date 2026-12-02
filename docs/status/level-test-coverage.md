@@ -3021,6 +3021,22 @@ inputs during HCZ1 Mega Chopper capture, and DEZ2 collision path selection
 with synthetic spring subtypes. The DEZ2 cartridge placements all use
 subtype $02. Existing team, width, donor and route obligations still apply.
 
+MHZ1 falling mushroom platform (2026-12-01): the
+[Act 1 matrix](../architecture/validation/levels/s3k-mhz-act1.md#falling-mushroom-platform-contact-and-rewind--2026-12-01)
+records post-contact countdown, terrain release, rewind and the standalone
+Sonic/Tails trace. Broader route, character, viewport and pixel coverage
+remains open.
+
+MHZ1 miniboss flame immunity (2026-12-01): the
+[Act 1 matrix](../architecture/validation/levels/s3k-mhz-act1.md#miniboss-flame-shield-reaction--2026-12-01)
+records both flame child checks and the shielded Sonic/Tails replay.
+Broader boss lifecycle, team, viewport and pixel coverage remains open.
+
+MHZ2 cap rearm (2026-12-01): the
+[Act 2 matrix](../architecture/validation/levels/s3k-mhz-act2.md#mushroom-cap-rearm--2026-12-01)
+records the bounce restart, rewind and Sonic/Tails standalone replay.
+Broader route, donor/team, viewport and pixel coverage remains open.
+
 S2 Hill Top Spiker dispatch (2026-12-01) covers init, first patrol movement,
 nearest-player throw targeting and scalar rewind with focused tests. The
 [native HTZ1 and HTZ2 replay results](trace-frontier-log.md#2026-12-01--s2-hill-top-spiker-initialization)

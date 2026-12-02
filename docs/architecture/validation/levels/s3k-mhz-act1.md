@@ -30,9 +30,9 @@ implementation reviewed historically; current campaign act certification pending
 | OBJECT | Mushroom, vine, swing-bar, pulley, wall, pollen and badnik families listed in the original audit. `TestS3kMhzSwingBarLiveRewind.verticalSwingBarHangStateSurvivesRewindRestore` captures a real held player, recreates the bar and resumes through jump release; horizontal case mirrors its own control path. | Per-placement/subtype inventory and act-specific breadth; other families' before/active/after replay. |
 | EVENT | `TestSonic3kMHZEvents.act1ScreenEventArmsMinibossArenaAtRomCameraThreshold`; cutscene `_unkFAA9` latch belongs to the captured runtime and resets on full reload. `TestMhz1CutsceneReferenceClosure` and `TestS3kMhzCutsceneGraphRewind` cover references. | Current production threshold/negative authority and reset matrix. |
 | CAMERA | `act1MinibossSpecialEventLoopsArenaAtRomThreshold`, explicit repeat-participation regression and the local moving-camera presentation audit. | Every required width through arena lock/repeat/release plus rendering. |
-| BOSS | `TestMhzBossObjects.mhzMinibossFatalHitQueuesRomFadeExplosionAndSignpostHandoff`; `TestMhzMinibossLifetime`, `TestMhzMinibossDefeat`, `TestMhzMinibossExplosionAllocation` address fatal update/slot order and explosions. | Current encounter rerun and representative controller fight, phase/rewind breadth. |
+| BOSS | `TestMhzBossObjects.mhzMinibossFatalHitQueuesRomFadeExplosionAndSignpostHandoff`; `TestMhzMinibossLifetime`, `TestMhzMinibossDefeat`, `TestMhzMinibossExplosionAllocation` address fatal update/slot order and explosions. `TestS3kKosPatternPublication.mushroomHillMinibossSubmitsBodyThenLogOnItsInitialDispatch` covers the two ROM archives and their DMA publication. | Current encounter rerun and representative controller fight, phase/rewind breadth. |
 | LIFE | Full reload resets the door latch per original audit; death/checkpoint behavior cannot be inferred from object recreation alone. | Dedicated short checkpoint, death/restart and repeated-load checks. |
-| LOAD | `act1BackgroundEventRequestsRomSeamlessAct2ReloadWhenResultsSignalArrives`; `$4200` rebase and in-level title handoff. `TestS3kFixedSstTransitionRewind` executes actual MHZ act replacement and retains one pollen owner/identity. | Re-run production handoff, readiness and supported configuration cross-product. |
+| LOAD | `TestSonic3kMHZEvents.resultsSignalRebasesInScreenEventsAndRetainsCameraBoundsUntilTitleEnd` covers the same-dispatch `$4200` rebase, inherited live and target Y bounds, and the title completion gate. `TestS3kFixedSstTransitionRewind` executes actual MHZ act replacement and retains one pollen owner/identity. | Re-run production handoff, readiness and supported configuration cross-product. |
 | REWIND | Swing-bar held-state tests, flame/shard/cutscene graph tests and post-transition capture → restore → capture evidence. | All applicable spots, deterministic forward replay and width/donor/team axes. |
 | PRESENT | `SwScrlMhzTest`, `TestS3kMhzPatternAnimation` and ROM-backed boss art tests; no native AnPal cycle is missing. User manually confirmed corrected miniboss explosions in the historical record. | Current captured moving gameplay, viewport edges and audio ownership. |
 | ROUTE | Prior component sequence reaches results and MHZ2. | Current representative real entry → mandatory mechanics → boss → next playable act; component transitions are insufficient. |
@@ -270,6 +270,22 @@ The ROM enters Act 2 at X=449, reaches free movement past X=700 at input
 both implementations. The route test retains all nine milestone and rewind
 checks, the paired roster and survival checks, and the post-handoff movement
 assertion. The paired Act 2 incoming fixture remains a separate route.
+
+The ring count remains an open parity item. At input 15,364 the engine
+has one ring and the ROM has zero while Sonic's position and velocity still
+match. At the miniboss defeat the engine has 20 rings and the ROM has 18.
+The paired route meets the same milestones in both replays.
+See the [paired route review](https://github.com/OpenGGF/OpenGGF/pull/637).
+
+In the paired Act 2 handoff, BizHawk 2.11 shows that Sonic regains
+player control after the results tally and before the title card finishes. Held Right at input 31,170
+is already visible to Sonic. The camera's live maximum X remains 152 until
+the retained title sets the completion flag. The signpost controller runs
+`Change_Act2Sizes` at input 31,230, and the first live increase is at
+31,233. The engine now matches both dispatch inputs. On the last row,
+Sonic reaches X790 in the engine and X784 on the ROM. The remaining
+boundary-motion difference starts with X448 versus X449 while Right is
+held against the closed bound.
 
 ## 2026-09-27 widescreen admission and inherited results lock
 
@@ -794,3 +810,24 @@ render bounds and actual sprite draw, positive/negative routine-8 dispatches,
 real loop-carry/hScroll restoration, and the boss's injected zone flag owner.
 This adds bounded publication/rewind obligations, not additional route, donor,
 team or visual certification. Existing matrix gaps above remain open.
+
+### Falling mushroom platform contact and rewind — 2026-12-01
+
+`TestMhzMushroomPlatformObjectInstance` checks that contact arms the drop
+in the same slot pass, the delay precedes subpixel motion, and the terrain
+probe runs before the surface settles the rider, including passes without
+an integral Y change. `TestS3kMhzRiderCollectionRewind` restores the
+falling platform and its live standing state across the drop. The
+standalone Sonic/Tails MHZ3 segment matches the movement and camera on the
+platform through to its inherited Hidden Palace load mismatch. This
+covers the selected Act 1 placement and focused drop cases. Cold routes,
+other viewports and teams, native pixels and the shrine load remain open.
+
+### Miniboss flame shield reaction — 2026-12-01
+
+`TestMhzBossObjects#mhzMinibossSetupSpawnsAndRendersRomFlameChildren`
+checks both flame children advertise the native Flame Shield reaction while
+their visible pass still publishes the hurt collision. The Sonic/Tails MHZ6
+standalone replay exercises the shielded overlap at frame 616 and agrees
+through frame 1078. Full act, other teams and widths, native pixels and
+broader boss lifecycle coverage remain inherited obligations.

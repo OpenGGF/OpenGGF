@@ -125613,6 +125613,261 @@ checks with no neutral-tail alignment.
   run test had zero comparison errors through BK2 row 7399 for Act clear and
   row 7999 for both warps. It admitted the recorded loads at 6948, 4859 and 4843.
 
+### 2026-12-01 — MHZ8 twisted-vine tumble mapping
+
+The upper twisted vine sets `flip_type=$84` when Sonic mounts from the
+right (`sub_3DE80`, sonic3k.asm:82044-82075). The type mask selects
+`loc_1297C` (sonic3k.asm:25124-25170), where left facing calculates
+`($8F - flip_angle) & $FF` and sets both render flips. Right facing uses
+`(flip_angle + $B) & $FF` and clears both flips. Both branches divide by
+`$16` and add mapping base `$31`. The engine had fallen through to the
+type-zero zone policy and used the unreflected angle for a left-facing
+MHZ rider.
+
+On `bugfix/ai-trace-s3k-mhz-segments` at base `a577d88513` with the
+regression alone, queued Java 25 Maven ran the four cases in
+`TestPlayableSpriteAnimation#s3kTumbleTypeFourUsesNativeFacingBranch`.
+The right-facing signed type failed with mapping `$36` instead of `$32`.
+
+With the fix, the following command ran 124 tests with the verified S3K ROM.
+The 114 animation and keep-green checks passed, including both
+`TestSonic3kLevelLoading` classes. Ten trace tests failed on remaining
+divergences, with zero test execution errors and zero skips.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=com.openggf.tests.trace.s3k.sonictails.TestS3kSonicTailsMhz*SegmentTraceReplay,TestS3kMhzZoneSliceTraceReplay,TestPlayableSpriteAnimation,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/surefire-l10-candidate \
+  -Dopenggf.trace.reports=target/trace-l10-candidate test -B
+```
+
+The fleet baseline at `f875283ace` has the same replay inputs and runtime
+code. Against its saved reports, the MHZ8 standalone replay reached the
+comparison gate and compared the same 1,919 of 1,992 planned rows. Its
+first error moved from frame 1672 (`player_mapping_frame` ROM `$37`,
+engine `$31`) to 1930 (`routine` ROM `$00`, engine `$02`), with
+grouped errors falling from 13 to 11. The removed groups span frames
+1672–1677 and 1681–1685. The 11 remaining groups are identical to the
+baseline's Hidden Palace loading disagreements. All nine other report
+bodies matched the baseline.
+
+### 2026-12-01 — MHZ3 falling mushroom platform
+
+On lane L10 at `28b6e5fda5`, native slot 41 ($11 subtype 1) first
+receives Sonic's standing bit at frame 893. The platform stays at Y
+`$0690` through frame 913 and reaches `$0691` at 914. The engine previously
+armed the countdown in the update after contact. `loc_3F3CC`
+(sonic3k.asm:83852-83867) arms it immediately after the solid pass.
+`loc_3F3AE` (sonic3k.asm:83844-83850) calls `CheckPlayerReleaseFromObj`
+on every falling pass and leaves floor-clear riders on the moving surface.
+The engine previously detached on the first integral change in Y.
+
+Queued Java 25 verification with the verified S3K ROM used:
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsMhz3SegmentTraceReplay,TestS3kSonicTailsMhz5SegmentTraceReplay,TestS3kSonicTailsMhz6SegmentTraceReplay,TestS3kSonicTailsMhz9SegmentTraceReplay,TestS3kMhzZoneSliceTraceReplay,TestMhzMushroomPlatformObjectInstance,TestS3kMhzRiderCollectionRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/surefire-l10-platform \
+  -Dopenggf.trace.reports=target/trace-l10-platform test -B
+```
+
+The 71 focused platform, rewind and keep-green checks passed. The five
+trace tests reached their comparison gates and retained existing
+divergences, with zero test execution errors or skips. MHZ3 compared the
+same 1,249 of 1,322 planned rows. It moved from frame 914 (`camera_y`,
+`$060A/$0609`) to frame 1260 (`routine`, `$00/$02`), with 144 to 11
+grouped errors. The engine now reaches the shrine on the native frame.
+That boundary still compares routine and P2 presence, now reports rings
+`85/0` on the destination row, and retains the same eight unmatched
+Kosinski completion groups. The MHZ5, MHZ6, MHZ9 and ZoneSlice report
+bodies matched the previous checkpoint exactly.
+
+### 2026-12-01 — MHZ6 miniboss flame immunity
+
+At frame 616 the engine's slot 14 flame touched Sonic. The trace's native
+Player 1 `status_secondary=$11` still includes the Flame Shield. The flame
+child's `loc_757C0` (sonic3k.asm:156160-156164) sets shield reaction bit 4.
+`Touch_ChkHurt` (sonic3k.asm:21039-21052) consults that bit when checking
+immunity. The child now supplies this flag through the existing S3K touch path.
+
+On `bugfix/ai-trace-s3k-mhz-segments`, base `943abba691`, the queued Java 25
+verification used the verified S3K ROM:
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsMhz6SegmentTraceReplay,TestS3kMhzZoneSliceTraceReplay,TestMhzBossObjects#mhzMinibossSetupSpawnsAndRendersRomFlameChildren,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/surefire-l10-flame \
+  -Dopenggf.trace.reports=target/trace-l10-flame test -B
+```
+
+61 focused checks passed, including collision admission and Flame Shield
+reaction for both children. The two traces reached their comparison gates
+with zero execution errors and skips. MHZ6 compares the same 4,442 of 4,516
+planned rows. Its first divergence moved from frame 616 (`x_speed`,
+`$0000/$0200`) to a one-frame X and pushing mismatch on frame 1079
+(X `$4396/$438F`, status `$00/$20`). The baseline already disagreed on
+position fractions at 1079. Grouped errors decreased from 525 to 413. The
+ZoneSlice report is identical to the previous checkpoint, including its
+miniboss queue mismatch at 10630.
+
+### 2026-12-01 — MHZ9 mushroom-cap animation restart
+
+The native Tails rider on cap slot 5 changes Y from `$025F` to `$0269` at
+frame 865 while the cap stays at `$0280`. Mapping 1 changes the solid's
+height from `$12` to `$08` while Tails retains radius `$0F`.
+`Obj_MHZMushroomCap_Main` (sonic3k.asm:82205-82232) handles `$FC`
+before solid contact. `MHZMushroomCap_BounceCharacter`
+(sonic3k.asm:82323-82332) then rearms the animation when a rider stands.
+Reapplying the current animation before update cleared the engine's pending
+switch, so continued standing suppressed the restart.
+
+On lane L10, base `ad0cabdd12`, queued Java 25 verification used the
+verified S3K ROM:
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsMhz9SegmentTraceReplay,TestMhzMushroomCapObjectInstance,TestS3kMhzMushroomCapRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/surefire-l10-cap \
+  -Dopenggf.trace.reports=target/trace-l10-cap test -B
+```
+
+All 79 cap, rewind and keep-green cases passed with zero skips or execution
+errors. The trace reached its comparison gate on the same 7,035 of 7,192
+planned rows, with 1,756 to 292 grouped errors. The first error moved from
+frame 865 (`tails_y`, `$0269/$025F`) to frame 3929, where expected Kosinski
+direct completion #864 still finds engine job #858 pending. The queue
+mismatches at 3929 and 3936 already occur in the prior report. The next
+physics mismatch is at 4759.
+
+### 2026-12-01 — MHZ5 starpost bonus entry
+
+The invitation child requests the bonus reload in `loc_2D4CA`
+(sonic3k.asm:61959-61970). `Pal_FadeToBlack` (sonic3k.asm:5074-5085)
+holds the source level before `loc_60DE` clears the playable slots
+(sonic3k.asm:7649-7652) and `loc_62CC` dispatches the title loop
+(sonic3k.asm:7769-7787).
+Standalone recording playback left the live request unconsumed. The
+recording driver now dispatches it through `GameLoop` and lets the
+production bonus session run the fade and title while the recording
+driver advances the input cursor.
+
+On lane L10, base `8f44acb9f6`, queued Java 25 verification used the
+verified S3K ROM:
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsMhz5SegmentTraceReplay,TestRecordingFrameDriverBonusEntry,TestGameLoopBonusStageSession,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsPachinkoBonusTraceReplay,TestS3kSonicTailsGumballBonusTraceReplay,TestS3kSlotsBonusTraceReplay,TestS3kPachinkoBonusTraceReplay,TestS3kGumballBonusTraceReplay' \
+  -Dopenggf.surefire.reports=target/surefire-l10-bonus \
+  -Dopenggf.trace.reports=target/trace-l10-bonus test -B
+```
+
+MHZ5 reached its 845-row gate with zero errors and warnings, down from 30
+groups at frame 759 (`x`, `$0000/$3EE2`). The change from 751 to 739 report
+rows accounts exactly for the twelve removed unmatched-completion rows at
+761–768, 831, 835 and 838–839. The three invitation-family regressions and
+all 85 production-session and keep-green checks passed. Knuckles Slots,
+both Gumball replays and both Pachinko replays produced the same report
+bodies as the fleet baseline. This includes the existing Sonic and Tails
+Pachinko divergence at frame 180 (`rings`, `262/263`).
+
+The mixed run also selected both nested Slots cases in the same process.
+The first case reset the ROM session and the second failed during fixture
+load, before the recording driver ran. Repeating the exact mixed selection
+on parent commit `8f44acb9f6` reproduced the same exception and full stack.
+The Sonic and Tails case passed
+under its release profile and produced the same report as the fleet
+baseline, with 5,259 of 5,401 rows and zero divergences:
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS3kSlotsBonusTraceReplay' \
+  -Dopenggf.surefire.reports=target/surefire-l10-bonus-slots-r6 \
+  -Dopenggf.trace.reports=target/trace-l10-bonus-slots-r6 test -B
+```
+
+### 2026-12-01 — MHZ1 miniboss art and Act 2 rebase
+
+`loc_7529E` (sonic3k.asm:155730-155738) submits the miniboss body and log
+to the shared KosM FIFO before the explosion PLC and palette writes.
+Without those submissions, the results art stalled behind a mismatched
+queue head. Restoring both archives exposes the Act 2 handoff.
+`MHZ1_BackgroundEvent` (sonic3k.asm:112320-112349) reloads and subtracts
+`$4200` from both players and the camera during ScreenEvents. It preserves
+camera Y and its bounds. `loc_54DB0` (sonic3k.asm:112507-112513) defers the
+Act 2 foreground until the retained title publishes completion. The
+composition includes the published title-owner fix from `856b116e8e`.
+
+On local composition `abfa30ec9c`, queued Java 25 verification with the
+verified S3K ROM used:
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kMhzZoneSliceTraceReplay,TestS3kSonicTailsMhz6SegmentTraceReplay,TestS3kSonicTailsMhz5SegmentTraceReplay,TestSonic3kMHZEvents,TestS3kKosPatternPublication,TestMhzBossObjects,TestS3kFixedSstTransitionRewind,TestMhzComposedRewindState,TestS3kMhzTeamAuthoredRoute,TestSonic3kMhzRuntimeStateRegistration,SwScrlMhzTest,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/surefire-l10-miniboss-rebase-v2 \
+  -Dopenggf.trace.reports=target/trace-l10-miniboss-rebase-v2 test -B
+```
+
+ZoneSlice's first error advances from frame 10630 (Kos direct busy) to
+10878 (camera X, `$4299/$4298`). The rebase at 12855, the subsequent camera
+Y hold and release, and the Tails jump pulse at 13507 all compare cleanly.
+The same gate compares 28,004 of 28,156 planned rows. Compared with the
+archived flame checkpoint, grouped errors rise from 1,932 to 3,482 as the
+Act 2 game resumes, while distinct mismatched field and row pairs fall
+from 490,497 to 347,318. The first newly visible disagreement is the
+module FIFO state at 13649 during the Act 2 leaf blower switch spawn.
+The player's lift begins one dispatch late at 14028 in the engine.
+
+MHZ6 keeps the existing frame 1079 X divergence and drops from 413 to
+233 groups, with 58,632 to 3,906 mismatched pairs across the same 4,442 of
+4,516 rows. MHZ5's report is identical to the green starpost checkpoint.
+The paired authored route, the transition and art queue cases, and the
+S3K keep-green set passed. A palette-only fixture initially exposed a
+KosM FIFO despite having only palette bytes. It now declares that it has
+no FIFO. The separate art regression exercises both real ROM archives.
+The normal-lane rerun passed all 129 boss cases. Across the two runs, all
+291 focused cases passed with zero skips. The two red replays reached
+their comparison gates.
+
+```sh
+python3 tools/testing/maven_queue.py --normal -Dmse=off \
+  '-Dtest=TestMhzBossObjects' \
+  -Dopenggf.surefire.reports=target/surefire-l10-miniboss-boss-fixture test -B
+```
+
+### 2026-12-01 — Review corrections for MHZ and recorded bonus visits
+
+The recording driver now sends accepted starpost requests and recorded bonus
+rows through its caller's GameLoop. The loop borrows the recorded input
+snapshot for the row, preserving its existing input and rewind bindings. The
+real-ROM capture-boot witness enters Pachinko with non-neutral title input,
+lets the energy trap request its exit, and reaches the source level and its
+ordinary playback again.
+
+The MHZ miniboss flame declares the `loc_757C0` touch profile with shield
+reaction bit 4. Miniboss setup requires its two queue submissions, and
+a full FIFO reports the rejected source. The palette-only unit fixture now
+uses valid test archives with a real KosM queue; the separate native test
+checks admission and publication of both actual ROM archives.
+
+Each nested Slots replay declares its own S3K ROM requirement. On the
+previous branch the first nested replay reset the reused fixture, then the
+Sonic-and-Tails fixture tried to load zone 21 from the default 11-zone
+catalogue. The mixed replay selection now runs both nested cases in the
+same fork.
+
+The scoped Java 25 check against the locked-on ROM preserved all nine report
+bodies for MHZ5/6, ZoneSlice and both sets of bonus controls. MHZ5, Slots and
+both Gumball replays are green. Knuckles Pachinko is green and Sonic/Tails
+Pachinko retains its frame 180 ring difference (`262/263`). MHZ6 f1079 and
+ZoneSlice f10878 retain their baseline comparison gates. The larger,
+independent follow-up for those two MHZ frontiers was held while review
+corrections were prepared.
+
+The bonus frame helper keeps GameLoop at 2,342 effective lines against its
+2,367-line ceiling. The guard's own counter gives 2,352 for a clean source
+composition with the locally tracked develop head. The full architectural
+source guard and the bonus ownership tests pass with the helper.
+
 ## 2026-12-01 — Carnival Night Act 2 reload preserves arena camera bounds
 
 Lane L9, `bugfix/ai-trace-s3k-hcz-mgz-cnz`. The fleet comparison base was
