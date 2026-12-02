@@ -30,8 +30,9 @@ under the matching area heading; see the
   destination screen event applies the bank at the native boundary.
 
 - **Standalone cartridge replays** recover the V-blank counter's high word
-  from the segment's position in an uninterrupted power-on recording. Late
-  level entries retain the native clock epoch for objects that use it.
+  from the segment's position in an uninterrupted power-on recording. Zone
+  slices with an identified source movie and recorded offset use the same
+  clock reconstruction as manifest segments.
 
 - **Sonic 3 & Knuckles** updates Super reversion before the player animates,
   so a stopped timer restarts the roll animation on the same frame.

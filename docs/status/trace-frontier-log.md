@@ -126065,3 +126065,35 @@ and the seven clock witnesses passed. The twelve failures are
 inherited strict trace assertions, with no execution errors or
 skips. Its 21 comparator reports match the paired run byte for
 byte. The bundle 3 full run is the integration check.
+
+### Standalone S3K zone-slice clocks, 2026-12-02
+
+The MHZ slice names the original `s3k-complete-sonic-tails.bk2` and
+records input offset 209,756. The file's header and the slice metadata
+identify the same cartridge. Its uninterrupted power-on prefix gives a
+completed row-zero frame of 209,757. Row-zero low word `$3329` reconstructs
+to `$00033329`, matching the independently observed native `$00035CAF`
+at f10630. The engine retains the existing section 4 clock advancement.
+The witness fails on `4d2e19de4f`, which only resolves containing manifests.
+
+The verified ROM reproduces all fifteen legacy slice entry clocks at their
+declared input offsets, along with the recorded camera, player position and
+rings. Twelve entry counters gain a high word and three keep the same value.
+
+On the clock change alone, fourteen of the fifteen legacy S3K slice
+reports are byte-identical. Five slices are green and all fifteen finish
+their planned gates. The legacy `hpz_completerun` capture, whose native
+zone is Sky Sanctuary, still starts at f158 missing the small Death Egg
+art request. The later replay drops from 3,588 to 2,176 error groups at
+the same 18,462/18,641 gate. It removes 114,885 field/row pairs and adds
+11,047 from f7349 onward. The scene uses the full V-blank counter to
+seed the small Death Egg RNG at `loc_659CC`
+(sonic3k.asm:133808-133820).
+
+With L10's held seed and carrier changes, MHZ6 is byte-identical. In the
+MHZ slice at f14027, the V-blank count `$000369F4` and RNG `$5ADDAD07`
+match the native reads. The two carrier animation-ID errors clear.
+The pair still needs qualification. A later unmatched Badnik Explosion
+request at f15918 stays in the shared queue and a subsequent custom
+terrain submission stops replay at 23,206/28,156 compared rows, before
+the previous 28,004-row comparison gate.

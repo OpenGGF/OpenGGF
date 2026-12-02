@@ -772,11 +772,17 @@ Persistent values such as `V_int_run_count` may depend on power-on history
 that a segment trace does not replay. The trace may seed such a value once at
 a structural segment boundary. The engine then advances it natively.
 
-For standalone S1, S2 and S3K level replay with a validated run-manifest
-segment and its original power-on BK2, reconstruct the high word when the
-existing row-zero clock records only the low word. The manifest offset
-`F` is the zero-based input row. The recorder arms after `F` completed
-frames, and samples physics row zero after applying input row `F`, at
+For standalone S1, S2 and S3K level replay with its original power-on BK2,
+reconstruct the high word when the existing row-zero clock records only
+the low word. A run segment uses its validated manifest membership and
+offset. A standalone slice without a containing manifest uses its existing
+`source_bk2` and `bk2_frame_offset` metadata when the named movie resolves
+to the attached file and the recorded cartridge checksum agrees with its
+BK2 header. A present manifest must validate before its segment can use
+the derivation.
+
+The recorded offset `F` is the zero-based input row. The recorder arms after
+`F` completed frames, and samples physics row zero after applying input row `F`, at
 completed frame `F + 1`. Use `F + 1` as the inclusive bound on the sampled
 counter, then subtract one for the existing pre-row-zero engine base.
 
@@ -795,7 +801,7 @@ less than one low-word wrap behind the movie. A soft reset that restarts the
 counter, a restored savestate, or at least a whole wrap of unserviced
 V-blanks would break the inference. A saved-state or save-RAM movie, a
 recorded reset or later Power action before the row-zero sample, and
-a missing or unmatched manifest offset all leave the existing base in use.
+a missing offset or unmatched recording all leave the existing base in use.
 A full recorded clock also keeps its existing path. Run-chain startup and
 handoffs retain their existing clock ownership. Only the row-zero clock
 and the movie's structural position participate in the reconstruction.

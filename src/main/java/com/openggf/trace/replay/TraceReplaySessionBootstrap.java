@@ -560,10 +560,11 @@ public final class TraceReplaySessionBootstrap {
         if (!genesisClock || meta.bk2FrameOffset() <= 0) {
             return legacyBase;
         }
-        Path runMovie = trace.sourceDirectory()
-                .map(dir -> TraceCatalog.resolveRunSegmentBk2(dir, meta)).orElse(null);
-        if (runMovie == null || movie.getSourcePath() == null
-                || !runMovie.toAbsolutePath().normalize().equals(movie.getSourcePath().toAbsolutePath().normalize())
+        Path recordedMovie = trace.sourceDirectory()
+                .map(dir -> TraceCatalog.resolveStandaloneClockBk2(dir, meta,
+                        movie.getHeaderMetadata().get("SHA1"))).orElse(null);
+        if (recordedMovie == null || movie.getSourcePath() == null
+                || !recordedMovie.toAbsolutePath().normalize().equals(movie.getSourcePath().toAbsolutePath().normalize())
                 || !isContinuousPowerOnPrefix(movie, meta.bk2FrameOffset())) {
             return legacyBase;
         }
