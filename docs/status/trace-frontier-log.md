@@ -125889,3 +125889,63 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
   -Dopenggf.surefire.reports=target/l9/cnz-ring-final/surefire \
   -Dopenggf.trace.reports=target/l9/cnz-ring-final/trace test -B
 ```
+
+## 2026-12-02 — CNZ compares the repeated Tails Walk mapping
+
+The old replay classifier interpreted a repeated mapping after Duck as an
+interrupted Tails animation call. The stock CNZ zone slice shows a complete
+pass in the original movie. The cylinder clears its P2 pushing bit on frame
+30485 and writes the adjacent animation bytes through `loc_1E0A2`
+(sonic3k.asm:41557-41577). Tails ends that pass with `anim=$00`,
+`prev_anim=$01`, mapping `$07`, index 1, and timer 7. The next pass calls
+`Animate_Tails` through `loc_138C8` (sonic3k.asm:26291-26296),
+resets the script in `Animate_Tails_Part2` (sonic3k.asm:29396-29404),
+and publishes `$07` again through `loc_159A4`
+(sonic3k.asm:29534-29547). The original BK2 executes that callback at input
+128538 with level counter `$76F2`, index 0, and timer 0. At the end of the
+pass, the index is 1 and the timer is 7. Frame 30487 then publishes `$08`.
+The standalone source BK2 independently repeats the same sequence with
+cylinder slot 16. Its original input 160865 reaches `loc_159A4` at level
+counter `$7143`, ends with mapping `$07`, index 1, and timer 7, and
+publishes `$08` on frame 28996. Both native captures use BizHawk 2.11
+and the verified locked-on ROM.
+
+The phase audit inspects 1,861,709 raw rows across all 198 schema-5 S3K
+primary-level physics payloads in the committed trace tree. It first applies
+the removed classifier's necessary physics and animation predicates using
+the runtime CSV parser. It then loads complete fixture data for every match
+and diffs the actual old and new phase and expected-comparison output for
+every row. There are exactly two changed rows.
+
+| Fixture | Raw row | Phase change | Comparison change |
+| --- | ---: | --- | --- |
+| `s3k/cnz_completerun` | 30486 | Inferred animation hold → full level frame | Adds raw row 30486 |
+| `s3k/runs/s3k-sonic-tails-complete-emeralds/cnz` | 28995 | Inferred animation hold → full level frame | Adds raw row 28995 |
+
+All other phase rows retain their comparison eligibility. Every existing
+expected comparison on the two affected fixtures retains its original row
+and values.
+
+The harness-only selection over `436d8719b5` runs 66 cases with zero skips
+and zero execution errors. The two focused scheduling checks and all 60
+S3K keep-green cases pass. The updated policy assertion fails against the
+old classifier, which returns the inferred hold on frame 30486. The AIZ
+and HCZ2 reports are identical to their matched baselines. HCZ2 retains
+its existing frame 6640 assertion.
+
+The CNZ slice compares 39,878 keys on the same 40,064-row gate, up from
+39,877. The restored comparison matches. Frames 30487 and 30495 match
+Tails' mapping, leaving only `tails_air` and `tails_status_byte` on
+frame 31217. The standalone compares 36,512 keys on the same 36,644-row
+gate, up from 36,511. It retains its frame 6817 assertion and exposes 30
+field differences on the newly compared frame 28995, amid the existing
+later route divergence. The set of differing field/row pairs on all
+previously compared standalone rows is identical. All four replay gates
+complete with zero comparison warnings.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kCnzZoneSliceTraceReplay,TestS3kSonicTailsCnzSegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestTraceReplayStartPositionPolicy#s3kCompleteRowDispatchesSidekickWalkEvenWhenItsMappingRepeats,TestBuildToolingGuard#traceReplaySchedulingDoesNotInferPhaseFromFirstRowOutcomeValues,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-resume-hold/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-resume-hold/trace test -B
+```

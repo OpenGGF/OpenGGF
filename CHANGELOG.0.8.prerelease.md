@@ -22,6 +22,8 @@ under the matching area heading; see the
   camera bounds as Knuckles leaves, and its camera workers survive rewind.
   Cutscene buttons release their object slots at the native range boundary,
   preserving the allocation order for later objects and spilled rings.
+  Trace replay now compares complete gameplay rows where a Tails animation
+  restart publishes the same sprite mapping twice.
 
 - **Sonic 3 & Knuckles path markers** apply collision and sprite priority
   changes from their loaded object slots.
