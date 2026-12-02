@@ -1524,6 +1524,9 @@ under the matching area heading; see the
 
 ## Maintenance and release preparation
 
+- Whole-run trace verification now advances each movie row once during the
+  pre-load fade after a death.
+
 - **No more `sun.misc.Unsafe` warning at startup.** The engine builds its 2D
   projection matrices itself and no longer depends on JOML, the maths library
   whose use of that JDK-internal API caused the warning.

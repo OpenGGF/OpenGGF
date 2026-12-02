@@ -126374,3 +126374,46 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
   -Dtest=TestKis2CompleteEmeraldRunChain,TestSolidObjectManager,TestSonic2TitleCardManagerRewind,TestBonusStageShieldRestoreOnTitleCardExit,TestInLevelTitleCardCoordinator,TestTitleCardPhysicsPolicy,TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay \
   test -B
 ```
+
+## 2026-12-02 — KiS2 ARZ2 death-restart movie-row ownership
+
+`Level_MainLoop` (s2.asm:5088-5098) branches back into the level loader
+when the death routine marks the level inactive. `Pal_FadeToBlack`
+(s2.asm:3370-3383) waits for one V-int per palette pass. In the original
+KiS2 movie the countdown ends at input row 93050, and 22 fade passes
+occupy rows 93051–93072. The native title object appears at 93083. Its
+background releases control on row 93226, making 93227 the first
+ordinary gameplay row.
+
+The whole-run harness used to advance the movie cursor after a fade
+iteration even when the still-active production level step had already
+advanced it. A paired observation showed one V-int on each of the sampled
+rows 93051, 93053, and so on through 93091. The title began ten rows late
+and the strict admission gate failed at cursor 93229. The pre-load fade
+now uses the same pending-row check as the shared physical-row driver.
+The mixed production and fallback witness fails with the duplicate
+publication and passes with exactly two publications for its two rows.
+
+On composition `72c7d26893` with the Obj6B fix, the corrected replay
+releases the title at 93226, enters ARZ2 with the seven rings earned at
+post 1, and compares all 5,183 Seg14 gameplay rows without errors. It
+reaches CNZ1, where the first gameplay mismatch is frame 6184, X position
+`$1ABA` expected and `$1AB8` observed. Strict comparison still reports the
+ARZ2 restart art submission on 93223 and its completion on 93224, with
+native rows 93197 and 93199. The three earlier gap failures also reproduce
+in the matched run without the fade fix. The composition predates L3's
+independently qualified CNZ1 bumper correction `eaf16c6b75`.
+
+The queued Java 25 selection reproduced the Seg14 comparison and reached
+the CNZ2 level-load window at BK2 cursor 107005. It passed 28 of 29 tests,
+with zero execution errors and skips. The whole-chain assertion is the
+sole failure. The 27 focused controls cover cursor publication, suppressed
+row V-int service, frame-driver ordering, and freeze contracts. The other
+passing case checks the KiS2 launch.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl \
+  -Dtest=TestKis2CompleteEmeraldRunChain,TestComparedInteriorRowDrive,TestRunChainSuppressedRowVint,TestTraceRunFrameDriver,TestGameLoopFreezeContractWiring \
+  test -B
+```
