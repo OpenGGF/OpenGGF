@@ -848,6 +848,14 @@ whole-scene coverage gaps remain open.
 
 SOZ2 opening-priority follow-up (2026-11-02): the [Act2 matrix](../architecture/validation/levels/s3k-soz-act2.md#opening-sandfall-priority-regression-2026-11-02) records the exact-entry path-trigger regression and its bounded coverage; broader route and presentation gaps remain.
 
+SOZ1 Egg Golem art admission (2026-12-01): the production test fills three
+of the four module FIFO positions, proves the boss remains in init without a
+partial submission, and verifies one ordered Body/Sand pair when space frees.
+The existing encounter and rewind test covers the ordinary queue and child
+graph. The powered Knuckles SOZ replay reaches the full comparison gate with
+an earlier ring and queue discrepancy. Broader route products and presentation
+coverage remain open. See the [trace frontier log](trace-frontier-log.md#2026-12-01--sandopolis-miniboss-kosm-admission).
+
 SOZ1 Knuckles bonus-route follow-up (2026-10-21): the
 [Act 1 matrix](../architecture/validation/levels/s3k-soz-act1.md#natural-knuckles-glowing-sphere-release-2026-10-21)
 records an independent natural `$1400` title/release/first ordinary input tick

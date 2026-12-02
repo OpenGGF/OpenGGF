@@ -55,6 +55,9 @@ under the matching area heading; see the
 - **Powered Knuckles** accelerates faster in a straight glide once he
   reaches medium speed in Knuckles in Sonic 2 and Sonic 3 & Knuckles.
 
+- **Sandopolis' Egg Golem** waits to start its awakening until its two art
+  requests fit in the Kosinski module queue.
+
 - **Knuckles in Sonic 2** restarts his running animation when the signpost
   ends his Super form and keeps the cartridge's push animation timing in
   both forms.
