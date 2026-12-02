@@ -1599,7 +1599,7 @@ public class Sonic3kTitleCardManager
         if (!freshSstDispatch && !inLevelMode && GameServices.level().getObjectManager()!=null
                 && GameServices.level().getObjectManager().activeObjectsOfType(
                         com.openggf.game.sonic3k.objects.S3kFreshTitleCardOwnerObjectInstance.class)
-                        .stream().anyMatch(owner -> !owner.isDestroyed())) return;
+                        .stream().anyMatch(owner -> !owner.isDestroyed() && owner.ownsRuntimeArtAdmission())) return;
         if (bonusMode || runtimeArtAdmissionConsumed) {
             return;
         }

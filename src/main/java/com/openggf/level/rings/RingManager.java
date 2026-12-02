@@ -1128,6 +1128,22 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 slotsFullyReserved, true, forceDeferredOwnerRingClear, beyondNativeLimit, null, touchLayer);
     }
 
+    void admitNativeSpillOwner(AbstractPlayableSprite player, int ringCount) {
+        if (renderer == null) return;
+        var objects = levelManager.getObjectManager();
+        if (objects == null) return;
+        int slot = objects.allocateDynamicSlot();
+        if (slot < 0) return;
+        // HurtCharacter claims one slot (sonic3k.asm:21101-21121).
+        // loc_1A67A (sonic3k.asm:35588-35663) allocates the children on the owner's turn.
+        // loc_1A7B0 (sonic3k.asm:35692-35696) publishes the resulting ring.
+        var owner = LostRingObjectInstance.pendingSpillOwner(
+                lostRings.objectId, player.getCentreX(), player.getCentreY(), Math.min(ringCount, 32));
+        owner.captureNativeLossOwner(player);
+        owner.setTouchLayer(com.openggf.game.internal.PlayerStageRoutines.captureLostRingTouchLayer(player));
+        objects.spawnLostRingObjectAtSlot(owner, slot);
+    }
+
     void spillFromPendingOwner(LostRingObjectInstance owner, AbstractPlayableSprite player, int ringCount,
                                int frameCounter, int x, int y) {
         lostRings.spawnLostRings(player, ringCount, frameCounter, x, y, new int[0], false, false, false,
@@ -2383,13 +2399,23 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             boolean ownerWaitsForNextPass = existingOwner == null && objectManager != null
                     && firstReservedSlot >= 0
                     && objectManager.reservedSlotWaitsForNextObjectPass(firstReservedSlot);
-            if (spillAtOwnerTurn && ownerWaitsForNextPass && !beyondNativeLimit && !applyInitialObjectStep
-                    && !forceDeferredOwnerRingClear) {
-                // The loop has passed this slot. The owner keeps the layer written by HurtPlayer
-                // (r8/player_object_collide.asm:273-282) until it spills on its next turn.
-                LostRingObjectInstance owner = LostRingObjectInstance.pendingSpillOwner(objectId, x, y, toSpawn);
-                owner.setTouchLayer(touchLayer);
-                objectManager.spawnLostRingObjectAtSlot(owner, firstReservedSlot);
+            // S3K HurtCharacter only stamps the owner (sonic3k.asm:21101-21121).
+            // Its slot dispatch runs loc_1A67A (sonic3k.asm:35588-35653) and
+            // allocates the rest with AllocateObjectAfterCurrent (sonic3k.asm:37957-37971).
+            // Direct spawns outside slot dispatch have no intervening object turns.
+            boolean directAfterOwnerSpill = allocateRemainderAfterOwner && existingOwner == null
+                    && preallocatedSlots.length == 0
+                    && com.openggf.level.objects.ObjectManagerInternalAccess.isDispatchingObjectSlots(objectManager);
+            if ((directAfterOwnerSpill || (spillAtOwnerTurn && ownerWaitsForNextPass))
+                    && !beyondNativeLimit && !applyInitialObjectStep && !forceDeferredOwnerRingClear) {
+                if (firstReservedSlot >= 0) {
+                    LostRingObjectInstance owner = LostRingObjectInstance.pendingSpillOwner(objectId, x, y, toSpawn);
+                    owner.setTouchLayer(touchLayer);
+                    if (directAfterOwnerSpill) {
+                        owner.captureNativeLossOwner(player);
+                    }
+                    objectManager.spawnLostRingObjectAtSlot(owner, firstReservedSlot);
+                }
                 return;
             }
             if (spillInitialized) {

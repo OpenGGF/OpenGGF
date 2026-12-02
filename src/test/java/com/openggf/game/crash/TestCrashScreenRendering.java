@@ -1,9 +1,9 @@
 package com.openggf.game.crash;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 
@@ -61,7 +61,7 @@ class TestCrashScreenRendering {
                     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                     glClearColor(0, 0, 0, 1);
                     glClear(GL_COLOR_BUFFER_BIT);
-                    renderer.render(screen, new Matrix4f().ortho(0, width, 0, HEIGHT, -1, 1).get(new float[16]), width);
+                    renderer.render(screen, OrthoMatrix.ortho2D(0, width, 0, HEIGHT), width);
                     RgbaImage capture = ScreenshotCapture.captureFramebuffer(width, HEIGHT);
                     assertEquals(GL_NO_ERROR, glGetError());
                     CrashScreen.Box art = screen.artBox();
@@ -86,7 +86,7 @@ class TestCrashScreenRendering {
             glViewport(0, 0, 320, HEIGHT);
             glClearColor(0, 0, 0, 1);
             glClear(GL_COLOR_BUFFER_BIT);
-            renderer.render(screen, new Matrix4f().ortho(0, 320, 0, HEIGHT, -1, 1).get(new float[16]), 320);
+            renderer.render(screen, OrthoMatrix.ortho2D(0, 320, 0, HEIGHT), 320);
             RgbaImage capture = ScreenshotCapture.captureFramebuffer(320, HEIGHT);
             assertEquals(GL_NO_ERROR, glGetError());
             CrashQrCode code = screen.qrCode();

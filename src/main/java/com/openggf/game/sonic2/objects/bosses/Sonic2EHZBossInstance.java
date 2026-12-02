@@ -324,6 +324,9 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
                 // (s1disasm/_incObj/3E Prison Capsule.asm:97), and S3K, which clears
                 // Boss_flag at 31 sites. S2 is the exception.
                 services().playMusic(Sonic2Music.EMERALD_HILL.id);
+                // loc_2F3A2 (s2.asm:63660-63684) publishes the act's defeat
+                // flag as the propeller starts, before the escape delay.
+                services().gameState().setBossDefeatedFlag(true);
             }
             case 2 -> {
                 // ROM: s2.asm:63060-63068 (loc_2F424 - SubA_2: Waiting)

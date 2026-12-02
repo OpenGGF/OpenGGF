@@ -24,13 +24,13 @@ public final class CdStageCatalogue {
     private static final String RESOURCE = "/soniccd/stage-catalogue.tsv";
     private static final List<String> COLUMNS = List.of("stage", "levelDataIndex", "plcLists", "levelLayouts",
             "colAngleMap", "colHeightMap", "colWidthMap", "paletteTable", "objectLayouts", "camBounds",
-            "levelStartLoc", "playerMappings", "playerAnimations", "playerDplc", "objColSizes", "playerArt", "levelCollision");
+            "levelStartLoc", "playerMappings", "playerAnimations", "playerDplc", "objColSizes", "playerArt", "debugItems", "levelCollision");
 
     /** Offsets into one stage file (the file is loaded at Word RAM $200000). */
     public record Entry(CdStagePayload payload, int levelDataIndex, int plcLists, int levelLayouts,
                         int colAngleMap, int colHeightMap, int colWidthMap, int paletteTable,
                         int objectLayouts, int camBounds, int levelStartLoc, int playerMappings,
-                        int playerAnimations, int playerDplc, int objColSizes, int playerArt, int levelCollision, int demoInput) { }
+                        int playerAnimations, int playerDplc, int objColSizes, int playerArt, int debugItems, int levelCollision, int demoInput) { }
 
     private static final Map<CdStagePayload, Entry> ENTRIES = load(RESOURCE, false);
     private static final Map<CdStagePayload, Entry> DEMOS = load("/soniccd/stage-demo-catalogue.tsv", true);
@@ -71,7 +71,7 @@ public final class CdStageCatalogue {
                 for (int i = 1; i < cells.length; i++) v[i - 1] = Integer.parseInt(cells[i], 16);
                 CdStagePayload payload = CdStagePayload.valueOf(cells[0]);
                 entries.put(payload, new Entry(payload, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8],
-                        v[9], v[10], v[11], v[12], v[13], v[14], v[15], demo ? v[16] : -1));
+                        v[9], v[10], v[11], v[12], v[13], v[14], v[15], v[16], demo ? v[17] : -1));
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);

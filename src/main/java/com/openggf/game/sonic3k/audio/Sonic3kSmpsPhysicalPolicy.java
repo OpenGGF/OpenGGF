@@ -66,7 +66,17 @@ public final class Sonic3kSmpsPhysicalPolicy
     }
 
     @Override
+    public boolean stopsAllSoundOnSegaPcmEntry() {
+        // zPlaySegaSound (Sound/Z80 Sound Driver.asm:2703-2719) stops all
+        // sound and aborts the queue walk in both driver versions.
+        return true;
+    }
+
+    @Override
     public boolean clearsSegaPcmMailbox() {
+        // zPlaySegaSound's shipped fix_sndbugs=0 branch leaves input intact.
+        // The fixed branch clears it early. Only original S3's zPlaySEGAPCM
+        // (Sound/Z80 Sound Driver.asm:4372-4379) transfers it on entry.
         return clearsSegaPcmMailbox;
     }
 

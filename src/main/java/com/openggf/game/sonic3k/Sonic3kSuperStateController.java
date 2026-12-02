@@ -733,6 +733,10 @@ public class Sonic3kSuperStateController extends SuperStateController implements
      * {@link #getActiveFormTier()}.
      */
     public S3kFormTier getEligibleFormTier() {
+        var eligibility = com.openggf.game.internal.HostedSuperForm.forPlayer(player);
+        if (eligibility != null) {
+            return eligibility.canTransform(player) ? S3kFormTier.SUPER : S3kFormTier.NORMAL;
+        }
         var gameState = player.currentGameState();
         if (player instanceof Tails) {
             if (!gameState.hasAllSuperEmeralds()) {
@@ -935,6 +939,15 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         activeFormTier = doomsdayActivation
                 ? S3kFormTier.SUPER
                 : debugFormActivation ? getDebugFormTier() : getEligibleFormTier();
+        if (usesSonicFormPresentation() && !doomsdayForm) {
+            // Sonic_Transform (sonic3k.asm:23521-23539) writes the animation
+            // byte and mappings immediately. A curled landing can replace
+            // that byte in Player_TouchFloor (sonic3k.asm:24375-24388)
+            // before Animate_Sonic (sonic3k.asm:24773-24791) reads it.
+            player.setForcedAnimationId(-1);
+            player.setAnimationId(getTransformationAnimationId());
+            installPoweredMappingPresentation();
+        }
         if (activeFormTier == S3kFormTier.HYPER && !(player instanceof Knuckles)) {
             LevelManager levelManager = player.currentLevelManagerIfAvailable();
             ensureHyperSonicStars(levelManager != null ? levelManager.getObjectManager() : null);
@@ -990,6 +1003,9 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     }
 
     private S3kFormTier getDebugFormTier() {
+        if (com.openggf.game.internal.HostedSuperForm.forPlayer(player) != null) {
+            return S3kFormTier.SUPER;
+        }
         if (player instanceof Tails) {
             return isMainPlayerTails() ? S3kFormTier.SUPER_TAILS : S3kFormTier.NORMAL;
         }
@@ -1063,6 +1079,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         // Play invincibility music (S3K Super Sonic uses mus_Invincibility).
         // loc_8160A does not call Sonic_Transform, so a Doomsday form keeps mus_DDZ.
         if (!doomsdayForm) {
+            com.openggf.game.internal.HostedSuperForm.prepareMusic(player);
             try {
                 if (CrossGameFeatureProvider.isActive()) {
                     GameServices.audio().playDonorMusic(
@@ -1258,29 +1275,17 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         }
         boolean activeSuper = restoredState == SuperState.SUPER;
         reconcileRewindPhysicsAndAnimationProfile(activeSuper);
-        if (restoredState == SuperState.TRANSFORMING) {
-            // startTransformation installs the Super constants on the transformation frame; the
-            // animation profile and powered presentation only switch once SUPER is reached.
+        boolean transforming = restoredState == SuperState.TRANSFORMING;
+        if (transforming) {
+            // The Super constants apply on the transformation frame.
             player.applyExternalPhysicsProfile(getSuperProfile());
         }
-        if (activeSuper) {
-            if (usesSonicFormPresentation() && superAnimSet != null) {
-                player.setAnimationSet(superAnimSet);
-            }
-            if (usesSonicFormPresentation() && superRenderer != null) {
-                ensurePoweredPatternBank();
-                player.setSpriteRenderer(superRenderer);
-            }
-            player.setShieldVisible(false);
+        if (activeSuper || transforming && !doomsdayForm && usesSonicFormPresentation()) {
+            installPoweredMappingPresentation();
         } else {
-            if (normalAnimSet != null) {
-                player.setAnimationSet(normalAnimSet);
-            }
-            if (normalRenderer != null) {
-                player.setSpriteRenderer(normalRenderer);
-            }
-            player.setShieldVisible(true);
+            restoreNormalMappingPresentation();
         }
+        player.setShieldVisible(!activeSuper);
     }
 
     private boolean usesSonicFormPresentation() {

@@ -69,8 +69,10 @@ class TestSozEndBossInputRoute {
         if(!donor.equals("off"))assertEquals(donor,com.openggf.game.CrossGameFeatureProvider.getInstance().getDonorGameId());
         assertEquals(!donor.equals("s1"),f.sprite().getGameRules().playerCapability().spindashEnabled());
         f.sprite().setRingCount(99);
+        // Keep solo Knuckles closer to the core after native glide rebounds.
+        // The wider approach can send him into the placed $6B kill block.
         var route=character.equals("knuckles")
-                ? (donor.equals("off")?new SozEndBossVictoryRoute(32,4,-48).targetCapsule():new SozEndBossVictoryRoute(16,4,-48))
+                ? (donor.equals("off")?new SozEndBossVictoryRoute(32,4,-40).targetCapsule():new SozEndBossVictoryRoute(16,4,-48))
                 : character.equals("tails")&&donor.equals("off")?new SozEndBossVictoryRoute(44,14,4,true)
                 : new SozEndBossVictoryRoute();
         var registry=f.gameplayMode().getRewindRegistry();

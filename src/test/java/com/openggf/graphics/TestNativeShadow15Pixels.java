@@ -7,7 +7,6 @@ import com.openggf.level.render.SpritePieceRenderer;
 import com.openggf.level.render.SpritePresentationRenderer;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import com.openggf.util.FboHelper;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.lwjgl.BufferUtils;
@@ -498,7 +497,7 @@ class TestNativeShadow15Pixels {
             try {
                 graphics.init("shaders/shader_the_hedgehog.glsl");
                 graphics.setViewport(0, 0, 320, 224);
-                graphics.setProjectionMatrixBuffer(new Matrix4f().ortho(0, 320, 0, 224, -1, 1).get(new float[16]));
+                graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, 320, 0, 224));
                 graphics.setDisplayColorExpansion(DisplayColorExpansion.FULL);
                 Palette palette = new Palette();
                 palette.setColor(2, new Palette.Color((byte) 0, (byte) 255, (byte) 0));

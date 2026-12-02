@@ -10,6 +10,7 @@ import com.openggf.game.internal.PlayerStageRoutines;
 import com.openggf.game.session.WorldSession;
 import com.openggf.game.session.WorldSessionPolicyAccess;
 import com.openggf.game.soniccd.SonicCdGameModule;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.sprites.playable.Sonic;
@@ -164,6 +165,20 @@ public final class SonicCdPhysicsProvider implements PhysicsProvider, PlayerStag
     @Override
     public boolean balanceCancelsTimedCharge(AbstractPlayableSprite player) {
         return stage.balanceCancelsTimedCharge(player);
+    }
+
+    @Override
+    public boolean clearRollingOnTerrainLanding(AbstractPlayableSprite player) {
+        // Player_ResetOnFloor (Level/_Objects/Sonic/Main.asm:2305-2320) tests the
+        // roll bit and lifts oY by 5 (2 for mini Sonic), independent of the old
+        // radii. ObjSonic_Init (Level/_Objects/Sonic/Main.asm:135-155) can leave
+        // standing radii with the roll bit carried in from a time warp.
+        int centreX = player.getCentreX();
+        int centreY = player.getCentreY();
+        player.setRolling(false);
+        NativePositionOps.writeXPosPreserveSubpixel(player, centreX);
+        NativePositionOps.writeYPosPreserveSubpixel(player, centreY - (stage.miniPlayer(player) ? 2 : 5));
+        return true;
     }
 
     @Override

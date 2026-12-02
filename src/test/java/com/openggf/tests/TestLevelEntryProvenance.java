@@ -1,8 +1,12 @@
 package com.openggf.tests;
 
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.LevelEntryProvenance;
+import com.openggf.game.sonic3k.Sonic3kBootstrapResolver;
+import com.openggf.game.sonic3k.Sonic3kLoadBootstrap;
+import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.trace.TraceData;
@@ -10,6 +14,8 @@ import com.openggf.trace.TraceReplayBootstrap;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -84,6 +90,37 @@ class TestLevelEntryProvenance {
                 TraceReplayBootstrap.entryProvenanceForTraceReplay(observed));
     }
 
+    @ParameterizedTest
+    @CsvSource({"ssz, 0", "ddz, 1"})
+    @RequiresRom(SonicGame.SONIC_3K)
+    void standaloneFreshAssemblyDispatchesLateZoneStartupObjects(String segment, int act) throws Exception {
+        var trace = TraceData.load(Path.of(
+                "src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds").resolve(segment));
+        var meta = trace.metadata();
+        TraceReplaySessionBootstrap.prepareConfiguration(trace, meta);
+        fixture = HeadlessTestFixture.builder().withZoneAndAct(meta.zoneId(), act)
+                .withHardwareReadinessAdmissionPolicy(trace.hardwareTimingSchedule().hasRecordedInput()
+                        ? com.openggf.game.timing.HardwareReadinessAdmissionPolicy.RECORDED
+                        : com.openggf.game.timing.HardwareReadinessAdmissionPolicy.LIVE)
+                .withEntryProvenance(TraceReplayBootstrap.entryProvenanceForTraceReplay(trace))
+                .startPosition(meta.startX(), meta.startY()).startPositionIsCentre()
+                .withFreshLevelStartLifecycle().build();
+
+        TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+        TraceReplaySessionBootstrap.applyBootstrap(trace, fixture, -1);
+
+        // These owners execute in loc_6468's uncounted assembly, before LevelLoop.
+        assertEquals(0, GameServices.level().getFrameCounter());
+        switch (segment) {
+            case "ssz" -> assertTrue(fixture.sprite().isControlLocked(), "DEZ1's loc_44A26 locks P1");
+            case "ddz" -> {
+                assertEquals(0x800, fixture.sprite().getGSpeed(), "loc_5D8BC installs the ending pose speed");
+                assertTrue(GameServices.sprites().getRegisteredSidekicks().isEmpty(), "loc_5D8BC clears P2");
+            }
+            default -> throw new AssertionError(segment);
+        }
+    }
+
     @Test @RequiresRom(SonicGame.SONIC_3K)
     void shrineLockSurvivesInitialPlayableAssemblyAndNativeReanchoring() throws Exception {
         var trace = TraceData.load(Path.of(
@@ -116,6 +153,25 @@ class TestLevelEntryProvenance {
         assertEquals(0x1620, tails.getCentreX());
         assertEquals(0x3A7, tails.getCentreY());
         assertArrayEquals(history, fixture.sprite().copyYHistory());
+    }
+
+    @Test @RequiresRom(SonicGame.SONIC_3K)
+    void savedAiz1EntryLoadsWithoutThePlaneIntroWhenIntrosAreEnabled() {
+        var config = GameServices.configuration();
+        config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+        config.setConfigValue(SonicConfiguration.S3K_SKIP_INTROS, false);
+        fixture = HeadlessTestFixture.builder().withZoneAndAct(0, 0)
+                .withEntryProvenance(LevelEntryProvenance.POSITIONED_RETURN_SPAWN)
+                .startPosition((short) 0x1900, (short) 0x4C0).startPositionIsCentre()
+                .withFreshLevelStartLifecycle().build();
+
+        assertEquals(Sonic3kLoadBootstrap.Mode.SKIP_INTRO,
+                Sonic3kBootstrapResolver.resolve(0, 0).mode());
+        assertTrue(GameServices.level().getObjectManager()
+                .activeObjectsOfType(AizPlaneIntroInstance.class).isEmpty());
+        fixture.stepIdleFrames(1);
+        assertFalse(fixture.sprite().isObjectControlSuppressesMovement());
     }
 
     @Test @RequiresRom(SonicGame.SONIC_3K)

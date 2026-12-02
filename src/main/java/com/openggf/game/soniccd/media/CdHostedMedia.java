@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd.media;
 
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.game.GameDataSource;
@@ -7,9 +9,11 @@ import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdZone;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
+import com.openggf.game.soniccd.release.CdRetailRelease;
 import com.openggf.game.soniccd.release.CdRetailReleases;
 import com.openggf.configuration.SonicConfigurationService;
 
@@ -34,6 +38,10 @@ import java.util.stream.Stream;
  * (1-4 act 1 Present, Past, Good Future, Bad Future; 5-8 act 2; 9-10 act 3 Good and Bad Future).
  */
 public final class CdHostedMedia implements HostedGameMedia {
+    private static final ObjectMapper TRACE_METADATA = new ObjectMapper()
+            .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+
     @Override
     public int displayAct(int zone, int act) {
         return com.openggf.game.soniccd.SonicCdZoneRegistry.payload(zone, act).stage().actNumber();
@@ -66,7 +74,7 @@ public final class CdHostedMedia implements HostedGameMedia {
      * replaced track, or a missing disc is refused with an {@link IOException} saying which.
      */
     @Override
-    public GameDataSource openConfiguredMedia(SonicConfigurationService config) throws IOException {
+    public CdDiscDataSource openConfiguredMedia(SonicConfigurationService config) throws IOException {
         CdDiscLocator.Result found = CdDiscLocator.locate(config);
         if (!found.found()) throw new IOException(found.detail());
         return openVerified(found.disc().orElseThrow());
@@ -75,7 +83,7 @@ public final class CdHostedMedia implements HostedGameMedia {
     @Override
     public Optional<com.openggf.game.internal.HostedMenuMusic> menuMusic(SonicConfigurationService config)
             throws IOException {
-        var disc = (CdDiscDataSource) openConfiguredMedia(config);
+        var disc = openConfiguredMedia(config);
         var profile = new com.openggf.game.soniccd.audio.SonicCdAudioProfile(() -> disc);
         return Optional.of(new com.openggf.game.internal.HostedMenuMusic() {
             @Override public com.openggf.audio.GameAudioProfile profile() { return profile; }
@@ -90,7 +98,7 @@ public final class CdHostedMedia implements HostedGameMedia {
     @Override
     public Optional<com.openggf.game.preview.TitlePreviewProvider.Sequence> titlePreview(
             SonicConfigurationService config) throws IOException {
-        try (var source = (CdDiscDataSource) openConfiguredMedia(config)) {
+        try (var source = openConfiguredMedia(config)) {
             return Optional.of(com.openggf.game.soniccd.title.CdTitlePreview.load(source));
         }
     }
@@ -106,14 +114,7 @@ public final class CdHostedMedia implements HostedGameMedia {
     static CdDiscDataSource openVerified(Path disc) throws IOException {
         CdDiscDataSource source = CdDiscDataSource.open(disc);
         try {
-            var identity = source.assets().identity();
-            var release = CdRetailReleases.find(identity);
-            if (release.isEmpty() || release.get() != CdRetailReleases.USA) {
-                throw new IOException(disc.getFileName() + " is not an unmodified Sonic CD (USA) disc: "
-                        + (release.map(r -> "it matches the " + r.variant() + " release").orElse(
-                        "its tracks differ from the USA release (a damaged, replaced or re-encoded track)"))
-                        + ". OpenGGF plays the USA release (Redump 29188).");
-            }
+            requireUsa(source, disc.getFileName().toString());
             return source;
         } catch (IOException refused) {
             try {
@@ -122,6 +123,22 @@ public final class CdHostedMedia implements HostedGameMedia {
                 refused.addSuppressed(closeFailure);
             }
             throw refused;
+        }
+    }
+
+    /** Verify an already-open replay source, using decoded release identity. */
+    public static void requireUsa(GameDataSource source) throws IOException {
+        requireUsa(source, "Replay media");
+    }
+
+    private static void requireUsa(GameDataSource source, String description) throws IOException {
+        var release = source instanceof CdDiscDataSource disc
+                ? CdRetailReleases.find(disc.assets().identity()) : Optional.<CdRetailRelease>empty();
+        if (release.isEmpty() || release.get() != CdRetailReleases.USA) {
+            throw new IOException(description + " is not an unmodified Sonic CD (USA) disc: "
+                    + release.map(r -> "it matches the " + r.variant() + " release").orElse(
+                    "its tracks differ from the USA release (a damaged, replaced or re-encoded track)")
+                    + ". OpenGGF plays the USA release (Redump 29188).");
         }
     }
 
@@ -177,15 +194,64 @@ public final class CdHostedMedia implements HostedGameMedia {
         scenes.titleExited(com.openggf.game.soniccd.program.CdProgramFlow.EXIT_NEW_GAME);
     }
 
+    public record TraceStage(CdStagePayload payload, Level level, String movieSha256) { }
+
     @Override
     public Level levelOfTrace(Path traceDir) throws IOException {
+        return traceStage(traceDir).level();
+    }
+
+    /** Resolve the stage program and check every redundant stage identity that was declared. */
+    public TraceStage traceStage(Path traceDir) throws IOException {
         Path metadata = traceDir.resolve("metadata.json");
-        JsonNode root = new ObjectMapper().readTree(metadata.toFile());
-        JsonNode stage = root.get("stage_file");
-        if (stage == null || stage.asText().isBlank()) {
+        JsonNode root = TRACE_METADATA.readTree(metadata.toFile());
+        if (root == null || !root.isObject()) throw new IOException("Missing trace metadata: " + metadata);
+        if (!root.path("trace_schema").isInt() || root.path("trace_schema").intValue() != 5
+                || !"scd".equals(root.path("game").asText())
+                || !"scd_stage".equals(root.path("trace_profile").asText())) {
+            throw new IOException(metadata + " must describe a V5 Sonic CD stage");
+        }
+        JsonNode program = root.path("stage_file");
+        if (!program.isTextual() || program.textValue().isBlank()) {
             throw new IOException(metadata + " names no stage_file; a Sonic CD trace records its stage program");
         }
-        return level(payload(stage.asText()));
+        CdStagePayload payload = payload(program.textValue());
+        var stage = payload.stage();
+        var period = stage.period();
+        String timeZone = switch (period) {
+            case PAST -> "past";
+            case PRESENT -> "present";
+            case GOOD_FUTURE, BAD_FUTURE -> "future";
+        };
+        int timeZoneId = switch (period) {
+            case PAST -> 0;
+            case PRESENT -> 1;
+            case GOOD_FUTURE, BAD_FUTURE -> 2;
+        };
+        checkStageField(root, "zone", initials(stage.zone()).toLowerCase(Locale.ROOT), payload);
+        checkStageField(root, "zone_id", stage.zone().ordinal(), payload);
+        checkStageField(root, "act", stage.actNumber(), payload);
+        checkStageField(root, "time_zone", timeZone, payload);
+        checkStageField(root, "time_zone_id", timeZoneId, payload);
+        checkStageField(root, "good_future", period == CdPeriod.GOOD_FUTURE ? 1 : 0, payload);
+        JsonNode movieHash = root.get("source_bk2_sha256");
+        if (movieHash != null && (!movieHash.isTextual() || !movieHash.textValue().matches("[0-9a-fA-F]{64}"))) {
+            throw new IOException(metadata + " has an invalid source_bk2_sha256");
+        }
+        return new TraceStage(payload, level(payload), movieHash == null ? null : movieHash.textValue());
+    }
+
+    private static void checkStageField(JsonNode root, String field, Object expected, CdStagePayload payload)
+            throws IOException {
+        JsonNode actual = root.get(field);
+        if (actual == null) return;
+        boolean matches = expected instanceof Integer number
+                ? actual.isIntegralNumber() && actual.canConvertToInt() && number == actual.intValue()
+                : actual.isTextual() && expected.equals(actual.textValue());
+        if (!matches) {
+            throw new IOException(field + "=" + actual + " conflicts with stage_file " + payload
+                    + " (expected " + expected + ")");
+        }
     }
 
     @Override

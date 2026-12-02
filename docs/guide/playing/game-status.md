@@ -1,7 +1,7 @@
 # Game Status
 
-Reviewed against the **0.7 development branch on 2026-10-23**, before the
-0.7.20261105 release; this is not release certification. The [release notes](../../../CHANGELOG.md) describe each release.
+Reviewed against **`develop` (0.8 prerelease) on 2026-11-29**.
+The [release notes](../../../CHANGELOG.md) describe each release.
 
 Implementation, playable routes and verified ROM parity are separate claims.
 The [level coverage backlog](../../status/level-test-coverage.md) records tested
@@ -31,8 +31,9 @@ This documentation review did not rerun those gameplay checks.
 - Labyrinth Zone water system with drowning mechanics, air bubbles, and underwater
   palettes.
 - Per-zone level events (camera boundaries, zone-specific triggers).
-- Ending sequence and credits.
-- Demo playback.
+- Ending sequence and credits, including the credits demos.
+- The idle title plays the Green Hill, Marble, Spring Yard and first Special
+  Stage ROM demos. [PR #527](https://github.com/OpenGGF/OpenGGF/pull/527)
 - SMPS audio with S1-specific driver configuration.
 
 ### Known gaps
@@ -78,7 +79,13 @@ This documentation review did not rerun those gameplay checks.
   so its star field is visible and scrolls from level start.
 - Special Stage checkpoint wings remain fixed while the independent hand peer
   bobs for both successful and failed ring checks.
-- Demo playback.
+- The idle title plays the Emerald Hill, Chemical Plant, Aquatic Ruin and
+  Casino Night ROM demos. Sonic 2 opens with split-screen Sonic and Tails.
+  With the lock-on ROM, Knuckles in Sonic 2 runs the rotation solo.
+  [PR #497](https://github.com/OpenGGF/OpenGGF/pull/497)
+- Native item-placement debug mode with cartridge-specific object lists in
+  Sonic 2 and in Knuckles in Sonic 2 with its lock-on ROM.
+  [PR #492](https://github.com/OpenGGF/OpenGGF/pull/492)
 - Two-player Competition: Emerald Hill, Mystic Cave, Casino Night and the
   special stage, with results.
 - SMPS music and sound effects.
@@ -90,7 +97,6 @@ This documentation review did not rerun those gameplay checks.
   slightly from the original.
 - Oil Ocean surface collision and oil slides are implemented; complete act,
   character/team, donor and viewport coverage remains incomplete.
-- Item-placement debug mode is unavailable.
 - Two-player Competition shows one interlace field, splits exactly at line 108,
   never shows the original's lag-frame slowdown or torn sprites, and has no
   live rewind. Outside Competition, Player 2 bindings control the configured
@@ -124,6 +130,9 @@ every character, team, donor and viewport remains unqualified.
 - Sonic, Tails and Knuckles have playable character paths; Knuckles has glide,
   climb and character-specific routes.
 - Title, level select and eight-slot Data Select screens, with team selection.
+- The locked-on idle title plays the Angel Island, Hydrocity, Marble Garden,
+  Flying Battery, Sandopolis and second Super Emerald stage ROM demos.
+  [PR #527](https://github.com/OpenGGF/OpenGGF/pull/527)
 - Blue Sphere special stages and all three bonus-stage families: Gumball,
   Glowing Spheres and Slot Machine.
 - Shields, underwater state, palette cycling, dynamic art loading and rewind.
@@ -184,6 +193,10 @@ for the remaining startup and gameplay dependencies.
 
 ### Disc setup
 
+The [first-run setup guide](getting-started.md#first-launch) can find the USA
+disc alongside cartridge games when you scan a folder.
+[PR #525](https://github.com/OpenGGF/OpenGGF/pull/525)
+
 Point the engine at the disc image (the `.cue` sheet with all 35 track files
 beside it, or a lossless `.chd` made from that set with MAME's `chdman createcd`)
 in either of two ways:
@@ -239,6 +252,9 @@ Future). `SonicCdEndingCaptureTool --ending good|bad` films an ending.
   stage-select secret, Time Attack, Special Stage 8 from the sound test,
   the sound-test pictures, best staff times, the opening video, both
   special-stage attract demos and both endings with credits.
+- The idle title also plays three disc-backed stage demos: Palmtree Panic
+  Act 1 Present (R11A), Tidal Tempest Act 3 Good Future (R43C) and Metallic
+  Madness Act 2 Present (R82A). [PR #417](https://github.com/OpenGGF/OpenGGF/pull/417)
 - Clearing Special Stage 8 opens an OpenGGF acknowledgement with the disc's
   ending music. Choose **Back to title** to dismiss it. The visit preserves
   your saves and Time Stones.
@@ -284,9 +300,10 @@ Future). `SonicCdEndingCaptureTool --ending good|bad` films an ending.
   composition, animations, fades, and exit sequence remain open.
 - The Comin' Soon preview shows the screen's 150 tiles as a static contact
   sheet. The original screen's composition and fades remain open.
-- Ordinary-stage attract demos, the
-  D.A. Garden planet animation, and the original Special Stage 8 credits presentation
-  remain unhosted. The attract cycle skips ordinary-stage demos.
+- The attract demos still have an open intro-skip coverage obligation.
+  See the [stage validation matrix](../../architecture/validation/levels/scd-stages.md).
+- The D.A. Garden planet animation and original Special Stage 8 credits
+  presentation remain unhosted.
 - CD patch mods, `any` registrations, scenes and Sonic gameplay runs use the disc
   pipeline. Authored zones support flat scrolling, one collision path, fixed-height water,
   owned objects, collectible rings, fixed vertical and horizontal springs, and ten-ring monitors.
@@ -301,7 +318,9 @@ Future). `SonicCdEndingCaptureTool --ending good|bad` films an ending.
   share edits in folders or ZIPs. The importer reloads the referenced stage from
   the matching disc. See the [CD mod contracts](../../modding/ggfmod.md#sonic-cd-runtime-mods).
 - Sonic CD Game Setup saves Borrow from and character choices. Without donation
-  it defaults to Sonic alone. CD itself cannot donate player art.
+  it defaults to Sonic alone. Sonic 1, 2 and 3&K can borrow CD Sonic's art
+  and timed charge moves from the USA disc. CD stages retain peel-out with
+  cartridge art.
   Each donor's supported roster can also be paired as leader/follower, including
   duplicates (14 pairs tested). S1 Tails/Knuckles and S2 Knuckles are refused for
   either role with the missing donor character named. S3K elemental shields are
@@ -375,6 +394,8 @@ sprites, spindash mechanics, and sound effects while you play a different base g
 | Super Sonic cross-delegation | Working |
 | S3K Data Select donated to S1/S2 | Working |
 | S3K sprites in S1/S2 | Experimental |
+| CD Sonic in S1/S2/S3K | Disc-backed art, timed spin dash, super peel-out and charge sounds |
+| S1/S2/S3K characters in Sonic CD | Cartridge-backed donation with CD peel-out available |
 
 Choose **Borrow from** in the game’s **Game Setup**. For direct launches that
 bypass the hub, use `crossGame.enabled` and `crossGame.source` in `config.yaml`.

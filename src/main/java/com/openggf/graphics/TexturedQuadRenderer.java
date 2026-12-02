@@ -96,7 +96,7 @@ public class TexturedQuadRenderer {
         if (offset == 0) { draw.run(); return; }
         if (cachedProjectionMatrix == null) throw new IllegalStateException("A menu projection is required");
         float[] previous = cachedProjectionMatrix;
-        float[] shifted = new org.joml.Matrix4f().set(previous).translate(offset, 0, 0).get(new float[16]);
+        float[] shifted = OrthoMatrix.translatedX(previous, offset);
         setProjectionMatrix(shifted);
         try { draw.run(); }
         finally { setProjectionMatrix(previous); }

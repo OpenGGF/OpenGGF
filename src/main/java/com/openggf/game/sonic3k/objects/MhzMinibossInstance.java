@@ -11,6 +11,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.S3kZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectServices;
@@ -22,6 +23,8 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 
 /**
@@ -422,7 +425,8 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         // (Obj_Song_Fade_Transition, :180414) before swapping to the boss track.
         // Playing it instantly gave the miniboss music no time to fade in.
         spawnFreeChild(() -> SongFadeTransitionInstance.transitionTo(Sonic3kMusic.MINIBOSS_S3.id));
-        // loc_75220 loads PLC_MHZMiniboss_Explosion (ArtTile_BossExplosion2).
+        queueMinibossArt(svc);
+        // loc_7529E loads PLC_MHZMiniboss_Explosion (ArtTile_BossExplosion2).
         // Use the existing ROM-backed shared sheet path, also used by MHZ2.
         if (svc.renderManager() != null
                 && svc.renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider artProvider) {
@@ -432,6 +436,27 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         state.routine = ROUTINE_WAIT_AND_FALL;
         cameraInitPending = false;
         return true;
+    }
+
+    private void queueMinibossArt(ObjectServices services) {
+        // loc_7529E (sonic3k.asm:155730-155738) submits body then log
+        // before loading the explosion PLC and palette. The global FIFO
+        // owns DMA and retirement independently of the boss slot.
+        try {
+            queueMinibossModule(services, Sonic3kConstants.ART_KOSM_MHZ_MINIBOSS_ADDR,
+                    Sonic3kConstants.ARTTILE_MHZ_MINIBOSS);
+            queueMinibossModule(services, Sonic3kConstants.ART_KOSM_MHZ_MINIBOSS_LOG_ADDR,
+                    Sonic3kConstants.ARTTILE_MHZ_MINIBOSS_LOG);
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Unable to submit MHZ miniboss art", failure);
+        }
+    }
+
+    private static void queueMinibossModule(ObjectServices services, int source, int tile) throws IOException {
+        if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services, source, tile * 32)) {
+            throw new IllegalStateException("MHZ miniboss module FIFO rejected ROM source $"
+                    + Integer.toHexString(source));
+        }
     }
 
     /**
@@ -550,16 +575,16 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         ObjectServices svc = tryServices();
         if (svc != null && svc.camera() != null) {
             // Publishing the target and installing its native worker are one
-            // operation; prevent Camera's ordinary two-pixel boundary easing
-            // from racing the lower-slot Obj_IncLevEndXGradual allocation.
+            // operation; the allocated worker owns boundary easing even if
+            // its slot was already visited this frame.
             svc.camera().claimCustomMaxXBoundaryEasing();
             svc.camera().setMaxXTarget((short) 0x6000);
-            // loc_75356 uses AllocateObject (not AllocateObjectAfterCurrent)
-            // for loc_75E1A after publishing the $6000 target.
+            // loc_75356 uses AllocateObject for loc_75E1A after publishing
+            // the $6000 target. The allocated slot determines its first dispatch.
             // That worker owns Camera_max_X_pos and advances it by $4000 in
             // 16.16 fixed point until Camera_stored_max_X_pos is reached
             // (sonic3k.asm:155782-155790, 156823-156840).
-            spawnFreeChild(() -> new S3kIncLevelEndXGradualInstance(state.x, state.y, true));
+            spawnFreeChild(() -> new S3kIncLevelEndXGradualInstance(state.x, state.y));
         }
     }
 

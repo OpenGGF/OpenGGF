@@ -1,12 +1,12 @@
 package com.openggf.game;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.configuration.EngineSettingsDraft;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.graphics.*;
 import com.openggf.i18n.UiMessages;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
@@ -45,7 +45,7 @@ class TestSettingsFrameRendering {
                             glViewport(0, 0, width, 224);
                             glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                             glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT);
-                            renderer.setProjectionMatrix(new Matrix4f().ortho(0, width, 0, 224, -1, 1).get(new float[16]));
+                            renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, width, 0, 224));
                             RgbaImage background = null;
                             if (width > 400) {
                                 MenuChrome.background(font, width);

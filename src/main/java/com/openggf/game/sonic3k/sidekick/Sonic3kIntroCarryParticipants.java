@@ -54,10 +54,13 @@ public final class Sonic3kIntroCarryParticipants {
 
     private static AbstractPlayableSprite build(GameModule module, SpriteManager sprites) {
         var leader = sprites.getMainPlayable();
-        var carrier = new Tails(CODE, (short) Math.max(0, leader.getX() - 0x20),
-                (short) (leader.getY() + 4));
+        // loc_68D8 (sonic3k.asm:8212-8229) copies Player_1's centre in CNZ1
+        // and locked-on MHZ1. The CPU dispatch sets the pickup position and
+        // airborne status at loc_13A32/loc_13A5A and loc_13A8E.
+        var carrier = new Tails(CODE, (short) 0, (short) 0);
+        carrier.setCentreX(leader.getCentreX());
+        carrier.setCentreY(leader.getCentreY());
         carrier.setCpuControlled(true);
-        carrier.setAir(true);
         var controller = new SidekickCpuController(carrier, leader);
         controller.setCarryTrigger(module.getSidekickCarryTrigger());
         controller.setTransientCarrySidekick(true);

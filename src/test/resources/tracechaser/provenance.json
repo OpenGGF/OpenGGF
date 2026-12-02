@@ -7,8 +7,9 @@
     {
       "source": "contracts/v5",
       "destination": "src/test/resources/tracechaser/v5",
-      "manifest_sha256": "8b89764a07f35d59ad493e765e06972b36cc64303ac5edd52609214a439e0ff1",
-      "consumer": "com.openggf.trace.TestTraceChaserV5ConsumerContract"
+      "manifest_sha256": "3654fa64ec36433281303bf9d95985e536672a110185fc0feeefe86481ff29a5",
+      "consumer": "com.openggf.trace.TestTraceChaserV5ConsumerContract",
+      "origin_commit": "64c2144dd4c55882fe1dcab80f6e1ec4bbff0b22"
     },
     {
       "source": "bizhawk-headless/fixtures/gpgx-audio-capability-v1.json",

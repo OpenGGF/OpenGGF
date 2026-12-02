@@ -36,6 +36,7 @@ import java.lang.reflect.Field;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -169,6 +170,27 @@ class TestMadmoleBadnikInstance {
     }
 
     @Test
+    void objWaitOffscreenUsesPreviousRenderAndExcludesTheBottomEdge() {
+        var objectManager = mock(ObjectManager.class);
+        var madmole = madmole(new CapturingServices(objectManager));
+        var player = player(0x120, 0x100);
+
+        // y=256 is exactly 224 + the placeholder's 32-pixel render half-height.
+        madmole.refreshPostCameraRenderState();
+        for (int frame = 0; frame < 4; frame++) madmole.update(frame, player);
+        assertEquals("WAIT_FOR_PLAYER", madmole.getStateName());
+
+        putMadmoleOnScreen();
+        madmole.update(4, player);
+        madmole.refreshPostCameraRenderState();
+        madmole.update(5, player); // loc_85B02 restores Obj_Madmole.
+        madmole.update(6, player); // loc_8D5A6 installs its attributes.
+        assertEquals("WAIT_FOR_PLAYER", madmole.getStateName());
+        madmole.update(7, player);
+        assertEquals("WAIT_FOR_BODY", madmole.getStateName());
+    }
+
+    @Test
     void objWaitOffscreenSuppressesRangeDetectionUntilSetupRuns() {
         ObjectManager objectManager = mock(ObjectManager.class);
         CapturingServices services = new CapturingServices(objectManager);
@@ -180,6 +202,7 @@ class TestMadmoleBadnikInstance {
         assertEquals("WAIT_FOR_PLAYER", madmole.getStateName());
 
         putMadmoleOnScreen();
+        madmole.refreshPostCameraRenderState();
         madmole.update(1, player);
         madmole.update(2, player);
         verify(objectManager, never()).addDynamicObjectAfterCurrent(org.mockito.ArgumentMatchers.any());
@@ -551,6 +574,28 @@ class TestMadmoleBadnikInstance {
     }
 
     @Test
+    void arcingSideDrillChecksControlWhenItsSlotRuns() {
+        var services = new CapturingServices(mock(ObjectManager.class));
+        services.withRng(new GameRng(GameRng.Flavour.S3K, 4));
+        var child = spawnedSideDrillChild(services);
+        var player = player(0x100, 0x100);
+        child.update(0x48, player);
+        services.soundIds.clear();
+
+        var touch = new TouchResponseResult(0x18, 0x18, 0x08, TouchCategory.ENEMY);
+        player.setObjectControlled(true);
+        child.onTouchResponse(player, touch, 0x49);
+        child.update(0x49, player);
+        assertTrue(services.soundIds.isEmpty(), "a still-controlled player cannot be grabbed");
+
+        child.onTouchResponse(player, touch, 0x4A);
+        player.setObjectControlled(false);
+        child.update(0x4A, player);
+        assertTrue(player.isObjectControlled(), "the drill can grab after an earlier slot releases the player");
+        assertEquals(List.of(Sonic3kSfx.FLIPPER.id), services.soundIds);
+    }
+
+    @Test
     void arcingSideDrillCarryPreservesCapturedPlayerSubpixels() {
         GameRng rng = new GameRng(GameRng.Flavour.S3K, 4);
         CapturingServices services = new CapturingServices(mock(ObjectManager.class));
@@ -898,6 +943,7 @@ class TestMadmoleBadnikInstance {
     private static void advancePastWaitOffscreenInit(MadmoleBadnikInstance madmole,
             TestablePlayableSprite player) {
         putMadmoleOnScreen();
+        madmole.refreshPostCameraRenderState();
         madmole.update(0, player);
         madmole.update(1, player);
     }

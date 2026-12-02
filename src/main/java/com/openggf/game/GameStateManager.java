@@ -203,9 +203,9 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * the frame while the V-int / frame counter still advances, exactly matching
      * the ROM {@code Pause_Loop} which only runs the V-int routine while paused.
      * <p>
-     * ROM pause routines (universal across all three games — the trigger and
-     * unpause are a Start-press edge in every case; per-game divergences are
-     * debug-only cheats gated by Slow_motion_flag and are inert in normal play):
+     * The cartridge pause routines use a Start-press edge for ordinary pause
+     * and resume. Native Competition pause handlers also dispatch A/B/C when
+     * the cartridge's slow-motion flag is set.
      * <ul>
      *   <li>S1 {@code PauseGame} / {@code Pause_Loop} —
      *       {@code docs/s1disasm/_inc/PauseGame.asm:5-54}</li>
@@ -395,6 +395,10 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         continues = (continues + 1) & 0xFF;
     }
 
+    void restoreContinues(int value) {
+        continues = value & 0xFF;
+    }
+
     void capContinues(int maximum) {
         continues = Math.min(continues & 0xFF, maximum);
     }
@@ -552,6 +556,10 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
             return !hasSuperEmerald(index);
         }
         return !hasEmerald(index);
+    }
+
+    void restoreEmeraldCount(int value) {
+        emeraldCount = value & 0xFF;
     }
 
     /**
@@ -1053,12 +1061,13 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         this.lives = snapshot.lives();
         this.continues = snapshot.continues();
         this.currentSpecialStageIndex = snapshot.currentSpecialStageIndex();
+        // The native emerald count can differ from the collection flags
+        // after a sound-test award. Both values are captured independently.
         this.emeraldCount = snapshot.emeraldCount();
         this.gotEmeralds = snapshot.gotEmeralds().clone();
         this.gotSuperEmeralds = snapshot.gotSuperEmeralds().clone();
         this.emeraldsConverted = snapshot.emeraldsConverted()
                 || getS3kEmeraldStates().stream().anyMatch(state -> state >= 2);
-        synchronizeEmeraldCount();
         this.currentBossId = snapshot.currentBossId();
         this.bossDefeatedFlag = snapshot.bossDefeatedFlag();
         this.screenShakeActive = snapshot.screenShakeActive();

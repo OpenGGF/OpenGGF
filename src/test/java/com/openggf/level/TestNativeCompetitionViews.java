@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.camera.Camera;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
@@ -66,7 +67,7 @@ class TestNativeCompetitionViews {
             glScissor(7, 9, 11, 13);
             RgbaImage actual;
             try (var ignored = GraphicsProjectionAccess.openProjection(graphics, graphics.getProjectionSource())) {
-                float[] override = new org.joml.Matrix4f().identity().get(new float[16]);
+                float[] override = OrthoMatrix.identity();
                 graphics.setProjectionMatrixBuffer(override);
                 actual = draw(renderer, List.of(top, bottom));
                 assertSame(override, graphics.getProjectionMatrixBuffer(),

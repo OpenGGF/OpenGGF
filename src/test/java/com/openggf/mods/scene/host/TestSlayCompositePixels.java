@@ -1,5 +1,6 @@
 package com.openggf.mods.scene.host;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.GameServices;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.mods.code.ExampleModHarness;
@@ -13,7 +14,6 @@ import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
@@ -54,7 +54,7 @@ class TestSlayCompositePixels {
             glViewport(0, 0, 400, 224);
             glDisable(GL_DITHER);
             renderer.init();
-            float[] projection = new Matrix4f().ortho(0, 400, 0, 224, -1, 1).get(new float[16]);
+            float[] projection = OrthoMatrix.ortho2D(0, 400, 0, 224);
             level = SharedLevel.load(SonicGame.SONIC_3K, 0, 0);
             try (ExampleModHarness harness = ExampleModHarness.build(
                     Path.of("examples/slay-the-robotnik"), work.resolve("build"))) {

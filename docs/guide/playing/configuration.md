@@ -138,13 +138,14 @@ The save screen (Data Select) offers its built-in teams, followed by any extra
 teams in `characters.dataSelectExtraCombos`, written as
 `main,sidekick;main,sidekick` (for example `"sonic,knuckles;knuckles,tails"`).
 **Settings > Advanced > Extra character teams** edits them without typing: add a
-team, choose its player and sidekicks, and reorder or remove teams.
+team, choose its player and sidekicks, and reorder or remove teams. Both team
+editors warn above 32 sidekicks. Launching a team requires enough space for its
+character art, which depends on the characters and the level.
 
 Player 2 bindings control Tails in Sonic 2's Competition mode (2 PLAYER on the
-title) and the configured sidekick/manual-input paths elsewhere. Native
-S2 level debug placement (`Debug_placement_mode`, including ring/item placement)
-also has no configuration or input route; the `D` shortcut is engine free-fly
-debug movement only.
+title) and the configured sidekick/manual-input paths elsewhere. **Level debug
+mode** selects [ROM placement](controls.md#rom-item-placement) by default.
+Choose **Engine free-fly** to use the `D` shortcut with Debug tools enabled.
 
 ## How do I enable cross-game features?
 
@@ -159,15 +160,40 @@ crossGame:
   source: "s2"
 ```
 
-Both the base game ROM and the donor game ROM must be present.
+Both games need their own media. Use `source: "scd"` to borrow CD Sonic's
+sprites, timed spin dash, super peel-out and charge sounds in Sonic 1, 2 or 3&K.
+Sonic CD uses the USA disc configured under `roms.soniccd` (CHD or CUE).
+Gameplay capture accepts `--donor scd` and can take a disc path via `--donor-media`.
+When playing Sonic CD with cartridge art, the stage still supports super peel-out.
+Hold Up, press Jump and keep holding Up through the charge, then release Up.
+In Mushroom Hill, release a full CD spin dash to free the sticky vine. With
+a donor that has no spin dash, press Jump while holding Left or Right to escape.
+With a donor that has no spin dash, roll along the ground into the base of a
+segmented column to lower it in IceCap Act 1. In Act 2, a moving ground roll
+also breaks a snow pile after a short run-up.
+In Lava Reef Act 1, charge CD's spin dash while standing on a dash lift to
+move it. With a donor that has no spin dash, stand on the lift and hold Down
+with Left to lower it or with Right to raise it. If Toxomister gas attaches
+to you, alternate Left and Right to shake it off. A full CD spin-dash release
+also scatters the gas.
 
-When the donor is `s3k`, Sonic 1 and Sonic 2 can also use the donated S3K Data Select
-save screen. The frontend comes from S3K, but slot validation, progression, restart
-rules, and save writes still belong to the host game.
+In the Sonic CD campaign, all seven Time Stones unlock Super Sonic with the S2
+or S3K donor and Super Knuckles with the S3K donor. The donor's ring requirement
+and activation input still apply. Hyper and Super Tails are disabled in CD.
+With CD as the donor, cartridge games retain their own collectible progression
+and CD Sonic has no powered form.
 
-On that donated save screen, zone previews and emerald progress are host-owned metadata.
-Emeralds keep the S3K save-card layout, but their colors are adapted from the host
-game's emerald palette rather than reusing raw host palette slots directly.
+With the S3K donor, Sonic 1, Sonic 2 and Sonic CD can use the borrowed Data Select
+screen. Each host owns its save and progression rules. CD shows one campaign
+slot and a No Save option. Continue resumes at Act 1 Present of the stored zone
+with its Time Stones and good-future flags. The selected card shows a generated
+view of that stage from the loaded disc and uses the borrowed jewel icons for
+Time Stones. Deleting the CD campaign checkpoint preserves Time
+Attack records and unlocks. Choose CD's character team in Game Setup.
+
+Cartridge save cards use host zone metadata and emerald colors. If a cartridge
+slot names a character the current donor cannot supply, the launch uses an
+available team while subsequent saves preserve the slot's original team.
 
 ## How do I change controls?
 
@@ -448,4 +474,4 @@ This skips sequences like the AIZ biplane intro and boots straight into gameplay
 Sonic CD's Game Setup profile is saved under `launch.cd`: `crossGameSource`
 (`off`, `s1`, `s2`, `s3k`), `mainCharacter`, `sidekick`, `aspect`, `rewind`
 and `debugTools`. Defaults are donation off, Sonic alone, and global display,
-rewind and debug preferences. A donor cartridge is required when donation is on.
+rewind and debug preferences. The chosen donor's media is required when donation is on.

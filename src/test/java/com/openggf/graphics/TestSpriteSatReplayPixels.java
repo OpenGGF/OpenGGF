@@ -6,7 +6,6 @@ import com.openggf.level.PatternDesc;
 import com.openggf.game.GameId;
 import com.openggf.level.render.SpritePieceRenderer.PreparedPiece;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.lwjgl.system.MemoryUtil;
@@ -40,7 +39,7 @@ class TestSpriteSatReplayPixels {
                 RenderContext.reset(); RenderContext.getOrCreateDonor(GameId.S1);
                 graphics.init("shaders/shader_the_hedgehog.glsl");
                 graphics.setViewport(0, 0, WIDTH, HEIGHT); graphics.setProjectionWidth(WIDTH);
-                graphics.setProjectionMatrixBuffer(new Matrix4f().ortho(0, WIDTH, 0, HEIGHT, -1, 1).get(new float[16]));
+                graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, WIDTH, 0, HEIGHT));
                 graphics.setBatchingEnabled(false);
                 var palette = new Palette();
                 for (int colour = 1; colour <= 4; colour++) {
@@ -89,7 +88,7 @@ class TestSpriteSatReplayPixels {
                 glDisable(GL_DITHER);
                 graphics.init("shaders/shader_the_hedgehog.glsl");
                 graphics.setViewport(0, 0, WIDTH, HEIGHT); graphics.setProjectionWidth(WIDTH);
-                graphics.setProjectionMatrixBuffer(new Matrix4f().ortho(0, WIDTH, 0, HEIGHT, -1, 1).get(new float[16]));
+                graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, WIDTH, 0, HEIGHT));
                 var palette = new Palette();
                 for (int colour = 1; colour < COLOURS.length; colour++) {
                     int[] rgb = COLOURS[colour];
@@ -164,8 +163,7 @@ class TestSpriteSatReplayPixels {
                 graphics.init("shaders/shader_the_hedgehog.glsl");
                 graphics.setViewport(0, 0, WIDTH, HEIGHT);
                 graphics.setProjectionWidth(WIDTH);
-                graphics.setProjectionMatrixBuffer(new Matrix4f()
-                        .ortho(0, WIDTH, 0, HEIGHT, -1, 1).get(new float[16]));
+                graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, WIDTH, 0, HEIGHT));
                 var palette = new Palette();
                 for (int colour = 1; colour < COLOURS.length; colour++) {
                     int[] rgb = COLOURS[colour];

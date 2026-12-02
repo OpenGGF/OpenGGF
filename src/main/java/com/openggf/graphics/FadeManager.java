@@ -147,7 +147,10 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
             } else if (state == FadeState.FADING_TO_WHITE || state == FadeState.HOLD_WHITE
                     || state == FadeState.NONE && fadeR == 1f && fadeG == 1f && fadeB == 1f) {
                 mode = PaletteFadePresentation.Mode.TO_WHITE;
-                steps = state == FadeState.FADING_TO_WHITE ? frameCount : PaletteFadePresentation.COLOR_STEPS;
+                steps = state == FadeState.FADING_TO_WHITE
+                        ? (frameCount / effectiveFPC) * FRAMES_PER_CHANNEL
+                                + Math.min(frameCount % effectiveFPC, FRAMES_PER_CHANNEL)
+                        : PaletteFadePresentation.COLOR_STEPS;
             }
         }
         if (mode != PaletteFadePresentation.Mode.NONE) {
@@ -196,6 +199,13 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
      * @param holdFrames   Number of frames to hold at full white before completing
      */
     public void startFadeToWhite(Runnable onComplete, int holdFrames) {
+        startFadeToWhite(onComplete, holdFrames, FRAMES_PER_CHANNEL);
+    }
+
+    void startFadeToWhite(Runnable onComplete, int holdFrames, int passesPerChannel) {
+        effectiveFPC = passesPerChannel;
+        effectiveDuration = 3 * passesPerChannel;
+        exactToFadeDuration = passesPerChannel != FRAMES_PER_CHANNEL;
         this.holdRestoredFrameForNextUpdate = false;
         this.state = FadeState.FADING_TO_WHITE;
         this.fadeType = FadeType.WHITE;
@@ -442,27 +452,26 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
     private void updateFadeToWhite() {
         frameCount++;
 
-        // Determine which channel to increment based on frame count
-        // Frames 1-7: Red, Frames 8-14: Green, Frames 15-21: Blue
-        if (frameCount <= FRAMES_PER_CHANNEL) {
-            // Increment red
+        // A native channel can keep servicing VSync after its colour saturates.
+        if (frameCount <= effectiveFPC) {
             fadeR = Math.min(1f, fadeR + CHANNEL_INCREMENT);
-        } else if (frameCount <= FRAMES_PER_CHANNEL * 2) {
-            // Increment green
+        } else if (frameCount <= effectiveFPC * 2) {
             fadeG = Math.min(1f, fadeG + CHANNEL_INCREMENT);
-        } else if (frameCount <= FADE_DURATION) {
-            // Increment blue
+        } else if (frameCount <= effectiveDuration) {
             fadeB = Math.min(1f, fadeB + CHANNEL_INCREMENT);
         }
 
         // Check if fade is complete
-        if (frameCount >= FADE_DURATION) {
+        if (frameCount >= effectiveDuration) {
             // Ensure we're at full white
             fadeR = 1f;
             fadeG = 1f;
             fadeB = 1f;
 
-            if (holdDuration > 0) {
+            if (exactToFadeDuration && onFadeComplete != null) {
+                state = FadeState.HOLD_WHITE;
+                completeFade();
+            } else if (holdDuration > 0) {
                 // Transition to hold state
                 state = FadeState.HOLD_WHITE;
                 holdFrameCount = 0;

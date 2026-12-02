@@ -2,6 +2,7 @@ package com.openggf.trace;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonParser;
@@ -15,6 +16,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -43,10 +45,10 @@ public record TraceRunManifest(
     private static final Set<String> REMOVED_VERSION_FIELDS = Set.of(
             "run_schema", "lua_script_version", "csv_version",
             "ss_csv_version", "hardware_timing_schema");
-    public static final Set<String> SEGMENT_KINDS = Set.of("level", "special_stage", "bonus_stage");
+    public static final Set<String> SEGMENT_KINDS = Set.of("level", "special_stage", "bonus_stage", "special_stage_results", "title_screen");
     public static final Set<String> ENTRY_KINDS =
         Set.of("giant_ring", "starpost_special", "starpost_bonus", "stage_exit",
-            "death_restart", "level_advance");
+            "death_restart", "level_advance", "time_warp", "special_results", "new_game", "opening_return");
 
     public TraceRunManifest {
         terminalAdmissionRuns = terminalAdmissionRuns == null ? null : List.copyOf(terminalAdmissionRuns);
@@ -161,7 +163,8 @@ public record TraceRunManifest(
         @JsonProperty("dynamic_art_initial_ledger_descriptors")
             List<DynamicArtTransfer.Descriptor> dynamicArtInitialLedgerDescriptors,
         @JsonProperty("dynamic_art_initial_ledger_fingerprint")
-            String dynamicArtInitialLedgerFingerprint
+            String dynamicArtInitialLedgerFingerprint,
+        @JsonProperty("stage_file") @JsonInclude(JsonInclude.Include.NON_NULL) String stageFile
     ) {
         public Segment {
             dynamicArtInitialLedgerDescriptors =
@@ -173,6 +176,18 @@ public record TraceRunManifest(
                 dynamicArtInitialLedgerFingerprint =
                         DynamicArtTransfer.ledgerHash(List.of());
             }
+        }
+
+        public Segment(
+                String dir, String kind, String traceProfile,
+                int bk2FrameOffset, int traceFrameCount,
+                Integer zoneId, Integer act, Integer specialStageIndex,
+                String bonusStageType,
+                List<DynamicArtTransfer.Descriptor> dynamicArtInitialLedgerDescriptors,
+                String dynamicArtInitialLedgerFingerprint) {
+            this(dir, kind, traceProfile, bk2FrameOffset, traceFrameCount,
+                    zoneId, act, specialStageIndex, bonusStageType,
+                    dynamicArtInitialLedgerDescriptors, dynamicArtInitialLedgerFingerprint, null);
         }
 
         public Segment(
@@ -361,7 +376,7 @@ public record TraceRunManifest(
                     segment.bk2FrameOffset(), segment.traceFrameCount(),
                     segment.zoneId(), segment.act(), segment.specialStageIndex(),
                     segment.bonusStageType(), ledgers.get(i),
-                    segment.dynamicArtInitialLedgerFingerprint()));
+                    segment.dynamicArtInitialLedgerFingerprint(), segment.stageFile()));
         }
         return List.copyOf(restored);
     }
@@ -379,7 +394,8 @@ public record TraceRunManifest(
         Set<String> segmentDirs = new HashSet<>();
         for (int i = 0; i < segments.size(); i++) {
             Segment seg = segments.get(i);
-            if (!SEGMENT_KINDS.contains(seg.kind())) {
+            if (!SEGMENT_KINDS.contains(seg.kind())
+                    || Set.of("special_stage_results", "title_screen").contains(seg.kind()) && !"scd".equals(game)) {
                 throw new IllegalStateException(
                     "Segment " + i + " has unknown kind '" + seg.kind() + "'");
             }
@@ -403,7 +419,7 @@ public record TraceRunManifest(
                 throw new IllegalStateException(
                     "Segment " + i + " is bonus_stage but has no bonus_stage_type");
             }
-            if ("special_stage".equals(seg.kind()) && seg.specialStageIndex() == null) {
+            if (("special_stage".equals(seg.kind()) || "special_stage_results".equals(seg.kind())) && seg.specialStageIndex() == null) {
                 throw new IllegalStateException(
                     "Segment " + i + " is special_stage but has no special_stage_index");
             }
@@ -422,7 +438,8 @@ public record TraceRunManifest(
             int previousFrom = -1;
             for (int i = 0; i < transitions.size(); i++) {
                 Transition t = transitions.get(i);
-                if (!ENTRY_KINDS.contains(t.entryKind())) {
+                if (!ENTRY_KINDS.contains(t.entryKind())
+                        || Set.of("time_warp", "special_results", "new_game", "opening_return").contains(t.entryKind()) && !"scd".equals(game)) {
                     throw new IllegalStateException(
                         "Transition " + i + " has unknown entry_kind '" + t.entryKind() + "'");
                 }
@@ -441,6 +458,70 @@ public record TraceRunManifest(
                                     + " does not preserve unique segment adjacency");
                 }
                 previousFrom = t.fromSegment();
+            }
+        }
+        if ("scd".equals(game)) {
+            validateCdStageRun();
+        }
+    }
+
+    public boolean isCdOpeningReturn() {
+        return "scd".equals(game) && transitions != null && transitions.size() == 1
+                && "opening_return".equals(transitions.getFirst().entryKind());
+    }
+
+    private void validateCdStageRun() {
+        if (segments.size() < 2 || transitions == null || transitions.size() != segments.size() - 1
+                || !dynamicArtGapTransitions.isEmpty() || terminalAdmissionRuns != null
+                || expectedMovieEndMode != ExpectedMovieEndMode.UNSPECIFIED) {
+            throw new IllegalStateException("Sonic CD stage run requires only adjacent stage transitions");
+        }
+        boolean openingReturn = isCdOpeningReturn();
+        if (!Set.of("level", "title_screen").contains(segments.getFirst().kind())
+                || !openingReturn && !"level".equals(segments.getLast().kind())) {
+            throw new IllegalStateException("Invalid Sonic CD program endpoints");
+        }
+        for (int i = 0; i < segments.size(); i++) {
+            Segment segment = segments.get(i);
+            boolean validIdentity = switch (segment.kind()) {
+                case "title_screen" -> (i == 0 || openingReturn) && "scd_title".equals(segment.traceProfile())
+                        && segment.stageFile() == null && segment.zoneId() == null && segment.act() == null
+                        && segment.specialStageIndex() == null;
+                case "level" -> "scd_stage".equals(segment.traceProfile()) && segment.stageFile() != null
+                        && segment.zoneId() != null && segment.act() != null && segment.specialStageIndex() == null;
+                case "special_stage", "special_stage_results" -> ("special_stage".equals(segment.kind()) ? "scd_special_stage" : "scd_special_results")
+                        .equals(segment.traceProfile())
+                        && segment.stageFile() == null && segment.zoneId() == null && segment.act() == null
+                        && segment.specialStageIndex() != null && segment.specialStageIndex() >= 0
+                        && segment.specialStageIndex() < 7;
+                default -> false;
+            };
+            if (!validIdentity || segment.traceFrameCount() == 0 || segment.bonusStageType() != null
+                    || !segment.dynamicArtInitialLedgerDescriptors().isEmpty()) {
+                throw new IllegalStateException("Invalid Sonic CD program segment " + i);
+            }
+            if (i == transitions.size()) break;
+            Transition edge = transitions.get(i);
+            Segment destination = segments.get(i + 1);
+            boolean validEdge = switch (edge.entryKind()) {
+                case "opening_return" -> "title_screen".equals(segment.kind()) && "title_screen".equals(destination.kind());
+                case "new_game" -> "title_screen".equals(segment.kind()) && "level".equals(destination.kind())
+                        && "R11A".equals(destination.stageFile());
+                case "level_advance", "time_warp" -> "level".equals(segment.kind()) && "level".equals(destination.kind());
+                case "giant_ring" -> "level".equals(segment.kind()) && "special_stage".equals(destination.kind());
+                case "special_results" -> "special_stage".equals(segment.kind())
+                        && "special_stage_results".equals(destination.kind())
+                        && Objects.equals(segment.specialStageIndex(), destination.specialStageIndex());
+                case "stage_exit" -> "special_stage_results".equals(segment.kind()) && "level".equals(destination.kind());
+                default -> false;
+            };
+            if (!validEdge || edge.fromSegment() != i || edge.modeChangeBk2Frame()
+                    != segment.bk2FrameOffset() + segment.traceFrameCount()
+                    || edge.gapAdmissionRuns != null
+                    || edge.specialBonusEntryFlag() != null || edge.savedXPos() != null || edge.savedYPos() != null
+                    || edge.lastStarPostHit() != null || edge.ringsBefore() != null || edge.ringsAfter() != null
+                    || edge.emeraldsBefore() != null || edge.emeraldsAfter() != null) {
+                throw new IllegalStateException("Invalid Sonic CD transition at segment " + i);
             }
         }
     }

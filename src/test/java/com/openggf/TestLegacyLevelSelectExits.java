@@ -78,6 +78,14 @@ class TestLegacyLevelSelectExits {
                 assertEquals(0, loop.getActiveSpecialStageProvider().getCurrentStage());
                 assertEquals(0, GameServices.level().getCurrentAct());
                 assertEquals(1000, GameServices.gameState().getScore());
+                var provider = loop.getActiveSpecialStageProvider();
+                int fadeFrames = 0;
+                while (fadeFrames < 60 && provider.isEntryFadeToWhiteActive()) {
+                    assertEquals(FadeState.FADING_TO_WHITE, GameServices.fade().getState());
+                    step(loop, 0, false);
+                    fadeFrames++;
+                }
+                assertEquals(22, fadeFrames);
                 until(loop, () -> GameServices.fade().getState() == FadeState.FADING_FROM_WHITE);
             } else {
                 assertEquals(GameMode.LEVEL_SELECT, loop.getCurrentGameMode());

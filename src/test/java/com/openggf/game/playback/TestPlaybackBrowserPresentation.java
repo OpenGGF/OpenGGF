@@ -1,5 +1,6 @@
 package com.openggf.game.playback;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.control.InputHandler;
 import com.openggf.game.MenuChrome;
 import com.openggf.game.recording.*;
@@ -15,7 +16,6 @@ import com.openggf.tools.PresentationOffscreenTestContext;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.catalog.TraceEntry;
 import com.openggf.version.BuildIdentity;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 
@@ -83,7 +83,7 @@ class TestPlaybackBrowserPresentation {
                     renderer.init();
                     font.init("pixel-font.png", renderer);
                     int margin = (width - 320) / 2;
-                    renderer.setProjectionMatrix(new Matrix4f().ortho2D(-margin, width - margin, 0, 224).get(new float[16]));
+                    renderer.setProjectionMatrix(OrthoMatrix.ortho2D(-margin, width - margin, 0, 224));
                     glViewport(0, 0, width, 224);
                     glDisable(GL_DEPTH_TEST);
                     glEnable(GL_BLEND);
@@ -270,13 +270,13 @@ class TestPlaybackBrowserPresentation {
         glClearColor(.25f, .1f, .08f, 1);
         glClear(GL_COLOR_BUFFER_BIT);
         int margin = (width - 320) / 2;
-        renderer.setProjectionMatrix(new Matrix4f().ortho2D(0, width, 0, 224).get(new float[16]));
+        renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, width, 0, 224));
         if (margin > 0) {
             font.beginMegaBatch();
             MenuChrome.widePageFrame(font, width, margin);
             font.endMegaBatch();
         }
-        renderer.setProjectionMatrix(new Matrix4f().ortho2D(-margin, width - margin, 0, 224).get(new float[16]));
+        renderer.setProjectionMatrix(OrthoMatrix.ortho2D(-margin, width - margin, 0, 224));
         browser.render();
         glFinish();
         return ScreenshotCapture.captureFramebuffer(width, 224);

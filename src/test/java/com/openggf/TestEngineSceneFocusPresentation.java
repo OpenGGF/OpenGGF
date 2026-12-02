@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
 import com.openggf.audio.AudioManager;
@@ -36,7 +37,6 @@ import com.openggf.tools.PresentationOffscreenTestContext;
 import com.openggf.util.FboHelper;
 import openggf.timeattack.mp.InviteCodeView;
 import openggf.timeattack.ui.FakeViewInput;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
@@ -75,7 +75,7 @@ class TestEngineSceneFocusPresentation {
         final InviteCodeView invite = new InviteCodeView(() -> new InviteCodeView.Snapshot(
                 "7K3 M9X", 600_000, 1, true, true, true, ""), action -> {}, cue -> {}, () -> 0);
         final List<String> events = new ArrayList<>();
-        final float[] projection = new Matrix4f().ortho(0, WIDTH, 0, HEIGHT, -1, 1).get(new float[16]);
+        final float[] projection = OrthoMatrix.ortho2D(0, WIDTH, 0, HEIGHT);
         final int[] viewport = {0, 0, WIDTH, HEIGHT};
         RgbaImage front;
         int draws;

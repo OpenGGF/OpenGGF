@@ -1618,3 +1618,12 @@ render bounds and actual sprite draw, positive/negative routine-8 dispatches,
 real loop-carry/hScroll restoration, and the boss's injected zone flag owner.
 This adds bounded publication/rewind obligations, not additional route, donor,
 team or visual certification. Existing matrix gaps above remain open.
+
+### Mushroom-cap rearm — 2026-12-01
+
+`TestMhzMushroomCapObjectInstance` verifies that a standing rider retains
+the previous surface height on the `$FC` pass and gets the compressed
+surface on the next pass. `TestS3kMhzMushroomCapRewind` exercises restored
+riders and bounce state. The standalone Sonic/Tails MHZ9 replay observes
+the corrected Tails support and launch. Broader route, donor/team, viewport
+and native pixel coverage remain open.

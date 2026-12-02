@@ -25,6 +25,20 @@ failed. Four replay-class cases remain failing, including the primary replay.
 The cylinder unit tests and CNZ mechanism/player-reference rewind checks pass;
 this does not qualify complete routes or the remaining configuration products.
 
+## Act 2 reload camera bounds — 2026-12-01
+
+The ROM-backed `TestS3kCnzAct1EventFlow#cnzDoTransitionAppliesRomCoordinateRemapImmediately`
+runs the production reload and checks all four shifted bounds after camera
+easing. `cnzPostTransitionStartsRomAct2LevelSizeGradualAfterTitleCardHandoff`
+covers holding the arena until title completion and starting the gradual
+camera workers on the following object pass. Both passed in the 17-case
+event selection. The
+[title handoff checkpoint](../../../status/trace-frontier-log.md#cnz-title-completion-and-first-camera-worker-dispatch)
+records the confirmed opening cadence in both replays and their next
+camera divergence at the Act 2 Knuckles cutscene. The standalone Sonic and
+Tails segment still diverges at frame 2695, and the existing route and
+configuration coverage gaps still apply.
+
 ## Obligations
 
 | Obligation | Contract / existing binding | Current evidence and shortest remaining action |

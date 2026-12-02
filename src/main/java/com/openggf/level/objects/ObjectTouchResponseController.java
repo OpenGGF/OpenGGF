@@ -1333,7 +1333,7 @@ final class ObjectTouchResponseController {
      * negates THEN halves both via {@code asr.w} ({@code neg / neg / asr / asr}),
      * gated by {@code bossHitHalvesBounceVelocity}.
      * S3K additionally negates ground velocity ({@code bossHitNegatesGroundSpeed}).
-     * KiS2 ordinary boss hits also leave active glide; multi-sprite hits retain it.
+     * S3K and KiS2 ordinary boss hits end active Knuckles glide.
      * None of these paths sets the air flag.
      */
     private void applyBossBounce(PlayableEntity player, TouchResponseProfile profile) {
@@ -1352,11 +1352,12 @@ final class ObjectTouchResponseController {
         }
         if (rules != null && rules.bossHitEndsActiveGlide()
                 && (profile == null || profile.attackBouncePolicy() != TouchAttackBouncePolicy.BOSS_REFLECT)
-                && player instanceof AbstractPlayableSprite sprite
+                && player instanceof Knuckles sprite
                 && sprite.getDoubleJumpFlag() == 1) {
-            // KiS2 gameRevision=3 Touch_Enemy_Part2: only the ordinary
-            // collision_property rebound exits active glide; the multi-sprite
-            // boss_hitcount2 branch returns before these writes. Sliding stays active.
+            // Touch_Enemy .bossnotdefeated (sonic3k.asm:20945-20977)
+            // reaches this tail even when the hit defeats the boss.
+            // KiS2 gameRevision=3 Touch_Enemy_Part2 has the same ordinary-hit
+            // tail; its multi-sprite boss_hitcount2 branch returns earlier.
             sprite.setDoubleJumpFlag(2);
             sprite.setAnimationId(0x21);
             sprite.setForcedAnimationId(0x21);
@@ -1444,10 +1445,14 @@ final class ObjectTouchResponseController {
             if (hadRings && !player.hasShield() && !suppressLostRingSpawn) {
                 // Requires the concrete playable type, but still goes through ObjectServices.
                 if (player instanceof AbstractPlayableSprite aps) {
-                    // ROM Obj37 allocation becomes visible after the current player slot's
-                    // hurt handling, but later playable slots do not refresh their CPU
-                    // interact latch from those new rings until their next object tick.
-                    objectManager.services().spawnLostRingsAfterCurrentFrame(aps, currentFrameCounter - 1);
+                    var level = objectManager.services().levelManager();
+                    if (level != null && objectManager.touchUsesPreviousCollisionResponseList()
+                            && objectManager.lostRingRemainderAllocatesAfterOwnerSlot()) {
+                        com.openggf.level.LevelLostRingSpawnInternalAccess.admitPlayerTouchSpill(
+                                level, aps, currentFrameCounter - 1);
+                    } else {
+                        objectManager.services().spawnLostRingsAfterCurrentFrame(aps, currentFrameCounter - 1);
+                    }
                 }
             }
             player.applyHurtOrDeath(sourceX, cause, hadRings);

@@ -16,6 +16,7 @@ import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.Sonic3kCheatFlags;
 import com.openggf.graphics.FadeManager.FadeState;
+import com.openggf.graphics.PaletteUploadPresentation;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelSelectProvider;
@@ -161,13 +162,21 @@ class TestS3kLevelSelect {
         assertEquals(GameMode.LEVEL_SELECT, loop.getCurrentGameMode());
         assertEquals(FadeState.FADING_TO_WHITE, GameServices.fade().getState());
         assertSame(menuWorld, SessionManager.getCurrentWorldSession());
-        for (int frame = 0; frame < 60 && loop.getCurrentGameMode() == GameMode.LEVEL_SELECT; frame++) {
+        int[] publishedPasses = new int[21];
+        // Pal_FadeToWhite (sonic3k.asm:5264-5274) waits before each palette pass.
+        for (int frame = 0; frame < publishedPasses.length; frame++) {
+            assertEquals(GameMode.LEVEL_SELECT, loop.getCurrentGameMode());
             var fade = GameServices.fade().getState();
             assertTrue(fade == FadeState.FADING_TO_WHITE || fade == FadeState.HOLD_WHITE);
             loop.step();
+            publishedPasses[frame] = PaletteUploadPresentation.displayedFade(GameServices.graphics()).steps();
         }
+        assertEquals(GameMode.LEVEL_SELECT, loop.getCurrentGameMode());
+        loop.step();
         assertEquals(GameMode.SPECIAL_STAGE, loop.getCurrentGameMode());
         assertEquals(FadeState.FADING_FROM_WHITE, GameServices.fade().getState());
+        assertArrayEquals(java.util.stream.IntStream.range(0, 21).toArray(), publishedPasses);
+        assertEquals(0xFFFFFF, PaletteUploadPresentation.displayedFade(GameServices.graphics()).fadeRgb(0, 0, 0));
     }
 
     @Test

@@ -197,7 +197,13 @@ public final class MhzTwistedVineObjectInstance extends AbstractObjectInstance i
         player.setAir(false);
         player.setFlipAngle(flipAngle);
         player.setFlipType(flipType);
-        player.setMoveLockTimer(MOVE_LOCK_FRAMES);
+        // Lower-right and upper-left travel lock on every mount. The opposite
+        // branches write move_lock only when they raise speed to the minimum.
+        // loc_3DD48 (sonic3k.asm:81938-81961), loc_3DEF4 (sonic3k.asm:82081-82102).
+        boolean alwaysLocks = (minimumGroundSpeed > 0) != upperVariant;
+        if (alwaysLocks || Math.abs((int) player.getGSpeed()) < MIN_ENTRY_GROUND_SPEED) {
+            player.setMoveLockTimer(MOVE_LOCK_FRAMES);
+        }
         clampGroundSpeed(player, minimumGroundSpeed);
     }
 

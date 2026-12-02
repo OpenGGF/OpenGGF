@@ -126,7 +126,9 @@ public record SpriteSatEntry(
 
     /** {@link #clipRect} then {@link #withVisibleScanlines}, as one envelope for the SAT post-pass. */
     SpriteSatEntry clipRectAndScanlines(int col, int cols, int row, int rows, int top, int bottom) {
-        return new SpriteSatEntry(priorityBucket, piece.clipRect(col, cols, row, rows),
+        SpritePiece clipped = piece.clipRect(col, cols, row, rows);
+        if (clipped == piece && top == visibleTopY && bottom == visibleBottomY) return this;
+        return new SpriteSatEntry(priorityBucket, clipped,
                 top, bottom, presentationSubject, replayFragments,
                 tileOcclusionPaletteMask, pixelOperation, ghost, motionOwner);
     }

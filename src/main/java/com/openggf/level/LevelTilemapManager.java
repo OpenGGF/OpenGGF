@@ -1,5 +1,7 @@
 package com.openggf.level;
 
+import com.openggf.game.internal.BackgroundLayoutWorkspace;
+
 import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.ZoneFeatureProvider;
@@ -1226,7 +1228,9 @@ public class LevelTilemapManager {
         // inside it and never reaches the floor. Other layers/zones build the full height.
         boolean bgLoopBand = layerIndex == 1 && bgWrap && bgLoopBandBaseY >= 0;
         int bgYQueryOffset = bgLoopBand ? bgLoopBandBaseY : 0;
-        int builtHeight = bgLoopBand ? BG_LOOP_BAND_HEIGHT_PX : levelHeight;
+        int workspacePeriod = layerIndex == 1 && geometry.level() instanceof BackgroundLayoutWorkspace workspace
+                ? workspace.backgroundLayoutPeriodY() : 0;
+        int builtHeight = bgLoopBand ? BG_LOOP_BAND_HEIGHT_PX : Math.max(workspacePeriod, levelHeight);
 
         return new BgBuildParams(bgWrap, bgLinearRowOverflow, bgXQueryOffset, bgYQueryOffset,
                 levelWidth, builtHeight, 0);
@@ -1288,18 +1292,24 @@ public class LevelTilemapManager {
         if (layerIndex == 1 && level instanceof com.openggf.game.internal.BackgroundRowLayout rows) {
             queryX = rows.backgroundLayoutX(queryX, queryY);
         }
-        Block block = params.bgLinearRowOverflow()
-                ? lookupBackgroundBlockWithLinearRowOverflow(level, queryX, queryY, blockPixelSize)
-                : blockLookup.lookup(layerIndex, queryX, queryY);
-        if (block == null) {
+        ChunkDesc chunkDesc;
+        if (layerIndex == 1 && level instanceof BackgroundLayoutWorkspace workspace
+                && workspace.backgroundLayoutPeriodY() > 0) {
+            chunkDesc = workspace.backgroundLayoutChunkAt(queryX, queryY);
+        } else {
+            Block block = params.bgLinearRowOverflow()
+                    ? lookupBackgroundBlockWithLinearRowOverflow(level, queryX, queryY, blockPixelSize)
+                    : blockLookup.lookup(layerIndex, queryX, queryY);
+            int xBlockBit = Math.floorMod(queryX, blockPixelSize) / LevelConstants.CHUNK_WIDTH;
+            int yBlockBit = Math.floorMod(queryY, blockPixelSize) / LevelConstants.CHUNK_HEIGHT;
+            chunkDesc = block == null ? null : block.getChunkDesc(xBlockBit, yBlockBit);
+        }
+        if (chunkDesc == null) {
             writeEmptyChunk(data, widthTiles, heightTiles,
                     targetTileX / CHUNK_TILE_SPAN, targetTileY / CHUNK_TILE_SPAN);
             return;
         }
 
-        int xBlockBit = Math.floorMod(queryX, blockPixelSize) / LevelConstants.CHUNK_WIDTH;
-        int yBlockBit = Math.floorMod(queryY, blockPixelSize) / LevelConstants.CHUNK_HEIGHT;
-        ChunkDesc chunkDesc = block.getChunkDesc(xBlockBit, yBlockBit);
         int chunkIndex = chunkDesc.getChunkIndex();
         if (chunkIndex < 0 || chunkIndex >= level.getChunkCount()) {
             writeEmptyChunk(data, widthTiles, heightTiles,

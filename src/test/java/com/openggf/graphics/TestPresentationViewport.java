@@ -1,6 +1,5 @@
 package com.openggf.graphics;
 
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -8,7 +7,7 @@ class TestPresentationViewport {
     @Test void nativeAndWideEdgesRetainPartialTilesAndCropRows() {
         var graphics = new GraphicsManager();
         for (int width : new int[]{320, 640}) {
-            graphics.setProjectionMatrixBuffer(new Matrix4f().ortho(0, width, 0, 224, -1, 1).get(new float[16]));
+            graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, width, 0, 224));
             var viewport = PresentationGraphicsAccess.viewport(graphics);
             assertNotNull(viewport);
             assertFalse(viewport.outside(width - 1, 10, width + 7, 18));
@@ -24,7 +23,7 @@ class TestPresentationViewport {
     @Test void projectionOwnsSafeAreaAndFboBoundsAndUnknownFailsOpen() {
         var graphics = new GraphicsManager();
         assertNull(PresentationGraphicsAccess.viewport(graphics));
-        float[] matrix = new Matrix4f().ortho(-160, 480, 0, 300, -1, 1).get(new float[16]);
+        float[] matrix = OrthoMatrix.ortho2D(-160, 480, 0, 300);
         graphics.setProjectionSource(new RenderProjection() {
             public float[] getProjectionMatrixBuffer() { return matrix; }
             public boolean isFBOProjectionActive() { return true; }
@@ -39,7 +38,7 @@ class TestPresentationViewport {
     @Test void preparingNeverCullsNativePublication() {
         var graphics = new GraphicsManager();
         graphics.initHeadless();
-        graphics.setProjectionMatrixBuffer(new Matrix4f().ortho(0, 320, 0, 224, -1, 1).get(new float[16]));
+        graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, 320, 0, 224));
         SpritePresentation.prepare(graphics, 0, 0, () -> assertNull(PresentationGraphicsAccess.viewport(graphics)), ignored -> null);
         graphics.cleanup();
     }

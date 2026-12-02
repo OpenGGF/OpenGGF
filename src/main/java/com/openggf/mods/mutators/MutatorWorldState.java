@@ -180,6 +180,12 @@ final class MutatorWorldState implements WorldSessionPolicyState, RewindSnapshot
         return support != null && !support.capabilities(world.getCurrentZone(), world.getCurrentAct()).isEmpty();
     }
     void ownScreen(com.openggf.mods.mutators.MutatorConfigurationScreen screen) { screens.add(screen); }
+    MutatorConfigurationScreen screenForOverlay(com.openggf.game.LevelInputOverlay overlay) {
+        for (var screen : screens) {
+            if (com.openggf.game.internal.NativeProviderDispatch.hasSource(overlay, screen)) return screen;
+        }
+        return null;
+    }
     @Override public void closeScreens() {
         temporary.clear();
         screens.forEach(com.openggf.mods.mutators.MutatorConfigurationScreen::close);
@@ -279,9 +285,11 @@ final class MutatorWorldState implements WorldSessionPolicyState, RewindSnapshot
         return nativeArt;
     }
     private MutatorSessionState.Effective composed(MutatorSessionState.Effective base) {
+        var entries = temporary.entries();
+        if (entries.isEmpty()) return base;
         var policies=new java.util.LinkedHashMap<>(base.policies());
         var grouped=new java.util.LinkedHashMap<String,java.util.List<MutatorPolicy>>();
-        for(var entry:temporary.entries())grouped.computeIfAbsent("temporary/"+entry.activationId(),ignored -> new java.util.ArrayList<>()).add(entry.policy());
+        for(var entry:entries)grouped.computeIfAbsent("temporary/"+entry.activationId(),ignored -> new java.util.ArrayList<>()).add(entry.policy());
         policies.putAll(grouped);
         return new MutatorSessionState.Effective(base.revision(),policies);
     }

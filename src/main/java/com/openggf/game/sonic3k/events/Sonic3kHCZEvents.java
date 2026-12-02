@@ -21,6 +21,7 @@ import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.game.sonic3k.objects.HCZ2WallObjectInstance;
 import com.openggf.game.sonic3k.objects.HczTransitionBubbleInstance;
+import com.openggf.level.LevelReloadPreparationAccess;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
 import com.openggf.level.SeamlessLevelTransitionRequest;
@@ -802,6 +803,8 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
                         throw new IllegalStateException(
                                 "Unable to queue HCZ2 transition resources", e);
                     }
+                    LevelReloadPreparationAccess.prepareResidentActTransition(levelManager(),
+                            Sonic3kZoneIds.ZONE_HCZ, 1, null, false);
                     LOG.info("HCZ1 BG: Events_fg_5 detected, advancing to transition stage");
                 }
                 // Normal scrolling handled by SwScrlHcz

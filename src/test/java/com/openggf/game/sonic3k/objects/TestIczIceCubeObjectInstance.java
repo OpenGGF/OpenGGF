@@ -3,7 +3,10 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.camera.Camera;
 import com.openggf.graphics.GLCommand;
+import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
@@ -58,6 +61,7 @@ class TestIczIceCubeObjectInstance {
         assertEquals(0x10, params.airHalfHeight());
         assertEquals(0x10, params.groundHalfHeight());
         assertEquals(0x18, cube.getTopLandingHalfWidth(null, params.halfWidth()));
+        assertEquals(0x18, cube.getBalanceWidthPixels());
         assertTrue(cube.usesInclusiveRightEdge());
         assertEquals(0x1200, cube.getX());
         assertEquals(0x0700, cube.getY());
@@ -113,6 +117,43 @@ class TestIczIceCubeObjectInstance {
         assertEquals(0x1200, first.getX());
         assertEquals(0x06F8, first.getY());
         assertEquals(0x12, first.getMappingFrameForTesting());
+    }
+
+    @Test
+    void rangeDeletionKeepsSlotUntilNextDispatch() {
+        ObjectManager spawning = mock(ObjectManager.class);
+        when(spawning.getPreContactAnimationId()).thenReturn(Sonic3kAnimationIds.ROLL.id());
+        var cube = new IczIceCubeObjectInstance(
+                new ObjectSpawn(160, 393, Sonic3kObjectIds.ICZ_ICE_CUBE, 0, 0, false, 0));
+        cube.setServices(services(spawning));
+        var player = mock(AbstractPlayableSprite.class);
+        when(player.getAnimationId()).thenReturn(Sonic3kAnimationIds.ROLL.id());
+        cube.onSolidContact(player, standingContact(), 0);
+        var captor = ArgumentCaptor.forClass(ObjectInstance.class);
+        verify(spawning, times(12)).addDynamicObjectAfterCurrent(captor.capture());
+        var debris = (IczIceCubeObjectInstance.IceCubeDebris) captor.getAllValues().getFirst();
+
+        var camera = mock(Camera.class);
+        when(camera.getWidth()).thenReturn((short) 320);
+        when(camera.getHeight()).thenReturn((short) 224);
+        var manager = new ObjectManager(List.of(), null, 0, null, null,
+                GraphicsManager.getInstance(), camera, services(null));
+        manager.addDynamicObjectAtSlot(debris, 27);
+
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        manager.update(0, null, null, 1);
+        assertTrue(manager.getActiveObjects().contains(debris),
+                "Y=384 is still inside Sprite_CheckDeleteXY's inclusive range");
+
+        when(camera.getY()).thenReturn((short) -8);
+        AbstractObjectInstance.updateCameraBounds(0, -8, 320, 216, 0);
+        manager.update(0, null, null, 2);
+        assertTrue(manager.getActiveObjects().contains(debris));
+        assertEquals(27, debris.getSlotIndex(), "Go_Delete_Sprite retains the SST for this pass");
+
+        manager.update(0, null, null, 3);
+        assertFalse(manager.getActiveObjects().contains(debris),
+                "The following pass dispatches Delete_Current_Sprite");
     }
 
     @Test

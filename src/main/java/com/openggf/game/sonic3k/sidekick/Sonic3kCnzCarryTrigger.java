@@ -46,6 +46,13 @@ public final class Sonic3kCnzCarryTrigger implements SidekickCarryTrigger, com.o
                 && carrier == Sonic3kIntroCarryParticipants.storyCarrier(sprites);
     }
 
+    @Override
+    public boolean runsPostMovementCarry(PlayerCharacter playerMode) {
+        // Tails_FlyingSwimming (sonic3k.asm:27610-27627) calls the carry
+        // tail after movement only for Player_mode 0.
+        return playerMode == PlayerCharacter.SONIC_AND_TAILS;
+    }
+
     private boolean supportsCarryPlayerMode(PlayerCharacter playerMode) {
         return playerMode == PlayerCharacter.SONIC_AND_TAILS
                 || playerMode == PlayerCharacter.SONIC_ALONE;

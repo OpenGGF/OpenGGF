@@ -23181,7 +23181,6 @@
   "settings.sidekicks.done": "完了",
   "settings.sidekicks.empty": "サイドキックなし: メインキャラクターのみでプレイ",
   "settings.sidekicks.slot_help": "サイドキック {number} は {leader} に続きます。",
-  "settings.sidekicks.add_help": "列の末尾にサイドキックを追加します（最大 {max}）。",
   "settings.sidekicks.default_help": "標準の並びに戻します: {team}",
   "settings.sidekicks.done_help": "この並びを保持します。保存するには設定ページで変更を保存してください。",
   "settings.sidekicks.slot_title": "サイドキック {number}: {name}",
@@ -23260,13 +23259,6 @@
     "x-openggf": {
       "origin": "claude-haiku-5-5",
       "sourceHash": "1123f786b93791f5d4a6752532139abf957f4acdb78b052d47d502ba3062257b",
-      "reviewed": false
-    }
-  },
-  "@settings.sidekicks.add_help": {
-    "x-openggf": {
-      "origin": "claude-haiku-5-5",
-      "sourceHash": "e5323906314132125a89a5fd39cef690ebc39f181a706dcd18d540f73e1419a9",
       "reviewed": false
     }
   },

@@ -14,6 +14,7 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 
@@ -256,7 +257,10 @@ public final class MhzPulleyLiftObjectInstance extends AbstractObjectInstance
 
     private void updateGrabbedHandle(HandleState handle, PlayerHoldState hold,
             AbstractPlayableSprite player) {
-        if (player == null || player.getDead() || player.isHurt() || player.isDebugMode()) {
+        // sub_3E508 (sonic3k.asm:82612-82621) tests the previous Draw_Sprite
+        // visibility bit before processing control or moving a rider.
+        if (player == null || player.getDead() || player.isHurt() || player.isDebugMode()
+                || (player.hasRenderFlagOnScreenState() && !player.isRenderFlagOnScreen())) {
             releaseHandle(hold, player, false);
             return;
         }
@@ -390,7 +394,8 @@ public final class MhzPulleyLiftObjectInstance extends AbstractObjectInstance
         player.setGSpeed((short) 0);
         snapPlayerToHandle(handle, player);
         player.setAnimationId(Sonic3kAnimationIds.HANG2);
-        player.setSpindash(false);
+        // loc_3E690 (sonic3k.asm:82801-82803) cancels the charge on capture.
+        SpinDashState.cancelCharge(player);
         ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(player);
         player.setObjectMappingFrameControl(true);
         hold.heldDirectionsLastFrame = heldDirectionMask(player);

@@ -160,10 +160,29 @@ public final class HardwareTimingReplayPort
         enterUnrepresentedGap();
     }
 
+    boolean discWorkDue() {
+        var edge = nextEdge();
+        return rawFrameLatch != null && edge != null && edge.rawFrame() == rawFrameLatch
+                && edge.boundary().isDiscWork();
+    }
+
+    /** Finish the physical row before letting the CD run compare or move its cursor. */
+    public void verifyDiscWorkRow() {
+        requireActive();
+        if (discWorkDue()) {
+            reportUnconsumedEdge("at disc work boundary", nextEdge());
+        }
+    }
+
     public void apply(HardwareServiceBoundary boundary) {
         requireActive();
         Objects.requireNonNull(boundary, "boundary");
         if (rawFrameLatch == null) {
+            return;
+        }
+        if (boundary.isDiscWork()) {
+            dropEdgesBefore(rawFrameLatch);
+            consumeAtBoundary(boundary, false);
             return;
         }
         if (lastAppliedBoundary != null
@@ -245,6 +264,10 @@ public final class HardwareTimingReplayPort
                             next.submissionFingerprint());
                 }
             } catch (UnmatchedRecordedCompletionException failure) {
+                if (boundary.isDiscWork()) {
+                    consumedIdentities.remove(identity);
+                    throw failure;
+                }
                 // Severity demotion only. An unmatched recorded completion is
                 // ambiguous: in a converged run it is a contract violation, in
                 // a diverged run it is a downstream symptom of the engine
@@ -260,6 +283,7 @@ public final class HardwareTimingReplayPort
                 throw failure;
             }
             edgeCursor++;
+            if (boundary.isDiscWork()) return;
         }
     }
 
@@ -586,6 +610,9 @@ public final class HardwareTimingReplayPort
      * {@link #requireNoUndrainedUnmatchedCompletions()}. It cannot vanish.
      */
     private void reportUnconsumedEdge(String where, HardwareCompletionEdge edge) {
+        if (edge.boundary().isDiscWork()) {
+            throw new IllegalStateException("Unconsumed disc readiness " + where + ": " + describe(edge));
+        }
         unmatchedCompletions.add(
                 describe(edge) + ": unconsumed hardware completion edge "
                         + where + "; " + productionStateFor(edge));

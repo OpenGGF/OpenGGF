@@ -15,6 +15,7 @@ import com.openggf.game.solid.SolidExecutionRegistry;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.Sonic2ZoneFeatureProvider;
+import com.openggf.game.sonic2.objects.badniks.GrounderBadnikInstance;
 import com.openggf.game.sonic2.objects.badniks.SlicerBadnikInstance;
 import com.openggf.game.sonic2.objects.badniks.SlicerPincerInstance;
 import com.openggf.game.sonic2.objects.badniks.SpinyBadnikInstance;
@@ -24,6 +25,7 @@ import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.objects.TouchResponseProfile;
@@ -1160,6 +1162,35 @@ class TestSonic2TriggerParticipation {
         conveyor.update(0, player);
 
         assertEquals(0x1011, player.getCentreX() & 0xFFFF);
+    }
+
+    @Test
+    void grounderDetectsAndFacesTheNearestTeamMember() {
+        var main = player("sonic", 0x0E00, 0x1000);
+        var first = player("tails", 0x0F00, 0x1000);
+        var extra = player("knuckles", 0x1020, 0x1000);
+        first.setCpuControlled(true);
+        extra.setCpuControlled(true);
+        var grounder = new GrounderBadnikInstance(
+                new ObjectSpawn(0x1000, 0x1000, Sonic2ObjectIds.GROUNDER_IN_WALL, 0, 0, false, 0), false);
+        grounder.setServices(new QueryOnlyPlayerServices(main, List.of(first, extra)));
+
+        grounder.update(0, main);
+        grounder.update(1, main);
+        assertTrue(grounder.isActivated(), "Only the extra sidekick is within detection range");
+        for (int frame = 2; frame <= 19; frame++) {
+            grounder.update(frame, main);
+        }
+        assertEquals(ObjectVisualFacing.Basis.RIGHT, grounder.nativeFacing());
+
+        var exposed = new GrounderBadnikInstance(
+                new ObjectSpawn(0x1000, 0x1000, Sonic2ObjectIds.GROUNDER_IN_WALL2, 0, 0, false, 0), true);
+        exposed.setServices(new QueryOnlyPlayerServices(main, List.of(first, extra)));
+        first.setCentreX((short) 0x0FF0);
+        exposed.update(0, main);
+        exposed.update(1, main);
+        assertEquals(ObjectVisualFacing.Basis.LEFT, exposed.nativeFacing(),
+                "Native P2 still wins when it is closer than the extra sidekick");
     }
 
     @Test

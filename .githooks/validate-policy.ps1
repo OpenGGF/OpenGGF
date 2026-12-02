@@ -30,7 +30,10 @@ $script:SharedDevelopmentTrailerBaseline = "f514a5f13d353550f8421462c773f17f90a0
 $script:ReviewedTrailerExemptCommits = @("aafbb4ba77d87b91050a3ab982dbf2398038bf92", "306b960af2be7cea46dc8d1358d6c4507962fa40")
 $script:ReleaseRangeBase = ""
 $script:ResourcePolicyCutover = "ccdd33edf4f9cd4a7937791f1d4c2f37cbeeb5e0"
-$script:RomLikeDenylistExtensions = @(".gen", ".smd", ".bin", ".sms", ".gg", ".32x")
+# Match archive formats explicitly so compressed test data such as .csv.gz remains valid.
+$script:RomLikeDenylistExtensions = @(".gen", ".smd", ".bin", ".sms", ".gg", ".32x", ".chd", ".iso", ".cue",
+    ".zip", ".7z", ".tar", ".tar.gz", ".tgz", ".tar.xz", ".tar.bz2", ".tar.zst", ".rar",
+    ".appimage", ".exe", ".msi", ".dmg", ".deb", ".rpm")
 $script:EmptyTreeOid = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 $script:AllZeroOid = "0000000000000000000000000000000000000000"
 $script:PosixHomeRoot = "/home"
@@ -832,8 +835,12 @@ function Add-ValidationError([string]$Message) {
 
 function Test-RomLikeTrackedPath([string]$Path) {
     $lower = $Path.ToLowerInvariant()
+    # Git's line-oriented path output C-quotes unusual names, leaving the suffix before a quote.
+    if ($lower.EndsWith('"')) {
+        $lower = $lower.Substring(0, $lower.Length - 1)
+    }
     foreach ($extension in $script:RomLikeDenylistExtensions) {
-        if ($lower.EndsWith($extension)) {
+        if ($lower.EndsWith($extension, [StringComparison]::Ordinal)) {
             return $true
         }
     }
@@ -853,13 +860,17 @@ function Validate-FileSizePolicyForFiles([string[]]$Files, [scriptblock]$SizeRes
         [string]$Source = "INDEX") {
     foreach ($path in $Files) {
         if ((Test-RomLikeTrackedPath $path) -and -not (Test-ApprovedAuthoredFixture $Source $path)) {
-            Add-ValidationError "``$path`` looks like a ROM/binary asset. Keep user-supplied ROMs and ROM-derived binary assets untracked."
+            Add-ValidationError "``$path`` violates the ROM/binary asset policy. Keep user-supplied ROMs, ROM-derived binary assets, disc images and downloaded archives/installers untracked."
         }
         $size = & $SizeResolver $path
         if ($null -eq $size) {
             continue
         }
         $fileName = [System.IO.Path]::GetFileName($path)
+        if ($fileName -cin @("vint_service_timing.jsonl", "special_stage_fade_timing.jsonl", "special_results_setup_timing.jsonl", "title_lag_timing.jsonl") -and
+                $path.StartsWith("src/test/resources/traces/", [StringComparison]::Ordinal)) {
+            Add-ValidationError "``$path`` is an uncompressed trace payload (${size} bytes). Capture with TraceChaser's default compression and commit the ``.gz`` instead."
+        }
         if ((($fileName -like "aux_state*.jsonl") -or ($fileName -like "physics*.csv")) -and
                 $size -ge $script:TraceCompressionThresholdBytes) {
             $message = ("``$path`` is an uncompressed trace payload ({0} bytes). " +

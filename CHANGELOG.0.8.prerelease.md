@@ -4,23 +4,168 @@ Unreleased. Development since the [0.7.20261105](CHANGELOG.0.7.md) release. Add 
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
+## Frame-deadline performance
+
+- Rasterize oversized background planes at screen width while preserving their parallax wrap, water effects and sprite-priority masks.
+- Reuse the engine's default stencil for native sprite coverage, avoiding per-pass stencil copies.
+- Split the object execution loops into smaller phases, so loading a new object type no longer forces a long recompile of the whole loop.
+- Skip palette sampling for tile priority masks and colour transforms for sprites with default hue and tint.
+- Reduced temporary allocations during sprite preparation, SAT replay, and hardware timing service.
+- Sonic CD reads CD-DA in smaller batches, spreading CHD decompression across playback frames.
+- `RouteFrameBudgetProbe` can profile Sonic CD routes from a user-supplied disc, with the same frame CSV, audio and rewind options as cartridge routes.
 
 ## Gameplay and presentation
 
+- **Death Egg act 1 and the Sonic 3 & Knuckles ending** dispatch their startup
+  objects before the first gameplay tick when a standalone replay resets
+  object placement.
+
+- **Sonic 3 & Knuckles** preserves Tails' signed vertical position through his
+  final death tick. The next control tick applies the normal level wrap.
+
+- IceCap's swinging platforms return beneath their chain anchors after short swings,
+  and riders on ice cubes use the original balance width.
+
+- Native riders regain movement at the end of automatic tunnels. Sonic's
+  landing animation can replace his Super transformation pose on the same frame.
+
+- **Mushroom Hill Act 1** queues the miniboss body and log art on arena setup.
+  The Act 2 handoff rebases the players and camera during the results frame
+  and holds the arena's vertical bounds until the carried title card finishes.
+
+- **Standalone recordings** follow a starpost invitation through the normal
+  bonus-stage fade, title card, and gameplay, then return to the source level
+  when the stage completes.
+
+- **Mushroom Hill's mushroom caps** restart their bounce animation when a
+  rider is still standing as the previous bounce cycle ends.
+
+- **Mushroom Hill's Act 1 miniboss flames** respect Flame Shield immunity.
+
+- **Mushroom Hill's falling mushroom platforms** start their drop timer on
+  landing and carry riders down until terrain causes them to detach.
+
+- **Mushroom Hill's twisted vines** use the cartridge's tumble poses and sprite
+  flips as players ride the upper vine.
+
+- **Carnival Night** keeps the miniboss arena camera bounds through the Act 2
+  reload and starts opening the camera on the next object pass after the
+  title-card handoff.
+
+- **Mutator Lab for Sonic CD** opens on the verified USA disc and starts a fresh
+  Palmtree Panic run. It exposes ordinary-level pacing, player presentation,
+  gravity, starting counters, hunger and ring or monitor filters. The monitor
+  filter preserves time posts and CD-specific monitor contents.
+
+- **Game Speed smoothing:** Enable Display Interpolation to smooth motion at
+  fractional Game Speed settings in levels, including at 60 Hz and under vsync.
+  At 25% in NTSC, motion can trail the latest tick by up to about 67 ms.
+  `GameplayCaptureTool --interactive-pacing --interpolation` films the same
+  renderer at 60 fps.
+
+- **Angel Island Act 1 saved returns** select the post-intro resources and
+  skip the plane cutscene.
+- Sonic 2 and Sonic 3 & Knuckles retain the terrain wall correction on
+  the frame a spindash releases.
+
+- **Pachinko orbs** leave the board's active object slots when the camera
+  moves past their vertical range, freeing the slots for later objects.
+  Magnet orbs release riders into normal airborne roll. Flippers set the
+  original roll position on contact and release riders as soon as they ride
+  off the edge.
+
+- **Sonic CD stage traces** show the recorded payload and time period in the
+  Playback Browser. Replay with a verified USA disc and open the trace HUD
+  details to inspect comparison discrepancies. The trace library includes
+  Palmtree Panic and Quartz Quadrant Present replays.
+
+- **Sonic CD user recordings** restart from the selected act and time period.
+  Save the run as a BK2 and play it from the Playback Browser with per-frame
+  verification and a check against the original disc’s verified content.
+  Closing a headless session releases its replay input, including after a
+  verification mismatch, so the next session can use live controls.
+
+- **Sonic CD time warps** preserve the original landing height when Sonic
+  arrives curled and lands in the destination period. Sonic CD accounts for the stage
+  graphics wait, palette fade and first gameplay interrupt separately from the
+  live estimate for interrupts during initialization. Continuous Sonic CD
+  replay can use the observed routine-zero interrupt count at the first
+  gameplay service of each matching stage load.
+
+- **Sonic 2 Spiker** initializes before starting its patrol, preserving the
+  original timing of drill throws and player contact.
+
+- Preserve the native title-card owner and its four child slots during cold
+  Sonic 3 & Knuckles starts that omit the title presentation.
+
+- **Sonic 3 & Knuckles tension bridges** draw from their own display objects and
+  preserve live display slots through rewind, even when the object table fills
+  or a display group retires early.
+
+- **IceCap ice fragments** keep their object slots until the cartridge would
+  free them. Spilled rings use the resulting object slots for their floor checks.
+
+- **Sky Sanctuary** now matches the cartridge's diagonal bridge release,
+  rotating-platform jump, retracting-spring contact, arena-camera bounds and GHZ replica chain timing.
+
+- **Angel Island's hollow tree** now uses the cartridge's Player 2 standing
+  bit selection when Player 1 changes riding pose.
+
+- **Hydrocity's Mega Chopper** counts new directional presses while attached.
+  Releasing one direction while holding the other no longer counts toward escape.
+
+- **Death Egg gravity teleporters** apply the native release offset according
+  to whether the midpoint gravity write changed direction.
+
+- **Death Egg retracting springs** honor the collision path selected by their
+  subtype. Retail placements keep the rider's current path.
+
+- **Knuckles in Sonic 3 & Knuckles** falls out of a glide when he rebounds
+  from a successful boss hit, including the finishing hit.
+
+- **Powered Knuckles** accelerates faster in a straight glide once he
+  reaches medium speed in Knuckles in Sonic 2 and Sonic 3 & Knuckles.
+
+- **Sandopolis' Egg Golem** waits to start its awakening until its two art
+  requests fit in the Kosinski module queue.
+
+- **Sonic 2:** Sky Chase Turtloids use the cartridge's landing window.
+  Their shots launch from the body and expire using sprite visibility.
+  Emerald Hill 2 keeps its camera and Tails bounds moving forward after
+  the boss is defeated.
+
+- **ROM item placement in Sonic 1, Sonic 3 & Knuckles and Sonic CD.** Unlock
+  each game's original debug cheat to move the cursor, cycle the current
+  stage's catalogue and place objects. Each game uses its own cursor motion
+  and exit state. Sonic 1 and Sonic CD freeze the level timer while the cheat
+  is armed. Engine free-fly remains available in the Level debug mode setting.
+
 - Holding rewind as a level reveal fade ends now starts rewinding on the next
   eligible frame and preserves the existing rewind history.
+
+- **Retail cheats:** Sonic 1 recognizes its regional title codes and A+Start.
+  Sonic 2's Options sound test unlocks A+Start level select. The 15-continue
+  code carries its award into gameplay when starting from Options' 1 PLAYER
+  row. Title Start and a Level Select level launch clear the count.
+  Sonic 2 and Knuckles in Sonic 2 award the emerald count when
+  their respective sound-test codes finish. The Angel Island vine unlocks
+  the locked-on Sonic 3 & Knuckles title's Sound Test choice, which opens
+  Level Select. The vine unlock also admits the Mushroom Hill pulley debug code.
 
 - **Locked-on Sonic 3 & Knuckles level select:** the ROM's 33 choices now
   include the Lava Reef boss, Hidden Palace, the Death Egg finale, Pachinko,
   Slots and both Blue Sphere sets. C cycles the numbered teams, Start observes
   their stage restrictions, and Sound Test uses the original button controls.
-  Both special-stage choices fade the menu to white and return to Angel Island
-  Act 1 in a no-save session.
+  Both special-stage choices fade the menu to white over the original 22
+  V-ints and return to Angel Island Act 1 in a no-save session.
 
 - **Sonic 2 special stage:** the checkered START flags no longer fly out over
   the black side bars when the stage begins, or when rewind plays the start
   back. Special-stage sprites are now cut off at the edge of the original
   256-pixel picture at every screen width, as on the cartridge.
+- **Sonic 2 and Knuckles in Sonic 2 special-stage objects** use the cartridge's
+  119 dynamic slots. Dense ring groups now retry their object stream at the
+  same capacity boundary as the cartridge.
 
 - **The hub header carries the new OpenGGF logo,** the quilled, two-tailed mark
   from the README. It is drawn from a high-resolution image with smooth
@@ -32,6 +177,15 @@ under the matching area heading; see the
   auto-scroll used to cover the extra width with static that trailed into the
   original 320-pixel screen, and every loop of the terrain reset it to full
   static bars, in both widescreen draw modes.
+
+- **Sonic 3 & Knuckles act transitions:** prepare the next act's ROM data
+  ahead of the reload in Hydrocity, Marble Garden, Flying Battery, Launch
+  Base and Lava Reef. The live terrain handoff and visible act switch stay
+  on the original frame. Angel Island also prepares the fire transition's
+  object sprite sheets during the approach to the reload.
+
+- **Sonic 3 & Knuckles zone changes:** prepare the destination level’s ROM
+  data during the entry fade for installation on the original handoff frame.
 
 - **Knuckles' continue icon on Sonic 3 & Knuckles special-stage results** is
   red again instead of Sonic blue. Chaos Emerald stages now apply the same
@@ -61,6 +215,11 @@ under the matching area heading; see the
 - **Pit deaths during camera resize** use the live bottom limit in Sonic 1,
   Sonic 2 and Sonic 3 & Knuckles. Sky Chase also lowers the live limit before
   moving the camera with the Tornado, matching the cartridge's update order.
+
+- **Sonic 3 & Knuckles character routes:** the upper route in Marble Garden Act 2
+  activates its rising terrain for any character and keeps the player and rings visible. Tails starts IceCap Act 1
+  beside the wall and rebounds from it, and Knuckles' ascent near the end of
+  Launch Base Act 1 changes the upper camera limit.
 
 - **First-run setup guide:** the first time you reach the hub, a short guide
   adds your games, asks **How do you want to play?** and starts one. It finds
@@ -119,6 +278,9 @@ under the matching area heading; see the
   A star post activated with 50 rings opens Slots. Once all seven Chaos Emeralds
   are collected, giant rings award 50 rings.
 
+- Slots switches to Sonic's roll frames on the same update that starts the
+  goal fade, including when playing as Tails or Knuckles.
+
 - **Sonic 2 and Knuckles in Sonic 2** now play cartridge demos when the title
   idles. The cycle runs Emerald Hill, Chemical Plant, Aquatic Ruin and Casino
   Night. Stock Sonic 2 opens with split-screen Sonic and Tails. Knuckles in
@@ -161,6 +323,10 @@ under the matching area heading; see the
   flashing Perfect Bonus and tally an extra 50,000 points when every spawned
   ring is kept. Both tally sequences play blips in phase with the results
   loop's V-int counter.
+
+- **Sonic 1 and Sonic 2 FM audio:** duration-only commands after a rest
+  keep the channel at rest, removing stray beeps in Sonic 2's Special Stage
+  music.
 
 - **Sonic 1 and 2 extra-life audio:** a jingle that plays over silence now
   keeps sound effects blocked for the cartridge's full fade-in hold. Sonic 1
@@ -214,9 +380,38 @@ under the matching area heading; see the
 - **Knuckles in Sonic 2 and Sonic 3 & Knuckles:** grabbing a wall initializes
   Knuckles' animation duration and cursor to the cartridge values.
 
-- **Carnival Night Act 1:** Tails keeps flying and playing his flight sound
-  after setting Sonic down. The carry cooldown starts at the cartridge value
-  and advances during the team flight pass.
+- **Mushroom Hill and Carnival Night Act 1:** Solo Sonic's scripted Tails
+  starts at Sonic's centre and takes flight on his first CPU dispatch. While
+  carrying solo Sonic, Tails updates Sonic before his own movement in both acts.
+  In paired play, Tails keeps his flight timer and responds to CPU flap inputs
+  after releasing Sonic.
+
+- **Mushroom Hill's Madmole** waits for the previous frame's sprite visibility
+  before emerging. Its side drill can grab Sonic after a pulley releases him
+  earlier in the same frame.
+  Mushroom Hill pollen now finishes its rise offscreen before retiring,
+  so the pollen cap and random draws follow the cartridge. Mushroom catapult
+  caps now run in their own slots, so a drill can release Sonic before the
+  side cap checks his footing. Jumping off a mushroom parachute preserves
+  Sonic’s position as the roll starts. A parachute with no remaining riders
+  drifts away without grabbing another player. Carrying parachutes now check
+  terrain at the upper and lower corners of both sides. Spilled rings now wait
+  for their owner slot to dispatch before claiming slots for the rest of the spill.
+  Fast twisted-vine entries preserve the existing movement lock when the
+  cartridge skips writing a new one.
+  Swing-vine segments and handles now occupy their own object slots, which
+  preserves spilled-ring bounce timing.
+  Rings lost during the player touch pass enter the collision list before
+  the next pass, where their overlap can end the scan before a badnik.
+  Curled vines apply a new rider’s segment pressure after the first continued ride.
+  Pulleys release held riders when their last rendered visibility bit clears.
+  The miniboss camera worker runs on its allocation frame when its object slot
+  is still ahead of the dispatch cursor.
+
+- **Carnival Night Act 1:** Solo Sonic's temporary Tails starts at Sonic's
+  position and takes flight on his first CPU dispatch. Tails keeps flying
+  and playing his flight sound after setting Sonic down. The carry cooldown
+  starts at the cartridge value and advances during the team flight pass.
 
 - **Angel Island Act 2:** defeating the miniboss sends four flickering pieces
   of wreckage falling from the ship, as on the cartridge.
@@ -226,6 +421,9 @@ under the matching area heading; see the
   preserves the art queue's progress through the encounter. The arena camera
   bounds begin expanding on the boss's first repositioning update. The boss
   returns to the cartridge's emerge routine when the repositioning timer expires.
+  The boss can take a hit on the first player update after it emerges.
+  The propeller flames and bombs follow the cartridge's firing and collision
+  timing, and the bombs keep their original fall speed.
 
 - **Angel Island Act 1 right-wall transitions:** Sonic 3 and Sonic 3 & Knuckles
   now use the direction of the terrain probes for the ROM's penetration counter.
@@ -240,7 +438,9 @@ under the matching area heading; see the
   solid-object pass before its slot is freed. A crate set keeps only the
   children that fit in the object slots available when it loads. In two-player
   mode, crates that survive the unload of their parent's block keep their
-  original display orientation.
+  original display orientation. The drawbridge skips edge balancing for
+  riders, matching the cartridge. Swinging platforms use the same contact
+  height when a player lands and while they ride.
 
 - **Sonic 2 Chemical Plant Act 2:** the visible water surface and underwater
   palette split now bob at the same height where Sonic enters the water.
@@ -256,6 +456,9 @@ under the matching area heading; see the
 - **Original Sonic 3 SEGA chant:** music and sound requests left in the
   mailbox at entry or written while the chant plays no longer start after it.
   A stop that ends the chant is cleared with the other pending requests.
+
+- **Sonic & Knuckles and locked-on SEGA chant:** starting the chant stops
+  music and sound effects that are already playing, as on the cartridge.
 
 - **The Doomsday Zone:** the second boss phase preserves the ship's fractional
   vertical position, Hyper Sonic's after-image uses the original history slots,
@@ -278,7 +481,8 @@ under the matching area heading; see the
   bands without advancing cloud/water clocks, preserving native scroll-lock/dead
   holds. Disc-backed checks cover actual blended pixels and exact-picture/state
   isolation in all seven Act 1 Present stages. Whole-native-pixel stepping remains
-  unchanged.
+  unchanged. Internal sprite replay now reuses captured owners without inspecting
+  the call stack for each sprite entry.
 
 - **Angel Island screen events:** AIZ owns the canopy-wave origin and captures
   its publication with the shared ROM shake words. Shake setup respects stored
@@ -286,6 +490,12 @@ under the matching area heading; see the
   write the same flag without the water timer masking later bomb writes. Water
   timer edges publish through a game-neutral handler lifecycle; real-intro and
   independent last-offset rewind witnesses cover the publication boundaries.
+
+- **Mushroom Hill Act 2** keeps its entry camera bound until the title
+  card that follows the Act 1 results finishes. Sonic can advance when
+  the signpost controller opens the bound.
+- **Sonic 3 & Knuckles** clears Duck when Down is released on a slope,
+  so the next jump press takes the cartridge's normal jump path.
 
 - **Mushroom Hill screen events:** the end boss now starts the original timed
   horizontal shake at its final escape threshold, applied once to foreground,
@@ -298,6 +508,10 @@ under the matching area heading; see the
   state, including after rewind. Subbosses request shake through its flag alone.
   Seamless reload supports mod-wrapped event providers; projected indoor views
   retain camera-copy shake, and rewind preserves timed as well as constant shake.
+  The Act 1 terrain reload carries background mode and drift into Act 2.
+  Act 2's cloud scroll cursor advances only for live addresses, matching the
+  cartridge. This has no visible effect in shipped gameplay because allocation
+  stops at the first failure and the cloud objects leave no gaps in the list.
 
 - **Sonic CD (development preview):** Sonic CD runs from the user's own USA
   disc image (a cue sheet and its tracks, or a lossless CHD made from them with
@@ -313,6 +527,7 @@ under the matching area heading; see the
   graphics, replacing the title-card tiles after loading.
   The vertical tunnel doors in acts 1 and 2 now open from the left and block
   Sonic from the right while closed.
+  The camera holds its position from the moment Sonic enters a giant ring.
   Flowers finish growing, diagonal springs and monitor rewards use their proper
   graphics, and object names follow the current stage's object table. The
   Palmtree Panic Act 3 time-stop monitor holds palette cycling and selected
@@ -362,6 +577,8 @@ under the matching area heading; see the
   can raise lives past 249 and wrap from 255 to 0, where a living Sonic can
   still pause. Dying with 129 or more lives triggers Game Over, as on the disc.
   Live rewind starts a fresh timeline after each time warp or act load.
+  The Metallic Madness Act 2 Present attract demo plays past Bigbom’s first
+  appearance and returns to the title when Start is pressed.
   In-level fades preserve later rewind history when older frames expire.
   Special-stage rewind reaches the first frame after the reveal.
   The FM loader also accepts verified Japanese and European discs
@@ -393,6 +610,8 @@ under the matching area heading; see the
   from the verified USA disc. Completing the good ending in Visual Mode opens
   a read-only Thank You disc preview. D.A. Garden plays disc music and can
   show a still view of Little Planet in the Present while music continues.
+  The title-idle opening observes the disc program's screen-off wait before
+  playback and before returning to the title.
   The stage-select Comin' Soon row opens an OpenGGF
   contact sheet of tiles from the verified USA disc. Back returns to the title.
   Held-key live rewind works inside special stages, including the three-frame
@@ -499,24 +718,32 @@ under the matching area heading; see the
   robot generator reacts to rolling contact over the disc's wider touch box.
   Stage loads clear the state native
   clears, so playing stages in any order matches playing each alone. In normal
-  play the object clock a stage starts from and the video player's disc wait
-  follow measured emulator timings under `gameplay.loadTimeSimulation`
-  (`FAST` and `PROFILED`; `NONE` starts the clock at 0); trace replay admits
-  the V-INTs the console dropped, under two timing-contract extensions the
-  owner approved on 2026-11-13. A checkpoint or time-warp load uses the graphics list
+  play, `gameplay.loadTimeSimulation` uses emulator measurements in `FAST` and
+  `PROFILED` to estimate the stage load's routine-zero interrupts and pace the
+  video player's disc wait. Every stage counts its graphics waits, 22 palette
+  fade services and first gameplay service. In `NONE` and on entries without
+  a measurement, the clock starts at 23 or more and reaches at least 24 for
+  the first object pass. Queued graphics can raise both values. Continuous
+  Sonic CD replay takes the recorded routine-zero count for each represented
+  fresh load and admits V-INT drops observed during play. A deferred load
+  establishes the clock at its first gameplay service, keeping the host fade
+  out of the new clock.
+  A checkpoint or time-warp load uses the graphics list
   selected by its stage program when looking up measured timings. The capture tools can film Sonic CD
-  (`--no-hud` leaves the HUD out; a trace clip may run past the recording's
-  last row into the game's own flow, such as a time warp; lag-free clips retain
-  every replayed gameplay step). Queued test runs
+  by trace name, catalog index or path. Video export and no-GL `--verify` use
+  the same stage replay and comparison as the headless tests. `--no-hud` hides
+  the HUD, and a clip can continue past the trace into the game's own flow,
+  such as a time warp. Queued test runs
   pass a USA CHD found in the project folder as `-Dsoniccd.disc.path`
   (identified by its CHD header; the disc is verified whole when opened), so the
   single-disc Sonic CD tests run without a hand-set media root; the regional
   and CUE-layout checks still take `-Dsoniccd.media.root`. A single-disc test
   that still skips while the disc is supplied now fails the category run. Third-party code is credited in `NOTICE.md`:
   the backup-RAM format code follows superctr/buram (MIT), and the PCM chip and
-  stamp graphics are translated from MAME (BSD-3-Clause); earlier code derived
-  from Genesis Plus GX (non-commercial licence) was replaced, and Genesis Plus
-  GX is used only as BizHawk's reference core. Most shared-engine changes are selected by
+  stamp pixel renderer are translated from MAME (BSD-3-Clause). The stamp
+  renderer computes the title clouds and special-stage floor pixels directly.
+  Genesis Plus GX serves as BizHawk's reference core. The earlier code derived
+  from it (non-commercial licence) was replaced. Most shared-engine changes are selected by
   Sonic CD alone (listed in the engine map); a few apply to every game and
   were checked against the other games' trace replays: wall-probe angle
   writes, the left headroom probe, the replay driver's lag-row pad rule and
@@ -549,7 +776,8 @@ under the matching area heading; see the
   picture starts to move. Interpolated pictures use their own camera position to frame
   the wide margins, preventing per-frame judder when first moving right in Green Hill. The background in the side margins is the right scenery: Green
   Hill's mountains and bushes no longer swap for scenery further along the level at the
-  left edge. A wider picture never delays the next act or the enemies' art.
+  left edge. A wider picture never delays the next act or the enemies' art. In
+  Sonic CD, dormant object preparation waits for the act-entry fade to finish.
   Flying Battery Act 1, Lava Reef Act 1 and Sonic CD's Stardust Speedway Act 1
   now open with dormant objects visible in the margins. Recorded Sonic 3 &
   Knuckles runs can also be filmed wider than 320 in Hydrocity and Marble
@@ -558,6 +786,9 @@ under the matching area heading; see the
   that the game state matches on every frame. The capture tool gained
   `--draw-mode` and `--dormant-style`; both are pinned so
   a personal setting never changes a capture.
+
+- **Knuckles sidekick respawn:** Knuckles returns in his glide pose, facing
+  his direction of travel, and switches to the falling pose when he drops.
 
 - **Walking partners jump back in where there is no floor:** a CPU partner that
   returns by walking in (a Sonic partner, or a walking mod character) used to wait
@@ -569,6 +800,13 @@ under the matching area heading; see the
   out again it waits and retries. Where the walk-in already worked it is unchanged.
   This is an engine extension; see "Multi-Sidekick Daisy Chain" in
   [known discrepancies](docs/status/known-discrepancies.md#multi-sidekick-daisy-chain).
+
+- **Custom team object interactions.** Extra CPU partners can now ride Sonic 2
+  conveyors, use path switches in Sonic 2 and Sonic 3 & Knuckles, and launch
+  from Sky Sanctuary's retracting springs. Grounder can detect and face the
+  nearest teammate. Each spring rider keeps an independent launch sequence
+  through rewind. Controller 2 and dedicated native P2 slots still belong to the
+  first partner.
 
 - **Crash page:** an engine fault during play or on a menu no longer closes
   OpenGGF. The game that failed is torn down to the game shelf and a crash page
@@ -657,6 +895,10 @@ under the matching area heading; see the
   millisecond. Level tiles are still uploaded one at a time while a level loads. Each
   art upload also stopped allocating a version record and a boxed tile number,
   about 16% of Angel Island's per-frame allocation. Pixels are unchanged.
+  Atlas and tilemap uploads now reuse two staging buffers as their queued copies
+  complete, reducing storage replacement during long animated-art sequences.
+  Each buffer keeps its own capacity, so a one-off large upload does not force
+  the other buffer to grow on a later upload that already fits.
 
 - **Tails' flight in Sonic 1 and Sonic 2 with Sonic 3&K donating:** a flying
   Tails was drawn as the ball he jumped in, and a Sonic he carried was not drawn
@@ -671,15 +913,12 @@ under the matching area heading; see the
   follows the object loop, and Sonic 1's loop never ran it. It does now, which
   changes nothing for Sonic 1 without a donor.
 
-- **Blue Spheres:** new under **Extras** when the Sonic 3&K and Sonic 1 ROMs
-  are both present. It is the game Sonic & Knuckles starts with Sonic 1 locked
-  on, rebuilt from the S&K ROM: the title and menu, endless generated stages,
-  12-digit level codes, Sonic or Knuckles, the results screen and the perfect
-  showcase. Stages run on the Sonic 3&K special stage. Sonic 1 is read only for
-  its header. One intentional difference: any button opens the menu from NO WAY!,
-  where the cartridge needs A, B and C together. The single fixed stage other
-  cartridges unlock is not offered. Blue Spheres is an extra of Sonic 3&K, not a
-  separate game.
+- **Blue Spheres** is available under **Extras** with Sonic & Knuckles and
+  Sonic 1 (REV00 or REV01). The catalogue accepts separate cartridges and
+  lock-on ROM windows. The game starts at level 1. The S&K ROM supplies its
+  title, generated stages, level-code menu, characters and results. Sonic 1
+  supplies the lock-on header. Any button opens the menu from NO WAY! in
+  OpenGGF. The cartridge needs A, B and C together.
 
 - **Knuckles climbs Green Hill's cliffs in Sonic 1:** with Sonic 3&K donating,
   Knuckles could not grab a Green Hill cliff face unless terrain lay behind it,
@@ -731,6 +970,10 @@ under the matching area heading; see the
   with nothing beside it. What the wider picture adds is described under
   [ending scenes in a wider picture](docs/S3K_KNOWN_DISCREPANCIES.md#ending-scenes-in-a-wider-picture).
 
+- **Larger CPU sidekick teams:** Settings and authored teams can use more than
+  16 sidekicks. Both team editors warn above 32, and launch shows an error if
+  the selected team exceeds the available character art space.
+
 - **Separate music and sound-effect volumes:** Settings → Audio has Music
   volume and Sound effects volume sliders (`audio.musicVolume`,
   `audio.sfxVolume`, 0–100%, applied on save). Each sound-chip channel takes
@@ -769,8 +1012,12 @@ under the matching area heading; see the
 
 - **S2 Crawl:** paused proximity includes its zero countdown pass, Super Sonic
   selects ordinary enemy contact, and accepted enemy attacks retire through the
-  shared touch owner. The Sonic+Tails chain advances from CNZ2 to HTZ2; later
-  route errors and the special-stage return timing differences remain open.
+  shared touch owner. Shield rebound requires the Roll animation, so a gliding
+  Knuckles takes the shield hit. The Sonic+Tails chain advances from CNZ2 to HTZ2;
+  later route errors and the special-stage return timing differences remain open.
+
+- **Knuckles in Sonic 2 angled landings:** Knuckles now applies the cartridge's
+  vertical position correction when his collision radius returns to standing size.
 
 - **Knuckles' lives name in Knuckles in Sonic 2:** without the optional lock-on
   dump, the "K.T.E" name beside his HUD head was green. The stand-in Sonic &
@@ -884,7 +1131,8 @@ under the matching area heading; see the
     TIME, laps and the countdown keep their screen size. The item icon sits under
     TIME and is hidden when monitors are off. A wider display shows more of the
     arena to each side at the same scale, with the scenery where the racers
-    stand on it.
+    stand on it. Both the hosted and split-screen arena views use less memory
+    per frame for camera updates and horizontal scroll.
   - A player who jumps or falls off a platform, spring or blade stops counting
     as standing on it, as in the original. Before, the flag stayed set, sometimes for
     the rest of the race, so slopes stopped turning the player and the pose kept
@@ -923,6 +1171,59 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- Standalone Sonic 2 and Knuckles in Sonic 2 run segments carry the recorded
+  emerald count into the level so Super transformations can occur on cue.
+
+- **Flappy Tails** cuts its Angel Island pillars and ground from floor with open sky behind the grass. They no longer carry a block of dark hollow-tree wall above the surface. Super Tails and his Flickies now use the ROM's palette cycles and bird art instead of a yellow tint.
+
+- Stageplay routes can qualify a single hit or a named hit phase on a target.
+
+- Sonic CD trace tooling can record consecutive stage programs from one native
+  BK2 and compare their boundaries against the engine's production campaign
+  flow. The canonical USA boss-clear movie follows Palmtree Panic through
+  its boss and into Collision Chaos Act 1 Present. Continuous replay uses
+  recorded disc-work completions to release prepared RunMMD loads at the exact
+  physical BK2 row across disc-loading gaps. The V5 stream uses ISO file
+  identity, operation role, and run-local order. Both disc work boundaries
+  service readiness independently of frame art callbacks. Stage identities
+  distinguish Past, Present, and both Futures.
+  Warp arrivals start with the original player's cleared animation and retain
+  the saved rolling status.
+
+- Sonic CD trace tooling can capture the title's first serviced VSync through
+  New Game and into Palmtree Panic Act 1. Headless replay can compare the title
+  and first stage at their physical movie rows, including title lag and the
+  production stage-load boundary.
+  The trace suite includes a native USA movie covering this boundary. Opening-return
+  traces can also compare two title visits across the natural opening film,
+  using verified program entry and first-bank readiness. The canonical suite
+  includes a native USA opening-return movie. Deferred level loads
+  preserve the frame count established by the active game's first iteration.
+
+- Sonic CD campaign traces can begin with a verified internal backup-RAM
+  image in the BK2. Replay lets Continue select the stage and keeps save
+  changes within that replay session.
+
+- Sonic CD campaign capture recognizes giant-ring entry, special-stage gameplay
+  and results, and the return to the next act. The trace suite includes the
+  failed and won Palmtree Panic campaign movies through the R12A return. It
+  reports the first differing physical row and checks the Time Stone mask at
+  return. Replay preserves serviced lag during the native entry fade and
+  SPMM results setup. Sonic CD uses its 24-pass whiteouts, starts tallying
+  after the final results fade VSync, and lets the returning level install
+  its own title object.
+  The first gameplay update follows the final fade VSync in live play and
+  replay.
+
+- Pause and Start now open ordinary pause in Mutator Lab. Press and hold
+  Player 1 Up from pause to open the catalogue. The pause plate shows the
+  current Up binding and fills as you hold it.
+
+- Native route programmes can require signed approach speed, ground or air
+  state, and a takeoff window when planning or replaying a launch.
+  Landing goals explore different eligible takeoff rows and jump holds.
+  If a landing plan stops early, its diagnostic retains the highest-ranked unfinished flight.
+
 - Mutator Lab adds **Beta Flight** for Knuckles in Sonic 3 & Knuckles. It replaces
   his glide with the flight found in the unused Knuckles object of the Sonic 3 Winter
   CES cartridge (Dec 22, 1993): an untimed, Tails-style flap whose left and right only
@@ -943,7 +1244,8 @@ under the matching area heading; see the
   `MutatorGameplayCaptureTool` take a repeatable `--mutator id:option=value,...`
   flag to set mutators for a capture without touching saved settings. The 0.7
   candidate API gains `StartingStatePolicy`, `RingHungerPolicy` and five
-  capabilities.
+  capabilities. Installed mutator catalogs now allocate less during ordinary
+  play, including when all mutators are disabled.
 
 - **Gameplay capture rewind direction:** `GameplayCaptureTool` accepts several
   `--rewind FRAME:LENGTH[:half|normal|double]` windows, each holding the configured
@@ -958,6 +1260,10 @@ under the matching area heading; see the
   through the normal override order and show a reason in the Mod Manager.
   S3K retail patch packages rebuild the song bank from the active cartridge
   and display a retail-derivation warning in the Mod Manager and log.
+
+- Game Setup shows mod characters and sidekicks by display name with their owning mod.
+  Focus either row to see the exact saved character ID. Open Sidekick to add,
+  reorder, or remove companions in follow order for that game.
 
 - **Sonic CD menu media:** show the native title emblem and Sonic's animation over
   the hub backdrop, display the saved Game Setup values as chips, including the
@@ -1008,7 +1314,28 @@ under the matching area heading; see the
   so empty foreground cells and HUD text retain the disc stage's tiles.
   CPU Tails fly-ins use the donor's flight poses; host-native followers retain
   host art when the donor lacks their sheet. Game Setup saves CD donor/team choices.
-  Stage-backed host animation scripts no longer require a cartridge host.
+  Sonic 1, 2 and 3&K can also borrow CD Sonic's disc-backed art and palette,
+  timed spin dash, super peel-out, and FM charge sounds. Sonic CD retains
+  peel-out with cartridge donors, including Sonic 1. Seven Time Stones unlock
+  Super Sonic with S2 or S3K and Super Knuckles with S3K. Hyper stays disabled in CD.
+  S3K's donated Data Select uses CD's native campaign checkpoint, shows Time
+  Stones and a generated Act 1 Present preview from the loaded disc, and supports
+  No Save. Mushroom Hill's sticky vine accepts CD's full spin-dash release or a
+  sideways jump with a donor that has no spin dash. Death Egg's turbine preserves
+  a timed spin-dash charge on floor contact. Players without a spin dash can lower
+  IceCap Act 1's segmented columns and break Act 2's snow piles with a moving
+  ground roll. They can drive the Lava Reef Act 1 lift with Down plus a
+  direction. The lift responds to CD's timed
+  charge, and a full CD spin dash scatters Toxomister gas. Metallic Madness
+  doors carry cartridge donors between layers. In Sonic 3&K, the Angel Island
+  vine, Mushroom Hill pulley and Flying Battery trap spring clear a CD charge
+  when they take control, and charging a CD spin dash lets Sonic resist Cluckoid
+  wind. Mega Chopper, Rock'n, IceCap's freezer blocks and the Death Egg
+  gravity cars recognize donated rolls and spin-dash charges with their
+  respective contact rules. Damage and the Marble Garden dash trigger cancel
+  CD's timed charge, and Death Egg's tunnel launcher uses the donor's charge
+  pose during the countdown. Cartridge slots keep their original teams when
+  CD's single-character roster requires a fallback at launch.
   CD authored acts support fixed-height water, collectible rings with disc art,
   fixed vertical and horizontal springs, ten-ring monitors, and owned objects, which
   spawn in X order whether or not the act has rings. Audio-state
@@ -1283,6 +1610,9 @@ under the matching area heading; see the
   trials. The desktop editor's side of this lives in the separate
   OpenGGF-Editor repository.
 
+- **Stageplay route planning:** airborne Motion legs can try a fresh jump
+  press while an object holds the player, such as when leaving a pulley.
+
 - **Recording audio recovery:** viewport recording retains the real audio lease
   when detach is refused, even after switching to silence. Stopping or restarting
   retries that lease before acquiring another, avoiding an orphaned audio tap.
@@ -1334,7 +1664,41 @@ under the matching area heading; see the
   the renderer's outcome (`BLENDED`, `SNAPPED`, ...). One picture per frame and
   no interpolation remain the defaults.
 
+## Frame-deadline performance
+
+- Split object update preparation, slot execution, and fallback work into smaller JIT compilation units to reduce frame hitches during object streaming.
+
+
 ## Maintenance and release preparation
+
+- Sonic 2 death restarts use the native ring reset. Knuckles in Sonic 2
+  restores the bank earned at the star post when preceding gameplay is present.
+
+- **No more `sun.misc.Unsafe` warning at startup.** The engine builds its 2D
+  projection matrices itself and no longer depends on JOML, the maths library
+  whose use of that JDK-internal API caused the warning.
+
+- **Playable-art conversion reports bank cost without a warning label.**
+  `ggfmod convert art --playable` prints `Playable art bank cost=N patterns`.
+  The figure remains a VRAM budget for mod authors.
+
+- **Wayland launches no longer log GLFW errors.** The engine skips setting the
+  window icon and centring the window on Wayland, which supports neither. The
+  compositor places the window and takes the icon from the `.desktop` entry
+  matching the app ID.
+
+- Local change-based smoke selects affected Java test classes within a 15-minute
+  wall budget and lists any deferrals, including separate lists for cartridge
+  ROM and Sonic CD disc tests. Hosted PR CI exercises only tests that can run
+  without ROMs or discs. PRs merge on bounded local smoke plus hosted CI.
+  Daily local smoke on develop includes cartridge ROM and disc tests and
+  reports new and persistent failure identities between daily SHAs. It exits
+  nonzero while failures persist. Targeted local media completion commands
+  remain available.
+
+- **Game status and object coverage:** the player guide lists the current
+  attract-demo rotations and Sonic 2 debug placement. The Sonic 3 & Knuckles
+  object checklist reflects the current registry coverage.
 
 - **Long gameplay sessions release old ROM work.** The hardware timing queue
   retires claimed jobs as rewind history moves past them. S3K results screens
@@ -1363,6 +1727,10 @@ under the matching area heading; see the
   changed since the previous checkpoint, and rebuild equal tables when rewinding.
   Sixty seconds of Angel Island 1 history fell from 35.7 MB to 26.2 MB. Packing
   and rebuilding take microseconds per checkpoint, with no change in frame times.
+
+- Sonic 3 & Knuckles rewind checkpoints share unchanged DMA pattern bytes.
+  This reduces allocation and retained history during art-heavy routes such as
+  The Doomsday Zone. Rewind still captures pattern changes from other art owners.
 
 - ICZ background loop history and indoor selection now belong to the event owner,
   so rebuilding scroll output retains the same background. Rewind captures that
@@ -1544,6 +1912,9 @@ under the matching area heading; see the
   keep carried-entry provenance and disagreements, and list retained per-frame
   result fields, separate from completion. Replay guidance routes segment
   diagnosis through the correct lane, movie and report owners.
+  The attempt-report tests reuse the fixture resolver's override property name,
+  preserving the guard that keeps the property literal confined to the resolver
+  and its direct test.
 
 - **Fresh-level admission:** named phases expose title completion, initial
   boundary publication and player assembly while preserving their existing
@@ -1599,5 +1970,12 @@ under the matching area heading; see the
   Existing animation and route frontiers remain visible, including
   the fresh sanctuary's intermediate load state; its routine comparison does
   not establish player dispatch.
-  Special-stage entry honors the recorded team and production lock-on module;
-  the single entry-state import consumes S2-family manifest destination rings.
+  Special-stage entry honors the recorded team and uses the resolved module's
+  provider, including its lock-on art and DPLCs. The single entry-state import
+  consumes S2-family manifest destination rings.
+  Fresh KiS2 campaign entries record the ROM's placement branch so replay
+  fills the player-history buffer before the initial terrain probe.
+  S2 and KiS2 Tornado starts replay the locked title passes from native
+  placement. Sky Chase initializes the Tornado's velocity
+  before the first object pass, and Wing Fortress moves the plane on the
+  last tick of its opening countdown.

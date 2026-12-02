@@ -16,6 +16,11 @@ import java.util.function.Supplier;
 
 /** Internal native gameplay seams; deliberately outside the creator API. */
 public final class ObjectManagerInternalAccess {
+    /** Whether dynamic allocations can interleave with the current object-slot dispatch. */
+    public static boolean isDispatchingObjectSlots(ObjectManager manager) {
+        return manager.isDispatchingObjectSlots();
+    }
+
     public static void swapNativePlaneSwitcherPlayers(ObjectManager manager, ObjectSpawn spawn,
             com.openggf.game.PlayableEntity first, com.openggf.game.PlayableEntity second) {
         var owner = manager.nativeTeleportPlaneSwitcherState();
@@ -55,9 +60,16 @@ public final class ObjectManagerInternalAccess {
 
     /** Debug placement reserves an ordinary runtime slot before calling the live factory. */
     public static boolean placeDebugObject(ObjectManager manager, ObjectSpawn spawn) {
+        return placeDebugObject(manager, spawn, object -> { });
+    }
+
+    public static boolean placeDebugObject(ObjectManager manager, ObjectSpawn spawn,
+                                           java.util.function.Consumer<ObjectInstance> initialize) {
         return manager.createDynamicObjectWithReservedSlot(() -> {
             ObjectInstance object = manager.objectCallbacks().construct(spawn, () -> manager.registry.create(spawn));
-            return object instanceof PlaceholderObjectInstance ? null : object;
+            if (object == null || object instanceof PlaceholderObjectInstance) return null;
+            initialize.accept(object);
+            return object;
         }) != null;
     }
 
@@ -95,12 +107,12 @@ public final class ObjectManagerInternalAccess {
         manager.completeDeferredPlacement();
     }
 
-    /** Level objects resume in the tail of a wait that already counted its VBlank. */
-    public static void runTitleReleaseObjectPass(ObjectManager manager, int cameraX,
+    /** Run level objects after the owner has already counted the VBlank service. */
+    public static void runObjectPassAfterVBlank(ObjectManager manager, int cameraX,
             com.openggf.game.PlayableEntity player, List<? extends com.openggf.game.PlayableEntity> sidekicks,
-            int touchFrameCounter) {
+            int touchFrameCounter, boolean enableTouchResponses) {
         manager.executeObjectPass(cameraX, player, sidekicks, touchFrameCounter,
-                false, false, false, null);
+                enableTouchResponses, false, false, null);
     }
 
     /** RunObjects was skipped; V-int and placement still belong to their actual owners. */

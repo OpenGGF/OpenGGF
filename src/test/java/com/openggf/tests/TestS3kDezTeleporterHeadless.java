@@ -197,6 +197,35 @@ class TestS3kDezTeleporterHeadless {
         }
     }
 
+    @Test
+    void unflippedReverseGravityPadOffsetsReleaseOnlyWhenChangingGravity() {
+        assertEquals(-9, releaseDisplacement(false), "loc_48E88 applies the Sonic offset after a change");
+        assertEquals(0, releaseDisplacement(true), "loc_48E88 skips the offset on an equal comparison");
+    }
+
+    private int releaseDisplacement(boolean initialGravity) {
+        HeadlessTestFixture fixture = fixture();
+        try {
+            var sprite = fixture.sprite();
+            GameServices.gameState().setReverseGravityActive(initialGravity);
+            var pad = place(0, 0x85);
+            moveTo(sprite, OBJECT_X, OBJECT_Y);
+            sprite.setAir(false);
+            pad.update(0, sprite);
+            assertTrue(pad.isRidingForTest(true));
+            for (int update = 1; update < SPIN_UPDATES + 20; update++) {
+                int previousY = sprite.getCentreY();
+                pad.update(update, sprite);
+                if (!pad.isRidingForTest(true)) {
+                    return sprite.getCentreY() - previousY;
+                }
+            }
+            throw new AssertionError("teleporter never released Sonic");
+        } finally {
+            SessionManager.clear();
+        }
+    }
+
     /** The paired placement, subtype {@code $45}: bit 7 clear, so it writes 0. */
     @Test
     void thePairedSubtypeWritesZeroAtItsOwnMidpoint() {

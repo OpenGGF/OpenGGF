@@ -27,6 +27,7 @@ import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.camera.Camera;
 import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.data.Rom;
+import com.openggf.level.LevelReloadPreparationAccess;
 import com.openggf.level.AbstractLevel;
 import com.openggf.level.Chunk;
 import com.openggf.level.Level;
@@ -302,6 +303,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
                 updateAct2Launch(levelFrameCounter);
                 return;
             }
+            adjustKnucklesAct1LevelSize();
             applyRestartFromBossAreaInitIfNeeded();
             if (handleSeamlessReloadStage()) {
                 return;
@@ -350,6 +352,22 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
                 boolean falling = act == 1 && runtimePublication != null && runtimePublication.isFinalFallActive();
                 if (!transitionDispatch && !falling) prepareScreenShake(levelFrameCounter);
             }
+        }
+    }
+
+    /** LBZ1_KnuxLevelSizeAdjust (sonic3k.asm:111148-111170). */
+    private void adjustKnucklesAct1LevelSize() {
+        if (playerCharacter() != PlayerCharacter.KNUCKLES) {
+            return;
+        }
+        AbstractPlayableSprite player = spriteManager().getMainPlayable();
+        if (player == null) {
+            return;
+        }
+        int x = player.getCentreX() & 0xFFFF;
+        int y = player.getCentreY() & 0xFFFF;
+        if (x >= 0x37C0 && x <= 0x3800 && y >= 0x600 && y <= 0x680) {
+            camera().setMinYCurrent((short) (y < 0x640 ? 0x40C : 0));
         }
     }
 
@@ -859,6 +877,8 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
             // polled on the following ScreenEvents pass.
             eventsFg5 = false;
             lbz2TransitionArtQueued = true;
+            LevelReloadPreparationAccess.prepareResidentActTransition(levelManager(),
+                    Sonic3kZoneIds.ZONE_LBZ, 1, null, false);
             queueLbz2TransitionResources();
             return false;
         }

@@ -19,6 +19,7 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.physics.TrigLookupTable;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 
@@ -167,6 +168,7 @@ public class PachinkoFlipperObjectInstance extends AbstractObjectInstance
         boolean newlyLocked = lockedFor(player) != player;
         lockPlayer(player);
         if (newlyLocked) {
+            enterLockedRoll(player);
             // ROM sub_49CFE (sonic3k.asm:96462-96480): on a NEW lock (a3 byte was
             // 0), the routine locks control, sets roll radii/Status_Roll, and
             // conditionally lifts y_pos, then returns via locret_49D3A WITHOUT
@@ -221,6 +223,15 @@ public class PachinkoFlipperObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public void onSolidContactCleared(PlayableEntity player, int frameCounter) {
+        // loc_49C8A (sonic3k.asm:96425-96440) runs the solid helper before
+        // loc_49D48 (sonic3k.asm:96483-96492) releases each detached rider.
+        if (player instanceof AbstractPlayableSprite rider && lockedFor(rider) == rider) {
+            releaseLockedPlayer(rider);
+        }
+    }
+
+    @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         if (lockedPlayer != null && (!contactThisFrame || lockedPlayer.getAir() || lockedPlayer.isDebugMode())) {
             releaseLockedPlayer(lockedPlayer);
@@ -271,10 +282,19 @@ public class PachinkoFlipperObjectInstance extends AbstractObjectInstance
         // never runs) but is retained so a hurt/dead frame that bypasses the
         // movement gate still avoids the roll-stop pinball snap.
         player.setPinballSpeedLock(true);
-        if (!player.getRolling()) {
+    }
+
+    private void enterLockedRoll(AbstractPlayableSprite player) {
+        // sub_49CFE (sonic3k.asm:96469-96477) writes the same radii for both
+        // players and adds 5 to native y_pos only when setting Status_Roll.
+        int centreY = player.getCentreY();
+        boolean wasRolling = player.getRolling();
+        if (!wasRolling) {
             player.setRolling(true);
-            player.applyRollingRadii(false);
-            player.setY((short) (player.getY() + player.getRollHeightAdjustment()));
+        }
+        player.applyCustomRadii(7, 0xE);
+        if (!wasRolling) {
+            NativePositionOps.writeYPosPreserveSubpixel(player, centreY + 5);
         }
     }
 

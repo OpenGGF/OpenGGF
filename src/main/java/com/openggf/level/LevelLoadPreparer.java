@@ -15,9 +15,9 @@ import java.util.logging.Logger;
  *
  * <p>The build runs on a shared daemon thread and is a pure function of the
  * ROM, so it needs no rewind capture: a rewind that re-runs the transition
- * simply finds the slot empty and loads synchronously. The install side
- * always joins the build, so the frame on which a level is installed is
- * decided by the transition owner, never by host thread timing.
+ * simply finds the slot empty and loads synchronously. A ready-only transition
+ * falls back on the same frame when its worker is still running. The transition
+ * owner always determines the install frame.
  */
 final class LevelLoadPreparer {
     private static final Logger LOGGER = Logger.getLogger(LevelLoadPreparer.class.getName());
@@ -35,15 +35,16 @@ final class LevelLoadPreparer {
     enum Purpose {
         /** A seamless act transition into the level, after an optional layout mutation. */
         ACT_TRANSITION,
-        /** A synchronous reload the game has committed to (death respawn). */
+        /** A full load the game has committed to, including a death respawn. */
         RELOAD
     }
 
     private record Pending(Object owner, Purpose purpose, int levelIndex, String mutationKey,
-                           Future<PreparedLevelBuild> future) {
+                           boolean readyOnly, Future<PreparedLevelBuild> future) {
     }
 
     private Pending pending;
+    private Future<?> retiredFullLoad;
     private int installedFromPreparedCount;
 
     static void setEnabledForTests(boolean value) {
@@ -58,12 +59,17 @@ final class LevelLoadPreparer {
 
     synchronized void prepare(Object owner, Purpose purpose, int levelIndex, String mutationKey,
                               Callable<PreparedLevelBuild> task) {
+        prepare(owner, purpose, levelIndex, mutationKey, task, false);
+    }
+
+    synchronized void prepare(Object owner, Purpose purpose, int levelIndex, String mutationKey,
+                              Callable<PreparedLevelBuild> task, boolean readyOnly) {
         discard();
         if (!enabled) {
             return;
         }
         pending = new Pending(Objects.requireNonNull(owner), Objects.requireNonNull(purpose),
-                levelIndex, mutationKey, EXECUTOR.submit(task));
+                levelIndex, mutationKey, readyOnly, EXECUTOR.submit(task));
     }
 
     /**
@@ -86,7 +92,13 @@ final class LevelLoadPreparer {
         }
         if (pending.owner() != owner || pending.purpose() != purpose || pending.levelIndex() != levelIndex
                 || !Objects.equals(pending.mutationKey(), mutationKey)) {
-            discard();
+            if (purpose != Purpose.RELOAD || !pending.readyOnly()) {
+                discard();
+            }
+            return null;
+        }
+        if (pending.readyOnly() && !pending.future().isDone()) {
+            // Keep ownership until cleanup so the worker can finish before ROM retirement.
             return null;
         }
         Pending taken = pending;
@@ -99,7 +111,7 @@ final class LevelLoadPreparer {
             installedFromPreparedCount++;
             return prepared;
         } catch (InterruptedException e) {
-            awaitCompletion(taken);
+            awaitCompletion(taken.future());
             Thread.currentThread().interrupt();
             LOGGER.warning("Prepared level build interrupted; loading synchronously");
             return null;
@@ -116,21 +128,37 @@ final class LevelLoadPreparer {
         }
     }
 
+    /** Releases a full-load slot without waiting on a missed ready-only build. */
+    synchronized void finishFullLoad() {
+        if (pending != null && pending.readyOnly() && !pending.future().isDone()) {
+            // The shared executor serializes the build and this barrier. Keep
+            // only the barrier so an unused decoded level can be collected.
+            retiredFullLoad = EXECUTOR.submit(() -> { });
+            pending = null;
+            return;
+        }
+        discard();
+    }
+
     /** Retires pending work before its owner can release the ROM it reads. */
     synchronized void discard() {
         if (pending != null) {
             Pending discarded = pending;
             pending = null;
-            awaitCompletion(discarded);
+            awaitCompletion(discarded.future());
+        }
+        if (retiredFullLoad != null) {
+            awaitCompletion(retiredFullLoad);
+            retiredFullLoad = null;
         }
     }
 
-    private static void awaitCompletion(Pending build) {
+    private static void awaitCompletion(Future<?> build) {
         boolean interrupted = false;
         try {
             while (true) {
                 try {
-                    build.future().get();
+                    build.get();
                     return;
                 } catch (InterruptedException ignored) {
                     interrupted = true;

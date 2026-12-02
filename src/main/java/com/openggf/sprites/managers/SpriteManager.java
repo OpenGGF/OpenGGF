@@ -141,6 +141,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 	 * (the GAME OVER card) read the same press edge the players do.
 	 */
 	private JoypadPressSnapshot joypadPressSnapshot = JoypadPressSnapshot.NONE;
+	private InitialPlayableInput objectControllerSample = InitialPlayableInput.nativeNeutral();
 	private boolean playbackInputSuppressed;
 	private boolean liveDebugInputSuppressed;
 	// publishHeldInputForLevelEvents() and update() are two phases of one frame. Retain the
@@ -432,6 +433,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		frameCounter = 0;
 		inputSuppressed = false;
 		joypadPressSnapshot = JoypadPressSnapshot.NONE;
+        objectControllerSample = InitialPlayableInput.nativeNeutral();
 		playbackInputSuppressed = false;
 		liveDebugInputSuppressed = false;
 		lastSidekickSuppressed = false;
@@ -671,6 +673,11 @@ public class SpriteManager implements PlayableSstDispatcher {
 	public JoypadPressSnapshot getJoypadPressSnapshot() {
 		return joypadPressSnapshot;
 	}
+
+    int objectControllerPressed(boolean secondController) {
+        return secondController ? objectControllerSample.p2Pressed() : objectControllerSample.p1Pressed();
+    }
+
 
     private java.util.Map<String, PlayerInputState> scriptedActorInputs;
     private record CreditsDemoPress(AbstractPlayableSprite player, boolean jumpPress) { }
@@ -925,6 +932,9 @@ public class SpriteManager implements PlayableSstDispatcher {
 	private void processPlayableSlots(PlayableDispatchContext context,
 			LevelDebugPlacementProvider placementProvider, PlayerInputState placementInput,
 			boolean engineDebug) {
+        // Objects read this tick's physical controller edges after the playable slots
+        // have composed their own scripted, forced or CPU logical input.
+        objectControllerSample = context.input();
 		// Note: bucketsDirty is already marked in addSprite()/removeSprite(),
 		// no need to unconditionally mark dirty every frame.
 		Collection<Sprite> sprites = getAllSprites();
@@ -2503,10 +2513,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// (0x0807 & 0x07FF = 0x0007), so getCentreY() never crossed the despawn
 		// threshold and MTZ3 trace replay diverged at frame 3719 (tails_y).
 		SidekickCpuController cpu = playable.getCpuController();
-		if (playable.isCpuControlled()
-				&& playable.getDead()
-				&& cpu != null
-				&& cpu.deadFallBypassesScreenYWrapValue()) {
+		if (playable.isCpuControlled() && cpu != null && cpu.deadFallBypassesScreenYWrapValue()) {
 			return;
 		}
 		Camera camera = com.openggf.sprites.playable.PlayableRuntimeContext.cameraOrNull(playable);

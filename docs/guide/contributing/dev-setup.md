@@ -1,88 +1,221 @@
 # Developer Setup
 
-This page gets you from a fresh clone to a passing test and a running engine.
-
-```mermaid
-flowchart LR
-    A[Install JDK 25 and Maven] --> B[Clone, install hooks, build]
-    B --> C[Add ROM files]
-    C --> D[Run one focused test]
-    D --> E[Run the engine]
-```
+Follow this walkthrough from a fresh clone to your first small pull request.
+The worked example adds the missing Sonic CD disassembly to the optional setup
+command on this page. The build and the docs change can both be verified
+without ROMs. If you have a ROM, you can also verify that the tests find it.
 
 ## Prerequisites
 
 | Requirement | Version | Notes |
 |-------------|---------|-------|
 | Java (JDK) | 25 | [Adoptium](https://adoptium.net/) recommended. Run `java -version` to check. |
-| Maven | 3.8+ | Use `python3 tools/testing/maven_queue.py -v` to check Maven and its selected JDK. |
+| Maven | 3.8+ | Run `mvn -v` to check Maven and confirm it is also using Java 25. |
 | Python | 3 | Runs the queue wrapper and category runner in `tools/testing/`. |
-| GPU | OpenGL 4.1+ | Required for rendering, including offscreen tests. Logic-only headless tests do not need a GL context. |
-| ROM files | See below | Required for ROM-dependent tests and running the engine. |
+| Git and Bash | | The examples use Bash. On Windows, Git Bash can run the examples and PowerShell can run the hook installer. |
 
-For Linux offscreen rendering, install the [Mesa/EGL prerequisites](headless-testing.md#offscreen-rendering-prerequisites).
-
-An IDE is recommended but not required. The project is developed in IntelliJ IDEA and
-includes IntelliJ project files. Any IDE with Maven support will work.
-
-## Clone and Build
+## Clone and choose a branch
 
 ```bash
 git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
 cd OpenGGF
+git fetch origin
+git switch --no-track -c docs/first-change origin/develop
 tools/testing/install-hooks.sh
-python3 tools/testing/maven_queue.py -Dmse=off -DskipTests package
 ```
 
-On Windows, install the hooks with `tools/testing/install-hooks.ps1`. The hooks
-check commit trailers and policy; see
-[Documentation and Branch Policy](documentation-policy.md).
+Use `origin/develop` for the example and normal contributions. If your issue is
+assigned to the later release, use `origin/next` as both the branch starting
+point and the PR base. The
+[release policy](../../../mod-api-release-policy.properties) records the release
+lines and the checked-out branch's `targetBranch`. The selected branch's
+[`pom.xml`](../../../pom.xml) gives the exact engine version. Keep that same
+destination through the PR. Release maintainers use `master` to publish.
 
-The executable OpenGGF JAR with all dependencies is written to the current
-worktree's Maven output tree:
-```
-target/OpenGGF-0.9.prerelease-jar-with-dependencies.jar
-```
-
-Maven Silent Extension (MSE) is configured via `.mvn/extensions.xml`. By default, Maven
-output is reduced. Use `-Dmse=off` when you need full Maven logs.
+PowerShell users can run `tools/testing/install-hooks.ps1`. The installer prints
+`OpenGGF hooks installed for <checkout> (core.hooksPath=.githooks)`. Set your Git
+`user.name` and `user.email` for the checkout if Git has no author identity.
+Keep the hooks enabled and fix any rejection before retrying.
 
 ## ROM Files
 
-Place ROM files in the project root directory (next to `pom.xml`):
+Use your own legally obtained ROM dumps. For tests, the Maven queue wrapper
+checks root `*.gen` files by SHA-1 and checks the Sonic CD `.chd` by the disc
+identity in its header. In a linked worktree it also checks the main checkout.
+Keep the original files in place. If a ROM lives outside the scan locations,
+pass its absolute path as a test property. There is no need to copy, rename or
+link ROMs between checkouts. Keep ROMs and extracted game assets out of commits.
 
-| Game | Filename | Expected revision and hash |
-|------|----------|----------------------------|
-| Sonic 1 | `s1.gen` | World, REV01; CRC32 `AFE05EEE`; SHA-1 `69E102855D4389C3FD1A8F3DC7D193F8EEE5FE5B` |
-| Sonic 2 | `s2.gen` | World, REV01; CRC32 `7B905383`; SHA-1 `8BCA5DCEF1AF3E00098666FD892DC1C2A76333F9` |
-| Sonic 3&K | `s3k.gen` | World, lock-on; CRC32 `63522553`; SHA-1 `CFBF98C36C776677290A872547AC47C53D2761D6` |
+| Game | Expected revision and hash |
+|------|----------------------------|
+| Sonic 1 | World, REV01; CRC32 `AFE05EEE`; SHA-1 `69E102855D4389C3FD1A8F3DC7D193F8EEE5FE5B` |
+| Sonic 2 | World, REV01; CRC32 `7B905383`; SHA-1 `8BCA5DCEF1AF3E00098666FD892DC1C2A76333F9` |
+| Sonic 3&K | World, lock-on; CRC32 `63522553`; SHA-1 `CFBF98C36C776677290A872547AC47C53D2761D6` |
 
-The queue wrapper identifies any root `*.gen` file by SHA-1, so these names matter
-only when you run tests without the wrapper. ROM files are gitignored. Test classes
-annotated `@RequiresRom` are disabled (reported as skipped) when their ROM cannot be
-found, so you can build and run most tests without any ROMs. This includes
-`TestS2CompleteRunStateDecoder` and `TestS3kCompleteRunStateDecoder`, which use
-assumptions when their ROM is absent. Explicit external-reference lanes have stricter
-prerequisites; see [Testing](testing.md).
+## Build
 
-The queue wrapper finds these ROMs in the repository root (and, from a linked
-worktree, the main checkout) and passes absolute per-game system properties.
-Run one ROM-backed class to check your setup:
+Run builds and tests from the checkout root through the repository's queue
+wrapper. Direct Maven builds and tests bypass the shared queue. On a busy
+machine, admission can take a long time. Leave the command in the foreground
+and let it start automatically when a slot opens. `-Dmse=off` shows the full
+Maven logs, including Surefire's test and skip counts.
 
 ```bash
-python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestSonic3kLevelLoading test
+python3 tools/testing/maven_queue.py -Dmse=off compile
 ```
 
-**It worked if** the wrapper's `ROM properties found=` line includes `s3k.rom.path`
-and Maven reports the class as run, not skipped. A missing ROM appears as skipped tests,
-not as a failure.
+This compiles the engine into `target/classes`. The first build may need
+network access to download Maven dependencies.
 
-To pin another dump, pass the property yourself -- note the S3K property is
-`s3k.rom.path`, not `sonic3k.rom.path` -- and use **absolute** paths. From a git worktree (or any directory that is not the repository
-root) a relative path resolves against the Surefire fork's working directory, the ROM is not
-found, and every ROM-gated class is silently skipped and reported green.
+### Verify ROM detection (optional)
+
+If you have a Sonic 3 & Knuckles lock-on dump in a scan location, run this
+optional check after compiling:
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestSonic3kLevelLoading" test
+```
+
+If your ROM is elsewhere, use its actual absolute path in this command:
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off "-Ds3k.rom.path=/absolute/path/to/your-dump.gen" "-Dtest=TestSonic3kLevelLoading" test
+```
+
+Look for `s3k.rom.path` under `found=` or `caller=` in the wrapper's
+`ROM properties` line, then check Maven's test count and skips. A missing ROM
+can silently skip every `@RequiresRom` test in the class and still yield
+`BUILD SUCCESS`. For the other games and Sonic CD, see the
+[test properties](testing.md#rom-path-configuration) and the
+[disc input settings](../../../CONFIGURATION.md#sonic-cd-disc-and-native-captures).
+The engine's own ROM picker and catalogue are described in
+[Getting Started](../playing/getting-started.md#first-launch).
+
+## Make and check the change
+
+The [optional references](#optional-references) command for the three Genesis
+games used to omit Sonic CD. Git already tracks its reference as a submodule.
+Check the pin and add the path to the command in
+`docs/guide/contributing/dev-setup.md`:
+
+```bash
+git ls-tree HEAD -- docs/scddisasm
+```
+
+```diff
+-git submodule update --init docs/s1disasm docs/s2disasm docs/skdisasm
++git submodule update --init docs/s1disasm docs/s2disasm docs/skdisasm docs/scddisasm
+```
+
+This correction is already shown below. Use it as a model and pick an
+equivalently small correction for your own PR. The submodules are optional for
+development research. You can verify the command's paths without downloading
+them.
+
+For this example, review the rendered Markdown and follow the links you
+changed, check the diff for whitespace errors, and run the guard that reads
+this setup page and checks that disassemblies stay optional:
+
+```bash
+git diff --check
+git diff -- docs/guide/contributing/dev-setup.md
+python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestBuildToolingGuard#canonicalDisassembliesStayOptionalAndTrackableWhileLocalReferencesStayIgnored" test
+```
+
+Expect the selected test to pass with zero skips. For a small Java fix, choose
+a focused test that exercises the changed behavior. Consult the
+[testing guide](testing.md) for shared changes, ROM checks, and the
+change-based smoke selection.
+
+## Commit with the hooks
+
+```bash
+git add -- docs/guide/contributing/dev-setup.md
+git diff --cached --check
+git diff --cached --name-only
+git commit
+```
+
+Review the staged list before running `git commit`. Git opens an editor and the
+hook supplies seven `TODO` trailers. Replace each value with `updated` for
+the corresponding staged docs and `n/a` for the rest. For this docs-only change,
+the complete message is:
+
+```text
+docs: include the Sonic CD disassembly in developer setup
+
+Changelog: n/a
+Guide: updated
+Known-Discrepancies: n/a
+S3K-Known-Discrepancies: n/a
+Agent-Docs: n/a
+Configuration-Docs: n/a
+Skills: n/a
+```
+
+If you leave `Guide: n/a` while staging a change under `docs/guide/`, the hook
+prints:
+
+```text
+policy: non-master branch commits must declare the documentation/discrepancy policy explicitly.
+- `Guide` says n/a, but `docs/guide/` has staged changes.
+```
+
+It then lists the seven trailer names. Correct the message and rerun
+`git commit`. Never use `--no-verify`.
+
+On a fresh clone the citation guard can print this warning for each optional
+reference. It can still accept this commit because the edit adds no citations.
+
+```text
+warning: citation guard: scddisasm: no local repository (git submodule update --init docs/scddisasm)
+[docs/first-change 264c1928dd] docs: include the Sonic CD disassembly in developer setup
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+This docs fix needs no release note. For an engine change that needs one, use
+`CHANGELOG.<version>.md` from the destination branch's `pom.xml`, currently
+`CHANGELOG.0.8.prerelease.md` on `develop` and `CHANGELOG.0.9.prerelease.md` on
+`next`. The `Changelog` trailer maps to the root release index `CHANGELOG.md`.
+For a `feat`, `fix` or `perf` touching `src/main/`, an entry in the versioned
+file uses a reason such as `Changelog: n/a: release note recorded in CHANGELOG.0.8.prerelease.md`.
+See [Documentation and Branch Policy](documentation-policy.md) for the full
+trailer map, other documentation obligations and AI co-author trailers.
+
+## Open the pull request
+
+Before pushing, run the commit policy check over the PR range. For a PR
+against `next`, replace both occurrences of `develop` with `next`.
+
+```bash
+bash .githooks/validate-policy.sh ci-push "$(git rev-parse origin/develop)" HEAD develop
+```
+
+Fork [OpenGGF on GitHub](https://github.com/OpenGGF/OpenGGF) if you have no
+fork yet. When creating it, clear **Copy the master branch only** to include
+the development branches. Authenticate Git to GitHub for HTTPS pushes and
+replace `YOUR-LOGIN` with your GitHub username. Substitute your task branch
+if you used a different name.
+
+```bash
+git remote add fork https://github.com/YOUR-LOGIN/OpenGGF.git
+git fetch fork
+git push -u fork docs/first-change
+```
+
+If you already added the `fork` remote, start with the fetch. Fetching lets
+the pre-push hook see which commits your fork already has. On GitHub, start a
+pull request from the pushed branch or choose **compare across forks**. Set the
+base repository to `OpenGGF/OpenGGF`, the base to `develop` for this example, and
+the head to `YOUR-LOGIN:docs/first-change`. In the description, explain what
+changed and why, paste the focused test command and report its outcome and any
+skips. Open the PR for review and check its CI results.
 
 ## Run the Engine
+
+Running the engine is optional for the docs example. It needs OpenGL 4.1+ and
+a supported ROM for the game you want to play. For offscreen Linux tests that
+actually render, see the [Mesa/EGL prerequisites](headless-testing.md#offscreen-rendering-prerequisites).
 
 Build and run a distributable jar with the launcher for your platform:
 
@@ -98,9 +231,8 @@ The normal launchers build into the current worktree's `target/` directory and
 launch the exact fat jar produced by that package, even when an older jar is
 still present. They resolve their own script directory, so they can be invoked
 from outside the worktree; the generated artifact manifest keeps the Maven
-`project.build.finalName` setting authoritative. Run Maven from the worktree
-root when invoking it directly so its repository-local JVM configuration also
-keeps Maven-side temporary files inside `target/`.
+`project.build.finalName` setting authoritative. Run queue-wrapper commands from the worktree root so the repository-local JVM
+configuration also keeps Maven-side temporary files inside `target/`.
 
 For faster iteration, `dev.sh` (Linux) and `dev.cmd` (Windows) compile only
 changed sources and run directly from `target/classes`. The first offline
@@ -145,12 +277,13 @@ gated as described under "ROM files" above. Maven's JDK must be Java 25 exactly.
 
 ## Optional References
 
-The pinned Sonic Retro disassemblies are optional development references. The engine,
+The pinned disassemblies are optional development references. The engine,
 Maven build, and ordinary tests do not require them. Contributors doing disassembly-backed
-parity research can initialize the exact reference revisions after cloning:
+parity research can initialize the exact reference revisions after cloning. You can name just the directory for the
+game you are researching:
 
 ```bash
-git submodule update --init docs/s1disasm docs/s2disasm docs/skdisasm
+git submodule update --init docs/s1disasm docs/s2disasm docs/skdisasm docs/scddisasm
 ```
 
 Trace recording and analysis are also optional. Those workflows use the exact

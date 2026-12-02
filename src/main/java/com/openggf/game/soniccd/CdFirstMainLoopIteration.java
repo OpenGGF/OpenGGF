@@ -1,6 +1,13 @@
 package com.openggf.game.soniccd;
 
 import com.openggf.game.GameServices;
+import com.openggf.game.LevelDebugPlacement;
+import com.openggf.game.LevelGamestate;
+import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
+
+import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * The one owner of what the level load runs in place of the ROM's level start and first main-loop
@@ -45,28 +52,34 @@ final class CdFirstMainLoopIteration {
     private CdFirstMainLoopIteration() { }
 
     /** {@code LevelStart}'s scroll and tile calls, iteration 1's V-INT, its object pass and its presentation. */
-    static void run() {
+    static void run(Consumer<ObjectManager> establishBeforeGameplayService) {
         var level = GameServices.level();
         var objects = level.getObjectManager();
         var camera = GameServices.camera();
         if (objects == null || camera == null) return;
         levelScroll(0);                                  // LevelStart: bsr.w LevelScroll (Level/Main.asm:246)
         animateTiles();                                  // the level start's tile call (Level/Main.asm:312)
+        establishBeforeGameplayService.accept(objects);  // Level_MainLoop arms $08 (Level/Main.asm:333-335)
         animateTiles();                                  // iteration 1's VInt_Level (Level/Main.asm:837)
         // The same V-INT moves the water in the zones that have it: VBlankStage's jsr UpdateWater
         // (r4/main.asm:1078-1082), so native water_angle is 2 on row 0 of every Tidal Tempest stage (LAG lane
         // probe). A no-op without water; the engine's frame moves it once per later V-INT.
         level.advanceDynamicWaterLevel();
         var player = camera.getFocusedSprite();
-        // VInt_Level's UpdateHUD ticks the clock unless the title card's ctrlLocked holds it
-        // (Level/Main.asm:847; HUD and Points/Main.asm:255-267): a warp arrival or a checkpoint restart has no
-        // card, so the clock moves on this first frame.
-        if (level.getLevelGamestate() instanceof com.openggf.game.LevelGamestate clock) clock.update();
+        // VInt_Level's UpdateHUD (Level/_Objects/HUD and Points/Main.asm:252-267)
+        // skips the timer when debugCheat is set, including a warp arrival or checkpoint restart.
+        if (level.getLevelGamestate() instanceof LevelGamestate clock
+                && !LevelDebugPlacement.freezesLevelTimer(level, GameServices.gameState())) {
+            clock.update();
+        }
+        // VInt_Done increments after servicing $08 and before the main loop's first object pass
+        // (Level/Main.asm:704-715,397-403).
+        objects.advanceVblaCounter();
         // SpawnObjects and RunObjects: every object's routine 0 (spawned pieces included) in the same pass as
         // ObjSonic_Init, so the loaded state is levelFrames 1 for objects as for Sonic (Level/Main.asm:400-403).
-        com.openggf.level.objects.ObjectManagerInternalAccess.runSpawnerBeforeObjectPass(objects, camera.getX());
+        ObjectManagerInternalAccess.runSpawnerBeforeObjectPass(objects, camera.getX());
         com.openggf.game.soniccd.objects.common.CdFixedObjects.run(objects, player);
-        objects.update(camera.getX(), player, java.util.List.of(), 0);
+        ObjectManagerInternalAccess.runObjectPassAfterVBlank(objects, camera.getX(), player, List.of(), 0, true);
         levelScroll(1);                                  // iteration 1: bsr.w LevelScroll (Level/Main.asm:418)
         var palette = level.getAnimatedPaletteManager();
         if (palette != null && palette != level.getAnimatedPatternManager()) {

@@ -279,7 +279,7 @@ class TestS3kIczFreezerGraphRewind {
         assertEquals(0, debrisState(manager).size(), "pre-break restore must not invent past debris");
         shatter(new DebrisScenario(harness, replacementCaptive, restoredBlock), 10);
         assertEquals(uninterrupted, debrisState(manager),
-                "allocation order, identities, slots and spawn-pass movement must replay exactly");
+                "allocation order, identities, slots and birth-dispatch state must replay exactly");
         assertEquals(uninterruptedSeed, harness.services().rng().getSeed(), "native allocation RNG must replay too");
     }
 
@@ -306,15 +306,20 @@ class TestS3kIczFreezerGraphRewind {
             assertEquals(extension, debris.auxiliary());
             assertNull(debris.ownerModId(), "these are engine-owned objects");
             assertEquals(velocities[i][0], debris.xVel());
-            assertEquals(velocities[i][1] + (extension ? 0 : 0x38), debris.yVel());
-            assertEquals(originX + (extension ? 0 : velocities[i][0] >> 8), debris.x());
-            assertEquals(originY + (extension ? 0 : velocities[i][1] >> 8), debris.y());
+            assertEquals(velocities[i][1], debris.yVel());
+            assertEquals(originX, debris.x());
+            assertEquals(originY, debris.y());
         }
-        for (int tick = 1; tick <= movingTicks; tick++) stepManager(harness, 10 + tick);
+        boolean samplePartialRetirement = movingTicks == 20;
+        int elapsedTicks = 0;
+        while (elapsedTicks < movingTicks
+                || (samplePartialRetirement && elapsedTicks < 80 && liveDebris(manager).size() == 12)) {
+            stepManager(harness, 10 + ++elapsedTicks);
+        }
         List<DebrisState> checkpoint = debrisState(manager);
         long checkpointSeed = harness.services().rng().getSeed();
         assertFalse(checkpoint.isEmpty(), "checkpoint must contain actual independently managed debris");
-        if (movingTicks == 20) assertTrue(checkpoint.size() < 12, "exercise partially retired inventory");
+        if (samplePartialRetirement) assertTrue(checkpoint.size() < 12, "exercise partially retired inventory");
         assertEquals(0, countLive(manager, IczFreezerObjectInstance.FrozenPlayerBlock.class));
         var registry = new RewindRegistry();
         registry.register(manager.rewindSnapshottable());
@@ -326,7 +331,7 @@ class TestS3kIczFreezerGraphRewind {
 
         List<List<DebrisState>> forward = new ArrayList<>();
         for (int tick = 1; tick <= 80; tick++) {
-            stepManager(harness, 10 + movingTicks + tick);
+            stepManager(harness, 10 + elapsedTicks + tick);
             forward.add(debrisState(manager));
         }
         assertTrue(liveDebris(manager).isEmpty(), "uninterrupted debris must complete retirement");
@@ -353,7 +358,7 @@ class TestS3kIczFreezerGraphRewind {
             assertTrue(divergentDebris.stream().noneMatch(old -> old == restored));
         }
         for (int tick = 1; tick <= forward.size(); tick++) {
-            stepManager(harness, 10 + movingTicks + tick);
+            stepManager(harness, 10 + elapsedTicks + tick);
             assertEquals(forward.get(tick - 1), debrisState(manager), "forward tick " + tick);
             assertFalse(scenario.captive().isObjectControlled(), "debris must never reacquire the released player");
         }
@@ -415,7 +420,7 @@ class TestS3kIczFreezerGraphRewind {
 
     private record DebrisState(ObjectRefId id, int slot, int subtype, boolean auxiliary, String ownerModId,
                                int x, int y, int xSub, int ySub, int xVel, int yVel, int gravity,
-                               int mappingFrame, int animFrame, int animTimer) { }
+                               int mappingFrame, int animFrame, int animTimer, boolean pendingRetirement) { }
 
     private static List<DebrisState> debrisState(ObjectManager manager) {
         var table = manager.captureIdentityContext().requireIdentityTable();
@@ -428,7 +433,8 @@ class TestS3kIczFreezerGraphRewind {
             return new DebrisState(id, debris.getSlotIndex(), debris.getSpawn().subtype(), entry.rewindableAuxiliary(),
                     entry.ownerModId(), debris.getX(), debris.getY(), motion.xSub, motion.ySub, motion.xVel, motion.yVel,
                     readIntField(debris, "gravity"), readIntField(debris, "mappingFrame"),
-                    readIntField(debris, "animFrame"), readIntField(debris, "animFrameTimer"));
+                    readIntField(debris, "animFrame"), readIntField(debris, "animFrameTimer"),
+                    readBooleanField(debris, "pendingRangeRetirement"));
         }).toList();
     }
 

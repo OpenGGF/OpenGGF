@@ -1,6 +1,9 @@
 package com.openggf.tools;
 
 import com.openggf.capture.FfmpegEncoder;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.game.GameServices;
+import com.openggf.game.session.SessionManager;
 import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.media.CdHostedMedia;
@@ -15,6 +18,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * The capture tools film Sonic CD from the user's disc ({@code -Dsoniccd.media.root}) and its native fixtures
@@ -67,16 +73,30 @@ class TestSonicCdCaptureTools {
         return file;
     }
 
-    /** TraceCaptureTool films a native trace directory named by path; every full row's player equals native. */
+    /** TraceCaptureTool films a named stage; every full row's player equals native. */
     @Test
     @Order(1)
     void traceCaptureFilmsAFixtureWhoseFramesFollowTheNativeTrace() throws Exception {
         Path traceDir = nativeFile("rehost-fixtures/R11A/trace");
         Path out = temp.resolve("trace");
-        HeadlessGameBoot boot = runTraceCapture(new String[] {"--trace", traceDir.toString(), "--clip", "frames:0:299",
-                "--width", "320", "--no-ghosts", "--no-sprite-limits", "--scale", "1", "--codec", "ffv1",
-                "--out-dir", out.toString()});
-        boot.close();
+        Path catalog = temp.resolve("catalog");
+        Path named = Files.createDirectories(catalog.resolve("scd/ppz1-present"));
+        copyTrace(traceDir, named);
+        Path metadata = named.resolve("metadata.json");
+        Files.writeString(metadata, Files.readString(metadata).replaceFirst("\\{",
+                "{\n  \"source_bk2\": \"r11a.bk2\","));
+        Path sharedMovies = Files.createDirectories(named.getParent().resolve("_movies"));
+        Files.copy(traceDir.getParent().resolve("movie.bk2"), sharedMovies.resolve("r11a.bk2"));
+        var configuration = GameServices.configuration();
+        Object callerCatalog = configuration.getConfigValue(SonicConfiguration.TRACE_CATALOG_DIR);
+        configuration.setConfigValue(SonicConfiguration.TRACE_CATALOG_DIR, catalog.toString());
+        try {
+            runTraceCapture(new String[] {"--trace", "PPZ1-PRESENT", "--clip", "frames:0:299",
+                    "--width", "320", "--no-ghosts", "--no-sprite-limits", "--scale", "1", "--codec", "ffv1",
+                    "--out-dir", out.toString()});
+        } finally {
+            configuration.setConfigValue(SonicConfiguration.TRACE_CATALOG_DIR, callerCatalog);
+        }
         try (Stream<Path> files = Files.list(out)) {
             assertEquals(1, files.filter(p -> p.toString().endsWith(".mov") || p.toString().endsWith(".mkv")).count());
         }
@@ -103,10 +123,9 @@ class TestSonicCdCaptureTools {
     void traceCaptureSkipsNativeLagRowsAndTheirAudio() throws Exception {
         Path traceDir = nativeFile("rehost-long/R31A/trace");
         Path out = temp.resolve("lag-free");
-        HeadlessGameBoot boot = runTraceCapture(new String[] {"--trace", traceDir.toString(),
+        runTraceCapture(new String[] {"--trace", traceDir.toString(),
                 "--clip", "frames:2884:2982", "--skip-lag-frames", "--width", "320",
                 "--no-ghosts", "--scale", "1", "--codec", "ffv1", "--out-dir", out.toString()});
-        boot.close();
 
         List<String> state = Files.readAllLines(out.resolve(TraceCaptureStateWriter.FILE_NAME));
         int rowColumn = List.of(state.getFirst().split(",")).indexOf("trace_row");
@@ -128,10 +147,9 @@ class TestSonicCdCaptureTools {
     void traceCaptureKeepsGameplayWhenTheRecorderLagFlagIsLate() throws Exception {
         Path traceDir = nativeFile("rehost-long/R51B/trace");
         Path out = temp.resolve("late-lag-flag");
-        HeadlessGameBoot boot = runTraceCapture(new String[] {"--trace", traceDir.toString(),
+        runTraceCapture(new String[] {"--trace", traceDir.toString(),
                 "--clip", "frames:1576:1592", "--skip-lag-frames", "--width", "320",
                 "--no-ghosts", "--scale", "1", "--codec", "ffv1", "--out-dir", out.toString()});
-        boot.close();
 
         List<String> state = Files.readAllLines(out.resolve(TraceCaptureStateWriter.FILE_NAME));
         int rowColumn = List.of(state.getFirst().split(",")).indexOf("trace_row");
@@ -165,10 +183,9 @@ class TestSonicCdCaptureTools {
         Path traceDir = nativeFile("rehost-fixtures-warp/R11A/trace");
         int rows = TraceData.load(traceDir).frameCount();
         Path out = temp.resolve("warp");
-        HeadlessGameBoot boot = runTraceCapture(new String[] {"--trace", traceDir.toString(), "--clip",
+        runTraceCapture(new String[] {"--trace", traceDir.toString(), "--clip",
                 "frames:" + (rows - 40) + ":" + (rows + 449), "--width", "400", "--no-ghosts", "--no-sprite-limits",
                 "--scale", "1", "--codec", "ffv1", "--out-dir", out.toString()});
-        boot.close();
         List<String> state = Files.readAllLines(out.resolve(TraceCaptureStateWriter.FILE_NAME), StandardCharsets.UTF_8);
         List<String> columns = List.of(state.getFirst().split(","));
         int mode = columns.indexOf("mode"), x = columns.indexOf("x"), row = columns.indexOf("trace_row");
@@ -208,16 +225,17 @@ class TestSonicCdCaptureTools {
         assertTrue(failure.getMessage().contains("clip end exceeds the trace row count"), failure.getMessage());
     }
 
-    /** A movie that does not drive the trace stops the capture with the row and both inputs. */
+    /** The shared session refuses an unrelated movie before opening a gameplay session. */
     @Test
     void traceCaptureRejectsAMovieThatDoesNotDriveTheTrace() throws Exception {
         Path traceDir = nativeFile("rehost-fixtures/R11A/trace");
         Path otherMovie = nativeFile("rehost-fixtures/R11B/movie.bk2");
-        IllegalStateException failure = assertThrows(IllegalStateException.class, () -> runTraceCapture(new String[] {
+        var failure = assertThrows(java.io.IOException.class, () -> runTraceCapture(new String[] {
                 "--trace", traceDir.toString(), "--movie", otherMovie.toString(), "--clip", "frames:0:599",
                 "--width", "320", "--no-ghosts", "--scale", "1", "--codec", "ffv1",
                 "--out-dir", temp.resolve("misaligned").toString()}));
-        assertTrue(failure.getMessage().startsWith("Input alignment error at trace row"), failure.getMessage());
+        assertTrue(failure.getMessage().contains("BK2 SHA-256 does not match"), failure.getMessage());
+        assertNull(SessionManager.getCurrentWorldSession());
     }
 
     /** A trace naming a game no stock module hosts is refused with that game's name, before any boot. */
@@ -229,7 +247,7 @@ class TestSonicCdCaptureTools {
                 Files.readString(traceDir.resolve("metadata.json")).replace("\"game\": \"scd\"", "\"game\": \"xyz\""));
         Files.copy(traceDir.resolve("physics.csv"), copy.resolve("physics.csv"));
         IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
-                () -> HostedTraceCapture.resolve(copy.toString(), null));
+                () -> HostedTraceCapture.resolve(copy, null, null));
         assertTrue(failure.getMessage().contains("names game 'xyz'"), failure.getMessage());
     }
 
@@ -304,10 +322,61 @@ class TestSonicCdCaptureTools {
         }
     }
 
-    private static HeadlessGameBoot runTraceCapture(String[] argv) throws Exception {
-        TraceCaptureTool.Args args = TraceCaptureTool.Args.parse(argv);
-        HostedTraceCapture hosted = HostedTraceCapture.resolve(args.trace(), args.movie());
-        assertTrue(hosted != null, "a Sonic CD trace directory resolves to the hosted path");
-        return hosted.run(args, TraceCaptureTool.captureDimensions(args));
+    @Test
+    void verifyUsesTheHeadlessR11aK2ComparisonAndReportsAnAlteredObservation() throws Exception {
+        Path traceDir = nativeFile("rehost-k2/trace-r1");
+        Path movie = nativeFile("rehost-k2/movie/r11a-right-jumps.bk2");
+        Path altered = Files.createDirectories(temp.resolve("altered"));
+        copyTrace(traceDir, altered);
+        var trace = TraceData.load(traceDir);
+        int sample = com.openggf.trace.replay.CdStageTraceComparison.completedRow(trace, 0);
+        Path physics = altered.resolve("physics.csv");
+        List<String> lines = Files.readAllLines(physics);
+        int x = List.of(lines.getFirst().split(",")).indexOf("player_x");
+        String[] fields = lines.get(sample + 1).split(",", -1);
+        fields[x] = "7FFF";
+        lines.set(sample + 1, String.join(",", fields));
+        Files.write(physics, lines);
+
+        String clean = verifyTrace(traceDir, movie, trace.frameCount() - 1);
+        String changed = verifyTrace(altered, movie, trace.frameCount() - 1);
+        assertAll(
+                () -> assertTrue(clean.contains("1411/1411 rows driven, 0 error(s)"), clean),
+                () -> assertTrue(changed.contains("FIRST ERROR at trace frame " + trace.getFrame(0).frame()), changed),
+                () -> assertTrue(changed.contains("field=x") && changed.contains("expected_row=" + sample), changed),
+                () -> assertEquals(clean.lines().filter(s -> s.startsWith("VERIFY row=")).toList(),
+                        changed.lines().filter(s -> s.startsWith("VERIFY row=")).toList()),
+                () -> assertTrue(GameServices.graphics().isHeadlessMode()),
+                () -> assertNull(SessionManager.getCurrentWorldSession()));
+    }
+
+    private static String verifyTrace(Path trace, Path movie, int last) throws Exception {
+        var bytes = new ByteArrayOutputStream();
+        var stdout = System.out;
+        var stderr = System.err;
+        try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            System.setOut(output);
+            System.setErr(output);
+            runTraceCapture(new String[] {"--trace", trace.toString(), "--movie", movie.toString(),
+                    "--verify", "0," + last});
+        } finally {
+            System.setOut(stdout);
+            System.setErr(stderr);
+        }
+        return bytes.toString(StandardCharsets.UTF_8);
+    }
+
+    private static void copyTrace(Path source, Path target) throws java.io.IOException {
+        try (var files = Files.list(source)) {
+            for (Path file : files.filter(Files::isRegularFile).toList()) {
+                Files.copy(file, target.resolve(file.getFileName()));
+            }
+        }
+    }
+
+    private static void runTraceCapture(String[] argv) throws Exception {
+        try (HeadlessGameBoot boot = new TraceCaptureTool().run(TraceCaptureTool.Args.parse(argv))) {
+            assertNull(boot, "hosted capture closes its session before releasing the disc");
+        }
     }
 }

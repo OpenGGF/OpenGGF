@@ -174,10 +174,11 @@ Both baked versions accept optional `settings` (omitting it gives the default):
 Each member may be null. `background` uses an unsigned-byte stock zone/act from
 the target host's `ModLevelSettingsProvider` catalogue. No arbitrary handler class
 is loaded. `waterHeight` is a signed 16-bit fixed surface, using the host's ROM
-water palette provider. `team` uses persisted character keys and at most 16
-sidekicks; unavailable characters and unsupported required sidekick teams fail
-rather than falling back. Unknown members,
-coercions and unsupported sources fail. Default settings preserve flat/dry,
+water palette provider. `team` uses persisted character keys with sidekicks in
+follow order. Unavailable characters and unsupported required sidekick teams
+fail validation. At launch, the team must fit the host scene's available
+character art space. Teams above 32 sidekicks may slow the game down.
+Unknown members, coercions and unsupported sources fail. Default settings preserve flat/dry,
 unrestricted launches. Explicit runtime factories cannot also own scroll/water
 when these settings supply those services.
 

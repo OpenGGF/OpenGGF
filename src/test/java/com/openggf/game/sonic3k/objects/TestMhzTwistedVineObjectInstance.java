@@ -125,6 +125,7 @@ class TestMhzTwistedVineObjectInstance {
         TestablePlayableSprite player = groundedPlayer(0x347D, 0x06AE, -0x08BC);
         player.setGSpeed((short) 0x08BC);
         player.setYSpeed((short) 0x0120);
+        player.setMoveLockTimer(3);
 
         vine.update(0, player);
 
@@ -132,6 +133,56 @@ class TestMhzTwistedVineObjectInstance {
                 "RideObject_SetRide copies x_vel to ground_vel before sub_3DCD0 applies its $600 minimum");
         assertEquals((short) 0, player.getYSpeed(),
                 "RideObject_SetRide clears y_vel on the twisted-vine mount frame");
+        assertEquals(3, player.getMoveLockTimer(),
+                "loc_3DD48 preserves the existing lock when leftward speed already meets the minimum");
+    }
+
+    @Test
+    void fastRightwardUpperVineEntryPreservesTheTimer() {
+        var vine = new MhzTwistedVineObjectInstance(new ObjectSpawn(
+                0x2000, 0x0600, MHZ_TWISTED_VINE, 0, 1, false, 0));
+        var player = groundedPlayer(0x1FC8, 0x0618, 0x0600);
+        player.setMoveLockTimer(7);
+
+        vine.update(0, player);
+
+        assertTrue(player.isOnObject());
+        assertEquals(0x0600, player.getGSpeed());
+        assertEquals(7, player.getMoveLockTimer());
+    }
+
+    @Test
+    void slowRightwardUpperVineEntryLocksWhenItRaisesTheSpeed() {
+        var vine = new MhzTwistedVineObjectInstance(new ObjectSpawn(
+                0x2000, 0x0600, MHZ_TWISTED_VINE, 0, 1, false, 0));
+        var player = groundedPlayer(0x1FC8, 0x0618, 0x05FF);
+
+        vine.update(0, player);
+
+        assertTrue(player.isOnObject());
+        assertEquals(0x0600, player.getGSpeed());
+        assertEquals(20, player.getMoveLockTimer());
+    }
+
+    @Test
+    void alwaysLockEntriesReplaceAnExistingTimerEvenAtHighSpeed() {
+        var upper = new MhzTwistedVineObjectInstance(new ObjectSpawn(
+                0x2000, 0x0600, MHZ_TWISTED_VINE, 0, 1, false, 0));
+        var leftward = groundedPlayer(0x2038, 0x05D8, -0x0800);
+        leftward.setMoveLockTimer(27);
+        upper.update(0, leftward);
+        assertTrue(leftward.isOnObject());
+        assertEquals(-0x0800, leftward.getGSpeed());
+        assertEquals(20, leftward.getMoveLockTimer(), "fast leftward upper-vine entry");
+
+        var lower = new MhzTwistedVineObjectInstance(new ObjectSpawn(
+                0x2000, 0x0600, MHZ_TWISTED_VINE, 0, 0, false, 0));
+        var rightward = groundedPlayer(0x1FC8, 0x05D8, 0x0800);
+        rightward.setMoveLockTimer(27);
+        lower.update(0, rightward);
+        assertTrue(rightward.isOnObject());
+        assertEquals(0x0800, rightward.getGSpeed());
+        assertEquals(20, rightward.getMoveLockTimer(), "fast rightward lower-vine entry");
     }
 
     @Test

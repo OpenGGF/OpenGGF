@@ -4,13 +4,58 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.Tails;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
 public class TestPachinkoFlipperObjectInstance {
+
+    @Test
+    void firstLockUsesNativeRollOffsetForTails() {
+        SolidContact standing = new SolidContact(true, false, false, false, false, 0, false);
+        for (boolean alreadyRolling : new boolean[] {false, true}) {
+            var flipper = new PachinkoFlipperObjectInstance(
+                    new ObjectSpawn(0x100, 0x100, 0xE7, 0, 0, false, 0));
+            flipper.setServices(new TestObjectServices());
+            var tails = new Tails("tails", (short) 0x100, (short) 0x100);
+            tails.setRolling(alreadyRolling);
+            tails.setCentreY((short) 0x110);
+            tails.setSubpixelRaw(0, 0x5100);
+
+            flipper.onSolidContact(tails, standing, 0);
+
+            assertEquals(alreadyRolling ? 0x110 : 0x115, tails.getCentreY());
+            assertEquals(0x5100, tails.getYSubpixelRaw());
+            assertEquals(7, tails.getXRadius());
+            assertEquals(0xE, tails.getYRadius());
+        }
+    }
+
+    @Test
+    void edgeDetachReleasesOnlyThatRiderAtTheCurrentSolidCheckpoint() {
+        var flipper = new PachinkoFlipperObjectInstance(
+                new ObjectSpawn(0x100, 0x100, 0xE7, 0, 0, false, 0));
+        flipper.setServices(new TestObjectServices());
+        var main = new Tails("main", (short) 0x100, (short) 0x100);
+        var sidekick = new Tails("sidekick", (short) 0x100, (short) 0x100);
+        sidekick.setCpuControlled(true);
+        var standing = new SolidContact(true, false, false, false, false, 0, false);
+        flipper.onSolidContact(main, standing, 0);
+        flipper.onSolidContact(sidekick, standing, 0);
+        assertTrue(sidekick.isObjectControlSuppressesMovement());
+        flipper.update(1, main);
+
+        sidekick.setAir(true);
+        flipper.onSolidContactCleared(sidekick, 1);
+
+        assertFalse(sidekick.isObjectControlSuppressesMovement());
+        assertTrue(main.isObjectControlSuppressesMovement());
+    }
 
     /**
      * Held (not just-pressed) jump must not launch. ROM sub_49CFE's already-locked

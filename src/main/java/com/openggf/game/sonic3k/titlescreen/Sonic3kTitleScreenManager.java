@@ -11,6 +11,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.internal.TitleAttractDemo;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.sonic3k.S3kFrontendPaletteUploader;
+import com.openggf.game.sonic3k.Sonic3kCheatFlags;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.audio.Sonic3kSmpsConstants;
@@ -41,6 +42,8 @@ import java.util.logging.Logger;
 import static org.lwjgl.opengl.GL11.glClearColor;
 
 import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPressed;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
 
 /**
  * Main state machine for the Sonic 3&amp;K title screen.
@@ -691,7 +694,11 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
     @Override
     public TitleScreenAction consumeExitAction() {
         if (standaloneTitle != null) return TitleScreenAction.ONE_PLAYER;
-        return menuSelection == 0 ? TitleScreenAction.ONE_PLAYER : TitleScreenAction.TWO_PLAYER;
+        return switch (menuSelection) {
+            case 0 -> TitleScreenAction.ONE_PLAYER;
+            case 1 -> TitleScreenAction.TWO_PLAYER;
+            default -> TitleScreenAction.LEVEL_SELECT; // loc_4270 (sonic3k.asm:5689-5691)
+        };
     }
 
     @Override
@@ -1087,28 +1094,30 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
 
     private void updateInteractive(InputHandler input) {
         int jumpKey = configService.getInt(SonicConfiguration.JUMP);
-        int upKey = configService.getInt(SonicConfiguration.UP);
-        int downKey = configService.getInt(SonicConfiguration.DOWN);
-
-        // Menu navigation
-        if ((nativeMenuKeyPressed(input, upKey) || input.logical().menuUp()) && menuSelection > 0) {
-            menuSelection--;
-            selectionSprite.mappingFrame = menuSelection;
+        // Obj_TitleSelection_Main (sonic3k.asm:6198-6234) wraps over two or three
+        // choices, applying Up then Down from both pads' combined edges.
+        var flags = GameServices.module().getGameService(Sonic3kCheatFlags.class);
+        int choices = dataLoader.levelSelectMapping() != null && flags != null && flags.isLevelSelectEnabled()
+                ? 3 : 2;
+        var buttons = input.logical();
+        int pressed = buttons.player1().pressedMask() | buttons.player2().pressedMask();
+        if ((pressed & INPUT_UP) != 0) {
+            menuSelection = Math.floorMod(menuSelection - 1, choices);
+        }
+        if ((pressed & INPUT_DOWN) != 0) {
+            menuSelection = (menuSelection + 1) % choices;
+        }
+        if ((pressed & (INPUT_UP | INPUT_DOWN)) != 0) {
             GameServices.audio().playSfx(Sonic3kSfx.SWITCH.id);
         }
-        if ((nativeMenuKeyPressed(input, downKey) || input.logical().menuDown()) && menuSelection < 1) {
-            menuSelection++;
-            selectionSprite.mappingFrame = menuSelection;
-            GameServices.audio().playSfx(Sonic3kSfx.SWITCH.id);
-        }
+        selectionSprite.mappingFrame = menuSelection;
         nativeTitleState.setOption(menuSelection);
 
         // Start pressed - 1 PLAYER hands off through GameLoop routing, while the
         // competition path keeps the provider-owned fade sequence.
         if (confirmPressed(input, jumpKey)) {
-            if (menuSelection == 0) {
+            if (menuSelection != 1) {
                 state = State.EXITING;
-                LOGGER.info("S3K title screen handing off to GameLoop for 1 PLAYER");
                 return;
             }
             phase = Phase.FADE_OUT;
@@ -1862,6 +1871,9 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, TitleAttr
         bannerFrames = Sonic3kTitleScreenMappings.createBannerFrames();
         andKnucklesFrames = Sonic3kTitleScreenMappings.createAndKnucklesFrames();
         selectionFrames = Sonic3kTitleScreenMappings.createSelectionFrames();
+        if (dataLoader.levelSelectMapping() != null) {
+            selectionFrames.add(dataLoader.levelSelectMapping());
+        }
         copyrightFrames = Sonic3kTitleScreenMappings.createCopyrightFrame();
         sonicAnimFrames = Sonic3kTitleScreenMappings.createSonicAnimFrames();
         tailsPlaneFrames = Sonic3kTitleScreenMappings.createTailsPlaneFrames();

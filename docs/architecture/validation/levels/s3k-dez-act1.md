@@ -139,6 +139,7 @@ both sine directions and preserved fraction-word curve centres are implemented.
 first circle's exact position/fraction/velocity writes, allocation exhaustion,
 P2 versus extra followers, ring-animation termination and actual Act-1 entry
 at 320/800 with countdown, transport graph recreation, release and exit replay.
+`TestCdGameDonation` checks the countdown pose with CD donor art at the capture boundary.
 The S3KL MGZ trigger-platform alias retains its own implementation and checks.
 Placement counts are 364/365 and 493/494: each act's boss remains a placeholder.
 Native per-mode cadence, all seven cold entries, Act-2 positioned traversal,
@@ -1143,3 +1144,23 @@ observed rows have no pre-fix comparison control; 478,699 raw ERROR tuples in
 that suffix remain unqualified. Its first errors are Tails state at row19519;
 this correction does not investigate them. Missing row IDs are not synthesized,
 and reaching the final assertion is not a parity pass.
+
+
+## Donor coverage for the turbine route
+
+`TestS3kDezGravityRoomHeadless` drives the placed six-panel puzzle from a local
+320 px inlet with native Sonic, the Sonic 1 donor and the CD donor. It checks
+all six panels, the gate crossing and the return of player control.
+`TestS3kDezGravityRoomTerrain` separately checks that a timed charge produced by
+the CD movement routine keeps its rolling radii at the direct floor contact.
+These checks start in the turbine area. Cold donated Act 1 and wider donated
+viewports remain open.
+
+## Standalone entry assembly (2026-12-01)
+
+`TestLevelEntryProvenance#standaloneFreshAssemblyDispatchesLateZoneStartupObjects`
+checks that the Sonic+Tails start-table entry re-creates
+`Obj_LevelIntro_PlayerRun` after the placement reset and dispatches its P1
+lock in the uncounted assembly pass. The DEZ1 comparison is the segment
+named `ssz` in the Sonic+Tails complete-emerald fixture.
+[Trace results](../../../status/trace-frontier-log.md#2026-12-01--late-zone-startup-dispatch).

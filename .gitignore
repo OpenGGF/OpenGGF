@@ -31,6 +31,43 @@ __pycache__/
 
 # Archives
 *.7z
+# Downloaded archives, installers and disc images dropped at the repo root or
+# docs/ top level (tool downloads, user-supplied discs). Anchored so tracked
+# fixtures such as compressed traces and CHD test images stay unaffected.
+/*.zip
+/*.tar
+/*.tar.gz
+/*.tgz
+/*.tar.xz
+/*.tar.bz2
+/*.tar.zst
+/*.rar
+/*.AppImage
+/*.exe
+/*.msi
+/*.dmg
+/*.deb
+/*.rpm
+/*.chd
+/*.iso
+/*.cue
+/docs/*.zip
+/docs/*.tar
+/docs/*.tar.gz
+/docs/*.tgz
+/docs/*.tar.xz
+/docs/*.tar.bz2
+/docs/*.tar.zst
+/docs/*.rar
+/docs/*.AppImage
+/docs/*.exe
+/docs/*.msi
+/docs/*.dmg
+/docs/*.deb
+/docs/*.rpm
+/docs/*.chd
+/docs/*.iso
+/docs/*.cue
 
 # stable-retro (large, install via pip)
 stable-retro-*/

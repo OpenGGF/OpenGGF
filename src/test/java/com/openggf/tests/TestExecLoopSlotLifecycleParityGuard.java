@@ -5,8 +5,10 @@ import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -37,8 +39,8 @@ import static org.junit.jupiter.api.Assertions.fail;
  *       than ROM.</li>
  * </ul>
  *
- * <p>This guard compares the two loop bodies over the slot-lifecycle vocabulary
- * and fails on any asymmetry that is not in {@link #ALLOWED_ASYMMETRIES}, where
+ * <p>This guard compares both loops and the execution phases they call over the
+ * slot-lifecycle vocabulary. It fails on any asymmetry that is not in {@link #ALLOWED_ASYMMETRIES}, where
  * each entry carries a one-line justification. It is a source scan, in the same
  * house style as {@code TestBuildToolingGuard}, because the defect is one of
  * omission and therefore has no runtime signal to assert on.
@@ -50,6 +52,22 @@ class TestExecLoopSlotLifecycleParityGuard {
 
     private static final String COUNTER_LANE = "updateCounterBasedExecThenLoad";
     private static final String STANDARD_LANE = "runExecLoop";
+
+    // Follow the extracted execution phases. Their names describe call structure;
+    // the lifecycle operations inside them are what the lanes must share.
+    private static final Set<String> EXEC_LOOP_HELPERS = Set.of(
+            "prepareExecutionOrder",
+            "scheduleDestroyedPlacementChildReleases",
+            "prepareExecutionSlot",
+            "executeCounterBasedSlot",
+            "executeNonCounterSlot",
+            "unloadExecutionSlotIfOutOfRange",
+            "unloadDestroyedExecutionSlot",
+            "finishDestroyedExecutionSlot",
+            "skipFallbackObject",
+            "executeFallbackObject",
+            "retireDestroyedFallbackObject",
+            "finishExecutionPass");
 
     /**
      * Identifiers whose name marks them as part of the object-slot lifecycle.
@@ -88,18 +106,20 @@ class TestExecLoopSlotLifecycleParityGuard {
     void bothExecLoopsImplementTheSameSlotLifecycleMechanisms() throws Exception {
         String source = Files.readString(OBJECT_MANAGER, StandardCharsets.UTF_8);
 
-        String counterBody = stripComments(methodBody(source, COUNTER_LANE));
-        String standardBody = stripComments(methodBody(source, STANDARD_LANE));
+        Set<String> counterIdentifiers = executionIdentifiers(source, COUNTER_LANE);
+        Set<String> standardIdentifiers = executionIdentifiers(source, STANDARD_LANE);
 
         TreeSet<String> counterOnly = new TreeSet<>();
         TreeSet<String> standardOnly = new TreeSet<>();
 
-        for (String identifier : identifiers(source)) {
+        TreeSet<String> candidates = new TreeSet<>(counterIdentifiers);
+        candidates.addAll(standardIdentifiers);
+        for (String identifier : candidates) {
             if (!SLOT_LIFECYCLE_VOCABULARY.matcher(identifier).find()) {
                 continue;
             }
-            boolean inCounter = mentions(counterBody, identifier);
-            boolean inStandard = mentions(standardBody, identifier);
+            boolean inCounter = counterIdentifiers.contains(identifier);
+            boolean inStandard = standardIdentifiers.contains(identifier);
             if (inCounter == inStandard || ALLOWED_ASYMMETRIES.containsKey(identifier)) {
                 continue;
             }
@@ -137,8 +157,8 @@ class TestExecLoopSlotLifecycleParityGuard {
     @Test
     void knownRegressedMechanismsArePresentInBothExecLoops() throws Exception {
         String source = Files.readString(OBJECT_MANAGER, StandardCharsets.UTF_8);
-        String counterBody = stripComments(methodBody(source, COUNTER_LANE));
-        String standardBody = stripComments(methodBody(source, STANDARD_LANE));
+        Set<String> counterIdentifiers = executionIdentifiers(source, COUNTER_LANE);
+        Set<String> standardIdentifiers = executionIdentifiers(source, STANDARD_LANE);
 
         for (String mechanism : new String[] {
                 "consumeChildRelease",
@@ -146,9 +166,9 @@ class TestExecLoopSlotLifecycleParityGuard {
                 "retireBorrowedExecutionSlotOwnerAtOwnSlot",
                 "slotsFreedDuringObjectPass",
         }) {
-            assertTrue(mentions(counterBody, mechanism),
+            assertTrue(counterIdentifiers.contains(mechanism),
                     mechanism + " must be honoured by " + COUNTER_LANE);
-            assertTrue(mentions(standardBody, mechanism),
+            assertTrue(standardIdentifiers.contains(mechanism),
                     mechanism + " must be honoured by " + STANDARD_LANE);
         }
     }
@@ -160,8 +180,25 @@ class TestExecLoopSlotLifecycleParityGuard {
                         "Allowlist entry '" + identifier + "' needs a real justification"));
     }
 
-    private static boolean mentions(String body, String identifier) {
-        return Pattern.compile("\\b" + Pattern.quote(identifier) + "\\b").matcher(body).find();
+    private static Set<String> executionIdentifiers(String source, String lane) {
+        Set<String> found = new HashSet<>();
+        collectExecutionIdentifiers(stripComments(source), lane, new HashSet<>(), found);
+        found.removeAll(EXEC_LOOP_HELPERS);
+        return found;
+    }
+
+    private static void collectExecutionIdentifiers(String source, String method,
+            Set<String> visited, Set<String> found) {
+        if (!visited.add(method)) {
+            return;
+        }
+        String body = methodBody(source, method);
+        found.addAll(identifiers(body));
+        for (String helper : EXEC_LOOP_HELPERS) {
+            if (Pattern.compile("\\b" + Pattern.quote(helper) + "\\s*\\(").matcher(body).find()) {
+                collectExecutionIdentifiers(source, helper, visited, found);
+            }
+        }
     }
 
     private static TreeSet<String> identifiers(String source) {

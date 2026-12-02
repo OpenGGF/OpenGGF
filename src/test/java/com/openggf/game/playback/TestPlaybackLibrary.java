@@ -9,6 +9,14 @@ import com.openggf.game.recording.UserRecordingSidecarMetadata;
 import com.openggf.game.recording.UserRecordingStopReason;
 import com.openggf.game.recording.UserRecordingWriter;
 import com.openggf.tests.trace.TraceV5RunFixture;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.GameServices;
+import com.openggf.game.soniccd.CdReleaseVariant;
+import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.SonicCdZoneRegistry;
+import com.openggf.game.soniccd.media.SyntheticProgramDisc;
 import com.openggf.version.BuildIdentity;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -26,6 +34,54 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestPlaybackLibrary {
     private static final BuildIdentity IDENTITY = new BuildIdentity("0.7.prerelease", "abc123", false);
     @TempDir Path root;
+
+    @Test
+    void cdStageIdentityAndMediaReadinessComeFromTheHostedResolvers() throws Exception {
+        Path traces = root.resolve("traces");
+        Path valid = Files.createDirectories(traces.resolve("scd/qqz-past"));
+        Path conflict = Files.createDirectories(traces.resolve("scd/conflict"));
+        String metadata = """
+                {"trace_schema":5,"game":"scd","trace_profile":"scd_stage",
+                 "stage_file":"R52B","zone_id":3,"act":2,"time_zone":"past","source_bk2":"movie.bk2"}
+                """;
+        Files.writeString(valid.resolve("metadata.json"), metadata);
+        Files.writeString(conflict.resolve("metadata.json"), metadata.replace("\"past\"", "\"present\""));
+        for (Path directory : List.of(valid, conflict)) {
+            Files.writeString(directory.resolve("physics.csv"), "frame,x\n0,1\n");
+            bareMovie(directory.resolve("movie.bk2"), null);
+        }
+
+        var configuration = SonicConfigurationService.createStandalone(root);
+        var wrong = SyntheticProgramDisc.write(root.resolve("other-region"), CdReleaseVariant.JAPAN);
+        var usaHeader = SyntheticProgramDisc.write(root.resolve("usa-header"), CdReleaseVariant.USA);
+        try (var discProperties = CdTestMedia.withoutDiscProperties();
+             var services = org.mockito.Mockito.mockStatic(GameServices.class,
+                     org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            services.when(GameServices::configuration).thenReturn(configuration);
+            configuration.setConfigValue(SonicConfiguration.SONIC_CD_DISC, root.resolve("missing.chd").toString());
+            var absent = PlaybackLibrary.scan(root, traces, null, IDENTITY);
+            assertEquals(1, absent.entries().size());
+            assertEquals(1, absent.issues().size());
+            assertTrue(absent.issues().getFirst().contains("conflicts with stage_file R52B"));
+            var entry = assertInstanceOf(PlaybackEntry.Trace.class, absent.entries().getFirst());
+            assertEquals(CdStagePayload.R52B, entry.trace().cdPayload());
+            assertEquals(SonicCdZoneRegistry.actIndex(CdStagePayload.R52B), entry.trace().act());
+            assertEquals("R52B", entry.trace().displayLabel());
+            assertTrue(PlaybackFacts.traceStart(entry.trace()).contains("Past"));
+            assertEquals(PlaybackEntry.Availability.Status.NEEDS_SETUP, entry.availability().status());
+            assertTrue(entry.availability().reason().contains("missing.chd"));
+
+            configuration.setConfigValue(SonicConfiguration.SONIC_CD_DISC, wrong.toString());
+            var refused = PlaybackLibrary.scan(root, traces, null, IDENTITY).entries().getFirst().availability();
+            assertEquals(PlaybackEntry.Availability.Status.NEEDS_SETUP, refused.status());
+            assertTrue(refused.reason().contains("Japan release"));
+            assertTrue(refused.reason().contains("USA"));
+
+            configuration.setConfigValue(SonicConfiguration.SONIC_CD_DISC, usaHeader.toString());
+            assertTrue(PlaybackLibrary.scan(root, traces, null, IDENTITY).entries().getFirst().availability().ready(),
+                    "The listing probes the header; launch verifies the complete disc");
+        }
+    }
 
     @Test
     void oneLibraryCombinesRecordingsBareMoviesAndDistinctTracesOverOneMovie() throws Exception {

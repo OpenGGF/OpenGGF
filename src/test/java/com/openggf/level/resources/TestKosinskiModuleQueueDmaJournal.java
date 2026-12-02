@@ -245,6 +245,55 @@ class TestKosinskiModuleQueueDmaJournal {
         assertArrayEquals(expected, memory);
     }
 
+    @Test void checkpointsShareUnchangedSpansAndOwnReusedTargetReadBuffers() {
+        byte[] memory = sequence(16);
+        var queue = new KosinskiModuleQueue();
+        queue.bindDmaTarget(new KosinskiModuleQueue.DmaTarget() {
+            private final byte[] readBuffer = new byte[2];
+
+            @Override public byte[] read(int destination, int length) {
+                assertEquals(readBuffer.length, length);
+                System.arraycopy(memory, destination, readBuffer, 0, length);
+                return readBuffer;
+            }
+
+            @Override public void apply(KosinskiModuleQueue.DmaChunk chunk) {
+                byte[] payload = chunk.data();
+                System.arraycopy(payload, 0, memory, chunk.destinationVramBytes(), payload.length);
+            }
+        });
+        queue.applyImmediateDma(2, new byte[] {1, 2});
+        queue.applyImmediateDma(8, new byte[] {3, 4});
+        var first = queue.capture();
+        var again = queue.capture();
+        assertSame(first.baselines(), again.baselines());
+        assertSame(first.appliedWrites(), again.appliedWrites());
+        memory[2] = 9;
+
+        var changed = queue.capture();
+        assertSame(first.baselines(), changed.baselines());
+        assertSame(first.appliedWrites().get(1), changed.appliedWrites().get(1));
+        assertArrayEquals(new byte[] {1, 2}, first.appliedWrites().getFirst().data());
+        assertArrayEquals(new byte[] {9, 2}, changed.appliedWrites().getFirst().data());
+        queue.restore(first);
+        assertArrayEquals(new byte[] {1, 2}, Arrays.copyOfRange(memory, 2, 4));
+        assertArrayEquals(new byte[] {3, 4}, Arrays.copyOfRange(memory, 8, 10));
+    }
+
+    @Test void restoringCallerBuiltSpansKeepsLastWriteAndCoalescesBridgedRanges() {
+        var queue = new KosinskiModuleQueue();
+        var writes = List.of(
+                new KosinskiModuleQueue.DmaWriteState(6, new byte[] {6, 7}),
+                new KosinskiModuleQueue.DmaWriteState(0, new byte[] {0, 1}),
+                new KosinskiModuleQueue.DmaWriteState(1, new byte[] {8, 2, 3, 4, 5, 9}));
+        queue.restore(new KosinskiModuleQueue.Snapshot(
+                List.of(), KosinskiModuleQueue.Phase.IDLE, null, writes, writes));
+        var merged = List.of(new KosinskiModuleQueue.DmaWriteState(0, new byte[] {0, 8, 2, 3, 4, 5, 9, 7}));
+        var snapshot = queue.capture();
+        assertEquals(merged, snapshot.baselines());
+        assertEquals(merged, snapshot.appliedWrites());
+    }
+
     @Test void snapshotUsesReplacementLevelPatternMemoryWithoutReapplyingThePreviousActsArt() {
         var target = new MutableTarget(sequence(16));
         var queue = new KosinskiModuleQueue();
