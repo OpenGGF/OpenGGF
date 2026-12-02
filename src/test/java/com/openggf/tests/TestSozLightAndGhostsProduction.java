@@ -55,6 +55,24 @@ class TestSozLightAndGhostsProduction {
         assertFalse(find(SozLightSwitchObjectInstance.class).isPlayerHeld(f.sprite()));
         assertNotNull(level.getObjectRenderManager().getRenderer(Sonic3kObjectArtKeys.SOZ_LIGHT_SWITCH));
     }
+    @Test void capsuleTopLandingUsesItsNativeWidthByte() {
+        var fixture = HeadlessTestFixture.builder().withSkippedZoneIntro().withZoneAndAct(8, 1)
+                .startPosition((short) 0xB50, (short) 0x380).startPositionIsCentre()
+                .withFreshLevelStartLifecycle().build();
+        fixture.stepIdleFrames(3);
+        var capsule = find(SozHyudoroCapsuleObjectInstance.class);
+        var player = fixture.sprite();
+        NativePositionOps.writeXPosResetSubpixel(player, capsule.getX() + 0x25);
+        NativePositionOps.writeYPosResetSubpixel(player, capsule.getY() - 0x18 - player.getYRadius() - 3);
+        player.setAir(true);
+        player.setYSpeed((short) 0x400);
+        player.setXSpeed((short) 0);
+        fixture.stepIdleFrames(1);
+        assertSame(capsule, GameServices.level().getObjectManager().getRidingObject(player));
+        assertFalse(player.getAir());
+        assertEquals(0, player.getYSpeed());
+    }
+
     @Test void capsuleButtonOpensCheckpointAndRecreatesEscapeGraph() {
         var f=HeadlessTestFixture.builder().withSkippedZoneIntro().withZoneAndAct(8,1).startPosition((short)0xB50,(short)0x380)
                 .startPositionIsCentre().withFreshLevelStartLifecycle().build();

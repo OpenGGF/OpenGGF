@@ -15,6 +15,7 @@ import com.openggf.game.sonic3k.objects.FbzDezPlayerLauncherObjectInstance;
 import com.openggf.game.sonic3k.objects.DoorObjectInstance;
 import com.openggf.game.sonic3k.objects.Mhz1CutsceneButtonInstance;
 import com.openggf.game.sonic3k.objects.MhzCurledVineObjectInstance;
+import com.openggf.game.sonic3k.objects.PachinkoFlipperObjectInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kSpringObjectInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.camera.Camera;
@@ -1250,6 +1251,26 @@ class TestSidekickCpuDespawnParity {
         assertTrue(tails.getAir());
         assertEquals(0x0006, controller.getDiagnosticInteractId(),
                 "sub_13ECA does not clear Tails_CPU_interact; the prior 0x0006 latch is preserved");
+    }
+
+    @Test
+    void s3kFirstOffscreenFlipperRideDespawnsBeforeLatchingTheNewCodeWord() {
+        TestableSprite sonic = new TestableSprite("sonic");
+        TestableSprite tails = new TestableSprite("tails_p2");
+        tails.useGameRules(GameRules.SONIC_3K);
+        tails.setCpuControlled(true);
+        SidekickCpuController controller = new SidekickCpuController(tails, sonic);
+        controller.hydrateFromRomCpuState(6, 0, 0, 0, false, 0, 0);
+        tails.setLatchedSolidObject(0xE7, new PachinkoFlipperObjectInstance(
+                new ObjectSpawn(0x100, 0x100, 0xE7, 0, 0, false, 0)));
+        tails.setOnObject(true);
+        tails.setRenderFlagOnScreen(false);
+
+        controller.update(1);
+
+        assertEquals(SidekickCpuController.State.CATCH_UP_FLIGHT, controller.getState());
+        assertEquals((short) 0x7F00, tails.getCentreX());
+        assertEquals(0, controller.getDiagnosticInteractId());
     }
 
     @Test

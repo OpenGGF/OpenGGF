@@ -131169,3 +131169,391 @@ field differences are on row 12655. The five green stock controls
 stay green. Stock Act 1 level select retains the independently attributed
 Obj64 difference at row 1268 in the composition and passes on the lane
 branch. KiS2 MTZ2 remains at row 9540.
+
+80 of 86 focused checks passed, including the startup regression, the
+carried-state resolution suite, and the AIZ keep-green set. The other
+seven replay reports match baseline with zero skips or execution errors.
+See the [AIZ2 validation record](../architecture/validation/levels/s3k-aiz2.md#standalone-spike-startup--2026-12-01).
+
+## 2026-12-01 — Pachinko retained ring touch order
+
+Pachinko 1 moves from row 180 `rings` (262 / 263) to row 1602 `tails_x`
+(`$7F00` / `$0084`) against `f531715b50`. The gate completes with 2,907
+comparisons. The only change is the disappearance of the row 180 ring error
+(487 to 486 groups). Item orbs and attracted rings share the retained dynamic
+touch list in slot order, as published by `loc_4A31A`
+(`sonic3k.asm:96890-96897`) and `loc_1A8C6` (`sonic3k.asm:35780-35787`).
+The component regression checks the earlier orb's priority and release.
+
+107 of 110 focused checks passed without skips or execution errors. The AIZ
+opening and keep-green tests, AIZ2 forest loop, and rewind checks passed.
+Pachinko 2, Pachinko 3, and the AIZ zone slice reports match their lane baselines.
+A separate local run with L2's AIZ2 boss fixes cleared the zone slice with
+26,041 comparisons. See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-retained-ring-touch-order--2026-12-01).
+
+## 2026-12-01 — Pachinko flipper input and offscreen Tails
+
+Against `8bef5d00e9`, Pachinko 1 advances from row 1602 `tails_x` to row
+2889 `y` (486 to 2 error groups, 2,907 comparisons). Pachinko 2 advances
+from row 1477 `tails_cpu_ctrl2_held` to row 2834 `tails_x_speed`
+(237 to 56 groups, 3,571 comparisons). Both reach their complete gates.
+Pachinko 1 removes 17,607 divergent pairs. Pachinko 2 removes 10,351
+and adds 2,027 on already-divergent rows at or after 2834.
+
+The flipper supplies `loc_49C8A`'s code word on an offscreen ride and
+keeps the logical pad available while it owns movement. The triangle
+bumper uses the unconditional P2 dispatch of `SolidObjectFull2`. Three
+paired component witnesses and 222 of 224 focused checks passed with
+the candidate. AIZ opening, AIZ1 skip, the AIZ2 forest loop, and Pachinko
+3 remain green. See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-flipper-input-and-offscreen-tails--2026-12-01).
+
+## 2026-12-01 — Pachinko trap slot and vertical retirement
+
+Against `9433d15c25`, Pachinko 1 goes green from row 2889 `y` (2 groups,
+122 divergent frame/field pairs). Pachinko 2 goes green from row 2834
+sidekick X speed (56 groups, 5,354 pairs). The gates complete with 2,907
+and 3,571 comparisons, with zero added pairs. Pachinko 3 and the opening
+AIZ replay retain their passing reports. All 183 focused tests pass.
+
+`loc_6A8A` reserves the trap's native slot before layout allocation.
+`loc_49B22` retires triangles, flippers and platforms after their final
+solid pass. The triangle-only control cleared Pachinko 1 but reopened
+Pachinko 2 row 469. The full composition restores the earlier slot
+order and clears the stale bounce. See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-trap-slot-and-vertical-retirement--2026-12-01).
+
+## 2026-12-01 — AIZ1 star-post return and SOZ contact frontiers
+
+On lane base `26235cdb56` with these changes, the queued focused command
+used Java 25 and the verified S3K ROM:
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestSozLightAndGhostsProduction,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-aiz-starpost-soz-capsule \
+  -Dopenggf.trace.reports=target/trace-l8-aiz-starpost-soz-capsule test -B
+```
+
+Compared with fleet baseline `f875283ace`:
+
+| Replay | First error before | First error after | Error groups | Compared rows |
+| --- | --- | --- | --- | --- |
+| Sonic and Tails SOZ1 | 5104 Y speed, `-$38/+$38` | 6399 Tails X, `$142E/$7F00` | 3,589 → 2,385 | 17,646 of 17,767 |
+| Sonic and Tails SOZ2 | 9349 Y speed, `$0000/$05D8` | 22206 camera Y, `$06B8/$06B7` | 4,537 → 877 | 30,176 of 30,322 |
+
+Both comparison gates completed. The run passed 70 of 72 tests with two
+remaining replay assertions, zero execution errors and zero skips. AIZ1
+intro skip, both level-loading classes, bootstrap and decoding checks,
+the AIZ2 forest-loop test, and the opening AIZ replay all passed. The opening
+AIZ replay compared all 2,290 rows without divergence.
+
+The AIZ1 checkpoint test runs a death reload with intros enabled. The SOZ2
+capsule test lands Sonic at the edge of its native top surface. A single
+Java 25 overlay run with the SOZ1 candidate and original lane classpath
+reproduced frame 6399 and passed all 33 selected SOZ badnik, destruction
+and explosion component cases. A separate focused run repeated the pending
+Skorp contact after forced rewind recreation. Each new regression failed
+on the lane parent before its correction.
+
+The next SOZ1 frame matches the powered-leader catch-up gate changed by L11
+`34bb4dfc3e`. That composition still needs a replay measurement. The next SOZ2 frame is the bridge conversion from
+`loc_2095E` to `Obj_PlatformCollapseWaitHandlePlayer` while the ROM still
+holds Sonic's standing bit. The [AIZ1](../architecture/validation/levels/s3k-aiz1-sonic.md#star-post-death-return),
+[SOZ1](../architecture/validation/levels/s3k-soz-act1.md#hyper-attack-contact-2026-12-01)
+and [SOZ2](../architecture/validation/levels/s3k-soz-act2.md#hyudoro-capsule-edge-landing-2026-12-01)
+matrices record the focused witnesses.
+
+## 2026-12-02 — SOZ bridge collapse and Super reversion composition
+
+The bridge keeps its riders as the collapse fragments are created.
+`Obj_PlatformCollapseWaitHandlePlayer` releases each rider and clears
+its object standing bit when the wave reaches that rider. The focused
+witness exercises both dispatches through the object manager with Sonic
+at the exclusive edge of the bridge's solid window. See the
+[SOZ2 validation matrix](../architecture/validation/levels/s3k-soz-act2.md).
+
+With the bridge change on `d88655e579`, the focused replay used Java 25
+and the verified S3K ROM:
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestS3kCollapsingBridgeParity,TestSozConnectedMechanismsProduction,TestCampaignNativeFactories,TestS3kAttractedRingAwardPhase,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-resume-soz-bridge \
+  -Dopenggf.trace.reports=target/trace-l8-resume-soz-bridge test -B
+```
+
+| Replay | First error before | First error after | Error groups | Compared rows |
+| --- | --- | --- | --- | --- |
+| Sonic and Tails SOZ1 | 6399 Tails X, `$142E/$7F00` | 6399 Tails X, `$142E/$7F00` | 2,385 → 2,385 | 17,646 of 17,767 |
+| Sonic and Tails SOZ2 | 22206 camera Y, `$06B8/$06B7` | 23945 Tails X, `$7F00/$32D1` | 877 → 874 | 30,176 of 30,322 |
+
+Both gates completed. The run passed 177 of 179 tests with two
+remaining replay assertions, zero execution errors and zero skips.
+SOZ2 removed 26 divergent frame and field pairs
+with zero additions. The opening AIZ replay compared all 2,290 rows
+without divergence. AIZ1 skip, the AIZ2 forest-loop regression, the
+S3K loading, bootstrap and decoding checks, the SOZ mechanism and bridge
+checks, and the attracted-ring rewind witness passed.
+
+A separate SOZ1 replay composed L11's Tails catch-up fix
+`34bb4dfc3e` and L12's Super reversion fix `553046da74` on
+`55d0da348f` in a disposable checkout. Catch-up advances the replay
+from 6399 to 9445, where the player mapping is `$96/$98` and the
+error count is 1,671 groups. Super reversion advances it to frame
+11893, where the status byte is `$29/$09` and the count is 1,668.
+The second composition removes 16 divergent frame and field pairs with
+zero additions. The comparison gate is 17,646 of 17,767 in both runs.
+
+## 2026-12-02 — Sandopolis block push and Tails recovery
+
+On `d9392f9a89` plus `34bb4dfc3e` and `553046da74`, SOZ1 first
+differs at row 11893. The per-slot observer shows the invisible block
+moving grounded Sonic sideways by 14 pixels without setting push.
+The later Rockn shell only carries his Y position. The grounded
+underside escape in `loc_1E134` branches to the ordinary side helper
+and `loc_1E06E` sets push even when Sonic moves away. With the
+invisible-block provider change, the composed replay advances to
+row 11909 Y (`$053D/$0553`), from 1,668 to 1,664 groups. It removes
+18 divergent frame and field pairs and adds none. Both runs compared
+17,646 of 17,767 rows and completed their gates.
+
+In SOZ2, the recorded Sandworm warning occupies Tails' retained slot 24
+by row 23206. The engine has the same live object and supplies no word
+before this change. `sub_13EFC` reads the object's `$0008` code word
+and retains it when Tails moves off the object. The loop fallthrough raises
+his on-object status without replacing his interaction pointer. The
+off-screen CPU comparison on row 23945 detects that slot 51 is empty.
+The production witness forms the same read, retain and compare sequence
+with a placed Sandworm. See the [SOZ1](../architecture/validation/levels/s3k-soz-act1.md#invisible-block-push-while-riding-2026-12-02)
+and [SOZ2](../architecture/validation/levels/s3k-soz-act2.md#sandworm-slot-reuse-and-tails-recovery-2026-12-02)
+validation records.
+
+The focused Java 25 qualification used the verified S3K ROM.
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestS3kLiveInteractSlotProduction,TestSidekickCpuDespawnParity,TestSozBadnikProduction,TestSozRecoverySupportProduction,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-sandworm \
+  -Dopenggf.trace.reports=target/trace-l8-sandworm test -B
+```
+
+| Replay on the lane | First error before | First error after | Error groups | Compared rows |
+| --- | --- | --- | --- | --- |
+| Sonic and Tails SOZ1 | 6399 Tails X, `$142E/$7F00` | 6399 Tails X, `$142E/$7F00` | 2,385 → 2,381 | 17,646 of 17,767 |
+| Sonic and Tails SOZ2 | 23945 Tails X, `$7F00/$32D1` | 24505 rings, 186/185 | 874 → 9 | 30,176 of 30,322 |
+
+The combined qualification on `d9392f9a89` passed 151 of 153 tests.
+Both SOZ replays completed their gates with the later assertions shown
+above, zero skips and zero execution errors. SOZ1 removed the same 18
+frame and field pairs as the composition. SOZ2 removed 26,962 pairs.
+Both added zero pairs. AIZ opening matched all 2,290 rows. AIZ1 skip,
+the AIZ2 forest loop, S3K loading, bootstrap and decoding, and all
+selected SOZ and sidekick component cases passed. Both new component
+witnesses failed on the lane parent at the corresponding push or
+interact-word check.
+
+## 2026-12-02 — Sandopolis rappel rider ring collection
+
+On `35d0d4e084`, SOZ2 first differs at frame 24505, when the cartridge
+count is 186 and the engine count is 185. Both riders finish frame
+24504 at `($2F79,$0764)`. The placed ring at `($2F78,$0776)` reaches
+Tails' touch box because his Y radius is `$0F`. The rappel setup gives
+him `$03` object control and holds movement. `loc_138E4`
+(`sonic3k.asm:26302-26309`) still calls `TouchResponse`, which runs
+the placed-ring scan (`sonic3k.asm:20646-20649`). The engine rejected
+CPU-controlled riders even when touch was enabled. The scoped player-slot
+gate uses native touch eligibility. The [rappel rider ring witness](../architecture/validation/levels/s3k-soz-act2.md#rappel-wire-rider-ring-collection-2026-12-02)
+fails on the parent and passes with the change.
+
+The engine's player-slot probe observed the same eligibility gap at frames
+24631, 24885 and 25012. The lane advances from frame 24505 to frame 28839,
+where player mapping is `$0096/$0097`. Error groups drop from nine to five.
+The change removes exactly four ring frame and field pairs and adds zero.
+With L11 `34bb4dfc3e` and L12 `553046da74` composed onto the lane, SOZ2
+matches all 30,176 compared rows at the 30,322-row gate. The composition
+also removes the 27 Super reversion mapping differences and adds zero pairs.
+
+The lane qualification used Java 25 and the verified S3K ROM.
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestRingManager,TestS3kAttractedRingAwardPhase,TestSozSwingAndWireProduction,TestSozBadnikProduction,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-soz-next \
+  -Dopenggf.trace.reports=target/trace-l8-soz-next test -B
+```
+
+135 of 137 cases passed. Both SOZ traces completed their comparison gates.
+SOZ2 has the five mapping groups above on the lane alone. SOZ1's lane-only
+frame 6399 assertion and all 2,381 groups are unchanged. The run has zero
+skips and zero execution errors. AIZ opening matches all 2,290 rows, and
+AIZ1 skip, the AIZ2 forest loop and all selected component cases pass.
+
+SOZ1 on the same two dependencies still first differs at frame 11909.
+Sonic enters `Player_HitLeftWall`'s engine counterpart at `($25EA,$053D)`.
+The wall probe moves him to `$260A` and the ceiling probe then moves him to
+`$0553` before any object runs. The Rockn shell in slot 11 then writes
+`$25F1` to X. The cartridge finishes at `($25F5,$053D)` with Y speed `$0038`
+and Sonic airborne. A scratch trial of the `$14` ceiling-depth branch
+(`Player_HitCeiling` and `loc_12054`, `sonic3k.asm:24211-24240`)
+keeps Y at `$053D` but leaves X at `$260A`. The shell then lands Sonic and
+clears his Y speed. The trial stays at frame 11909 and increases the error
+groups from 1,664 to 2,090 at the same 17,646 of 17,767 comparison gate.
+The movement quadrant disables the right sensor before collision dispatch.
+A cold SOZ terrain probe at `($260A,$053D)` with that sensor enabled
+returns `-21` on both collision paths, giving the cartridge X position
+`$25F5`. The ROM explicitly calls `CheckRightWallDist` from `loc_12054`
+at this boundary (`sonic3k.asm:24232-24240`).
+
+## 2026-12-02 — Sandopolis leftward air ceiling fallback
+
+The S3K terrain policy takes the native right-wall branch when a leftward
+ceiling probe finds depth `$14` or greater. This dispatch admits the
+opposite sensor for one scan. It leaves the quadrant's original mask,
+the Y position and vertical and ground speeds intact. The
+[depth boundary witness](../architecture/validation/levels/s3k-soz-act1.md#leftward-air-ceiling-overlap-2026-12-02)
+fails at the parent's 20-pixel Y correction and passes with the fallback.
+
+On `35d0d4e084` plus `34bb4dfc3e` and `553046da74`, the terrain change
+moves SOZ1 from frame 11909 Y (`$053D/$0553`) to frame 11911 ground speed
+(`$0000/$0038`). Error groups drop from 1,664 to 615 at the same 17,646
+of 17,767 comparison gate. The change removes 132,191 divergent frames
+and fields and adds 2,479 later pairs, starting with Tails' CPU routine
+at frame 13470. SOZ2 still matches all 30,176 compared rows with the
+terrain change, `7d2e04d247` and both dependencies. AIZ opening matches
+2,290 rows with the terrain change. The console witness selection passes
+129 of 129 cases with zero skips, including DEZ reverse gravity and the
+AIZ1 skip and AIZ2 forest-loop controls.
+
+The lane qualification command used Java 25 and the verified S3K ROM.
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestCollisionSystemAirLanding,TestS3kReverseGravityDezCorridor,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-soz-left-fallback \
+  -Dopenggf.trace.reports=target/trace-l8-soz-left-fallback test -B
+```
+
+130 of 132 cases passed with zero skips and zero execution errors. On the
+lane alone, SOZ1 retains the earlier frame 6399 Tails X assertion. It
+falls from 2,381 to 1,835 groups and removes 109,074 pairs while adding
+5,572 later pairs beginning at frame 12015. SOZ2's five frame 28839 and
+later mapping groups are identical on the lane. Both comparison gates
+complete. All selected component cases and the AIZ opening pass.
+
+## 2026-12-02 — Sandopolis Rockn shell left-side stop
+
+`loc_8EF3C` (`sonic3k.asm:195417-195431`) runs `SolidObjectFull`
+for the Rockn shell. On the left side, `loc_1E042`
+(`sonic3k.asm:41513-41528`) clears ground and X speeds when the player
+has a nonzero overlap and X speed is zero or positive. Zero overlap
+skips the velocity write. The [placed shell witness](../architecture/validation/levels/s3k-soz-act1.md#rockn-shell-left-side-stop-2026-12-02)
+fails on the parent at the three-pixel overlap with ground speed `$0038`.
+The shell enables the existing left-side rule. Both overlap and exact-edge
+controls pass.
+
+On `056e2cde05` plus `34bb4dfc3e` and `553046da74`, Sonic reaches the
+Rockn shell in slot 11 at `($25F5,$053E)` with X speed zero and ground
+speed `$0038`. The unmodified shell moves him left to `$25F2` and retains
+ground speed. Adding the runtime from L1 `a2dbf44f04` produces the same
+615 error groups at the complete 17,646 of 17,767 comparison gate.
+L12 `4fbb60b3e0` has the same conversion-frame gate and owner-specific
+rider release as the lane for the applicable bridge behavior.
+
+The lane qualification command used Java 25 and the verified S3K ROM.
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestSozBadnikProduction,TestSonic3kInvisibleBlockObjectInstance,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-soz-inertia \
+  -Dopenggf.trace.reports=target/trace-l8-soz-inertia test -B
+```
+
+83 of 85 cases passed with zero skips and zero execution errors. On the
+lane alone, SOZ1 retains the frame 6399 Tails X assertion. It falls from
+1,835 to 1,824 error groups, removing 30 field and row pairs with zero
+additions. SOZ2's five remaining mapping groups are identical. Both
+comparison gates complete. AIZ opening matches all 2,290 rows, and all
+selected component cases pass.
+
+The composed shell change advances SOZ1 from frame 11911 ground speed
+(`$0000/$0038`) to frame 13470 Tails X (`$2ECA/$7F00`). Grouped errors
+drop from 615 to 604 at the same complete comparison gate. It removes
+19 ground-speed and 11 mapping frame and row pairs and adds zero.
+Adding the published L1 `67af9fc7ce` capsule dispatch and L12 `c46f89248b`
+star orbit changes to the L1 arm produces identical error groups.
+
+All 2,479 pairs first exposed by the terrain fallback remain after the
+shell's speed and animation differences clear. At frame 13468 Tails
+retains slot 42 in both runs. It holds a Sandworm segment at
+`($2EF2,$0B5C)`. Native `loc_8EB8E` (`sonic3k.asm:195042-195054`)
+has code word `$0008`. The engine has no code word for this child and
+retains the old `$0004` latch. On frame 13469 the engine frees the slot
+while the ROM keeps `Obj_FlickerMove` (`sonic3k.asm:179086-179100`)
+in the same slot. On frame 13470 the engine's `sub_13EFC` equivalent
+compares `$0004` with zero and enters recovery. The ROM still reads
+`$0008` during its player pass, then installs `Delete_Current_Sprite`
+through `Go_Delete_Sprite_3` (`sonic3k.asm:179245-179249`). Native Tails
+enters recovery on frame 13471. The remaining difference has its own
+Sandworm child code-word and retirement sequence.
+
+### 2026-12-02 SOZ1 Sandworm body retirement
+
+With L11 `34bb4dfc3e` and L12 `553046da74` composed onto L8
+`94c5cbd8e8`, frame 13470 is the first differing comparison. The ROM trace
+shows the parent in slot 17 writing `Delete_Current_Sprite` on frame 13469.
+`Sprite_CheckDeleteTouch` (`sonic3k.asm:179103-179110`) calls
+`loc_85088` (`sonic3k.asm:179039-179048`), which sets the status bit that
+the body reads. Slot 42 runs `loc_8EB8E` (`sonic3k.asm:195042-195048`)
+and `Child_DrawTouch_Sprite_FlickerMove` (`sonic3k.asm:178227-178232`),
+changing to `Obj_FlickerMove` at the same position. The manager's generic
+range check previously freed the body on that dispatch.
+
+The Sandworm now owns the range and retirement of its head and body.
+The body publishes `$0008` until `Obj_FlickerMove` (`sonic3k.asm:179086-179100`)
+moves and calls `Go_Delete_Sprite_3` (`sonic3k.asm:179245-179249`).
+Tails reads `$0001` through
+`sub_13EFC` (`sonic3k.asm:26856-26883`) on the following frame, before
+`Delete_Current_Sprite` (`sonic3k.asm:36148-36164`) clears the slot.
+The placed-Sandworm witness fails against the previous early release and
+checks the occupied marker after rewind recreation.
+
+The matched replay keeps slot 42 at `($2EF2,$0B5C)` with code word
+`$0008` on frame 13469. The next object pass moves it to
+`($2EF1,$0B5B)` and writes `$0001`. Tails stays in routine `$06`
+at `($2ECA,$0B4D)` on frame 13470 and starts recovery in routine
+`$02` on frame 13471, when the body slot also clears.
+
+SOZ1 goes from 604 to 38 grouped errors at the same complete 17,646 of
+17,767 comparison gate, with 20,200 field and row pairs removed and zero
+added. Of the 2,479 pairs exposed by the leftward terrain fix, this change
+clears 2,475. Two player-animation and two rolling pairs remain at the
+bonus transition. The first remaining error is frame 17652 player X
+(`$0000/$3F01`, native/engine).
+
+The Java 25 qualification ran in the composed worktree using the verified
+locked-on ROM.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestSozBadnikProduction,TestS3kLiveInteractSlotProduction,TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dopenggf.surefire.reports=target/l8-sandworm/surefire \
+  -Dopenggf.trace.reports=target/l8-sandworm/trace test -B
+```
+
+89 of 90 cases passed. The sole assertion was the remaining SOZ1 bonus
+transition. Its comparison report matches the read-only observation.
+SOZ2 matched all 30,176 compared rows and AIZ opening matched all 2,290.
+The forest-loop and slot witnesses passed, with zero skips or execution
+errors in the selection.

@@ -63,16 +63,51 @@ under the matching area heading; see the
   `GameplayCaptureTool --interactive-pacing --interpolation` films the same
   renderer at 60 fps.
 
-- **Angel Island Act 1 saved returns** select the post-intro resources and
-  skip the plane cutscene.
 - Sonic 2 and Sonic 3 & Knuckles retain the terrain wall correction on
   the frame a spindash releases.
+
+- **Angel Island Act 1 saved returns and star-post restarts** select the
+  post-intro resources and skip the plane cutscene.
+
+- **Sandopolis Act 2's Hyudoro capsule** lets players land on the full
+  top surface measured by the original game's collision routine.
+
+- **Collapsing bridges** keep their riders on the frame the bridge breaks.
+  The following collapse-wave update releases each rider at the original boundary.
+
+- **Sandworm sand effects** supply their original slot code to Tails, so
+  his off-screen recovery can detect when the slot he remembers becomes empty.
+
+- **Tails collects placed rings while riding Sandopolis rappel wires** when
+  the object's control permits his touch scan.
+
+- **Leftward jumps into deep ceiling overlaps** in Sonic 3 & Knuckles use
+  the original right-wall check, preserving the player's vertical position.
+
+- **Rockn shells** clear ground speed on a left-side hit even when terrain
+  has already stopped horizontal movement.
+
+- **Sandworm bodies** keep their slots through the original off-screen
+  retirement sequence, so Tails begins recovery when the delete marker appears.
+
+- **Sonic 3 & Knuckles invisible blocks** keep the original push response
+  when a grounded player slips sideways from under an edge.
+
+- **Hyper attacks** preserve a defeated enemy's contact until its explosion
+  initializes, allowing the original rebound when Sonic also touches it.
 
 - **Pachinko orbs** leave the board's active object slots when the camera
   moves past their vertical range, freeing the slots for later objects.
   Magnet orbs release riders into normal airborne roll. Flippers set the
   original roll position on contact and release riders as soon as they ride
   off the edge.
+  Attracted rings and item orbs share the slot-ordered touch scan. An earlier
+  orb can delay the ring pickup until the next frame.
+  Flippers preserve the logical pad and expose their native ride identity
+  to Tails. Triangle bumpers can bounce Tails outside the viewport.
+  The energy trap claims its original slot before layout objects load.
+  Triangle bumpers, flippers and platforms leave the board at the native
+  vertical boundary.
 
 - **Lava Reef doors** clear the player’s pushing state when an opening door moves out of contact.
 

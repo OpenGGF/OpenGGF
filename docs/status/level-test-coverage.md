@@ -525,6 +525,8 @@ Act2 boundary and wider route/configuration/lifecycle products remain open.
 
 AIZ1 saved-return entry (2026-12-01): the [Act 1 matrix](../architecture/validation/levels/s3k-aiz1-sonic.md#saved-return-bootstrap--2026-12-01) covers a declared Sonic-and-Tails return with intros enabled. The replay continues to the retained rock placement boundary. Full return-world coverage remains open.
 
+The same matrix covers the [AIZ1 star-post death return](../architecture/validation/levels/s3k-aiz1-sonic.md#star-post-death-return) with intros enabled and checks the post-intro load block after checkpoint activation.
+
 AIZ foreground plant visibility (2026-10-29): the [Act 1 maintenance matrix](../architecture/validation/levels/s3k-aiz1-sonic.md#foreground-plant-visibility-2026-10-29) adds projected whole-object culling, partial visibility and variant/viewport edges, with a reproduced baseline Sonic+Tails sprite dropout. The three culling cases and 192 feature/API cases pass with no skips; the corrected positioned capture restores the sprite with unchanged recorded state. Final focused/guard runs retain only the matched pre-existing HCZ fan-reference coverage failure described in the linked record. The optional shared scanline budget is a presentation preference; native pixel parity, broader routes/donors/teams and fresh whole-world rewind coverage remain open.
 
 DEZ Spikebonker creation (2026-10-29): the [Act 1 maintenance matrix](../architecture/validation/levels/s3k-dez-act1.md#spikebonker-creation-and-the-original-cold-opening--2026-10-29) adds native-source creation, first companion contact and actual recreation/forward checks. The cold witness uses 200 original Sonic+Tails inputs at native320 with no donor; wider route/configuration obligations and Act 2 incoming qualification remain open. The [shared Act 2 note](../architecture/validation/levels/s3k-dez-act2.md#shared-spikebonker-creation-maintenance--2026-10-29) records that inherited scope.
@@ -697,8 +699,12 @@ Pachinko vertical orb lifetime (2026-12-01): the [focused bonus evidence](../arc
 covers the vertical streaming boundary for the item and magnet orbs.
 The [flipper rider checks](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-flipper-rider-transitions--2026-12-01)
 cover landing from a magnet release, the first-lock offset, and a single
-rider detaching while the other remains locked. The remaining paired replay
-frontiers start at row 180 in Pachinko 1 and row 1477 in Pachinko 2.
+rider detaching while the other remains locked. The [retained ring touch check](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-retained-ring-touch-order--2026-12-01)
+covers an item orb taking precedence over an attracted ring. The [flipper and
+triangle checks](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-flipper-input-and-offscreen-tails--2026-12-01)
+cover offscreen catch-up, the delayed launch press and offscreen bumper contact.
+The [native trap slot and vertical lifetime checks](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-trap-slot-and-vertical-retirement--2026-12-01)
+clear the remaining comparisons in all three Sonic and Tails Pachinko replays.
 
 Exact original AIZ standing SST (2026-10-17): the [AIZ2 certificate](../architecture/validation/levels/s3k-aiz2.md#original-fullrun-normal-bridge-standing-sst--2026-10-17)
 qualifies native320 Sonic + CPU Tails rows9510–9513 at SST12, including the actual
@@ -1061,6 +1067,24 @@ The existing encounter and rewind test covers the ordinary queue and child
 graph. The powered Knuckles SOZ replay reaches the full comparison gate with
 an earlier ring and queue discrepancy. Broader route products and presentation
 coverage remain open. See the [trace frontier log](trace-frontier-log.md#2026-12-01--sandopolis-miniboss-kosm-admission).
+
+The SOZ2 [Hyudoro capsule check](../architecture/validation/levels/s3k-soz-act2.md#hyudoro-capsule-edge-landing-2026-12-01) covers Sonic's ride and velocity at the edge of the native top surface.
+
+The SOZ2 [bridge collapse check](../architecture/validation/levels/s3k-soz-act2.md#bridge-collapse-rider-release-2026-12-01) covers retained standing on the conversion frame and release on the following collapse-wave dispatch.
+
+The SOZ2 [Sandworm slot reuse check](../architecture/validation/levels/s3k-soz-act2.md#sandworm-slot-reuse-and-tails-recovery-2026-12-02) covers the live warning code, the retained Tails CPU word and recovery after the slot clears.
+
+The SOZ2 [rappel rider ring check](../architecture/validation/levels/s3k-soz-act2.md#rappel-wire-rider-ring-collection-2026-12-02) covers Tails collecting a placed ring while the wire owns movement and permits his touch scan.
+
+The SOZ1 [Hyper attack check](../architecture/validation/levels/s3k-soz-act1.md#hyper-attack-contact-2026-12-01) covers a placed Skorp's same-slot explosion, repeat contact and rewind recreation.
+
+The SOZ1 [invisible block check](../architecture/validation/levels/s3k-soz-act1.md#invisible-block-push-while-riding-2026-12-02) covers the block's underside edge and the later Rockn shell ride.
+
+The SOZ1 [leftward air ceiling check](../architecture/validation/levels/s3k-soz-act1.md#leftward-air-ceiling-overlap-2026-12-02) covers right-wall separation at the `$14` depth boundary after Sonic leaves the shell.
+
+The SOZ1 [Rockn shell left-side check](../architecture/validation/levels/s3k-soz-act1.md#rockn-shell-left-side-stop-2026-12-02) covers retained ground speed on the exact edge and the speed clear on a three-pixel overlap.
+
+The SOZ1 [Sandworm retirement check](../architecture/validation/levels/s3k-soz-act1.md#sandworm-slot-retirement-2026-12-02) covers parent and body slot ownership, the live delete marker and its next dispatch after rewind.
 
 SOZ1 Knuckles bonus-route follow-up (2026-10-21): the
 [Act 1 matrix](../architecture/validation/levels/s3k-soz-act1.md#natural-knuckles-glowing-sphere-release-2026-10-21)

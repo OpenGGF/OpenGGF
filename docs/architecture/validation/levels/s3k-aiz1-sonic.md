@@ -1213,3 +1213,13 @@ the normal viewport and team, through the rock contact. Retained placement
 state and broader return-world and presentation coverage remain open.
 
 [Lane replay results](../../../status/trace-frontier-log.md#aiz1-saved-return-bootstrap--2026-12-01)
+
+### Star-post death return
+
+`TestSonic3kBootstrapResolver#resolvesPostIntroBootstrapForAizStarPostDeath`
+loads AIZ1 with intros enabled, verifies that a zero checkpoint index still
+selects the intro with an activation mark present, then reloads through the
+production checkpoint-death path. The saved index selects the post-intro load
+block and the recreated AIZ event handler skips the plane. `LoadLevelLoadBlock`
+(`sonic3k.asm:9737-9746`) and `SpawnLevelMainSprites` (`sonic3k.asm:8143-8158`)
+both test `Last_star_post_hit`.

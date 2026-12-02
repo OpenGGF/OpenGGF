@@ -187,6 +187,7 @@ public class TestPachinkoFlipperObjectInstance {
         // must be released on the following update().
         flipper.update(2, player);
         verify(player).setPinballSpeedLock(false);
-        verify(player).setControlLocked(false);
+        // The flipper owns object_control bit 0 and leaves Ctrl_1_locked alone.
+        verify(player, never()).setControlLocked(anyBoolean());
     }
 }
