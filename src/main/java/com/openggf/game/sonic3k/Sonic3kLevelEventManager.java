@@ -65,6 +65,7 @@ import com.openggf.game.sonic3k.objects.IczSnowboardIntroInstance;
 import com.openggf.game.sonic3k.objects.Lbz1GroundLaunchIntroInstance;
 import com.openggf.game.sonic3k.objects.LevelIntroPlayerRunInstance;
 import com.openggf.game.sonic3k.objects.MgzDrillingRobotnikInstance;
+import com.openggf.game.sonic3k.objects.HczMinibossEndSignControl;
 import com.openggf.game.sonic3k.objects.S3kBossDefeatSignpostFlow;
 import com.openggf.game.sonic3k.objects.MhzPollenSpawnerInstance;
 import com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss2Instance;
@@ -633,6 +634,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
                 instanceof Sonic3kTitleCardManager titleCard
                 && titleCard.hasPublishedInLevelRuntimeArtAdmission();
         if (hczPendingPostTransitionCutscene && hczEvents != null
+                && !hasNativeHczPostResultsOwner()
                 && !GameServices.gameState().isEndOfLevelActive()
                 && hczTitleCardProvider.ownsInLevelPlayerControlLock()
                 && (!hczTitleCardProvider.isOverlayActive()
@@ -2137,8 +2139,8 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
 
     @Override
     public boolean restorePendingPostResultsPlayerControl() {
-        boolean titleCardCompletionFlagStillOwned = hczPendingPostTransitionCutscene;
-        if (hczPendingPostTransitionCutscene && hczEvents != null) {
+        boolean eventOwnedHczHandoff = hczPendingPostTransitionCutscene && !hasNativeHczPostResultsOwner();
+        if (eventOwnedHczHandoff && hczEvents != null) {
             hczEvents.restorePostResultsPlayerControl();
         }
         if (mgzPendingPostTransitionRelease) {
@@ -2154,7 +2156,21 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             // arrival from elapsed frames.
             releasePendingCnzPostTransition();
         }
-        return titleCardCompletionFlagStillOwned;
+        return eventOwnedHczHandoff;
+    }
+
+    private boolean hasNativeHczPostResultsOwner() {
+        var level = GameServices.levelOrNull();
+        var objects = level == null ? null : level.getObjectManager();
+        return HczMinibossEndSignControl.ownsPostResultsHandoff(objects);
+    }
+
+    /** loc_6A270 consumes the actual title-completion publication. */
+    public void startNativeHczPostTransitionCarriers() {
+        if (hczPendingPostTransitionCutscene && hczEvents != null) {
+            hczPendingPostTransitionCutscene = false;
+            hczEvents.startPostTransitionCarriers();
+        }
     }
 
     @Override
@@ -2248,7 +2264,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             // seamless handlers; native MGZ1 results does not retain it after
             // Load_Level, so clear that consumed transition signal here.
             GameServices.gameState().setEndOfLevelFlag(false);
-            mgzEvents.armAct2LevelSizeChange();
         }
 
         // Obj_EndSignControlAwaitStart (sonic3k.asm:180502-180508) calls
@@ -2258,6 +2273,9 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         boolean nativeControlOwnsRestore = objectManager != null
                 && objectManager.activeObjectsOfType(S3kBossDefeatSignpostFlow.class).stream()
                         .anyMatch(flow -> !flow.isDestroyed());
+        if (mgzEvents != null && !nativeControlOwnsRestore) {
+            mgzEvents.armAct2LevelSizeChange();
+        }
         PlayableEntity nativeP2 = playerQueryFromGameServices().nativeP2OrNull();
         AbstractPlayableSprite player = GameServices.camera().getFocusedSprite();
         if (player != null && !nativeControlOwnsRestore) {

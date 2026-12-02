@@ -2064,3 +2064,12 @@ The next frontier is4630 status_byte. The existing broader matrix gaps remain op
 lands on it, and uses controller input to drive it. The cases cover charge and
 release with CD, plus lowering, raising, and stopping the lift with Sonic 1.
 The other placements and cold donor routes remain open.
+
+## Opening door push release
+
+`TestSolidObjectManager#sonic3kOpeningDoorReleasesItsPushAtTheVerticalLimit`
+establishes a push against a closed door, triggers its first movement and
+checks that the contact owner clears the push and publishes the native
+animation word at the vertical miss. The Sonic+Tails segment matches past
+the previous door mismatch. Other configuration and route obligations
+remain open. [Replay evidence](../../../status/trace-frontier-log.md#2026-12-01--lrz-door-push-release)

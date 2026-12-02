@@ -1,5 +1,7 @@
 package com.openggf.level.objects;
 
+import com.openggf.camera.Camera;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.mutators.PlayableAudioEvents;
 import org.junit.jupiter.api.AfterEach;
@@ -16,6 +18,7 @@ import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.game.sonic2.objects.EggPrisonObjectInstance;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
 import com.openggf.game.sonic3k.objects.CnzCylinderInstance;
 import com.openggf.game.sonic1.objects.Sonic1CollapsingLedgeObjectInstance;
 import com.openggf.game.sonic3k.objects.AizTransitionFloorObjectInstance;
@@ -23,6 +26,7 @@ import com.openggf.game.sonic3k.objects.CnzTrapDoorInstance;
 import com.openggf.game.sonic3k.objects.IczTensionPlatformObjectInstance;
 import com.openggf.game.sonic3k.objects.LrzCollapsingBridgeInstance;
 import com.openggf.game.sonic3k.objects.SozSpawningSandBlocksObjectInstance;
+import com.openggf.game.sonic3k.objects.LrzDoorObjectInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.physics.Sensor;
 import com.openggf.physics.ObjectTerrainUtils;
@@ -1031,6 +1035,42 @@ public class TestSolidObjectManager {
     }
 
     @Test
+    void sonic3kOpeningDoorReleasesItsPushAtTheVerticalLimit() {
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        var door = new LrzDoorObjectInstance(new ObjectSpawn(100, 100, 0x19, 5, 0, false, 0));
+        ObjectManager manager = buildManager(door);
+        TestPlayableSprite player = new TestPlayableSprite((short) 0, (short) 0);
+        player.useGameRules(GameRules.SONIC_3K);
+        player.setWidth(20);
+        player.setHeight(38);
+        player.setAir(false);
+        player.setXSpeed((short) 0x100);
+        player.setCentreX((short) 74);
+        player.setCentreY((short) 154);
+        player.setAnimationId(5);
+        player.getAnimationManager().update(0);
+
+        manager.update(0, player, List.of(), 0, false, true, false);
+        assertTrue(player.getPushing(), "the closed door owns the push");
+        assertTrue(manager.hasObjectPushingBit(player));
+
+        Sonic3kLevelTriggerManager.setBit(5, 0);
+        try {
+            manager.update(0, player, List.of(), 1, false, true, false);
+        } finally {
+            Sonic3kLevelTriggerManager.clearAll(5);
+        }
+
+        // loc_1DFD6 (sonic3k.asm:41466-41480) rejects the exact vertical limit,
+        // reached when the opening step moves the door up one pixel.
+        assertEquals(99, door.getY());
+        assertFalse(player.getPushing());
+        assertFalse(manager.hasObjectPushingBit(player));
+        assertEquals(0, player.getAnimationId());
+        assertEquals(1, player.getAnimationManager().captureRewindState().lastAnimationId());
+    }
+
+    @Test
     public void sonic3kOffscreenSolidPushReleasePublishesNativeWalkRunAnimationWord() {
         GameModuleRegistry.setCurrent(new Sonic3kGameModule());
         ToggleOnScreenSolidObject object = new ToggleOnScreenSolidObject(
@@ -1098,6 +1138,52 @@ public class TestSolidObjectManager {
                 "S3K offscreen SolidObject_TestClearPush writes Walk to anim");
         assertEquals(1, player.getAnimationManager().captureRewindState().lastAnimationId(),
                 "the offscreen release writes Run to the adjacent prev_anim byte");
+    }
+
+    @Test
+    public void sonic3kDyingSolidPushReleasesWhenTheVerticalBoundsMiss() {
+        var module = new Sonic3kGameModule();
+        GameModuleRegistry.setCurrent(module);
+        int objectY = 100;
+        int halfHeight = 8;
+        var object = new ProfileBackedSolidObject(100, objectY,
+                SolidObjectParams.of(16, halfHeight, halfHeight),
+                SolidRoutineProfile.fullSolid(false, true, true));
+        var camera = new Camera(SonicConfigurationService.createStandalone());
+        var services = new TestObjectServices().withGameModule(module).withCamera(camera);
+        ObjectManager manager = buildManager(object, services);
+
+        var player = new TestPlayableSprite((short) 0, (short) 0);
+        player.useGameRules(GameRules.SONIC_3K);
+        player.setWidth(20);
+        player.setHeight(20);
+        player.setAir(false);
+        player.setXSpeed((short) 0x100);
+        player.setCentreX((short) 85);
+        player.setCentreY((short) 81);
+        manager.update(0, player, List.of(), 0, false, true, false);
+        assertTrue(manager.hasObjectPushingBit(player));
+
+        // Kill_Character leaves the object's push bit set. Dying rejects the
+        // overlapping solid, but a bounds miss reaches loc_1E0A2 first.
+        player.setDead(true);
+        player.setAir(true);
+        player.setPushing(false);
+        player.setAnimationId(0x18);
+        int firstOverlappingY = objectY - halfHeight - player.getYRadius() - 4;
+        player.setCentreX((short) 116); // SolidObjectFull2 includes the exact right edge.
+        player.setCentreY((short) firstOverlappingY);
+        manager.update(0, player, List.of(), 1, false, true, false);
+        assertEquals(0x18, player.getAnimationId());
+        assertTrue(manager.hasObjectPushingBit(player));
+
+        player.setCentreY((short) (firstOverlappingY - 1));
+        manager.update(0, player, List.of(), 2, false, true, false);
+        assertFalse(manager.hasObjectPushingBit(player));
+        assertEquals(0, player.getAnimationId());
+        assertEquals(1, player.getAnimationManager().captureRewindState().lastAnimationId());
+        assertEquals(firstOverlappingY - 1, player.getCentreY());
+        assertTrue(player.getDead());
     }
 
     @Test
@@ -2995,6 +3081,10 @@ public class TestSolidObjectManager {
     }
 
     private ObjectManager buildManager(ObjectInstance instance) {
+        return buildManager(instance, null);
+    }
+
+    private ObjectManager buildManager(ObjectInstance instance, ObjectServices services) {
         ObjectRegistry registry = new ObjectRegistry() {
             @Override
             public ObjectInstance create(ObjectSpawn spawn) {
@@ -3012,7 +3102,9 @@ public class TestSolidObjectManager {
             }
         };
 
-        ObjectManager objectManager = new ObjectManager(List.of(), registry, 0, null, null);
+        ObjectManager objectManager = services == null
+                ? new ObjectManager(List.of(), registry, 0, null, null)
+                : new ObjectManager(List.of(), registry, 0, null, null, null, services.camera(), services);
         objectManager.reset(0);
         objectManager.addDynamicObject(instance);
         return objectManager;

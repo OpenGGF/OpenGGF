@@ -269,6 +269,8 @@ class TestSonic3kMgz2CollapseEvents {
         assertTrue(solid.isSolidFor(null));
         assertTrue(solid.bypassesOffscreenSolidGate(),
                 "Obj_MGZ2LevelCollapseSolid calls SolidObjectFull2 even though its sprite is always invisible");
+        assertTrue(solid.suppressesObjectEdgeBalance(),
+                "Tails keeps Wait while standing near the edge of a carrier whose status has bit 7 set");
         assertTrue(solid.usesInclusiveRightEdge(),
                 "SolidObjectFull2 accepts the exact d1*2 right edge");
         assertTrue(solid.airborneStaleStandingBitReturnsNoContact(null),

@@ -128009,3 +128009,385 @@ class pass with the same production code. The two strict replay
 assertions are the remaining failures, with zero skips, execution
 errors or comparison warnings. Reports are in
 `target/l1-lrz-transition-resident-art`.
+
+### 2026-12-01 — LRZ door push release
+
+The opening door writes its new Y before calling `SolidObjectFull`
+(`loc_429A6`, sonic3k.asm:88094-88109). When contact reaches the vertical
+limit, `loc_1DFD6` (41466-41480) branches to `loc_1E0A2` (41557-41565)
+and reads the same object's push bit. Java used the moving spawn as the
+contact key and lost the bit. The door now uses the existing instance
+key. The regression creates real contact through the manager and checks
+the push and animation after the first one-pixel move.
+
+Tested the L1 handoff patch on local `9aefad7b23` over `ffd007d76c`, with
+the bridge lifetime prerequisite `a46c646a08`, verified S3K ROM and JDK 25:
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kSonicTailsLrzSegmentTraceReplay,TestSolidObjectManager,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/l2-lrz-door-reports \
+  -Dopenggf.trace.reports=target/l2-lrz-door-traces test -B
+```
+
+The comparison gate completes with 38,813 compared rows. First difference
+moves from frame 4630 `status_byte` (`$01/$21`) to frame 7033 `tails_y`
+(`$0794/$0795`). The report has 5,266 errors, zero warnings and zero
+bootstrap errors, against L1's gate-complete 5,272-error bridge-only
+comparison. The run passes 149 of 150 tests, with LRZ the only assertion
+failure, zero execution errors and zero skips. The bridge commit is a
+local verification prerequisite.
+
+### 2026-12-01 — HCZ end-boss water column capture
+
+`HCZEndBossColumn_ProcessPlayer` (`sonic3k.asm:141879-141890`) tests
+`invulnerability_timer` before the capture region. The engine used its
+combined damage-immunity query, so the column missed Super Sonic even
+though his hurt timer was zero. At HCZ4 frame 2008 the candidate captures
+at `$40B9,$07CE` and publishes `$0080,$0000` velocity, matching the
+cartridge. At the same row the baseline leaves Sonic at `$40B9,$07D0`
+with no capture. The focused witness fails on the baseline with an active
+invincibility power and cleared hurt timer. The candidate preserves the
+power and still rejects capture while the hurt timer is active.
+
+Matched reference and candidate runs used JDK 25 and the verified locked-on
+ROM. Baseline `dd1322c027` included the new focused witness and a read-only
+chain observer. All nine baseline level report bodies were identical to
+the previous checkpoint's chain comparison. The candidate also had L8's
+standalone object-startup runtime patch `f531715b50` locally for segment
+diagnosis. Its changes are confined to the standalone bootstrap method,
+which the continuous chain does not call.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dtest=TestS3kSonicTailsCompleteEmeraldRunChain,TestHczEndBossWaterColumnControlPolicy,TestHczEndBossTerminalOwnership,TestS3kHczEndBossGraphRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/l2-hcz-water-fix-reports \
+  -Dopenggf.trace.reports=target/l2-hcz-water-fix-traces test -B
+```
+
+The first non-camera mismatch in HCZ4 advances from frame 2008 `y` to frame
+2054 `x` (`$40D8/$40D9`) and the segment comparison falls from 24,129 to
+13,318 errors. The frame 940 camera mismatch persists. The eight preceding
+level reports match the baseline byte for byte. The chain compares the
+Marble Garden level segment and reaches the Carnival Night boundary at
+BK2 131870, where destination admission fails. The baseline stopped at
+Marble Garden admission at BK2 100896. The first non-camera MGZ difference
+is frame 18144 `sidekick_y` (`$07A3/$07A2`), with 69,933 errors in the
+newly compared segment. The HCZ-to-MGZ continuation retains live engine
+state.
+
+The selection passes 93 of 94 tests, including 60 S3K keep-green checks, 17
+water-column controls, 12 boss terminal checks and four boss graph rewind
+cases. The chain is the sole assertion failure, with zero execution errors
+or skips. Machine admission took about 1,825 seconds, internal Maven
+admission 363 seconds, and Maven execution 125 seconds.
+
+### 2026-12-01 — HCZ saved-return slot order and MGZ title lifetime
+
+At HCZ4 saved entry, `loc_62B6` (`sonic3k.asm:7762-7767`) allocates
+the title parent before camera setup and `Obj_TitleCardCreate`
+(62209-62245) allocates its four children. `loc_6468` (7880-7887) then
+loads and dispatches placements. The standalone saved return rebuilt
+the placement window without reserving slots 8–12. Native objects used
+bridge slot 8 and re-entering wall slot 21. The old engine used bridge
+slot 19 and re-entering wall slot 7. The vacant title slots shifted
+bridge admission. Independently, `HCZSpinningColumn_Display` (68201-68203)
+uses saved X `$3780` in `Sprite_OnScreen_Test2` (37321-37333). Using the
+moving X `$3776` freed slot 7 early, so the wall's re-entry took that
+slot. Reserving the title graph and retaining the column through its
+native anchor boundary restores bridge-before-wall contact. The focused
+saved-return test failed on the baseline with a column in title slot 8.
+The candidate passes that test and the column anchor lifetime regression.
+
+In MGZ, `loc_2DD06` (62753-62765) converts the results slot to a title.
+The four real children retire by frame 13845. `Obj_TitleCardWait2`
+(62289-62324) publishes completion on frame 13846, then the earlier
+EndSign slot starts the real gradual size workers on frame 13847
+(180511-180515, 180671-180706). The previous dispatch-count proxy finished
+four frames late. The retained title graph follows the same native poll
+as the MHZ transition. The earlier fresh title graph and first controller
+poll belong to level initialization. The focused MGZ/LBZ witness checks
+the retained slot, four child retirements, the next completion poll and
+one art lease.
+
+Matched standalone runs used Java 25, the verified locked-on ROM and L8's
+standalone startup patch `f531715b50` applied locally over `33998d9fbb`.
+The startup patch remains a separate checkpoint.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kSonicTailsHcz3SegmentTraceReplay,TestS3kSonicTailsHcz4SegmentTraceReplay,TestS3kSonicTailsMgzSegmentTraceReplay,TestS3kFreshTitleCardSstGraph,TestSonic3kFreshTitleSelection,TestHczSpinningColumnCachedRelease,TestS3kMgzLbzCarriedResultsTitleOwnership,TestMgzMinibossInstance,TestS3kAizResultsNativeTitleGraph,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/l2-return-title-fix-reports \
+  -Dopenggf.trace.reports=target/l2-return-title-fix-traces test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dtest=TestS3kSonicTailsCompleteEmeraldRunChain,TestS3kSonicTailsCompleteEmeraldRunPrefix,TestS3kReplayReferenceClosureIntegration \
+  -Dopenggf.surefire.reports=target/l2-return-title-chain-reports \
+  -Dopenggf.trace.reports=target/l2-return-title-chain-traces test -B
+```
+
+| Standalone trace | Baseline first error | Candidate first error | Error groups | Planned rows |
+| --- | --- | --- | --- | --- |
+| HCZ3 | 1413 `tails_animation_id` `$0000/$0018` | 1413, same field and values | 10 → 10 | 5,393 |
+| HCZ4 | 570 `status_byte` `$28/$08` | 940 `camera_x` `$3941/$3940` | 243 → 242 | 3,687 |
+| MGZ | 13848 `camera_y` `$0813/$0810` | 18144 `tails_y` `$07A3/$07A2` | 762 → 761 | 30,973 |
+
+All three reach the comparison gate with zero warnings and bootstrap
+errors. HCZ4 removes one field/row error and MGZ removes sixteen. None of
+the three adds a field/row error. The segment selection passes 118 of
+121 cases. The replay selection passes all three prefix cases and reference
+closure. Its chain assertion persists at the Carnival Night admission row
+BK2 131870, with all four failing segment report bodies identical to the
+water checkpoint. Both selections have zero execution errors or skips.
+
+### 2026-12-01 — Hydrocity miniboss victory-to-Wait dispatch
+
+On the matched `0517905cbf` baseline, the Hydrocity miniboss detached
+EndSignControl into a new slot. The results publication then ran the
+event-owned control restore in the same object pass. Sonic and Tails
+both entered Wait one pass before the cartridge.
+
+`loc_6ACA6` (`sonic3k.asm:140659-140664`) starts the independent
+explosion SST. When the boss wait underflows, `loc_85674`
+(179747-179766) allocates the song fade, and `loc_6A22A`
+(139588-139597) replaces the boss in its own SST with EndSignControl.
+The new post-results control SST then waits for `_unkFAA8`. On the
+title publication pass `loc_6A24C` (139600-139608) clears both pad
+words, locks both controllers and writes P1 object control `$80`.
+P2 keeps `$81` until the earlier EndSign slot polls on the next pass
+(`Obj_EndSignControlAwaitStart`, 180502-180508). The later controller
+starts the carriers when the title flag is published. The earlier
+EndSign updates the camera target on its next poll
+(`Obj_EndSignControlDoStart`, 180511-180515).
+
+The baseline slot witness expected the settled boss slot 4 and found
+the detached control in slot 27. The paired ROM-backed checks cover
+that transfer, separate explosion lifetime, P1/P2 control during
+publication, and control and target order across rewind. The native
+comparison includes Sonic and Tails' distinct mapping phases and the
+first camera movement under the new bound.
+
+The following candidate checks used Java 25 and the verified locked-on ROM.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kSonicTailsHcz2SegmentTraceReplay,TestHczMinibossRocketTouchRewind,TestHczMinibossWaterEffectCleanup,TestHczMinibossVisualParity,TestHczMinibossRomParity,TestHczMinibossNativeRendering,TestS3kResultsScreenObjectInstance,TestSonic3kHCZEvents,TestHczComposedRewindState,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/l2-hcz-victory-fix-reports \
+  -Dopenggf.trace.reports=target/l2-hcz-victory-fix-traces test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dtest=TestS3kSonicTailsCompleteEmeraldRunChain,TestS3kSonicTailsCompleteEmeraldRunPrefix,TestS3kReplayReferenceClosureIntegration \
+  -Dopenggf.surefire.reports=target/l2-hcz-victory-chain-reports \
+  -Dopenggf.trace.reports=target/l2-hcz-victory-chain-traces test -B
+```
+
+The standalone comparison first differs at frame 9021 `tails_mapping_frame`
+(`$08/$07`), advanced from frame 6640 `player_animation_id`
+(`$13/$05`). Errors fall from 26 to 18 groups, removing 17 frame-and-field
+pairs and adding zero. Both runs reached the comparison gate with 14,149
+compared entries of 14,208 planned rows and zero warnings or bootstrap
+errors. All 177 focused cases pass, including the 60 S3K keep-green
+cases. The standalone trace remains the only assertion of that selection.
+
+All three prefix cases and reference closure pass. The full chain
+falls from 62 to 45 segment 11 errors. All other matched report bodies
+are unchanged, including Hydrocity segment 15 and Marble Garden
+segment 16. Carnival Night admission remains denied at BK2 131870.
+Neither selection had an execution error or skip. The chain kept its
+live engine state through each continuation.
+
+## 2026-12-01 — Hydrocity cutscene exit bounds and Marble Garden launcher contact
+
+In Hydrocity Act 2, `loc_62242` (`sonic3k.asm:129069-129090`) reads
+Knuckles' render bit from the prior pass, restores the palette and allocates
+the minimum Y worker before the maximum X worker. Each worker advances by
+the integer part of its own 16.16 accumulator. The native object leaves at
+local frame 937 and the fourth dispatch increases the bound at frame 940.
+The focused witness checks the retained render bit, same-pass worker order
+and fractional progress through rewind.
+
+In Marble Garden Act 2, `loc_35A20` (`sonic3k.asm:72859-72874`) writes the
+passive top's position from its earlier launcher slot. The passive top's
+`loc_34F04` (`sonic3k.asm:71813-71825`) then seats the rider from that position.
+The autonomous top still resolves contact from its own pre-movement position.
+The focused witness drives the actual launcher and both fresh and continued
+rides through the object manager.
+
+Both changes were tested on `af7bede766` with the exact `f531715b50`
+L8 startup sources temporarily overlaid for the standalone controls.
+
+The matched HCZ4 reports cover 3,542 of 3,687 planned rows and remove all
+13 camera-X differences before the next error at frame 2049
+(`tails_animation_id`, ROM `$0000` / engine `$0002`). The matched MGZ
+reports cover 30,830 of 30,973 planned rows and remove all five Tails-Y
+differences before frame 19312 (`status_byte`, `$09` / `$29`). Both complete
+their comparison gates with zero new field-and-frame mismatches, warnings,
+or bootstrap errors. Each focused witness fails on the parent and passes
+with its correction.
+
+The December 2 queued `-Ptrace-segments,trace-replay` run on `1b2bc2f367`
+with the same drafts and startup overlay passed 130 of 133 cases, with
+zero execution errors or skips. All 60 S3K keep-green cases, three campaign
+prefix cases, and reference closure passed. The remaining assertions are
+the two standalone comparisons and the observed continuous chain. The
+chain keeps its earlier level comparison results, removes 13 errors from
+HCZ segment 15 and five from MGZ segment 16, and first differs in MGZ
+physics at frame 27207 on Sonic X. Carnival Night still lacks a production
+load at BK2 131870 on this checkpoint. The switch observation ran through
+the ordinary campaign driver without gameplay writes.
+
+Reports are under `target/l2-exit-launcher-fix-reports` and
+`target/l2-exit-launcher-fix-traces`. The temporary startup overlay and
+diagnostic test are outside the checkpoint.
+
+## 2026-12-02 — Marble Garden clears switches at the Act 2 reload
+
+`MGZ1BGE_Transition` calls `Clear_Switches` before `Load_Level`
+(`sonic3k.asm:106358-106371,104330-104338`). The destination reload
+already creates a fresh tile animator for the counters cleared by the
+same ROM routine. The MGZ event now clears its own switch table when
+it commits the prepared reload.
+
+In the unmodified continuous campaign the Act 1 head sets switch `$B`
+at BK2 108491. It stays `$01` across the production Act 2 load at 113864.
+The Act 2 trigger platform at X `$38A0` enters 128 pixels high at
+Y `$0854` and misses Sonic's side contact at BK2 128103. The native
+platform stays at `$08D4` until the Act 2 dash trigger writes its byte.
+Sonic then follows the spring and landing that reach the end-boss arena.
+The engine's route before correction stops outside that arena, so
+Carnival Night has no production load to admit at BK2 131870.
+
+The focused MGZ results and title test exercises the real reload
+with two nonzero source switch slots. It checks that preparation
+preserves the source slots and the actual manager swap clears them.
+The parent fails the destination assertion for switch `$B`.
+
+The queued `-Ptrace-segments,trace-replay` candidate on `ecf98ef820` with
+the exact local L8 boot overlay cleared switch `$B` on the same BK2 113864
+reload row. The platform was at `$08D4` through the f27207 contact.
+Continuous segment 16 advanced from that Sonic-X difference to f28339
+(Tails Y, ROM `$06FF` / engine `$06FE`), and its errors fell from 69,928
+to 15,467. All nine previous level reports are byte-identical. The
+production chain admits CNZ at BK2 131870, compares its complete segment,
+and stops at the IceCap admission boundary at BK2 168515. CNZ first
+differs at f2695 (Tails X, `$0FF5` / `$0FFA`) in this lane composition.
+
+Standalone MGZ still first differs at f19312 on Sonic's push bit.
+Its full comparison gate ends with 109 groups instead of 760, across
+30,814 compared rows instead of 30,830. The difference removes 75,832
+field-and-frame pairs and adds 27 late Y-speed pairs from f29853 to
+f30807. The previously inaccessible boss route and its exit retain
+comparison work. Both standalone reports have zero comparison
+warnings and bootstrap errors.
+
+The focused selection passed 112 of 114 checks, including the new reload
+witness, carried results, zone event and KOS rewind, and all 60 keep-green
+cases. The two remaining assertions are the standalone MGZ replay and
+the campaign. There were zero execution errors or skips. Reports are
+under `target/l2-mgz-switch-reset-reports` and
+`target/l2-mgz-switch-reset-traces`.
+
+## 2026-12-02 — Hydrocity column release and Marble Garden platform order
+
+The Hydrocity end-boss column publishes Roll and relinquishes its animation
+override when it throws a player. `HCZEndBossColumn_ThrowPlayer`
+(sonic3k.asm:141976-141982) writes Roll after clearing object control.
+The forced Roll override had overwritten Walk on the landing pass, after
+`Tails_TouchFloor_Check_Spindash` (sonic3k.asm:29163-29167) wrote it.
+The HCZ4 standalone landing now records Walk on frame 2049 and matching
+mappings on frames 2049 and 2050. The release assertion is red with the
+old override and passes with the correction.
+
+Each Marble Garden trigger platform executes its own `SolidObjectFull`
+call at `loc_346BE` (sonic3k.asm:71061-71070). The native first-free scan
+at `AllocateObject` (sonic3k.asm:37951-37969) gives the same pair different
+relative slots across these two movies. Both orders now run through ordinary
+engine object dispatch. A focused test fails on the old duplicate contact
+when the side platform precedes the landing platform, and the opposite
+order sets pushing in the same pass in both versions.
+
+Matched observations on `d401fc5a9d` and the two corrections retain complete
+comparison gates:
+
+| Replay | Parent first difference | Candidate first difference | Compared rows | Groups |
+| --- | --- | --- | ---: | ---: |
+| `TestS3kSonicTailsHcz4SegmentTraceReplay` | f2049 Tails animation `$00/$02` | f2054 Sonic X `$40D8/$40D9` | 3542 / 3687 | 241 → 239 |
+| `TestS3kSonicTailsMgzSegmentTraceReplay` | f19312 status `$09/$29` | f28615 Tails animation `$05/$06` | 30814 / 30973 | 109 → 108 |
+| `TestS3kMgzZoneSliceTraceReplay` | Green | Green | 39183 / 39398 | 0 → 0 |
+
+The named `-Ptrace-segments,trace-replay` selection passed 102 of 105
+checks with zero execution errors or skips. The three comparison assertions
+are the residuals above and HCZ2 at f9021, which is green in L9's separate
+composed check. Both object witnesses, both rewind graphs, the MGZ release
+replay, the campaign prefix, reference closure and all 60 S3K keep-green
+cases passed. The full standalone comparisons remove exactly three HCZ4
+field rows and one MGZ field row, with none added. The continuous source
+walk removes three HCZ4 animation errors and retains a byte-identical MGZ
+report through all 30973 MGZ rows. The observer stops at source closure
+before Carnival Night admission.
+
+The continuous MGZ f28339 discrepancy starts when the previous touch list
+contains the thruster. `loc_6CF62` (sonic3k.asm:143802-143814) adds that
+flame only on an even `V_int_run_count`. The engine ends f28338 at `$F8AA`
+while the native count is `$F587`, so Java hurts Tails at f28339 and the
+ROM hurts him at f28340. At BK2 100891 the engine's low word is 800 ticks
+ahead. Direct V-int callbacks on the original BK2 show that `loc_6310`
+(sonic3k.asm:7788-7798) enters its interrupt-masked `j_LevelSetup` on that
+row and services zero V-ints on BK2 100892–100894. The engine advances once
+on each of those rows. The ROM services a zero-routine V-int before initial
+placement at 100895. Over rows 100895–100896 both versions advance twice,
+leaving an odd lead of 803 at MGZ entry. The campaign has queued-art timing
+receipts and lacks the structural initialization and V-int service streams
+for this handoff. Runtime timing authority remains with the dedicated port.
+
+Reports are under `target/l2-hcz4-mgz-contacts-reports` and
+`target/l2-hcz4-mgz-contacts-traces`.
+
+## 2026-12-02 — Hydrocity solid contact and Marble Garden collapse pose
+
+Hydrocity's rising end-boss platform calls `SolidObjectTop` before the
+separate spray child executes `HCZEndBossColumn_Idle`
+(sonic3k.asm:141154-141164,141296-141310). `loc_1E45A`
+(sonic3k.asm:42044-42060) permits a new landing with positive object control.
+At HCZ4 frame 2054, the platform seats Sonic at `$0768` before the spray
+tests its top bound and throws him. The platform resolves its last solid
+contact before its defeat handoff. The spray tests its own platform's
+defeat flag before either player's hurt or capture state, then applies
+water pressure once more. The fall and spray release begin on the next
+dispatch. `HCZEndBossPlatform_CheckParentDefeated`
+(sonic3k.asm:142126-142134), `HCZEndBossColumn_ProcessPlayer`
+(sonic3k.asm:141879-141890) and `HCZEndBossColumn_ThrowPlayer`
+(sonic3k.asm:141976-141982) own these writes.
+
+With L8's startup correction, the HCZ3 replay reaches frame 1413,
+where the vertical hurt block retains a push latch from before Tails
+died. Native `SolidObject_cont` (sonic3k.asm:41439-41487) checks
+the word X and masked Y bounds before its dying routine gate. At the
+first out-of-bounds row, `loc_1E0A2` (sonic3k.asm:41557-41568)
+clears the latch and writes the Walk/Run word. The existing mapping
+mismatch at frame 1416 becomes the first residual.
+
+Marble Garden's falling carrier sets its status sign bit at `loc_51818`
+(sonic3k.asm:107007-107016). Tails publishes Wait before the sign test
+in `loc_14A16` (sonic3k.asm:27847-27872), which skips the edge-balance
+check. The standalone replay has the same V-int count as the original
+movie at both frames 28339 and 28615. The continuous campaign's
+interrupt-masked rows remain a dedicated hardware-timing finding.
+
+Matched standalone comparisons:
+
+| Replay | Parent first difference | Candidate first difference | Compared rows | Groups | Field and row pairs removed / added |
+| --- | --- | --- | ---: | ---: | ---: |
+| `TestS3kSonicTailsHcz4SegmentTraceReplay` | f2054 X `$40D8/$40D9` | f2438 mapping `$97/$96` | 3542 / 3687 | 239 → 51 | 14513 / 0 |
+| `TestS3kSonicTailsHcz3SegmentTraceReplay` with L8's startup patch | f1413 Tails animation `$00/$18` | f1416 mapping `$07/$08` | 5386 / 5393 | 10 → 15 | 154 / 0 |
+| `TestS3kSonicTailsMgzSegmentTraceReplay` | f28615 Tails animation `$05/$06` | f29755 Tails X `$3D14/$3D16` | 30814 / 30973 | 108 → 106 | 26 / 0 |
+
+On the plain lane parent HCZ3 first differs at f210 on Sonic Y
+`$068A/$068B`. L8's separately delivered startup correction is a
+measurement dependency for the HCZ3 bounds witness.
+
+The named Java 25 selection under `-Ptrace-segments,trace-replay` passed
+223 of 228 tests. The five comparison assertions are the three listed
+residuals, HCZ2 at frame 9021 and the maintained Hydrocity slice at
+frame 10532. The latter two reports are identical to their parents.
+The maintained Marble Garden slice and release replay, campaign prefix,
+reference closure, object and rewind checks, and all 60 S3K keep-green
+cases passed. All tests ran with zero skips and execution errors.

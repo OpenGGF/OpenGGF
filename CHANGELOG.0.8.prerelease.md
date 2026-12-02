@@ -74,6 +74,8 @@ under the matching area heading; see the
   original roll position on contact and release riders as soon as they ride
   off the edge.
 
+- **Lava Reef doors** clear the player’s pushing state when an opening door moves out of contact.
+
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
   details to inspect comparison discrepancies. The trace library includes
@@ -503,7 +505,39 @@ under the matching area heading; see the
   scaled fly-by art.
 
 - **Hydrocity Zone Act 2:** the boss turbine starts the rising water platform
-  on the correct frame, so rolling Tails lands at the original height.
+  on the correct frame, so rolling Tails lands at the original height. The
+  water column can lift Super Sonic and players with the invincibility power
+  once their hurt timer has expired. A throw leaves the player free to switch
+  out of Roll on landing. The platform still seats players under positive
+  object control before the spray runs, and the spray throws both players
+  on the boss-defeat pass. A dying player's old pushing pose clears when
+  a solid block moves beyond its contact bounds. Saved returns reserve the
+  title card's object slots before placement, and spinning columns use their
+  original anchor to retire. This preserves bridge and wall contact order.
+
+- **Hydrocity Act 2 cutscene exit:** Knuckles uses the previous render pass to
+  leave the scene. Two gradual camera workers restore the vertical and
+  horizontal bounds in their original order.
+
+- **Hydrocity miniboss results:** the retained signpost controller restores
+  Sonic and Tails to Wait in the original object order. The separate pad
+  controller locks input before the restore and starts the underwater
+  carriers when the title finishes.
+
+- **Marble Garden Zone Act 1:** the retained results object waits for its
+  title-card children to leave before the signpost starts the Act 2 camera
+  expansion.
+- **Marble Garden Act 2 launcher:** the passive top seats riders from the
+  position its launcher just published. Autonomous tops retain their own
+  pre-movement contact position.
+
+- **Marble Garden Act 2 reload:** switches from the first act clear before the
+  new layout loads, so its trigger platforms wait for their own switches.
+  Adjacent trigger platforms resolve contact in live object order, so the
+  side contact only sets pushing after the player has landed.
+
+- **Marble Garden Act 2 collapse:** Tails keeps his Wait pose at the edge of a
+  falling rock carrier.
 
 - **Frame interpolation background continuity:** vertical camera movement no longer
   mistakes parallax band crossings for horizontal teleports. The previous frozen
