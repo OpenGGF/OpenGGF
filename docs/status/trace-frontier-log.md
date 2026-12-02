@@ -127498,6 +127498,32 @@ errors, skips or first divergence. `rehost-fixtures` covered 70 fixture
 identities and 57,049 rows. `rehost-long` covered 28 identities and
 149,633 rows.
 
+## 2026-12-02 - Sonic CD full Quartz Continue with the absolute clock
+
+On develop `dfc84f4ef9404b924ad55126a7e9d755edd2d6e6`,
+`maven_queue.py -Dmse=off -Dtest=TestSonicCdRunChain` with the verified USA
+disc and the local `soniccd.saved.run.directory` replayed the full
+9,698-row backup-RAM movie. The approved counts from TraceChaser
+`64c2144d` establish 48 after the first R51A $08 at BK2 2212 and 47 after
+the first R52A $08 at 7318. The absolute completed-clock comparison
+passes through the movie's three lost V-INTs and ends at BK2 9697 with
+zero comparison errors. The live-profile run at clock 48 first differed
+at 9327, with two native rings and one engine ring. `LostRingMain` gates
+the floor query on the stage clock plus the slot (objects/ring.asm:401-417).
+
+The native Continue title probe qualified its first armed TITLEM service
+at BK2 1331 and its exit flag $02 at 1701, with the last TITLEM row at
+1726. The older headless boot starts in the title host at movie row zero
+and could complete the stage at 944. The landed path consumes the prefix
+and waits for the matching prepared production load's recorded disc
+completion before its first $08 on the observed row. This verifies the
+handoff and the stage spans. The BIOS and TITLEM prefix has no comparison
+member in this run.
+
+Both captures are identical across all 11 files and stay in scratch for
+owner approval. Only their root timing stream differs from the earlier
+full witness. The installed canonical fixture set has no Quartz payload.
+
 ## 2026-12-02 — Sonic CD DEMO11A attract round trip
 
 On baseline `dfc84f4ef9`, the production witness takes the recorded
