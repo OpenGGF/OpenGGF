@@ -37,7 +37,9 @@ under the matching area heading; see the
   reaches alignment and hands off on the pass after reaching its
   final offset. The Act 2 boss's four arms carry their own magnetic hazards
   alongside the two fixed fields. Rewind preserves each field's parent,
-  collision centre and lifetime.
+  collision centre and lifetime. The Act 2 boss stops the timer on its
+  own update, preserving Super Sonic's final powered movement after the
+  finishing hit.
 
 - **Sonic 3 & Knuckles path markers** apply collision and sprite priority
   changes from their loaded object slots.

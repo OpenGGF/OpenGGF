@@ -126271,3 +126271,37 @@ and rewind tests, and the four S3K guard classes. It passed 178 tests
 with zero failures, errors or skips. The release and zone-slice
 comparator reports are byte-identical to the parent at 42,242 and
 39,878 compared rows. Both gates are complete.
+
+## 2026-12-02 — CNZ2 end-boss slot stops the HUD timer
+
+Pinned BizHawk 2.11 on the original Sonic and Tails movie shows
+Sonic's loc_10C36 control tail (sonic3k.asm:22030-22034) reading the
+running HUD timer on f34740, BK2 input 166610, level clock $87B3.
+The later boss slot s17 reaches loc_6ECF6 (sonic3k.asm:146672-146675)
+and clears the timer through BossDefeated_StopTimer
+(sonic3k.asm:180905-180907). The next Sonic_ChgJumpDir
+(sonic3k.asm:23123-23140) still uses Super acceleration $0030.
+Sonic reaches $02CB X speed and $47CC.3C00 before
+SonicKnux_SuperHyper (sonic3k.asm:23615-23621) reverts him.
+The following movement reads normal acceleration $000C.
+
+The engine had paused the timer inside the hit callback, before the
+attacking player finished its own update. The boss now publishes the
+pause on its first defeat update. The witness keeps the immediate
+collision disable and the next-pass first decrement of the defeat wait.
+
+The held standalone composition on `dc626fd67d` advances from f34741
+Sonic X speed $02CB/$0311 to f34742 Sonic mapping $96/$99. Both runs
+reach the same complete 36,495/36,644 all-field gate with zero warnings.
+Groups fall from 97 to 13, removing 2,843 field-and-row differences and
+adding zero. The isolated change passes all fourteen maintained completion
+cases. With L12's published `553046da74` Super ordering composed, both
+arms give the same six groups and first difference at f35112, camera X
+$48ED/$48EC.
+
+The Java 25 qualification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay`
+for the CNZ completion, release and zone-slice replays, the end-boss
+and rewind tests and the four S3K guard classes. All 178 tests passed
+with zero skips. The release and zone-slice reports are byte-identical
+to the parent at 42,242 and 39,878 compared rows with complete gates.
