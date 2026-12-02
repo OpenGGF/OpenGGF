@@ -7,6 +7,7 @@ import com.openggf.game.mutators.PlayerFluidContextAccess;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.GameModule;
 import com.openggf.game.internal.PlayerStageRoutines;
+import com.openggf.game.internal.PoweredSpindashReleaseProfile;
 import com.openggf.game.GameOverFlowProvider;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.LevelState;
@@ -538,9 +539,18 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	 */
 	private short[] getSpindashSpeedTable() {
 		PlayerCapabilityRules rules = playerCapabilityRulesOrNull();
-		if (sprite.isSuperSonic() && rules != null
-				&& rules.superSpindashSpeedTable() != null) {
-			return rules.superSpindashSpeedTable();
+		if (sprite.isSuperSonic()) {
+			var powered = sprite.getSuperStateController();
+			if (powered instanceof PoweredSpindashReleaseProfile releaseProfile) {
+				short[] nativeSpeeds = releaseProfile.poweredSpindashReleaseSpeeds();
+				if (nativeSpeeds != null) {
+					return nativeSpeeds;
+				}
+			}
+			short[] hostSpeeds = rules == null ? null : rules.superSpindashSpeedTable();
+			if (hostSpeeds != null) {
+				return hostSpeeds;
+			}
 		}
 		if (rules != null && rules.spindashSpeedTable() != null) {
 			return rules.spindashSpeedTable();

@@ -4,6 +4,7 @@ import com.openggf.camera.Camera;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
+import com.openggf.game.PhysicsProfile;
 import com.openggf.game.ShieldType;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
@@ -26,6 +27,7 @@ import com.openggf.physics.FrameCollisionPlan;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.physics.TerrainCollisionManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.Knuckles;
 import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.sprites.playable.Sonic;
 import com.openggf.sprites.playable.Tails;
@@ -242,6 +244,47 @@ public class TestPlayableSpriteMovement {
                 invokeUpdateBalanceState(tailsMovement);
                 assertEquals(Direction.LEFT, tails.getDirection());
                 assertTrue(tails.getBalanceState() != 0);
+        }
+
+        @Test
+        public void s3kKnucklesKeepsOneBalanceScriptAndRestartsItWhenTurning() throws Exception {
+                GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+                FbzMagneticPlatformObjectInstance platform = addMagneticPlatformForBalance();
+                ObjectManager objects = GameServices.level().getObjectManager();
+                for (PhysicsProfile profile : List.of(
+                                PhysicsProfile.SONIC_3K_KNUCKLES, PhysicsProfile.SONIC_3K_SUPER_KNUCKLES)) {
+                        Knuckles knuckles = new Knuckles("knuckles", (short) 0, (short) 0);
+                        setGameRulesForTest(knuckles, GameRules.SONIC_3K);
+                        knuckles.applyExternalPhysicsProfile(profile);
+                        knuckles.setCentreX((short) 0x2523);
+                        knuckles.setCentreY((short) 0x054A);
+                        knuckles.setAir(false);
+                        knuckles.setAngle((byte) 0);
+                        knuckles.setGSpeed((short) 0);
+                        knuckles.setDirection(Direction.RIGHT);
+                        knuckles.setAnimationId(5);
+                        knuckles.setAnimationFrameIndex(1);
+                        knuckles.setAnimationTick(9);
+                        objects.forceRidingObjectForBootstrap(knuckles, platform);
+
+                        var movement = new PlayableSpriteMovement(knuckles);
+                        invokeUpdateBalanceState(movement);
+
+                        assertEquals(Direction.LEFT, knuckles.getDirection());
+                        assertEquals(6, knuckles.getAnimationId());
+                        assertEquals(6, knuckles.getAnimationManager().captureRewindState().lastAnimationId());
+                        assertEquals(4, knuckles.getAnimationFrameIndex());
+                        assertEquals(0, knuckles.getAnimationTick());
+                        assertEquals(1, knuckles.getBalanceState());
+
+                        knuckles.setAnimationFrameIndex(5);
+                        knuckles.setAnimationTick(3);
+                        invokeUpdateBalanceState(movement);
+
+                        assertEquals(1, knuckles.getBalanceState());
+                        assertEquals(5, knuckles.getAnimationFrameIndex());
+                        assertEquals(3, knuckles.getAnimationTick());
+                }
         }
 
         private FbzMagneticPlatformObjectInstance addMagneticPlatformForBalance() throws Exception {
@@ -1224,6 +1267,42 @@ public class TestPlayableSpriteMovement {
                                 "S3K should preserve the first rightward acceleration at the exact right boundary");
                 assertEquals(0x000C, mockSprite.getGSpeed(),
                                 "S3K should preserve ground speed at the exact right boundary");
+        }
+
+        @Test
+        void s3kTailsReleasesAtHisNativePoweredChargeTier() throws Exception {
+                GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+                Camera camera = GameServices.camera();
+                camera.setMinX((short) 0);
+                camera.setMaxX((short) 0x400);
+                camera.setMaxY((short) 0x400);
+
+                for (boolean powered : new boolean[] {false, true}) {
+                        var tails = new Tails("tails", (short) 0x100, (short) 0x100);
+                        setGameRulesForTest(tails, GameRules.SONIC_3K);
+                        var controller = new Sonic3kSuperStateController(tails);
+                        tails.setSuperStateController(controller);
+                        if (powered) {
+                                controller.initializeEndingSuperTails();
+                                assertTrue(controller.isSuperTailsFormActive());
+                        }
+                        tails.setGroundSensors(new Sensor[] {
+                                fixedSensor(tails, Direction.DOWN, (byte) 0, (byte) 0),
+                                fixedSensor(tails, Direction.DOWN, (byte) 0, (byte) 0)
+                        });
+                        tails.setDirection(Direction.LEFT);
+                        tails.setAir(false);
+                        tails.setSpindash(true);
+                        tails.setSpindashCounter((short) 0x057B);
+
+                        new PlayableSpriteMovement(tails).handleMovement(
+                                false, false, false, false, false, false, false, false);
+
+                        assertFalse(tails.getSpindash());
+                        // word_1530E and word_15320 (sonic3k.asm:28827-28846)
+                        // select entry 5 from the high byte of the charge.
+                        assertEquals(powered ? -0x0C80 : -0x0A80, tails.getGSpeed());
+                }
         }
 
         @Test

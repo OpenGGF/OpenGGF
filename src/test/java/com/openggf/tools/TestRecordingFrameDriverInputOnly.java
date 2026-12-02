@@ -2,6 +2,7 @@ package com.openggf.tools;
 
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.control.InputActionMasks;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -21,6 +22,49 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @RequiresRom(SonicGame.SONIC_3K)
 class TestRecordingFrameDriverInputOnly {
+
+    @Test
+    void freshLevelSuppressesBothPadsActionEdgesOnlyOnFirstPoll() {
+        var fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(0x13, 0)
+                .withFreshLevelStartLifecycle()
+                .build();
+        var driver = new RecordingFrameDriver(fixture.sprite());
+        int firstHeld = InputActionMasks.ACTION_A | InputActionMasks.ACTION_B;
+        var movie = new Bk2Movie(Path.of("synthetic-fresh-pad.bk2"), "logkey", Map.of(), List.of(
+                new Bk2FrameInput(0, 0, InputActionMasks.ACTION_A, false, ""),
+                new Bk2FrameInput(1, 0, firstHeld, false, 0, InputActionMasks.ACTION_B, true, ""),
+                new Bk2FrameInput(2, 0, firstHeld | InputActionMasks.ACTION_C, false,
+                        0, InputActionMasks.ACTION_A | InputActionMasks.ACTION_B, true, "")), 2);
+        driver.setBk2Movie(movie, 1);
+
+        driver.stepFrameFromRecording();
+        assertEquals(com.openggf.LevelFrameResult.SETUP_ONLY, driver.getLastFrameResult());
+        var registry = fixture.gameplayMode().getRewindRegistry();
+        var beforePoll = registry.capture();
+        assertFreshPoll(fixture, driver);
+
+        driver.stepFrameFromRecording();
+        var nextPad = fixture.gameplayMode().getSpriteManager().getJoypadPressSnapshot();
+        assertEquals(InputActionMasks.ACTION_C, nextPad.player1ActionPressed());
+        assertEquals(InputActionMasks.ACTION_A, nextPad.player2ActionPressed());
+        assertFalse(nextPad.player2StartPressed());
+
+        registry.restore(beforePoll);
+        driver.setBk2Movie(movie, 1);
+        assertFreshPoll(fixture, driver);
+    }
+
+    private static void assertFreshPoll(HeadlessTestFixture fixture, RecordingFrameDriver driver) {
+        driver.stepFrameFromRecording();
+        assertEquals(com.openggf.LevelFrameResult.GAMEPLAY_FRAME, driver.getLastFrameResult());
+        var firstPad = fixture.gameplayMode().getSpriteManager().getJoypadPressSnapshot();
+        assertEquals(0, firstPad.eitherActionPressed());
+        assertTrue(firstPad.player2StartPressed());
+        assertEquals(AbstractPlayableSprite.INPUT_JUMP,
+                fixture.sprite().getLogicalInputState() & AbstractPlayableSprite.INPUT_JUMP);
+        assertTrue(fixture.sprite().getYSpeed() >= 0);
+    }
 
     @Test
     void pausedAdmissionRetainsDeferredSeamlessBoundaryAuthority() throws Exception {

@@ -101,6 +101,49 @@ under the matching area heading; see the
 - **IceCap ice fragments** keep their object slots until the cartridge would
   free them. Spilled rings use the resulting object slots for their floor checks.
 
+- **Eggman monitors in Sonic 3 & Knuckles** roll back the player's vertical
+  movement before an accepted hit and knock the player away from the contents.
+
+- **Fresh level starts in Sonic 3 & Knuckles** follow the cartridge's first
+  controller poll. Holding action buttons into the Gumball bonus stage no
+  longer triggers a jump on entry.
+
+- **Sandopolis spawning sand blocks** seat landing players with their incoming
+  collision radius before the standing pose is restored.
+
+- **IceCap’s end boss** starts easing the arena camera on the cartridge's
+  lock dispatch. Its moving lower platform uses the refreshed surface for
+  landings and rides. The end capsule checks for a grounded player before
+  that dispatch's solid contact.
+
+- **IceCap tension platforms** use the player's incoming collision radius on
+  landing and the rider's current radius during continued rides.
+
+- **Super Tails** uses his cartridge spindash release speeds. Super Tails and
+  powered Knuckles keep their native run animation thresholds on transformation
+  and rewind. Knuckles uses his native balance script in both forms and
+  resumes at the correct frame when turning toward an edge.
+
+- **Lava Reef's collapsing slabs** preserve existing riders on the pass that
+  starts the collapse, release the spawn for reuse, and play the collapse sound
+  once. They resume catching players on the following pass. The rock crusher
+  starts moving the left camera bound on its second dispatch and restores
+  Fireworm and Iwamodoki art when it retires.
+
+- **Lava Reef hazards** follow the cartridge's object order. A Toxomister wakes
+  when its wider waiting sprite reaches the screen edge and gives its cloud a
+  slot after its body. Fireball launchers can fire when their sprite still
+  crosses the screen edge. Fireworm heads start moving on the dispatch after
+  they set their initial direction. Iwamodoki keeps its surface solid for the
+  full cartridge fuse before releasing riders, and its fragments initialize
+  collision before their first movement dispatch.
+  Sinking rocks start rising as soon as their last rider transfers to
+  another object. The miniboss spends the active slam countdown on its
+  fatal dispatch, preserving the timing of the signpost that follows.
+
+- **Lava Reef's Act 2 handoff** loads the secondary chunks and blocks in
+  cartridge order and keeps the enemy art already resident in Act 1.
+
 - **Sky Sanctuary** now matches the cartridge's diagonal bridge release,
   rotating-platform jump, retracting-spring contact, arena-camera bounds and GHZ replica chain timing.
 

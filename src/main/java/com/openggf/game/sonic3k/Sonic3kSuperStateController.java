@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k;
 
 import com.openggf.audio.GameMusic;
 import com.openggf.data.RomByteReader;
+import com.openggf.game.internal.PoweredSpindashReleaseProfile;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameServices;
 import com.openggf.game.PhysicsProfile;
@@ -47,8 +48,12 @@ import java.util.logging.Logger;
  *   <li>2 = fading out (reverting) - timer 3, retreat 6 bytes, stop at 0</li>
  * </ul>
  */
-public class Sonic3kSuperStateController extends SuperStateController implements com.openggf.game.internal.RuntimeArtRefreshParticipant, com.openggf.game.internal.EndingFormController {
+public class Sonic3kSuperStateController extends SuperStateController implements com.openggf.game.internal.RuntimeArtRefreshParticipant, com.openggf.game.internal.EndingFormController, PoweredSpindashReleaseProfile {
     private static final Logger LOGGER = Logger.getLogger(Sonic3kSuperStateController.class.getName());
+
+    private static final short[] SUPER_TAILS_SPINDASH_SPEEDS = {
+        0x0A00, 0x0A80, 0x0B00, 0x0B80, 0x0C00, 0x0C80, 0x0D00, 0x0D80, 0x0E00
+    };
 
     /** Palette fade state: 0=off, 1=fading in, -1=cycling, 2=fading out. */
     private int paletteState;
@@ -672,6 +677,14 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     }
 
     @Override
+    protected int getSuperRunSpeedThreshold() {
+        // Animate_Tails loc_15960 (sonic3k.asm:29510-29523) and Animate_Knuckles
+        // loc_17E2E (sonic3k.asm:33177-33186) keep $600 in powered forms.
+        // Animate_Sonic loc_12766 (sonic3k.asm:24925-24932) uses $800.
+        return usesSonicFormPresentation() ? super.getSuperRunSpeedThreshold() : 0x600;
+    }
+
+    @Override
     protected int getInitialRingDrainCounter() {
         // Sonic_Transform, Tails_Transform and Knux_Transform each write 60 to
         // Super_frame_count before setting the powered-form flag
@@ -767,6 +780,13 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     @Override
     public boolean isSuperTailsFormActive() {
         return isSuper() && activeFormTier == S3kFormTier.SUPER_TAILS;
+    }
+
+    @Override
+    public short[] poweredSpindashReleaseSpeeds() {
+        // loc_152A8 (sonic3k.asm:28792-28800) selects word_15320 for the
+        // native Super_Tails_flag. Sonic and Knuckles share word_11D04.
+        return isSuperTailsFormActive() ? SUPER_TAILS_SPINDASH_SPEEDS.clone() : null;
     }
 
     @Override

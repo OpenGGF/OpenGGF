@@ -32,6 +32,7 @@ import com.openggf.graphics.MotionPacket;
 import com.openggf.graphics.SpriteMotionInternalAccess;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.SpritePriorityLayerHook;
+import com.openggf.level.LevelControllerPoll;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
@@ -644,6 +645,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 	void clearPreparedMotionInput() { admittedMotionPlayerOne = null; }
 
 	private void publishPlayerOneSnapshot(PlayerInputState p1, PlayerInputState p2, boolean suppressInput) {
+		p2 = physicalControllerSample(p2);
 		joypadPressSnapshot = suppressInput
 				? JoypadPressSnapshot.NONE
 				: new JoypadPressSnapshot(
@@ -758,7 +760,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		int p2Logical = 0;
 		int p2ActionPressedMask = 0;
 		if (!suppressInput) {
-			PlayerInputState p2 = handler.logical().player2();
+			PlayerInputState p2 = physicalControllerSample(handler.logical().player2());
 			p2Held = p2.heldMask();
 			p2Logical = p2.pressedMask();
 			p2ActionPressedMask = p2.actionPressedMask();
@@ -1151,8 +1153,12 @@ public class SpriteManager implements PlayableSstDispatcher {
 	}
 
 	private PlayerInputState filterPlayerOne(PlayerInputState raw, GameplayInputFilter filter) {
-		return Objects.requireNonNull(filter.filter(raw),
+		return Objects.requireNonNull(filter.filter(physicalControllerSample(raw)),
 				"gameplay input filter result");
+	}
+
+	private PlayerInputState physicalControllerSample(PlayerInputState input) {
+		return scriptedActorInputs == null ? LevelControllerPoll.sample(getLevelManager(), input) : input;
 	}
 
 	private void clearPublishedPlayerOne() {

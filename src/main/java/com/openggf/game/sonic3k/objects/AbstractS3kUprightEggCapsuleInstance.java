@@ -119,10 +119,16 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        boolean buttonWasTriggered = buttonTriggered;
+        // Obj_EggCapsule dispatches its routine before its SolidObjectFull
+        // tail (sonic3k.asm:181592-181603). A landing at the tail should
+        // reach sub_868F8's grounded check on the following dispatch.
+        updateCapsuleRoutine(vIntRunCount, player);
         checkpointAll();
+    }
+
+    private void updateCapsuleRoutine(int vIntRunCount, PlayableEntity player) {
         if (!opened) {
-            if (buttonWasTriggered) {
+            if (buttonTriggered) {
                 openCapsule();
             }
             return;
@@ -139,9 +145,8 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
             updateAfterResultsStarted(vIntRunCount, player);
             return;
         }
-        postOpenTimer--;
-        if (postOpenTimer < 0
-                && player instanceof AbstractPlayableSprite sprite && !sprite.getAir()) {
+        if (--postOpenTimer < 0 && player instanceof AbstractPlayableSprite sprite
+                && !sprite.getAir() && !sprite.getDead()) {
             startResults(sprite);
         }
     }

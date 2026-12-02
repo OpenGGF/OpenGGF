@@ -1,5 +1,45 @@
 # S3K IceCap Act 2 coverage matrix
 
+## End capsule's landing and results dispatch — 2026-12-02
+
+`Obj_EggCapsule` (sonic3k.asm:181592-181603) runs its capsule routine
+before its solid tail. The focused end-boss fixture seats Sonic at that
+tail and checks that results start on the next dispatch. The
+[recorded segment](../../../status/trace-frontier-log.md#2026-12-02--s3k-miniboss-and-capsule-dispatch)
+covers the landing through the separate results-pose mismatch.
+
+## End boss camera and platform dispatch — 2026-12-01
+
+`Obj_ICZEndBoss` sets up the fade and destination rectangle on its first
+dispatch. `loc_71C08` (sonic3k.asm:150646-150661) enters the shared camera
+gate on the next pass. The boss's lower child refreshes its X and Y in
+`loc_71F30` (sonic3k.asm:150943-150954) before checking fresh landings
+and carrying standing riders. Its saved entry X supplies the native carry
+operand.
+
+The boss component tests check first dispatch, camera and music activation,
+and refreshed geometry during horizontal movement and vertical shifts.
+The [completed segment replay](../../../status/trace-frontier-log.md#2026-12-01--s3k-icecap-2-end-boss-camera-and-platform-dispatch)
+covers the boss approach and the first player landing on the moving child.
+It still reports a later animation mismatch. Existing whole-act, donor,
+viewport and native-presentation obligations remain open.
+
+## Tension platform landing height — 2026-12-01
+
+`Obj_ICZTensionPlatform` uses the incoming player radius on the upright
+landing pass. Its call at `sub_8BA1C` (sonic3k.asm:190430-190438) reaches
+`loc_1E45A` (sonic3k.asm:42044-42060), which writes the new centre before
+`Player_TouchFloor` can restore standing radii. The continuing ride then
+uses the live radius. The same provider keeps its existing reverse-gravity
+contact path and P1/P2 rider impulses.
+
+`TestSolidObjectManager#iczTensionPlatformSeatsIncomingRadiusBeforeStandingRide`
+drives both the first sidekick landing and the next solid checkpoint.
+`TestS3kSonicTailsIcz2SegmentTraceReplay` compares the two recorded sidekick
+landings at frames 2290 and 3325. Both now match. The completed replay still
+reports a later divergence. See the [frontier measurement](../../../status/trace-frontier-log.md#2026-12-01--s3k-icecap-2-tension-platform-landing-height)
+for the full comparison gate and focused controls.
+
 ## Native rider impulse order — 2026-11-05
 
 The [rider-order audit](../../audits/2026-11-05-icz-rider-order.md) qualifies

@@ -85,6 +85,15 @@ public final class SozSpawningSandBlocksObjectInstance extends AbstractObjectIns
     private void move() { xFixed += (short) xVelocity << 8; yFixed += (short) yVelocity << 8; }
     @Override public SolidObjectParams getSolidParams() { return SolidObjectParams.of(0x18, 0xC, 0xD); }
     @Override public boolean isTopSolidOnly() { return true; }
+    @Override public boolean usesPlatformObjectLandingSnap() {
+        // loc_403A2 (sonic3k.asm:85158-85161) calls SolidObjectTop.
+        // Its upright write at loc_1E45A (sonic3k.asm:42044-42060) seats the
+        // player with the incoming radius before TouchFloor restores standing radii.
+        // The shared reverse-face path supplies loc_1E4D6's separate snap bias.
+        var objectServices = tryServices();
+        var state = objectServices != null ? objectServices.gameState() : null;
+        return state != null && state.isReverseGravityActive();
+    }
     @Override public SolidExecutionMode solidExecutionMode() { return SolidExecutionMode.MANUAL_CHECKPOINT; }
     @Override public boolean isSolidFor(PlayableEntity player) { return child; }
     @Override public boolean usesInstanceSolidStateLatchKey() { return true; }

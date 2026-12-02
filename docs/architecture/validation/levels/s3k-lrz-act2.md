@@ -1857,6 +1857,16 @@ preparation permits source and pure-unit work only; its gameplay driver and
 all historical passive observation packages remain disabled.
 
 
+## Resident resources at the seamless handoff — 2026-12-02
+
+`loc_56BD2` (sonic3k.asm:115320-115339) submits the secondary chunks
+to `Chunk_table+$180` and blocks to `Block_table+$128` before the art
+module. The background event claims the direct writes while Act 1's
+layout is live. `loc_56CAA` (sonic3k.asm:115393-115406) then loads the
+Act 2 layout and solids while keeping the resident enemy art.
+`TestS3kLrzSeamlessActChangeHeadless` checks the ordered direct entries
+and the reload's module submissions through the following dispatch.
+
 ## Incoming crusher timer causal correction — 2026-10-29
 
 The [Act1 timer record](s3k-lrz-act1.md#native-crusher-timer-first-dispatch--2026-10-29)
@@ -1897,3 +1907,11 @@ animation byte `$09` from CD or Sonic 1. It checks scatter on CD's full timed
 spin-dash release and the six direction changes needed to shake off the gas
 with Sonic 1. This is object coverage. A full donor route through the corridor
 remains open.
+
+## Shared hazard dispatch (2026-12-02)
+
+The [Act 1 dispatch record](s3k-lrz-act1.md#native-hazard-dispatch-2026-12-02)
+covers the shared Toxomister, fireball launcher and Fireworm implementations.
+The focused selection exercises their dispatch or contact through the nearby
+object, route and rewind tests. The R7 route witnesses start in Act 1.
+Act 2 cold-route breadth, viewport coverage and native visuals remain open.

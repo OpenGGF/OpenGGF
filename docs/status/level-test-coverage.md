@@ -183,6 +183,23 @@ timer boundary. Scattered-ring recollection remains V-int-origin dependent under
 [S2 replay limits at sub-frame load boundaries](known-discrepancies.md#s2-replay-limits-at-sub-frame-load-boundaries);
 progressive HUD pixels and integrated recollection remain lead qualification work.
 
+The [LRZ1 powered-form record](../architecture/validation/levels/s3k-lrz-act1.md#powered-release-and-run-animation--2026-12-01)
+covers the Super Tails release and powered Knuckles landing route comparisons,
+including the component movement and rewind witnesses.
+
+LRZ1 slab and crusher maintenance (2026-12-01): the
+[Act 1 matrix](../architecture/validation/levels/s3k-lrz-act1.md#collapsing-slab-and-crusher-cleanup-2026-12-01)
+records the collapse-pass rider, final release and crusher art submission
+checks. Broader cold routes, viewport, donor and native presentation
+obligations remain open.
+
+The [Lava Reef Act 1 dispatch record](../architecture/validation/levels/s3k-lrz-act1.md#native-hazard-dispatch-2026-12-02)
+covers Toxomister cloud allocation, fireball launcher visibility and
+Fireworm initialization. The [Act 2 matrix](../architecture/validation/levels/s3k-lrz-act2.md#shared-hazard-dispatch-2026-12-02)
+records the coverage and remaining breadth for the shared implementations.
+The [sinking-rock transfer record](../architecture/validation/levels/s3k-lrz-act1.md#sinking-rock-rider-transfer-2026-12-02)
+covers the rock-to-spring handoff and the adjacent jump-off and rewind checks.
+
 LRZ title-owned enemy art (2026-11-07): the [submission audit](../architecture/audits/2026-11-07-lrz-enemy-art-submission.md)
 and [Act1](../architecture/validation/levels/s3k-lrz-act1.md) /
 [Act2](../architecture/validation/levels/s3k-lrz-act2.md) matrices record the native
@@ -198,6 +215,14 @@ player slots from constructed engine state before the initial sprite scan.
 The executed rejection is missing phase admission; titleless terrain-load
 continuation and native initialization observations remain a shared load/timing
 owner obligation. No runtime fix or wider route qualification is claimed.
+
+The [ICZ2 end-boss dispatch record](../architecture/validation/levels/s3k-icz-act2.md#end-boss-camera-and-platform-dispatch--2026-12-01)
+covers the first arena camera gate pass and the moving bottom child's
+contact surface, with focused boss and graph rewind controls.
+
+The [ICZ2 tension-platform landing record](../architecture/validation/levels/s3k-icz-act2.md#tension-platform-landing-height--2026-12-01)
+covers the focused sidekick landing and continuing-ride checks plus the
+completed comparison of the two native contacts.
 
 ICZ2 rider-order maintenance (2026-11-05): the
 [Act2 matrix](../architecture/validation/levels/s3k-icz-act2.md#native-rider-impulse-order--2026-11-05)
