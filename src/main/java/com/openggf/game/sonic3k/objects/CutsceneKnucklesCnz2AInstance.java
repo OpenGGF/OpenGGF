@@ -375,14 +375,20 @@ public class CutsceneKnucklesCnz2AInstance extends AbstractObjectInstance
     }
 
     private void restoreStoredCameraBounds() {
-        Camera camera = services().camera();
-        camera.setMaxYTarget((short) storedMaxYTarget);
-        spawnFreeChild(() -> CnzEndBossBoundaryController.decreaseMinX(
-                currentX, currentY, storedMinX));
-        spawnFreeChild(() -> CnzEndBossBoundaryController.decreaseMinY(
+        // CreateChild1_Normal (sonic3k.asm:177015-177045) consumes
+        // ChildObjDat_66568 (sonic3k.asm:135034-135041) until a slot is unavailable.
+        var minY = spawnAfterCurrentSibling(() -> CnzEndBossBoundaryController.decreaseMinY(
                 currentX, currentY, storedMinY));
-        spawnFreeChild(() -> CnzEndBossBoundaryController.increaseMaxX(
-                currentX, currentY, storedMaxX));
+        if (minY.getSlotIndex() >= 0) {
+            var minX = spawnAfterCurrentSibling(() -> CnzEndBossBoundaryController.decreaseMinX(
+                    currentX, currentY, storedMinX));
+            if (minX.getSlotIndex() >= 0) {
+                spawnAfterCurrentSibling(() -> CnzEndBossBoundaryController.increaseMaxX(
+                        currentX, currentY, storedMaxX));
+            }
+        }
+        // loc_623FE (sonic3k.asm:129209-129216) restores the Y target even if allocation stopped.
+        services().camera().setMaxYTarget((short) storedMaxYTarget);
     }
 
     private boolean isCameraInActivationRange() {

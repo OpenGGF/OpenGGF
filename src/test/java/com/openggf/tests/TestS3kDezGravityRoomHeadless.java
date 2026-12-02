@@ -14,6 +14,7 @@ import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.soniccd.CdTestMedia;
@@ -90,6 +91,30 @@ class TestS3kDezGravityRoomHeadless {
         } finally {
             SessionManager.clear();
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "1,0,252,2,0,1", "1,0,252,0,0,0",
+            "-1,0,1,2,253,1", "-1,0,1,0,0,0",
+            "-1,128,1,2,5,2", "1,0,0,2,0,2"
+    })
+    void capturedMovementAdvancesTheNativeFlipBeforeTerrain(int inertia, int type,
+            int angle, int flips, int nextAngle, int remaining) {
+        AbstractPlayableSprite sprite = fixture().sprite();
+        var room = place();
+        moveTo(sprite, OBJECT_X + 0x40, OBJECT_Y);
+        room.update(0, sprite);
+        assertTrue(room.isCapturedForTest(true));
+        sprite.setGSpeed((short) inertia);
+        sprite.setFlipType(type);
+        sprite.setFlipAngle(angle);
+        sprite.setFlipsRemaining(flips);
+
+        room.update(1, sprite);
+
+        assertEquals(nextAngle, sprite.getFlipAngle());
+        assertEquals(remaining, sprite.getFlipsRemaining());
     }
 
     /**

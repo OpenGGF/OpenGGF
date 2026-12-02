@@ -2455,7 +2455,7 @@ public class SidekickCpuController {
      * ROM {@code Tails_Catch_Up_Flying} (sonic3k.asm:26514). Entered when
      * {@code Tails_CPU_routine == 2}. Waits on either (a) the sidekick's Ctrl_2
      * A/B/C/START press, or (b) a 64-frame gate firing while Sonic's
-     * object_control sign bit is clear and Sonic is not super. On trigger, teleports Tails to
+     * object_control sign bit and prevent-respawn status bit are clear. On trigger, teleports Tails to
      * (Sonic.x, Sonic.y - 0xC0), sets routine = 4, and enters flight AI.
      */
     private void updateCatchUpFlight() {
@@ -2474,11 +2474,11 @@ public class SidekickCpuController {
         if ((controller2Logical & (AbstractPlayableSprite.INPUT_JUMP | INPUT_START)) != 0) {
             trigger = true;
         } else {
-            // ROM checks Sonic's object_control with `bmi`, so only bit 7 suppresses
-            // the 64-frame catch-up warp (sonic3k.asm:26518-26528).
+            // Tails_Catch_Up_Flying (sonic3k.asm:26514-26528) checks bit 7
+            // of both object_control and the leader's status byte.
             if ((catchUpFrameCounter & 0x3F) == 0
                     && (!leader.isObjectControlled() || leader.isObjectControlAllowsCpu())
-                    && !leader.isSuperSonic()) {
+                    && !leader.isPreventTailsRespawn()) {
                 trigger = true;
             }
         }

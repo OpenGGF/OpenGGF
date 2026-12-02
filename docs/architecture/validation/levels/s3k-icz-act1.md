@@ -838,3 +838,61 @@ the cube's native balance width alongside its collision and landing extents.
 The two Sonic-and-Tails ICZ replays exercise these paths during recorded
 gameplay. Cold routes with other rosters, donors and viewports, native pixel
 comparisons and rewind at the short-swing reset remain open.
+
+## Fresh swing landings and Star Pointer activation (2026-12-01)
+
+`TestS3kIczSwingingPlatformObject` checks that the lower piece keeps the
+`word_8B158` (sonic3k.asm:189497-189499) landing width before and during
+the swing. Its broader continued contact still uses the `SolidObjectFull`
+operand. The standalone segment exercises the airborne exit at the edge.
+
+`TestStarPointerBadnikInstance` checks that the offscreen wait restores
+the initializer, then the initializer submits one set of points before
+the first parent move. The slice checks a launched point's touch timing.
+The slice qualification uses the local tension-bridge rewind prerequisite
+from `a46c646a08`. Cold routes, roster breadth and native presentation
+remain open.
+
+## Swing platform push at the landing edge (2026-12-01)
+
+`TestSolidObjectManager#foldedSolidTopWidthRejectionRetainsOnlyThePushingPiecesLatch`
+checks the narrow landing rejection on the same piece that established
+the push, then on its sibling. The Sonic+Tails standalone segment exercises
+two rejected landings with the push state retained and its release when Sonic
+leaves the broad overlap.
+
+## Ice slide after camera sampling (2026-12-02)
+
+`TestSonic3kIczSlideTerrain#slideAccelerationRunsAfterCameraSamplesGroundSpeed`
+uses the ROM-backed slide block and observes the actual camera and
+level-event order. `LevelLoop` (sonic3k.asm:7916-7932) samples the
+pre-slide inertia during `DeformBgLayer`. The water handler's tail
+then calls the IceCap slide routine, which publishes the updated
+inertia for the next player dispatch.
+
+## Path-follow platform input gate (2026-12-02)
+
+`TestS3kIczPathFollowPlatformObject#pushContactWithoutHorizontalInputResetsTheActivationCounter`
+separates the platform's retained push contact from the current pad
+input. `loc_89FF2` (sonic3k.asm:187535-187550) clears the activation
+counter if Player 1 releases both horizontal directions. After a new
+full hold, the stock direction check starts movement away from the
+nearest native player. The Sonic+Tails segment exercises the released
+input at a still-active side contact.
+
+## Triggered bridge placement retirement (2026-12-02)
+
+`TestS3kCollapsingBridgeParity#triggeredIczBridgeFallRetiresWithItsPlacementLatched`
+checks the falling parent's removal after a trigger. The Sonic+Tails
+segment crosses the two collapsed bridges again, preserving the
+native slot order when the path platform carries Sonic into the wall.
+The [Act 2 matrix](s3k-icz-act2.md#frost-capture-around-the-bottom-solid-2026-12-02)
+covers the separate end-boss frost ordering.
+
+## Placed freezer capture extents (2026-12-02)
+
+`TestS3kIczFreezerObject#captureCloudUsesNativeHalfOpenExtents` checks
+both included starts and both exclusive far edges. The Sonic+Tails
+segment passes below the freezer's active capture bounds without
+entering object control. The [Act 2 matrix](s3k-icz-act2.md#frost-capture-around-the-bottom-solid-2026-12-02)
+covers frost capture from the end boss's own children.

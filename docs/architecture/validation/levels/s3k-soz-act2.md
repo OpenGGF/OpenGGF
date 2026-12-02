@@ -1014,3 +1014,50 @@ records the bounded CNZ death-output witness and SOZ ROM-table/publication plus
 runtime restore/forward checks. These use the default fixture viewport/character;
 whole-route, donor/team breadth, native pixels and full-world lifecycle coverage
 remain inherited obligations. The shake owner change does not certify this act.
+
+## Hyudoro capsule edge landing (2026-12-01)
+
+`TestSozLightAndGhostsProduction#capsuleTopLandingUsesItsNativeWidthByte`
+drives Sonic onto the capsule at an offset of `$25` from its centre. It
+checks that the solid pass installs the ride, clears airborne state and zeroes
+vertical speed. `sub_89D9C` (`sonic3k.asm:187278-187284`) passes the full-solid
+width `$2B`. The landing branch `loc_1E154` (`sonic3k.asm:41651-41661`) reads
+the capsule's `$30` width from `SOZHyudoroCapsule_InitTbl`
+(`sonic3k.asm:196179-196183`). This check covers Sonic's landing at the standard
+viewport. The route matrix tracks further donor and viewport qualification.
+
+## Bridge collapse rider release (2026-12-01)
+
+`TestS3kCollapsingBridgeParity#collapseConversionKeepsAnOutOfBoundsRiderUntilTheWaveDispatch`
+starts a collapse with Sonic at the bridge's exclusive right edge. It checks
+that the conversion pass preserves the ride and standing bit, then that the
+next object pass clears them and sets Sonic airborne. The test drives the
+normal inline solid dispatcher on the shared collapsing-bridge family.
+`loc_209A0` (`sonic3k.asm:45170-45194`) branches to fragmentation.
+`Obj_PlatformCollapseWaitHandlePlayer` (`sonic3k.asm:45373-45389`)
+calls `Check_CollapsePlayerRelease` (`sonic3k.asm:45394-45424`)
+on the following dispatch. The SOZ2 wire route observes this boundary on a
+placed bridge. The route matrix tracks broader viewport and donor coverage.
+
+## Sandworm slot reuse and Tails recovery (2026-12-02)
+
+`TestS3kLiveInteractSlotProduction#vanishedSandwormWarningStillSuppliesThePreviousInteractWord`
+points Tails' retained interaction slot at a placed Sandworm's live warning.
+The production CPU latches its word, keeps it while Tails is off-object
+and enters catch-up flight after the warning is gone and Tails again has
+the on-object bit. `loc_8EBE2` (`sonic3k.asm:195076-195112`) keeps the
+live warning's code in bank `$0008`. `sub_13EFC`
+(`sonic3k.asm:26856-26883`) reads the current slot occupant on each
+eligible pass. The scenario checks Sonic and Tails at the default viewport.
+
+## Rappel wire rider ring collection (2026-12-02)
+
+`TestRingManager#testCpuSidekickHeldByNativeObjectCanCollectPlacedRing`
+checks that a CPU sidekick held under `$03` object control collects a ring
+at the lower edge of his touch box. The recovery and bit-7 cases check
+suppression. The wire rider setup in `loc_4B13E`
+(`sonic3k.asm:98158-98194`) gives Tails `$03` object control.
+The Tails dispatch in `loc_138E4` (`sonic3k.asm:26302-26309`) admits
+`TouchResponse` for that control byte. `TouchResponse`
+(`sonic3k.asm:20646-20649`) runs the placed-ring scan before the object touch
+scan. The Sonic and Tails segment observes this phase at four rappel pickups.

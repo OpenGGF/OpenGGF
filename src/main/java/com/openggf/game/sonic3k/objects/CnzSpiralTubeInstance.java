@@ -169,8 +169,8 @@ public final class CnzSpiralTubeInstance extends AbstractObjectInstance implemen
      * {@code anim=2}, {@code ground_vel=$0800}, clears push status, forces the
      * player airborne, and repositions to {@code objectX +/- $30, objectY}.
      *
-     * <p>Notably absent in the disassembly: there is no {@code x_radius/y_radius}
-     * write. The implementation keeps the player's current radii intact.
+     * <p>loc_33102 (sonic3k.asm:69137-69175) leaves the pad lock and player
+     * radii alone. The object-control byte owns movement suppression.
      */
     private void beginCapture(AbstractPlayableSprite player, PlayerState state) {
         state.reset();
@@ -180,7 +180,6 @@ public final class CnzSpiralTubeInstance extends AbstractObjectInstance implemen
         state.phaseAngle = capturedFromRight ? 0x00 : 0x80;
 
         ObjectControlState.nativeBit7FullControl().applyTo(player);
-        player.setControlLocked(true);
         player.setAnimationId(Sonic3kAnimationIds.ROLL.id());
         player.setGSpeed((short) CAPTURE_GROUND_SPEED);
         player.setXSpeed((short) 0);
@@ -286,14 +285,12 @@ public final class CnzSpiralTubeInstance extends AbstractObjectInstance implemen
     private void releaseAtLastPoint(AbstractPlayableSprite player, PlayerState state) {
         writePositionWordY(player, player.getCentreY() & 0x0FFF);
         ObjectControlState.none().applyTo(player);
-        player.setControlLocked(false);
         player.setJumping(false);
         state.reset();
     }
 
     private void releaseForCleanup(AbstractPlayableSprite player, PlayerState state) {
         ObjectControlState.none().applyTo(player);
-        player.setControlLocked(false);
         player.setObjectMappingFrameControl(false);
         player.setOnObject(false);
         player.setLatchedSolidObjectId(0);

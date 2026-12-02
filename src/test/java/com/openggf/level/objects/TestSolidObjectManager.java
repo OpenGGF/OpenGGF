@@ -359,6 +359,60 @@ public class TestSolidObjectManager {
     }
 
     @Test
+    void pachinkoTriangleBumperBouncesAnOffscreenSidekick() {
+        var bumper = new com.openggf.game.sonic3k.objects.PachinkoTriangleBumperObjectInstance(
+                new ObjectSpawn(0x100, 0x100, 0xE6, 0, 0, false, 0));
+        ObjectManager manager = buildManager(bumper);
+        bumper.snapshotPreUpdatePosition();
+        TestPlayableSprite main = new TestPlayableSprite((short) 0, (short) 0);
+        TestPlayableSprite sidekick = new TestPlayableSprite((short) 0, (short) 0);
+        sidekick.useGameRules(GameRules.SONIC_3K);
+        sidekick.setCpuControlled(true);
+        sidekick.setRenderFlagOnScreen(false);
+        sidekick.setCentreX((short) (0x100 + bumper.getSolidParams().halfWidth() - 3));
+        sidekick.setCentreY((short) 0x100);
+        sidekick.setAir(false);
+        sidekick.setXSpeed((short) -0x100);
+
+        manager.update(0, main, List.of(sidekick), 0, false, true, false);
+
+        assertEquals(0x800, sidekick.getXSpeed());
+        assertEquals(1, sidekick.getGSpeed());
+        assertTrue(sidekick.getAir());
+    }
+
+    @Test
+    void pachinkoTriangleRetiresAfterItsLastSolidPass() {
+        var bumper = new com.openggf.game.sonic3k.objects.PachinkoTriangleBumperObjectInstance(
+                new ObjectSpawn(0x100, 0x200, 0xE6, 0, 0, false, 0));
+        ObjectManager manager = buildManager(bumper);
+        Camera camera = new Camera();
+        camera.setY((short) 0x80);
+        bumper.setServices(new TestObjectServices().withCamera(camera));
+        bumper.snapshotPreUpdatePosition();
+        int slotCount = manager.getAllocatedSlotCount();
+        TestPlayableSprite main = new TestPlayableSprite((short) 0, (short) 0);
+        TestPlayableSprite sidekick = new TestPlayableSprite((short) 0, (short) 0);
+        sidekick.useGameRules(GameRules.SONIC_3K);
+        sidekick.setCpuControlled(true);
+        sidekick.setRenderFlagOnScreen(false);
+
+        manager.update(0, main, List.of(sidekick), 0, false, true, false);
+        assertTrue(manager.getActiveObjects().contains(bumper), "$200 is inside the vertical band");
+
+        camera.setY((short) 0);
+        sidekick.setCentreX((short) (0x100 + bumper.getSolidParams().halfWidth() - 3));
+        sidekick.setCentreY((short) 0x200);
+        sidekick.setAir(false);
+        sidekick.setXSpeed((short) -0x100);
+        manager.update(0, main, List.of(sidekick), 1, false, true, false);
+
+        assertEquals(0x800, sidekick.getXSpeed(), "the retirement pass still performs contact");
+        assertFalse(manager.getActiveObjects().contains(bumper), "the tail removes a triangle beyond $200");
+        assertEquals(slotCount - 1, manager.getAllocatedSlotCount(), "the retired slot is available to the next owner");
+    }
+
+    @Test
     public void offscreenS2AirborneSidekickRideLatchIsNotGroundingSupport() {
         SolidObjectParams params = new SolidObjectParams(16, 8, 8);
         TestSolidObject object = new StaleStandingBitFullSolidObject(100, 100, params);
@@ -935,6 +989,41 @@ public class TestSolidObjectManager {
 
             resolve.invoke(contacts, player, 100, 100, 16, 8, object.getSolidRoutineProfile(), false, object, true);
             assertTrue(preservePush.getBoolean(contacts), "An applied landing miss retains the push latch");
+        }
+    }
+
+    @Test
+    public void foldedSolidTopWidthRejectionRetainsOnlyThePushingPiecesLatch() {
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        for (boolean samePiece : new boolean[] {true, false}) {
+            var object = new NarrowLandingMultiPieceSolid();
+            ObjectManager manager = buildManager(object);
+            var player = new TestPlayableSprite((short) 0, (short) 0);
+            player.useGameRules(GameRules.SONIC_3K);
+            player.setWidth(20);
+            player.setHeight(20);
+            player.setAir(false);
+            player.setXSpeed((short) 0x100);
+            player.setCentreX((short) 59);
+            player.setCentreY((short) 97);
+            player.setAnimationId(5);
+            runObjectPass(manager, player);
+            assertTrue(player.getPushing(), "the first piece establishes its side-push latch");
+
+            int anchorX = object.getPieceX(samePiece ? 0 : 1);
+            player.setCentreX((short) (anchorX + 0x29));
+            player.setCentreY((short) (100 - 8 - player.getYRadius()));
+            runObjectPass(manager, player);
+            assertFalse(player.isOnObject(), "the player is outside the fresh-landing width");
+            assertEquals(samePiece, player.getPushing(), "only the first piece can retain its push");
+            assertEquals(samePiece, manager.hasObjectPushingBit(player));
+            assertEquals(samePiece ? 5 : 0, player.getAnimationId());
+
+            player.setCentreX((short) (anchorX + 0x2C));
+            runObjectPass(manager, player);
+            assertFalse(player.getPushing(), "the ordinary horizontal miss releases the push");
+            assertFalse(manager.hasObjectPushingBit(player));
+            assertEquals(0, player.getAnimationId());
         }
     }
 
@@ -3473,6 +3562,37 @@ public class TestSolidObjectManager {
         public void setPlayerPushing(PlayableEntity player, boolean pushing) {
             lastPushingState = pushing;
             pushingStateChanges++;
+        }
+    }
+
+    private static final class NarrowLandingMultiPieceSolid extends TestMultiPieceSolidObject {
+        private NarrowLandingMultiPieceSolid() {
+            super(100, 100, new SolidObjectParams(0x2B, 8, 8));
+        }
+
+        @Override
+        public int getPieceCount() {
+            return 2;
+        }
+
+        @Override
+        public int getPieceX(int pieceIndex) {
+            return super.getPieceX(pieceIndex) + pieceIndex * 100;
+        }
+
+        @Override
+        public boolean usesPieceScopedStandingBits() {
+            return true;
+        }
+
+        @Override
+        public boolean usesPieceSpecificLandingHalfWidths() {
+            return true;
+        }
+
+        @Override
+        public int getPieceLandingHalfWidth(int pieceIndex) {
+            return 0x20;
         }
     }
 

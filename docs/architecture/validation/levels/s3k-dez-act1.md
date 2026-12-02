@@ -1159,8 +1159,8 @@ viewports remain open.
 ## Standalone entry assembly (2026-12-01)
 
 `TestLevelEntryProvenance#standaloneFreshAssemblyDispatchesLateZoneStartupObjects`
-checks that the Sonic+Tails start-table entry re-creates
-`Obj_LevelIntro_PlayerRun` after the placement reset and dispatches its P1
-lock in the uncounted assembly pass. The DEZ1 comparison is the segment
+checks that the Sonic+Tails start-table entry retains
+`Obj_LevelIntro_PlayerRun` from level load and dispatches its P1 lock in
+the uncounted assembly pass. The DEZ1 comparison is the segment
 named `ssz` in the Sonic+Tails complete-emerald fixture.
 [Trace results](../../../status/trace-frontier-log.md#2026-12-01--late-zone-startup-dispatch).

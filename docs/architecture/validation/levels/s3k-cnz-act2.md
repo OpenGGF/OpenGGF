@@ -426,3 +426,39 @@ records the bounded CNZ death-output witness and SOZ ROM-table/publication plus
 runtime restore/forward checks. These use the default fixture viewport/character;
 whole-route, donor/team breadth, native pixels and full-world lifecycle coverage
 remain inherited obligations. The shake owner change does not certify this act.
+
+## First Knuckles cutscene camera release (2026-12-01)
+
+`TestCutsceneKnucklesCnz2Instance#firstCutsceneReleaseWorkersAllocateAfterParentAndRunInSamePass`
+reaches the first Knuckles cutscene's final jump in a ROM-backed CNZ2 world
+with lower slots available. It checks that the three camera workers allocate
+in native order after Knuckles, update in the exit pass, and take their first
+whole-pixel maximum-X step on the fourth dispatch. The test restores the
+workers after Knuckles retires and repeats the boundary movement. The route,
+configuration breadth, and presentation gaps in this matrix remain open.
+The strict zone slice and release replay clear their cutscene camera
+frontiers. The remaining trace differences and full comparison gates
+are recorded in the [frontier log](../../../status/trace-frontier-log.md#2026-12-01--cnz-knuckles-cutscene-opens-the-camera-in-the-exit-pass).
+
+## Cutscene button range and slot lifetime (2026-12-01)
+
+`TestCnz2CutsceneButtonInstance` covers the unpressed subtype 4 button at the
+rear coarse-X boundary. It checks immediate removal from the object pass,
+release of its S3K slot, and recreation when the placement cursor returns.
+The pressed subtype 6 control checks that the button survives the first
+out-of-range pass and is deleted on the next dispatch even if the camera has
+already returned. The placement remains latched.
+`TestS3kCnz2CutsceneButtonGraphRewind` exercises the
+restored proximity and flash graph. These cases use the Sonic and Tails
+button variants. The matrix's broader configuration and presentation
+obligations still apply.
+
+## Cylinder retirement with a captured rider (2026-12-02)
+
+`TestS3kCnzDirectedTraversalHeadless#cnzCylinderRangeRetirementLeavesNativeSidekickCaptureOnTheSamePass`
+uses the real object manager to carry a prior standing bit into an
+offscreen capture. It checks that the cylinder leaves the object manager
+while Tails retains the grounded, CPU-allowed object-control state written
+on that pass. Existing cylinder and rider rewind tests cover ordinary
+cleanup and restoration. The CNZ zone slice exercises this boundary on
+the recorded Sonic and Tails route.

@@ -13,7 +13,8 @@ record LevelTitleRequestPolicy(boolean bypass, boolean show, boolean suppressed,
         var transitions = level.getTransitions();
         int currentZone = level.getCurrentZone(), currentAct = level.getCurrentAct(), apparentAct = level.getApparentAct();
         var graphicsManager = level.graphicsManager;
-        if (LevelContinuationCarry.bypassInitialPresentation(transitions))
+        if (LevelContinuationCarry.bypassInitialPresentation(transitions)
+                || transitions.isDeclaredTitlelessContinuation())
             return new LevelTitleRequestPolicy(true, false, false, false, false, false, currentZone, apparentAct);
         if (!ctx.isShowTitleCard())
             return new LevelTitleRequestPolicy(false, false, false, false, false,

@@ -11,6 +11,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.events.S3kCnzEventWriteSupport;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectLifetimeOps;
+import com.openggf.level.objects.ObjectRangeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 
@@ -39,6 +40,7 @@ public final class Cnz2CutsceneButtonInstance extends AbstractS3kCutsceneButtonI
 
     private int subtype;
     private CnzLightsFlashChildInstance spawnedFlash;
+    private boolean deleteOnNextDispatch;
 
     public Cnz2CutsceneButtonInstance(ObjectSpawn spawn) {
         super(spawn, "CutsceneButtonCNZ2");
@@ -46,8 +48,9 @@ public final class Cnz2CutsceneButtonInstance extends AbstractS3kCutsceneButtonI
     }
 
     @Override
-    public boolean isPersistent() {
-        return !pressed;
+    public boolean usesCustomOutOfRangeCheck() {
+        // loc_65C3A and loc_65C50 own retirement in the object pass.
+        return true;
     }
 
     @Override
@@ -56,14 +59,28 @@ public final class Cnz2CutsceneButtonInstance extends AbstractS3kCutsceneButtonI
     }
 
     @Override
-    public boolean clearsRespawnStateOnCounterBasedOutOfRange() {
-        return false;
-    }
-
-    @Override
-    public void onUnload() {
-        if (pressed) {
-            ObjectLifetimeOps.removeSpawnFromActive(services().objectManager(), getSpawn());
+    public void update(int vIntRunCount, PlayableEntity player) {
+        if (deleteOnNextDispatch) {
+            ObjectLifetimeOps.deleteNoRespawn(this);
+            return;
+        }
+        boolean wasPressed = pressed;
+        super.update(vIntRunCount, player);
+        if (!ObjectRangeOps.outOfRangeX(x, services().camera().getX())) {
+            return;
+        }
+        if (wasPressed) {
+            // loc_65C50 (sonic3k.asm:134021-134022) uses Sprite_CheckDelete
+            // (sonic3k.asm:179030-179048), which installs next pass's deletion.
+            deleteOnNextDispatch = true;
+        } else if (pressed) {
+            // The press clears respawn_addr but still takes loc_65C3A that pass
+            // (sonic3k.asm:133999-134010).
+            ObjectLifetimeOps.deleteNoRespawn(this);
+        } else {
+            // Sprite_OnScreen_Test (sonic3k.asm:37302-37318) deletes immediately
+            // and clears the unpressed button's live placement bit.
+            ObjectLifetimeOps.destroyRespawnableOffscreen(this);
         }
     }
 

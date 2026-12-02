@@ -57,6 +57,11 @@ public final class HeadlessTestFixture implements TraceReplayFixture {
         return new Builder();
     }
 
+    @Override
+    public Bk2Movie recordedMovie() {
+        return runner.recordedMovie();
+    }
+
     // ---- Convenience delegates ----
 
     public void stepFrame(boolean up, boolean down, boolean left,

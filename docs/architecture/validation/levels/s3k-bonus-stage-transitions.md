@@ -2427,3 +2427,126 @@ to 487 across 2,907 compared rows. Pachinko 3 and the opening AIZ report
 bodies match the previous checkpoint. The run passed 76 of 78 cases with
 zero skips and zero execution errors. Machine admission took about 40
 minutes, Maven admission took 262 seconds, and Maven ran 1:42.
+
+## Pachinko retained ring touch order — 2026-12-01
+
+The item-orb tail `loc_4A31A` (`sonic3k.asm:96890-96897`) and the attracted-ring
+tail `loc_1A8C6` (`sonic3k.asm:35780-35787`) each publish their slot into the
+same response list. `Touch_Loop` (`sonic3k.asm:20696-20707`) resolves entries in
+order. At row 180 Sonic's touch box overlaps the earlier item orb and the
+attracted ring. `Touch_Special` (`sonic3k.asm:21198-21230`) returns on the orb.
+Sonic clears the orb on row 181, and `AttractedRing_GiveRing`
+(`sonic3k.asm:35813-35819`) awards the ring from its own slot.
+
+The engine now publishes attracted rings into the same bounded list as ordinary
+objects and retains the ring's position in that list across rewind. The
+ROM-backed test `earlierItemOrbPreemptsTheRetainedRingTouch` fails with the old
+owners because the ring accepts the blocked touch. With the corrected owners,
+it stays pending while the orb overlaps and accepts touch when the orb is gone.
+The test recreates the captured world with both contacts published, then scans
+it before the list rebuilds. The restored orb wins again and the resulting
+world matches the first touch pass.
+
+```bash
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true -Dtrace.context.diagnosticChars=full "-Dtest=TestS3kSonicTailsPachinkoBonusTraceReplay,TestS3kSonicTailsPachinko2BonusTraceReplay,TestS3kSonicTailsPachinko3BonusTraceReplay,TestS3kAizZoneSliceTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestAiz2ForestRingCameraGeneration,TestObjectManagerRewindSnapshot,TestObjectTouchResponseRewindCapture,TestInitialCollisionCallbackLifetime,TestInitialProcessSpritesPartialRewind,TestS3kAttractedRingNativeSlotBinding,TestS3kAttractedRingAwardPhase" -Dopenggf.surefire.reports=target/surefire-l8-attracted-order -Dopenggf.trace.reports=target/trace-reports/l8-attracted-order test -B
+```
+
+On the candidate over `f531715b50`, Pachinko 1 advances from row 180
+`rings` (262 / 263) to row 1602 `tails_x` (`$7F00` / `$0084`). The gate
+completes with 2,907 comparisons. The only difference from baseline is the
+removal of the row 180 ring mismatch (487 to 486 grouped errors). Pachinko 2,
+Pachinko 3, the opening AIZ replay, and the lane's AIZ zone slice have identical
+comparison errors and coverage to their baselines. The AIZ zone slice separately
+passes on the local L2 composition `ad0f143263` with 26,041 comparisons.
+The focused run passes 107 of 110 tests. The three assertion failures are the
+remaining Pachinko 1, Pachinko 2, and uncomposed AIZ slice frontiers. No tests
+were skipped, and there were zero execution errors.
+
+## Pachinko flipper input and offscreen Tails — 2026-12-01
+
+Pachinko 1 records Tails offscreen on slot 21 at row 1601, with a saved
+`Tails_CPU_interact` word of zero. `Obj_PachinkoFlipper` installs
+`loc_49C8A` (`sonic3k.asm:96416-96425`). On row 1602, `sub_13EFC`
+(`sonic3k.asm:26856-26883`) compares the flipper's live word `$0004`
+against zero, and `sub_13ECA` (`sonic3k.asm:26840-26849`) moves Tails to
+`$7F00,$0000` and selects catch-up routine 2. The flipper now exposes
+the native word to the existing live-slot reader.
+
+Pachinko 2 records `Ctrl_1_locked=0` and `Ctrl_1_logical=$1010` when
+Sonic launches at row 1458. `loc_10BF0` (`sonic3k.asm:22003-22012`)
+copies the logical pad before testing the movement bit that `sub_49CFE`
+writes (`sonic3k.asm:96462-96477`). `loc_13DA6` reads the delayed input
+(`sonic3k.asm:26722-26739`), which supplies Tails' `$14/$14` pulse at
+1477. At row 1542 the offscreen sidekick reaches the triangle bumper.
+`loc_49ADA` (`sonic3k.asm:96306-96327`) calls `SolidObjectFull2`
+(`sonic3k.asm:41096-41112`), whose P2 dispatch skips the render-bit gate.
+
+```bash
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true -Dtrace.context.diagnosticChars=full "-Dtest=TestS3kSonicTailsPachinkoBonusTraceReplay,TestS3kSonicTailsPachinko2BonusTraceReplay,TestS3kSonicTailsPachinko3BonusTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestAiz2ForestRingCameraGeneration,TestPachinkoFlipperObjectInstance,TestSolidObjectManager,TestSidekickCpuDespawnParity" -Dopenggf.surefire.reports=target/surefire-l8-pachinko-control -Dopenggf.trace.reports=target/trace-reports/l8-pachinko-control test -B
+```
+
+Against `8bef5d00e9`, Pachinko 1 advances from row 1602 `tails_x`
+to row 2889 `y` (`$04F7` / `$0500`). It reaches the complete gate
+with 2,907 comparisons, 486 to 2 error groups, and 17,607 divergent
+frame/field pairs removed. The remaining player Y and camera Y spans
+both run from 2889 to 2949.
+
+Pachinko 2 advances from row 1477 `tails_cpu_ctrl2_held` to row 2834
+`tails_x_speed` (`-$04F8` / `$0800`). It reaches the complete gate
+with 3,571 comparisons and 237 to 56 groups. It removes 10,351 divergent
+pairs and adds 2,027 on rows that already diverged, starting at 2834.
+The engine still has a triangle at `$0058,$02C0` with the camera at
+Y zero. Its native vertical tail `loc_49B22` (`sonic3k.asm:96333-96349`)
+would retire it before this contact.
+
+All three component witnesses fail against the baseline owners and pass
+with the candidate. The focused run passed 222 of 224 cases, with the
+two remaining replay assertions and zero execution errors or skips.
+The AIZ opening and Pachinko 3 reports retain their original coverage
+and zero comparison errors. The AIZ skip, forest loop, and standard
+S3K controls pass.
+
+## Pachinko trap slot and vertical retirement — 2026-12-01
+
+`loc_6A8A` (`sonic3k.asm:8374-8379`) writes the energy trap into
+`Dynamic_object_RAM+2` before `loc_6468` loads the layout
+(`sonic3k.asm:7880-7887`). The fixed-slot installer now claims slot 5
+before the placement window opens. The previous bootstrap added the
+trap after the layout objects, in engine slot 20 in the measured replay.
+
+The triangle, flipper, and platform share the `loc_49B22` tail
+(`sonic3k.asm:96333-96349`). The flipper jumps there after its two rider
+passes (`sonic3k.asm:96424-96457`), and `loc_4A1B2` jumps there after
+its platform contact (`sonic3k.asm:96797-96807`). They keep the inclusive
+`$200` coarse vertical band and clear their placement latch after the
+last contact. The focused triangle witness fails against the previous
+owners and passes with the native range check, covering both the
+boundary and release of the slot after the final bounce.
+
+In Pachinko 1, the earlier magnet leaves slot 4 at row 2785 and the
+triangle takes it at 2787. The magnet returns in slot 10 on 2854. At
+2889 the trap in slot 5 sees Sonic's preceding `$04F3` outside its band.
+The later magnet moves him to `$04F7`. The old engine capture wrote
+`$0500` that frame. In Pachinko 2, the triangle at `($0058,$02C0)`
+must already have retired when Tails passes it at 2834.
+
+| Candidate over `9433d15c25` | Pachinko 1 groups | Pachinko 2 groups |
+|---|---:|---:|
+| Lane baseline | 2 | 56 |
+| Triangle tail only | 0 | 77, first row 469 |
+| Fixed trap slot only | 2 | 56 |
+| Fixed trap slot and triangle tail | 0 | 74, first row 2848 |
+| Fixed trap slot and all three vertical tails | 0 | 0 |
+
+The combined source clears 122 and 5,354 divergent frame/field pairs
+respectively, and adds none. Both comparison gates complete with 2,907
+and 3,571 rows. Pachinko 3 retains all 188 passing comparisons. The
+opening AIZ trace retains all 2,290 passing comparisons.
+
+```bash
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true -Dtrace.context.diagnosticChars=full "-Dtest=TestS3kSonicTailsPachinkoBonusTraceReplay,TestS3kSonicTailsPachinko2BonusTraceReplay,TestS3kSonicTailsPachinko3BonusTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestAiz2ForestRingCameraGeneration,TestPachinkoFlipperObjectInstance,TestPachinkoMagnetOrbObjectInstance,TestSolidObjectManager,TestS3kBonusTraceInitialSetup,TestBonusStageBootstrapInstaller,TestPachinkoTitleCardIntegration,TestS3kBonusStageHeadlessBoot,TestS3kBadnikChildGraphRewind#pachinkoEnergyTrapGraphRestoresChildrenWithoutDropsDoublesOrStaleReferences" -Dopenggf.surefire.reports=target/surefire-l8-pachinko-complete -Dopenggf.trace.reports=target/trace-reports/l8-pachinko-complete test -B
+```
+
+All 183 focused tests pass with zero skips or execution errors, including
+the fixed-slot setup witness, trap graph rewind, AIZ1 skip and the AIZ2
+forest loop.

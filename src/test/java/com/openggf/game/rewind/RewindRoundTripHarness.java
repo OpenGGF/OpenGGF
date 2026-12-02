@@ -680,9 +680,6 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$RobotnikHeadChild",
                     "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance"),
             Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$TailsCpuReleaseChild",
-                    "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance"),
-            Map.entry(
                     "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$TopAttachmentChild",
                     "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance"),
             Map.entry(
@@ -700,6 +697,9 @@ public final class RewindRoundTripHarness {
             Map.entry(
                     "com.openggf.game.sonic3k.objects.MhzMinibossEscapeShardInstance",
                     "com.openggf.game.sonic3k.objects.TestMhzMinibossEscapeShardGraphRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.S3kNativeP2LockInstance",
+                    "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1GraphRewind"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.GumballMachineObjectInstance$GumballSpringChild",
                     "TestS3kBadnikChildGraphRewind"),

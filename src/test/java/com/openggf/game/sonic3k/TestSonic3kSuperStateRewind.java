@@ -73,6 +73,31 @@ class TestSonic3kSuperStateRewind {
     }
 
     @Test
+    void ordinarySuperRingClockWaitsThroughTheHurtLandingPass() throws Exception {
+        Sonic sonic = new Sonic("sonic", (short) 0, (short) 0);
+        Sonic3kSuperStateController controller = new Sonic3kSuperStateController(sonic);
+        setField(SuperStateController.class, controller, "state", SuperState.SUPER);
+        setField(SuperStateController.class, controller, "ringDrainCounter", 0);
+        sonic.setRingCount(54);
+        controller.beginPaletteRevert(0x1E);
+        sonic.setHurt(true);
+        sonic.captureOnObjectAtFrameStart();
+
+        controller.update();
+        assertEquals(0, controller.captureRewindState().ringDrainCounter());
+        assertEquals(2, controller.captureRewindState().paletteTimer());
+
+        sonic.setHurt(false);
+        controller.update();
+        assertEquals(0, controller.captureRewindState().ringDrainCounter(),
+                "landing does not change the already-selected hurt dispatch");
+
+        sonic.captureOnObjectAtFrameStart();
+        controller.update();
+        assertEquals(60, controller.captureRewindState().ringDrainCounter());
+    }
+
+    @Test
     void hyperDashAppliesThePoweredScreenAttack() throws Exception {
         Sonic sonic = new Sonic("sonic", (short) 0, (short) 0);
         PowerUpSpawner powerUps = mock(PowerUpSpawner.class);

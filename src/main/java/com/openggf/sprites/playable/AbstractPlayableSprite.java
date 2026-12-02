@@ -902,7 +902,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 this.forceInputRight = false;
                 this.forcedInputMask = 0;
                 this.forcedAnimationId = -1;
-                this.controlLocked = false;
+                controller.setControlLocked(false);
                 this.hasQueuedControlLockedState = false;
                 this.queuedControlLocked = false;
                 this.hasQueuedForceInputRightState = false;
@@ -1323,7 +1323,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 // subclasses without a captured payload): see restoreSubclassRewindState()
                 // Javadoc for the null contract subclasses must honor.
                 restoreSubclassRewindState(extra.subclassExtra());
-                PlayableEngineRewindExtra.restoreMovement(this, s.objectSubclassExtra());
+                PlayableEngineRewindExtra.restore(this, s.objectSubclassExtra());
                 instaShieldObject = PendingInstaShieldRewindExtra.restore(PlayableEngineRewindExtra.pending(s.objectSubclassExtra()),
                         instaShieldObject, instaShieldRegistered, powerUpSpawner != null
                                 ? () -> instaShieldObject = powerUpSpawner.createInstaShield(this) : null);
@@ -2841,9 +2841,13 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public void tickStatus() {
+                tickStatus(null);
+        }
+
+        void tickStatus(com.openggf.game.internal.OrdinarySuperControl ordinarySuperControl) {
                 refreshRuntimeBoundStateIfNeeded();
                 tickInvulnerabilityDisplayTimer();
-                if (!(getSuperStateController() instanceof
+                if (ordinarySuperControl == null && !(getSuperStateController() instanceof
                         com.openggf.game.internal.NativeSuperStateBeforeAnimation)) {
                         tickInvincibilityDisplayTimer();
                 }
@@ -2857,7 +2861,9 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 // SpriteManager at the ROM Sonic_Display point.
 
                 // Update Super Sonic state (ring drain, palette cycling, transformation)
-                if (controller != null && controller.getSuperState() != null
+                if (ordinarySuperControl != null) {
+                        ordinarySuperControl.updateAfterControl();
+                } else if (controller != null && controller.getSuperState() != null
                         && !(controller.getSuperState() instanceof
                                 com.openggf.game.internal.NativeSuperStateBeforeAnimation)) {
                         controller.getSuperState().update();
@@ -3298,7 +3304,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public void setControlLocked(boolean controlLocked) {
-                this.controlLocked = controlLocked;
+                controller.setControlLocked(controlLocked);
         }
 
         /**
@@ -3327,7 +3333,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          */
         public void applyQueuedControlStateForFrameStart() {
                 if (hasQueuedControlLockedState) {
-                        this.controlLocked = queuedControlLocked;
+                        controller.setControlLocked(queuedControlLocked);
                         hasQueuedControlLockedState = false;
                 }
                 if (hasQueuedForceInputRightState) {
@@ -3784,8 +3790,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 PlayerMovementRules movementRules = playerMovementRulesOrNull();
                 if (isControlLocked()
                                 && getForcedInputMask() == 0
-                                && movementRules != null
-                                && movementRules.controlLockLatchesLogicalInput()) {
+                                && (controller.retainsLockedControllerInput()
+                                    || movementRules != null && movementRules.controlLockLatchesLogicalInput())) {
                         return;
                 }
                 if (hurt
@@ -4281,7 +4287,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 debugMode = !debugMode;
                 // Reset ALL interaction states when entering or leaving debug mode
                 // This prevents getting stuck on LauncherSprings or in other locked states
-                controlLocked = false;
+                controller.setControlLocked(false);
                 pinballMode = false;
                 pinballSpeedLock = false;
                 objectControlled = false;

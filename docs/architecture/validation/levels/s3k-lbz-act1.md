@@ -143,3 +143,39 @@ rebuild witness, and focused rewind/consumer verification. This local obligation
 does not certify additional viewport, donor, roster or full-route coverage.
 The smoke correction also witnesses the directed initial-process-sprites scroll
 load before ScreenInit, native/tall immutable sampling, and restore-failure propagation.
+
+## Super transformation release — 2026-12-01
+
+`TestSonic3kTransformationPalettePhase` loads LBZ1, starts Sonic's transform
+after the palette pass, and checks that control stays locked through 25
+gameplay passes. The 26th palette pass releases control before player
+dispatch. The complete-emerald Sonic and Tails segment also matches the
+smashing-pillar contact window through row 2174. The existing viewport,
+donor, roster and full-route obligations remain open. See the
+[replay results](../../../status/trace-frontier-log.md#2026-12-01--l11-launch-base-super-palette-release).
+
+## Trigger bridge retained visibility (2026-12-02)
+
+`TestLbzTriggerBridgeInstance#retainedInvisibleBridgeOmitsSolidPassAndKeepsTheRider`
+publishes the retained render bit and checks real solid dispatch for a
+continued rider. `loc_25FFE` (sonic3k.asm:51743-51761) calls
+`SolidObjectFull2` only with the retained bit set. A hidden pass keeps
+the rider latched, and a subsequent visible pass checks the collision
+width again. The Sonic+Tails segment observes the offscreen secondary
+rider.
+
+## Super ring clock during cup ejection (2026-12-02)
+
+`TestSonic3kSuperStateRewind#ordinarySuperRingClockWaitsThroughTheHurtLandingPass`
+checks that an active Super form retains its ring counter during a hurt
+dispatch. `loc_122BE` (sonic3k.asm:24479-24506) omits ordinary powered
+control, including when that pass lands. The live Sonic+Tails segment
+covers the cup's ejection and the ring count before normal control resumes.
+
+## Speed shoes during Super (2026-12-02)
+
+`TestNativePlayerSpeedWords#s3kShoesReplaceThePoweredBankAndSurvivePlayerRewind`
+checks the shoe award, expiry and player restoration. The Sonic+Tails
+segment checks the native monitor award and the resulting Tails flight
+step. The ordinary S3K roster uses the native speed words while the
+monitor, water transitions and shoe expiry own their writes.

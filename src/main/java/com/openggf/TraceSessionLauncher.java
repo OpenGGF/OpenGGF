@@ -938,7 +938,7 @@ public final class TraceSessionLauncher {
                     TraceRunReplayWalker.hasDescriptorHardwareTimingStream(
                             runSegments),
                     runExternalDiagnostics::acceptDisplayed);
-            driver.startPreparedLevel();
+            driver.startPreparedRunLevel();
 
             this.comparator = driver.comparator();
             comparator.setVisualRowObserver(ghostRenderer::synchronizeVisualRows);

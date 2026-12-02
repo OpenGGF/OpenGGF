@@ -13,6 +13,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
@@ -162,9 +163,6 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance implem
         // loc_2D50A: addi.w #$A,$34(a0)
         angle = (angle + ANGLE_INCREMENT) & 0xFFFF;
 
-        // Calculate orbital position
-        updatePosition();
-
         // addq.w #1,$36(a0)
         lifetime++;
 
@@ -174,17 +172,13 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance implem
             // ROM: move.b #$D8,collision_flags(a0)
         }
 
-        // Check deletion: cmpi.w #$180,d1 / ble.s loc_2D58C
-        if (lifetime > SHRINK_START) {
-            int adjusted = -lifetime + DELETE_AT;
-            if (adjusted < 0) {
-                // loc_2D5C0: jmp (Delete_Current_Sprite).l
-                setDestroyed(true);
-                return;
-            }
+        // loc_2D57A deletes once the shrinking scale is negative.
+        if (lifetime > DELETE_AT) {
+            setDestroyed(true);
+            return;
         }
 
-        // Update animation
+        updatePosition();
         updateAnimation();
 
         // loc_2D5B6 tail-calls Sprite_CheckDeleteTouch3 with the star's own x_pos
@@ -211,45 +205,26 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance implem
      * 5. Apply to center position
      */
     private void updatePosition() {
-        int angleForCalc = angle & 0xFF;
-        double radians = angleForCalc * Math.PI * 2 / 256.0;
-        double sinVal = Math.sin(radians);
-        double cosVal = Math.cos(radians);
-
-        // ROM: asr.w #5,d0 (sin), asr.w #3,d1 (cos)
-        int d0 = (int) (sinVal * 256) >> 5;  // Y base offset
-        int d3 = (int) (cosVal * 256) >> 3;  // X base offset
-
-        // ROM: Complex bit manipulation for figure-8/spiral effect
-        // move.w $34(a0),d2 / andi.w #$3E0,d2 / lsr.w #5,d2
-        int d2 = (angle >> 5) & 0x1F;  // bits 5-9 of angle
-        int d4 = 0;
-        int d5 = 2;
-        int d1 = d3;
-
-        // ROM: cmpi.w #$10,d2 / ble.s + / neg.w d1
-        if (d2 > 0x10) {
-            d1 = -d1;
+        // loc_2D50A and loc_2D53A (sonic3k.asm:61974-62017) fold the orbit term.
+        int offsetY = TrigLookupTable.sinHex(angle) >> 5;
+        int offsetX = TrigLookupTable.cosHex(angle) >> 3;
+        int phase = (angle >>> 5) & 0x1F;
+        int step = phase > 0x10 ? -offsetX : offsetX;
+        phase &= 0xF;
+        if (phase > 8) {
+            phase = (-phase) & 7;
         }
 
-        // ROM: andi.w #$F,d2 / cmpi.w #8,d2 / ble.s loc_2D54A / neg.w d2 / andi.w #7,d2
-        d2 &= 0xF;
-        if (d2 > 8) {
-            d2 = -(d2 & 7);
-        }
-
-        // ROM loop at loc_2D54A: lsr.w #1,d2 / beq.s + / add.w d1,d4 / asl.w #1,d1 / dbf d5,...
-        for (int i = 0; i <= d5; i++) {
-            d2 >>= 1;
-            if (d2 != 0) {
-                d4 += d1;
+        int orbitTerm = 0;
+        for (int bit = 0; bit < 3; bit++) {
+            phase >>>= 1;
+            if (phase == 0) {
+                break;
             }
-            d1 <<= 1;
+            orbitTerm += step;
+            step <<= 1;
         }
-
-        // ROM: asr.w #4,d4 / add.w d4,d0
-        d4 >>= 4;
-        d0 += d4;
+        offsetY += orbitTerm >> 4;
 
         // Apply lifetime-based scaling (growing/full/shrinking)
         int scaleFactor;
@@ -262,18 +237,11 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance implem
         } else {
             // Shrinking phase: neg.w d1 / addi.w #$200,d1
             scaleFactor = DELETE_AT - lifetime;
-            if (scaleFactor < 0) {
-                scaleFactor = 0;
-            }
         }
 
         // ROM: muls.w d1,d0 / muls.w d1,d3 / asr.w #7,d0 / asr.w #7,d3
-        d0 = (d0 * scaleFactor) >> 7;
-        d3 = (d3 * scaleFactor) >> 7;
-
-        // Apply to center position
-        currentX = centerX + d3;
-        currentY = centerY + d0;
+        currentX = centerX + ((offsetX * scaleFactor) >> 7);
+        currentY = centerY + ((offsetY * scaleFactor) >> 7);
     }
 
     /**

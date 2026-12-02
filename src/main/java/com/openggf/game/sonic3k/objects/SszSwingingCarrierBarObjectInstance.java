@@ -115,6 +115,14 @@ public final class SszSwingingCarrierBarObjectInstance extends AbstractObjectIns
         return SolidExecutionMode.MANUAL_CHECKPOINT;
     }
 
+    @Override
+    public boolean allowsObjectControlledSolidContacts() {
+        // SolidObjectFull_1P (sonic3k.asm:41061-41085) checks the standing bit first.
+        // loc_1E1CA (sonic3k.asm:41712-41724) allows a seated rider's positive
+        // object_control byte. The bar publishes $01 at loc_4634A (sonic3k.asm:92283-92293).
+        return true;
+    }
+
     /** {@code st routine(a1)} from {@code loc_4620A}. */
     void killFromArc() {
         killed = true;
@@ -138,7 +146,8 @@ public final class SszSwingingCarrierBarObjectInstance extends AbstractObjectIns
             x = arc.tipX();
             y = (arc.tipY() + TIP_Y_OFFSET) & 0xFFFF;
         }
-        var batch = checkpointAll();
+        // loc_462C2 (sonic3k.asm:92230-92246) supplies the updated bar position in d4.
+        var batch = checkpointAll(x);
         servicePlayer(0, player, batch);
         // lea (Player_2).w,a1: the routine's second pass is the native Player 2 slot.
         servicePlayer(1, services().playerQuery().nativeP2OrNull(), batch);
@@ -226,6 +235,8 @@ public final class SszSwingingCarrierBarObjectInstance extends AbstractObjectIns
             return false;
         }
         releaseControl(slot, sprite);
+        // The floor-ejection branch clears Status_OnObj (loc_4639A, sonic3k.asm:92310-92321).
+        sprite.setOnObject(false);
         int velocity = isRenderFlipped() ? -EJECT_X_VEL : EJECT_X_VEL;
         sprite.setXSpeed((short) velocity);
         sprite.setGSpeed((short) velocity);

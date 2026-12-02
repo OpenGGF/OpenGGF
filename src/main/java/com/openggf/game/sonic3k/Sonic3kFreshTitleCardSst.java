@@ -36,7 +36,8 @@ public final class Sonic3kFreshTitleCardSst {
         int zone = level.getCurrentZone();
         int act = level.getCurrentAct();
         // loc_62B6 skips the whole graph for Act3 and $1701 (sonic3k.asm:7759-7767).
-        if (com.openggf.level.LevelContinuationCarry.bypassesInitialPresentation(level)) return false;
+        if (com.openggf.level.LevelContinuationCarry.bypassesInitialPresentation(level)
+                || LevelEntryInitialization.isDeclaredTitlelessContinuation(level)) return false;
         // Obj_TitleCardInit deletes at $D01 and competition zones $E..$12.
         if ((zone == 0x17 && act == 1) || (zone == 0x0D && act == 1)
                 || (zone >= 0x0E && zone <= 0x12)) return false;

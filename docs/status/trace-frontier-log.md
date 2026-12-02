@@ -131362,3 +131362,2348 @@ wait method signature as a new caller for the old deletion. The
 final patch preserves the original signature. The focused rerun
 passed 37 of 37 cases, including all lifecycle guards, the slot-order
 witness, and the full KiS2 CNZ2 replay with a byte-identical report.
+
+80 of 86 focused checks passed, including the startup regression, the
+carried-state resolution suite, and the AIZ keep-green set. The other
+seven replay reports match baseline with zero skips or execution errors.
+See the [AIZ2 validation record](../architecture/validation/levels/s3k-aiz2.md#standalone-spike-startup--2026-12-01).
+
+## 2026-12-01 — Pachinko retained ring touch order
+
+Pachinko 1 moves from row 180 `rings` (262 / 263) to row 1602 `tails_x`
+(`$7F00` / `$0084`) against `f531715b50`. The gate completes with 2,907
+comparisons. The only change is the disappearance of the row 180 ring error
+(487 to 486 groups). Item orbs and attracted rings share the retained dynamic
+touch list in slot order, as published by `loc_4A31A`
+(`sonic3k.asm:96890-96897`) and `loc_1A8C6` (`sonic3k.asm:35780-35787`).
+The component regression checks the earlier orb's priority and release.
+
+107 of 110 focused checks passed without skips or execution errors. The AIZ
+opening and keep-green tests, AIZ2 forest loop, and rewind checks passed.
+Pachinko 2, Pachinko 3, and the AIZ zone slice reports match their lane baselines.
+A separate local run with L2's AIZ2 boss fixes cleared the zone slice with
+26,041 comparisons. See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-retained-ring-touch-order--2026-12-01).
+
+## 2026-12-01 — Pachinko flipper input and offscreen Tails
+
+Against `8bef5d00e9`, Pachinko 1 advances from row 1602 `tails_x` to row
+2889 `y` (486 to 2 error groups, 2,907 comparisons). Pachinko 2 advances
+from row 1477 `tails_cpu_ctrl2_held` to row 2834 `tails_x_speed`
+(237 to 56 groups, 3,571 comparisons). Both reach their complete gates.
+Pachinko 1 removes 17,607 divergent pairs. Pachinko 2 removes 10,351
+and adds 2,027 on already-divergent rows at or after 2834.
+
+The flipper supplies `loc_49C8A`'s code word on an offscreen ride and
+keeps the logical pad available while it owns movement. The triangle
+bumper uses the unconditional P2 dispatch of `SolidObjectFull2`. Three
+paired component witnesses and 222 of 224 focused checks passed with
+the candidate. AIZ opening, AIZ1 skip, the AIZ2 forest loop, and Pachinko
+3 remain green. See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-flipper-input-and-offscreen-tails--2026-12-01).
+
+## 2026-12-01 — Pachinko trap slot and vertical retirement
+
+Against `9433d15c25`, Pachinko 1 goes green from row 2889 `y` (2 groups,
+122 divergent frame/field pairs). Pachinko 2 goes green from row 2834
+sidekick X speed (56 groups, 5,354 pairs). The gates complete with 2,907
+and 3,571 comparisons, with zero added pairs. Pachinko 3 and the opening
+AIZ replay retain their passing reports. All 183 focused tests pass.
+
+`loc_6A8A` reserves the trap's native slot before layout allocation.
+`loc_49B22` retires triangles, flippers and platforms after their final
+solid pass. The triangle-only control cleared Pachinko 1 but reopened
+Pachinko 2 row 469. The full composition restores the earlier slot
+order and clears the stale bounce. See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-trap-slot-and-vertical-retirement--2026-12-01).
+
+## 2026-12-01 — AIZ1 star-post return and SOZ contact frontiers
+
+On lane base `26235cdb56` with these changes, the queued focused command
+used Java 25 and the verified S3K ROM:
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestSozLightAndGhostsProduction,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-aiz-starpost-soz-capsule \
+  -Dopenggf.trace.reports=target/trace-l8-aiz-starpost-soz-capsule test -B
+```
+
+Compared with fleet baseline `f875283ace`:
+
+| Replay | First error before | First error after | Error groups | Compared rows |
+| --- | --- | --- | --- | --- |
+| Sonic and Tails SOZ1 | 5104 Y speed, `-$38/+$38` | 6399 Tails X, `$142E/$7F00` | 3,589 → 2,385 | 17,646 of 17,767 |
+| Sonic and Tails SOZ2 | 9349 Y speed, `$0000/$05D8` | 22206 camera Y, `$06B8/$06B7` | 4,537 → 877 | 30,176 of 30,322 |
+
+Both comparison gates completed. The run passed 70 of 72 tests with two
+remaining replay assertions, zero execution errors and zero skips. AIZ1
+intro skip, both level-loading classes, bootstrap and decoding checks,
+the AIZ2 forest-loop test, and the opening AIZ replay all passed. The opening
+AIZ replay compared all 2,290 rows without divergence.
+
+The AIZ1 checkpoint test runs a death reload with intros enabled. The SOZ2
+capsule test lands Sonic at the edge of its native top surface. A single
+Java 25 overlay run with the SOZ1 candidate and original lane classpath
+reproduced frame 6399 and passed all 33 selected SOZ badnik, destruction
+and explosion component cases. A separate focused run repeated the pending
+Skorp contact after forced rewind recreation. Each new regression failed
+on the lane parent before its correction.
+
+The next SOZ1 frame matches the powered-leader catch-up gate changed by L11
+`34bb4dfc3e`. That composition still needs a replay measurement. The next SOZ2 frame is the bridge conversion from
+`loc_2095E` to `Obj_PlatformCollapseWaitHandlePlayer` while the ROM still
+holds Sonic's standing bit. The [AIZ1](../architecture/validation/levels/s3k-aiz1-sonic.md#star-post-death-return),
+[SOZ1](../architecture/validation/levels/s3k-soz-act1.md#hyper-attack-contact-2026-12-01)
+and [SOZ2](../architecture/validation/levels/s3k-soz-act2.md#hyudoro-capsule-edge-landing-2026-12-01)
+matrices record the focused witnesses.
+
+## 2026-12-02 — SOZ bridge collapse and Super reversion composition
+
+The bridge keeps its riders as the collapse fragments are created.
+`Obj_PlatformCollapseWaitHandlePlayer` releases each rider and clears
+its object standing bit when the wave reaches that rider. The focused
+witness exercises both dispatches through the object manager with Sonic
+at the exclusive edge of the bridge's solid window. See the
+[SOZ2 validation matrix](../architecture/validation/levels/s3k-soz-act2.md).
+
+With the bridge change on `d88655e579`, the focused replay used Java 25
+and the verified S3K ROM:
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestS3kCollapsingBridgeParity,TestSozConnectedMechanismsProduction,TestCampaignNativeFactories,TestS3kAttractedRingAwardPhase,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-resume-soz-bridge \
+  -Dopenggf.trace.reports=target/trace-l8-resume-soz-bridge test -B
+```
+
+| Replay | First error before | First error after | Error groups | Compared rows |
+| --- | --- | --- | --- | --- |
+| Sonic and Tails SOZ1 | 6399 Tails X, `$142E/$7F00` | 6399 Tails X, `$142E/$7F00` | 2,385 → 2,385 | 17,646 of 17,767 |
+| Sonic and Tails SOZ2 | 22206 camera Y, `$06B8/$06B7` | 23945 Tails X, `$7F00/$32D1` | 877 → 874 | 30,176 of 30,322 |
+
+Both gates completed. The run passed 177 of 179 tests with two
+remaining replay assertions, zero execution errors and zero skips.
+SOZ2 removed 26 divergent frame and field pairs
+with zero additions. The opening AIZ replay compared all 2,290 rows
+without divergence. AIZ1 skip, the AIZ2 forest-loop regression, the
+S3K loading, bootstrap and decoding checks, the SOZ mechanism and bridge
+checks, and the attracted-ring rewind witness passed.
+
+A separate SOZ1 replay composed L11's Tails catch-up fix
+`34bb4dfc3e` and L12's Super reversion fix `553046da74` on
+`55d0da348f` in a disposable checkout. Catch-up advances the replay
+from 6399 to 9445, where the player mapping is `$96/$98` and the
+error count is 1,671 groups. Super reversion advances it to frame
+11893, where the status byte is `$29/$09` and the count is 1,668.
+The second composition removes 16 divergent frame and field pairs with
+zero additions. The comparison gate is 17,646 of 17,767 in both runs.
+
+## 2026-12-02 — Sandopolis block push and Tails recovery
+
+On `d9392f9a89` plus `34bb4dfc3e` and `553046da74`, SOZ1 first
+differs at row 11893. The per-slot observer shows the invisible block
+moving grounded Sonic sideways by 14 pixels without setting push.
+The later Rockn shell only carries his Y position. The grounded
+underside escape in `loc_1E134` branches to the ordinary side helper
+and `loc_1E06E` sets push even when Sonic moves away. With the
+invisible-block provider change, the composed replay advances to
+row 11909 Y (`$053D/$0553`), from 1,668 to 1,664 groups. It removes
+18 divergent frame and field pairs and adds none. Both runs compared
+17,646 of 17,767 rows and completed their gates.
+
+In SOZ2, the recorded Sandworm warning occupies Tails' retained slot 24
+by row 23206. The engine has the same live object and supplies no word
+before this change. `sub_13EFC` reads the object's `$0008` code word
+and retains it when Tails moves off the object. The loop fallthrough raises
+his on-object status without replacing his interaction pointer. The
+off-screen CPU comparison on row 23945 detects that slot 51 is empty.
+The production witness forms the same read, retain and compare sequence
+with a placed Sandworm. See the [SOZ1](../architecture/validation/levels/s3k-soz-act1.md#invisible-block-push-while-riding-2026-12-02)
+and [SOZ2](../architecture/validation/levels/s3k-soz-act2.md#sandworm-slot-reuse-and-tails-recovery-2026-12-02)
+validation records.
+
+The focused Java 25 qualification used the verified S3K ROM.
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestS3kLiveInteractSlotProduction,TestSidekickCpuDespawnParity,TestSozBadnikProduction,TestSozRecoverySupportProduction,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-sandworm \
+  -Dopenggf.trace.reports=target/trace-l8-sandworm test -B
+```
+
+| Replay on the lane | First error before | First error after | Error groups | Compared rows |
+| --- | --- | --- | --- | --- |
+| Sonic and Tails SOZ1 | 6399 Tails X, `$142E/$7F00` | 6399 Tails X, `$142E/$7F00` | 2,385 → 2,381 | 17,646 of 17,767 |
+| Sonic and Tails SOZ2 | 23945 Tails X, `$7F00/$32D1` | 24505 rings, 186/185 | 874 → 9 | 30,176 of 30,322 |
+
+The combined qualification on `d9392f9a89` passed 151 of 153 tests.
+Both SOZ replays completed their gates with the later assertions shown
+above, zero skips and zero execution errors. SOZ1 removed the same 18
+frame and field pairs as the composition. SOZ2 removed 26,962 pairs.
+Both added zero pairs. AIZ opening matched all 2,290 rows. AIZ1 skip,
+the AIZ2 forest loop, S3K loading, bootstrap and decoding, and all
+selected SOZ and sidekick component cases passed. Both new component
+witnesses failed on the lane parent at the corresponding push or
+interact-word check.
+
+## 2026-12-02 — Sandopolis rappel rider ring collection
+
+On `35d0d4e084`, SOZ2 first differs at frame 24505, when the cartridge
+count is 186 and the engine count is 185. Both riders finish frame
+24504 at `($2F79,$0764)`. The placed ring at `($2F78,$0776)` reaches
+Tails' touch box because his Y radius is `$0F`. The rappel setup gives
+him `$03` object control and holds movement. `loc_138E4`
+(`sonic3k.asm:26302-26309`) still calls `TouchResponse`, which runs
+the placed-ring scan (`sonic3k.asm:20646-20649`). The engine rejected
+CPU-controlled riders even when touch was enabled. The scoped player-slot
+gate uses native touch eligibility. The [rappel rider ring witness](../architecture/validation/levels/s3k-soz-act2.md#rappel-wire-rider-ring-collection-2026-12-02)
+fails on the parent and passes with the change.
+
+The engine's player-slot probe observed the same eligibility gap at frames
+24631, 24885 and 25012. The lane advances from frame 24505 to frame 28839,
+where player mapping is `$0096/$0097`. Error groups drop from nine to five.
+The change removes exactly four ring frame and field pairs and adds zero.
+With L11 `34bb4dfc3e` and L12 `553046da74` composed onto the lane, SOZ2
+matches all 30,176 compared rows at the 30,322-row gate. The composition
+also removes the 27 Super reversion mapping differences and adds zero pairs.
+
+The lane qualification used Java 25 and the verified S3K ROM.
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestRingManager,TestS3kAttractedRingAwardPhase,TestSozSwingAndWireProduction,TestSozBadnikProduction,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-soz-next \
+  -Dopenggf.trace.reports=target/trace-l8-soz-next test -B
+```
+
+135 of 137 cases passed. Both SOZ traces completed their comparison gates.
+SOZ2 has the five mapping groups above on the lane alone. SOZ1's lane-only
+frame 6399 assertion and all 2,381 groups are unchanged. The run has zero
+skips and zero execution errors. AIZ opening matches all 2,290 rows, and
+AIZ1 skip, the AIZ2 forest loop and all selected component cases pass.
+
+SOZ1 on the same two dependencies still first differs at frame 11909.
+Sonic enters `Player_HitLeftWall`'s engine counterpart at `($25EA,$053D)`.
+The wall probe moves him to `$260A` and the ceiling probe then moves him to
+`$0553` before any object runs. The Rockn shell in slot 11 then writes
+`$25F1` to X. The cartridge finishes at `($25F5,$053D)` with Y speed `$0038`
+and Sonic airborne. A scratch trial of the `$14` ceiling-depth branch
+(`Player_HitCeiling` and `loc_12054`, `sonic3k.asm:24211-24240`)
+keeps Y at `$053D` but leaves X at `$260A`. The shell then lands Sonic and
+clears his Y speed. The trial stays at frame 11909 and increases the error
+groups from 1,664 to 2,090 at the same 17,646 of 17,767 comparison gate.
+The movement quadrant disables the right sensor before collision dispatch.
+A cold SOZ terrain probe at `($260A,$053D)` with that sensor enabled
+returns `-21` on both collision paths, giving the cartridge X position
+`$25F5`. The ROM explicitly calls `CheckRightWallDist` from `loc_12054`
+at this boundary (`sonic3k.asm:24232-24240`).
+
+## 2026-12-02 — Sandopolis leftward air ceiling fallback
+
+The S3K terrain policy takes the native right-wall branch when a leftward
+ceiling probe finds depth `$14` or greater. This dispatch admits the
+opposite sensor for one scan. It leaves the quadrant's original mask,
+the Y position and vertical and ground speeds intact. The
+[depth boundary witness](../architecture/validation/levels/s3k-soz-act1.md#leftward-air-ceiling-overlap-2026-12-02)
+fails at the parent's 20-pixel Y correction and passes with the fallback.
+
+On `35d0d4e084` plus `34bb4dfc3e` and `553046da74`, the terrain change
+moves SOZ1 from frame 11909 Y (`$053D/$0553`) to frame 11911 ground speed
+(`$0000/$0038`). Error groups drop from 1,664 to 615 at the same 17,646
+of 17,767 comparison gate. The change removes 132,191 divergent frames
+and fields and adds 2,479 later pairs, starting with Tails' CPU routine
+at frame 13470. SOZ2 still matches all 30,176 compared rows with the
+terrain change, `7d2e04d247` and both dependencies. AIZ opening matches
+2,290 rows with the terrain change. The console witness selection passes
+129 of 129 cases with zero skips, including DEZ reverse gravity and the
+AIZ1 skip and AIZ2 forest-loop controls.
+
+The lane qualification command used Java 25 and the verified S3K ROM.
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestCollisionSystemAirLanding,TestS3kReverseGravityDezCorridor,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-soz-left-fallback \
+  -Dopenggf.trace.reports=target/trace-l8-soz-left-fallback test -B
+```
+
+130 of 132 cases passed with zero skips and zero execution errors. On the
+lane alone, SOZ1 retains the earlier frame 6399 Tails X assertion. It
+falls from 2,381 to 1,835 groups and removes 109,074 pairs while adding
+5,572 later pairs beginning at frame 12015. SOZ2's five frame 28839 and
+later mapping groups are identical on the lane. Both comparison gates
+complete. All selected component cases and the AIZ opening pass.
+
+## 2026-12-02 — Sandopolis Rockn shell left-side stop
+
+`loc_8EF3C` (`sonic3k.asm:195417-195431`) runs `SolidObjectFull`
+for the Rockn shell. On the left side, `loc_1E042`
+(`sonic3k.asm:41513-41528`) clears ground and X speeds when the player
+has a nonzero overlap and X speed is zero or positive. Zero overlap
+skips the velocity write. The [placed shell witness](../architecture/validation/levels/s3k-soz-act1.md#rockn-shell-left-side-stop-2026-12-02)
+fails on the parent at the three-pixel overlap with ground speed `$0038`.
+The shell enables the existing left-side rule. Both overlap and exact-edge
+controls pass.
+
+On `056e2cde05` plus `34bb4dfc3e` and `553046da74`, Sonic reaches the
+Rockn shell in slot 11 at `($25F5,$053E)` with X speed zero and ground
+speed `$0038`. The unmodified shell moves him left to `$25F2` and retains
+ground speed. Adding the runtime from L1 `a2dbf44f04` produces the same
+615 error groups at the complete 17,646 of 17,767 comparison gate.
+L12 `4fbb60b3e0` has the same conversion-frame gate and owner-specific
+rider release as the lane for the applicable bridge behavior.
+
+The lane qualification command used Java 25 and the verified S3K ROM.
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestSozBadnikProduction,TestSonic3kInvisibleBlockObjectInstance,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-soz-inertia \
+  -Dopenggf.trace.reports=target/trace-l8-soz-inertia test -B
+```
+
+83 of 85 cases passed with zero skips and zero execution errors. On the
+lane alone, SOZ1 retains the frame 6399 Tails X assertion. It falls from
+1,835 to 1,824 error groups, removing 30 field and row pairs with zero
+additions. SOZ2's five remaining mapping groups are identical. Both
+comparison gates complete. AIZ opening matches all 2,290 rows, and all
+selected component cases pass.
+
+The composed shell change advances SOZ1 from frame 11911 ground speed
+(`$0000/$0038`) to frame 13470 Tails X (`$2ECA/$7F00`). Grouped errors
+drop from 615 to 604 at the same complete comparison gate. It removes
+19 ground-speed and 11 mapping frame and row pairs and adds zero.
+Adding the published L1 `67af9fc7ce` capsule dispatch and L12 `c46f89248b`
+star orbit changes to the L1 arm produces identical error groups.
+
+All 2,479 pairs first exposed by the terrain fallback remain after the
+shell's speed and animation differences clear. At frame 13468 Tails
+retains slot 42 in both runs. It holds a Sandworm segment at
+`($2EF2,$0B5C)`. Native `loc_8EB8E` (`sonic3k.asm:195042-195054`)
+has code word `$0008`. The engine has no code word for this child and
+retains the old `$0004` latch. On frame 13469 the engine frees the slot
+while the ROM keeps `Obj_FlickerMove` (`sonic3k.asm:179086-179100`)
+in the same slot. On frame 13470 the engine's `sub_13EFC` equivalent
+compares `$0004` with zero and enters recovery. The ROM still reads
+`$0008` during its player pass, then installs `Delete_Current_Sprite`
+through `Go_Delete_Sprite_3` (`sonic3k.asm:179245-179249`). Native Tails
+enters recovery on frame 13471. The remaining difference has its own
+Sandworm child code-word and retirement sequence.
+
+### 2026-12-02 SOZ1 Sandworm body retirement
+
+With L11 `34bb4dfc3e` and L12 `553046da74` composed onto L8
+`94c5cbd8e8`, frame 13470 is the first differing comparison. The ROM trace
+shows the parent in slot 17 writing `Delete_Current_Sprite` on frame 13469.
+`Sprite_CheckDeleteTouch` (`sonic3k.asm:179103-179110`) calls
+`loc_85088` (`sonic3k.asm:179039-179048`), which sets the status bit that
+the body reads. Slot 42 runs `loc_8EB8E` (`sonic3k.asm:195042-195048`)
+and `Child_DrawTouch_Sprite_FlickerMove` (`sonic3k.asm:178227-178232`),
+changing to `Obj_FlickerMove` at the same position. The manager's generic
+range check previously freed the body on that dispatch.
+
+The Sandworm now owns the range and retirement of its head and body.
+The body publishes `$0008` until `Obj_FlickerMove` (`sonic3k.asm:179086-179100`)
+moves and calls `Go_Delete_Sprite_3` (`sonic3k.asm:179245-179249`).
+Tails reads `$0001` through
+`sub_13EFC` (`sonic3k.asm:26856-26883`) on the following frame, before
+`Delete_Current_Sprite` (`sonic3k.asm:36148-36164`) clears the slot.
+The placed-Sandworm witness fails against the previous early release and
+checks the occupied marker after rewind recreation.
+
+The matched replay keeps slot 42 at `($2EF2,$0B5C)` with code word
+`$0008` on frame 13469. The next object pass moves it to
+`($2EF1,$0B5B)` and writes `$0001`. Tails stays in routine `$06`
+at `($2ECA,$0B4D)` on frame 13470 and starts recovery in routine
+`$02` on frame 13471, when the body slot also clears.
+
+SOZ1 goes from 604 to 38 grouped errors at the same complete 17,646 of
+17,767 comparison gate, with 20,200 field and row pairs removed and zero
+added. Of the 2,479 pairs exposed by the leftward terrain fix, this change
+clears 2,475. Two player-animation and two rolling pairs remain at the
+bonus transition. The first remaining error is frame 17652 player X
+(`$0000/$3F01`, native/engine).
+
+The Java 25 qualification ran in the composed worktree using the verified
+locked-on ROM.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestSozBadnikProduction,TestS3kLiveInteractSlotProduction,TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dopenggf.surefire.reports=target/l8-sandworm/surefire \
+  -Dopenggf.trace.reports=target/l8-sandworm/trace test -B
+```
+
+89 of 90 cases passed. The sole assertion was the remaining SOZ1 bonus
+transition. Its comparison report matches the read-only observation.
+SOZ2 matched all 30,176 compared rows and AIZ opening matched all 2,290.
+The forest-loop and slot witnesses passed, with zero skips or execution
+errors in the selection.
+
+## 2026-12-01 — CNZ path markers require a live object slot
+
+Lane L9, tested `d60ae257ad` plus the ownership policy adapted from
+`1a9c459e83`, with Java 25 and the verified locked-on ROM. The regression
+places a horizontal marker in the load cursor's X window below the Y band.
+It checks that crossing an unallocated placement leaves Tails on the original
+collision path and that a crossing after the object loads writes the path and
+priority. The decorated-registry check covers forwarding the stock policy.
+
+`loc_1BA92` (sonic3k.asm:37891-37913) defers a placement outside the native
+camera-Y band. `loc_1CEF2` (sonic3k.asm:39937-39946) runs the horizontal
+marker from its allocated slot. At trace frame 2675 the engine's player
+tail evaluated the unloaded `$0F80,$0908` marker through the placement
+fallback and changed Tails' solidity bits from `$0C/$0D` to `$0E/$0F`.
+The observer matched that row by Tails' position and the camera coordinates
+and found no live marker. The read-only prefix stopped after the frontier,
+so its hardware timing close reported the later edges it did not consume.
+The complete baseline is the previous checkpoint's full segment report.
+
+At trace frame 2695, BizHawk 2.11 on the original BK2 input 134565 enters
+`loc_15538` (sonic3k.asm:29064-29079) with the primary path, camera
+`$0FE9,$0631` at dispatch, Tails at `$0FFA.1500,$090D.8A00`, and velocity
+`$044F,-$0530`. The right probe resolves the resident descriptor `$34B8`.
+`loc_F56A` (sonic3k.asm:19622-19633) backs into the previous tile and
+returns `-$5`. The ROM resolves X to `$0FF5` and clears X speed before
+the ceiling probe. The engine on the secondary path left X at `$0FFA`
+and stopped on the ceiling instead.
+
+The full `-Ptrace-segments` selection ran 119 cases with two replay assertion
+failures, zero errors and zero skips. All 117 focused cases passed, including
+60 S3K keep-green cases. `TestS3kSonicTailsCnzSegmentTraceReplay` advances
+from frame 2695 (`tails_y_speed` `-$0530/$0000`) to frame 6817
+(`tails_cpu_ctrl2_held` `$08/$18`). Grouped errors fall from 9,250 to 3,491
+and divergent frame/field pairs from 900,387 to 615,173. Both runs compare
+36,511 frame keys and complete the 36,644-row gate. The zone slice retains
+exactly five grouped errors, first at frame 22003 (camera X `$1D01/$1D00`),
+with the same 39,877 frame keys and complete 40,064-row gate. Maven ran for
+2m 1s after the shared resource queue and a 274s Maven-slot wait.
+
+The companion `-Ptrace-replay` selection ran 27 cases with the same one
+replay assertion failure, zero errors and zero skips. The full error list is
+identical to the baseline (3,930 groups from frame 26099, camera X
+`$1D01/$1D00`). Both compare 42,242 frame keys and complete the 42,253-row
+gate. Maven ran for 1m 52s after the shared resource queue and a 117s
+Maven-slot wait. The wrapper found the required S3K ROM for both selections.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsCnzSegmentTraceReplay,TestS3kCnzZoneSliceTraceReplay,TestS3kCnzAct1EventFlow,TestPlaneSwitcherStateIsolation,TestModObjectKeyRegistry,TestObjectManagerVerticalPlacement,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-path-slot/segments/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-path-slot/segments/trace test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS3kCnzTraceReplay' \
+  -Dopenggf.surefire.reports=target/l9/cnz-path-slot/replay/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-path-slot/replay/trace test -B
+```
+
+## 2026-12-01 — CNZ Knuckles cutscene opens the camera in the exit pass
+
+Lane L9, `0f066dad56` plus the cutscene ownership repair adapted from
+`707993eb7c`. Both CNZ references record the first Knuckles cutscene's
+minimum-X and maximum-X workers entering slots 25 and 26 at the exit
+boundary (zone slice frame 22000 and release replay frame 26096). The
+camera stays at `$1D00` for those samples and the next two, then moves to
+`$1D01` at frames 22003 and 26099 respectively. These are comparison frame
+keys, separate from the aux VBlank keys 21991 and 26089 at worker entry.
+
+`loc_623FE` (sonic3k.asm:129209-129216) calls `CreateChild1_Normal`
+(sonic3k.asm:177015-177045), which allocates after the current sprite in
+`ChildObjDat_66568` order (sonic3k.asm:135034-135041) and stops at the first
+allocation failure. The caller then writes the stored maximum-Y target.
+Workers admitted after Knuckles can run in the exit pass. The engine's
+first-free allocation allowed them into already-visited slots.
+`Obj_IncLevEndXGradual` (sonic3k.asm:178250-178262) adds `$4000` per update,
+so the omitted exit dispatch shifts the first integer step. The focused
+fixture leaves earlier slots available, checks the three siblings in native
+order above Knuckles, and measures their accumulator before and after
+rewind and another forward pass.
+
+The first focused run proved the slot order and first integer step, then lost
+all three siblings on population restore. `CnzEndBossBoundaryController`
+implemented a custom recreation method whose required probe could not be
+constructed. The worker now uses `SpawnRewindRecreatable` with its captured
+`ObjectSpawn` subtype for the axis and its raw Y word for the target. The
+witness checks the restored slots and `$4000` accumulators and replays the first
+pixel of motion. It also checks the active gameplay registry restores the
+workers after the cutscene parent retires.
+
+The final `trace-segments` run completed its selection with 117 passing
+cases and three inherited replay assertions, zero execution errors and
+zero skips. Passing controls include all 31 cutscene cases, six end-boss
+graph rewind cases, and the 60 S3K keep-green cases. Maven ran for 2m 7s
+following the shared resource queue and a 319s Maven-slot wait.
+
+- `TestS3kCnzZoneSliceTraceReplay` advances from frame 22003 (camera X
+  `$1D01/$1D00`) to frame 30487 (Tails mapping `$0008/$0007`). Exactly 13
+  camera field/row mismatches were removed. No new field/row mismatches
+  appeared. Five groups become four. Both runs compared 39,877 keys and
+  completed the 40,064-row gate.
+- `TestS3kSonicTailsCnzSegmentTraceReplay` still has the same 3,491 groups
+  from frame 6817, on 36,511 compared keys and the complete 36,644-row gate.
+- The AIZ opening Sonic+Tails spot-check passes all 2,290 rows. HCZ2 has
+  exactly the same 26 groups and 62 divergent field/row pairs as its saved
+  pre-path baseline at `a577d88513`. It still starts at frame 6640 (Sonic
+  animation `$13/$05`) and compares 14,149 keys on the complete 14,208-row
+  gate. Those two leaf checks supplement the bundle's wider coverage.
+
+The companion `trace-replay` selection retains the same 26 passing cases
+and one strict replay assertion, zero skips and zero execution errors.
+`TestS3kCnzTraceReplay` advances from frame 26099 (camera X `$1D01/$1D00`)
+to frame 39785 (rings `1/0`). Its 3,930 groups and 402,046 differing
+field/row pairs reduce to one ring field on one row. That pair was already
+within the prior rings span at frames 39673–42252. Both runs have 42,242
+compared keys, the full 42,253-row gate, and no comparison warnings. Maven
+ran for 1m 56s following the shared resource queue and a 309s Maven-slot
+wait. Both invocations found the required ROM.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestCutsceneKnucklesCnz2Instance,TestCnzEndBossBoundaryController,TestS3kCnzEndBossGraphRewind,TestS3kCnz2KnucklesEventAdmission,TestS3kCnzAct1EventFlow,TestS3kCnzZoneSliceTraceReplay,TestS3kSonicTailsCnzSegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-knuckles-final/segments/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-knuckles-final/segments/trace test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS3kCnzTraceReplay' \
+  -Dopenggf.surefire.reports=target/l9/cnz-knuckles-final/replay/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-knuckles-final/replay/trace test -B
+```
+
+## 2026-12-01 — CNZ cutscene button releases the spill slot
+
+The release replay's last difference at frame 39785 is the ring count.
+The original movie and the engine agree on Sonic's position, pickup timer,
+and occupied collision-list length. In a matched object-slot census at
+V-int `$A725`, the engine still holds the first Knuckles cutscene button
+at `$1E00,$033C` in slot 11. Native slot 11 holds a hidden monitor there
+in the boss approach, and the later occupied native slots through the
+boss graph all have their engine counterparts one slot higher.
+
+`loc_65C04` (sonic3k.asm:133993-134010) runs the unpressed button's
+`Sprite_OnScreen_Test` tail, which frees the slot and clears its placement
+bit when the native coarse-X range expires. Once pressed, the button
+clears its respawn address and switches to `loc_65C50`
+(sonic3k.asm:134021-134022). That routine uses `Sprite_CheckDelete`
+(sonic3k.asm:179030-179048) to schedule deletion for the next dispatch.
+The CNZ button now executes both tails in its own slot. The focused lifetime
+tests cover immediate unpressed retirement and recreation, and pressed
+retirement with the original placement latched.
+
+The spill ring with X velocity `-$62` is born in native slot 54 at
+V-int `$A726`. The stale button put the same ring in engine slot 55.
+That shifts the slot-phased `loc_1A75C` floor probe
+(sonic3k.asm:35664-35696) from V-int `$A749` to `$A74A`. The earlier
+bounce puts the ring at the edge of Sonic's pickup box on frame 39785.
+`Touch_Width` (sonic3k.asm:20710-20727) admits that contact.
+
+On `56b8300d09` plus the button lifetime change, the complete strict
+`TestS3kCnzTraceReplay` improves from the single frame 39785 ring mismatch
+to zero differences. Both runs compare 42,242 keys on the full 42,253-row
+gate and produce zero comparison warnings. All 27 replay cases and 104
+focused cases pass with zero skips or execution errors, including 60 S3K
+keep-green cases. Both lifetime assertions fail against the compiled
+baseline. The unchanged button graph rewind class passes its four cases
+in a separate isolated component run. The main run used Java 25 and
+found the verified locked-on ROM. Machine admission took about 44 minutes,
+Maven admission took 334 seconds, and Maven ran for 3m 02s.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS3kCnzTraceReplay,TestCnz2CutsceneButtonInstance,TestS3kCnzWaterHelpersHeadless,TestCutsceneKnucklesCnz2Instance,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-ring-final/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-ring-final/trace test -B
+```
+
+## 2026-12-02 — CNZ compares the repeated Tails Walk mapping
+
+The old replay classifier interpreted a repeated mapping after Duck as an
+interrupted Tails animation call. The stock CNZ zone slice shows a complete
+pass in the original movie. The cylinder clears its P2 pushing bit on frame
+30485 and writes the adjacent animation bytes through `loc_1E0A2`
+(sonic3k.asm:41557-41577). Tails ends that pass with `anim=$00`,
+`prev_anim=$01`, mapping `$07`, index 1, and timer 7. The next pass calls
+`Animate_Tails` through `loc_138C8` (sonic3k.asm:26291-26296),
+resets the script in `Animate_Tails_Part2` (sonic3k.asm:29396-29404),
+and publishes `$07` again through `loc_159A4`
+(sonic3k.asm:29534-29547). The original BK2 executes that callback at input
+128538 with level counter `$76F2`, index 0, and timer 0. At the end of the
+pass, the index is 1 and the timer is 7. Frame 30487 then publishes `$08`.
+The standalone source BK2 independently repeats the same sequence with
+cylinder slot 16. Its original input 160865 reaches `loc_159A4` at level
+counter `$7143`, ends with mapping `$07`, index 1, and timer 7, and
+publishes `$08` on frame 28996. Both native captures use BizHawk 2.11
+and the verified locked-on ROM.
+
+The phase audit inspects 1,861,709 raw rows across all 198 schema-5 S3K
+primary-level physics payloads in the committed trace tree. It first applies
+the removed classifier's necessary physics and animation predicates using
+the runtime CSV parser. It then loads complete fixture data for every match
+and diffs the actual old and new phase and expected-comparison output for
+every row. There are exactly two changed rows.
+
+| Fixture | Raw row | Phase change | Comparison change |
+| --- | ---: | --- | --- |
+| `s3k/cnz_completerun` | 30486 | Inferred animation hold → full level frame | Adds raw row 30486 |
+| `s3k/runs/s3k-sonic-tails-complete-emeralds/cnz` | 28995 | Inferred animation hold → full level frame | Adds raw row 28995 |
+
+All other phase rows retain their comparison eligibility. Every existing
+expected comparison on the two affected fixtures retains its original row
+and values.
+
+The harness-only selection over `436d8719b5` runs 66 cases with zero skips
+and zero execution errors. The two focused scheduling checks and all 60
+S3K keep-green cases pass. The updated policy assertion fails against the
+old classifier, which returns the inferred hold on frame 30486. The AIZ
+and HCZ2 reports are identical to their matched baselines. HCZ2 retains
+its existing frame 6640 assertion.
+
+The CNZ slice compares 39,878 keys on the same 40,064-row gate, up from
+39,877. The restored comparison matches. Frames 30487 and 30495 match
+Tails' mapping, leaving only `tails_air` and `tails_status_byte` on
+frame 31217. The standalone compares 36,512 keys on the same 36,644-row
+gate, up from 36,511. It retains its frame 6817 assertion and exposes 30
+field differences on the newly compared frame 28995, amid the existing
+later route divergence. The set of differing field/row pairs on all
+previously compared standalone rows is identical. All four replay gates
+complete with zero comparison warnings.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kCnzZoneSliceTraceReplay,TestS3kSonicTailsCnzSegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestTraceReplayStartPositionPolicy#s3kCompleteRowDispatchesSidekickWalkEvenWhenItsMappingRepeats,TestBuildToolingGuard#traceReplaySchedulingDoesNotInferPhaseFromFirstRowOutcomeValues,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-resume-hold/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-resume-hold/trace test -B
+```
+
+## 2026-12-02 — CNZ cylinder keeps the native rider write on retirement
+
+At raw frame 31217 in the CNZ zone slice, original BK2 input 129269
+executes Tails with status `$0B` and object control `$00`. Cylinder
+slot 6 still holds `loc_32188`. Its retained P2 standing bit admits a
+capture through `loc_324E2` (sonic3k.asm:68042-68057), clearing air and
+writing object control `$03`. At the end of the row, Tails has status
+`$09` and the cylinder slot is empty. On the next row the native Tails
+CPU moves him to `$7F00,$0000` and writes status `$02` and object control
+`$81`. The native capture was taken in BizHawk 2.11 with the verified
+locked-on ROM.
+
+The cylinder now calls its existing solid helper at the native checkpoint
+in `loc_32188` (sonic3k.asm:67701-67726) and evaluates its saved placement
+X at the `loc_321D8` tail. `Sprite_OnScreen_Test2`
+(sonic3k.asm:37321-37336) clears placement and frees the slot, preserving
+the native riders' same-pass writes. Ordinary unload still cleans up
+owned riders, and the range retirement also cleans up extension riders.
+The focused real-manager test reproduces and checks the native capture
+and retirement boundary.
+
+The completed December 1 runs on `436d8719b5` plus the exact harness and
+cylinder sources qualify this checkpoint. The resumed harness-only run
+provides the comparison against `e699e544ae`. Adding the cylinder
+change removes the two fields on frame 31217 and matches every comparison
+on the same 39,878-key, 40,064-row gate. The standalone CNZ, AIZ, HCZ2
+and release replay reports are identical to their matched controls.
+The segment selection passes 138 of 140 cases, including 60 S3K
+keep-greens. The standalone CNZ and HCZ2 assertions remain. All 27
+release cases pass. Both selections find the verified S3K ROM and
+finish with zero execution errors or skips. The isolated cylinder
+assertion fails with the earlier unload behavior.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kCnzZoneSliceTraceReplay,TestS3kSonicTailsCnzSegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestCnzCylinderInstance,TestS3kCnzDirectedTraversalHeadless,TestS3kCnzHczRiderRewindMaps,TestTraceReplayStartPositionPolicy#s3kCompleteRowDispatchesSidekickWalkEvenWhenItsMappingRepeats,TestBuildToolingGuard#traceReplaySchedulingDoesNotInferPhaseFromFirstRowOutcomeValues,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-slice-final/segments/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-slice-final/segments/trace test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS3kCnzTraceReplay' \
+  -Dopenggf.surefire.reports=target/l9/cnz-slice-final/replay/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-slice-final/replay/trace test -B
+```
+
+## 2026-12-02 — CNZ spiral tube leaves the pad lock with its owner
+
+During the standalone CNZ traversal, native Sonic carries object control
+`$81` with `Ctrl_1_locked=0`. Slot 6 holds the spiral tube at
+`$13C0,$0150`. Raw input loses bit `$10` on frame
+6801. Tails' delayed logical input changes from `$18` to `$08` on
+frame 6817 and stays there through frame 6819. The engine carries the
+stale `$18` through all three rows.
+
+`loc_33102` (sonic3k.asm:69137-69175) captures the player using
+`object_control`, and `loc_33260` (sonic3k.asm:69264-69269) clears
+that byte at the route exit. The pad lock continues to govern input
+publication in `loc_10760` (sonic3k.asm:21575-21581).
+`Sonic_RecordPos` (sonic3k.asm:22155-22170) stores that logical word, and
+`loc_13DA6` and `loc_13DD0` (sonic3k.asm:26722-26740) give Tails the
+delayed sample. Tube capture, release and cleanup now leave the separate
+pad lock with its existing owner. The native object-control state still
+suppresses character movement and touch during the ride.
+
+On `dc3f712680` plus the spiral tube change, the complete standalone
+gate compares the same 36,512 keys on all 36,644 scheduled rows. It
+removes the three `tails_cpu_ctrl2_held` field differences on frames
+6817–6819 and advances to frame 8248, `tails_animation_id` `$08/$00`.
+There are zero added differences. Later fields, values, and spans match
+the baseline, with cascading flags recomputed from the new first error.
+The complete CNZ slice report is identical and green. The
+segment selection passes 76 of 77 cases with zero skips and zero
+execution errors. The remaining case is the standalone replay
+assertion. All 60 S3K keep-green tests and all 15 tube and rider rewind
+tests pass. Four focused assertions failed against the old tube behavior.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsCnzSegmentTraceReplay,TestS3kCnzZoneSliceTraceReplay,TestCnzSpiralTubeMultiSidekick,TestS3kCnzTubeTraversalHeadless,TestS3kCnzTraversalPlayerReferenceRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-resume-spiral/segments/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-resume-spiral/segments/trace test -B
+```
+
+All 27 release control cases pass with zero skips or execution errors.
+The release report is identical to its earlier green result at 42,242
+compared keys on the 42,253-row gate. Both invocations find the verified
+locked-on ROM and produce zero comparison warnings. Maven admission takes
+386 seconds for segments and 185 seconds for release after the shared
+machine queue. Maven runs for 2m 03s and 1m 54s respectively.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS3kCnzTraceReplay' \
+  -Dopenggf.surefire.reports=target/l9/cnz-resume-spiral/replay/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-resume-spiral/replay/trace test -B
+```
+
+## 2026-12-02 — HCZ spinning column preserves the animation cursor
+
+At raw frame 9020 of the standalone Sonic and Tails HCZ2 replay, original
+BK2 input 72095 reaches `loc_159A4` (sonic3k.asm:29534-29541) at
+`Level_frame_counter=$2302`. Walk publishes mapping `$08`. Later in the
+same object pass, `HCZSpinningColumn_CapturePlayer`
+(sonic3k.asm:68285-68300) writes Walk `$00`, and `PlayerTwist_UpdateFrame`
+(sonic3k.asm:68126-68141) publishes twist mapping `$55`. The native
+animation cursor and timer are `$01/$07` as the column retires. At frame
+9021, `Animate_Tails` (sonic3k.asm:29393-29410) consumes that cursor and
+publishes `$08` with timer `$06`.
+
+The engine also reset the cursor and timer at capture, so the next Walk
+dispatch returned to `$07`. The capture now leaves script advancement
+and restart to the player animator. The focused spinning-column test
+fails on the old cursor reset and passes with both the native twist
+mapping and the running script state preserved.
+
+The matched scratch composition combines lane parent `0bd8f5df54` with
+the production files from L2 handoff `af7bede766` and preserves the lane's
+CNZ changes in the shared level event manager. Its baseline exactly
+matches L2's standalone report. Removing just the cursor and timer stores
+clears all 18 animation groups, including both the Tails differences from
+9021 and the Sonic differences from 11487. The complete 14,208-row gate
+compares the same 14,149 keys. All 45 differing field/row pairs clear.
+The replay has zero warnings, errors, or skipped tests.
+
+The ordinary lane run passes 74 of 75 cases. All 60 S3K keep-greens, the
+eight column cases, the five rider-map rewind cases, and AIZ pass. The
+lane's standalone HCZ2 assertion stays at frame 6640 until L2's retained
+results work is composed in. It drops from 26 to eight groups and clears
+the same 45 mapping comparisons with no new differences. The complete
+gate, AIZ report and comparison warnings match their controls. Maven
+finds the verified ROMs and reports zero execution errors or skips.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kHczSpinningColumn,TestS3kCnzHczRiderRewindMaps,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/hcz-spin-pose/surefire \
+  -Dopenggf.trace.reports=target/l9/hcz-spin-pose/trace test -B
+```
+
+## 2026-12-02 — Tails' low-speed Duck write survives movement lock
+
+In the standalone Sonic and Tails CNZ movie, BK2 input 140118 is raw
+frame 8248 at `Level_frame_counter=$2039`. The locked-on ROM enters
+`loc_14F94` (sonic3k.asm:28510-28515) with `move_lock=$000B`,
+`Ctrl_2_held_logical=$02`, `D0=$006C`, and status `$01`. At
+`locret_14FA8` the animation has changed from Walk `$00` to Duck `$08`.
+`Animate_Tails` (sonic3k.asm:29393-29417) resets the script cursor and
+timer, then `loc_158C0` (sonic3k.asm:29431-29433) publishes mapping
+`$99`. The move lock is `$000A` by animation dispatch. Tails retains
+Duck through frame 8256 and starts charging a spindash at 8257.
+
+`Tails_Stand_Path` (sonic3k.asm:27551-27567) calls `Tails_Roll` after
+`Tails_InputAcceleration_Path` (sonic3k.asm:27830-27837), whose move-lock
+branch suppresses its pose selection. The movement owner now publishes
+the Duck byte from the CPU player's current ground dispatch.
+`loc_14FAA` (sonic3k.asm:28521-28525) also restores Walk when Down and
+both horizontal directions clear. The focused test fails at the Duck
+write on the parent, fails at the Walk write with the Duck-only draft,
+and passes both with the paired correction.
+
+The independently matched run clears both animation fields on frames
+8248–8256 and advances from frame 8248 to frame 12229, Tails Y
+`$02CC/$02CD`. The same 36,512 keys are compared on the complete
+36,644-row gate. The bounded correction removes 43 differing field/row
+pairs and adds 18, all in the later divergent section. At frame 16700
+the engine's Tails is grounded at `$12D9,$0A0D` with Down alone and
+move lock active. Native Tails is airborne and rolling at
+`$14B8,$0B52` with Right+Down held. On the engine's path, the Duck
+write followed by the neutral Walk write restarts its script cursor.
+That clears 25 later mapping differences and adds 18 mapping
+differences on frames 16788–16789, 16794–16797, and 16800–16811.
+The later path and input already differ in the parent. The bounded
+correction adds no physics or raw-animation differences and moves no
+comparison gate.
+
+The queued Java 25 run on `cd418b5920` plus the pose change used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay`
+with the standalone CNZ, CNZ slice, CNZ release, AIZ and HCZ2 trace classes,
+the new CPU animation check, `TestScriptedVelocityAnimationProfile` and
+the four S3K keep-green classes. It passed 125 of 127 tests with no
+execution errors or skips. The standalone CNZ and inherited HCZ2
+assertions accounted for both failures. The CNZ release (all 27 cases),
+CNZ slice and AIZ control passed. Those three reports and the standalone
+HCZ2 report matched their parent payloads exactly.
+
+## 2026-12-02 — CNZ lightning shield rejects matching spark contact
+
+At standalone CNZ f12406 the held timed-spark implementation exposes the
+native contact. Sonic has secondary status `$21`, and the timed spark's
+reaction byte includes `$20`. `Touch_ChkHurt` (sonic3k.asm:21039-21054)
+returns before damage on that matching bit. The lightning-only change
+also applies to the live CNZ open-coil spark and Sparkle electric children
+that already publish the same reaction bit.
+
+On `7ecdce0fdd` plus the isolated lightning change, the queued
+`-Ptrace-segments,trace-replay` qualification passed 224 tests with zero
+failures, errors or skips. This includes 14 maintained completion cases,
+27 CNZ release replay cases, and the zone slice. The release primary
+and zone-slice comparisons are green at complete gates of 42,242 and
+39,878 compared rows. The new open-spark witness fails on the parent
+with a Lightning Shield and passes with the correction. Fire, basic,
+and unflagged-contact controls pass. The standalone f12406 observation
+depends on the held timed-spark and rebound changes.
+
+### 2026-12-02 — MHZ miniboss leaves, signpost and press slots
+
+In the ZoneSlice, the camera-release worker belongs after the boss in object
+dispatch order. The flame's `loc_757D6` routine uses its retained draw flag
+on every sixteenth V-int to allocate a leaf from the lowest free slot
+(sonic3k.asm:156167-156189). Each leaf consumes RNG on its first dispatch and
+moves through `loc_75A24` and `loc_75A48` (sonic3k.asm:156376-156424).
+Those slots let the worker run on its allocation pass. Camera X reaches
+`$4299` on row 10878.
+
+In MHZ6, `loc_75DCC` installs the defeat wait after the live routine
+(sonic3k.asm:156797-156806). The timer stays at `$3F` on that dispatch.
+`loc_757BA` replaces the boss in its own slot with the signpost controller
+(sonic3k.asm:156156-156157). Its signpost now reveals the monitor on row
+1079, and the monitor's first solid pass falls on the following row.
+Sonic's X at 1079 stays at `$4396`.
+
+Defeated flames and the Act 2 press retire on their clearing dispatch. The
+press's switch drops its parent reference when `Child_Draw_Sprite` sees the
+mark and keeps its slot through its own marking pass
+(sonic3k.asm:130513-130527, 178137-178142). Both press slot orders and
+independent carrier motion have focused coverage. The controller-only MHZ
+route reaches Act 2 and passes its rewind checks.
+
+The Java 25 queued `-Ptrace-segments` run used the locked-on ROM and compared
+against `46030d052e`. Of 534 tests, 532 passed with zero skips or execution
+errors. All three replays reached their comparison gates. MHZ5 stays green.
+
+| Replay | Compared / planned rows | First error before → after | Error groups before → after | Removed / added field-frame pairs |
+| --- | --- | --- | --- | --- |
+| ZoneSlice | 28,004 / 28,156 | 10878 camera X → 11644 Tails X speed | 3482 → 3472 | 39 / 0 |
+| MHZ6 | 4,442 / 4,516 | 1079 Sonic X → 4454 routine `$00/$02` | 233 → 12 | 3892 / 0 |
+| MHZ5 | 739 / 845 | Green → green | 0 → 0 | 0 / 0 |
+
+The remaining MHZ6 error is the previously recorded titleless Hidden Palace
+initialization frontier. ZoneSlice's next difference is Tails's contact with
+a tree chip whose first motion pass is deferred an extra dispatch. The replay
+inputs and the carried-state and hardware-timing contracts are unchanged.
+
+### 2026-12-02 — MHZ tree-chip birth dispatch
+
+`CreateChild6_Simple` (sonic3k.asm:177210-177225) calls
+`AllocateObjectAfterCurrent` (sonic3k.asm:37957-37969). The chip occupies a
+later slot and `Process_Sprites` (sonic3k.asm:36005-36034) dispatches it
+on that pass. `loc_75AD4` (sonic3k.asm:156456-156483) initializes and draws.
+On the following pass, `loc_75B34` (sonic3k.asm:156490-156503) moves the chip
+and publishes touch. The engine's chip-local skip postponed initialization
+an extra pass. The shared slot walk already supported the native order.
+
+The real-manager witness on `c4f3cb0edd` observes X=`$1810` when the first
+movement pass should have reached `$180C`. With the skip removed, the
+birth pass still has no movement or touch and the following pass publishes
+both. In the ZoneSlice, the chip is in range for Tails to take the native
+hit at row 11644.
+
+The queued Java 25 `-Ptrace-segments` selection covered the ZoneSlice, all
+nine MHZ segments, the authored route, object and architecture guards, the
+forward-slot and fragment controls, and all four S3K keep-greens. Of 341
+tests, 332 passed with zero execution errors or skips. All ten replays
+reached their comparison gates. The ZoneSlice advanced from row 11644 Tails
+X speed to row 12114 camera X (`$4299/$4298`), with 28,004 of 28,156 rows
+compared. Error groups fell from 3,472 to 3,401. The completed reports have
+1,471 fewer field/frame error pairs and zero additions. MHZ5 and MHZ6
+reports are byte-identical to the checkpoint baseline. MHZ9 retains the
+row 3929 direct Kosinski completion error, and the other six segments
+retain their recorded titleless-load routine frontiers.
+
+### 2026-12-02 — MHZ end-boss art queue and held encounter probes
+
+In MHZ9, `loc_5528A` (sonic3k.asm:112987-113005) submits the custom chunk
+and block jobs, followed by the pattern archive. Its three module children
+take the next three direct ordinals. Java's synchronous terrain load skipped
+five direct jobs. The existing Starpost child consequently waited at
+ordinal 858 while its matching recorded completion identified ordinal 863.
+The real submissions restore both queue positions. At camera admission,
+`Obj_MHZEndBoss` (sonic3k.asm:156969-156988) submits its body archive at
+VRAM byte address `$7D80`. The original BK2's native callbacks reach those
+producers at rows 3266, 3906 and 3924. The narrow runtime witness checks
+chunk/block order and the boss archive's source, destination, two modules
+and once-only admission. The terrain witness also checks that assets remain
+unchanged until their queued work has completed.
+
+In the ZoneSlice, `loc_75220` (sonic3k.asm:155704-155725) copies the full
+interrupt clock into `RNG_seed` before creating the miniboss flames. On the
+original BK2, the copy at row 10630 sets `$00035CAF`. At row 12040 the slot
+5 flame leaf initializes from `($42E0,$0742)`. It is still present when
+`loc_75356` (sonic3k.asm:155782-155794) allocates the next camera worker
+into slot 20 at row 12111. The native PC witness follows that worker from
+its first accumulation `$4000` to `loc_75E1A`'s fourth pass at row 12114.
+That pass writes camera X limit `$4299` with accumulator `$10000`
+(sonic3k.asm:156827-156839). The engine's own restart supplies `$00005CAF`
+to the isolated seed probe. Its slot 5 leaf also survives and the worker
+dispatches on its birth pass in slot 26, matching the camera through all
+50 previously differing rows. The leaf trajectory and exact slot population
+still differ. In the combined replay, the seed adds 3,814 differences in the
+MHZ6 control and moves it back to row 2452. Native lift carriers in slots
+25 and 26 initialize on their birth pass at row 2451. Their next pass
+moves both players up `$10` in `loc_633D6` (sonic3k.asm:130565-130592).
+The candidate remains at the previous position on row 2452. The
+ZoneSlice already shows the same one-pass lift delay at row 14028.
+The seed change is held while that slot and initialization order is
+investigated.
+
+The isolated end-boss fraction probe preserves the low words from
+`loc_760C4`'s position writes (sonic3k.asm:157081-157095). The original
+BK2 shows Y changing from `$02D7.F000` to `$02E0.F000` at row 4268.
+Preserving that fraction gives the native proxy Y `$02D6` and hit at
+row 4759. The probe also exposes an earlier-masked walkoff input difference
+at row 4845. `loc_768D2` (sonic3k.asm:157755-157764) locks the
+hardware-to-logical copy. `loc_10BF0` and `loc_10BFC`
+(sonic3k.asm:22003-22021) run movement against the retained pad.
+`loc_768FE` (sonic3k.asm:157770-157776) writes forced Right on the next
+walkoff dispatch. Java's movement drops the retained buttons during that
+first locked pass. The fraction probe is held pending the walkoff correction.
+
+The queued art-only Java 25 `-Ptrace-segments` selection ran 477 cases.
+474 passed, with three remaining replay assertions and zero test errors or
+skips. MHZ9 advanced from row 3929 to row 4759 and retained the same
+7,192-row gate. Its group count fell from 292 to 290 with no added
+field/frame differences. The two removed unmatched-only rows account for
+the report count changing from 7,035 to 7,033. MHZ5, MHZ6 and ZoneSlice
+reports are byte-for-byte identical to `b7ed7a60f8`. The real queue and
+palette fixtures, five-width admission and viewport cases, team authored
+route, rewind checks, source and object-physics guards, and all four S3K
+keep-green checks passed.
+
+### 2026-12-02 — MHZ9 arena fractions and retained walkoff input
+
+The end boss's arena anchor writes the high position words at
+`loc_760C4` (sonic3k.asm:157081-157087). Native Y keeps the fraction
+`$F000` across the anchor. The retained fraction reaches the inclusive
+hit-proxy bound on MHZ9 f4759. The native hit changes Sonic's ground
+speed to `-$0800` and vertical speed to `+$04F8`.
+
+On f4844, the walkoff helper sets the player controller lock while
+`Ctrl_1_logical` still contains `$0800`. `loc_768D2`
+(sonic3k.asm:157755-157764) makes no pad write on that pass.
+Sonic's `loc_10BF0` (sonic3k.asm:22003-22021) skips the hardware copy
+and continues movement with the retained word, keeping `$0800` ground
+speed and X fraction `$D700` on f4845. The helper's next dispatch,
+`loc_768FE` (sonic3k.asm:157770-157776), writes held and pressed Right
+as `$0808`. The stop clears the logical word at `loc_76912`
+(sonic3k.asm:157780-157784).
+
+The player controller captures the copy lock in its internal rewind state.
+The lock is independent of the movement-suppression byte and the forced
+pad mask. Tails and Knuckles have corresponding native copy gates.
+The scoped walkoff owner applies the retained-word behavior. Existing
+neutral-hold scripts, direct masks and CPU-authored input retain their
+own controls. The focused anchor and fatal-hit cases cover both position
+fractions, retained pad input after rewind and the final neutral write.
+
+The separate ZoneSlice seed and MHZ6 lift pair remains held. A Java
+candidate using the live clock at `loc_75220` (sonic3k.asm:155704-155725)
+clears the 50 f12114 camera errors. In MHZ6 it seeds from `$000100AE`
+after the low-word wrap, while the native f185 seed is `$000400AE`.
+The different RNG histories change pollen occupancy before the Knuckles
+controller is admitted. At f2451 the native controller in slot 9 admits
+the two carriers in later slots 25 and 26. The seeded engine's controller
+in slot 28 admits them in already visited slots 23 and 24. Moving setup
+into the carrier's first dispatch leaves both players' first motion one
+pass late. Native-order cutscene leaf setup leaves that earlier allocation
+difference in place. The pair needs a directly witnessed structural
+entry-clock base and another paired slot measurement before publication.
+
+The focused Java 25 run reaches all four replay gates. MHZ9 advances
+from f4759 to the existing P2 logical-held mismatch at f4849, with f4845
+and f4846 also clear. Error groups fall from 290 to 92, with 16,723
+field/frame pairs removed and 1,556 added on the later portion starting
+at f5507. At that frame the native capsule's ending-pose path writes
+Tails animation `$13` (Check_TailsEndPose, sonic3k.asm:182013-182035);
+the engine shows `$00`. The baseline was already divergent there in
+position, status and air state. MHZ5 stays green. MHZ6 and ZoneSlice
+have identical error-pair sets. The 676 selected cases have only the
+three strict replay assertions, with zero execution errors or skips.
+
+### 2026-12-02 — MHZ9 native P2 lock
+
+Both the ship and walkoff helper allocate the common native P2 lock.
+`loc_863C0` (sonic3k.asm:181445-181463) sets the positive controller lock
+and clears the CPU idle timer. Its locked tail clears both bytes of
+`Ctrl_2_logical` after the Player 2 slot runs. The previous MHZ helper
+cleared the forced mask while the CPU-generated logical word survived.
+MHZ still targets the native sidekick. The common helper captures that
+participant scope across rewind.
+
+The focused Java 25 replay advances MHZ9 from f4849 to the recorded
+f5507 capsule pose. Error groups fall from 92 to 90, with 309 field/frame
+errors removed and zero added. MHZ5 stays green. The MHZ6 and ZoneSlice
+error pairs are unchanged. All four replay gates completed. The 754
+selected cases had only three strict replay failures, zero execution
+errors and zero skips.
+
+## 2026-12-01 — L11 Launch Base Super palette release
+
+Compared the candidate over `02f6392475` on `bugfix/ai-trace-s3k-icz-lbz-fbz`
+with that checkpoint. All three comparison gates completed with identical
+coverage and zero warnings.
+
+| Replay | First baseline error | First candidate error | Grouped errors | Gameplay rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kSonicTailsLbzSegmentTraceReplay` | f1171 `x` ($04BC/$04A9) | f2175 `tails_cpu_target_x` ($135D/$0000) | 4,940 → 6,794 | 32,581 |
+| `TestS3kLbzZoneSliceTraceReplay` | f37859 `x` ($3AD4/$3AD5) | identical spans | 1,194 → 1,194 | 46,075 |
+| `TestS3kSonicTailsFbzSegmentTraceReplay` | f8452 `tails_y_speed` ($0000/-$014F) | identical spans | 3,911 → 3,911 | 33,712 |
+
+`Sonic_Transform` (sonic3k.asm:23521-23527) arms the fade during player
+dispatch. `LevelLoop` (sonic3k.asm:7916-7926) calls the palette pass before
+the object pass. `SuperHyper_PalCycle_FadeIn` (sonic3k.asm:4664-4672) clears
+control on the sixth fade step. Native control stays $81 through row 1171
+and clears on row 1172. The preceding player tick had exposed Sonic to
+the smashing pillar before its slot ran on row 1171. The focused LBZ1
+case checks that control stays locked through 25 passes and releases
+before player dispatch on pass 26.
+
+The LBZ segment removed 145,235 divergent frame/field pairs and added
+90,481. Added pairs begin at row 4283, after both the original and new
+frontiers. The later divergence splits into more spans despite the
+reduction of 54,754 divergent pairs.
+
+The Java 25 wrapper found the verified S3K ROM. All 110 focused cases
+passed, including the new regression, ending and rewind cases, and the
+keep-green selection. The three replay assertions above failed after
+comparison completion. Zero harness errors or skips. The machine and
+Maven slot waits were approximately 40 minutes and 301 seconds
+respectively. Maven reported 2 minutes 26 seconds of build/test time.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsFbzSegmentTraceReplay,TestSonic3kTransformationPalettePhase,TestSonic3kSuperStateRewind,TestSonic3kSuperTransformationEligibility,TestSonic3kEndingSuperState,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/surefire-l11-lbz-pal \
+  -Dopenggf.trace.reports=target/trace-l11-lbz-pal test -B
+```
+
+## 2026-12-01 — L11 powered leader catch-up
+
+The candidate over `f5998b2908` on `bugfix/ai-trace-s3k-icz-lbz-fbz`
+uses the native prevent-respawn status bit in the periodic S3K catch-up gate.
+Paired reports from the previous lane checkpoints retain identical comparison
+coverage with zero warnings.
+
+| Replay | Previous first error | Candidate first error | Grouped errors | Compared gameplay rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kSonicTailsLbzSegmentTraceReplay` | f2175 `tails_cpu_target_x` ($135D/$0000) | f2835 `tails_air` (0/1) | 6,794 → 7,010 | 32,581 |
+| `TestS3kSonicTailsFbzSegmentTraceReplay` | f8452 `tails_y_speed` ($0000/-$014F) | f11163 `player_animation_id` ($06/$0C) | 3,911 → 4,177 | 33,712 |
+| `TestS3kLbzZoneSliceTraceReplay` | f37859 `x` ($3AD4/$3AD5) | identical spans | 1,194 → 1,194 | 46,075 |
+| `TestS3kSonicTailsIczSegmentTraceReplay` | f4744 `y_speed` ($0038/$0000) | identical spans | 1,764 → 1,764 | 17,947 |
+
+`Tails_Catch_Up_Flying` (sonic3k.asm:26514-26533) polls the 64-frame
+`Level_frame_counter` gate, then checks bit 7 of the leader's object-control
+and status bytes. The old implementation substituted the Super form flag
+for the latter. On LBZ f2175 the elevator has already released control and
+the leader's status is $2D. On FBZ f8452 the leader's status is $07 and
+object control is clear. Each awakens Tails from routine $02 with a live
+leader target. The ROM-free regression checks both the suppressing native
+status and the eligible powered form, including publication of the target.
+
+The LBZ segment removed 50,417 divergent frame/field pairs and added 28,829,
+beginning on f2836. FBZ removed 280,200 and added 80,551, beginning on
+f11273. Both corrected paths meet their next disagreement later and split
+the remaining differences into more groups.
+
+The Java 25 wrapper found the verified S3K ROM. The 201 focused passes
+cover the catch-up, recovery, follow and despawn tests and the S3K keep-green
+selection. The four replay assertions failed after their full gates.
+Zero execution errors and skips.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsIczSegmentTraceReplay,TestSidekickCpuControllerCatchUpFlight,TestSidekickCpuControllerFlightAutoRecovery,TestSidekickCpuFollowParity,TestSidekickCpuDespawnParity,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/surefire-l11-lbz-catch-up \
+  -Dopenggf.trace.reports=target/trace-l11-lbz-catch-up test -B
+```
+
+## 2026-12-01 — L11 Launch Base boss platform carry
+
+The Launch Base Act 2 platform chain now supplies the X saved before its
+parent-driven move to the child's later solid contact. `sub_73FCE`
+(sonic3k.asm:154075-154083) supplies that coordinate to `SolidObjectTop`.
+At slice row 37859 the platform moves from $3AE7 to $3AE6 and carries Sonic
+from $3AD5 to $3AD4. The adjacent invisible block then releases his push
+latch and animation. All three differences on that row clear.
+
+| Replay | Parent `34bb4dfc3e` first error | Candidate first error | Grouped errors | Compared rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kLbzZoneSliceTraceReplay` | f37859 `x` ($3AD4/$3AD5) | f37921 `tails_x_speed` ($00B0/−$0200) | 1,194 → 770 | 46,075 |
+| `TestS3kSonicTailsLbzSegmentTraceReplay` | f2835 `tails_air` (0/1) | identical report | 7,010 → 7,010 | 32,581 |
+
+Both comparison gates completed with equal coverage and zero warnings. The
+slice removed 19,993 discrepant frame/field pairs and added 61,685 from
+f37987 onward, a net increase of 41,692 in the later divergence. At f37921
+the trace keeps Tails in routine $02 with roll set, while the engine enters
+routine $04 with roll clear.
+
+The component regression failed with saved X $3AD6 versus sampled X $3AD5
+against the compiled parent. It passed with the platform change. The Java
+25 wrapper found the verified S3K ROM. All 86 focused cases passed, including
+21 boss cases, five child-link rewind cases, and 60 S3K keep-green cases. The
+two replay assertions failed at the frontiers above with zero execution
+errors and skips.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestLbzEndBossInstance,TestS3kLbzEndBossChildLinksRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dtrace.print.summary=true \
+  -Dopenggf.surefire.reports=target/surefire-l11-lbz-platform \
+  -Dopenggf.trace.reports=target/trace-l11-lbz-platform test -B
+```
+
+
+## 2026-12-01 — L11 powered balance and IceCap object dispatch
+
+The candidate over `7ccab30740` uses the single powered Sonic balance from
+`SuperSonic_Balance` (sonic3k.asm:22512-22517) and `loc_1126E`
+(sonic3k.asm:22645-22647). Native Super Sonic publishes animation $06 before
+the FBZ spikes reassert push, with mapping $A1 on the first corrected row.
+
+IceCap's swinging platform preserves the lower piece's $20 fresh landing
+width from `word_8B158` (sonic3k.asm:189497-189499). The wider $2B contact
+operand remains in force on continued rides. At frame 4744 Sonic is airborne
+with Y velocity $38 after clearing the standing window on the prior frame.
+
+`loc_85B02` (sonic3k.asm:180362-180394) restores the Star Pointer initializer,
+which submits its children at the next object pass. Parent movement still
+starts at f15674. The subtype-$04 point now launches at f15929 from $0C44.00
+and enters the f15940 touch scan at $0C3F, with its left edge one pixel beyond
+Tails' right side.
+
+| Replay | Previous first error | Candidate first error | Grouped errors | Compared gameplay rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kSonicTailsFbzSegmentTraceReplay` | f11163 `player_animation_id` ($06/$0C) | f11273 `x_speed` ($0000/$0B00) | 4,177 → 4,173 | 33,712 |
+| `TestS3kSonicTailsIczSegmentTraceReplay` | f4744 `y_speed` ($0038/$0000) | f4758 `status_byte` ($20/$00) | 1,764 → 1,292 | 17,947 |
+| `TestS3kIczZoneSliceTraceReplay` | f15940 `tails_x_speed` (−$001A/−$0200) | f23189 `x` ($4480/$447F) | 805 partial → 926 complete | 19,990 → 25,245 |
+
+All candidate gates completed with zero warnings. FBZ removes 33 divergent
+frame/field pairs and adds zero. The ICZ segment removes 75,027 pairs and
+adds 11,751 from f7398. The ICZ slice removes 20,647 pairs with zero added
+over the previous comparison range ending before f20006. Its later errors
+come from the newly compared suffix. The run temporarily applied the exact
+runtime patch from L1's `a46c646a08` for the slice and restored the file at
+exit.
+
+The Java 25 wrapper found the verified S3K ROM. Three narrow component
+witnesses failed on the parent at their target assertions and passed with
+the candidate. The 338 focused cases relevant to this checkpoint passed,
+including 60 S3K keep-green cases. The combined invocation also measured
+the LBZ projectile candidate, which exposed a later rewind closure error and
+an incorrect new test setup. The full output was 366 passes, five assertions,
+one execution error and zero skips.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kIczZoneSliceTraceReplay,TestLbzEndBossInstance,TestS3kLbzEndBossChildLinksRewind,TestLbzEndBossLaunchRewind,TestPlayableSpriteMovement,TestS3kSuperProfiles,TestEdgeBalance,TestScriptedVelocityAnimationProfile,TestS3kIczSwingingPlatformObject,TestStarPointerBadnikInstance,TestS3kTensionBridgeObject,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dtrace.print.summary=true \
+  -Dopenggf.surefire.reports=target/surefire-l11-lbz-fbz-icz \
+  -Dopenggf.trace.reports=target/trace-l11-lbz-fbz-icz test -B
+```
+
+
+## 2026-12-01 — L11 Launch Base projectile and finale rewind
+
+On frame 37918 `loc_73ACC` (sonic3k.asm:153593-153605) initializes the boss's
+first spike ball at $3AF0,$0620. It begins moving on the following dispatch.
+The frame-37921 Tails touch scan uses $3AE4,$061C and misses. At 37922 the
+previous projectile X is $3ADE and the expected hurt response sets Tails'
+X velocity to −$0200. The recorded CPU routine remains $06.
+
+The corrected route exposed a rewind closure failure after the finale boss
+retired. `loc_72BBC` (sonic3k.asm:152201-152214) allocates the P2 helper
+without a parent link. `loc_863C0` (sonic3k.asm:181445-181463) reads P2 and
+the pad lock. The engine helper now retains its own player-control state and
+survives the boss retirement from `loc_72CDA` (sonic3k.asm:152310-152317).
+
+| Replay | Prior first error | Candidate first error | Grouped errors | Reported comparison rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kLbzZoneSliceTraceReplay` | f37921 `tails_x_speed` ($00B0/−$0200) | f43213 `rings` (1/0) | 770 → 25 | 46,075 → 46,057 |
+| `TestS3kSonicTailsLbzSegmentTraceReplay` | f2835 `tails_air` (0/1) | identical report | 7,010 → 7,010 | 32,581 |
+
+Both slice reports reached the gate with 46,244 planned rows and zero
+warnings. Through f46086 the new report removes 194,485 divergent frame/field
+pairs and adds zero. The candidate passes the f46087 rewind boundary and
+has 12 additional differing frame/field pairs in the late suffix, starting
+with queue data at f46111. The full slice reports differ by 18 compared
+entries. The comparison scope stays at `all`.
+
+The baseline replay reports are from `7ccab30740`. The final qualification
+used `d15fadd5db` plus this LBZ change and the verified S3K ROM on Java 25.
+The new graph check reproduced the invalid `BossChild#boss` reference before
+the fix and captured and restored the independent helper after it. All 163
+focused cases passed, including 60 S3K keep-green cases. Only the two replay
+assertions above failed, with zero execution errors and skips.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestLbzEndBossInstance,TestS3kLbzEndBossChildLinksRewind,TestLbzEndBossLaunchRewind,TestLbzFinalBoss1Instance,TestLbzFinalBoss1GraphRewind,TestLbzFinalBoss1FieldDisposition,TestStageplayStoryControlRelease,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dtrace.print.summary=true \
+  -Dopenggf.surefire.reports=target/surefire-l11-lbz-post-results \
+  -Dopenggf.trace.reports=target/trace-l11-lbz-post-results test -B
+```
+
+## 2026-12-01 — L11 replay comparison count, turret explosions and IceCap push
+
+Reclassifying the 46,244 planned LBZ rows with the production replay phase
+and gameplay-admission functions gives 46,057 gameplay comparisons at both
+`7ccab30740` and `aa04cb7517`. The earlier report includes 18 additional
+`hardware_timing.unmatched_completions` entries on VBlank-only rows.
+`TraceBinder.compareRecordedHardwareCompletions` adds them to the report
+independently of gameplay comparison. The later report has zero unmatched
+completions, accounting for the full difference from 46,075 to 46,057.
+
+The Launch Base turret shower reaches `Obj_BossExpControl1` via the zeroed
+`Obj_Wait` on its first dispatch. `Obj_CreateBossExplosion`
+(sonic3k.asm:176750-176775) selects this path for the copied-position
+shower. In the slice, the first emission moves back to its native slot
+dispatch, which restores the occupied slots at the subsequent ring spill.
+The affected ring lands in slot 47 and runs its `loc_1A75C`
+(sonic3k.asm:35664-35682) floor probe at frame 43212, one frame before its
+previous engine bounce. Sonic collects it on frame 43213.
+
+The IceCap lower swing piece rejects a fresh top contact outside its
+`width_pixels` window. The `loc_1E154` (sonic3k.asm:41651-41661) exit
+through `loc_1E198` (sonic3k.asm:41680-41682) keeps the native slot's
+existing push latch. Folded solids now retain the latch only for the piece
+that owned it. The IceCap segment keeps Sonic pushing at frames 4758 and
+4759 and releases the latch on the first broad-overlap miss at 4760.
+
+The LBZ test checks the first explosion RNG draw on initial dispatch and the
+three-dispatch reload. The ICZ component test checks both the owning piece
+and a sibling. Both tests fail at their intended assertion with the parent
+runtime classes.
+
+| Replay | Prior first error | Candidate first error | Grouped errors | Compared / planned rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kLbzZoneSliceTraceReplay` | f43213 `rings` (1/0) | f45381 `player_mapping_frame` ($C4/$55) | 25 → 22 | 46,057 / 46,244 |
+| `TestS3kSonicTailsIczSegmentTraceReplay` | f4758 `status_byte` ($20/$00) | f6000 `camera_y` ($039E/$039F) | 1,292 → 1,288 | 17,947 / 18,043 |
+
+The compared and planned counts are identical to each baseline. The LBZ
+report removes six divergent frame/field pairs and the ICZ report removes
+nine. Neither report adds a pair or changes the recorded values in any
+remaining divergence group. All six replays completed the `all` gate with
+zero trace warnings. The standalone LBZ, opening AIZ, opening HCZ and HCZ2
+control reports are identical to their saved baselines.
+
+Java 25 with the verified S3K ROM ran 228 cases. All 222 component and
+required checks passed, including 60 S3K keep-green cases. The opening AIZ
+and HCZ replays also passed. Four residual replay assertions remained, with
+zero execution errors or skips. The two target residuals are recorded above.
+The LBZ standalone first error is f2835 `tails_air` and HCZ2 is f6640
+`player_animation_id`.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments '-Dtest=TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kSonicTailsIczSegmentTraceReplay,TestLbzFinalBoss1Instance,TestLbzFinalBoss1GraphRewind,TestLbzFinalBoss1FieldDisposition,TestSolidObjectManager,TestSolidContactMemory,TestSolidExecutionRewindSnapshot,TestS3kIczSwingingPlatformObject,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay' -Dopenggf.trace.reports=target/trace-l11-lbz-rings-icz-push -Dtrace.print.summary=true test -B
+```
+
+## 2026-12-01 — L11 Launch Base launch timing, P2 lock and Flying Battery spindash
+
+Launch Base's subtype $04 defeat shower follows its parent in
+`Obj_WaitForParent` (sonic3k.asm:176817-176826). It emits with the native
+delay and releases when `loc_72BBC` sets bit 5 of the boss's $38. The
+deletion callback occupies its slot until the next dispatch. The native
+flames allocate in slots 16 and 17 and introduce the sequencer in the
+already-passed slot 6 on frame 44605. Its initial `loc_72DEA`
+(sonic3k.asm:152398-152414) dispatch is on 44606. The read-only control
+agrees with the recorded look-up animation through frame 45400.
+
+Council S9 identified three omitted P2 lifetime behaviors. `loc_72BBC`
+(sonic3k.asm:152201-152214) runs `Restore_PlayerControl2` before attempting
+to allocate the helper. The independent slot runs `loc_863C0`
+(sonic3k.asm:181445-181463) to publish a positive lock and clear the idle
+timer once. Its hold callback clears logical input while locked. When
+another owner clears the lock, the helper clears the raw pad word and
+retires. The recorded LBZ slice installs the hold callback in slot 5 on
+frame 44451 and first reports it gone and the lock clear on frame 46111.
+Three LBZ graph witnesses fail at the intended assertions on the parent.
+The candidate passes them, and 120 focused cases pass across the finale,
+graph classification, FBZ rewind and Stageplay release with zero skips.
+
+In Flying Battery, `loc_11D6C` (sonic3k.asm:23826-23829) passes the live
+velocity components to the release-frame floor probe after publishing
+the new inertia. At frame 11273 the player walks off the floor with
+$0000/$0000/$0B00. The spike at frame 11286 uses the stock full solid
+call in `loc_24090` (sonic3k.asm:49056-49066). Its left-face stop clears
+the retained inertia at zero X velocity, following `loc_1E042`
+(sonic3k.asm:41513-41528). The bounded engine witness matches position,
+velocity, camera and mapping through frame 11302.
+
+The IceCap zone slice composes L1's `a46c646a08` and `72e835248e` locally.
+The arena-entry fix leaves the platform at $4490,$0688 until the native
+first motion dispatch. The frame-23189 player X becomes $4480.6700,
+matching the recording.
+
+| Replay | Prior first error | Composed first error | Grouped errors | Compared / planned rows |
+| --- | --- | --- | --- | --- |
+| LBZ slice | f45381 `player_mapping_frame` ($C4/$55) | f46193 `camera_y` ($04A0/$049E) | 22 → 1 | 46,057 / 46,244 |
+| FBZ Sonic+Tails segment | f11273 `x_speed` ($0000/$0B00) | f15977 `tails_x` ($0A1D/$0A0E) | 4,173 → 4,158 | 33,712 / 33,834 |
+| ICZ slice with L1 arena fix | f23189 `x` ($4480/$447F) | f23328 `air` (1/0) | 926 → 760 | 25,245 / 25,393 |
+| ICZ Sonic+Tails segment | f6000 `camera_y` ($039E/$039F) | unchanged | 1,288 | 17,947 / 18,043 |
+
+The LBZ slice removes 103 divergent frame/field pairs and FBZ removes
+87, with no additional pairs in either replay. The L1 ICZ composition
+removes 1,649 pairs and adds 10,239 from the new frontier at frame 23328.
+The LBZ standalone, AIZ and HCZ opening segments and HCZ2 are identical
+to their previous reports. All eight replays reached their `all` gate.
+
+The December 2 `maven_queue.py -Dmse=off -Ptrace-segments` rerun used
+Java 25 and the verified locked-on ROM in a separate worktree. All eight
+comparison payloads match the December 1 results above. The run passed
+534 of 540 cases, including all 60 S3K keep-green cases and the additional
+FBZ boss rewind, Stageplay release, and graph probe classification
+classes. Six residual replay assertions reached their full comparison
+gates, with zero execution errors, skips, or comparison warnings.
+
+## 2026-12-02 — L11 camera handoff, trigger bridge, wire cage and IceCap frost
+
+`Get_LevelSizeStart` (sonic3k.asm:38108-38134) sets the vertical
+tracking bias to $60 before the first camera move. Reusing the Launch
+Base finale's look-up bias shifted the first Marathon Hill load row
+up by two pixels. The S3K camera initializer now resets that word.
+`loc_25FFE` (sonic3k.asm:51743-51761) calls `SolidObjectFull2` only
+while the trigger bridge retains its render sign bit. Omitting the
+whole hidden pass preserves Tails's existing ride. The next visible
+pass tests the solid width again.
+
+In Flying Battery, the shipped `FixBugs=0` branch at `loc_3A0B0`
+(sonic3k.asm:77773-77791) receives the end of the newly selected
+primary art span and an exhausted loop count after a nonempty art
+load. It checks Player 2 with those bounds and aliases the standing
+bit. On frame 15977, Sonic's new pose $72 uses 16 tiles and leaves
+the end at $D200. The engine now matches the recorded second-player
+capture and the following CPU despawn. The parameterized witness also
+covers the unchanged pose and the control sign gate.
+
+`LevelLoop` (sonic3k.asm:7916-7932) calls the camera and screen
+events before the water handler's terrain step. The native camera
+read at IceCap segment frame 6000 sees inertia $07FE. The slide then
+increases it to the recorded row-end value $083E. The IceCap slice
+also reaches the late-slot frost case. `loc_7205E`
+(sonic3k.asm:151054-151065) animates before checking the active
+range. Puff slot 43 reaches raw offset 4 after bottom solid slot
+28, so the freeze and allocation after the puff belong to that
+same dispatch. Slot 48 initializes at ($4443,$066F) on frame 23328
+and first moves on 23329.
+
+The paired reports compare the committed `6345a84d29` runtime with
+this candidate. Both IceCap slice runs use L1's `a46c646a08`
+(tension bridge rewind) and `72e835248e` (arena entry and platform
+dispatch) source/test hunks in the qualification worktree.
+
+| Replay | Prior first error | Candidate first error | Grouped errors | Compared / planned rows | Field/row pairs removed / added |
+| --- | --- | --- | --- | --- | --- |
+| LBZ slice | f46193 `camera_y` ($04A0/$049E) | Green | 1 → 0 | 46,057 / 46,244 | 1 / 0 |
+| FBZ Sonic+Tails segment | f15977 `tails_x` ($0A1D/$0A0E) | f16063 `x` ($0A18/$0A17) | 4,158 → 4,216 | 33,712 / 33,834 | 14,888 / 8,256 |
+| ICZ slice | f23328 `air` (1/0) | f23337 `tails_y` ($0676/$0677) | 760 → 771 | 25,245 / 25,393 | 8,895 / 1,440 |
+| ICZ Sonic+Tails segment | f6000 `camera_y` ($039E/$039F) | f7336 `player_animation_id` ($05/$00) | 1,288 → 1,287 | 17,947 / 18,043 | 1 / 0 |
+| LBZ Sonic+Tails segment | f2835 `tails_air` (0/1) | f3403 `rings` (54/53) | 7,010 → 6,635 | 32,581 / 32,740 | 22,682 / 17,125 |
+
+All eight replay gates complete with identical compared-row totals and
+advertised auxiliary coverage. AIZ and HCZ remain green. HCZ2's
+existing 26 groups and full comparison payload are identical. All
+added pairs are downstream on already divergent rows. FBZ first adds
+a pair at f16641, the ICZ slice at f23595, and the LBZ segment at
+f5379.
+
+Java 25 and the verified locked-on ROM ran the named `-Ptrace-segments`
+selection below. It passed 206 of 211 tests including the four
+required S3K test selectors (60 cases). Five strict replay assertions
+remain, with zero comparison warnings, execution errors, or skips.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kIczZoneSliceTraceReplay,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestSonic3kLevelStartCamera,TestLbzTriggerBridgeInstance,TestFbzWireCages,TestFbzWireCageStationaryRomDplcs,TestSonic3kIczSlideTerrain,TestS3kIczEndBossObject,TestS3kTensionBridgeObject,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay' \
+  -Dopenggf.surefire.reports=target/surefire-l11-next-full \
+  -Dopenggf.trace.reports=target/trace-l11-next-full \
+  -Dtrace.print.summary=true test -B
+```
+
+## 2026-12-02 — L11 path platform input, Super hurt clock and wire cage lifetime
+
+The IceCap path-follow platform begins moving after the retained push
+and the horizontal pad have both qualified for 16 dispatches.
+`loc_89FF2` (sonic3k.asm:187535-187550) clears the counter without
+horizontal input. In the earlier report, the platform moved from
+($56D0,$042E) to ($56CF,$042F) at frame 7336 while Sonic stood still,
+breaking the side contact. The object-local input gate keeps the
+platform parked and retains the matching push pose.
+
+After the Launch Base cup ejection, Sonic enters the hurt dispatch at
+`loc_122BE` (sonic3k.asm:24479-24506). That dispatch bypasses
+`SonicKnux_SuperHyper`, including the pass that lands. The previous
+engine advanced the Super clock from 2 through 0 and drained a ring
+on frame 3403. The S3K controller now preserves the counter across the
+hurt pass and continues its palette work.
+
+Flying Battery's wire cage finishes its player updates with
+`Delete_Sprite_If_Not_In_Range` (sonic3k.asm:37341-37358). That tail
+tests coarse horizontal distance. At frame 16063, the native cage
+still occupies slot 11 after Sonic and the camera travel below it.
+Sonic re-enters its capture window and reaches ($0A18,$05EC).
+The engine now retains the cage over that vertical excursion.
+
+| Replay | Prior first error | Candidate first error | Grouped errors | Compared / planned rows | Field/row pairs removed / added |
+| --- | --- | --- | --- | --- | --- |
+| ICZ Sonic+Tails segment | f7336 `player_animation_id` ($05/$00) | f8087 `x` ($5BA5/$5BA9) | 1,287 → 1,963 | 17,947 / 18,043 | 78,289 / 24,942 |
+| LBZ Sonic+Tails segment | f3403 `rings` (54/53) | f4238 `tails_x` ($1658/$1659) | 6,635 → 6,975 | 32,581 / 32,740 | 22,800 / 15,396 |
+| FBZ Sonic+Tails segment | f16063 `x` ($0A18/$0A17) | f21815 `tails_g_speed` ($0000/$00F0) | 4,216 → 1,714 | 33,712 / 33,834 | 279,627 / 44,843 |
+| ICZ slice | f23337 `tails_y` ($0676/$0677) | Unchanged | 771 → 771 | 25,245 / 25,393 | 0 / 0 |
+| LBZ slice | Green | Green | 0 → 0 | 46,057 / 46,244 | 0 / 0 |
+
+The paired reports use `e9aa694b95` and the same L1
+`a46c646a08` bridge and `72e835248e` arena prerequisites. The
+At this checkpoint the IceCap slice still had the early-slot frost discrepancy. On frame
+23337, the native puff in slot 21 freezes Tails before bottom
+solid slot 28 can carry him. The engine carries him one pixel
+first, then applies the freeze on 23338. L1 has the slot-level
+evidence for that follow-up.
+
+All eight reports reach their full comparison gate with unchanged
+row totals and auxiliary coverage. AIZ, HCZ, HCZ2 and both slices
+have identical comparison payloads. New pairs occur only on
+already divergent rows. The timing summaries remove one
+`hardware_timing.pending_submissions` entry from ICZ f18037
+and add one in FBZ f33813.
+
+The normal queued Java 25 run used the verified locked-on ROM.
+It passed 261 of 266 tests, including all 60 required S3K cases.
+The five remaining assertions are all replay comparisons.
+There were zero execution errors, comparison warnings, or skips.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsIczSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kIczZoneSliceTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kIczPathFollowPlatformObject,TestS3kIcz1PathFollowPlatformHeadless,TestSonic3kSuperStateRewind,TestSonic3kTransformationPalettePhase,TestSonic3kEndingSuperState,TestLbzCupElevatorInstance,TestFbzWireCages,TestFbzWireCageStationaryRomDplcs,TestS3kIczEndBossObject,TestS3kTensionBridgeObject,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay' \
+  -Dopenggf.surefire.reports=target/surefire-l11-frontiers \
+  -Dopenggf.trace.reports=target/trace-l11-frontiers \
+  -Dtrace.print.summary=true test -B
+```
+
+## 2026-12-02 — L11 elevator side stop, speed shoes and trigger bridge retirement
+
+Flying Battery's `loc_3CA9E` (sonic3k.asm:80584-80594) calls the sloped
+solid helper. The left-side branch at `loc_1E042`
+(sonic3k.asm:41513-41528) clears both speed words when the contact
+penetrates the left edge and X velocity is zero. At f21815 the descending
+car carries out the native five-pixel separation while clearing Tails'
+remaining $00F0 ground speed. The elevator uses the existing left-contact
+policy for this branch.
+
+The Launch Base monitor in slot 25 gives Sonic speed shoes at f4237.
+`Monitor_Give_SpeedShoes` (sonic3k.asm:40860-40877) overwrites the three
+speed words with $C00/$18/$80 while Super stays active. At f4238 Sonic
+moves with X speed $00E1 and Tails reads its high byte in
+`loc_13C88` (sonic3k.asm:26619-26626), stepping to X $1658. The
+stock S3K participant now uses the existing native speed bank for the
+shoe award, the water edges, and the expiry writer.
+
+IceCap's triggered bridges clear their respawn address in `loc_20B40`
+(sonic3k.asm:45339-45347), so the placement stays occupied after the
+live object retires. The earlier engine respawned two collapsed bridges
+and occupied the slots the button and path platform needed. At f7266
+the native platform occupies slot 5, before the wall that eventually
+uses slot 7. In that order the platform carries Sonic first and the
+wall separates him to X $5BA5 in the same f8087 pass.
+
+Three new witnesses fail on the parent. The focused four-class check
+with the exact source passes 43 tests, including the original FBZ
+object-loop, native speed-bank and bridge compatibility coverage.
+
+| Replay | Prior first error | Candidate first error | Grouped errors | Compared / planned rows | Field/row pairs removed / added |
+| --- | --- | --- | --- | --- | --- |
+| FBZ Sonic+Tails segment | f21815 `tails_g_speed` ($0000/$00F0) | f22343 `tails_y_sub` ($0B00/$8B00) | 1,714 → 1,713 | 33,712 / 33,834 | 4 / 0 |
+| LBZ Sonic+Tails segment | f4238 `tails_x` ($1658/$1659) | f5971 `tails_x_speed` ($0000/−$1DCC) | 6,975 → 4,739 | 32,581 / 32,740 | 172,636 / 42,814 |
+| ICZ Sonic+Tails segment | f8087 `x` ($5BA5/$5BA9) | f9928 `y_speed` (−$002B/$0000) | 1,963 → 1,960 | 17,947 / 18,043 | 4 / 0 |
+
+The baseline is `c4f310334b`. Both arms retain L1's
+`a46c646a08` and `72e835248e` in the disposable comparison tree.
+All seven reports reach their full gate with the same row totals,
+gameplay field inventory and auxiliary coverage. The LBZ slice, AIZ,
+HCZ and HCZ2 comparison payloads are identical. All added LBZ pairs
+occur on previously divergent rows. The LBZ field inventory gains
+only the pending-submission bookkeeping entry at f32717. The ICZ
+slice measurement was deferred to the separate boss frost checkpoint.
+
+The queued Java 25 run used the verified locked-on ROM. It passed
+178 of 182 tests, including all 60 required S3K cases. The four
+remaining failures are strict replay assertions, with zero execution
+errors, comparison warnings or skips.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestFbzElevator,TestFbzElevatorObjectManagerIntegration,TestFbzMagneticPlatformObjectManagerIntegration,TestNativePlayerSpeedWords,TestS3kCharacterSpeeds,TestSpeedShoesTimer,TestSonic3kSuperStateRewind,TestS3kCollapsingBridgeParity,TestS3kIczPathFollowPlatformObject,TestS3kIcz1PathFollowPlatformHeadless,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay' \
+  -Dopenggf.surefire.reports=target/surefire-l11-round4 \
+  -Dopenggf.trace.reports=target/trace-l11-round4 \
+  -Dtrace.print.summary=true test -B
+```
+
+## 2026-12-02 — L11 spike damage and placed-freezer capture
+
+The Launch Base replay uses L8's published `056e2cde05` as a local
+composition prerequisite. At f5971 Tails' leftward collision dispatch
+reaches `loc_154C4` and `loc_154EE` (sonic3k.asm:29007-29035).
+A deep ceiling overlap admits the right-wall scan. That scan corrects X
+to $1E25 and clears X speed while preserving the native falling Y
+$04BF and Y speed $0508. Tails lands at ($1E3A,$04B0) on the next pass.
+
+In Flying Battery, `SolidObjectFull` (sonic3k.asm:41045-41054) skips
+Tails' collision pass when his retained render bit is clear.
+The upright spike dispatch at `loc_24090` (sonic3k.asm:49056-49080)
+then reads the live standing bit and runs `sub_24280`
+(sonic3k.asm:49245-49260). At f22343 it rewinds the jump's Y motion
+before applying damage. The spike's post-contact check now reads the
+standing latch when the solid pass produces no contact.
+
+The IceCap placed freezer's `word_8AA30` (sonic3k.asm:188663-188664)
+gives a rectangle from (-$10,-$28) with extents ($20,$50).
+`Check_PlayerInRange` (sonic3k.asm:180085-180117) adds the extents
+to the start coordinates and excludes the far edges. Sonic is $47
+below the capture cloud at f9928, beyond the native +$28 limit, so
+his movement continues. The placed object check uses the native
+bounds for every participant.
+
+Three of eight new cases fail on the parent. The complete two focused
+classes pass 48 checks with both fixes, including on-screen spike
+release and the freezer's four boundary checks.
+
+| Replay | Prior first error | Candidate first error | Grouped errors | Compared / planned rows | Field/row pairs removed / added |
+| --- | --- | --- | --- | --- | --- |
+| LBZ Sonic+Tails segment | f5971 `tails_x_speed` ($0000/−$1DCC) | f6744 `y` ($01EF/$01EA) | 4,739 → 4,692 | 32,581 / 32,740 | 5,142 / 174 |
+| FBZ Sonic+Tails segment | f22343 `tails_y_sub` ($0B00/$8B00) | f23832 `tails_animation_id` ($00/$18) | 1,713 → 1,287 | 33,712 / 33,834 | 39,149 / 2,843 |
+| ICZ Sonic+Tails segment | f9928 `y_speed` (−$002B/$0000) | f10584 `tails_y_speed` ($0000/−$0400) | 1,960 → 1,819 | 17,947 / 18,043 | 49,154 / 14,636 |
+
+Both arms use the `415536bdc2` baseline and retain L1's
+`a46c646a08` and `72e835248e`. The final arm adds exact L8
+`056e2cde05` and the two L11 changes. All seven reports reach their full
+gate with the same row totals, gameplay field inventory and auxiliary
+coverage. The LBZ slice, AIZ, HCZ and HCZ2 payloads are identical. New
+entries occur only on previously divergent rows. The only field inventory
+change is the pending-submission bookkeeping entry at ICZ f18037.
+The ICZ slice is qualified separately in the boss frost checkpoint.
+
+The first Maven run found eight rewind scenarios starting their
+captive on the exclusive right edge. Their shared setup now places
+the captive at X+$0F and keeps all allocation and rewind assertions.
+The graph-only follow-up reruns all 17 cases with the same runtime
+source. Taken together, the qualified selection passes 147 of 151
+checks, including all 60 required S3K cases. The four remaining
+failures are replay assertions. The reports show zero execution
+errors, comparison warnings or skips.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestSonic3kSpikeObjectInstance,TestS3kIczFreezerObject,TestS3kIczFreezerGraphRewind,TestCollisionSystemAirLanding,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay' \
+  -Dopenggf.surefire.reports=target/surefire-l11-round5 \
+  -Dopenggf.trace.reports=target/trace-l11-round5 \
+  -Dtrace.print.summary=true test -B
+python3 tools/testing/maven_queue.py --normal -Dmse=off -Dtest=TestS3kIczFreezerGraphRewind \
+  -Dopenggf.surefire.reports=target/surefire-l11-round5-graph test -B
+```
+
+## 2026-12-02 — L11 IceCap frost before the bottom solid
+
+The raw animation routines `loc_7205E` (sonic3k.asm:151054-151065)
+and `loc_72092` (sonic3k.asm:151074-151085) check capture after
+updating the puff's animation. On frame 23337, slot 21 enters the
+active range at raw offset $04. `sub_8A9E0` (sonic3k.asm:188636-188656)
+writes Tails' object control and allocates the frozen block in slot
+23 at ($4454,$0676). The later `loc_71F30` bottom solid
+(sonic3k.asm:150943-150954) then clears the standing rider without
+carrying him. The engine previously carried Tails to Y $0677 and
+froze him on frame 23338.
+
+The boss now applies a capture from an earlier-slot puff as part of
+that puff's update. The parameterized boss witness checks Tails' freeze
+pose and block allocation on both sides of the bottom solid. The
+earlier-slot case fails on the parent, and the later-slot case passes
+on both. The recorded Sonic+Tails movie also reproduces the old and
+corrected slot order.
+
+The full slice advances from f23337 `tails_y` ($0676/$0677) to
+f24179 `rings` (5/6). All three remaining groups concern that ring
+count. The comparison removes 27,777 field/row pairs and adds one
+rings pair at f24711, a row that already diverged. The grouped count
+falls from 771 to 3.
+
+Both arms reach the complete 25,393-row drive gate and compare the
+same 25,226 gameplay rows. The parent reports 19 extra entries because
+unmatched hardware completions create diagnostic-only comparisons on
+VBlank-only rows. The candidate has no unmatched completion entries.
+Auxiliary coverage and the standalone ICZ segment payload are identical.
+
+Both arms use lane parent `8db489ae48` and locally compose L1's
+`a46c646a08` tension-bridge rewind fix and `72e835248e` boss arena and
+bottom-solid dispatch fix, plus L8's `056e2cde05` terrain change. The
+candidate passes 145 of 147 checks, including 63 boss component cases,
+22 rewind cases, and all 60 required S3K checks. The two failures are
+strict replay assertions, with zero execution errors, comparison
+warnings or skips. The baseline command selects only
+`TestS3kIczZoneSliceTraceReplay` with separate report directories.
+
+```bash
+python3 tools/testing/maven_queue.py --normal -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kIczZoneSliceTraceReplay,TestS3kIczEndBossObject,TestS3kIczEndBossGraphRewind,TestS3kIczFreezerGraphRewind,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/surefire-l11-frost \
+  -Dopenggf.trace.reports=target/trace-l11-frost \
+  -Dtrace.print.summary=true test -B
+
+## 2026-12-01 — Ending reunion rings and credits art
+
+Fleet L12, branch `bugfix/ai-trace-s3k-late-zones`, based on `5762cc6ee7`.
+The Sonic+Tails `ddz` fixture represents the ending at `$0D01`. Its
+baseline reports two groups, starting with rings on frame 13693 and
+pending art on its closing row, 14824.
+
+`loc_5E39E` (sonic3k.asm:124549-124553) enables the HUD timer, and
+`Ending_Give_SuperSonic` (sonic3k.asm:181537-181544) silently adds 50
+rings and seeds the powered countdown to 60. The shipped signed branch
+in `SonicKnux_SuperHyper` (sonic3k.asm:23615-23652) drains after the
+counter passes zero. The reunion runs this clock in both the
+transformation and powered player dispatch. The palette stays under
+its existing AnPal owner.
+
+`sub_5B42A` (sonic3k.asm:121841-121937) submits the AND KNUCKLES art and
+dispatches the rest of the locked-on credits preload. In the paired
+probe the engine was missing the S3 logo module at this earlier call.
+Its late upload took ordinal 859 after the pose and Hyper stars had
+already borrowed the wrong ordinals. Moving the artwork to the
+credits scroll start gives the recorded native sequence. The observed
+logo is module 857, the reunion pose module 858, and the Hyper stars
+module 859. Their direct children complete at the represented boundaries
+and the engine claims all four formerly pending handles.
+
+The paired probe measured 50 rings after the reunion starts at frame
+13632 and still 50 at frame 13692. The candidate takes one at frame
+13693, another at 13754, and holds the observed 31 through the final
+row. The pre-fix controller holds 50 over the same range.
+
+The paired close probe counted 1,132 different ring rows, seven unmatched
+completion edges and four pending jobs before the change. The candidate
+closed with zero on all three measures. The queued comparison passed its
+full 14,825-row gate with zero errors and zero warnings. All 129 selected
+tests passed with zero skips, including the trace, ending regressions and
+S3K keep-green set.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsDdzSegmentTraceReplay,TestSonic3kEndingSuperState,TestS3kPostCredits,TestS3kCreditsState,TestS3kEndingTitleHandoff,TestS3kKnucklesEnding,TestS3kEndingFreshLevelTerrainWait,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/l12/ddz-reunion \
+  -Dopenggf.trace.reports=target/l12/ddz-reunion-traces test -B
+```
+
+## 2026-12-01 — Death Egg final arena start table
+
+Fleet L12, branch `bugfix/ai-trace-s3k-late-zones`, based on `747fb6a5d0`.
+In `dez23_8` the standalone positioned fresh spawn supplies the boss's
+entrance coordinates before the initial object walk. When the supports
+initialize there, they can seat both players before the boss takes control.
+The cartridge reads `Sonic_Start_Locations` or `Knux_Start_Locations`
+in `loc_1BE7A` (sonic3k.asm:38196-38213), then `loc_6AB8`
+(sonic3k.asm:8384-8402) positions the sidekick. `DEZ3_ScreenInit`
+(sonic3k.asm:120291-120338) allocates the two supports and the boss for the
+initial process pass. The boss's `loc_7FDE2` (sonic3k.asm:171048-171069)
+then places the players at the entrance.
+
+The fresh assembly reads the active cartridge's start table through the
+existing ROM-backed start-position provider. The regression starts with the
+declared positioned body and verifies the history seed at `$0040,$0074`,
+the boss's two entry positions and speeds, and the first grounded advance
+from `$0030` to `$0036` for Sonic and `$0010` to `$0016` for Tails.
+It also checks one-shot dispatch and forward replay after rewind.
+
+The comparison reached the same gate as the baseline, with 5105 physics
+rows compared and 5181 planned trace rows. Grouped errors fell from 504
+to one, removing 19,278 divergent frame/field pairs and adding none. The
+retained span is `player_mapping_frame` on frames 3255–3258, starting
+at expected `$0096` and actual `$0099`. DDZ's 14,825-row report is
+identical to the green ending checkpoint. The selected run passed 82
+of 83 tests with zero skips or harness errors. Dez238's remaining
+animation span causes the one trace assertion failure.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsDez238SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestDezFinalScreenEntry,TestLevelEntryProvenance,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/l12/dez-assembly \
+  -Dopenggf.trace.reports=target/l12/dez-assembly-traces test -B
+```
+
+## 2026-12-01 — Lava Reef autoscroll and lava placement
+
+Fleet L12, branch `bugfix/ai-trace-s3k-late-zones`, based on `620ab9df40`.
+The LRZ3 autoscroll writes the signed controller locks and clears the
+logical input words in `loc_78F82` (sonic3k.asm:160993-160998).
+`loc_78FAE` (sonic3k.asm:161009-161014) releases those locks.
+`LRZ3_BackgroundInit` (sonic3k.asm:119492-119498) also owns the lava
+surface, so resetting placement now recreates that object before the
+initial sprite walk. Both behaviors have focused regressions in
+`TestLrzAutoscrollGraphHeadless`.
+
+In SSZ1, `Do_ResizeEvents` (sonic3k.asm:38806-38835) eases the target from
+`sub_575EA` (sonic3k.asm:116244-116256). The zone now publishes the live
+bound at the end of easing for the following `Tails_Check_Screen_Boundaries`
+(sonic3k.asm:28447-28483) dispatch. The regression checks this publication
+with Tails present.
+
+| Segment | Before | After | Grouped errors | Compared rows |
+| --- | --- | --- | --- | --- |
+| HPZ22 | f87 `tails_cpu_ctrl2_held` $0000/$0010 | f769 `tails_x_speed` $00B4/-$0200 | 384 → 380 | 1991/2132 |
+| HPZ222 | f889 `tails_g_speed` $0000/-$03E7 | f935 `tails_x_sub` $0000/$0C00 | 1756 → 2281 | 14592/14850 |
+| HPZ3 | f373 `tails_y` $0989/$0990 | f410 unmatched Kosinski completion | 299 → 288 | 3792/3937 |
+
+All gates completed. HPZ22 and HPZ3 remove 117 and 15 divergent
+frame/field pairs respectively, with none added. In HPZ222 the lava
+restoration matches the first hurt contact at frame 889. The later
+Tails catch-up transition diverges at frame 935 while the engine keeps
+Tails on the lava surface. The comparison removes 55,468 divergent
+pairs and adds 18,021 downstream. Together these reduce expanded
+mismatches from 363,076 to 325,629 despite the higher grouped count.
+
+The combined run passed 137 of 143 tests with zero skips or harness
+errors. The three HPZ trace assertions, HPZ control, Dez238 and SOZ2
+were the six failures. All focused regressions and S3K keep-green
+cases passed. The HPZ control and DDZ reports match their prior runs.
+The run also included a DEZ-only animation-byte candidate and the
+SOZ2 capsule candidate. The DEZ candidate left its comparison unchanged.
+SOZ2 was transferred to lane L8 with its result. Both candidates are
+excluded from this HPZ checkpoint.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsDez238SegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsHpz3SegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestS3kSonicTailsHpzSegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestSonic3kSuperStateRewind,TestSonic3kEndingSuperState,TestDezFinalCore,TestLrzAutoscrollGraphHeadless,TestLrzBossLavaSurface,TestS3kSszTeleporterPads,TestSozLightAndGhostsProduction,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/l12/dez-roll-late-zones-verified \
+  -Dopenggf.trace.reports=target/l12/dez-roll-late-zone-verified-traces test -B
+```
+
+## S3K Super control before animation (2026-12-01)
+
+Fleet L12 on `6c1ff75300`. `loc_10C36` (sonic3k.asm:22030-22046)
+runs `Sonic_Display` and `SonicKnux_SuperHyper` before recording player
+history, checking water, and selecting the animation frame. Knuckles and
+Tails use the equivalent control order. `.revertToNormal`
+(sonic3k.asm:23650-23666) writes `prev_anim=$01`. With the HUD timer
+stopped, an airborne roll therefore starts its mapping script from the
+first frame during that same player pass.
+
+Ordinary S3K Super control now runs after movement and before animation.
+The player display step advances the previous invincibility timer before
+reversion can install the new one. The separate status tail still advances
+palette and transformation presentation. The focused boss-arena test
+boots through entry, positions airborne rolling Sonic, then stops the
+timer. The original controller publishes roll mapping `$99` with cursor
+6 and the candidate publishes `$96` with cursor 1. The new invincibility
+timer stays at 1 on that pass.
+
+
+The Dez238 standalone segment clears the frame 3255–3258 mapping span and
+reaches the same complete gate with 5,105 of 5,181 planned rows compared.
+The DDZ segment still matches on all 14,825 comparisons. A matched class
+overlay against the exact lane parent produced identical reports for the
+five Knuckles Super AIZ and seven HCZ segments, as well as the early AIZ
+and HCZ Sonic+Tails controls.
+
+The queued run below passed 128 of 142 cases with zero skips or execution
+errors. It includes 123 focused cases, the S3K keep-green set and the Mod API
+signature checks. The 11 inherited Knuckles Super assertions and three
+inherited HPZ assertions account for all failures.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay-r7 \
+  "-Dtest=TestS3kSonicTailsDez238SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsHpz3SegmentTraceReplay,TestS3kKnucklesSuperAiz*SegmentTraceReplay,TestS3kKnucklesSuperHcz*SegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestDezFinalCore,TestSonic3kSuperStateRewind,TestSonic3kEndingSuperState,TestSuperStateController,TestModApiSignatureSurface,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils" \
+  -Dopenggf.surefire.reports=target/l12/dez-native-reversion \
+  -Dopenggf.trace.reports=target/l12/dez-native-reversion-traces test -B
+```
+
+## 2026-12-02 — S3K standalone startup retains the level load
+
+A S3K start-table load already places the team, sets the camera and installs
+background and intro objects before the first sprite pass. Replaying the
+declared comparison-row coordinates recentered the camera and cleared that
+object graph. A synthetic S3K replay prelude also reset placement independently.
+The standalone bootstrap now keeps the native load and consumes its pending
+setup pass once, as at `loc_6468` (sonic3k.asm:7880-7887). Both event restore
+hooks and the DEZ3 position rewrite are gone. `Get_LevelSizeStart` owns DEZ3's
+start-table position (`loc_1BE7A`, sonic3k.asm:38196-38213).
+`DEZ3_ScreenInit` allocates the supports and boss before dispatch
+(sonic3k.asm:120291-120338), and the boss owns the ensuing move to the arena
+entrance (`loc_7FDE2`, sonic3k.asm:171048-171069).
+
+Under the December 1 ruling, the standalone import supplied only the
+emerald count on these native start-table loads. Earlier special-stage
+outcomes reconstruct which emeralds the player holds. Active chains derive
+the Act 3 rings and timer from the live predecessor and the ordinary
+destination screen event. For the Sonic+Tails DEZ3 fixture,
+segment 59 (`ssz`, actual Death Egg) enters with zero rings and ends with 163
+in the recording. Its 1,091,297 auxiliary rows contain no ring acquisition
+event with a placement identity, such as the `loc_EAC6` branch that marks the
+collected ring's status word (sonic3k.asm:18545-18551). The physics stream has
+284 sampled ring-count changes. Those counts lack the identity and cause of
+each award or loss.
+The engine predecessor has yet to reach the final arena with the earned bank.
+The same isolated-entry limitation applies to the 233-ring LRZ3 continuation.
+
+The new `TestLevelEntryProvenance` assertions fail before retiring the bank
+import with actual values 233 and 163, then pass on the final source. The LRZ3
+case also checks the same lava instance stays active through both bootstrap
+phases. The bank lifecycle test exercises a production request and load, then
+checks one-shot consumption and rewind. Twelve focused scratch checks passed
+with zero skips. The candidate also deletes one signature from the unpublished
+0.7 Mod API for the retired level-event callback.
+
+The queued run used Java 25 and the verified locked-on ROM over
+`553046da74` plus the startup and carry correction. All comparison gates
+completed with zero trace warnings or bootstrap errors. The AIZ/HCZ controls
+matched all 14 earlier comparison payloads. Two report files changed only in
+their carried-entry diagnostics.
+
+| Segment | First mismatch | Grouped errors before → after | Compared rows |
+| --- | --- | ---: | ---: |
+| DDZ ending | Green, identical report | 0 → 0 | 14,825/14,825 |
+| DEZ238 | f0 rings 163/0. First non-ring mismatch f2759 Y speed | 0 → 432 | 5,118/5,181 |
+| SSZ directory, Death Egg | f4198 mapping $0031/$0036. Seventeen later field/row pairs removed | 3,036 → 3,030 | 39,988/40,049 |
+| HPZ22, LRZ3 continuation | f0 rings 233/0. First movement mismatch remains f769 | 380 → 389 | 1,991/2,132 |
+| HPZ222, LRZ3 checkpoint return | f935 Tails X fraction $0000/$0C00. 7,992 later field/row pairs removed and 18,572 added starting at f1699 | 2,281 → 2,051 | 14,592/14,850 |
+
+The December 1 ruling exposed two standalone ring losses. DEZ238 had
+been green and reported 163 expected, 0 actual at f0. Fresh Lava Reef
+(HPZ22) reported 233 expected, 0 actual at f0. The December 2
+rings-only amendment below supersedes those entry losses.
+
+The LRZ3 object-ownership witness and the DEZ3 start-table and first-
+movement witnesses passed at that checkpoint.
+
+The run passed 166 of 181 tests. The 15 failures are strict trace assertions,
+with zero errors and zero skips. All eight entry provenance checks, all 12
+Mod API signature checks, and all four required S3K test classes passed.
+The Maven run took 3m10s after 12 minutes waiting for the machine and
+roughly six minutes waiting for the Maven slot.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay-r7 \
+  '-Dtest=TestS3kSonicTailsDez238SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestS3kSonicTailsSszSegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kKnucklesSuperAiz*SegmentTraceReplay,TestS3kKnucklesSuperHcz*SegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestLevelEntryProvenance,TestDezFinalScreenEntry,TestDezFinalCore,TestLrzAutoscrollGraphHeadless,TestMhzPollenLevelInit,TestS3kBonusTraceInitialSetup,TestS3kEndingFreshLevelTerrainWait,TestTraceSegmentCarriedStateResolution,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestIczSnowboardArtLoader,TestModApiSignatureSurface,TestLevelContinuationCarry' \
+  -Dopenggf.surefire.reports=target/l12/s4-native-strict \
+  -Dopenggf.trace.reports=target/l12/s4-native-strict-traces test -B
+```
+
+### Flag-gated Act 3 ring carry, 2026-12-02
+
+The December 2 decision permits the standalone Act 3 ring bank when
+the first PreLevel sample observes a nonzero `act3_flag`. The
+predecessor sets the flag at `loc_63C14` (sonic3k.asm:131250-131259)
+or `loc_7F310` (sonic3k.asm:169871-169879). Standalone entry stages
+the observed ring word for `loc_59B1C` (sonic3k.asm:119410-119424) or
+`loc_5A49A` (sonic3k.asm:120364-120378) to consume once.
+Zero and missing flags reject stale words. Run-chain destinations keep
+their live predecessor bank.
+
+The observations report `act3_timer` as `$00031700` in HPZ22 and
+`$00051F09` in DEZ238. The replay comparisons have no level-timer
+column. The native initials represent 12,180 and 19,869 ticks, and
+each span stays below the 36,000-tick time-over boundary even if every
+remaining planned row advances the timer. HPZ22 starts at 233 rings
+and DEZ238 at 163 rings with the timer running from the standalone load.
+
+At the DEZ238 f2759 jump edge, the native player turns upward at
+Y speed `-$0548` while the engine continues downward at `$00B8`.
+Native `status_secondary=$21` contains the Bubble Shield bit both
+at entry and at f2758–2759. A read-only replay probe sees no active
+shield at gameplay ticks 0, 2758 or 2759. Its timer at these ticks
+is 0, 2758 and 2759. The earlier green restored the entry shield
+as well as the bank. The rings-only replay retains the f2759
+boundary for native shield ownership.
+
+With the subsequent Lava Reef fixes through `cbf98ee91e` and L10's
+`a3bf2b6263`/`46030d052e` dispatch, HPZ22 reaches the native Pachinko
+destination with 261 rings. Its complete gate compares 1,979 of 2,132
+rows with 18 ring-only groups starting at f304. The f2004 cleared
+actor boundary and the f2106 destination position agree. This is a
+composition measurement. The rings commit applies directly after
+`39fda578c0`.
+
+On the exact `39fda578c0` parent, queued Java 25 Maven
+`-Dmse=off -Ptrace-segments` passed 156 of 169 cases. All entry,
+continuation, launcher and required S3K tests passed. The 13 failures
+are strict trace assertions, with zero execution errors and zero skips.
+DDZ and all fourteen AIZ/HCZ comparator JSON reports are byte-identical.
+
+| Replay | Rows compared/planned | First error after bank | Error groups before → after |
+| --- | ---: | --- | ---: |
+| DEZ238 | 5,118 / 5,181 | f2759 X speed `-$0137/-$017F` | 432 → 775 |
+| HPZ22 | 1,991 / 2,132 | f304 rings 234/233 | 389 → 400 |
+
+The larger grouped counts arise after the entry improvements, as subsequent
+pickups and damage change with live rings. The HPZ22 base omits the
+subsequent dispatch and object corrections measured in the composition above.
+
+## 2026-12-02 — Lava Reef collision registration and Mecha Sonic art
+
+Fleet L12 on `39fda578c0`. The Lava Reef strike missile in `loc_791FE`
+(sonic3k.asm:161206-161213) draws while falling. The impact routine
+`loc_7921A` (sonic3k.asm:161216-161233) changes the collision byte.
+`loc_79266` (sonic3k.asm:161236-161239) publishes the object to the
+collision list on its next update. The headless graph test checks the
+draw, impact and first enrolled update separately.
+
+When Tails falls out of the camera while standing on the LRZ3 lava, the CPU
+compares the interacting object's code word in `sub_13EFC`
+(sonic3k.asm:26856-26875). The surface's `loc_59FDC` routine starts with
+the word `$0005` (`Obj_59FC4`, sonic3k.asm:119897-119904). The lava object
+now exposes that word to the existing interaction projection. The regression
+checks entry into catch-up flight through the ordinary CPU update.
+
+Mecha Sonic's `loc_7B35A` (sonic3k.asm:164308-164315) queues the two
+`ArtKosM_MechaSonicExtra` modules from `$17F738` for tile `$041C`.
+Both acts now submit that job through the ROM-backed art coordinator.
+The test checks the source, destination and module count and that the
+following object update leaves one submission.
+
+The separate read-only HPZ column probe on `39fda578c0` observed the first
+RNG divergence at f191. `loc_659CC` (sonic3k.asm:133807-133820) copies the
+full V-int count into the RNG seed. The native seed is `$0006D3AC`, while
+standalone replay's low-word timing base supplies `$0000D3AC`. Both runs
+initialize the column at `($1158,$0A78)` on level tick 2113. At f2253 the
+native column is at `$0A71` and the engine column is at `$0A79`. This shifts
+the first solid contact by three updates. The fixture has no longword V-int
+entry observation in its metadata.
+
+HPZ2 still needs the prior collection and live retention of SSZ ring 163
+at `($15B4,$00EC)`. Its predecessor's sampled count rises from `$28` to
+`$29` near the ring at f7329, and the recording lacks a placement-indexed
+pickup event. `sub_EB1A` (sonic3k.asm:18599-18616) keeps the native ring
+table when the return sets `Respawn_table_keep`. The replay's extra pickup
+at f119 makes its count 151 where the recording has 150.
+
+The matched preflight compiled the six touched classes over the exact S4
+build and ran three new focused witnesses and three complete comparisons.
+All three witnesses passed and all comparison gates completed.
+
+| Segment | First affected comparison before → after | Grouped errors before → after | Compared rows |
+| --- | --- | ---: | ---: |
+| HPZ22 | f769 Tails X speed → f810 P1 status $0E/$06. Missing predecessor rings remain at f0 | 389 → 53 | 1,991/2,132 |
+| HPZ222 | f935 Tails X fraction → f1633 air 1/0 | 2,051 → 1,993 | 14,592/14,850 |
+| HPZ3 | f410 unmatched module completion → f985 Y speed -$0400/$0000 | 288 → 287 | 3,791/3,937 |
+
+HPZ22 removes 12,915 divergent field/row pairs and adds none. HPZ222
+removes 14,322 and adds 2,895 later pairs from f1692. HPZ3 resolves one
+unmatched completion without adding any divergent pairs. The verified
+timing admission consumes the completion at the recorded boundary, with
+one fewer compared row at the same complete gate.
+
+The separate Mecha spawn and debris selection passed 33 distinct cases.
+The donor case initially failed before boot because the scratch launch
+omitted its required S1 ROM property. It passed when rerun with the
+verified ROM path from the queued run.
+
+The queued Java 25 run passed 168 of 173 cases. All 167 component cases,
+including the four required S3K keep-green classes, passed. The five
+remaining strict replay assertions account for every failure. There were
+zero execution errors, skips or trace warnings, and all six comparisons
+reached their gates. DDZ is green and its 14,825-row report is identical.
+HPZ and HPZ2 reports are identical to their respective controls.
+The Maven run took 2m11s after 59 minutes in the machine queue and
+317 seconds in the Maven queue.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsHpzSegmentTraceReplay,TestS3kSonicTailsHpz2SegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsHpz3SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestLrzAutoscrollGraphHeadless,TestLrzBossLavaSurface,TestSszAct2MechaEntry,TestS3kSszTeleporterPads,TestSidekickCpuDespawnParity,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l12/hpz-after-s4 \
+  -Dopenggf.trace.reports=target/l12/hpz-after-s4-traces test -B
+```
+
+## 2026-12-02 — Lava Reef bridge and arena platform breakup
+
+Fleet L12 on `3db3828554`. The standard collapsing bridge reaches the
+fragment creation branch from `loc_209A0` (sonic3k.asm:45193-45194).
+That dispatch runs without the intact bridge's top-solid helper. The
+engine keeps the jumping player's standing state until fragment zero
+checks it in `Check_CollapsePlayerRelease` (sonic3k.asm:45394-45428).
+The focused witness checks the player and object bits on both passes.
+
+For an arena platform that breaks against the boss, `sub_79FFE`
+(sonic3k.asm:162424-162438) creates debris, marks the platform for its
+next-pass deletion and dismounts both native riders on the current pass.
+`Displace_PlayerOffObject` (sonic3k.asm:180142-180159) sets airborne and
+clears standing without moving either rider. The witnesses exercise
+that release, limited debris allocation and rewind across the retained slot.
+
+The arena checkpoint's title owner also submits `ArtKosM_Teleporter` at
+tile `$52E`. `LoadEnemyArt` (sonic3k.asm:64321-64350) remaps zone `$16`
+to the `PLCKosM_Pachinko` entry (sonic3k.asm:64482-64484). The ROM archive
+at `$17588A` matches both recorded completion fingerprints at f35 and f36.
+With that submission missing, the later boss modules occupied the preceding
+ordinals and the replay exhausted the FIFO when the corrected fight reached
+the results screen. Adding the native submission restores the full gate.
+The title regression checks its pending work, source and destination.
+
+Fresh Act 3 continuations use the titleless entry branch instead.
+`loc_62B6` (sonic3k.asm:7762-7767) checks `Act3_flag` before creating the
+title owner. Standalone replay classifies that branch from the recorder's
+first PreLevel observation and takes the ordinary title bypass. This keeps
+the checkpoint's teleporter job out of the fresh continuation and leaves
+the counter bank with the predecessor's live exit. The tests check both
+fresh titleless entries and the distinct Lava Reef checkpoint title tail.
+
+| Segment | First affected comparison before → after | Grouped errors before → after | Compared rows |
+| --- | --- | ---: | ---: |
+| HPZ22 | f810 P1 status `$0E/$06` → f1980 P1 Y fraction `$C000/$6000` | 53 → 52 | 1,991/2,132 |
+| HPZ222 | f1633 P1 air `1/0` → f1693 P1 X `$0A80/$0A7F` | 1,993 → 2,619 | 14,592/14,850 |
+
+HPZ22 removes one field/row pair and adds none. The f0 ring mismatch
+of 233/0 remains. HPZ222 removes 104,301 field/row pairs and adds 4,143
+later pairs from f1962. DDZ remains green. DEZ238 and HPZ3 match their
+baselines, with the DEZ238 ruling-driven 163/0 bank still open. L2's
+composed chain reaches the IceCap admission gap at BK2 168515. It has
+yet to reach either Act 3 bank.
+
+HPZ3's f985 hurt mismatch is downstream of Mecha's landing branch.
+`loc_7B2DC` (sonic3k.asm:164276-164281) seeds the full native V-int
+longword `$00071373` at f402. The engine seeds `$00001373`.
+`loc_45AB0` (sonic3k.asm:91481-91488) launches the stationary explosion
+controller. Its successful child allocations draw 31 RNG values over
+f428–f518. The engine's single generic explosion does not draw RNG.
+Native landing words `$325A` and `$B8EF` select short then long.
+The second long landing turns Mecha through `loc_7B520`
+(sonic3k.asm:164443-164447), placing his hurt child to the right on f985.
+Standalone replay still needs a directly recorded full entry clock and
+one-time admission under the hardware timing contract. The replay has
+only the low word, and currently the recorder emits a longword for bonus
+entries alone.
+
+The queued Java 25 run passed 98 of 102 cases. All five comparison gates
+completed. The four remaining failures are the strict HPZ22, HPZ222, HPZ3
+and DEZ238 assertions. The run had zero execution errors, skips or trace
+warnings. All 60 required startup, loading and decoding cases passed,
+along with 37 bridge and arena cases. Supplemental checks passed the eight
+entry provenance cases, the skipped-title isolation guard, and both Mod API
+pin checks. The Maven run took 2m11s after about 58 minutes in the machine
+queue and 222 seconds in the Maven queue.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kCollapsingBridgeParity,TestS3kLrzBossPlatformsHeadless,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsHpz3SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestS3kSonicTailsDez238SegmentTraceReplay' \
+  -Dopenggf.surefire.reports=target/l12/hpz22-collapse/surefire \
+  -Dopenggf.trace.reports=target/l12/hpz22-collapse/traces test -B
+```
+
+## 2026-12-02 — Hidden Palace load boundary and Lava Reef bonus stars
+
+Fleet L12 on `4fbb60b3e0`.
+
+### Mushroom Hill to Hidden Palace
+
+The Lava Reef Act 3 entry (`loc_63C14`, sonic3k.asm:131250-131259)
+and the Hidden Palace shrine restart (`loc_618AC`, sonic3k.asm:128469-128476)
+both bypass the title card at `loc_62B6`. `loc_62FE` clears the entry flag
+and proceeds with the level load (sonic3k.asm:7762-7787). The shrine path
+runs the white fade, then services the terrain queue from `loc_6310`
+and `loc_7870` (sonic3k.asm:9772-9780) before assembling the player
+and sidekick at `loc_6468` (sonic3k.asm:7880-7887).
+
+The MHZ6 comparison on L10's `b7ed7a60f8` reaches the full gate at
+4,442/4,516 rows with 12 error groups. At f4454 the ROM has already
+selected Hidden Palace and published its start coordinates, but Sonic
+has routine `$00`, Tails is absent and the gameplay counter is zero.
+The V-int clock advances from `$115A` to `$115B`. Eight terrain
+decompression completions follow at f4458–4498 before player assembly.
+The engine already has routine `$02` on f4454. The titleless start
+currently uses synchronous initialization. This transition needs a real
+resumable titleless load that can service the native terrain wait and
+admit independently observed load phases. MHZ1, MHZ2, MHZ3, MHZ4, MHZ7
+and MHZ8 reach the same routine mismatch. The load and timing code has
+no change for this finding.
+
+### Lava Reef bonus approach
+
+`loc_2D50A` advances the orbit angle, looks up the integer sine and cosine,
+and increments the invitation's age before scaling its position.
+`loc_2D53A` masks the negated phase with `#7` before the logical shifts
+(sonic3k.asm:61974-62024). The old negative Java value was sign-extended
+through each shift. At angle `$054A` the native folded phase is `6`, and
+the signed Y contribution is `-2`. The previous implementation gave `-4`
+and admitted Sonic when the star was two pixels too close.
+
+HPZ22's first non-ring error moves from f1980 P1 Y fraction `$C000/$6000`
+to f2004 P1 X `$0000/$09B0`, with 1,991/2,132 compared rows at the full
+gate. The comparison goes from 52 to 42 error groups and removes 18
+field/row pairs. The standalone's f0 bank still reads 233/0. With the
+earned local rings, its invitation selects Slots. The native predecessor
+bank selects Pachinko at f1981 through `loc_2D4CA` (sonic3k.asm:61931-61972).
+The remaining exit needs both the predecessor route and the live bonus
+loop. L10's `a3bf2b6263` and `46030d052e` consume the pending bonus request.
+An isolated composition on the standalone bank enters the wrong bonus
+family and stalls its title queue.
+
+The first-pass scale and phase folding witnesses fail on the parent and
+pass with the corrected orbit. The offline component selection passed
+22/22, including the existing bonus-entry and rewind cases. The complete
+HPZ222 and DEZ238 payloads match their previous frontiers. DDZ stays green.
+
+The queued Java 25 verification passed 103/107 cases. The four failures
+are the strict HPZ22, HPZ222, HPZ3 and DEZ238 comparisons. All five reached
+their comparison gates. There were zero execution errors or skips and no
+comparison warnings. All 60 required startup, loading and decoding cases,
+the eight entry provenance cases, both two-width SSZ2 route tests, and the
+eight bonus portal pilot cases passed. DDZ's green report and the HPZ222,
+HPZ3 and DEZ238 reports are identical to the parent. Maven took 2m25s after
+about 45 minutes in the machine queue and 402 seconds in the Maven queue.
+
+```bash
+selection=TestS3kSonicTailsHpz3SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestS3kSonicTailsDez238SegmentTraceReplay
+selection+=,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+selection+=,TestS3kSszAct2ColdFight,TestS3kSszAct2FinalFight,TestLevelEntryProvenance
+selection+=,TestS3kStarPostBonusOrbit,TestAizInvitationTransitionOutcome,TestMutatorStageAdmission,TestCheckpointStarpostGraphRewind
+selection+=,TestS3kBonusPortalMechanismProducts#shortPortalAndMechanismPilotsLoadAndReturnThroughRealBoundaries+shortSlotInteriorReplayUsesTheActualPortalAndReturn
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments "-Dtest=$selection" \
+  -Dopenggf.surefire.reports=target/l12/lava-reef-star-orbit/surefire \
+  -Dopenggf.trace.reports=target/l12/lava-reef-star-orbit/traces test -B
+```
+
+### Separate startup and boss findings
+
+In HPZ222 the native checkpoint start still has the title owner and
+children in slots 8–12. The loader places the first arena objects in
+slots 13–15. When the title retires, the next placements fill 8–10,
+so the boss in 11 creates the stream in 15 and the first platform in 16.
+The standalone positioned replay clears the title graph while reanchoring
+the camera. Its stream later takes slot 8 and places the platform in 9.
+That platform reads the previous drift clock at `sub_79F14`
+(sonic3k.asm:162321-162335), before the boss's increment at
+`loc_798B8` (sonic3k.asm:161746-161750). At f1692, the native platform
+has X `$0A7E.A600` and speed `$015E`. The engine has `$0A7E.48`
+and `$015C`, so it is one pixel short at f1693. Testing L2's
+`0517905cbf` title selection and reinstall logic with the existing Act 3
+bypass preserved advances the full HPZ222 gate to f2043 Tails X
+`$0A75/$0A73`. The first platform executes after the boss in that experiment.
+Preserving the title while using the eager placement refresh leaves the
+frontier at f1693. The pending initial placement pass also needs to own
+the correctly delayed placements.
+
+For HPZ3, BizHawk 2.11 directly sampled `V_int_run_count` at the
+original segment-arm callback at BK2 465044. The longword is
+`$000711E0`. The next service produces `$000711E1`, and Mecha's
+native seed at f402 is `$00071373`. Standalone replay with that
+structural sample and the pad's stationary explosion controller reaches
+f2294 Tails mapping frame `$AD/$AF` at the full gate, with 15 error
+groups instead of 287. Its 17 fewer compared rows were diagnostics for
+unmatched completions. The full-width seed also changes the battle in
+both maintained SSZ2 controller routes. Their original inputs die at
+f2939 on both widths. A controller-only repair at the same entry clock
+reaches first defeat at input 3096 and Super-phase control at 3894 at
+both 320 and 800 pixels. The Super fight, ending and related route
+products still need qualification before that draft lands.
+
+### Death Egg Act 1 gravity tube handoff, 2026-12-02
+
+On the Sonic+Tails `ssz` segment, Sonic leaves the wide tube at
+`($0EC0,$0780)` and mounts the narrower tube at `($0E40,$0740)` in
+the same object pass. The exit at `loc_48FBA` sets the airborne bit
+(sonic3k.asm:95308-95323). The receiving tube calls `RideObject_SetRide`,
+which runs `Player_TouchFloor` for an airborne arrival. The floor
+routine clears the tumble state before `loc_48F6E` installs the new
+tube's flip type (sonic3k.asm:42067-42088,24405-24414,95272-95293).
+The engine had kept the old angle `$74` through the handoff. The next
+animation pass read that angle and selected `$36` instead of `$31`.
+
+The tube now performs the tumble reset on the airborne catch. The
+component witness reproduces the exit and catch within one pass and
+checks the next animation frame. A grounded mount keeps its angle.
+Against `c46f89248b`, the strict standalone comparison advances from
+f4198 mapping `$31/$36` to f12407 mapping `$32/$31` at the same
+39,988/40,049 comparison gate. The correction removes 52 divergent
+field/row pairs and reduces 3,030 error groups to 3,002.
+
+The new first split occurs in the gravity room. `loc_49730` calls
+`Player_JumpAngle`, which continues into `Player_JumpFlip` even when
+the primary angle is zero (sonic3k.asm:95984-95991,24000-24061).
+The room updates the primary angle in the engine. Its tumble angle
+stays at `$01` after capture, so its mapping stays at `$31`. Six
+native increments of `$04` account for the recorded `$32` on f12407.
+
+The HPZ2 comparison on `c46f89248b` shows only the retained ring
+table mismatch at f119. Its first separate mismatch comes at f926
+when the Sky Sanctuary swinging carrier catches its riders. The
+standalone ring-table dependency stays with predecessor gameplay.
+
+The queued Java 25 selection passed 142 of 147 cases, including both
+new witnesses and all 60 required S3K loading, bootstrap and decoding
+cases. All six segments reached their comparison gates. The five
+remaining strict trace assertions produced no execution errors, skips
+or comparison warnings. DDZ is green, and its report and those for
+DEZ238, HPZ22, HPZ222 and HPZ2 match the parent byte for byte.
+
+```bash
+selection=TestS3kSonicTailsSszSegmentTraceReplay,TestS3kSonicTailsHpz2SegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestS3kSonicTailsDez238SegmentTraceReplay
+selection+=,TestS3kDezGravityTubeHeadless,TestS3kDezGravityTubeAnimation,TestS3kDezGravityTubeRouteHeadless,TestS3kDezGravityTubeInteractWord,TestS3kReverseGravityDezCorridor
+selection+=,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments "-Dtest=$selection" \
+  -Dopenggf.surefire.reports=target/l12/dez-tube-landing/surefire \
+  -Dopenggf.trace.reports=target/l12/dez-tube-landing/traces test -B
+```
+
+### Death Egg turbine and Sky Sanctuary swinging carrier, 2026-12-02
+
+The turbine applies `Player_JumpAngle` after movement and before terrain
+collision at `loc_49730` (sonic3k.asm:95984-95991). The call reaches
+`Player_JumpFlip` (sonic3k.asm:24000-24061), which advances or reverses
+the secondary angle using inertia and the sign of `flip_type`. The
+engine now shares the byte advance and wrap operation with ordinary
+airborne movement. The room supplies the native S3K signed-byte input.
+The normal airborne caller keeps its existing direction rule.
+
+In the swinging carrier, `loc_461A8` (sonic3k.asm:92141-92155) places
+the rider bar's slot word in the low half of the arm's X position.
+`loc_46234` (sonic3k.asm:92182-92194) reads that full X longword and
+clears the fraction of Y. At angle `$FF`, the eight segments contribute
+127.5 pixels to X. The allocated bar's slot contributes the fraction
+that places the tip at `$1260`. Before the correction it landed at
+`$125F`, placing Tails one pixel inside the bar's standable width.
+`SolidObjectFull_1P` (sonic3k.asm:41061-41085) also keeps an already
+seated rider with the bar's positive control byte.
+The floor ejection at `loc_4639A` clears `Status_OnObj` in the same
+pass as it releases control and throws the player
+(sonic3k.asm:92303-92331). Releasing the engine ride latch alone
+had left the player standing for the subsequent movement pass.
+
+The new component cases exercise the turbine's signed and wrapping
+tumble steps, the bar-slot fraction, seated support and floor ejection.
+On the `cbf98ee91e` baseline, the SSZ directory's Death Egg replay
+advances from f12407 mapping `$32/$31` to f17852 animation `$06/$05`
+and drops from 3,002 to 2,965 error groups. It removes 1,646
+field/row pairs, with no additions, at the 39,988/40,049 gate.
+
+HPZ2's Sky Sanctuary replay advances from the f926 first non-ring error
+at X `$1260/$125F` to f1212 Tails ground speed `-$0600/-$05F4`. At the
+same 4,208/4,352 gate, 1,035 error groups fall to 790. The correction
+removes 33,214 field/row pairs and adds 7,341 from f1212 on rows
+with pre-existing non-ring divergences. The f119 retained-ring-table
+mismatch stays at 150/151. Later ring totals still reflect the
+standalone replay's own traversal.
+
+The focused Maven run used `-Dmse=off -Ptrace-segments` and the seven
+replays below, the two cold-route checks, gravity-room and gravity-tube
+checks, carrier checks, player movement checks, the signature guard and
+the four required S3K checks. It passed 353 of 359 tests. The six
+failures are the expected strict trace assertions. There were zero
+errors or skips. DDZ, DEZ238, HPZ22, HPZ222 and HPZ3 produced
+byte-identical comparisons against the corresponding baseline reports.
+
+| Replay | Rows compared/planned | Error groups before → after |
+| --- | ---: | ---: |
+| SSZ | 39,988 / 40,049 | 3,002 → 2,965 |
+| HPZ2 | 4,208 / 4,352 | 1,035 → 790 |
+| DDZ | 14,825 / 14,825 | 0 → 0 |
+| DEZ238 | 5,118 / 5,181 | 432 → 432 |
+| HPZ22 | 1,991 / 2,132 | 42 → 42 |
+| HPZ222 | 14,592 / 14,850 | 2,619 → 2,619 |
+| HPZ3 | 3,791 / 3,937 | 287 → 287 |
+
+### Standalone V-blank clock reconstruction, 2026-12-02
+
+Section 4 now derives the existing standalone entry base from the
+row-zero low word and the completed position of that sample in its
+validated power-on BK2. The manifest offset identifies input row
+`F`. The observation occurs at completed frame `F + 1`, delivering
+the bound before the bootstrap subtracts the first driven V-blank.
+
+The native HPZ3 arm at offset 465,044 reads `$000711E0`. Its
+first recorded row contains `$11E1`, yielding the same pre-row
+base. MHZ6 at offset 263,465 reads `$FFF5` on row zero, which
+reconstructs to `$0003FFF5`. Advancing 185 V-blanks reaches the
+native RNG seed `$000400AE` sampled by `loc_75220`
+(sonic3k.asm:155704-155725). The positive cases use the original
+BK2 and trace rows. The wrap, impossible observation, absent-offset,
+savestate and continuous-run tests exercise the other entry paths.
+
+The paired clock-reader selection on `1dd9d29ad6` produced 21
+byte-identical comparator JSON files, including green DDZ. Both
+arms passed nine of 22 cases. Twelve were inherited strict assertions.
+The second nested Slots case encounters the same inherited wrong-ROM
+catalogue error on both arms. L10's `cab30cd71c` corrects the test
+fixture's per-leaf ROM declaration.
+
+The measured readers and controls were Sonic 1 Marble 3, Labyrinth
+3, Scrap Brain 1–3, and Final Zone, covering low bits and relative
+object deadlines. Sonic 2 Chemical Plant 1/2, Aquatic Ruin 1/2 and
+Casino Night 1/2 cover the spiral and Grounder cadence and the Slots
+clock latches. Sonic 3 & Knuckles covered HPZ3, MHZ6 and its ZoneSlice,
+both SSZ replay forms, DDZ, Gumball 2, Pachinko 2 and nested Slots.
+Those cases cover native RNG readers, low-bit readers and bonus
+fixtures that already record a full clock.
+
+On the more recent lane tip `2648cb43d7` with the rings commit,
+HPZ3's live row-zero clock changes from `$000011E1` to
+`$000711E1`. At f402 it is `$00071373`, matching the native
+observation. The current Mecha RNG bridge still masks the seed to
+`$1373` where `loc_7B2DC` (sonic3k.asm:164275-164282)
+uses the longword. The HPZ3 report remains byte-identical at
+f985, with 287 groups and 3,791 of 3,937 rows compared.
+
+Composed with L10's `aa10439ed9`, the clock alone leaves both
+MHZ6 and the MHZ ZoneSlice reports byte-identical. Adding L10's
+held seed-and-carrier pair produces the native f185 RNG seed
+`$000400AE` and f2070 RNG `$29B82FBE`. MHZ6's carriers use
+slots 25/26 and move to `$07DC/$07E0` at f2452, as observed
+in the ROM. This clears the pair's former f2451–2452
+regression and preserves the original 12 groups and f4454
+frontier across the 4,442/4,516 comparison gate. The carrier
+parent still occupies s10 versus native s9.
+
+The ZoneSlice has a standalone metadata offset without a
+containing segment manifest. Its clock stays on the original
+path. The held pair moves its frontier from f12114 camera X
+to f12846 Tails held input and removes 50 camera field/row
+pairs. It adds two animation IDs at f14027 and 29 subsequent
+mapping-frame pairs because the carrier draft moves the first
+pose write from allocation to the child's own dispatch.
+The complete 28,004/28,156 comparison gate is unchanged.
+These results are byte-identical to L10's earlier held-pair
+ZoneSlice report.
+
+The queued Java 25 `-Dmse=off -Ptrace-segments,trace-replay-r7`
+qualification passed 137 of 149 cases. All 60 required S3K cases
+and the seven clock witnesses passed. The twelve failures are
+inherited strict trace assertions, with no execution errors or
+skips. Its 21 comparator reports match the paired run byte for
+byte. The bundle 3 full run is the integration check.
