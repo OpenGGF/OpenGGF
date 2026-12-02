@@ -29,8 +29,12 @@ under the matching area heading; see the
   so a stopped timer restarts the roll animation on the same frame.
 
 - **Lava Reef's boss approach** clears Tails' inputs during the autoscroll
-  flash and keeps the original lava surface through startup.
+  flash and registers missile contact after impact. The boss arena keeps
+  the original lava surface through startup and recognizes it during
+  Tails' offscreen recovery.
 - **Sky Sanctuary** uses the eased arena boundary for Tails' next update.
+  Mecha Sonic's entrance queues its extra art through the level's deferred
+  art loader.
 
 - **Sonic 3 & Knuckles** preserves Tails' signed vertical position through his
   final death tick. The next control tick applies the normal level wrap.

@@ -4947,3 +4947,13 @@ subsequent live bound. The standalone `hpz_3` comparison advances from
 Tails' Y at frame 373 to the existing deferred-art mismatch at frame 410.
 Broader cold-route and presentation evidence retains its original scope.
 [Trace measurements](../../../status/trace-frontier-log.md#2026-12-01--lava-reef-autoscroll-and-lava-placement)
+
+## Mecha Sonic's deferred art (2026-12-02)
+
+`TestSszAct2MechaEntry#mechaInitQueuesTheTwoModuleExtraArtInBothActs`
+checks the source, tile destination and two-module job from the ordinary
+boss setup. The `hpz_3` replay consumes the former unmatched completion
+at f410. Its next difference is the hurt velocity at f985. The first
+`hpz` visit still needs the full V-int timing base for the Death Egg's
+RNG seed and the later column contact.
+[Trace measurements](../../../status/trace-frontier-log.md#2026-12-02--lava-reef-collision-registration-and-mecha-sonic-art).

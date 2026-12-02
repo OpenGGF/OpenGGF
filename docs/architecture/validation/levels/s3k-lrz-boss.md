@@ -687,3 +687,14 @@ its first movement difference is frame 769. The `hpz22_2` checkpoint
 return first differs at frame 935. Other teams and the continuous route
 remain open.
 [Trace measurements](../../../status/trace-frontier-log.md#2026-12-02--s3k-standalone-startup-retains-the-level-load).
+
+## Missile contact and lava recovery (2026-12-02)
+
+`TestLrzAutoscrollGraphHeadless` checks the first missile collision-list
+publication after impact. `TestSidekickCpuDespawnParity` checks the lava
+surface's code word through a normal Tails CPU update. The Sonic+Tails
+checkpoint return reaches f1633 before the next movement mismatch. The
+fresh approach still requires the predecessor's ring bank and reaches
+f810 before the first other mismatch. Wider roster and route coverage
+remain open.
+[Trace measurements](../../../status/trace-frontier-log.md#2026-12-02--lava-reef-collision-registration-and-mecha-sonic-art).

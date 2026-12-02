@@ -125946,3 +125946,78 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay-r7 
   -Dopenggf.surefire.reports=target/l12/s4-native-strict \
   -Dopenggf.trace.reports=target/l12/s4-native-strict-traces test -B
 ```
+
+## 2026-12-02 — Lava Reef collision registration and Mecha Sonic art
+
+Fleet L12 on `39fda578c0`. The Lava Reef strike missile in `loc_791FE`
+(sonic3k.asm:161206-161213) draws while falling. The impact routine
+`loc_7921A` (sonic3k.asm:161216-161233) changes the collision byte.
+`loc_79266` (sonic3k.asm:161236-161239) publishes the object to the
+collision list on its next update. The headless graph test checks the
+draw, impact and first enrolled update separately.
+
+When Tails falls out of the camera while standing on the LRZ3 lava, the CPU
+compares the interacting object's code word in `sub_13EFC`
+(sonic3k.asm:26856-26875). The surface's `loc_59FDC` routine starts with
+the word `$0005` (`Obj_59FC4`, sonic3k.asm:119897-119904). The lava object
+now exposes that word to the existing interaction projection. The regression
+checks entry into catch-up flight through the ordinary CPU update.
+
+Mecha Sonic's `loc_7B35A` (sonic3k.asm:164308-164315) queues the two
+`ArtKosM_MechaSonicExtra` modules from `$17F738` for tile `$041C`.
+Both acts now submit that job through the ROM-backed art coordinator.
+The test checks the source, destination and module count and that the
+following object update leaves one submission.
+
+The separate read-only HPZ column probe on `39fda578c0` observed the first
+RNG divergence at f191. `loc_659CC` (sonic3k.asm:133807-133820) copies the
+full V-int count into the RNG seed. The native seed is `$0006D3AC`, while
+standalone replay's low-word timing base supplies `$0000D3AC`. Both runs
+initialize the column at `($1158,$0A78)` on level tick 2113. At f2253 the
+native column is at `$0A71` and the engine column is at `$0A79`. This shifts
+the first solid contact by three updates. The fixture has no longword V-int
+entry observation in its metadata.
+
+HPZ2 still needs the prior collection and live retention of SSZ ring 163
+at `($15B4,$00EC)`. Its predecessor's sampled count rises from `$28` to
+`$29` near the ring at f7329, and the recording lacks a placement-indexed
+pickup event. `sub_EB1A` (sonic3k.asm:18599-18616) keeps the native ring
+table when the return sets `Respawn_table_keep`. The replay's extra pickup
+at f119 makes its count 151 where the recording has 150.
+
+The matched preflight compiled the six touched classes over the exact S4
+build and ran three new focused witnesses and three complete comparisons.
+All three witnesses passed and all comparison gates completed.
+
+| Segment | First affected comparison before → after | Grouped errors before → after | Compared rows |
+| --- | --- | ---: | ---: |
+| HPZ22 | f769 Tails X speed → f810 P1 status $0E/$06. Missing predecessor rings remain at f0 | 389 → 53 | 1,991/2,132 |
+| HPZ222 | f935 Tails X fraction → f1633 air 1/0 | 2,051 → 1,993 | 14,592/14,850 |
+| HPZ3 | f410 unmatched module completion → f985 Y speed -$0400/$0000 | 288 → 287 | 3,791/3,937 |
+
+HPZ22 removes 12,915 divergent field/row pairs and adds none. HPZ222
+removes 14,322 and adds 2,895 later pairs from f1692. HPZ3 resolves one
+unmatched completion without adding any divergent pairs. The verified
+timing admission consumes the completion at the recorded boundary, with
+one fewer compared row at the same complete gate.
+
+The separate Mecha spawn and debris selection passed 33 distinct cases.
+The donor case initially failed before boot because the scratch launch
+omitted its required S1 ROM property. It passed when rerun with the
+verified ROM path from the queued run.
+
+The queued Java 25 run passed 168 of 173 cases. All 167 component cases,
+including the four required S3K keep-green classes, passed. The five
+remaining strict replay assertions account for every failure. There were
+zero execution errors, skips or trace warnings, and all six comparisons
+reached their gates. DDZ is green and its 14,825-row report is identical.
+HPZ and HPZ2 reports are identical to their respective controls.
+The Maven run took 2m11s after 59 minutes in the machine queue and
+317 seconds in the Maven queue.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsHpzSegmentTraceReplay,TestS3kSonicTailsHpz2SegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsHpz3SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestLrzAutoscrollGraphHeadless,TestLrzBossLavaSurface,TestSszAct2MechaEntry,TestS3kSszTeleporterPads,TestSidekickCpuDespawnParity,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l12/hpz-after-s4 \
+  -Dopenggf.trace.reports=target/l12/hpz-after-s4-traces test -B
+```
