@@ -25,9 +25,7 @@ import com.openggf.trace.TraceRunManifest;
 import com.openggf.trace.replay.CdStageReplaySession.Admission;
 import com.openggf.trace.replay.CdStageTraceComparison;
 import com.openggf.trace.replay.runs.CdRunReplaySession;
-import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -43,7 +41,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -249,46 +246,11 @@ class TestSonicCdRunChain {
 
     @Test
     void attractMovieRejectsAlteredDemoIdentity() throws Exception {
-        rejectsAlteredDemoEdge(true);
-    }
-
-    @Test
-    void attractMovieRejectsMovedTitleReturn() throws Exception {
-        rejectsAlteredDemoEdge(false);
-    }
-
-    @Test
-    void attractMovieDetectsAlteredReturningTitleCounter() throws Exception {
         Path disc = CdTestMedia.usaCue();
-        Path altered = temporaryDirectory.resolve("demo-altered-title");
-        copyRun(runRoot().resolve("attract-demo"), altered);
-        Path payload = altered.resolve("003-title/physics.csv.gz");
-        List<String> rows;
-        try (var reader = TraceFiles.openReader(payload)) {
-            rows = new ArrayList<>(reader.lines().toList());
-        }
-        incrementFirstTitleCounter(rows);
-        try (var output = new GZIPOutputStream(Files.newOutputStream(payload))) {
-            output.write((String.join("\n", rows) + "\n").getBytes(StandardCharsets.UTF_8));
-        }
-        var failure = assertThrows(AssertionError.class, () -> replayCampaign(altered, disc));
-        assertTrue(failure.getMessage().contains("TITLEM at BK2 row 13258 vint_counter expected 2 actual 1"),
-                failure::getMessage);
-    }
-
-    private void rejectsAlteredDemoEdge(boolean identity) throws Exception {
-        Path disc = CdTestMedia.usaCue();
-        Path altered = temporaryDirectory.resolve(identity ? "demo-wrong-identity" : "demo-wrong-return-row");
-        copyRun(runRoot().resolve("attract-demo"), altered);
-        Path payload = altered.resolve("hardware_timing.jsonl.gz");
-        List<String> rows;
-        try (var reader = TraceFiles.openReader(payload)) {
-            rows = new ArrayList<>(reader.lines().toList());
-        }
-        var mapper = new ObjectMapper();
-        if (identity) {
+        Path altered = alteredAttract("demo-wrong-identity", "hardware_timing.jsonl.gz", rows -> {
             // Use an independently valid TITLEM digest in both events so that
             // the verified demo file binding, rather than their agreement, rejects it.
+            var mapper = new ObjectMapper();
             var titleIdentity = mapper.readTree(rows.get(2)).path("submission_fingerprint").textValue();
             var edge = (ObjectNode) mapper.readTree(rows.get(3));
             var count = (ObjectNode) mapper.readTree(rows.get(4));
@@ -296,50 +258,121 @@ class TestSonicCdRunChain {
             count.put("load_fingerprint", titleIdentity);
             rows.set(3, edge.toString());
             rows.set(4, count.toString());
-        } else {
-            var edge = (ObjectNode) mapper.readTree(rows.getLast());
-            edge.put("raw_frame", edge.path("raw_frame").intValue() - 1);
-            rows.set(rows.size() - 1, edge.toString());
-        }
-        try (var output = new GZIPOutputStream(Files.newOutputStream(payload))) {
-            output.write((String.join("\n", rows) + "\n").getBytes(StandardCharsets.UTF_8));
-        }
+        });
         var failure = assertThrows(IOException.class, () -> replayCampaign(altered, disc));
-        assertTrue(failure.getMessage().contains(identity
-                ? "verified attract service at ordinal 3"
-                : "attract run requires demo and returning TITLEM"), failure::getMessage);
+        assertTrue(failure.getMessage().contains("verified attract service at ordinal 3"), failure::getMessage);
+    }
+
+    @Test
+    void attractMovieRejectsMovedTitleReturn() throws Exception {
+        Path disc = CdTestMedia.usaCue();
+        Path altered = alteredAttract("demo-wrong-return-row", "hardware_timing.jsonl.gz", rows ->
+                alterLast(rows, "hardware_work_completed", 13258, "raw_frame", 13257));
+        var failure = assertThrows(IOException.class, () -> replayCampaign(altered, disc));
+        assertTrue(failure.getMessage().contains("attract run requires demo and returning TITLEM"),
+                failure::getMessage);
     }
 
     @Test
     void attractMovieDetectsAlteredDemoLoadCount() throws Exception {
         Path disc = CdTestMedia.usaCue();
-        Path altered = temporaryDirectory.resolve("demo-altered-count");
-        copyRun(runRoot().resolve("attract-demo"), altered);
-        Path payload = altered.resolve("hardware_timing.jsonl.gz");
-        List<String> rows;
-        try (var reader = TraceFiles.openReader(payload)) {
-            rows = new ArrayList<>(reader.lines().toList());
-        }
-        var count = (ObjectNode) new ObjectMapper().readTree(rows.get(4));
-        assertEquals("stage_load_interrupt_count", count.path("event").textValue());
-        count.put("routine_zero_count", count.path("routine_zero_count").intValue() + 1);
-        rows.set(4, count.toString());
-        try (var output = new GZIPOutputStream(Files.newOutputStream(payload))) {
-            output.write((String.join("\n", rows) + "\n").getBytes(StandardCharsets.UTF_8));
-        }
-        var failure = assertThrows(AssertionError.class, () -> replayCampaign(altered, disc));
+        Path altered = alteredAttract("demo-altered-count", "hardware_timing.jsonl.gz", rows -> {
+            var returning = rows.removeLast();
+            alterLast(rows, "stage_load_interrupt_count", 11012, "routine_zero_count", 25);
+            rows.add(returning);
+        });
+        var failure = assertThrows(AssertionFailedError.class, () -> replayCampaign(altered, disc));
         assertTrue(failure.getMessage().contains("R11A first completed stage clock at BK2 row 11012"),
                 failure::getMessage);
     }
 
-    @TestFactory
-    Stream<DynamicTest> savedCampaignMovie() {
-        String configured = System.getProperty("soniccd.saved.run.directory");
-        if (configured == null) return Stream.empty();
-        Path run = Path.of(configured);
-        return Stream.of(DynamicTest.dynamicTest(run.getFileName().toString(), () -> replayCampaign(run,
-                CdTestMedia.optionalUsaDisc().orElseThrow(() ->
-                        new IOException("A verified USA Sonic CD disc is required for a saved run")))));
+    @Test
+    void attractMovieDetectsAlteredReturningTitleCounter() throws Exception {
+        Path disc = CdTestMedia.usaCue();
+        Path altered = alteredAttract("demo-altered-title", "003-title/physics.csv.gz",
+                TestSonicCdRunChain::incrementFirstTitleCounter);
+        var failure = assertThrows(AssertionFailedError.class, () -> replayCampaign(altered, disc));
+        assertTrue(failure.getMessage().contains("TITLEM at BK2 row 13258 vint_counter expected 2 actual 1"),
+                failure::getMessage);
+    }
+
+    private Path alteredAttract(String name, String payload, RowEdit edit) throws IOException {
+        Path altered = temporaryDirectory.resolve(name);
+        copyRun(runRoot().resolve("attract-demo"), altered);
+        alterTiming(altered.resolve(payload), edit);
+        return altered;
+    }
+
+    @Test
+    void savedCampaignMovie() throws Exception {
+        replayCampaign(savedRun(), CdTestMedia.usaCue());
+    }
+
+    @Test
+    void savedCampaignMovieRejectsAlteredStageLoadCount() throws Exception {
+        Path disc = CdTestMedia.usaCue();
+        Path altered = temporaryDirectory.resolve("saved-altered-count");
+        copyRun(savedRun(), altered);
+        alterTiming(altered.resolve("hardware_timing.jsonl.gz"), rows -> alterLast(rows,
+                "stage_load_interrupt_count", 7318, "routine_zero_count", 24));
+        var failure = assertThrows(AssertionFailedError.class, () -> replayCampaign(altered, disc));
+        assertTrue(failure.getMessage().contains("R52A first completed stage clock at BK2 row 7318"),
+                failure::getMessage);
+    }
+
+    @Test
+    void savedCampaignMovieRejectsMovedReadinessEdge() throws Exception {
+        Path disc = CdTestMedia.usaCue();
+        Path altered = temporaryDirectory.resolve("saved-moved-edge");
+        copyRun(savedRun(), altered);
+        alterTiming(altered.resolve("hardware_timing.jsonl.gz"), rows -> {
+            var count = rows.removeLast();
+            alterLast(rows, "hardware_work_completed", 7318, "raw_frame", 7317);
+            rows.add(count);
+        });
+        var failure = assertThrows(IOException.class, () -> replayCampaign(altered, disc));
+        assertEquals("Disc work does not match the verified program and service at ordinal 1", failure.getMessage());
+    }
+
+    @Test
+    void savedCampaignMovieDetectsDroppedLostVInt() throws Exception {
+        Path disc = CdTestMedia.usaCue();
+        Path altered = temporaryDirectory.resolve("saved-dropped-vint");
+        copyRun(savedRun(), altered);
+        alterTiming(altered.resolve("000-R51A/vint_service_timing.jsonl.gz"), rows ->
+                assertEquals("{\"event\":\"vint_not_serviced\",\"raw_frame\":1369}", rows.removeFirst()));
+        var failure = assertThrows(AssertionFailedError.class, () -> replayCampaign(altered, disc));
+        assertTrue(failure.getMessage().contains("R51A completed V-INT counter at BK2 row 3582"),
+                failure::getMessage);
+    }
+
+    private static void alterLast(List<String> rows, String event, int rawFrame, String field, int value)
+            throws IOException {
+        var row = (ObjectNode) new ObjectMapper().readTree(rows.getLast());
+        assertEquals(event, row.path("event").textValue());
+        assertEquals(rawFrame, row.path("raw_frame").intValue());
+        row.put(field, value);
+        rows.set(rows.size() - 1, row.toString());
+    }
+
+    private static void alterTiming(Path payload, RowEdit edit) throws IOException {
+        List<String> rows;
+        try (var reader = TraceFiles.openReader(payload)) {
+            rows = new ArrayList<>(reader.lines().toList());
+        }
+        edit.apply(rows);
+        try (var output = new GZIPOutputStream(Files.newOutputStream(payload))) {
+            output.write((String.join("\n", rows) + "\n").getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private interface RowEdit {
+        void apply(List<String> rows) throws IOException;
+    }
+
+    private static Path savedRun() {
+        String directory = System.getProperty("soniccd.saved.run.directory");
+        return directory == null ? runRoot().resolve("quartz-full") : Path.of(directory);
     }
 
     private static Path runRoot() {

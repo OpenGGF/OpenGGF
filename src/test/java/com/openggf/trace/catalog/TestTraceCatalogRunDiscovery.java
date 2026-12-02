@@ -106,6 +106,24 @@ class TestTraceCatalogRunDiscovery {
     }
 
     @Test
+    void discoversCanonicalQuartzContinueWithItsLocalMovie() {
+        Path traces = Path.of("src/test/resources/traces");
+        Path directory = traces.resolve("scd/runs/quartz-full");
+        var runs = TraceCatalog.scan(traces).stream()
+                .filter(TraceEntry::isRun)
+                .filter(entry -> directory.equals(entry.runDir()))
+                .toList();
+
+        assertEquals(1, runs.size());
+        TraceEntry run = runs.getFirst();
+        assertEquals("scd", run.gameId());
+        assertEquals("quartz-full", run.runManifest().runId());
+        assertEquals(directory.resolve("quartz-continue.bk2"), run.bk2Path());
+        assertEquals(List.of("R51A", "R52A"),
+                run.runManifest().segments().stream().map(TraceRunManifest.Segment::stageFile).toList());
+    }
+
+    @Test
     void discoversRunManifestAsSingleEntry(@TempDir Path root) throws Exception {
         Path runDir = TraceV5RunFixture.writeS3kBonusRun(root.resolve("s3k/runs"));
         // The manifest's source_bk2 resolves to a generated movie at this standard path.

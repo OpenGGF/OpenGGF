@@ -181,6 +181,10 @@ class CheckedInPolicyTests(unittest.TestCase):
             "attractMovieRejectsMovedTitleReturn",
             "attractMovieDetectsAlteredDemoLoadCount",
             "attractMovieDetectsAlteredReturningTitleCounter",
+            "savedCampaignMovie",
+            "savedCampaignMovieRejectsAlteredStageLoadCount",
+            "savedCampaignMovieRejectsMovedReadinessEdge",
+            "savedCampaignMovieDetectsDroppedLostVInt",
         )}
         for present, expected_bucket in ((False, "allowed"), (True, "required_skipped")):
             with self.subTest(soniccd_disc=present):

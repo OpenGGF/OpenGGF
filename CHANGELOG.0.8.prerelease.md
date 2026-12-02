@@ -1208,7 +1208,9 @@ under the matching area heading; see the
 
 - Sonic CD campaign traces can begin with a verified internal backup-RAM
   image in the BK2. Replay lets Continue select the stage and keeps save
-  changes within that replay session.
+  changes within that replay session. The trace suite includes a native USA
+  movie from Continue through Quartz Quadrant Act 1 into Act 2, with its three
+  lost V-INTs.
 
 - Sonic CD campaign capture recognizes giant-ring entry, special-stage gameplay
   and results, and the return to the next act. The trace suite includes the
