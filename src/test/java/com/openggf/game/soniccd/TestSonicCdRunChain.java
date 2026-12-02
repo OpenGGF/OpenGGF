@@ -65,7 +65,12 @@ class TestSonicCdRunChain {
     @ParameterizedTest
     @ValueSource(strings = {"act-clear", "present-to-past", "present-to-future"})
     void campaignMovieCrossesItsNativeBoundary(String name) throws Exception {
-        replayCampaign(runRoot().resolve(name), CdTestMedia.usaCue());
+        Path discPath = CdTestMedia.usaCue();
+        Path run = runRoot().resolve(name);
+        replayCampaign(run, discPath);
+        if (name.equals("act-clear")) {
+            profiledActClearCountsTheLoadWindowOnce(run, discPath);
+        }
     }
 
     @Test
@@ -280,7 +285,26 @@ class TestSonicCdRunChain {
         }
     }
 
+    private static void profiledActClearCountsTheLoadWindowOnce(Path run, Path discPath) throws Exception {
+        int coldEntryClock;
+        GameServices.configuration().setSessionOverride(SonicConfiguration.AUDIO_ENABLED, false);
+        GameServices.configuration().setSessionOverride(SonicConfiguration.LOAD_TIME_SIMULATION, "PROFILED");
+        try (var disc = CdDiscDataSource.open(discPath); var boot = new HeadlessGameBoot(320, 224)) {
+            CdStagePayload destination = CdStagePayload.R12A;
+            boot.boot(disc, new SonicCdGameModule(),
+                    SonicCdZoneRegistry.zoneIndex(destination), SonicCdZoneRegistry.actIndex(destination));
+            assertEquals(destination, level().payload());
+            coldEntryClock = GameServices.level().getObjectManager().getVblaCounter();
+        }
+        assertTrue(coldEntryClock > 1, "The cold load must use its measured load-time profile");
+        replayCampaign(run, discPath, coldEntryClock);
+    }
+
     private static void replayCampaign(Path directory, Path discPath) throws Exception {
+        replayCampaign(directory, discPath, null);
+    }
+
+    private static void replayCampaign(Path directory, Path discPath, Integer profiledStageEntryClock) throws Exception {
         String name = directory.getFileName().toString();
         var manifest = TraceRunManifest.load(directory.resolve("run_manifest.json"));
         Path movie = directory.resolve(manifest.sourceBk2());
@@ -295,7 +319,7 @@ class TestSonicCdRunChain {
         }
         GameServices.configuration().setSessionOverride(SonicConfiguration.AUDIO_ENABLED, false);
         GameServices.configuration().setSessionOverride(SonicConfiguration.LOAD_TIME_SIMULATION,
-                recordedTitle || savedRun ? "PROFILED" : "NONE");
+                recordedTitle || savedRun || profiledStageEntryClock != null ? "PROFILED" : "NONE");
         if (savedRun) {
             GameServices.configuration().setSessionOverride(SonicConfiguration.LEVEL_SELECT_ON_STARTUP, false);
         }
@@ -374,6 +398,11 @@ class TestSonicCdRunChain {
                                 name, gapRows, replay.mode(), destination == null ? "" : destination.name(), cursor);
                         gapRows = 0;
                         if (destination != null) {
+                            if (profiledStageEntryClock != null) {
+                                assertEquals(profiledStageEntryClock.intValue(),
+                                        GameServices.level().getObjectManager().getVblaCounter(),
+                                        "The profiled stage's first service must count its load window once");
+                            }
                             assertNull(replay.compareTimeStonesAtReturn(scene.timeStones()), "Sonic CD campaign carry");
                             stageDriver = stageDriver(first.movie(), cursor);
                         } else {
