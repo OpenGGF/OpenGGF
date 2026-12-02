@@ -126305,3 +126305,46 @@ baseline entry). The launcher patch updates the existing lifecycle
 entry to follow its private method signature after removing the
 unused clock argument. L4's generic Obj98 work owns the Asteron
 deletion call.
+
+## 2026-12-02 — Obj98 projectile visibility replaces the Asteron-only rule
+
+The Asteron-specific change from `8491bac910` is removed from L3. Pair
+this change with L4's shared Obj98 rule in `2895f154ad`. `Obj98_Init`
+(s2.asm:74790-74791) loads the initial render flag. `Obj98_Main`
+(s2.asm:74794-74799) reads the bit set by the previous sprite build, then
+deletes an off-screen projectile before movement. The rule covers all
+native Obj98 variants. The Asteron test still exercises a camera move
+that would re-admit the spike if the object checked current bounds.
+
+The matched Java 25 comparison used L3 `2fa24128e2`, L5 `6e0f4732d7`,
+L6 `ccd8676214`, and L7 `74ad655e93`. The candidate substituted the
+projectile implementation and lifecycle inventory from `2895f154ad`.
+All seven strict replay reports were byte-identical between the
+Asteron-specific and shared implementations, with complete comparison
+gates and no bootstrap errors or comparison warnings.
+
+| Replay | Compared rows | Result in both arms |
+| --- | ---: | --- |
+| KiS2 CNZ2 Seg16 | 11,564 | Frame 9581 `y_speed` −$0AE2 / +$0AE2 |
+| KiS2 MTZ1 Seg23 | 11,358 | All rows match, including the Asteron ring spill |
+| KiS2 MTZ2 Seg24 | 11,893 | Frame 4382 `dynamic_art.edge[0].mapping_frame` $CF / $CE |
+| KiS2 MTZ3 Seg25 | 13,804 | Frame 7288 `g_speed` $0000 / −$02C0 |
+| Stock MTZ1 level select | 10,134 | Frame 1268 `y` $00A4 / $00AC |
+| Stock MTZ2 level select | 12,811 | All rows match |
+| Stock MTZ3 level select | 15,705 | All rows match |
+
+`TestObjectPhysicsStandardizationGuard` passes 35 of 35 cases with the
+shared rule. The former arm failed the raw lifecycle inventory check
+for the extra Asteron deletion. All nine Asteron cases, all seven
+shared projectile cases and the Turtloid projectile visibility case
+pass with the substitution. The same scope ran through
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=<matched replay and object classes>" test -B`.
+Maven reproduced all seven byte-identical reports. It ran 59 cases
+with 55 passes and the four inherited replay assertions in the table,
+zero execution errors, and zero skips. Maven took 2 minutes 13 seconds
+after machine and repository admission.
+
+The lock-on disassembly in `docs/kis2disasm` is a local, unpinned
+checkout. The KiS2 citations in the preceding lane checkpoints have no
+repository pin to verify against. The stock S2 routines above use the
+pinned `docs/s2disasm` source.

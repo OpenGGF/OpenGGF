@@ -1204,8 +1204,10 @@ These checks do not certify full-act or special-stage gameplay rewind.
 Standalone CNZ2 now covers Crawl's initialization-to-walk boundary before
 hurt contact. OOZ1 covers the vertical fan's return from glide to normal
 movement, including the angle-word reset shared with S3K. OOZ2 covers wall
-collision during a fall from glide. MTZ1 covers Asteron spike retirement
-and the ring-spill trajectory it affects. These are focused object and
+collision during a fall from glide. MTZ1 covers the ring spill affected by
+Asteron spike retirement. Tests for the shared Obj98 lifetime rule cover
+all seven badnik projectile variants, including Asteron's retained visibility.
+These are focused object and
 movement contracts with native standalone comparisons through each original
 frontier. Track remaining mismatches in the
 [frontier log](trace-frontier-log.md#2026-12-01--kis2-crawl-dispatch-oil-ocean-glide-and-metropolis-ring-spill).

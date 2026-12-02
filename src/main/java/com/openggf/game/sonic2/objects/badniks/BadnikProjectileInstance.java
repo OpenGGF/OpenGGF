@@ -56,7 +56,6 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
     private static final int GRAVITY_SPINY_SPIKE = 0x20; // From disassembly +$20 per frame
     private static final int GRAVITY_REXON_FIREBALL = 0x80; // From disassembly $80 per frame
     private static final boolean ASTERON_HIGH_PRIORITY_SPRITE = true;
-    private static final int ASTERON_NOT_MOVED = -1;
 
     private ProjectileType type;
     private int currentX;
@@ -136,7 +135,6 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
             case ASTERON_SPIKE -> {
                 this.gravity = 0;
                 this.collisionSizeIndex = COLLISION_SIZE_ASTERON_SPIKE;
-                this.animFrame = ASTERON_NOT_MOVED;
             }
             case TURTLOID_SHOT -> {
                 // Obj9A_SubObjData2: collision_flags=$98 -> HURT (0x80) + size 0x18
@@ -219,14 +217,6 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
             loadSubObjectInitPending = false;
             return;
         }
-        boolean asteronSpike = type == ProjectileType.ASTERON_SPIKE;
-        // ObjA4_SubObjData2 (s2.asm:74863-74864) seeds the on-screen bit.
-        // On later passes Obj98_Main (s2.asm:74794-74799) checks the bit
-        // BuildSprites published after the last movement.
-        if (asteronSpike && animFrame != ASTERON_NOT_MOVED && !isWithinSolidContactBounds()) {
-            setDestroyed(true);
-            return;
-        }
         boolean usesRomRangeUnload = type == ProjectileType.BUZZER_STINGER
                 || type == ProjectileType.OCTUS_BULLET
                 || type == ProjectileType.AQUIS_BULLET;
@@ -251,7 +241,7 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
         currentX = motionState.x;
         currentY = motionState.y;
 
-        if (!asteronSpike && !usesRomRangeUnload && !isOnScreen(32)) {
+        if (!usesRomRangeUnload && !isOnScreen(projectileScreenMargin())) {
             setDestroyed(true);
         }
 
@@ -287,6 +277,21 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
         }
     }
 
+    private int projectileScreenMargin() {
+        if (type == ProjectileType.ASTERON_SPIKE) {
+            if (xVelocity == 0 && yVelocity < 0) {
+                return 32 + Math.max(1, Math.abs(yVelocity >> 8));
+            }
+            if (xVelocity > 0) {
+                return 4;
+            }
+            if (xVelocity < 0 && yVelocity > 0) {
+                return 32 + Math.max(1, Math.abs(xVelocity >> 8));
+            }
+        }
+        return 32;
+    }
+
     @Override
     public int getCollisionFlags() {
         if (loadSubObjectInitPending) {
@@ -315,11 +320,6 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
     @Override
     public int getY() {
         return currentY;
-    }
-
-    @Override
-    public int getOnScreenHalfWidth() {
-        return type == ProjectileType.ASTERON_SPIKE ? 4 : super.getOnScreenHalfWidth();
     }
 
     @Override

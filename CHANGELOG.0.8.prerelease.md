@@ -948,10 +948,6 @@ under the matching area heading; see the
   jump latches while keeping the player curled. Knuckles can no longer begin
   a glide from the jump that ended at the bumper.
 
-- **S2 Asteron spikes:** spikes retire on the object pass after leaving the
-  sprite bounds. In Metropolis this preserves the slot order and motion of
-  rings spilled by the player.
-
 - **Knuckles' lives name in Knuckles in Sonic 2:** without the optional lock-on
   dump, the "K.T.E" name beside his HUD head was green. The stand-in Sonic &
   Knuckles icon was drawn for a different palette line, and its name went
