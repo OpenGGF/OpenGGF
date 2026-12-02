@@ -59,7 +59,9 @@ import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.Direction;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.managers.PlayableSpriteMovement;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.Sonic;
 import com.openggf.tests.TestablePlayableSprite;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.OwnedMocks;
@@ -1939,6 +1941,8 @@ class TestMhzBossObjects {
                 0x4200, 0x0300, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0));
         endBoss.setServices(services);
         endBoss.getState().routine = 0x0A;
+        endBoss.getState().xFixed |= 0x2300;
+        endBoss.getState().yFixed |= 0x5000;
         endBoss.getState().xVel = 0x400;
         endBoss.getState().yVel = 0xB0;
         endBoss.setCustomFlag(0x2E, 0);
@@ -1954,6 +1958,10 @@ class TestMhzBossObjects {
                 "loc_760C4 anchors x_pos to $4180 for the arena pass");
         assertEquals(0x02E0, endBoss.getY(),
                 "loc_760C4 anchors y_pos to $02E0 for the arena pass");
+        assertEquals(0x41802300, endBoss.getState().xFixed,
+                "loc_760C4 preserves the X fraction");
+        assertEquals(0x02E0F000, endBoss.getState().yFixed,
+                "loc_760C4 preserves the fraction after the $A0 movement step");
         assertEquals(0, endBoss.getState().xVel,
                 "loc_760C4 clears x_vel after snapping the boss to the arena anchor");
         assertEquals(0xC8, endBoss.getCustomFlag(0x38) & 0xC8,
@@ -2227,7 +2235,7 @@ class TestMhzBossObjects {
         assertEquals("MHZEndBossWalkoffPrep", controller.getName(),
                 "the helper models ROM loc_768B6 rather than the later ship-carry controller");
         ((AbstractObjectInstance) controller).setServices(services);
-        TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0x45F0, (short) 0x0200);
+        Sonic player = new Sonic("sonic", (short) 0x45F0, (short) 0x0200);
         player.setRolling(true);
         player.setDirection(Direction.LEFT);
 
@@ -2246,11 +2254,29 @@ class TestMhzBossObjects {
         assertEquals(0, mhzEvents.getEndBossWalkoffPrepEventFlag(),
                 "loc_768D2 waits for landing before ending arena repetition");
         player.setAir(false);
+        player.setLogicalInputState(false, false, false, true, true, false);
         controller.update(1, player);
 
         assertEquals(0x55, getPrivateInt(mhzEvents, "endBossWalkoffPrepEventFlag"),
                 "loc_768D2 writes Events_fg_5=$55 when Player_1 is grounded");
         assertEquals(0, player.getForcedInputMask(), "loc_768D2 does not dispatch loc_768FE immediately");
+        var lockedSnapshot = player.captureRewindState();
+        player.setControlLocked(false);
+        player.clearLogicalInputState();
+        player.restoreRewindState(lockedSnapshot);
+        // Polling a different pad state during the acquisition pass cannot
+        // replace the logical held/pressed word that Sonic_Control consumes.
+        player.setJumpInputPressed(true, true);
+        player.setDirectionalInputPressed(false, false, true, false);
+        player.setLogicalInputState(false, false, true, false, true, true);
+        var movement = (PlayableSpriteMovement) player.getMovementManager();
+        movement.handleMovement(false, false, false, false, false, false, false, false);
+        var dispatchedInput = movement.captureRewindState();
+        assertTrue(dispatchedInput.inputRight(), "loc_10BF0 consumes the retained Right");
+        assertFalse(dispatchedInput.inputLeft(), "The new hardware Left was not copied");
+        assertTrue(dispatchedInput.inputJump(), "Jump remains in the retained held byte");
+        assertFalse(dispatchedInput.inputJumpPress(), "The retained press byte has no Jump edge");
+
         controller.update(2, player);
         assertEquals(AbstractPlayableSprite.INPUT_RIGHT, player.getForcedInputMask(),
                 "loc_768FE writes Ctrl_1_logical=RIGHT until Player_1.x_pos reaches $4600");
@@ -2261,6 +2287,7 @@ class TestMhzBossObjects {
         assertEquals(true, player.isControlLocked(),
                 "loc_768D2 sets Ctrl_1_locked before forcing the walk");
 
+        player.setLogicalInputState(false, false, false, true, false, false);
         player.setCentreX((short) 0x4600);
         player.setXSpeed((short) 0x300);
         player.setYSpeed((short) -0x100);
@@ -2277,6 +2304,7 @@ class TestMhzBossObjects {
                 "Stop_Object clears ground_vel for the walkoff-prep controller");
         assertEquals(0, player.getForcedInputMask(),
                 "loc_76912 clears Ctrl_1_logical before deleting the helper");
+        assertEquals(0, player.getLogicalInputState(), "The stop clears the retained held word too");
         assertEquals(true, controller.isDestroyed(),
                 "loc_76912 jumps to Delete_Current_Sprite after stopping Player_1");
     }

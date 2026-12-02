@@ -125993,3 +125993,53 @@ reports are byte-for-byte identical to `b7ed7a60f8`. The real queue and
 palette fixtures, five-width admission and viewport cases, team authored
 route, rewind checks, source and object-physics guards, and all four S3K
 keep-green checks passed.
+
+### 2026-12-02 — MHZ9 arena fractions and retained walkoff input
+
+The end boss's arena anchor writes the high position words at
+`loc_760C4` (sonic3k.asm:157081-157087). Native Y keeps the fraction
+`$F000` across the anchor. The retained fraction reaches the inclusive
+hit-proxy bound on MHZ9 f4759. The native hit changes Sonic's ground
+speed to `-$0800` and vertical speed to `+$04F8`.
+
+On f4844, the walkoff helper sets the player controller lock while
+`Ctrl_1_logical` still contains `$0800`. `loc_768D2`
+(sonic3k.asm:157755-157764) makes no pad write on that pass.
+Sonic's `loc_10BF0` (sonic3k.asm:22003-22021) skips the hardware copy
+and continues movement with the retained word, keeping `$0800` ground
+speed and X fraction `$D700` on f4845. The helper's next dispatch,
+`loc_768FE` (sonic3k.asm:157770-157776), writes held and pressed Right
+as `$0808`. The stop clears the logical word at `loc_76912`
+(sonic3k.asm:157780-157784).
+
+The player controller captures the copy lock in its internal rewind state.
+The lock is independent of the movement-suppression byte and the forced
+pad mask. Tails and Knuckles have corresponding native copy gates.
+The scoped walkoff owner applies the retained-word behavior. Existing
+neutral-hold scripts, direct masks and CPU-authored input retain their
+own controls. The focused anchor and fatal-hit cases cover both position
+fractions, retained pad input after rewind and the final neutral write.
+
+The separate ZoneSlice seed and MHZ6 lift pair remains held. A Java
+candidate using the live clock at `loc_75220` (sonic3k.asm:155704-155725)
+clears the 50 f12114 camera errors. In MHZ6 it seeds from `$000100AE`
+after the low-word wrap, while the native f185 seed is `$000400AE`.
+The different RNG histories change pollen occupancy before the Knuckles
+controller is admitted. At f2451 the native controller in slot 9 admits
+the two carriers in later slots 25 and 26. The seeded engine's controller
+in slot 28 admits them in already visited slots 23 and 24. Moving setup
+into the carrier's first dispatch leaves both players' first motion one
+pass late. Native-order cutscene leaf setup leaves that earlier allocation
+difference in place. The pair needs a directly witnessed structural
+entry-clock base and another paired slot measurement before publication.
+
+The focused Java 25 run reaches all four replay gates. MHZ9 advances
+from f4759 to the existing P2 logical-held mismatch at f4849, with f4845
+and f4846 also clear. Error groups fall from 290 to 92, with 16,723
+field/frame pairs removed and 1,556 added on the later portion starting
+at f5507. At that frame the native capsule's ending-pose path writes
+Tails animation `$13` (Check_TailsEndPose, sonic3k.asm:182013-182035);
+the engine shows `$00`. The baseline was already divergent there in
+position, status and air state. MHZ5 stays green. MHZ6 and ZoneSlice
+have identical error-pair sets. The 676 selected cases have only the
+three strict replay assertions, with zero execution errors or skips.

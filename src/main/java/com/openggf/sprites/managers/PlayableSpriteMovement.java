@@ -697,12 +697,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 
 		handleTestKey(testKey);
 
-		// ROM has two separate control mechanisms:
-		// 1. move_lock (moveLockTimer) - blocks left/right only, NOT jumping
-		// 2. obj_control bit 0 (controlLocked) - blocks ALL input including jumping
-		//
-		// The ControlLockTimer (slope slip) uses move_lock behavior in the ROM,
-		// so it should only block left/right movement.
+		// Native move_lock gates grounded direction changes. The separate
+		// object_control bit 0 already suppressed the ordinary movement dispatch above.
 		boolean moveLocked = sprite.getMoveLockTimer() > 0;
 
 		// Clear stale forced animation when move lock expires (e.g., glide landing crouch)
@@ -711,19 +707,22 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			sprite.setForcedAnimationId(-1);
 		}
 
-		// obj_control bit 0 - when an object (flipper, etc.) has partial control
-		// This blocks ALL input including jumping
-		// ROM: Ctrl_2_locked only suppresses copying raw P2 input into Ctrl_2_logical
-		// (sonic3k.asm:25732-25735). Tails CPU later writes Ctrl_2_logical itself
-		// (sonic3k.asm:26815-26825), and Tails_InputAcceleration_Freespace consumes
-		// those bits before MoveSprite_TestGravity (sonic3k.asm:27596-27599,
-		// 28330-28401). Do not clear CPU-generated sidekick input here.
-		// A native object may own Ctrl_*_logical while the hardware-input copy is
-		// locked (for example loc_86334). An explicit forced mask is that semantic
-		// ownership token: it lets only the already-filtered scripted buttons reach
-		// normal movement, without reopening raw player input. Ordinary locked
-		// players, which have no forced mask, remain fully immobile.
-		boolean objControlLocked = controlLockBlocksScriptedMovement(sprite);
+		// Sonic_Control loc_10BF0 (sonic3k.asm:22003-22021) still dispatches normal
+		// movement when Ctrl_1_locked skips the hardware-to-logical copy. A native
+		// copy-only lock uses that retained word until the script publishes a mask.
+		// CPU-authored and explicit scripted words already arrive through the caller.
+		boolean controlLocked = controlLockBlocksScriptedMovement(sprite);
+		boolean retainedLogicalInput = controlLocked
+				&& PlayableSpriteInternalAccess.retainsLockedControllerInput(sprite);
+		if (retainedLogicalInput) {
+			int held = sprite.getLogicalInputState();
+			up = (held & AbstractPlayableSprite.INPUT_UP) != 0;
+			down = (held & AbstractPlayableSprite.INPUT_DOWN) != 0;
+			left = (held & AbstractPlayableSprite.INPUT_LEFT) != 0;
+			right = (held & AbstractPlayableSprite.INPUT_RIGHT) != 0;
+			jump = (held & AbstractPlayableSprite.INPUT_JUMP) != 0;
+		}
+		boolean suppressLockedInput = controlLocked && !retainedLogicalInput;
 
 		inputRawLeft = left;
 		inputRawRight = right;
@@ -748,7 +747,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// models a real move_lock already calls setMoveLockTimer alongside it,
 		// so the horizontal case is unaffected.
 		boolean groundedControlLock = !sprite.getAir() && moveLocked;
-		if (groundedControlLock || objControlLocked || sprite.isHurt()) {
+		if (groundedControlLock || suppressLockedInput || sprite.isHurt()) {
 			if (!sprite.isForcedInputActive(AbstractPlayableSprite.INPUT_LEFT)) {
 				left = false;
 			}
@@ -764,10 +763,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		if (sprite.isHurt()) {
 			up = down = false;
 		}
-		// Block jumping ONLY when obj_control is set (not move_lock)
-		// ROM: obj_control bit 0 skips the entire movement routine including Sonic_Jump
-		// ROM: move_lock only blocks Sonic_Move/Sonic_RollSpeed, NOT Sonic_Jump
-		if (objControlLocked && !sprite.isForcedInputActive(AbstractPlayableSprite.INPUT_JUMP)) {
+		// Legacy neutral control locks also gate the caller's jump input.
+		if (suppressLockedInput && !sprite.isForcedInputActive(AbstractPlayableSprite.INPUT_JUMP)) {
 			jump = false;
 		}
 
@@ -818,7 +815,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		if (homingAttack != null) {
 			homingAttack.beforeMovement(sprite);
 		}
-		storeInputState(up, down, left, right, jump, padUp, padDown);
+		storeInputState(up, down, left, right, jump, padUp, padDown, retainedLogicalInput);
 
 		// ROM-accurate: Track whether effective movement input is active for animation.
 		// This is the input state AFTER control lock/move lock filtering, used to determine
@@ -5404,11 +5401,11 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	}
 
 	private void storeInputState(boolean up, boolean down, boolean left, boolean right, boolean jump) {
-		storeInputState(up, down, left, right, jump, up, down);
+		storeInputState(up, down, left, right, jump, up, down, false);
 	}
 
 	private void storeInputState(boolean up, boolean down, boolean left, boolean right, boolean jump,
-			boolean padUp, boolean padDown) {
+			boolean padUp, boolean padDown, boolean retainedLogicalInput) {
 		inputUp = up;
 		inputDown = down;
 		// playerCtrlTap Up/Down bits for the timed charge model's double tap. The tap is the
@@ -5423,7 +5420,9 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		inputRight = right;
 		inputJump = sprite.isHurt() ? false : jump;
 		boolean suppressJumpPress = sprite.consumeSuppressNextJumpPress();
-		if (sprite.isCpuControlled()) {
+		if (retainedLogicalInput) {
+			inputJumpPress = sprite.isLogicalJumpPressActive() && !suppressJumpPress;
+		} else if (sprite.isCpuControlled()) {
 			// ROM Tails CPU writes the whole delayed Ctrl_1_Logical word into
 			// Ctrl_2_Logical (s2.asm:38939-38946, 39025-39027), so the held bits
 			// and the press low-byte both come from the leader's delayed sample.

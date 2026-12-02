@@ -41,6 +41,8 @@ under the matching area heading; see the
   the runtime decompression queues, preserving the order of Starpost and
   arena art loads.
 
+- **Mushroom Hill Act 2** preserves the end boss's fractional position at the
+  arena anchor and retains the logical pad on the first locked walkoff pass.
 - **Mushroom Hill's falling mushroom platforms** start their drop timer on
   landing and carry riders down until terrain causes them to detach.
 

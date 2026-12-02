@@ -35,6 +35,7 @@ import com.openggf.physics.SwingMotion;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import java.io.IOException;
 import java.util.List;
 
@@ -382,8 +383,10 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
                 getCustomFlag(STATE_FLAGS_OFFSET) | FLAG_ARENA_PASS | FLAG_ARENA_ANCHORED);
         state.x = 0x4180;
         state.y = 0x02E0;
-        state.xFixed = state.x << 16;
-        state.yFixed = state.y << 16;
+        // loc_760C4 (sonic3k.asm:157081-157087) writes the position words
+        // while preserving the fractions integrated by the preceding move.
+        state.xFixed = (state.x << 16) | (state.xFixed & 0xFFFF);
+        state.yFixed = (state.y << 16) | (state.yFixed & 0xFFFF);
         state.xVel = 0;
         setCustomFlag(SPIKE_ART_QUEUE_PENDING_OFFSET, 1);
         var services = tryServices();
@@ -1223,7 +1226,8 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
                 // loc_768D2 clears facing/roll while airborne, but only banks
                 // Events_fg_5 and locks control after landing.
                 if (sprite.getAir()) return;
-                visualControlOwners.acquire(sprite).setControlLocked(true);
+                // loc_768D2 (sonic3k.asm:157755-157764) retains Ctrl_1_logical on acquisition.
+                PlayableSpriteInternalAccess.lockControllerCopy(visualControlOwners.acquire(sprite));
                 parent.signalEndBossWalkoffPrepEvent();
                 forcingWalkoff = true;
                 return; // loc_768D2 installs loc_768FE; forced RIGHT begins next dispatch.
@@ -1237,6 +1241,8 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             sprite.setYSpeed((short) 0);
             sprite.setGSpeed((short) 0);
             sprite.setForcedInputMask(0);
+            // loc_76912 (sonic3k.asm:157780-157784) clears Ctrl_1_logical after stopping.
+            sprite.clearLogicalInputState();
             setDestroyed(true);
         }
 
