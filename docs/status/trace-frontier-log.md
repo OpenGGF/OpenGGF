@@ -126394,3 +126394,24 @@ The IceCap control uses `67af9fc7ce` with L2 `dd1322c027`, L7
 Its full report retains frame 5929 and all 81 error groups across
 6,263 of 6,401 rows. Reports are in `target/l1-mhz-pose-matrix`
 and `target/l1-icz-pose-control`.
+
+## 2026-12-02 — S3K Lava Reef side-break glide release
+
+`AIZLRZEMZRock_SetPushDebrisDirection` (sonic3k.asm:44291-44303) ends
+Knuckles' active glide after restoring X speed and before converting the
+rock to debris. It writes the fall flag and raw animation and selects
+facing from the restored velocity. The player's mapping stays on the
+glide frame until the next player animation dispatch. `TestAizLrzRockPlayerParticipation`
+checks the object-pass write, the preserved radius and mapping and the
+negative-speed facing branch.
+
+Powered Knuckles LRZ2 advances from frame 7675 raw animation (`$21/$20`)
+to frame 8830 X (`$0000/$1385`). Both runs complete the gate at 8,825
+of 8,945 rows. Groups fall from 285 to 39, with 12,596 field-row errors
+removed and zero added. The remaining assertion begins at the bonus
+transition. All 80 focused checks pass, including the rock suite, both
+guards and all 60 S3K keep-greens. No skips, execution errors or
+comparison warnings. The matched Java 25 runtime uses `67af9fc7ce`,
+L2 `dd1322c027`, L7 `be901d89cc` and `f810587b13`, L12 `553046da74`,
+and `e9a7efaafe`, `d12cd15ca0` and `cd62db4ec3`. Reports and the
+focused side-break results are in `target/l1-lrz-rock-glide`.

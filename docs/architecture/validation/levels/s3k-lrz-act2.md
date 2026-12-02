@@ -1,5 +1,11 @@
 # S3K Lava Reef Act 2 coverage matrix
 
+Rock side breaks (2026-12-02). Knuckles leaves active glide when a rock
+breaks on side contact. The focused witness checks that the rock restores
+the incoming speed, chooses the falling direction and preserves the current
+mapping and collision radius. The powered Knuckles replay follows the falling
+animation and movement through the next bonus-room request.
+
 Retained title timing (2026-12-02). The Act 1 results object survives the
 seamless reload and becomes the Act 2 title card. The powered Knuckles replay
 verifies that the rings survive the results exit and reset on the title card's
