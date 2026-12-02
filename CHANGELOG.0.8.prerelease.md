@@ -412,6 +412,8 @@ under the matching area heading; see the
 - **Mushroom Hill Act 2** keeps its entry camera bound until the title
   card that follows the Act 1 results finishes. Sonic can advance when
   the signpost controller opens the bound.
+- **Sonic 3 & Knuckles** clears Duck when Down is released on a slope,
+  so the next jump press takes the cartridge's normal jump path.
 - **Mushroom Hill screen events:** the end boss now starts the original timed
   horizontal shake at its final escape threshold, applied once to foreground,
   sprites and render bounds through the native camera copy. Background loop, animation
