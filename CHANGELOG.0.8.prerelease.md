@@ -23,7 +23,8 @@ under the matching area heading; see the
   its orbiting points on the cartridge's initialization pass. The camera
   samples movement before the ice-slide acceleration, and arena frost
   captures riders in its native slot order as its animation enters the
-  active range. Path-follow platforms reset their push timer when
+  active range and holds its slot until its delete dispatch. Path-follow
+  platforms reset their push timer when
   Player 1 releases the horizontal buttons.
 
 - Native riders regain movement at the end of automatic tunnels. Sonic's

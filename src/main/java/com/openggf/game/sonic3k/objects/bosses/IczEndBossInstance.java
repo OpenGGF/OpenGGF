@@ -756,13 +756,17 @@ public final class IczEndBossInstance extends AbstractBossInstance
                 if (!effectUpdateMembers.contains(child)) {
                     continue;
                 }
+                if (child.isFinished()) {
+                    // loc_84600 (sonic3k.asm:177705-177710) calls the puff's
+                    // Go_Delete_Sprite callback. That installs Delete_Current_Sprite
+                    // for the next slot dispatch (sonic3k.asm:179227-179231).
+                    releaseEffectSlot(child);
+                    effectUpdateMembers.remove(child);
+                    continue;
+                }
                 AnchorPoint anchor = resolveEffectAnchor(child.anchor);
                 child.update(anchor);
                 capturePlayersInFrostPuff(child, player);
-                if (child.isFinished()) {
-                    releaseEffectSlot(child);
-                    effectUpdateMembers.remove(child);
-                }
             }
         } finally {
             // Stable compaction avoids repeated shifts when a puff group expires,

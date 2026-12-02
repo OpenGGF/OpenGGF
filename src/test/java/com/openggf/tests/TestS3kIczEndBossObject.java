@@ -1269,6 +1269,38 @@ class TestS3kIczEndBossObject {
                 .addDynamicObjectAfterSlot(any(IczFreezerObjectInstance.FrozenPlayerBlock.class), eq(17 + warmingPuff));
     }
 
+    @Test
+    void frostPuffKeepsItsSlotUntilTheDeleteDispatch() throws Exception {
+        ObjectInstance instance = new Sonic3kObjectRegistry().create(
+                new ObjectSpawn(0x4490, 0x05B8, ICZ_END_BOSS_ID, 0, 0, false, -1));
+        AbstractObjectInstance boss = (AbstractObjectInstance) instance;
+        boss.setSlotIndex(10);
+        RecordingServices services = new RecordingServices();
+        services.camera.setX((short) 0x4390);
+        services.camera.setY((short) 0x05F8);
+        when(services.objectManager.allocateChildSlotsAfter(boss.getSpawn(), 6, 10))
+                .thenReturn(new int[] {11, 12, 13, 14, 15, 16});
+        when(services.objectManager.allocateSlotAfter(anyInt())).thenAnswer(invocation ->
+                Math.max(16, invocation.getArgument(0, Integer.class)) + 1);
+        boss.setServices(services);
+        PlayableEntity player = mock(PlayableEntity.class);
+
+        int pass = 0;
+        while (pass < 760 && invokeInt(instance, "getFrostPuffFrameForTesting", 0) != 0x0F) {
+            instance.update(++pass, player);
+        }
+        assertEquals(0x0F, invokeInt(instance, "getFrostPuffFrameForTesting", 0));
+
+        // The final mapping has a delay of six, then the $F4 command arms deletion.
+        for (int i = 0; i < 7; i++) {
+            instance.update(++pass, player);
+        }
+        org.mockito.Mockito.verify(services.objectManager, org.mockito.Mockito.never()).releaseDynamicSlot(17);
+
+        instance.update(++pass, player);
+        org.mockito.Mockito.verify(services.objectManager).releaseDynamicSlot(17);
+    }
+
     private static boolean frostPuffHasStarted(ObjectInstance boss, int index) throws Exception {
         return (Boolean) boss.getClass().getMethod("isFrostPuffVisibleForTesting", int.class).invoke(boss, index);
     }

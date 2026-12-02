@@ -126355,3 +126355,48 @@ python3 tools/testing/maven_queue.py --normal -Dmse=off -Ptrace-segments \
   -Dopenggf.trace.reports=target/trace-l11-frost \
   -Dtrace.print.summary=true test -B
 ```
+
+## 2026-12-02 — L11 IceCap frost puff retirement and spilled rings
+
+`loc_84600` (sonic3k.asm:177706-177711) calls the frost puff's
+`Go_Delete_Sprite` callback (sonic3k.asm:179227-179231) on the raw
+animation's `$F4` command. The callback installs the delete routine.
+The puff's next native slot dispatch frees the slot. The folded puff
+now retains its reservation through the terminal animation pass and
+uses its existing slot retirement on the next pass.
+
+On f24023, both replays create the spill owner in slot 20 during the
+ice block's damage callback. Native slot 46 still holds the puff's
+delete routine. On f24024, the owner initializes the spill before slot
+46 runs. The engine freed slot 46 early and allocated a ring there.
+The ring born at ($43B0,$06B6) in native slot 70 was in engine slot 69.
+The floor probe uses the slot countdown (`loc_1A75C`, sonic3k.asm:35664-35690).
+The native ring retires at f24042, while the engine ring survives and
+credits an extra pickup on f24179 at ($441B,$06A9).
+
+The focused test observes the final mapping and then checks that the
+slot stays held when `$F4` arms deletion. It fails on the parent and
+passes with the fix. All 64 boss object checks pass on the composed
+candidate in the local diagnostic runner.
+
+The full `TestS3kIczZoneSliceTraceReplay` is green, advancing past
+f24179 `rings` (5/6), removing 1,078 ring field/row pairs in three
+groups and adding none. Both arms compare 25,226 gameplay rows on the
+complete 25,393-row eligible drive and retain identical compared fields
+and auxiliary coverage. The candidate reaches the zone 6 title-mode
+handoff. The standalone ICZ segment comparison is identical at f10584.
+
+The Java 25 run compared against `c94f3375fa` with the same local-only
+L1 `a46c646a08` and `72e835248e` plus L8 `056e2cde05` in both arms.
+It passes 152 of 153 checks, including 64 boss object, 22 rewind, five
+render and native reservation checks, the green slice, and all 60
+required S3K cases. The remaining assertion is the standalone replay,
+with zero execution errors, skips or comparison warnings.
+
+```bash
+python3 tools/testing/maven_queue.py --normal -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kIczZoneSliceTraceReplay,TestS3kIczEndBossObject,TestS3kIczEndBossGraphRewind,TestS3kIczFreezerGraphRewind,TestIczEndBossRenderBuckets,TestIczEndBossPlacedRejectionFailsClosed,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/surefire-l11-icz-frost-retirement \
+  -Dopenggf.trace.reports=target/trace-l11-icz-frost-retirement \
+  -Dtrace.print.summary=true test -B
+```

@@ -417,3 +417,10 @@ in the same dispatch. The test checks Tails' freeze pose and ice-block
 allocation after the source puff, including the earlier case before any
 bottom-solid callback. The Sonic+Tails slice exercises both orders in the
 arena and observes the ice blocks' first movements.
+
+`TestS3kIczEndBossObject#frostPuffKeepsItsSlotUntilTheDeleteDispatch`
+checks the end of the native raw animation. `loc_84600`
+(sonic3k.asm:177706-177711) calls `Go_Delete_Sprite`
+(sonic3k.asm:179227-179231), which installs the delete routine for
+the next dispatch. The slot stays reserved until that dispatch. The
+slice measures the effect on the floor-probe phase of spilled rings.
