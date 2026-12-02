@@ -10,6 +10,7 @@ import com.openggf.audio.presentation.AudioRequestService;
 import com.openggf.audio.smps.SmpsCoordFlagHandlerOwner;
 import com.openggf.audio.smps.SmpsLoader;
 import com.openggf.audio.smps.SmpsSequencerConfig;
+import com.openggf.game.GameId;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
 
@@ -70,14 +71,25 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
     }
 
     private final Supplier<CdDiscDataSource> disc;
+    private final String presentationGameId;
     private final CdSubCpuAudio subCpu;
     private final CdFmDriverState fmDriver = new CdFmDriverState();
     private CdDiscDataSource assetsDisc;
     private CdFmSoundAssets assets;
 
     public SonicCdAudioProfile(Supplier<CdDiscDataSource> disc) {
+        this(disc, PRESENTATION_GAME_ID);
+    }
+
+    /** The gameplay donor supplies a detached FM bank under its stock game code. */
+    public static SonicCdAudioProfile forDonation() {
+        return new SonicCdAudioProfile(() -> null, GameId.SCD.code());
+    }
+
+    private SonicCdAudioProfile(Supplier<CdDiscDataSource> disc, String presentationGameId) {
         super(SOUND_MAP, MUSIC_MAP);
         this.disc = Objects.requireNonNull(disc, "disc");
+        this.presentationGameId = presentationGameId;
         this.subCpu = new CdSubCpuAudio(this::trackSource, this::readDiscFile);
     }
 
@@ -167,12 +179,12 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
 
     @Override
     public String presentationGameId() {
-        return PRESENTATION_GAME_ID;
+        return presentationGameId;
     }
 
     @Override
     public void configurePresentationCoordFlagHandlers(SmpsCoordFlagHandlerOwner owner) {
-        owner.register(PRESENTATION_GAME_ID, ignored -> new CdFmCoordFlagHandler(fmDriver));
+        owner.register(presentationGameId, ignored -> new CdFmCoordFlagHandler(fmDriver));
     }
 
     @Override

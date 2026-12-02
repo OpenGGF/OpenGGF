@@ -45,10 +45,10 @@ public record TraceRunManifest(
     private static final Set<String> REMOVED_VERSION_FIELDS = Set.of(
             "run_schema", "lua_script_version", "csv_version",
             "ss_csv_version", "hardware_timing_schema");
-    public static final Set<String> SEGMENT_KINDS = Set.of("level", "special_stage", "bonus_stage", "special_stage_results");
+    public static final Set<String> SEGMENT_KINDS = Set.of("level", "special_stage", "bonus_stage", "special_stage_results", "title_screen");
     public static final Set<String> ENTRY_KINDS =
         Set.of("giant_ring", "starpost_special", "starpost_bonus", "stage_exit",
-            "death_restart", "level_advance", "time_warp", "special_results");
+            "death_restart", "level_advance", "time_warp", "special_results", "new_game", "opening_return");
 
     public TraceRunManifest {
         terminalAdmissionRuns = terminalAdmissionRuns == null ? null : List.copyOf(terminalAdmissionRuns);
@@ -395,7 +395,7 @@ public record TraceRunManifest(
         for (int i = 0; i < segments.size(); i++) {
             Segment seg = segments.get(i);
             if (!SEGMENT_KINDS.contains(seg.kind())
-                    || "special_stage_results".equals(seg.kind()) && !"scd".equals(game)) {
+                    || Set.of("special_stage_results", "title_screen").contains(seg.kind()) && !"scd".equals(game)) {
                 throw new IllegalStateException(
                     "Segment " + i + " has unknown kind '" + seg.kind() + "'");
             }
@@ -439,7 +439,7 @@ public record TraceRunManifest(
             for (int i = 0; i < transitions.size(); i++) {
                 Transition t = transitions.get(i);
                 if (!ENTRY_KINDS.contains(t.entryKind())
-                        || Set.of("time_warp", "special_results").contains(t.entryKind()) && !"scd".equals(game)) {
+                        || Set.of("time_warp", "special_results", "new_game", "opening_return").contains(t.entryKind()) && !"scd".equals(game)) {
                     throw new IllegalStateException(
                         "Transition " + i + " has unknown entry_kind '" + t.entryKind() + "'");
                 }
@@ -465,18 +465,28 @@ public record TraceRunManifest(
         }
     }
 
+    public boolean isCdOpeningReturn() {
+        return "scd".equals(game) && transitions != null && transitions.size() == 1
+                && "opening_return".equals(transitions.getFirst().entryKind());
+    }
+
     private void validateCdStageRun() {
         if (segments.size() < 2 || transitions == null || transitions.size() != segments.size() - 1
                 || !dynamicArtGapTransitions.isEmpty() || terminalAdmissionRuns != null
                 || expectedMovieEndMode != ExpectedMovieEndMode.UNSPECIFIED) {
             throw new IllegalStateException("Sonic CD stage run requires only adjacent stage transitions");
         }
-        if (!"level".equals(segments.getFirst().kind()) || !"level".equals(segments.getLast().kind())) {
-            throw new IllegalStateException("Sonic CD runs start and end in levels");
+        boolean openingReturn = isCdOpeningReturn();
+        if (!Set.of("level", "title_screen").contains(segments.getFirst().kind())
+                || !openingReturn && !"level".equals(segments.getLast().kind())) {
+            throw new IllegalStateException("Invalid Sonic CD program endpoints");
         }
         for (int i = 0; i < segments.size(); i++) {
             Segment segment = segments.get(i);
             boolean validIdentity = switch (segment.kind()) {
+                case "title_screen" -> (i == 0 || openingReturn) && "scd_title".equals(segment.traceProfile())
+                        && segment.stageFile() == null && segment.zoneId() == null && segment.act() == null
+                        && segment.specialStageIndex() == null;
                 case "level" -> "scd_stage".equals(segment.traceProfile()) && segment.stageFile() != null
                         && segment.zoneId() != null && segment.act() != null && segment.specialStageIndex() == null;
                 case "special_stage", "special_stage_results" -> ("special_stage".equals(segment.kind()) ? "scd_special_stage" : "scd_special_results")
@@ -494,6 +504,9 @@ public record TraceRunManifest(
             Transition edge = transitions.get(i);
             Segment destination = segments.get(i + 1);
             boolean validEdge = switch (edge.entryKind()) {
+                case "opening_return" -> "title_screen".equals(segment.kind()) && "title_screen".equals(destination.kind());
+                case "new_game" -> "title_screen".equals(segment.kind()) && "level".equals(destination.kind())
+                        && "R11A".equals(destination.stageFile());
                 case "level_advance", "time_warp" -> "level".equals(segment.kind()) && "level".equals(destination.kind());
                 case "giant_ring" -> "level".equals(segment.kind()) && "special_stage".equals(destination.kind());
                 case "special_results" -> "special_stage".equals(segment.kind())

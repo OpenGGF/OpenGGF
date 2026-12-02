@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd;
 
+import com.openggf.game.timing.DiscWorkRole;
 import com.openggf.game.AbstractLevelInitProfile;
 import com.openggf.game.InitStep;
 import com.openggf.game.LevelLoadContext;
@@ -70,7 +71,7 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
         var runtime = SessionManager.getCurrentGameplayMode();
         if (runtime == null || !context.isIncludePostLoadAssembly()
                 || context.getLoadMode() != LevelLoadMode.FULL
-                || runtime.hardwareTiming().admissionPolicyFor(HardwareWorkKind.SCD_STAGE_LOAD)
+                || runtime.hardwareTiming().admissionPolicyFor(HardwareWorkKind.DISC_WORK)
                     != HardwareReadinessAdmissionPolicy.RECORDED) return null;
 
         var steps = buildLevelLoadSteps(context, CdLoadTiming::programTiming);
@@ -87,13 +88,14 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
                     }
                     try {
                         var program = disc.get().assets().entry(level.payload().file());
-                        entry.handle = timing.submit(CdLoadTiming.stageEntry(program));
+                        entry.handle = timing.submit(CdDiscWork.resolve(program,
+                                DiscWorkRole.RUN_MMD).preparedDiscWorkSubmission());
                     } catch (IOException failure) {
                         throw new UncheckedIOException(failure);
                     }
                 }));
         return new NativeLevelLoadPlan(List.of(Section.steps(preparation), Section.waitFor(() -> {
-            runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.STAGE_LOAD_ENTRY);
+            runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_PROGRAM_ENTRY);
             if (!timing.isReady(entry.handle)) return false;
             timing.claim(entry.handle);
             return true;

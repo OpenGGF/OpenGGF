@@ -76,7 +76,9 @@ class TestTraceFixtureCompressionGuard {
         return (fileName.startsWith("aux_state") && fileName.endsWith(".jsonl"))
                 || (fileName.startsWith("physics") && fileName.endsWith(".csv"))
                 || fileName.equals("vint_service_timing.jsonl")
-                || fileName.equals("special_stage_fade_timing.jsonl");
+                || fileName.equals("special_stage_fade_timing.jsonl")
+                || fileName.equals("special_results_setup_timing.jsonl")
+                || fileName.equals("title_lag_timing.jsonl");
     }
 
     private static Set<String> scanUncompressedPayloads(Path root)
@@ -159,6 +161,8 @@ class TestTraceFixtureCompressionGuard {
         Files.writeString(segment.resolve("physics.csv.gz"), "gz");
         Files.writeString(segment.resolve("vint_service_timing.jsonl"), "");
         Files.writeString(segment.resolve("special_stage_fade_timing.jsonl"), "");
+        Files.writeString(segment.resolve("special_results_setup_timing.jsonl"), "");
+        Files.writeString(segment.resolve("title_lag_timing.jsonl"), "");
         Files.writeString(root.resolve("vint_service_timing.jsonl.gz"), "gz");
         Files.writeString(segment.resolve("metadata.json"), "{}\n");
         Files.writeString(root.resolve("run_manifest.json"), "{}\n");
@@ -170,7 +174,9 @@ class TestTraceFixtureCompressionGuard {
                 relativize(segment.resolve("physics.csv")),
                 relativize(segment.resolve("physics_special_stage.csv")),
                 relativize(segment.resolve("vint_service_timing.jsonl")),
-                relativize(segment.resolve("special_stage_fade_timing.jsonl"))));
+                relativize(segment.resolve("special_stage_fade_timing.jsonl")),
+                relativize(segment.resolve("special_results_setup_timing.jsonl")),
+                relativize(segment.resolve("title_lag_timing.jsonl"))));
         assertEquals(expected, found);
     }
 

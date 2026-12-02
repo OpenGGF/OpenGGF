@@ -57,18 +57,60 @@
       "note": "user's Sonic CD disc"
     },
     {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#openingMovieReturnsNaturallyToTitle",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical opening-return movie requires the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#openingMovieDetectsAlteredReturningTitleCounter",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical opening-return movie requires the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#candidateMovieStartsAtTitleAndEntersNewGame",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical title-to-New-Game movie requires the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#titleCandidateDetectsAlteredPhysicalEvidence(String)[1]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical title-to-New-Game movie requires the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#titleCandidateDetectsAlteredPhysicalEvidence(String)[2]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical title-to-New-Game movie requires the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#titleCandidateDetectsAlteredPhysicalEvidence(String)[3]",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical title-to-New-Game movie requires the user-supplied USA disc."
+    },
+    {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#candidateCampaignMovieIncludesSpecialStage",
-      "category": "opt-in-diagnostic",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:52",
-      "allowed_when_absent": null,
-      "note": "soniccd.special.run.directory names an unapproved local special-stage run candidate"
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The checked-in failed and won special-stage visits require the user-supplied USA disc."
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#alteredCandidateReportsSpecialStageObservation",
-      "category": "opt-in-diagnostic",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:59",
-      "allowed_when_absent": null,
-      "note": "soniccd.special.run.altered.directory names an unapproved local special-stage run candidate"
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The generated negative control replays the checked-in failed visit on the user-supplied USA disc."
     },
     {
       "match": "com.openggf.game.rewind.TestRewindTorture#tortureProgressiveLongRewinds",
@@ -911,21 +953,21 @@
     {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#campaignMovieCrossesItsNativeBoundary(String)[1]",
       "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:39",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
       "allowed_when_absent": "soniccd_disc",
       "note": "Opens the user's USA Sonic CD disc for a checked-in run."
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#campaignMovieCrossesItsNativeBoundary(String)[2]",
       "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:39",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
       "allowed_when_absent": "soniccd_disc",
       "note": "Opens the user's USA Sonic CD disc for a checked-in run."
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#campaignMovieCrossesItsNativeBoundary(String)[3]",
       "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdRunChain.java:39",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
       "allowed_when_absent": "soniccd_disc",
       "note": "Opens the user's USA Sonic CD disc for a checked-in run."
     },
@@ -1873,6 +1915,69 @@
       "evidence": "src/test/java/com/openggf/game/soniccd/TestTtzPresentPlatforms.java:149",
       "allowed_when_absent": "soniccd_disc",
       "note": "Sonic CD USA disc"
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestMmzRevolveDoorDonation#placedDoorHandsControlBackOnEitherLayer",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestMmzRevolveDoorDonation.java:30",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the USA disc to exercise both Metallic Madness door placements."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdDonorHosting#absentCartridgeCharacterRefusesTheLaunch",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdDonorHosting.java:29",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the user's USA disc for the production donation launch."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdDonorHosting#cartridgeCharactersRunInDiscStage",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdDonorHosting.java:46",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the user's USA disc for the production donation launch."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdDonorHosting#sonicOneSheetCanPeelOutInPalmtreePanic",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdDonorHosting.java:148",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the user's USA disc for the production donation launch."
+    },
+    {
+      "match": "com.openggf.tests.TestS3kDezGravityRoomTerrain#cdChargeRetainsRollingRadiiOnDirectFloorContact",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/tests/TestS3kDezGravityRoomTerrain.java:309",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the USA disc for a real timed-charge player at the Death Egg floor contact."
+    },
+    {
+      "match": "com.openggf.tests.TestS3kDezGravityRoomHeadless#cdDonorClearsAllSixPanelsAndExits",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/tests/TestS3kDezGravityRoomHeadless.java:397",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the USA disc to verify timed-charge donation on the Death Egg route."
+    },
+    {
+      "match": "com.openggf.tests.TestS3kLrzDashElevatorDonors#cdTimedChargeDrivesThePlacedLift",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/tests/TestS3kLrzDashElevatorDonors.java:68",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the USA disc to verify timed-charge donation on the placed Lava Reef lift."
+    },
+    {
+      "match": "com.openggf.game.soniccd.flow.TestCdDonatedDataSelect#titleOpensBorrowedMenuAndResumesNativeCheckpoint",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/flow/CdFlowHarness.java:57",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the user's USA disc for the title and campaign launch."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdGameDonation#cartridgeHostsLoadCdSonicWithoutReplacingTheirMedia",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestCdGameDonation.java:34",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the user's USA disc for the production donation launch."
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdTimedChargeMoves#fullSpinDashReleasesAtTwiceTopSpeedLessRollFriction",

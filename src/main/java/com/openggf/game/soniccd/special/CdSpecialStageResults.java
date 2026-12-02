@@ -96,14 +96,11 @@ public final class CdSpecialStageResults implements ResultsScreen, LevelBackdrop
             int step = FADE_IN_FRAMES - fadeIn--;
             if (picture != null && step > 0) picture.fadeFromWhiteStep(step - 1);
             vint();
+            // FadeFromWhite returns to Results_MainLoop after this last VSync.
+            // The tally is calculated before the next results VSync publishes it
+            // (Special Stage/Main.asm:353-374).
+            if (fadeIn == 0) prepareTally();
             return;
-        }
-        if (ringBonus != 0) {
-            tally();
-            ringBonus -= 20;
-        } else if (timeBonus != 0) {
-            timeBonus -= 20;
-            tally();
         }
         vint();
         if (timer != 0) timer--; // VInt_Finish (scddisasm/src/Special Stage/Main.asm:984-989)
@@ -117,6 +114,18 @@ public final class CdSpecialStageResults implements ResultsScreen, LevelBackdrop
             vint(); // FadeToWhite's first V-blank shows the final score
             complete = true;
             onComplete.accept(new Tally(score, nextLifeScore, lives));
+        } else {
+            prepareTally();
+        }
+    }
+
+    private void prepareTally() {
+        if (ringBonus != 0) {
+            tally();
+            ringBonus -= 20;
+        } else if (timeBonus != 0) {
+            timeBonus -= 20;
+            tally();
         }
     }
 

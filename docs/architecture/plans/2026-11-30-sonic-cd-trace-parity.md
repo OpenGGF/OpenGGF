@@ -59,6 +59,17 @@ Lane C’s three canonical run fixtures include approved recorded stage readines
 The headless run test requires the readiness stream and compares the entire
 movie at its physical BK2 rows.
 
+The canonical USA [opening-return run](../../../src/test/resources/traces/scd/runs/opening-return/run_manifest.json)
+compares 1,801 TITLEM rows across two visits and consumes the physical BK2
+cursor from row 1332 through movie end at 9019. Its three qualified
+disc-work completions are OPEN_M at 3105, the first whole OPN.STM bank at
+3255, and returning TITLEM at 8901. Normal play ends the film three rows
+early. One row belongs to later drive bank delivery and two to sub-CPU
+peer and PCM completion. BizHawk 2.11's main-CPU execute hooks cannot
+separate the two peer rows between buffer synchronization and transfer
+scheduling. The film span remains provenance.
+[Known discrepancies](../../status/known-discrepancies.md#sonic-cd-hardware-timings-not-modelled)
+
 Lane B provides `CdStageReplaySession.prepare(trace, moviePath, host)` for a standalone V5 CD stage. Open the disc through the host's `HostedGameMedia` and keep it open for the gameplay session. Preparation validates stage metadata, the BK2 hash when declared, the entire physical input span and the lost-V-INT stream. Call `prepareStageLoad(loadHost, source)` on the module that owns the imminent load, load `session.level()` through production, then call `validateLoadedStage()` before consuming row zero. The load supplies the first main-loop iteration.
 
 Lane F can attach a `RecordingFrameDriver` to `session.movie()` at `session.movieOffset()` and pass its main-loop, setup-only, VBlank and input-only callbacks to `step(...)`. Lane D can use the same step or use `prepareNextRow()` and `commitRow(row, input)` around its production scheduling. The row admits a main loop, one VBlank, or input consumption alone for load row zero and unserviced VBlank. A retried preparation returns the same row. Both consumers can publish committed rows through `LiveTraceComparator.forCdStage(...)` and `acceptCdStageRow(row)`. The physical row remains the HUD cursor, and `currentComparisonFrame()` exposes the selected completed sample. Rewind requires restoring engine and movie-driver input-edge state together before calling `rewindAfterRestore(nextRow)` and repositioning the comparator.
@@ -101,7 +112,19 @@ steps production through every gap row.
 The native distinction comes from IPX `RunLevel` (IPX.asm:549–602). It tests
 bit 7 of `timeZone`, runs `SCMD_WARP`, then chooses the period's file for
 the same act. Its normal exit considers `specialStage` before reaching the
-next act. Lane C observes the warp flag while the source still owns RAM and
+next act. The campaign also advances from a returned Act 3 boss into the
+next round's Act 1 Present (`RunBossLevel`, IPX.asm:606-629, and
+`RunR4` / `RunR5`, IPX.asm:211-234). Both advances use `level_advance`
+and the same recorded stage-entry readiness boundary.
+
+A USA native boss-clear candidate recorded R11A [2388, 6608), R12A
+[6948, 11192), R13D [11625, 14564), and R31A [15059, 15600). The
+producer qualified the R31A entry interrupt at BK2 row 15059.
+IPX `WriteSaveData` uses Word RAM as a temporary buffer between rounds
+(IPX.asm:1438-1475). The producer distinguishes that buffer from an
+intervening executable MMD through the entry field IPX uses
+(`RunMMD`, IPX.asm:1319-1321). All four lost-V-INT streams were present
+and empty. Lane C observes the warp flag while the source still owns RAM and
 checks that the stage program changed during a warp gap. On the engine side,
 `CdProgramFlow.stageEnded`, `CdSceneCoordinator` and the production
 level loader own both paths. A warp keeps the live `CdWarpRequest` and its
@@ -164,6 +187,90 @@ needs its own production owner, phase observations and approval under the
 [hardware timing contract](../designs/2026-07-27-cross-game-hardware-timing-trace-contract.md).
 The first cold stage uses the existing Lane B entry base. Comparable stage
 rows retain the existing lost-V-INT admission.
+
+### Sonic CD V5 movie backup-RAM start
+
+The owner approved a CD-only startup exception for movies that begin with
+internal backup RAM. The USA native backup-RAM probe
+(`tools/soniccd/backupram_native_probe.cs`) reports 532,480 bytes from
+BizHawk 2.11 GPGX. It verifies the last 8,192 bytes against the canonical
+internal CD BRAM byte order. The leading 524,288 bytes must match the
+empty, formatted external volume. `TestCdBackupRamNative` compares the
+engine's internal volume and save records against the native BIOS dumps.
+
+A declared start needs the BK2 header `StartsFromSaveRam True`, exactly one
+bounded `MovieSaveRam.bin` member and its lowercase SHA-256 in
+`source_bk2_saveram_sha256` in the first stage metadata. The digest covers
+the entire decoded member. The existing source BK2 hash still covers the
+whole movie. TraceChaser verifies the GPGX image before frame zero. OpenGGF
+rejects a missing, duplicate, mismatched or unsupported image, malformed
+internal device, or embedded savestate before replay. Blank power-on
+movies retain their existing startup path.
+The title-to-New-Game recorder and replay require a blank start. The
+SaveRAM start is available to ordinary CD campaign runs through Continue.
+
+The run attaches just the verified internal bytes as a session-local
+`CdBackupRamHost` before IPX `Start`. `CdBackupRam` owns the image and game
+writes. The movie's title input selects Continue and `LoadGame` selects
+the first stage from its ordinary save (`LoadGame`, IPX.asm:137-154,
+`RunR5`, IPX.asm:229-234). The manifest verifies that choice. Writes never
+reach the player's durable backup RAM. This startup input does not extend
+carried-state imports or hardware timing. Physics and auxiliary observations
+remain comparison-only throughout the run.
+The Continue path lets stage initialization establish its own V-INT clock.
+The Lane B pre-row-zero counter seed remains limited to stage-only launches
+that start after the title.
+
+The native Continue movie enters R51A at BK2 row 2212 and closes it at 6968.
+It enters R52A at row 7318 after a 350-row gap. TraceChaser records lost
+V-INTs at R51A rows 1369 and 3417 and R52A row 1478. The R52A `RunMMD`
+completion is a `disc_work` event at `disc_program_entry` on BK2 row 7318.
+Both levels bind the same SaveRAM SHA-256
+`860ba444f35f9d3a1323c608148288c0eed0735217de1568b04da16f0311cb14`.
+
+The full 9,698-row movie is the failing witness. Its BK2 SHA-256 is
+`bf539b06d5fbc14dc6acae49dcc1184e41255761907f6d65b783a75f1b6b37e3`.
+Both `NONE` and `PROFILED` on the earlier `b361c6bc` base first
+reported a gameplay mismatch at BK2 row 9323
+(R52A row 2005), with one ring on native and two in the engine. R51A's first
+clock was 48 in both with the earlier stage-only seed. R52A's first clock
+was 47 on native, 22 in the engine with `NONE` and 69 with `PROFILED`.
+Removing R51A event 1369 reported
+native 1417 and engine 1418 on BK2 row 3582. Before the disc-work
+migration, moving only R52A readiness to BK2 row 7317 reported early LEVEL
+entry. With the verified `disc_work` plan, the same shift is rejected at
+ordinal 0 before the completion can be serviced.
+
+An opcode-checked native probe observed R52A clear its clock at `loc_201600`
+(`r5/main.asm:159-165`). The campaign serviced 21 routine-zero interrupts
+before the first PLC VSync at `loc_2016B0` (`r5/main.asm:215-221`). A retail
+Stage Select movie for the same MMD and fresh-entry PLC serviced 22. Both then
+serviced $0C once, $00 twice, $12 22 times, and the first gameplay $08
+(`r5/main.asm:278-299,675-725`). `LostRingMain` uses the absolute clock plus
+the scan slot before its floor check (`objects/ring.asm:401-417`). The
+`disc_work` publication edge identifies the first gameplay iteration. The
+absolute stage initialization clock remains an open timing issue.
+
+After these two attempts, the focused candidate keeps the same startup,
+act clear, and all three lost V-INTs, ending at BK2 row 8999. The unseeded
+`PROFILED` replay over `e1615f8c` exits the production Continue path at
+input row 944. Native first samples R51A at row 2212. The run format compares
+from that first stage sample and leaves title-prefix alignment open. Both
+R51A first clocks are 48 without a seed. The stage comparisons and relative
+V-INT admission match from the native stage offset through row 8999.
+At the R52A handoff the clock remains 47 on native and 69 in the engine.
+Select the local run directory with the committed opt-in test. The full
+witness is expected to report the ring error.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off \
+  '-Dtest=TestSonicCdRunChain#savedCampaignMovie' \
+  -Dsoniccd.saved.run.directory=/path/to/local/run test
+```
+
+TraceChaser does not track BK2s. The OpenGGF binary hooks inspect outer
+paths and do not inspect a BK2's embedded backup-RAM bytes. Canonical
+publication still needs approval of the exact movie and trace inventory.
 
 ### Lane C special-stage excursion
 

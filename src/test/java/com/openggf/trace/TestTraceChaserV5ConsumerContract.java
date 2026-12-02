@@ -2,6 +2,7 @@ package com.openggf.trace;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -20,6 +21,7 @@ import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.trace.replay.TraceVIntServiceCoordinator;
 import com.openggf.trace.timing.HardwareTimingStreamLoader;
 import com.openggf.trace.timing.SpecialStageFadeTimingPort;
+import com.openggf.trace.timing.SpecialResultsSetupTimingPort;
 import java.io.Closeable;
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -690,7 +692,27 @@ class TestTraceChaserV5ConsumerContract {
     }
 
     @Test
-    void rejectsStageReadinessOutsideItsPhaseAndIdentityBeforeReplay() throws IOException {
+    void titleLagOnlyAdmitsInteriorTitleRows() throws IOException {
+        var root = Files.createDirectory(temporaryDirectory.resolve("title-lag"));
+        var path = root.resolve("title_lag_timing.jsonl");
+        for (int row : List.of(1, 0, 2)) {
+            Files.writeString(path, "{\"event\":\"title_lag\",\"raw_frame\":" + row + ",\"handler\":\"vint_lag\"}\n");
+            if (row == 1) {
+                var port = com.openggf.trace.timing.CdTitleLagTimingPort.load(root, 3, true);
+                assertFalse(port.admitTitleLag(0, true));
+                assertThrows(IllegalStateException.class, () -> port.admitTitleLag(1, false));
+                assertTrue(port.admitTitleLag(1, true));
+                assertFalse(port.admitTitleLag(2, true));
+            } else {
+                var failure = assertThrows(IOException.class,
+                        () -> com.openggf.trace.timing.CdTitleLagTimingPort.load(root, 3, true));
+                assertTrue(failure.getMessage().contains("line 1 is outside the title lag phase"));
+            }
+        }
+    }
+
+    @Test
+    void validatesDiscWorkOrderAndRejectsInvalidStreamsBeforeReplay() throws IOException {
         var accepted = PACK.resolve("fixtures/accept-cd-entry");
         var manifest = TraceRunManifest.load(accepted.resolve("run_manifest.json"));
         manifest.validate(accepted);
@@ -698,23 +720,59 @@ class TestTraceChaserV5ConsumerContract {
         var root = Files.createDirectory(temporaryDirectory.resolve("invalid-cd-entry"));
         var path = root.resolve("hardware_timing.jsonl");
         String edge = """
-                {"event":"hardware_work_completed","raw_frame":15,"boundary":"stage_load_entry","kind":"scd_stage_load","ordinal":0,"submission_fingerprint":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+                {"event":"hardware_work_completed","raw_frame":15,"boundary":"disc_program_entry","kind":"disc_work","ordinal":0,"submission_fingerprint":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
                 """;
-        String returning = edge.replace("raw_frame\":15", "raw_frame\":55")
+        String returning = edge.replace("raw_frame\":15", "raw_frame\":84")
                 .replace("ordinal\":0", "ordinal\":1");
-        String results = returning.replace("raw_frame\":55", "raw_frame\":45");
-        assertStageReadinessRejected(manifest, path, edge.replace("raw_frame\":15", "raw_frame\":5") + returning,
-                "outside its load phase at ordinal 0");
-        assertStageReadinessRejected(manifest, path, edge + returning.replace("ordinal\":1", "ordinal\":2"),
-                "outside its load phase at ordinal 1");
-        assertStageReadinessRejected(manifest, path, edge.replace("stage_load_entry", "vint_service") + returning,
-                "requires a matching CD run-root stage_load_entry kind and boundary");
-        assertStageReadinessRejected(manifest, path, edge + returning.replace("raw_frame\":55", "raw_frame\":14"),
+        assertDiscWorkRejected(manifest, path, edge + returning.replace("ordinal\":1", "ordinal\":2"),
+                "nonconsecutive ordinal");
+        assertDiscWorkRejected(manifest, path, edge.replace("disc_program_entry", "vint_service") + returning,
+                "requires a matching CD run-root");
+        assertDiscWorkRejected(manifest, path, edge.replace("disc_work", "scd_stage_load") + returning,
+                "invalid kind");
+        assertDiscWorkRejected(manifest, path, edge + returning.replace("raw_frame\":84", "raw_frame\":14"),
                 "events must use canonical ordering");
-        assertStageReadinessRejected(manifest, path, edge + results,
-                "outside its load phase at ordinal 1");
-        assertStageReadinessRejected(manifest, path, edge + results + returning.replace("ordinal\":1", "ordinal\":2"),
-                "expected one stage readiness edge for each disc program load");
+        assertDiscWorkRejected(manifest, path, edge, "missing disc program entry");
+
+        String read = edge.replace("disc_program_entry", "disc_data_ready");
+        Files.writeString(path, read + edge.replace("ordinal\":0", "ordinal\":1")
+                + returning.replace("ordinal\":1", "ordinal\":2"));
+        assertEquals(3, HardwareTimingStreamLoader.loadDiscWork(root, manifest).edges().size());
+    }
+
+    @Test
+    void requiresThreeOrderedDiscServicesForOpeningReturn() throws IOException {
+        var root = Files.createDirectory(temporaryDirectory.resolve("opening-return"));
+        var manifestPath = root.resolve("run_manifest.json");
+        Files.writeString(manifestPath, """
+                {"trace_schema":5,"game":"scd","run_id":"opening","source_bk2":"synthetic.bk2",
+                 "segments":[
+                   {"dir":"000-title","kind":"title_screen","trace_profile":"scd_title","bk2_frame_offset":10,"trace_frame_count":4},
+                   {"dir":"001-title","kind":"title_screen","trace_profile":"scd_title","bk2_frame_offset":30,"trace_frame_count":4}],
+                 "transitions":[{"from_segment":0,"to_segment":1,"entry_kind":"opening_return","mode_change_bk2_frame":14}],
+                 "dynamic_art_gap_transitions":[]}
+                """);
+        for (String title : List.of("000-title", "001-title")) {
+            var member = Files.createDirectory(root.resolve(title));
+            Files.writeString(member.resolve("metadata.json"), "{}");
+        }
+        var manifest = TraceRunManifest.load(manifestPath);
+        manifest.validate(root);
+        var timing = root.resolve("hardware_timing.jsonl");
+        String line = """
+                {"event":"hardware_work_completed","raw_frame":%d,"boundary":"%s","kind":"disc_work","ordinal":%d,"submission_fingerprint":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+                """;
+        String opening = line.formatted(15, "disc_program_entry", 0);
+        String bank = line.formatted(20, "disc_data_ready", 1);
+        String returning = line.formatted(30, "disc_program_entry", 2);
+        Files.writeString(timing, opening + bank + returning);
+        assertEquals(3, HardwareTimingStreamLoader.loadDiscWork(root, manifest).edges().size());
+        String diagnostic = "opening run requires OPEN_M, first OPN.STM bank and returning TITLEM services in order";
+        assertDiscWorkRejected(manifest, timing, opening.replace("15", "13") + bank + returning, diagnostic);
+        assertDiscWorkRejected(manifest, timing, opening + bank.replace("disc_data_ready", "disc_program_entry")
+                + returning, diagnostic);
+        assertDiscWorkRejected(manifest, timing, opening + bank + returning.replace("30", "31"), diagnostic);
+        assertDiscWorkRejected(manifest, timing, opening + bank, diagnostic);
     }
 
     @Test
@@ -729,11 +787,11 @@ class TestTraceChaserV5ConsumerContract {
         assertEquals("Invalid Sonic CD transition at segment 1", failure.getMessage());
     }
 
-    private static void assertStageReadinessRejected(TraceRunManifest manifest, Path path, String stream,
+    private static void assertDiscWorkRejected(TraceRunManifest manifest, Path path, String stream,
                                                      String diagnostic) throws IOException {
         Files.writeString(path, stream);
         var failure = assertThrows(IOException.class,
-                () -> HardwareTimingStreamLoader.loadStageEntries(path.getParent(), manifest));
+                () -> HardwareTimingStreamLoader.loadDiscWork(path.getParent(), manifest));
         assertTrue(failure.getMessage().contains(diagnostic), failure::getMessage);
     }
 
@@ -742,17 +800,20 @@ class TestTraceChaserV5ConsumerContract {
             case "com.openggf.trace.TraceData.load" -> TraceData.load(root);
             // The portable pack names the stream parser. Exercise it through replay's coordinator.
             case "com.openggf.trace.timing.VIntServiceTimingStreamLoader.load" -> readVIntService(root);
-            case "com.openggf.trace.timing.HardwareTimingStreamLoader.loadStageEntries" -> {
+            case "com.openggf.trace.timing.HardwareTimingStreamLoader.loadDiscWork" -> {
                 var manifest = TraceRunManifest.load(root.resolve("run_manifest.json"));
                 manifest.validate(root);
-                var schedule = HardwareTimingStreamLoader.loadStageEntries(root, manifest);
+                var schedule = HardwareTimingStreamLoader.loadDiscWork(root, manifest);
                 var member = manifest.segments().get(1);
                 var fade = SpecialStageFadeTimingPort.load(root.resolve(member.dir()), member.traceFrameCount(), true);
                 List<Integer> lagRows = new ArrayList<>();
                 for (int row = 0; row < member.traceFrameCount(); row++) {
                     if (fade.admitSpecialStageFadeLag(row, true)) lagRows.add(row);
                 }
-                yield new CdTimingObservations(schedule.edges(), lagRows);
+                var setup = SpecialResultsSetupTimingPort.load(root,
+                        List.of(new SpecialResultsSetupTimingPort.Gap(44, 71)), true).setups().getFirst();
+                yield new CdTimingObservations(schedule.edges(), lagRows,
+                        List.of(setup.lagRows(), setup.endRow(), setup.fingerprint()));
             }
             case "com.openggf.trace.TraceRunManifest.load+validate" -> {
                 TraceRunManifest manifest = TraceRunManifest.load(root.resolve("run_manifest.json"));
@@ -768,7 +829,36 @@ class TestTraceChaserV5ConsumerContract {
         };
     }
 
-    private record CdTimingObservations(List<?> edges, List<Integer> lagRows) {}
+    private record CdTimingObservations(List<?> edges, List<Integer> lagRows, List<?> resultsSetup) {}
+
+    @Test
+    void rejectsInvalidResultsSetupBeforeReplay() throws IOException {
+        String file = "special_results_setup_timing.jsonl";
+        var lines = Files.readAllLines(PACK.resolve("fixtures/accept-cd-entry").resolve(file));
+        var first = lines.get(0) + "\n";
+        var last = lines.get(1) + "\n";
+        var end = lines.get(2) + "\n";
+        var root = Files.createDirectory(temporaryDirectory.resolve("invalid-results-setup"));
+        var path = root.resolve(file);
+        var bounds = List.of(new SpecialResultsSetupTimingPort.Gap(44, 71));
+        for (var invalid : Map.of(
+                first.replace("\"raw_frame\":69", "\"raw_frame\":43") + last + end, "outside the results setup gap",
+                last + first + end, "setup lag rows must be consecutive and ordered",
+                first.replace("vint_lag", "vint_results") + last + end, "has invalid handler",
+                first + end, "results setup end must follow its last lag").entrySet()) {
+            Files.writeString(path, invalid.getKey());
+            var failure = assertThrows(IOException.class, () -> SpecialResultsSetupTimingPort.load(root, bounds, true));
+            assertTrue(failure.getMessage().contains(invalid.getValue()), failure::getMessage);
+        }
+        Files.writeString(path, last + end);
+        var port = SpecialResultsSetupTimingPort.load(root, bounds, true);
+        assertThrows(IOException.class, () -> port.validateDiscIdentity("other program"));
+        port.beginResultsSetupRow(69);
+        var failure = assertThrows(IllegalStateException.class,
+                () -> port.admitResultsSetup(0, port.setups().getFirst().fingerprint()));
+        assertTrue(failure.getMessage().contains("BK2 row 69"), failure::getMessage);
+        assertThrows(IOException.class, () -> SpecialResultsSetupTimingPort.load(root, List.of(), false));
+    }
 
     @Test
     void rejectsInvalidCdFadeTimingBeforeReplay() throws IOException {

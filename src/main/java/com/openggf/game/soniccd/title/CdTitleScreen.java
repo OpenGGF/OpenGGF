@@ -3,9 +3,18 @@ package com.openggf.game.soniccd.title;
 import com.openggf.control.InputHandler;
 import com.openggf.control.PlayerInputState;
 import com.openggf.game.TitleScreenProvider;
+import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.soniccd.CdDiscWork;
+import com.openggf.game.soniccd.CdNativeFile;
 import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
 import com.openggf.game.soniccd.program.CdSceneCoordinator;
+import com.openggf.game.timing.DiscWorkRole;
+import com.openggf.game.timing.HardwareServiceBoundary;
+import com.openggf.game.timing.HardwareWorkHandle;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.Objects;
 
 /**
@@ -17,8 +26,11 @@ public final class CdTitleScreen implements TitleScreenProvider {
     private final CdProgramScreenRenderer renderer = new CdProgramScreenRenderer();
     private CdTitleAssets assets;
     private CdTitleProgram program;
+    private GameplayModeContext openingReturnRuntime;
+    private HardwareWorkHandle openingReturnEntry;
     private State state = State.INACTIVE;
     private TitleScreenAction action = TitleScreenAction.OTHER;
+    private boolean dataSelectRequested;
 
     public CdTitleScreen(CdSceneCoordinator coordinator) {
         this.coordinator = Objects.requireNonNull(coordinator, "coordinator");
@@ -26,18 +38,27 @@ public final class CdTitleScreen implements TitleScreenProvider {
 
     @Override
     public void initialize() {
+        dataSelectRequested = false;
+        openingReturnRuntime = null;
+        openingReturnEntry = null;
         if (assets == null) assets = new CdTitleAssets(coordinator.data());
         coordinator.titleStarting();
+        boolean returningFromOpening = coordinator.consumeOpeningReturn();
         // Lane TA: a program loop IPX runs without .GameLoop (TimeAttack, IPX.asm:1214-1238) passes
         // through this host without running the title.
         TitleScreenAction resume = coordinator.consumeResume();
         if (resume != null) {
+            if (returningFromOpening) throw new IllegalStateException("The natural opening must return to a fresh title");
             program = null;
             action = resume;
             state = State.EXITING;
             return;
         }
         program = new CdTitleProgram(assets, coordinator.flow().titleFlags());
+        if (returningFromOpening) {
+            openingReturnRuntime = Objects.requireNonNull(SessionManager.getCurrentGameplayMode(),
+                    "Opening return requires its production gameplay runtime");
+        }
         // SPCmd_LoadTitle plays CDDA_TITLE once with MSCPLAY1 (CD System Program/SPX.asm:1114-1117).
         com.openggf.game.GameServices.audio().playMusic(com.openggf.game.soniccd.audio.CdSubCpuAudio.commandId("SCMD_TITLEMUS"));
         renderer.reset();
@@ -48,14 +69,45 @@ public final class CdTitleScreen implements TitleScreenProvider {
     @Override
     public void update(InputHandler input) {
         if (state != State.ACTIVE || program == null) return;
+        if (openingReturnEntry != null && !admitOpeningReturn()) return;
         var logical = input.logical();
         program.frame(pad(logical.player1()), pad(logical.player2()));
+        if (openingReturnRuntime != null) prepareOpeningReturn();
         // ObjMenu_PlayRingSound queues FM_RING for the cheats (Title Screen/Objects/Menu/Main.asm:476-478).
         for (var sound : program.drainSounds()) com.openggf.game.GameServices.audio().playSfx(com.openggf.audio.GameSound.RING);
         if (program.done()) {
-            action = coordinator.titleExited(program.exitCode());
+            int code = program.exitCode();
+            dataSelectRequested = com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive()
+                    && (code == com.openggf.game.soniccd.program.CdProgramFlow.EXIT_NEW_GAME
+                    || code == com.openggf.game.soniccd.program.CdProgramFlow.EXIT_LOAD_GAME);
+            action = dataSelectRequested ? TitleScreenAction.ONE_PLAYER : coordinator.titleExited(code);
             state = State.EXITING;
         }
+    }
+
+    private void prepareOpeningReturn() {
+        // Start has completed its boot setup and armed its first wait (Title Screen/Main.asm:132-202).
+        // SPCmd_LoadTitle loads both title files, with TITLEM as the primary MMD (SPX.asm:1102-1122).
+        if (program.phase() != CdTitleProgram.Phase.ENABLE || program.servicedVInts() != 0) {
+            throw new IllegalStateException("Opening return requires the first prepared TITLEM wait");
+        }
+        try {
+            var file = coordinator.disc().assets().entry(CdNativeFile.TITLEMAIN);
+            var work = CdDiscWork.resolve(file, DiscWorkRole.RUN_MMD);
+            openingReturnEntry = openingReturnRuntime.hardwareTiming().submit(work.preparedDiscWorkSubmission());
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
+    }
+
+    private boolean admitOpeningReturn() {
+        openingReturnRuntime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_PROGRAM_ENTRY);
+        var timing = openingReturnRuntime.hardwareTiming();
+        if (!timing.isReady(openingReturnEntry)) return false;
+        timing.claim(openingReturnEntry);
+        openingReturnEntry = null;
+        openingReturnRuntime = null;
+        return true;
     }
 
     /**
@@ -78,6 +130,8 @@ public final class CdTitleScreen implements TitleScreenProvider {
     @Override
     public void reset() {
         program = null;
+        openingReturnRuntime = null;
+        openingReturnEntry = null;
         state = State.INACTIVE;
     }
 
@@ -93,6 +147,8 @@ public final class CdTitleScreen implements TitleScreenProvider {
 
     @Override public int startZoneIndex() { return coordinator.titleStartZone(); }
     @Override public int startActIndex() { return coordinator.titleStartAct(); }
+
+    public boolean dataSelectRequested() { return dataSelectRequested; }
 
     /** The running program, for tests. */
     public CdTitleProgram program() { return program; }

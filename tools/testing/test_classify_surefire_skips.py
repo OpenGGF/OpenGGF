@@ -168,6 +168,21 @@ class CheckedInPolicyTests(unittest.TestCase):
         for r in pol["rules"]:
             self.assertNotIn("*", r["match"])
 
+    def test_canonical_opening_return_skips_only_without_the_disc(self):
+        pol = csk.load_policy(POLICY)
+        prefix = "com.openggf.game.soniccd.TestSonicCdRunChain#"
+        skipped = {prefix + method: "USA disc absent" for method in (
+            "openingMovieReturnsNaturallyToTitle",
+            "openingMovieDetectsAlteredReturningTitleCounter",
+        )}
+        for present, expected_bucket in ((False, "allowed"), (True, "required_skipped")):
+            with self.subTest(soniccd_disc=present):
+                result = csk.classify(skipped, pol, {"soniccd_disc": present})
+                self.assertEqual(set(skipped), {case["identity"] for case in result[expected_bucket]})
+                self.assertTrue(all(case["category"] == "optional-fixture"
+                                    and case["input"] == "soniccd_disc" for case in result[expected_bucket]))
+                self.assertTrue(all(not cases for bucket, cases in result.items() if bucket != expected_bucket))
+
     def test_release_runner_never_treats_gl_tests_as_optional(self):
         pol = csk.load_policy(POLICY)
         gl = [r for r in pol["rules"] if r["category"] == "gl-context"]

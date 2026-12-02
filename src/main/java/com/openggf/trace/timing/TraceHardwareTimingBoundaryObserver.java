@@ -32,9 +32,9 @@ public final class TraceHardwareTimingBoundaryObserver
     }
 
     /** Adapter for the disc load continuation, whose first iteration owns its own service. */
-    public HardwareTimingBoundaryObserver stageLoadEntryOnly() {
+    public HardwareTimingBoundaryObserver discWorkOnly() {
         return boundary -> {
-            if (boundary == HardwareServiceBoundary.STAGE_LOAD_ENTRY && replayPort.stageEntryDue()) {
+            if (boundary.isDiscWork() && replayPort.discWorkDue()) {
                 onBoundary(boundary);
             }
         };

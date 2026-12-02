@@ -867,7 +867,7 @@ function Validate-FileSizePolicyForFiles([string[]]$Files, [scriptblock]$SizeRes
             continue
         }
         $fileName = [System.IO.Path]::GetFileName($path)
-        if ($fileName -cin @("vint_service_timing.jsonl", "special_stage_fade_timing.jsonl") -and
+        if ($fileName -cin @("vint_service_timing.jsonl", "special_stage_fade_timing.jsonl", "special_results_setup_timing.jsonl", "title_lag_timing.jsonl") -and
                 $path.StartsWith("src/test/resources/traces/", [StringComparison]::Ordinal)) {
             Add-ValidationError "``$path`` is an uncompressed trace payload (${size} bytes). Capture with TraceChaser's default compression and commit the ``.gz`` instead."
         }

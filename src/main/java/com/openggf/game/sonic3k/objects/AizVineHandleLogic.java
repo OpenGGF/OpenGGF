@@ -8,6 +8,7 @@ import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.physics.Direction;
 import com.openggf.physics.TrigLookupTable;
+import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 
@@ -286,7 +287,7 @@ final class AizVineHandleLogic {
         // and only slope gravity could change it.
         player.setPinballMode(false);
         player.setPinballSpeedLock(false);
-        player.setSpindash(false);
+        SpinDashState.cancelCharge(player);
         ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(player);
         // ROM grab path (sonic3k.asm:46779-46783 loc_22302) writes only:
         //   move.b #3, object_control(a1)

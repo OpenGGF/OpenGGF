@@ -23,6 +23,7 @@ import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
+import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
@@ -217,8 +218,7 @@ public final class ToxomisterCloudInstance extends AbstractObjectInstance
             expire();
             return;
         }
-        // cmpi.b #9,anim(a1) / beq loc_8FE82: the spindash escape, which also scatters the puffs.
-        if (player.getAnimationId() == Sonic3kAnimationIds.SPINDASH.id()) {
+        if (escapedWithDash(player)) {
             escapedBySpindash = true;
             scatterFacingLeft = player.getDirection() == com.openggf.physics.Direction.LEFT;
             expire();
@@ -232,6 +232,20 @@ public final class ToxomisterCloudInstance extends AbstractObjectInstance
         motion.y = player.getCentreY() & 0xFFFF;
         applySlowDown(player);
         drainRing(player);
+    }
+
+    private boolean escapedWithDash(PlayableEntity player) {
+        if (player instanceof AbstractPlayableSprite sprite) {
+            var rules = sprite.getGameRules();
+            var capability = rules == null ? null : rules.playerCapability();
+            if (capability != null && !capability.spindashEnabled()) {
+                // CD's walking animation can use byte 9. Only a completed timed spin dash
+                // scatters the puffs. A no-dash donor still has Check_LRControllerShake.
+                return capability.timedChargeMoves() && SpinDashState.releasedTimedDash(sprite);
+            }
+        }
+        // cmpi.b #9,anim(a1) / beq loc_8FE82.
+        return player.getAnimationId() == Sonic3kAnimationIds.SPINDASH.id();
     }
 
     /** {@code Check_LRControllerShake} (sonic3k.asm:179972-179991). */

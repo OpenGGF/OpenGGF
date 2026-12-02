@@ -101,6 +101,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
                 case "s1" -> SonicConfiguration.SONIC_1_ROM;
                 case "s2" -> SonicConfiguration.SONIC_2_ROM;
                 case "s3k" -> SonicConfiguration.SONIC_3K_ROM;
+                case "scd" -> SonicConfiguration.SONIC_CD_DISC;
                 default -> throw new IllegalArgumentException("Unknown donor game: " + settings.donor());
             };
             config.setSessionOverride(donorKey, settings.donorRom().toAbsolutePath().toString());
@@ -400,7 +401,12 @@ public final class GameplayCaptureSession implements AutoCloseable {
             }
             com.openggf.level.LevelCameraInitialization.recenterPositionedEntry(level);
             level.initLevelEventsForLevel();
-            level.updateObjectPositions();
+            // Level/loc_6468 (sonic3k.asm:7880-7899) owns the initial
+            // sprite walk. A second ordinary object tick here would advance
+            // the positioned world before any LevelLoop input is admitted.
+            if (showTitleCard || startAtTitle || !level.hasPendingInitialProcessSpritesPass()) {
+                level.updateObjectPositions();
+            }
         }
         if (settings.rings() != null) {
             // Declared capture setup: the ring count the route carried in. A boss filmed from a
@@ -414,6 +420,16 @@ public final class GameplayCaptureSession implements AutoCloseable {
             // Declared inherited End_of_level_flag, once after checkpoint/position/ring setup.
             // Production writers remain authoritative on subsequent steps.
             GameServices.gameState().setEndOfLevelFlag(true);
+        }
+
+        // loc_6468 (sonic3k.asm:7880-7899) completes the positioned entry's
+        // initial object pass before LevelLoop (7916-7927) admits input and
+        // increments Level_frame_counter. Positioned logs begin after seed
+        // and setup. Legacy unpositioned logs include a pre-arm setup row
+        // that also establishes their previous held buttons.
+        if (!showTitleCard && !startAtTitle && (settings.startX() != null || settings.startY() != null)
+                && level.consumePendingInitialProcessSpritesPass()) {
+            com.openggf.level.LevelSpritePresentation.prepare(level, GameServices.sprites());
         }
     }
 

@@ -142,6 +142,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	// Main.asm:69-86, 946-1121) and the Up/Down press edges its double tap reads.
 	// Both bytes stay zero in every game without the rule.
 	private int chargeTimer;
+	boolean releasedTimedDash;
 	private int lookMode;
 	private boolean upPrevious, downPrevious;
 	private boolean inputUpPress, inputDownPress;
@@ -301,6 +302,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		latchedTilt = 0;
 		deathElapsedFrames = 0;
 		chargeTimer = 0;
+		releasedTimedDash = false;
 		lookMode = 0;
 		upPrevious = false;
 		downPrevious = false;
@@ -549,6 +551,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	@Override
 	public void handleMovement(boolean up, boolean down, boolean left, boolean right, boolean jump, boolean testKey,
 			boolean speedUp, boolean slowDown) {
+		releasedTimedDash = false;
 		PlayerStageRoutines startRoutines = stageRoutinesOrNull();
 		if (startRoutines != null) startRoutines.beforePlayerRoutine(sprite);
         // S3K loc_125C6 / loc_15828 dispatch before all normal-control work.
@@ -1622,6 +1625,9 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		sprite.setYSpeed((short) ((postBoundaryGSpeed * TrigLookupTable.sinHex(hexAngle)) >> 8));
 
 		sprite.setRolling(true);
+		// The ROM's radius/status writes leave x_pos fixed. On walls the
+		// engine changes the sprite width, so anchor the centre before AnglePos.
+		sprite.setCentreXPreserveSubpixel(postBoundaryCentreX);
 
 		com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.SPINDASH_RELEASE, audioManager);
 		com.openggf.game.mutators.PlayableAudioEvents.spindashReleased(sprite);
@@ -1630,11 +1636,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		sprite.updateSensors(originalX, originalY);
 		doPublishedAnglePos();
 		if (!sprite.getAir()) {
-			// ROM's release path runs LevelBound + AnglePos but not SpeedToPos;
-			// the first rolling displacement happens on the next MdRoll frame.
-			// Keep the temporary velocity from moving the player horizontally
-			// through the engine's attachment pass.
-			sprite.setCentreXPreserveSubpixel(postBoundaryCentreX);
+			// Release runs AnglePos without SpeedToPos (loc_11D6C, sonic3k.asm:23826-23830;
+			// loc_1AD8C, s2.asm:37695-37698). Preserve its whole-pixel wall snap
+			// (loc_EE40, sonic3k.asm:18991-18997; loc_1E41A, s2.asm:43205-43210).
+			// Only restore the temporarily derived velocity.
 			sprite.setGSpeed(postBoundaryGSpeed);
 			sprite.setXSpeed(postBoundaryXSpeed);
 			sprite.setYSpeed(postBoundaryYSpeed);
@@ -3560,8 +3565,17 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// S3K uses movingCrouchThreshold ($100) as the roll speed threshold;
 		// below that speed, down enters crouch (handled in updateCrouchState).
 		PlayerMovementRules movementRules = playerMovementRulesOrNull();
-		int rollThreshold = (movementRules != null && movementRules.groundPose().movingCrouchThreshold() > 0)
-				? movementRules.groundPose().movingCrouchThreshold() : minStartRollSpeed;
+		int movingCrouchThreshold = movementRules == null ? 0 : movementRules.groundPose().movingCrouchThreshold();
+		// Player_ChkWalk (sonic3k.asm:23281-23285) and Tails' loc_14FAA
+		// (sonic3k.asm:28521-28525) clear Duck when Down and both horizontal
+		// buttons are clear. Roll owns this write even on a slope or during move_lock.
+		if (movingCrouchThreshold > 0 && !inputDown && !inputRawLeft && !inputRawRight
+				&& sprite.getAnimationProfile() instanceof ScriptedVelocityAnimationProfile profile
+				&& profile.getDuckAnimId() >= 0 && sprite.getAnimationId() == profile.getDuckAnimId()
+				&& profile.getWalkAnimId() >= 0) {
+			sprite.setAnimationId(profile.getWalkAnimId());
+		}
+		int rollThreshold = movingCrouchThreshold > 0 ? movingCrouchThreshold : minStartRollSpeed;
 		if (Math.abs(gSpeed) < rollThreshold) return;
 		// ROM roll-entry tests the held controller bits directly, not the
 		// move_lock-filtered left/right movement inputs. In S3K, move_lock only
@@ -4059,6 +4073,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			}
 			// Full charge: release toward the facing with MoveRollRight/Left, then Settle.
 			chargeTimer = 0;
+			releasedTimedDash = true;
 			com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.SPINDASH_RELEASE, audioManager);
 			com.openggf.game.mutators.PlayableAudioEvents.spindashReleased(sprite);
 			if (sprite.getDirection() == Direction.LEFT) {

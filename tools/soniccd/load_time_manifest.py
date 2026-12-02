@@ -7,7 +7,7 @@ makes. With --fast it also writes soniccd-fast-v1.json, the copy FAST reads, whi
 afterwards (as s3k-fast-v1.json is); regenerate only the measured file once the copy has been tuned.
 The two kinds are the owner-approved normal-play load kinds (contract section "2026-11-13 extension:
 Sonic CD normal-play load kinds"):
-  scd_stage_load  one stage load, LevelStart from .ClearFlowers (Level/Main.asm:182) to
+  cd_level_init  one stage load, LevelStart from .ClearFlowers (Level/Main.asm:182) to
                   Level_MainLoop's first VSync (:333-335): the row-0 levelVIntCounter minus iteration
                   1's V-INT. Keyed by the stage file (ISO extent, byte length) and the PLC list
                   LoadLevelData queues for the entry (Palmtree Panic/Load Level Data.asm:37-48): 0 on a
@@ -60,7 +60,7 @@ def fingerprint(kind, rom, length, dest, dest_length, variant, modules):
 
 
 def stage_fingerprint(entry, plc_list):
-    return fingerprint("SCD_STAGE_LOAD", entry["lba"], entry["size"], plc_list, 0, "LoadLevelData", 0)
+    return fingerprint("CD_LEVEL_INIT", entry["lba"], entry["size"], plc_list, 0, "LoadLevelData", 0)
 
 
 def sectors(size):
@@ -132,7 +132,7 @@ def build(native_root, media_root):
         for s in stages:
             file = disc.files[f"{s['stage']}__.MMD;1"]
             for source in s["sources"]:
-                add("scd_stage_load", stage_fingerprint(file, 0), s["rowZeroVIntCounter"] - 1, source)
+                add("cd_level_init", stage_fingerprint(file, 0), s["rowZeroVIntCounter"] - 1, source)
         # Re-entries inside one probe run; the run's first entry is the shared New Game prefix (fixtures cover it).
         first = {}
         for r in flows:
@@ -146,7 +146,7 @@ def build(native_root, media_root):
             if r["spawnModeAtClear"] != 0:
                 image = disc.read(file["lba"] * 2048, file["size"])
                 plc = section_init_plc(stage, image, r["cameraXAtLoad"])
-            add("scd_stage_load", stage_fingerprint(file, plc), r["rowZeroVIntCounter"] - 1,
+            add("cd_level_init", stage_fingerprint(file, plc), r["rowZeroVIntCounter"] - 1,
                 r["source"].rsplit("/", 1)[0] + "@" + str(r["levelFrames1Frame"]))
         for r in reads:
             # Which stream a run reads is its route (rehost-programs/README.md): the opening from the title's

@@ -101,8 +101,17 @@ rewind; the destroyed-parent witness does not establish that inherited case.
 The Clamer constructor probe still requires a live Clamer before its hook can run.
 
 Sonic CD donor hosting (2026-11-16): the existing [stage matrix](../architecture/validation/levels/scd-stages.md#cartridge-donor-hosting-2026-11-16)
-records six cartridge-character R11A movement combinations and inherited full-route,
-period, team and viewport gaps. This does not advance plain-Sonic native frontiers.
+records six cartridge-character R11A movement combinations, a Sonic 1 peel-out
+witness and reverse-direction boot coverage for the three cartridge games.
+That reverse coverage includes Green Hill's timed dash with disc FM audio and
+Marble Garden's timed dash-trigger arming. The
+[Mushroom Hill vine](../architecture/validation/levels/s3k-mhz-act1.md#sticky-vine-with-donated-movement),
+[Death Egg turbine](../architecture/validation/levels/s3k-dez-act1.md#donor-coverage-for-the-turbine-route),
+[IceCap segment column](../architecture/validation/levels/s3k-icz-act1.md#segmented-column-donor-contact),
+[Lava Reef dash lift](../architecture/validation/levels/s3k-lrz-act1.md#dash-lift-with-donated-movement)
+and [Toxomister gas](../architecture/validation/levels/s3k-lrz-act2.md#toxomister-escape-with-donated-movement)
+now have focused donor coverage. Full donated routes, periods, teams and
+viewports remain open.
 
 Sonic CD stages (2026-11-13): the [Sonic CD stage matrix](../architecture/validation/levels/scd-stages.md)
 records, for all 70 USA stage programs, which are certified by a native full-act

@@ -17,6 +17,8 @@ import com.openggf.game.sonic3k.objects.bosses.MhzEndBossArenaHelperInstance;
 import com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState;
 import com.openggf.game.sonic3k.scroll.SwScrlMhz;
 import com.openggf.level.Level;
+import com.openggf.level.LevelManager;
+import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.level.scroll.M68KMath;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
@@ -34,6 +36,7 @@ import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -48,6 +51,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static com.openggf.level.scroll.M68KMath.negWord;
 import static com.openggf.level.scroll.M68KMath.unpackBG;
 import static com.openggf.level.scroll.M68KMath.unpackFG;
@@ -249,6 +259,76 @@ class TestSonic3kMHZEvents {
                 .count();
         assertEquals(1, minibossCount,
                 "MHZ1_ScreenEvent should AllocateObject and install Obj_MHZMiniboss when the camera reaches $4298/$0710");
+    }
+
+    @Test
+    void act1BackgroundEventRequestsRomSeamlessAct2ReloadWhenResultsSignalArrives() {
+        HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 0)
+                .startPosition((short) 0x4400, (short) 0x0710)
+                .startPositionIsCentre()
+                .build();
+
+        Sonic3kLevelEventManager manager =
+                (Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider();
+        manager.signalActTransition();
+        Sonic3kMHZEvents events = spy(getMhzEvents());
+        LevelManager level = mock(LevelManager.class, delegatesTo(GameServices.level()));
+        doReturn(level).when(events).levelManager();
+        // Inspect the request at the synchronous ScreenEvents handoff.
+        // The separate reload test executes the request on the real level.
+        doNothing().when(level).applySynchronousScreenEventTransition(any());
+        assertTrue(events.isActTransitionFlagActive(),
+                "Obj_LevelResultsCreate should route Events_fg_5 through the MHZ event handler");
+
+        events.update(0, 1);
+
+        var requestCaptor = ArgumentCaptor.forClass(SeamlessLevelTransitionRequest.class);
+        verify(level).applySynchronousScreenEventTransition(requestCaptor.capture());
+        SeamlessLevelTransitionRequest request = requestCaptor.getValue();
+        assertNotNull(request,
+                "MHZ1_BackgroundEvent should request the seamless act reload when Events_fg_5 is set");
+        assertEquals(SeamlessLevelTransitionRequest.TransitionType.RELOAD_TARGET_LEVEL, request.type(),
+                "MHZ1_BackgroundEvent should reload the target level data like Current_zone_and_act=$0701");
+        assertEquals(Sonic3kZoneIds.ZONE_MHZ, request.targetZone(),
+                "MHZ1_BackgroundEvent should keep the current zone when moving to Act 2");
+        assertEquals(1, request.targetAct(),
+                "MHZ1_BackgroundEvent should request Mushroom Hill Act 2");
+        assertEquals(-0x4200, request.playerOffsetX(),
+                "MHZ1_BackgroundEvent should subtract $4200 from both players during the reload");
+        assertEquals(-0x4200, request.cameraOffsetX(),
+                "MHZ1_BackgroundEvent should subtract $4200 from camera X during the reload");
+        assertEquals(0, request.playerOffsetY(),
+                "MHZ1_BackgroundEvent should not vertically offset players during the reload");
+        assertTrue(request.preserveMusic(),
+                "MHZ1_BackgroundEvent should preserve the Act 2 music already started by the results path");
+        assertTrue(request.preserveLevelGamestate(),
+                "Load_Level must retain the live Obj_LevelResults ring/time globals");
+        assertTrue(request.preserveEndOfLevelActive(),
+                "the carried results owner keeps _unkFAA8 active across Load_Level");
+        assertTrue(request.preserveOffsetCameraPosition(),
+                "MHZ subtracts $4200 from the live camera and does not recenter it from Player_1");
+        assertEquals(request.postTransitionMinX(), request.postTransitionMinXTarget(),
+                "the engine target must mirror ROM's single Camera_Min_X_pos word");
+        assertEquals(request.postTransitionMaxX(), request.postTransitionMaxXTarget(),
+                "the engine target must mirror ROM's single Camera_Max_X_pos word");
+        assertTrue(request.resetLevelGamestateAtInLevelTitleCardDisplay(),
+                "the carried results globals reset only when the in-level Act 2 title card is displayed");
+        assertEquals(com.openggf.game.TitleCardResetGates.NATIVE_WAIT_GATE,
+                request.inLevelTitleCardResetAdditionalDispatches(),
+                "the retained title waits for its own children's movement latch");
+        assertEquals(0, request.inLevelTitleCardExitAdditionalDispatches(),
+                "retained title retirement publishes the flag directly");
+        assertFalse(request.showInLevelTitleCard(),
+                "the reload must leave title publication to the carried results object");
+        assertTrue(request.preserveEndOfLevelFlag(),
+                "Load_Level preserves the results and title completion flags");
+        assertFalse(events.isActTransitionFlagActive(),
+                "MHZ1_BackgroundEvent should clear Events_fg_5 after consuming the transition signal");
+        assertFalse(events.isBossFlag(),
+                "MHZ1_BackgroundEvent should clear Boss_flag after queuing the Act 2 reload");
+        assertEquals(0, events.getSpecialEventsRoutine(),
+                "MHZ1_BackgroundEvent should clear Special_events_routine after queuing the Act 2 reload");
     }
 
     @Test

@@ -126852,6 +126852,163 @@ ended `VERDICT INCOMPLETE` before starting tests. Preparation took 99.04 s.
 Maven admission used the remaining wall budget (777.89 s measured queue
 wait). No ROM inputs were missing.
 
+## 2026-12-01 - Sonic CD boss clear into the next round
+
+TraceChaser `e6990d908` rejected the USA campaign at R13D → R31A. On
+`e26b88975`, `bizhawk-headless/run.sh --scd-run` recorded R11A, R12A, R13D
+and R31A. IPX `RunBossLevel` returns to the campaign sequence after the Act
+3 clear (`IPX.asm:606-629`). `RunR4` and `RunR5` then start the next round's
+Act 1 Present (`IPX.asm:211-234`). The between-round save temporarily uses
+Word RAM (`WriteSaveData`, `IPX.asm:1438-1475`). The producer identifies a
+loaded MMD by its executable entry (`RunMMD`, `IPX.asm:1319-1321`).
+
+`python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestSonicCdRunChain`
+with the scratch `soniccd.run.root` on the OpenGGF boss-boundary worktree
+over `816a077287` admitted R12A at BK2 6948, R13D at 11625 and R31A at
+15059. Physical replay ended at row 15599 with zero comparison errors.
+All four segments included empty lost-V-INT streams. The separate R51B
+lost-V-INT control dropped event 1651 and reported a counter mismatch on
+segment row 1652, with native 1699 and engine 1700.
+
+Moving only the R31A readiness release from 15059 to 15058 in a scratch
+copy produced one error at BK2 row 15058. Replay observed `LEVEL` there
+and expected its first iteration at 15059. Both canonical warps passed
+in that invocation. The canonical run and strict R11A/R51A checks also
+passed on the baseline and the boss-boundary worktree.
+
+## 2026-12-01 - Sonic CD backup-RAM Continue through Quartz Quadrant
+
+The approved startup path opens the hash-verified BK2 image through the
+session-local `CdBackupRam` host and uses IPX `LoadGame` (IPX.asm:137-154).
+TraceChaser `c92f4382` recorded R51A from BK2 2212 through 6967 and R52A
+from 7318 through 9697. Replay held the prepared stage for the 350 gap
+rows and serviced the two R51A lost V-INTs and the one R52A lost V-INT.
+
+On the SaveRAM worktree over `b361c6bc`, queued `TestSonicCdRunChain`
+with the full scratch run under `NONE` and `PROFILED` each reported its
+first gameplay error at BK2 9323, native one ring against engine two.
+R52A's first comparable clock was 47 native and 22 or 69 in the engine.
+Opcode-checked native traces found one additional pre-PLC routine-zero
+interrupt on Stage Select, with identical PLC and fade service counts.
+`LostRingMain` tests the absolute clock plus the slot before checking the
+floor (objects/ring.asm:401-417).
+
+On the merged title base `e1615f8c`, the unseeded production Continue
+enters R51A on input row 944. Native first samples R51A on row 2212.
+The title prefix remains open. The focused candidate starts comparison
+at that native stage offset with a production clock of 48 on both sides,
+replays the R52A handoff at 7318 and compares through row 8999. R52A's
+absolute entry clock remains 47 on native and 69 in the engine.
+
+Removing R51A lost V-INT 1369 reported native 1417 against engine 1418
+at BK2 row 3582. The R52A `RunMMD` completion uses `disc_work` at
+`disc_program_entry`. Moving the recorded edge from 7318 to 7317
+now fails verified run-plan binding at disc-work ordinal 0. The full
+movie remains the optional failing witness.
+See the [startup contract and witness command](../architecture/plans/2026-11-30-sonic-cd-trace-parity.md#sonic-cd-v5-movie-backup-ram-start).
+
+## 2026-12-01 — Sonic CD SPMM results setup and R12A return
+
+The merged fade-lag replay stopped at results entry on BK2 14267 / 11243
+(failed / won), 22 rows early. Execute callbacks in both USA movies qualify
+24 ordinary `VInt_StageOver` fade services (14246–14269 / 11222–11245).
+`Results` returns from `FadeToWhite` and completes the SPSS handshake on
+that final service row. The next 19 physical rows execute SPMM `VInt_Lag`
+during variable/display initialization, resident results and extra-player
+art decoding, and base tilemap construction. The arm call shares the last
+lag row, then `VInt_Results` first services 14289 / 11265. Sources are
+`Results` (Special Stage/Main.asm:281–353), `VInterrupt` (884–905),
+`VInt_Lag` (999–1007) and `FadeToWhite` (2409–2468). These counts measure the
+movies and do not determine setup duration in the engine.
+
+With the approved run-root setup companion, a production diagnostic on
+develop base `816a077287` reached native results entry in both visits. Its
+next first discrepancies were the failed visit's missing playable R12A
+entry at 15244 and the won visit's first tally at 11289 (native score $3FC,
+engine $3E8). The first tally follows the final fade wait and precedes the
+next VSync in `Results_MainLoop` (Special Stage/Main.asm:360–374).
+`RunLevel` resumes the next MMD after SPMM returns (CD Initial Program/IPX.asm:586–600).
+`LevelStart` installs its own title object before its first loop wait
+(Level/Main.asm:271–275,318–335). The CD return now uses that level-owned
+presentation and the existing `scd_stage_load` admission. Campaign state
+remains live throughout the transition.
+
+The next production diagnostic matched the failed visit through BK2 16999
+and the won visit through 12599, both movie ends. The R12A entries were
+15244 with mask $00 and 12219 with mask $01. The `TestSonicCdRunChain`
+candidate selector runs the same physical driver and comparators against
+the explicit local capture root.
+
+### Canonical Sonic CD special-stage visits
+
+Two owner-approved BizHawk 2.11 campaign captures now live under
+`src/test/resources/traces/scd/runs/`. Each uses the existing level,
+special-stage, results and return layout, with its original controller
+movie and timing companions. The approved stored-byte inventories contain
+17 files per visit, all copied without modification. Their aggregate
+SHA-256 values are
+`a3d93d0f9ca5831a2d8ec8882beb7b76a12a43b44bd75a55442a5c8ccbc8fea9`
+for the failed visit and `abb4cce5ab11eb3376497c235dd48e433ea7bbd7daf0543be93fd70590910ee1` for the won visit.
+`TestSonicCdRunChain` uses both committed visits by default and creates
+its altered X observation in a temporary copy of the failed visit. The
+user-supplied USA disc remains the replay prerequisite.
+
+## 2026-12-01 — Sonic CD title to New Game
+
+Base `5e3550a96e`. The external USA candidate starts its comparison at
+TITLEM's first armed VSync, BK2 1332. TraceChaser recapture reproduced the
+same bytes twice. Across 594 title rows there are 420 ordinary services and
+174 lag entries. The title returns New Game at row 1925. The R11A
+RunMMD readiness edge is at its first routine-$08 V-INT on row 2388.
+The movie ends after row 2499. The 462 intervening physical rows drive
+production; the comparison spans contain 594 title and 112 stage rows.
+
+A focused integrated JUnit diagnostic against this worktree's Maven build
+matched through movie end, including the actual title return and first R11A
+iteration. Its first harness failure was at BK2 1927: the title-complete
+predicate became false one row after gap entry. Keeping completion latched
+across the gap corrected the coordinator. Corrupting the first observed
+counter or removing a lag entry produced a comparison failure. Placing lag on
+the first ordinary service failed timing validation. The dedicated timing
+authority guard and interior-lag grammar test passed with the negative
+controls. The comparison column selects no service.
+
+On the exact develop Java sources,
+`python3 tools/testing/maven_queue.py -Dmse=off '-Dtest=TestCdStageDemos#idleTitlePlaysEachOrdinaryDemo' test -B`
+reported one error and no skips. A narrowed headless probe identified R82A
+at completed iteration 21, before the test's Start interruption. The dormant
+presentation checkpoint restores `MmzBigbom.body`, whose dynamic object
+reference is missing. This prevents measuring the R82A return in that test.
+The title replay work does not change the demo or rewind owner.
+
+## 2026-12-01 — Sonic CD opening handoffs
+
+Base `391d31b2a9`. A USA BizHawk 2.11 controller-only capture verified
+the installed opening V-INT vector and executed main-loop, bank-wait,
+buffer, exit and fade routines. IPX (RunMMD, CD Initial Program/IPX.asm:1372-1387)
+waited for one screen-off service after the title returned at BK2 3013
+and another after the film returned at BK2 8778. The services finished at
+3014 and 8779. The host now observes both waits in normal play.
+
+The 91 bank starts spanned 5,394 physical rows in the native run and
+5,393 with the production read profile. Between bank swaps the native
+buffer advances took 3, 11, 18, 26, 33, 41, 48 and 56 rows from each
+full bank's start. Native and production both used a 61-service exit
+wait and eight two-service fade steps. The native last-bank-to-return
+span was 129 rows and production used 127 with the live read profile.
+The file-engine counters show the final read and pending PCM copy
+preceding the completion acknowledged by the main program.
+
+The production second title's first armed VSync moved from BK2 8611 to
+8613. Native services at 8901. Native gained 91 rows between title
+cleanup and opening entry, 74 before the first bank within the opening
+program, one across the sequence of banks, two in the final bank's tail
+and 120 after opening cleanup through the first armed TITLEM service.
+The witnesses distinguish these spans from the translated program's own
+waits. They do not derive a cycle cost from a frame delta. The remaining
+hardware-facing handoff still needs separate timing approval for exact
+continuous replay.
+
 ### 2026-12-01 — Fixture root override authority guard
 
 The `f875283ace` replay baseline failed
@@ -127091,6 +127248,44 @@ failures, errors or skips using the verified ROMs and surfaceless EGL:
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off -Dopenggf.headless.gl=surfaceless-egl "-Dtest=TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestAiz2ForestRingCameraGeneration,TestLevelEntryProvenance#savedAiz1EntryLoadsWithoutThePlaneIntroWhenIntrosAreEnabled" -Dopenggf.surefire.reports=target/surefire-l8-keep-green test -B
 ```
+
+## 2026-12-02 — Sonic CD disc-work timing
+
+V5 uses one recorded CD run-root kind for verified disc preparation. The
+existing regular, title New Game, inter-round boss-clear and SPMM entry
+observations publish RunMMD readiness at their qualified first service.
+SPMM results still use their resident identity and separate V-INT lag
+observations. Normal-play PLC initialization and FMV pacing retain their
+own live profiles. The generic data boundary has conformance coverage.
+Opening, returning TITLEM, ending and demo loads still need matching
+production and native witnesses before they can use a recorded edge.
+
+Root timing payload changes are reviewed separately from the source change.
+The replay proof pairs the existing movie and comparison files with a
+scratch copy of the native timing streams.
+
+## 2026-12-02 — Sonic CD natural opening return
+
+The verified USA cold-title route reaches OPEN_M at physical BK2 row 3105,
+acquires its first OPN.STM bank at 3255, and first services the returning
+TITLEM at 8901. The opening-return run member format compares both titles
+and consumes the intervening physical rows as film provenance.
+
+The opening worktree on develop `9f2a7b8f` measured prepared production
+owners at rows 3014, 3181 and 8778. Their three held spans are 91, 74 and
+123 rows. Native reaches the last bank and observes peer completion at
+8649 and 8701. Production reaches them at 8648 and 8698 after the first
+two releases. Both execute 61 exit services and 16 fade services. The
+remaining three rows are in media delivery and peer completion. Recording
+stops at the first whole bank for stream timing. The next edge belongs to
+TITLEM after ordinary film retirement and the outgoing IPX screen-off wait.
+
+The separate DEMO11A probe reached the first native routine-$08 service at
+row 11012. Using the host's completed-frame contract for deferred loads
+aligns level iteration 1 and Sonic at (64, 1899). Production still observes
+22 V-INTs since stage reset and native observes 48. C4 has the exact
+initialization interrupt observations for its shared admission investigation.
+The opening return introduces no demo-initialization timing input.
 
 ## Pachinko vertical orb lifetime — 2026-12-01
 

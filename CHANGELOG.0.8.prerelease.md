@@ -60,6 +60,8 @@ under the matching area heading; see the
 
 - **Angel Island Act 1 saved returns** select the post-intro resources and
   skip the plane cutscene.
+- Sonic 2 and Sonic 3 & Knuckles retain the terrain wall correction on
+  the frame a spindash releases.
 
 - **Pachinko orbs** leave the board's active object slots when the camera
   moves past their vertical range, freeing the slots for later objects.
@@ -75,6 +77,8 @@ under the matching area heading; see the
 - **Sonic CD user recordings** restart from the selected act and time period.
   Save the run as a BK2 and play it from the Playback Browser with per-frame
   verification and a check against the original disc’s verified content.
+  Closing a headless session releases its replay input, including after a
+  verification mismatch, so the next session can use live controls.
 
 - **Sonic CD time warps** preserve the original landing height when Sonic
   arrives curled and lands in the destination period.
@@ -100,6 +104,9 @@ under the matching area heading; see the
 
 - **Hydrocity's Mega Chopper** counts new directional presses while attached.
   Releasing one direction while holding the other no longer counts toward escape.
+
+- **Death Egg gravity teleporters** apply the native release offset according
+  to whether the midpoint gravity write changed direction.
 
 - **Death Egg retracting springs** honor the collision path selected by their
   subtype. Retail placements keep the rider's current path.
@@ -474,6 +481,9 @@ under the matching area heading; see the
 - **Mushroom Hill Act 2** keeps its entry camera bound until the title
   card that follows the Act 1 results finishes. Sonic can advance when
   the signpost controller opens the bound.
+- **Sonic 3 & Knuckles** clears Duck when Down is released on a slope,
+  so the next jump press takes the cartridge's normal jump path.
+
 - **Mushroom Hill screen events:** the end boss now starts the original timed
   horizontal shake at its final escape threshold, applied once to foreground,
   sprites and render bounds through the native camera copy. Background loop, animation
@@ -554,6 +564,8 @@ under the matching area heading; see the
   can raise lives past 249 and wrap from 255 to 0, where a living Sonic can
   still pause. Dying with 129 or more lives triggers Game Over, as on the disc.
   Live rewind starts a fresh timeline after each time warp or act load.
+  The Metallic Madness Act 2 Present attract demo plays past Bigbom’s first
+  appearance and returns to the title when Start is pressed.
   In-level fades preserve later rewind history when older frames expire.
   Special-stage rewind reaches the first frame after the reveal.
   The FM loader also accepts verified Japanese and European discs
@@ -585,6 +597,8 @@ under the matching area heading; see the
   from the verified USA disc. Completing the good ending in Visual Mode opens
   a read-only Thank You disc preview. D.A. Garden plays disc music and can
   show a still view of Little Planet in the Present while music continues.
+  The title-idle opening observes the disc program's screen-off wait before
+  playback and before returning to the title.
   The stage-select Comin' Soon row opens an OpenGGF
   contact sheet of tiles from the verified USA disc. Back returns to the title.
   Held-key live rewind works inside special stages, including the three-frame
@@ -1145,16 +1159,37 @@ under the matching area heading; see the
 
 - Sonic CD trace tooling can record consecutive stage programs from one native
   BK2 and compare their boundaries against the engine's production campaign
-  flow. Continuous replay uses recorded stage-entry readiness to compare
-  at the exact physical BK2 row across disc-loading gaps. Stage identities
+  flow, including a boss clear into the next round. Continuous replay uses
+  recorded disc-work completions to release prepared RunMMD loads at the exact
+  physical BK2 row across disc-loading gaps. The V5 stream uses ISO file
+  identity, operation role, and run-local order. Both disc work boundaries
+  service readiness independently of frame art callbacks. Stage identities
   distinguish Past, Present, and both Futures.
   Warp arrivals start with the original player's cleared animation and retain
   the saved rolling status.
 
+- Sonic CD trace tooling can capture the title's first serviced VSync through
+  New Game and into Palmtree Panic Act 1. Headless replay can compare the title
+  and first stage at their physical movie rows, including title lag and the
+  production stage-load boundary.
+  The trace suite includes a native USA movie covering this boundary. Opening-return
+  traces can also compare two title visits across the natural opening film,
+  using verified program entry and first-bank readiness. The canonical suite
+  includes a native USA opening-return movie. Deferred level loads
+  preserve the frame count established by the active game's first iteration.
+
+- Sonic CD campaign traces can begin with a verified internal backup-RAM
+  image in the BK2. Replay lets Continue select the stage and keeps save
+  changes within that replay session.
+
 - Sonic CD campaign capture recognizes giant-ring entry, special-stage gameplay
-  and results, and the return to the next act. The local replay diagnostic
+  and results, and the return to the next act. The trace suite includes the
+  failed and won Palmtree Panic campaign movies through the R12A return. It
   reports the first differing physical row and checks the Time Stone mask at
-  return. Replay now preserves serviced lag during the native entry fade.
+  return. Replay preserves serviced lag during the native entry fade and
+  SPMM results setup. Sonic CD uses its 24-pass whiteouts, starts tallying
+  after the final results fade VSync, and lets the returning level install
+  its own title object.
   The first gameplay update follows the final fade VSync in live play and
   replay.
 
@@ -1257,7 +1292,28 @@ under the matching area heading; see the
   so empty foreground cells and HUD text retain the disc stage's tiles.
   CPU Tails fly-ins use the donor's flight poses; host-native followers retain
   host art when the donor lacks their sheet. Game Setup saves CD donor/team choices.
-  Stage-backed host animation scripts no longer require a cartridge host.
+  Sonic 1, 2 and 3&K can also borrow CD Sonic's disc-backed art and palette,
+  timed spin dash, super peel-out, and FM charge sounds. Sonic CD retains
+  peel-out with cartridge donors, including Sonic 1. Seven Time Stones unlock
+  Super Sonic with S2 or S3K and Super Knuckles with S3K. Hyper stays disabled in CD.
+  S3K's donated Data Select uses CD's native campaign checkpoint, shows Time
+  Stones and a generated Act 1 Present preview from the loaded disc, and supports
+  No Save. Mushroom Hill's sticky vine accepts CD's full spin-dash release or a
+  sideways jump with a donor that has no spin dash. Death Egg's turbine preserves
+  a timed spin-dash charge on floor contact. Players without a spin dash can lower
+  IceCap Act 1's segmented columns and break Act 2's snow piles with a moving
+  ground roll. They can drive the Lava Reef Act 1 lift with Down plus a
+  direction. The lift responds to CD's timed
+  charge, and a full CD spin dash scatters Toxomister gas. Metallic Madness
+  doors carry cartridge donors between layers. In Sonic 3&K, the Angel Island
+  vine, Mushroom Hill pulley and Flying Battery trap spring clear a CD charge
+  when they take control, and charging a CD spin dash lets Sonic resist Cluckoid
+  wind. Mega Chopper, Rock'n, IceCap's freezer blocks and the Death Egg
+  gravity cars recognize donated rolls and spin-dash charges with their
+  respective contact rules. Damage and the Marble Garden dash trigger cancel
+  CD's timed charge, and Death Egg's tunnel launcher uses the donor's charge
+  pose during the countdown. Cartridge slots keep their original teams when
+  CD's single-character roster requires a fallback at launch.
   CD authored acts support fixed-height water, collectible rings with disc art,
   fixed vertical and horizontal springs, ten-ring monitors, and owned objects, which
   spawn in X order whether or not the act has rings. Audio-state

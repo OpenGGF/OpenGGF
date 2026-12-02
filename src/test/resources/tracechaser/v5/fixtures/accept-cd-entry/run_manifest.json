@@ -24,7 +24,7 @@
       "trace_profile": "scd_special_stage"
     },
     {
-      "bk2_frame_offset": 45,
+      "bk2_frame_offset": 71,
       "dir": "results",
       "kind": "special_stage_results",
       "special_stage_index": 0,
@@ -33,7 +33,7 @@
     },
     {
       "act": 2,
-      "bk2_frame_offset": 55,
+      "bk2_frame_offset": 84,
       "dir": "seg1",
       "kind": "level",
       "stage_file": "R12A",
@@ -60,7 +60,7 @@
     {
       "entry_kind": "stage_exit",
       "from_segment": 2,
-      "mode_change_bk2_frame": 46,
+      "mode_change_bk2_frame": 72,
       "to_segment": 3
     }
   ]

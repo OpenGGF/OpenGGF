@@ -733,6 +733,10 @@ public class Sonic3kSuperStateController extends SuperStateController implements
      * {@link #getActiveFormTier()}.
      */
     public S3kFormTier getEligibleFormTier() {
+        var eligibility = com.openggf.game.internal.HostedSuperForm.forPlayer(player);
+        if (eligibility != null) {
+            return eligibility.canTransform(player) ? S3kFormTier.SUPER : S3kFormTier.NORMAL;
+        }
         var gameState = player.currentGameState();
         if (player instanceof Tails) {
             if (!gameState.hasAllSuperEmeralds()) {
@@ -999,6 +1003,9 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     }
 
     private S3kFormTier getDebugFormTier() {
+        if (com.openggf.game.internal.HostedSuperForm.forPlayer(player) != null) {
+            return S3kFormTier.SUPER;
+        }
         if (player instanceof Tails) {
             return isMainPlayerTails() ? S3kFormTier.SUPER_TAILS : S3kFormTier.NORMAL;
         }
@@ -1072,6 +1079,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         // Play invincibility music (S3K Super Sonic uses mus_Invincibility).
         // loc_8160A does not call Sonic_Transform, so a Doomsday form keeps mus_DDZ.
         if (!doomsdayForm) {
+            com.openggf.game.internal.HostedSuperForm.prepareMusic(player);
             try {
                 if (CrossGameFeatureProvider.isActive()) {
                     GameServices.audio().playDonorMusic(

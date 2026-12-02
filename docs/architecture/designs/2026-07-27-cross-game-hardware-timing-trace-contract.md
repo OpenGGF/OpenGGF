@@ -24,16 +24,17 @@ Every registry event may release only the readiness of an already-prepared,
 production-submitted ROM-backed job. The kind, ordinal, stable submission
 fingerprint and service boundary must all match.
 
-The registry is closed to the following four kinds. Sonic CD stage entry has a separate run-root scope.
+The registry is closed to the following four kinds. Sonic CD disc work has a separate run-root scope.
 
 | Wire name | `HardwareWorkKind` | Owning pipeline |
 |---|---|---|
 | `kos_module_queue` | `KOS_MODULE_QUEUE` | S3K resumable Kosinski/KosinskiM module queue |
 | `kos_decompression_queue` | `KOS_DECOMPRESSION_QUEUE` | S3K direct Kosinski queue |
 | `nemesis_plc_queue` | `NEMESIS_PLC_QUEUE` | Sonic 1 `RunPLC` arming edge (`docs/s1disasm/sonic.asm:1379`) |
-| `scd_stage_load` | `SCD_STAGE_LOAD` | Sonic CD run-root disc stage entry at the first level V-INT |
+| `disc_work` | `DISC_WORK` | Sonic CD run-root disc readiness |
 
-One further `HardwareWorkKind`, `cd_read_ready` (`CD_READ_READY`), belongs exclusively to normal-play pacing. See
+Two further kinds belong exclusively to normal-play pacing: `cd_level_init` (`CD_LEVEL_INIT`) and
+`cd_read_ready` (`CD_READ_READY`). See
 [the 2026-11-13 extension](#2026-11-13-extension-sonic-cd-normal-play-load-kinds).
 
 `nemesis_plc_queue` records the moment the ROM accepts the Nemesis PLC FIFO
@@ -48,7 +49,7 @@ historical three-file inventory rather than gaining an empty stream.
 
 `HardwareWorkKind` is the normative list;
 `TestS1S2PlcComparisonOnlyGuard.timingKindRegistryIsClosedToUndeclaredWork`
-pins its recordable kinds to exactly these four (and the enum to these plus the live video read kind),
+pins its recordable kinds to exactly these four (and the enum to these plus the two live CD kinds),
 so adding a kind is a deliberate, reviewed contract change rather than an implementation detail.
 
 Historical schema-1/schema-2 names and recorder stamps later in this document
@@ -80,7 +81,7 @@ games' manifests pace theirs.
 
 | Wire name | `HardwareWorkKind` | Work | Fingerprint fields |
 |---|---|---|---|
-| `scd_stage_load` | `SCD_STAGE_LOAD` | `LevelStart` from `.ClearFlowers` to `Level_MainLoop`'s first `VSync` (scddisasm Level/Main.asm:182-333) | stage program file ISO extent and byte length; the PLC list the shipped loader queues. On a checkpoint or warp arrival, the section-aware loader uses the camera's section or a fixed list. Other loaders use the level-index PLC when the title card is already loaded. A fresh entry uses 0. See `LoadLevelData` (Level/Palmtree Panic/Load Level Data.asm:37-48), `InitSectionGfx` (r3/section_gfx_1c.asm:3-5), and `LoadStageData` (r5/stage_data_load_1a.asm:19-29). |
+| `cd_level_init` | `CD_LEVEL_INIT` | `LevelStart` from `.ClearFlowers` to `Level_MainLoop`'s first `VSync` (scddisasm Level/Main.asm:182-333) | stage program file ISO extent and byte length; the PLC list the shipped loader queues. On a checkpoint or warp arrival, the section-aware loader uses the camera's section or a fixed list. Other loaders use the level-index PLC when the title card is already loaded. A fresh entry uses 0. See `LoadLevelData` (Level/Palmtree Panic/Load Level Data.asm:37-48), `InitSectionGfx` (r3/section_gfx_1c.asm:3-5), and `LoadStageData` (r5/stage_data_load_1a.asm:19-29). |
 | `cd_read_ready` | `CD_READ_READY` | `ROMREADN` to the first sector of a video stream (CD System Program/SP.asm:720-757) | stream file ISO extent; the sector count `.GetSectors` computes (SP.asm:691-699) |
 
 The engine's load is synchronous; the owner submits the finished work (`CdLoadTiming`), services it one
@@ -91,7 +92,7 @@ extension. The read kind covers only the three video streams (opening, good and 
 and the drive head's position that decides general seek time, are not modelled.
 
 **Inputs.** These manifest measurements are normal-play inputs. The later
-[Sonic CD stage-entry extension](#2026-12-01-approved-extension-sonic-cd-stage-entry-readiness)
+[Sonic CD disc-work contract](#2026-12-02-approved-contract-sonic-cd-disc-work)
 records only the separate first level V-INT boundary of a prepared RunMMD entry.
 An initial replay seed (section 4 initial base) still wins over the manifest.
 The kinds supply no gameplay value, counter, decoder progress or sector data; they change
@@ -105,8 +106,7 @@ warp entries rest on one recording each). Reads: `rehost-programs` opening-attra
 vm-badend(-discover), 16 V-INTs each. Known difference: R12A entered after an act clear or a special stage takes
 one V-INT more than from the stage select (46 against 45); the manifest keeps the stage-select value.
 
-**Guard.** `TestS1S2PlcComparisonOnlyGuard.timingKindRegistryIsClosedToUndeclaredWork` pins the enum to these
-five kinds. The stage-entry extension below adds the fourth recordable kind. Checks: `TestSonicCdLoadTimeManifest`,
+**Guard.** `TestS1S2PlcComparisonOnlyGuard.timingKindRegistryIsClosedToUndeclaredWork` pins the four recordable and two live-only kinds. Checks: `TestSonicCdLoadTimeManifest`,
 `TestCdVideoReadTiming`, `TestSonicCdPlayerLaunch`.
 
 ### 2026-11-03 approved extension: synchronous initialization phases
@@ -347,10 +347,25 @@ main-loop rows and ordering.
 Unlike the 2026-11-03 extension, this one is implemented for Sonic CD stage replay
 (`CdFixtureReplay`), with the fixtures above. No other game declares it.
 
-### 2026-12-01 approved extension: Sonic CD stage-entry readiness
+### 2026-12-02 approved contract: Sonic CD disc work
 
-The owner approved recorded readiness for Sonic CD continuous stage-to-stage
-runs. The production engine previously reached the first iteration at BK2 rows
+The owner approved one V5 readiness kind for verified disc work.
+
+> `disc_work` is the sole recorded Sonic CD disc readiness kind. It is legal only in the V5 Sonic CD run root's `hardware_timing.jsonl` or deterministic gzip equivalent. A completion represents the first independently observed service at which verified disc-backed work can be used. The ROM-backed production owner chooses the file and operation, prepares the continuation and submits the work without trace input. An observed service can include the ordinary program setup that precedes it, as in the existing first-level-V-INT boundary. That setup still runs in production.
+>
+> An event has exactly `event`, `raw_frame`, `kind`, `boundary`, `ordinal`, and `submission_fingerprint`. `event` is `hardware_work_completed`, `kind` is `disc_work`, and `raw_frame` is the absolute, zero-based physical BK2 row. Ordinals are consecutive from zero across all disc work in a run, including repeated reads of the same file. CD events sort by `(raw_frame, ordinal)`. On one row the ordinal preserves observed service order across both boundaries. Cartridge ordering is unchanged.
+>
+> Use `disc_program_entry` for a program invocation or first service that publishes the prepared program, and `disc_data_ready` for the first production use of a prepared read unit. The eligible role/boundary pairs are `RunMMD`/`disc_program_entry`, `StreamStart`/`disc_data_ready`, and `FileRead`/`disc_data_ready`. Roles describe operations, independent of screen, scene or route. Record a role only with an independently verified, ROM-cited continuation and executable observation of its owning boundary. `StreamStart` publishes the first prepared whole bank the program can consume. A first sector, counter, VBlank lag flag, or prediction alone does not qualify.
+>
+> `submission_fingerprint` is lowercase `sha256:` plus the digest of the existing canonical encoding with kind `DISC_WORK`, the verified ISO extent block, file byte length, zero destination address, zero destination length, the exact role string, and zero module count, in that order. Strings are UTF-8 prefixed by their 32-bit byte count. Numbers are big-endian 32-bit; extent is nonnegative and length is positive, within the supported range. Extent and length are resolved independently on the run's verified disc by recorder and engine. A program with companion data identifies the primary file of the single prepared load. A distinct later read requires its own production submission and observed service. If verified phase and ordinal cannot disambiguate a partial read, it needs a separately approved identity rule before recording. The digest neither names a fallback file nor authorizes work.
+>
+> One V5 validator handles disc readiness across every role. Reject malformed events, unknown fields, legacy `scd_stage_load`/`stage_load_entry`, disallowed kind/boundary pairs, gaps or duplicates in ordinals, and events out of order or outside their physical movie and member/transition windows. The CD run adapter binds expected work to the independently verified program plan. An incoming transition window runs from its source mode-change row through its destination's first comparable row. Work within a resident program uses that member's physical interval and its verified operation phase. A gap may carry several ordered completions; one edge per transition is no longer the rule. The manifest supplies structural bounds and comparison expectations. It creates no work and grants no event authority. A parser without media can check wire and structural validity; the verified binding checks the role/boundary pairing and independently resolved fingerprint. Live eligibility is required for admission.
+>
+> The shared disc readiness port releases only a matching pending, prepared job at that row and boundary. The owner then claims it and runs the ordinary continuation. Reject wrong identity or phase, early or late service, missing eligible preparation or completion, and any unconsumed edge at run end. Do not synthesize a completion or silently resume a recorded window on live timing. A run outside recorded readiness keeps live profiles. The port never imports gameplay state, controller words, timers, palettes, stream position, decoder progress, sector contents or comparison values. It cannot choose a load, call gameplay owners, pace FMV playback, deliver sectors, model CDDA or hardware protocols, or stand in for ordinary program work.
+
+#### Native evidence and implementation scope
+
+The original RunMMD qualification covered continuous stage-to-stage runs. The production engine previously reached the first iteration at BK2 rows
 6631, 4578 and 4557. The same movies on BizHawk 2.11 reached it at 6948, 4859
 and 4843. Native IPX `RunLevel` selects and invokes `RunMMD` for act entry
 and warp arrival (`RunLevel`, `CD Initial Program/IPX.asm:542–602`;
@@ -370,44 +385,74 @@ a physics row, V-INT counter or lag flag. The run's initial cold load is
 handled by the existing bootstrap contract. Standalone stage captures carry
 no stage-entry readiness.
 
-The existing V5 `hardware_timing.jsonl` stream, normally gzipped, lives at
-the CD run root with one completion per transition. Its `raw_frame` is the
-absolute zero-based BK2 row. The required kind is `scd_stage_load`, with
-boundary `stage_load_entry` and consecutive run-local ordinals starting at
-zero. The canonical work fingerprint uses the independently resolved disc
-MMD's ISO extent and byte length, the variant `RunMMD` and zeros in the
-destination and module fields. This descriptor identifies the disc-backed
-entry. The separate normal-play `LoadLevelData` descriptor retains its PLC
-list for choosing a measured initialization clock base.
+The campaign boss clear uses the same IPX load and first routine-$08 service.
+The native round-to-round witness and its physical spans are recorded in the
+[Sonic CD trace parity plan](../plans/2026-11-30-sonic-cd-trace-parity.md).
+The replay coordinator checks the verified production invocation and first
+destination service for each covered transition, and the boundary dispatcher
+leaves cartridge runtime-art callbacks outside both disc service boundaries.
 
-The loader validates canonical order, kind, boundary, count, ordinal and phase
-before playback. An edge belongs to the corresponding transition's interval
-from source mode change through the first destination row, inclusive. The run
-checks fingerprints against verified disc entries before stepping the movie.
-The production load selects and prepares its own decoded stage and places the
-player and stage state. It submits the prepared job at the cut before the
-first level V-INT and object pass. The existing load continuation closes its
-execution scope before waiting. The run coordinator latches its physical
-cursor and the ordinary boundary observer applies the edge. The port requires
-matching pending, prepared work and rejects an unconsumed edge. Production
-claims the prepared job and owns the first V-INT and iteration. An early
-release within the interval is detected by the exact destination comparison.
-The manifest never chooses when to release a job.
+#### Sonic CD natural opening and returning title
 
-Stage-entry timing supplies no gameplay values, counters, decoder progress,
-sector data, hardware protocols or CDDA state. The input port calls no
-gameplay owners and cannot create or select a load. No route, frame number,
-zone or game-name special case participates in production admission. Normal
-play continues to use the measured load-time profile. Other readiness
-streams, including cartridge segment and initialization streams, cannot
-admit the CD boundary. The campaign edges in this scope are disc stage-to-stage advances and
-time warps. The following section covers disc entry for giant-ring
-excursions. Standalone load, video reads, drive seek mechanics and
-general return programs remain outside the contract.
+An `opening_return` transition joins two qualified `scd_title` members in
+one continuous movie. The first starts from fresh title state. The movie
+ends on an armed service in the second title. The film, pre-service program
+setup and both IPX screen-off waits consume physical movie rows. Production
+owns title idle, the opening selection and natural retirement. The film
+span carries provenance. Qualified title observations remain comparison-only
+and the existing title-lag admission stays local to each title member.
+
+On the verified USA disc, native OPEN_M executes Start at BK2 row 3105.
+The observer qualifies its relocated entry and opcode. It separately
+observes Start's return from `WaitWordRAMSwap` at row 3255 with the
+OPEN_M interrupt vector installed. That return has a whole bank of OPN.STM
+(`Start`, FMV/Main (Opening).asm:76–85,113–126;
+`WaitWordRAMSwap`, FMV/Main (Opening).asm:627–651). Production prepares the
+OPEN_M/OPEN_S disc visit before the program boundary. The opening owner
+submits StreamStart only after it has an independently prepared whole bank.
+The release completes that prepared step at the data boundary.
+
+The last native bank arrives at 8649. The measured 5,394-row first-to-last
+span exceeds the live model by one row. The native main loop sees the peer's
+completion at 8701. It executes 61 exit services to 8762, where the
+acknowledgment and fade entry occur in the same row, and 16 fade services to
+retirement at 8778 (`MainLoop` and `Exit`, FMV/Main (Opening).asm:126–181;
+`FadeToBlack`, FMV/Main (Opening).asm:397–452). Production has those same
+exit and fade counts. Two further rows precede the native main loop seeing
+peer completion after the last bank. `Sub (Opening)` copies the final PCM
+and checks file status before signaling the main CPU (FMV/Sub (Opening).asm:39–98,110–124).
+Those three rows belong to later stream delivery and peer completion.
+There is no later-bank, PCM or film-retirement timing input.
+
+After natural retirement and the outgoing IPX wait
+(`RunMMD`, CD Initial Program/IPX.asm:1372–1387), the ordinary returning
+title prepares its first armed service. The witness releases the TITLEM
+RunMMD at row 8901 with the title vector installed and its VSync armed
+(`SPCmd_LoadTitle`, CD System Program/SPX.asm:1102–1122;
+`Start`, Title Screen/Main.asm:132–202). The run requires exactly the three
+ordered readiness edges. The first two are strictly inside the film visit;
+the last is the destination's first comparable row. The run checks each
+fingerprint against its verified ISO file and owner before replay. A late
+preparation, wrong identity, wrong boundary, or unused completion fails
+the run. The title hold has no authority over the preceding film.
+
+Lead-in BIOS and boot screens, media transport and later banks, CDDA,
+manually skipped or Visual Mode films, ordinary demo playback and endings
+are outside this proof.
+
+| Disc work | Boundary and ownership |
+| --- | --- |
+| Retail stages, New Game, warps, special-stage return, ordinary demo MMDs | `RunMMD` for the actual selected MMD at its first qualified routine-$08 service. Demo controls still come from that demo MMD. |
+| Giant-ring SPMM entry | `RunMMD` for `SPMM__.MMD` at the first serviced entry-fade VSync. Resident results setup has no disc edge. |
+| Opening, title or ending program loads | `RunMMD` for the actual program. OPEN_M at its observed Start execution, and returning TITLEM at its first armed service after live opening retirement and IPX's outgoing wait. Ending entry needs its own witness. |
+| Opening or ending stream start and later disc reads | `StreamStart` for the actual stream at first whole-bank acquisition. `FileRead` for a later independently prepared read at its first verified consumer service. No blanket authorization for later video banks. |
+
+Keep title lag, special-stage fade lag, resident SPMM results setup, and actual lost V-INT separate. Their observations concern interrupt or program admission, even when a disc visit occurs nearby. Preserve the existing `SPMM Results Setup` fingerprint bytes by separating its resident identity derivation from the former disc-entry fingerprint; the old encoding there is a resident identity domain only. The already-compiled live `LoadLevelData` PLC clock remains a live-only profile. Separate it from the retired shared stage identifier and regenerate its profile keys with unchanged bounds and budgets. Existing `cd_read_ready` remains live-only. Neither live pacing path admits recorded completions.
+
 
 ### 2026-12-01 Sonic CD campaign special-stage entry
 
-The campaign giant ring adds one `scd_stage_load` completion for
+The campaign giant ring adds one `disc_work` completion for
 `SPMM__.MMD`, with the existing `RunMMD` identity convention. Native
 `SPCmd_LoadSpecStage` reads both SPMM and SPSS before starting the special
 stage (SPX.asm:1468–1494). The native observer waits for SPMM's first
@@ -487,6 +532,108 @@ This scope covers the already-entered SPMM stage's white fade. It excludes
 results and its fades, disc readiness, actual lost V-INTs, and later gameplay
 waits. Normal play runs the same fade and gameplay boundary without recorded
 lag. Exact live hardware pacing remains outside this extension.
+
+### 2026-12-01 approved extension — Sonic CD SPMM results setup
+
+Scope is the in-resident SPMM results initialization after the 24 ordinary
+`FadeToWhite` VSyncs and the SPSS completion handshake, through arming the first
+routine-5 results VSync. `Results` selects its own palette, decodes the resident
+results art and USA extra-player text, and builds its base tilemaps (`Special
+Stage/Main.asm:281–353`). `VInterrupt` may take `VInt_Lag` while the first results
+VSync is unarmed (`Main.asm:884–905,999–1007`). Routine 5 is the existing
+`VInt_Results` (`Main.asm:963–969`).
+
+Both USA campaign observations show 24 ordinary whiteout VSyncs, a completed Sub CPU
+handshake on the final whiteout row, and 19 executed `VInt_Lag` entries in the setup
+that follows. The first lag entry sees unarmed routine 6 before setup selects routine
+5. The other 18 see unarmed routine 5. The first serviced routine 5 is BK2 row 14289
+in the failed visit and 11265 in the won visit. These counts are evidence for the
+observed movies. They do not define an engine duration.
+
+A dedicated V5 run-root timing stream represents qualified setup lag and the observed
+end of setup on absolute physical BK2 rows, including the special-stage-to-results
+gap. The recorder qualifies the installed SPMM V-INT target and opcode, observes
+actual `VInt_Lag` execution inside results setup, and qualifies the first routine-5
+VSync call and service. If lag and the end of setup share a physical row, retain
+their observed order. Structural transition intervals bound validation and supply no
+release. Reject misplaced or out-of-order events and an unqualified handler. Missing
+streams provide no recorded timing authority.
+
+The existing timing port and guard confine admission to an independently selected,
+prepared, resumable SPMM results setup using verified ROM-backed assets. Match the
+represented setup instance and its stable ROM-backed operation identity before
+retaining or releasing its pending continuation. Production owns the controller,
+palette, live score and Time Stone state, real art preparation, and first ordinary
+results VSync. An admitted lag row consumes physical input time without running
+ordinary results service. The timing stream supplies no gameplay values, counters,
+decoder position, hardware work selection, or comparison data. Admission uses the
+existing physical run cursor. No fixture, route, zone, or game-name selection
+participates. The guard confines setup admission to the timing port, CD run
+coordinator and SPMM production results owner.
+
+Normal play executes the same counted fade and production setup with immediate
+readiness. This extension leaves `disc_work` edges unchanged. It does not cover the later results whiteout or the separate R12A `RunMMD` load
+and does not emulate CPU, VDP, or bus timing.
+
+The run-root payload is `special_results_setup_timing.jsonl` or its gzip form.
+Each event carries `event`, `raw_frame`, `setup_ordinal`,
+`submission_fingerprint` and `handler`. Consecutive run-local setup ordinals
+start at zero. `results_setup_lag` uses handler `vint_lag`.
+`results_setup_end` uses `vint_results`. It records the arm row and is
+qualified by the first serviced results VSync on the next row. For a setup
+with lag, the end event follows the last lag event on that same row.
+A zero-lag setup has just the end event. The fingerprint is the SHA-256 of
+UTF-8 `SPMM Results Setup\n` followed by the canonical resident SPMM
+program fingerprint. This domain identifies the deterministic preparation
+inside that independently resolved SPMM program.
+
+The failed visit serviced the exit whiteout on BK2 14246–14269, then took
+`VInt_Lag` on 14270–14288. The won visit serviced the whiteout on
+11222–11245 and took `VInt_Lag` on 11246–11264. In both, the first lag
+occurs around `InitMDResults`. The remaining interrupts bracket the resident
+`NemDec` calls and `DrawResultsBase` (`Results`, Special Stage/Main.asm:319–353).
+
+### 2026-12-01 approved extension: Sonic CD New Game from title
+
+The owner approved a fresh production title start at TITLEM's first armed
+VSync, followed by the retail stage that production New Game selects. Earlier
+movie rows, including BIOS, boot logo, opening FMV and pre-service title
+setup, are provenance. CDDA transport is outside the comparison.
+
+The USA TITLEM `Start` installs its own V-INT vector. Its `VInterrupt`
+takes `VInt_Lag` if VSync is unarmed. The lag branch skips controller
+sampling and the ordinary timer and V-INT counter updates (`Start`,
+Title Screen/Main.asm:132–137; `VInterrupt`, :354–359; `VInt_Finish`,
+:436–453; `VInt_Lag`, :457–465). In the USA act-clear movie an execute
+probe verified the installed handler and its pre-clear VSync bit. Row
+1332 was its first armed service. Rows 1332–1925 contained 420 ordinary
+services and 174 unarmed interrupts. The title set its exit flag at row
+1900 after the preceding ordinary service sampled confirmation, so
+main-side observations on lag rows are excluded. The final title service
+at 1925 returns to IPX. The first R11A routine-$08 service is at row 2388.
+Omitting New Game confirmation removed the exit at 1900 and the R11A
+service from the observed 2,500-row prefix.
+
+V5 declares a leading `title_screen` member with profile `scd_title`.
+Its first physical row is the first armed VSync. Its last physical row
+includes the last service before TITLEM returns. The member's dedicated
+`title_lag_timing.jsonl` (or gzip form) carries qualified lag events:
+`{"event":"title_lag","raw_frame":1,"handler":"vint_lag"}`. Rows are
+strictly increasing, zero-based within the member, and exclude its first
+and last ordinary service. The recorder requires a qualified title interrupt
+on every represented row. An admitted lag consumes one physical input
+row and holds the prepared title step. It does not poll the controller,
+tick the timer or advance the production phase. Replay compares the service
+counter and armed routine separately. Ordinary play uses no
+title lag. The authority is confined to the dedicated timing port and run
+coordinator while the production title owns the active step.
+
+The `new_game` transition uses `disc_work` for the first retail stage
+independently selected by production New Game (`NewGame`, CD Initial
+Program/IPX.asm:162–176). The same RunMMD identity, run-local ordinal and
+first routine-$08 service boundary release only the prepared stage load.
+Neither timing stream imports observed gameplay, timer values or CDDA
+state. Attract demo entry and title return require separate approval.
 
 ### 2026-08-20 coverage status: contract, implementation, fixtures
 
