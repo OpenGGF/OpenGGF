@@ -33,6 +33,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -120,7 +121,7 @@ class TestHczMinibossRocketTouchRewind {
 
     @Test
     void endSignControlReusesTheMinibossSlotAfterItsFadeWait() throws Exception {
-        HeadlessTestFixture.builder().withZoneAndAct(Sonic3kZoneIds.ZONE_HCZ, 0).build();
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(Sonic3kZoneIds.ZONE_HCZ, 0).build();
         ObjectManager manager = GameServices.level().getObjectManager();
         HczMinibossInstance parent = installPlacedHczMinibossParent(manager);
         int bossSlot = parent.getSlotIndex();
@@ -133,11 +134,24 @@ class TestHczMinibossRocketTouchRewind {
             invokePrivateNoArg(parent, "updateDefeated");
         }
 
-        S3kBossDefeatSignpostFlow control = manager.activeObjectsOfType(S3kBossDefeatSignpostFlow.class)
+        var control = manager.activeObjectsOfType(HczMinibossEndSignControl.class)
                 .stream().filter(owner -> !owner.isDestroyed()).findFirst().orElseThrow();
         assertEquals(bossSlot, control.getSlotIndex(), "loc_6A22A replaces the boss in the same SST");
         assertEquals(0x77, control.waitTimerAfterInitialization());
         assertTrue(parent.isDestroyed());
+
+        var header = control.retainedChildDrawHeader();
+        var rewind = fixture.gameplayMode().getRewindRegistry();
+        var transferred = rewind.capture();
+        manager.removeDynamicObject(control);
+        assertTrue(manager.activeObjectsOfType(HczMinibossEndSignControl.class).isEmpty());
+        rewind.restore(transferred);
+
+        var restored = manager.activeObjectsOfType(HczMinibossEndSignControl.class).getFirst();
+        assertNotSame(control, restored);
+        assertEquals(bossSlot, restored.getSlotIndex());
+        assertEquals(header, restored.retainedChildDrawHeader());
+        assertEquals(0x77, restored.waitTimerAfterInitialization());
     }
 
     @Test
@@ -182,16 +196,27 @@ class TestHczMinibossRocketTouchRewind {
         assertEquals(Sonic3kAnimationIds.VICTORY.id(), sonic.getAnimationId());
         assertEquals(Sonic3kAnimationIds.VICTORY.id(), tails.getAnimationId());
 
+        int endSignSlot = endSign.getSlotIndex();
+        int controllerSlot = controller.getSlotIndex();
         var rewind = fixture.gameplayMode().getRewindRegistry();
         var publication = rewind.capture();
         for (int replay = 0; replay < 2; replay++) {
             if (replay != 0) {
+                manager.removeDynamicObject(endSign);
                 manager.removeDynamicObject(controller);
+                assertTrue(manager.activeObjectsOfType(HczMinibossEndSignControl.class).isEmpty());
+                assertTrue(manager.activeObjectsOfType(HczMinibossEndSignControl.PostResultsControl.class).isEmpty());
                 rewind.restore(publication);
             }
             var liveEndSign = manager.activeObjectsOfType(HczMinibossEndSignControl.class).getFirst();
             var liveController = manager.activeObjectsOfType(HczMinibossEndSignControl.PostResultsControl.class)
                     .getFirst();
+            if (replay != 0) {
+                assertNotSame(endSign, liveEndSign);
+                assertNotSame(controller, liveController);
+                assertEquals(endSignSlot, liveEndSign.getSlotIndex());
+                assertEquals(controllerSlot, liveController.getSlotIndex());
+            }
             liveEndSign.update(121, sonic);
             liveController.update(121, sonic);
             assertFalse(sonic.isObjectControlled(), "the lower EndSign polls on the next dispatch");
@@ -255,10 +280,17 @@ class TestHczMinibossRocketTouchRewind {
         TestHczMinibossVisualParity.set(state, "hitCount", 0);
         invokePrivateNoArg(parent, "onDefeatStarted");
         invokePrivateNoArg(parent, "beginDefeatWait");
+        var explosion = manager.activeObjectsOfType(HczMinibossInstance.DefeatExplosion.class).getFirst();
+        explosion.update(0, null);
+        int explosionSlot = explosion.getSlotIndex();
+        int explosionRemaining = explosion.remaining;
+        int explosionWait = explosion.waitCounter;
         CompositeSnapshot killed = registry.capture();
         for (int cycle = 0; cycle < 2; cycle++) {
             if (cycle != 0) {
                 for (AbstractObjectInstance bubble : restored) manager.removeDynamicObject(bubble);
+                manager.removeDynamicObject(explosion);
+                assertTrue(manager.activeObjectsOfType(HczMinibossInstance.DefeatExplosion.class).isEmpty());
                 registry.restore(killed);
                 parent = findHczMinibossParent(manager);
                 restored = liveBubbles(manager);
@@ -266,6 +298,13 @@ class TestHczMinibossRocketTouchRewind {
             assertEquals(30, restored.size());
             var explosions = manager.activeObjectsOfType(HczMinibossInstance.DefeatExplosion.class);
             assertEquals(1, explosions.size(), "the independent explosion SST survives rewind");
+            var liveExplosion = explosions.getFirst();
+            if (cycle != 0) {
+                assertNotSame(explosion, liveExplosion);
+                assertEquals(explosionSlot, liveExplosion.getSlotIndex());
+                assertEquals(explosionRemaining, liveExplosion.remaining);
+                assertEquals(explosionWait, liveExplosion.waitCounter);
+            }
             List<?> owned = (List<?>) TestHczMinibossVisualParity.field(parent, "vortexBubbles");
             assertEquals(30, owned.size());
             assertTrue(owned.containsAll(restored), "parent must link live recreated children, cycle " + cycle);
@@ -274,7 +313,7 @@ class TestHczMinibossRocketTouchRewind {
             invokePrivateNoArg(parent, "updateDefeated");
             assertEquals(0, liveBubbles(manager).size(), "loc_6A636 -> Child_Draw_Sprite2 deletes the whole live batch");
             assertTrue(restored.stream().allMatch(AbstractObjectInstance::isDestroyed));
-            assertFalse(explosions.getFirst().isDestroyed(), "EndSign transfer leaves its sibling alive");
+            assertFalse(liveExplosion.isDestroyed(), "EndSign transfer leaves its sibling alive");
         }
     }
 
