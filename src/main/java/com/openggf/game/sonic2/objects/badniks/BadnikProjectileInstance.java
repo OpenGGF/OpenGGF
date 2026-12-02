@@ -5,6 +5,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
@@ -227,7 +228,7 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
         // retained from BuildSprites before advancing again.
         if (turtloidShot && animFrame != TURTLOID_SHOT_INITIAL_MAPPING
                 && !isWithinSolidContactBounds()) {
-            setDestroyed(true);
+            ObjectLifetimeOps.deleteNoRespawn(this);
             return;
         }
         boolean usesRomRangeUnload = type == ProjectileType.BUZZER_STINGER
