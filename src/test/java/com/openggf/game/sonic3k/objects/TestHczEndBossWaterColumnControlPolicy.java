@@ -297,9 +297,36 @@ class TestHczEndBossWaterColumnControlPolicy {
         assertEquals(0, turbine.getCollisionFlags(),
                 "loc_6B262 clears collision_flags only after the slowdown callback");
         assertEquals(2, getIntField(turbine, "routine"));
-        assertTrue(slowdownTicks > 32);
+        assertEquals(141, slowdownTicks,
+                "starting at cursor and timer zero, the second wrap uses three delay-six intervals");
         assertTrue(turbine.usesCurrentTouchResponseState(),
                 "the idle/active child helpers retain refreshed-coordinate touch");
+    }
+
+    @Test
+    void turbineRetainsFinalSlowdownTimerIntoTheNextSpinUp() throws Exception {
+        HczEndBossTurbine turbine = newTurbine();
+        var boss = (HczEndBossInstance) field(turbine, "boss").get(turbine);
+        setIntField(turbine, "routine", 8);
+        setIntField(turbine, "animFrame", 3);
+        setIntField(turbine, "accelerationDelay", 6);
+        setIntField(turbine, "accelerationLoops", 1);
+        turbine.update(0, null);
+
+        assertEquals(2, getIntField(turbine, "routine"));
+        assertEquals(7, getIntField(turbine, "animCounter"),
+                "Animate_RawGetSlower stores the timer before HCZEndBossFan_ResetWait");
+
+        boss.setPropellerActive(true);
+        turbine.update(1, null);
+        assertEquals(4, getIntField(turbine, "routine"));
+        for (int spinUpTick = 1; spinUpTick < 172; spinUpTick++) {
+            turbine.update(spinUpTick + 1, null);
+            assertEquals(4, getIntField(turbine, "routine"), "early platform callback at " + spinUpTick);
+        }
+        turbine.update(173, null);
+        assertEquals(6, getIntField(turbine, "routine"),
+                "the retained seven timer passes precede the 165-pass acceleration");
     }
 
     @Test

@@ -126094,3 +126094,52 @@ checks and all 61 keep-green cases. The five assertions were the two later
 frontiers in the table and the unchanged KnucklesSuper HCZ5, KnucklesSuper
 HCZ7 and Mega HCZ6 controls. No skips, execution errors or comparison
 warnings occurred. These are independent replays and focused checks.
+
+## 2026-12-02 — Hydrocity boss repeat fan cycle
+
+`Animate_RawGetSlower` (sonic3k.asm:177902-177942) retains a delay of
+six between the two final wraps and writes a timer of seven on each wrap.
+`HCZEndBossFan_ResetWait` (141148-141151) preserves that timer. The next
+acceleration therefore takes 172 object dispatches. The old engine left
+the timer at -1 and reached the platform callback after 165 dispatches,
+so the spray started pushing Knuckles two pixels seven passes early.
+
+Both arms used the preceding Hydrocity composition plus L2's
+`fc80c92ebd` runtime. The only varied production class was
+`HczEndBossTurbine` (patch ID `34619bff44dd465a5e479a1082d5279868d79f3e`).
+The engine samples matched the original BK2 spray initialization at
+KnucklesSuper f7141 and Mega f2755. The first idle interactions were
+f7142 and f2756. Both timer witnesses fail on the parent and pass with
+the fix.
+
+| Replay | Parent first mismatch | Candidate first mismatch | Groups | Compared parent → candidate / planned |
+| --- | --- | --- | --- | --- |
+| KnucklesSuper HCZ7 | f7135 X $4587/$4589 | f8345 animation $13/$00 | 189 → 2 | 9263 → 9246 / 9390 |
+| Mega HCZ6 | f2749 X $4580/$4582 | f3242 Y $0339/$0338 | 321 → 282 | 8294 → 8294 / 8422 |
+| Sonic+Tails HCZ4 | f2676 air 0/1 | f2676 air 0/1 | 7 → 7 | 3542 → 3542 / 3687 |
+| TailsFullChain HCZ6 | f3868 Y $07BE/$07BD | f3868 Y $07BE/$07BD | 125 → 125 | 5037 → 5037 / 5165 |
+
+All four gates completed. The two unchanged controls have identical
+comparator payloads. KnucklesSuper removed 10,300 divergent field rows
+with zero additions. Its 17 fewer reported keys were VBlank rows that
+only existed in the old report because a recorded hardware completion
+found no pending job. Mega removed 2,423 divergent field rows and added
+4,995 from f3248 onward. Every added field was on a row that already
+diverged in the parent.
+
+The standard Java 25 qualification used the verified S3K ROM.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7 \
+  '-Dtest=TestS3kKnucklesSuperHcz7SegmentTraceReplay,TestS3kMegaHcz6SegmentTraceReplay,TestS3kMegaHcz4SegmentTraceReplay,TestS3kKnucklesSuperHcz6SegmentTraceReplay,TestS3kKnucklesSuperHcz4SegmentTraceReplay,TestS3kTailsFullChainHcz6SegmentTraceReplay,TestHczEndBossWaterColumnControlPolicy,TestHczEndBossInstance,TestHczEndBossChildBuckets,TestS3kHczEndBossGraphRewind,TestHczEndBossTerminalOwnership,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.test.reel.enabled=false -Dtrace.print.summary=true test -B
+```
+
+107 of 111 tests passed, including all 44 HCZ boss and graph checks
+and 61 S3K keep-green cases. All six replay gates completed. The
+four assertions were the two advanced first mismatches and the
+unchanged KnucklesSuper HCZ4 and TailsFullChain HCZ6 frontiers.
+KnucklesSuper HCZ6 and Mega HCZ4 kept their green reports. Each
+standard comparator payload matched the corresponding observed or
+previously verified payload. There were zero execution errors, skips
+or comparison warnings.

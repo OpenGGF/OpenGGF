@@ -1334,3 +1334,19 @@ saw `$07D7`. `loc_1E45A` (sonic3k.asm:42038-42063) applies the incoming-radius
 snap, and `Tails_TouchFloor` (sonic3k.asm:29173-29210) adds the radius delta of
 `-1` while retaining `$EC00`. The corrected final Y is `$07BA`. The independent
 HCZ slice keeps its strict result. [Replay commands and residuals](../../../status/trace-frontier-log.md#2026-11-22--hcz-end-boss-platform-landing).
+
+## End-boss turbine after the first attack cycle
+
+`Animate_RawGetSlower` (sonic3k.asm:177902-177942) writes the animation timer
+before testing the slowdown limit. The first wrap at the limit writes a timer
+of seven. The following three frames use the stored delay of six. The second
+wrap writes seven again before `HCZEndBossFan_ResetWait`
+(sonic3k.asm:141148-141151) clears collision and returns to Wait. The next
+spin-up takes 172 dispatches with that retained timer. A fresh fan still
+takes 165 dispatches.
+
+The fan callback allocates the platform, whose own animation then creates
+the spray. The spray's first idle dispatch can add two pixels to a player
+below the water line via `HCZEndBossColumn_PushPlayersFromWater`
+(sonic3k.asm:141827-141854). The two-pixel displacement was the first mismatch
+in the KnucklesSuper HCZ7 and Mega HCZ6 replays.

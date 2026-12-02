@@ -3011,3 +3011,10 @@ simultaneous AIZ1 hollow-tree ride, new direction presses with overlapping
 inputs during HCZ1 Mega Chopper capture, and DEZ2 collision path selection
 with synthetic spring subtypes. The DEZ2 cartridge placements all use
 subtype $02. Existing team, width, donor and route obligations still apply.
+
+HCZ2 repeat fan cycle (2026-12-02): the [boss matrix](../architecture/validation/levels/s3k-hcz2.md#end-boss-turbine-after-the-first-attack-cycle)
+now covers the spin-down callback and retained timer on the next attack cycle.
+Two independent Knuckles replays reach later capsule and platform frontiers
+after the spray starts on the native pass. The Sonic+Tails and solo Tails
+controls retain their prior strict results. Whole-route and alternate
+viewport, donor and team coverage remain open.
