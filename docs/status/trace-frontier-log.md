@@ -135366,3 +135366,14 @@ are SS4 to EHZ2, SS7 to CPZ2, the ARZ2 restart, CNZ2 to HTZ1, MTZ3 to SCZ1,
 the SCZ1 restart, SCZ1 to WFZ1 and WFZ1 to DEZ1. The initial EHZ1 report
 continues to record 26 position-history bootstrap observations outside the
 strict chain assertion.
+
+The Wing Fortress departure also had an early source pass. Both native and
+engine publish background X `$037E` on BK2 236787 and `$0380` on 236788.
+`ObjB2_Wait_for_plane` reads that published word on the next object pass
+and proceeds at `$0380` (s2.asm:79143-79154). Changing only the threshold
+caused the stock jump to start a pass late at WFZ f7219. The complete
+correction also publishes A on the preparation and ship-approach
+transitions, tests the decremented plane-jump countdown, and resolves
+the solid against the moved plane (s2.asm:79167-79190,79219-79237,79448-79456).
+The restored final source pass submits `$51` on BK2 239286 and all 9,667
+Wing Fortress gameplay rows still compare green.
