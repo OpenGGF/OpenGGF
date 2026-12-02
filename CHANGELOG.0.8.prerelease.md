@@ -923,6 +923,10 @@ under the matching area heading; see the
   the floor snap and uses the native hover timer and activation range.
   It rises and collides at the original positions in both games.
 
+- In **S2 Oil Ocean**, launcher balls can catch a player moved into range
+  earlier in the same object pass. The same slot rule applies in Knuckles
+  in Sonic 2.
+
 - **S2 Oil Ocean boss:** the vehicle carries its vertical fraction between
   phases, and each laser hitbox uses the position from its last completed
   object pass. The same corrections apply in Knuckles in Sonic 2.

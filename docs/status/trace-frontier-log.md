@@ -126243,3 +126243,65 @@ Java 25 ran 28 cases in 1m02s. All 24 focused cases and three replay
 controls passed. The only assertion failure was the later KiS2 OOZ1
 launcher frontier. All four comparison gates reached their full row
 counts with zero skips, comparison warnings or bootstrap issues.
+
+## 2026-12-02 — Oil Ocean launcher slot handoff
+
+On `d3cd542ab1`, the Obj48 ball rejected a character moved into its
+capture box by Obj3D earlier in the same object pass. Stock S2
+`Obj3D_MoveCharacter` writes the player's fixed-point position before
+returning. Obj48 `loc_252F0` checks the player's live coordinates
+against the 32-pixel capture box. It snaps the player and publishes
+the control and velocity writes during that slot. Inspection of the
+local KiS2 listing shows the same reads and writes. The KiS2 listing
+is unpinned and outside automated citation verification.
+[Stock Obj3D_MoveCharacter](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L51182-L51196).
+[Stock Obj48 loc_252F0](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L51309-L51373).
+
+| Route | Obj3D and Obj48 slots in ROM and engine | Crossing and capture |
+| --- | --- | --- |
+| Stock OOZ1 | Obj48 28, Obj3D 30 | At f9342 the ball checks Y $04D2 before the launcher moves the player to $04CA. It captures at f9343. |
+| KiS2 OOZ1 | Obj3D 27, Obj48 28 | At f10610 the launcher moves the player from Y $04D4 to $04CC. The ball sees the new position and snaps to Y $04C0 during the same pass. |
+
+The former delay compensated for stock slot order at an earlier
+engine revision. The shared capture now uses the live position during
+its slot. The focused witness dispatches both orders through the
+actual object updates. The launcher-first case fails on the parent
+at Y $008A versus expected $0080. The ball-first case passes there,
+and both cases pass with the correction.
+
+The matched local comparison composed the same L5, L6 and L7 sources
+as the Octus verification. KiS2 OOZ1 moves from f10610 `y` ($04C0/$04CC,
+1,077 groups) to all 12,332 rows matching. KiS2 OOZ2 matches all 15,141
+rows. Stock OOZ1 and OOZ2 level-select replays match all 11,019 and
+13,317 rows. The stock complete-emerald segments retain their exact
+baseline reports, covering all 11,557 and 8,591 rows. The inherited
+divergences in this composition begin at OOZ1 f3900 pending art
+(28,053 groups) and OOZ2 f6078 Tails X speed (4,485 groups).
+
+Queued Java 25 verification on the same source composition used
+this focused command.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestKis2CompleteEmeraldsSeg21Ooz1SegmentTraceReplay,TestKis2CompleteEmeraldsSeg22Ooz2SegmentTraceReplay,TestS2OozLevelSelectTraceReplay,TestS2Ooz2LevelSelectTraceReplay,TestS2CompleteEmeraldsSeg20Ooz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg21Ooz2SegmentTraceReplay,TestSonic2ObjectBugFixes,TestOOZLauncherObjectInstance,TestLauncherBallObjectInstance,TestS2LauncherGraphRewind,TestObjectPhysicsStandardizationGuard' \
+  -Dtrace.context.diagnosticChars=full \
+  -Dopenggf.surefire.reports=target/surefire-kis2-ooz-launcher \
+  -Dopenggf.trace.reports=target/trace-kis2-ooz-launcher test -B
+```
+
+The run passed 127 of 130 cases with zero skips or execution errors.
+All six replay gates completed with zero comparison warnings or
+bootstrap issues. All four stock JSON reports match their baselines
+byte for byte. Both KiS2 stages passed. All 89 object and launcher
+rewind cases passed. The lifecycle guard flagged the Asteron raw
+delete call in the pending Obj98 work. Maven took 2m13s after 528s
+of repository admission wait.
+
+The full 35-case guard also ran with the parent launcher source and
+lifecycle inventory restored over the identical local composition.
+It passed 34 cases and reported the same sole violation at
+`BadnikProjectileInstance.update` (two raw deletion calls, one
+baseline entry). The launcher patch updates the existing lifecycle
+entry to follow its private method signature after removing the
+unused clock argument. L4's generic Obj98 work owns the Asteron
+deletion call.

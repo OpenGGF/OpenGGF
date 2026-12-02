@@ -134,6 +134,12 @@ test for any downstream object handoff that depends on parent/child ordering.
 validates its parent slot before display/delete
 (`docs/s2disasm/s2.asm:60567-60616,60637-60652`).
 
+Once both slots match, let the ball's own dispatch read the current
+player position. An early Obj3D slot can feed a same-pass capture. A
+later slot can move the player into range for the next ball dispatch.
+Qualify both orders before retiring a compensation. `Obj3D_MoveCharacter`
+(s2.asm:51182-51196) and `loc_252F0` (s2.asm:51309-51321).
+
 **Originating commit.** `fix(s2): advance OOZ1 launcher-ball slot order`.
 
 ---

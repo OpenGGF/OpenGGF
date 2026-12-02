@@ -1247,6 +1247,12 @@ composed KiS2 OOZ2 match their standalone traces. KiS2 OOZ1 reaches the
 Obj3D-to-Obj48 capture. See the
 [Octus verification](trace-frontier-log.md#2026-12-01--oil-ocean-octus-floor-fraction-and-rise-timing).
 
+The launcher handoff checks both orders of the Obj3D and Obj48 slots. Both
+KiS2 Oil Ocean standalone acts and the stock level-select replays match
+across their full comparison gates. The stock campaign controls still
+carry their earlier route discrepancies in this composition. See the
+[launcher verification](trace-frontier-log.md#2026-12-02--oil-ocean-launcher-slot-handoff).
+
 Oil Ocean Act 2 boss coverage exercises the fixed-point phase transitions
 and the laser contact snapshot through a movement pass. The stock
 level-select and locally composed KiS2 standalone replays complete their
