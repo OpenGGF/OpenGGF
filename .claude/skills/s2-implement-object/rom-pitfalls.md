@@ -222,14 +222,16 @@ routine's case 0. If they live in separate frames in ROM (each ends in
 `rts` from a dispatcher), preserve the frame count in the engine — don't
 pre-resolve the inner init in the constructor.
 
-**What to check (cont).** For trace replay paths that rely on the
-pre-gameplay prelude (S2 v9.2-s2 native-prelude mode), expose a
-`compensateForCollapsedInit()` hook that the trace replay bootstrap can
-call to add the missing frame's worth of state changes. Gate it by zone /
-condition so it doesn't fire in normal play.
+**Check the countdown branch too.** Wing Fortress's Tornado executes both
+initialization passes and still moves when its decremented counter reaches
+zero. `ObjB2_Main_WFZ_Start_main` (s2.asm:79018-79037) uses `bmi` to enter
+the shot-down routine on a negative value. Stopping at zero creates the same
+one-pass timing error as collapsed initialization. Exercise both edges in
+normal dispatch and let the title's object passes advance the countdown.
 
-**ROM citation.** `docs/s2disasm/s2.asm:78271-78284` (`ObjB2_Init` outer
-dispatch) + `s2.asm:78368-78372` (`ObjB2_Main_WFZ_Start_init` inner case 0).
+**ROM citation.** `ObjB2_Init` (s2.asm:78914-78928) selects the outer routine.
+`ObjB2_Main_WFZ_Start_init` (s2.asm:79011-79015) sets the countdown on the
+following dispatch.
 
 **Originating commit.** `44d7939e1 fix(s2): WFZ Tornado collapsed two-frame
 init compensation`.
@@ -2139,6 +2141,12 @@ or differs from the shared default, override `getBalanceWidthPixels()` using the
 ROM value. Keep this separate from collision half-widths when the object uses
 different data for `SolidObject` bounds versus player balance checks.
 
+Obj81_Init (s2.asm:57063-57071) sets `status.npc.no_balancing` on the solid
+drawbridge parent. Obj01_NotRight (s2.asm:36573-36589) selects Wait, then
+tests that flag before reading the width. Expose the flag through
+`suppressesObjectEdgeBalance()` so a stopped rider reaches the lookup
+logic without entering an edge-balance animation.
+
 **ROM citation.** S2 Sonic/Tails balance reads `width_pixels(a1)` in
 `docs/s2disasm/s2.asm:36287-36296` and `docs/s2disasm/s2.asm:39361-39368`;
 Tails' single-facing balance edge branch is `docs/s2disasm/s2.asm:39733-39743`.
@@ -3234,6 +3242,15 @@ movement; Grounder spawns the Obj8F/Obj90 children through that path
 render-flag cleanup: `TestS2Arz2LevelSelectTraceReplay` advances f1648 ->
 f1698.
 
+**Projectile example.** `loc_37AF2` (s2.asm:75175-75187) starts a Turtloid
+shot from the body centre, offset by `-$14,+$0A`. `Obj98_Init`
+(s2.asm:74790-74791) loads the preset on-screen bit and the four-pixel
+width from `Obj9A_SubObjData2` (s2.asm:74857-74858) without displaying the
+shot. The first `Obj98_Main` (s2.asm:74794-74799) consumes that init bit.
+Later passes consume the bit from the prior display. A padded viewport
+test after movement can retain an off-screen shot long enough to hit the
+player even when the spawn position is correct.
+
 ---
 
 ## P76 -- Parent-created projectile pairs may initialize through the first child slot
@@ -3350,6 +3367,12 @@ instead of tail-calling `MarkObjGone` (`docs/s2disasm/s2.asm:64592-64628`).
 `TestS2Htz2LevelSelectTraceReplay` advances f9150 -> f9361.
 Follow-up `455acd880`: keeping Obj52 persistent through its ROM flee/delete
 branch advances f9361 -> f9405.
+
+**EHZ2 follow-up.** `loc_2F3A2` (s2.asm:63660-63684) sets the flag when
+the propeller starts. The terminal `LevEvents_EHZ2_Routine4`
+(s2.asm:20470-20477) copies current camera X into Camera_Min_X_pos and
+Tails_Min_X_pos and syncs Tails_Max_X_pos each pass. The writes continue
+through the end of the act, beyond the boss object's lifetime.
 
 ---
 
@@ -3759,6 +3782,9 @@ without another rewind field. Evidence and rejected broad-delay approach are in
 `SSObjectsManager` probes its shared dynamic object RAM before reading the next
 stream byte and commits the stream pointer only at a marker. A full pool can
 therefore leave a created prefix without advancing the committed pointer.
+The allocators stop before `$CFC0`, giving 119 dynamic records. Giving the
+stream probe an additional slot can let it consume the marker and skip the
+retry that would have streamed the prefix in the following segment.
 Hidden UI, independent flyout letters, shadows and spilled rings share that RAM;
 creation ordinals and visible-only reservations cannot reproduce hole reuse.
 Execute the current live slot in address order and retain parent/child handles
@@ -3861,8 +3887,10 @@ title-clock parity. Test release separately from actual locked object scans.
 ## Special contact must hand ordinary enemy hits back to Touch_KillEnemy (2026-11-06)
 
 Crawl's `loc_3D2D4` (s2.asm:82520-82584) handles shield/direction behavior after
-`Touch_Special` publishes contact. `loc_3D36C` (s2.asm:82573-82581) selects
-ordinary enemy flags for an invincible actor, including Super Sonic with no
+`Touch_Special` publishes contact. The shield rebound requires the player's
+current animation to be Roll. Knuckles can still have `jumping` set during
+a glide and takes the shield hit in that state. `loc_3D36C` (s2.asm:82573-82581)
+selects ordinary enemy flags for an invincible actor, including Super Sonic with no
 timed power-up. Once `Touch_Enemy` accepts that ordinary attack,
 `Touch_KillEnemy` (s2.asm:85514-85561) owns retirement and the single rebound.
 Repeating the special shield/rolling checks in the ordinary attack callback

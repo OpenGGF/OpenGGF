@@ -9,6 +9,8 @@
   "trace_frame_count": 1644,
   "start_x": "0x0135",
   "start_y": "0x0081",
+  "level_entry_placement_source": "start_table",
+  "last_star_post_hit": 0,
   "characters": ["knuckles"],
   "main_character": "knuckles",
   "sidekicks": [],

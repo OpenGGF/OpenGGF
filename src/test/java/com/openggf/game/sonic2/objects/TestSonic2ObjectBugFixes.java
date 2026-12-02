@@ -308,6 +308,27 @@ class TestSonic2ObjectBugFixes {
     }
 
     @Test
+    void mczDrawbridgeSuppressesNativeObjectEdgeBalance() {
+        MCZDrawbridgeObjectInstance bridge = new MCZDrawbridgeObjectInstance(
+                new ObjectSpawn(0x0308, 0x0588, Sonic2ObjectIds.MCZ_DRAWBRIDGE, 0, 0, false, 0),
+                "MCZDrawbridge");
+
+        assertTrue(bridge.suppressesObjectEdgeBalance(),
+                "Obj81_Init sets the no_balancing bit on the solid drawbridge parent");
+    }
+
+    @Test
+    void swingingPlatformUsesNativeHeightForBothLandingAndRiding() {
+        SwingingPlatformObjectInstance platform = new SwingingPlatformObjectInstance(
+                new ObjectSpawn(0x0400, 0x0300, Sonic2ObjectIds.SWINGING_PLATFORM, 1, 0, false, 0),
+                "SwingingPlatform");
+
+        var params = platform.getSolidParams();
+        assertEquals(0x11, params.airHalfHeight(), "Obj15 passes y_radius + 1 for a new landing");
+        assertEquals(0x11, params.groundHalfHeight(), "PlatformObject2 reuses d3 for a rider");
+    }
+
+    @Test
     void mczStomperKeepsSolidLatchInItsMovingSstSlot() {
         StomperObjectInstance stomper = new StomperObjectInstance(
                 new ObjectSpawn(0x1230, 0x06A0, Sonic2ObjectIds.STOMPER, 0x00, 0, false, 0),
@@ -1339,6 +1360,8 @@ class TestSonic2ObjectBugFixes {
         tails.setWidth(18);
         tails.setHeight(18);
         tails.setCpuControlled(true);
+        // This fixture runs the contact pass without BuildSprites.
+        tails.setRenderFlagOnScreen(true);
         tails.setAir(false);
         tails.setXSpeed((short) -0x0700);
         tails.setGSpeed((short) -0x0700);

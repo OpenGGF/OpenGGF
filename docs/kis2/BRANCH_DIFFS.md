@@ -130,7 +130,7 @@ not passed through `ArtConvTable`.
 | `Sonic_BalanceOnObjRight/Left`, `Sonic_Balance`, `Sonic_BalanceLeft` | four-state balance (`Balance`..`Balance4`) | single `AniIDSonAni_Balance`; when facing away the code flips `x_flip` toward the edge and writes `anim`/`prev_anim = Balance` with `anim_frame = 4`, `anim_frame_duration = 0` | `Kis2Physics.KNUCKLES.singleFacingBalance() = true` (Tails-style). The frame-4 restart is not modelled (see known-discrepancies). |
 | `SuperSonic_Balance*` | present | removed (Super Knuckles has no unique animations) | n/a |
 | `Obj01_MdNormal_Checks` | impatient blink / lie-down interrupt | removed | KiS2 profile sets no blink/get-up ids |
-| `Sonic_ResetOnFloor_Part2` | rolling: hard-coded `subq.w #5,y_pos` | `y_pos += y_radius - 19` after resetting radii to `19/9` (S3K `Player_TouchFloor` form); also always resets radii | `Kis2Rules.RULES.playerMovement().landing().landingRollClearUsesCurrentYRadiusDelta() = true` |
+| `Sonic_ResetOnFloor_Part2` | rolling: hard-coded `subq.w #5,y_pos` | `y_pos += sign_extend(old_y_radius - 19)` at every terrain angle; restores radii to `19/9` | `Kis2PhysicsProvider.clearRollingOnTerrainLanding` supplies the terrain roll-clear method. Other radius-reset paths still use `Kis2Rules.RULES.playerMovement().landing().landingRollClearUsesCurrentYRadiusDelta()`. |
 | `Sonic_ResetOnFloor_Part3` | — | `double_jump_flag = 0`; any `anim >= AniIDKnuxAni_Glide` reset to Walk | engine glide states clear on landing (`PlayableSpriteMovement` glide code) |
 
 ## Player object code (glide/climb, dispatch)

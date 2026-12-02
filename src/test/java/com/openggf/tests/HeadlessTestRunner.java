@@ -1,5 +1,6 @@
 package com.openggf.tests;
 
+import com.openggf.GameLoop;
 import com.openggf.LevelFrameResult;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.Bk2Movie;
@@ -8,6 +9,8 @@ import com.openggf.tools.RecordingFrameDriver;
 import com.openggf.trace.timing.TraceHardwareTimingBoundaryObserver;
 import com.openggf.game.GameServices;
 import com.openggf.audio.presentation.PresentationMode;
+
+import java.util.function.Supplier;
 
 /**
  * Headless test runner that simulates the full game loop update cycle.
@@ -50,6 +53,10 @@ public class HeadlessTestRunner {
      */
     public HeadlessTestRunner(AbstractPlayableSprite sprite) {
         this.driver = new RecordingFrameDriver(sprite);
+    }
+
+    HeadlessTestRunner(AbstractPlayableSprite sprite, Supplier<GameLoop> gameLoopOwner) {
+        this.driver = new RecordingFrameDriver(sprite, gameLoopOwner);
     }
 
     /**

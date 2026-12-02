@@ -59,11 +59,9 @@ class TestSonic2SpecialStageUiSlots {
     void fullPoolReturnsFromPersistentTextCreatorWithoutInventingOwnersOrRetrying() {
         Sonic2SpecialStageSlotPool pool = new Sonic2SpecialStageSlotPool();
         Sonic2SpecialStageIntro intro = intro(pool, false, false);
-        for (int i = 0; i < 118; i++) {
-            assertNotNull(pool.allocate(RING, 0x60, 3, i, null));
-        }
+        leaveLastTwoDynamicSlotsFree(pool);
         intro.initializeRingsToGoOwners();
-        assertEquals(List.of(126, 127), intro.getNativeRingsToGoHandles().stream()
+        assertEquals(List.of(125, 126), intro.getNativeRingsToGoHandles().stream()
                 .map(Sonic2SpecialStageSlotPool.Handle::slot).toList());
         assertNull(pool.allocate(RING, 0x60, 3, 0, null));
         pool.release(pool.entryAt(8).handle());
@@ -76,14 +74,12 @@ class TestSonic2SpecialStageUiSlots {
         Sonic2SpecialStageSlotPool pool = new Sonic2SpecialStageSlotPool();
         Sonic2SpecialStageIntro intro = intro(pool, false, false);
         intro.initializeNativeFixedOwnerChildren();
-        for (int i = 0; i < 118; i++) {
-            pool.allocate(RING, 0x60, 3, i, null);
-        }
+        leaveLastTwoDynamicSlotsFree(pool);
         set(intro, "currentPhase", Sonic2SpecialStageIntro.Phase.WAIT1);
         set(intro, "phaseTimer", 14);
         intro.update();
         assertEquals(2, intro.getBannerLetters().size());
-        assertEquals(List.of(126, 127), intro.getBannerLetters().stream()
+        assertEquals(List.of(125, 126), intro.getBannerLetters().stream()
                 .map(letter -> letter.getNativeHandle().slot()).toList());
         assertEquals(0xA, pool.entry(intro.getNativeBannerHandle()).routine());
         assertEquals(List.of(128, 128), intro.nativeRenderStates().stream()
@@ -100,6 +96,13 @@ class TestSonic2SpecialStageUiSlots {
         left.x--;
         intro.executeNativeChildSlot(pool.entry(left.getNativeHandle()));
         assertFalse(pool.isLive(left.getNativeHandle()));
+    }
+
+    private static void leaveLastTwoDynamicSlotsFree(Sonic2SpecialStageSlotPool pool) {
+        // SSAllocateObject (s2.asm:9450-9461) ends before $CFC0, leaving 119 dynamic slots.
+        for (int slot = Sonic2SpecialStageSlotPool.FIRST_DYNAMIC_SLOT; slot < 125; slot++) {
+            assertEquals(slot, pool.allocate(RING, 0x60, 3, slot, null).slot());
+        }
     }
 
     @Test

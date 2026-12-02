@@ -456,24 +456,6 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     }
 
     /**
-     * Compensates for the engine collapsing the inner
-     * {@code ObjB2_Main_WFZ_Start} {@code routine_secondary} init step
-     * (s2.asm:78879-78893, 78896-78902) into a single engine init frame. During
-     * the S2 title-card object prelude ROM runs one fewer main-routine move than
-     * the engine, leaving {@link #scriptTimer} one less than the ROM's
-     * frame-(-1) snapshot value. This restores parity so the WFZ_Start_main
-     * transition fires on the same trace frame as ROM (s2.asm:78903-78924).
-     *
-     * <p>Only relevant for the WFZ_START routine; SCZ_MAIN does not use a
-     * {@code routine_secondary} init step and has no timer to compensate.
-     */
-    public void compensateForCollapsedWfzInit() {
-        if (routine == ROUTINE_WFZ_START && routineSecondary == 2) {
-            scriptTimer++;
-        }
-    }
-
-    /**
      * {@code ObjB2_Init} (docs/s2disasm/s2.asm:78914-78928). The object's first
      * executed frame runs the routine-0 entry only: it derives
      * {@code routine = subtype - $4E}, applies the {@code Player_mode == 2}
@@ -743,9 +725,10 @@ public class TornadoObjectInstance extends AbstractObjectInstance
                 xVel = 0x100;
             }
             case 2 -> {
-                // ObjB2_Main_WFZ_Start_main
+                // ObjB2_Main_WFZ_Start_main (s2.asm:79018-79029) moves
+                // the plane at zero. Only a negative timer starts the fall.
                 scriptTimer--;
-                if (scriptTimer > 0) {
+                if (scriptTimer >= 0) {
                     objectMove();
                     applyTornadoParallaxVelocity();
                     checkpoint(player);

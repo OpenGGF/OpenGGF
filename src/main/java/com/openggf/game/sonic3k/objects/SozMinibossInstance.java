@@ -5,8 +5,10 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.*;
 import com.openggf.game.sonic3k.audio.*;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.SozZoneRuntimeState;
 import com.openggf.level.objects.*;
+import com.openggf.level.resources.KosinskiModuleQueue;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.io.IOException;
@@ -36,8 +38,6 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
     private static final int NATIVE_ARENA_MIN_X=0x4180;
     private int savedMinX;
     private int savedMaxX;
-    private long bodyArtOrdinal=-1;
-    private long sandArtOrdinal=-1;
 
     public SozMinibossInstance(ObjectSpawn spawn) {
         super(spawn,"SOZ Egg Golem",Sonic3kObjectArtKeys.SOZ_MINIBOSS);
@@ -45,7 +45,6 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
     }
     @Override public void update(int vIntRunCount,PlayableEntity player) {
         if(phase==0){initialize();return;}
-        serviceArt();
         if(phase==1){if(--timer<0)phase=2;return;}
         if(phase==3){
             if(--timer<0)finishSinking();else move(0);
@@ -114,10 +113,12 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
         updateDynamicSpawn(x,y);
     }
     private void initialize(){
+        if (!tryEnqueueArt()) {
+            return;
+        }
         phase=1;timer=120;
         applyPalette(Sonic3kConstants.PAL_SOZ_MINIBOSS_FADE_ADDR);
         services().playMusic(Sonic3kSmpsConstants.CMD_FADE_OUT); // cmd_FadeOut, Obj_SOZMiniboss at $76A56.
-        enqueueArt();
         if(services().renderManager()!=null && services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider art)
             art.ensureBossExplosionArtLoaded();
     }
@@ -201,26 +202,33 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
         S3kPaletteWriteSupport.applyLine(services().paletteOwnershipRegistryOrNull(),services().currentLevel(),services().graphicsManager(),
                 "s3k.soz.miniboss",S3kPaletteOwners.PRIORITY_OBJECT_OVERRIDE,1,colors);
     }
-    private void enqueueArt(){
-        try{
-            var rom=services().rom();if(rom==null)return;
-            try{
-                var queue=com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator.from(services()).moduleQueue();
-                bodyArtOrdinal=queue.queue(rom,Sonic3kConstants.ART_KOSM_SOZ_MINIBOSS_ADDR,0x3B5).ordinal();
-                sandArtOrdinal=queue.queue(rom,Sonic3kConstants.ART_KOSM_SOZ_MINIBOSS_SAND_ADDR,0x4F3).ordinal();
-            }catch(IllegalStateException unavailable){if(!"runtime-art coordination is unavailable in these object services".equals(unavailable.getMessage()))throw unavailable;}
-            var queue=services().kosinskiModuleQueue();
-            if(queue!=null){Sonic3kPlcLoader.bindRuntimePatternDmaTarget(queue,services());
-                queue.enqueue(rom,Sonic3kConstants.ART_KOSM_SOZ_MINIBOSS_ADDR,0x3B5*32);
-                queue.enqueue(rom,Sonic3kConstants.ART_KOSM_SOZ_MINIBOSS_SAND_ADDR,0x4F3*32);
-                com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator.bindPatternModule(services(), bodyArtOrdinal);
-                com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator.bindPatternModule(services(), sandArtOrdinal);}
-        }catch(IOException failure){throw new IllegalStateException("Egg Golem art submission",failure);}
-    }
-    private void serviceArt(){
-        if(bodyArtOrdinal<0 && sandArtOrdinal<0)return;
-        var queue=com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator.from(services()).moduleQueue();
-        if(bodyArtOrdinal>=0){var handle=services().hardwareTiming().pendingHandle(com.openggf.game.timing.HardwareWorkKind.KOS_MODULE_QUEUE,bodyArtOrdinal).orElseThrow();if(queue.isReady(handle)){queue.claim(handle);bodyArtOrdinal=-1;}}
-        if(sandArtOrdinal>=0){var handle=services().hardwareTiming().pendingHandle(com.openggf.game.timing.HardwareWorkKind.KOS_MODULE_QUEUE,sandArtOrdinal).orElseThrow();if(queue.isReady(handle)){queue.claim(handle);sandArtOrdinal=-1;}}
+    private boolean tryEnqueueArt() {
+        var services = services();
+        try {
+            if (services.rom() == null) {
+                return true;
+            }
+            var physical = services.kosinskiModuleQueue();
+            if (physical == null) {
+                return true;
+            }
+            var queue = S3kRuntimeArtCoordinator.from(services).moduleQueue();
+            // Obj_SOZMiniboss (sonic3k.asm:157895-157906) queues Body and
+            // Sand together on the dispatch that starts its wake-up timer.
+            // Defer that dispatch if the bounded FIFO cannot hold both calls.
+            if (!queue.hasCapacityFor(2)
+                    || physical.queuedArchiveCount() + 2 > KosinskiModuleQueue.CAPACITY) {
+                return false;
+            }
+            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(
+                    services, Sonic3kConstants.ART_KOSM_SOZ_MINIBOSS_ADDR, 0x3B5 * 32)
+                    || !S3kRuntimeArtCoordinator.queueGlobalPatternModule(
+                            services, Sonic3kConstants.ART_KOSM_SOZ_MINIBOSS_SAND_ADDR, 0x4F3 * 32)) {
+                throw new IllegalStateException("Preflighted Egg Golem art was not admitted");
+            }
+            return true;
+        } catch (IOException failure) {
+            throw new IllegalStateException("Egg Golem art submission", failure);
+        }
     }
 }

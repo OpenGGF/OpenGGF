@@ -228,12 +228,8 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
         }
 
         int shotX = currentX + SHOT_X_OFFSET;
-        // SCZ top-lane Turtloids live in the screen-top band where the level-select
-        // trace shows the shot clearing Sonic on the Tornado; normal lanes use the
-        // direct Obj9A parent y_pos + $A spawn from loc_37AF2.
-        int shotY = currentY < 0x100
-                ? rider.getY() + SHOT_Y_OFFSET
-                : currentY + SHOT_Y_OFFSET;
+        // loc_37AF2 (s2.asm:75175-75187) offsets the parent's position.
+        int shotY = currentY + SHOT_Y_OFFSET;
 
         spawnFreeChild(() -> new BadnikProjectileInstance(
                 spawn,
@@ -313,7 +309,9 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
     }
 
     @Override
-    public boolean allowsZeroDistanceTopSolidLanding(PlayableEntity player) {
+    public boolean rejectsZeroDistanceTopSolidLanding() {
+        // PlatformObject_ChkYRange (s2.asm:35968-35977) accepts only
+        // -$10 through -1 after subtracting the player's bottom plus four.
         return true;
     }
 

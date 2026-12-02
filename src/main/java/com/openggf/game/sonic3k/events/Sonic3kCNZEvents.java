@@ -783,12 +783,17 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
                 // preloaded-camera Wait2 tail (sonic3k.asm:62284-62319,
                 // 180407-180419).
                 .inLevelTitleCardPreloadedActCameraReleaseDispatches(0)
-                // CNZ1BGE_DoTransition offsets the live camera bounds after
-                // Load_Level, and copies the offset max Y into the target max
-                // (docs/skdisasm/sonic3k.asm:107684-107692).
+                // loc_51EC0 offsets the live bounds and makes the bottom
+                // its own target (sonic3k.asm:107677-107697). Keep the
+                // engine's other easing targets at the shifted bounds
+                // until Obj_EndSignControlDoStart calls Change_Act2Sizes
+                // (sonic3k.asm:180511-180515).
                 .postTransitionMinX(postTransitionMinX)
+                .postTransitionMinXTarget(postTransitionMinX)
                 .postTransitionMaxX(postTransitionMaxX)
+                .postTransitionMaxXTarget(postTransitionMaxX)
                 .postTransitionMinY(postTransitionMinY)
+                .postTransitionMinYTarget(postTransitionMinY)
                 .postTransitionMaxY(postTransitionMaxY)
                 .postTransitionMaxYTarget(postTransitionMaxY)
                 .playerOffset(transitionWorldOffsetX, transitionWorldOffsetY)
