@@ -125,7 +125,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     private static final int WFZ_WAIT_PLAYER_Y = 0x5EC;
     private static final int WFZ_WAIT_FRAMES = 0x40;
     private static final int WFZ_LEADER_EDGE_X = 0x2E30;
-    private static final int WFZ_PLANE_WAIT_BG_X = 0x37E;
+    private static final int WFZ_PLANE_WAIT_BG_X = 0x380;
     private static final int WFZ_PREPARE_TO_JUMP_FRAMES = 0x30;
     private static final int WFZ_JUMP_TIMER_NORMAL = 0x38;
     private static final int WFZ_JUMP_TIMER_SUPER = 0x28;
@@ -832,7 +832,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
             case 0x0A -> wfzLandedOnPlane(player);
             case 0x0C -> wfzApproachingShip(player);
             case 0x0E -> wfzJumpToShip(player);
-            case 0x10 -> wfzDockOnDez();
+            case 0x10 -> wfzDockOnDez(player);
             default -> {
                 // Unknown state.
             }
@@ -887,7 +887,8 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     }
 
     private void wfzWaitForPlane(AbstractPlayableSprite player) {
-        int bgX = getWfzBgXOffset();
+        // ObjB2_Wait_for_plane uses an unsigned word comparison (s2.asm:79143-79154).
+        int bgX = getWfzBgXOffset() & 0xFFFF;
         if (bgX < WFZ_PLANE_WAIT_BG_X) {
             applyTeamWaitingAnimation(player);
             return;
@@ -906,9 +907,8 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         if (scriptTimer == WFZ_PREPARE_TO_JUMP_FRAMES) {
             routineSecondary = 8;
             jumpTimer = player.isSuperSonic() ? WFZ_JUMP_TIMER_SUPER : WFZ_JUMP_TIMER_NORMAL;
-            // ObjB2_Prepare_to_jump writes Ctrl_1_Logical here, after Sonic's player step
-            // has already run for this frame (docs/s2disasm/s2.asm:79007-79023).
-            applyTeamScriptInput(player, 0, true);
+            // ObjB2_Prepare_to_jump (s2.asm:79167-79175) publishes A for the next player step.
+            applyTeamScriptInput(player, INPUT_JUMP, true);
         }
 
         alignPlaneAndSolid();
@@ -918,24 +918,19 @@ public class TornadoObjectInstance extends AbstractObjectInstance
 
     private void wfzJumpToPlane(AbstractPlayableSprite player) {
         scriptTimer++;
-        if (jumpTimer >= 0) {
+        if (--jumpTimer >= 0) {
             applyTeamScriptInput(player, INPUT_RIGHT | INPUT_JUMP, true);
         } else {
             applyTeamScriptInput(player, 0, true);
         }
-        jumpTimer--;
-
-        solidActive = true;
+        // ObjB2_Jump_to_plane (s2.asm:79178-79190) tests standing after Align_plane.
+        alignPlaneAndSolid();
         if (checkpoint(player).standingNow()) {
             routineSecondary = 0x0A;
             jumpTimer = 0x20;
             applyJumpToPlaneLayoutPatch();
         }
 
-        // The engine reaches this state with the Tornado already at the ROM
-        // frame's visible plane position. Resolve the manual landing checkpoint
-        // there, then advance ObjB2 for the next frame's Landed_on_plane state.
-        alignPlaneAndSolid();
         renderThisFrame = true;
     }
 
@@ -953,6 +948,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         // (docs/s2disasm/s2.asm:79047-79071).
         forEachTeamPlayer(player, this::placePlayerOnWfzPlane);
         alignPlaneAndSolid();
+        checkpoint(player);
         renderThisFrame = true;
     }
 
@@ -973,11 +969,9 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     }
 
     private void wfzJumpToShipCommon(AbstractPlayableSprite player) {
-        // ROM writes Ctrl_1_Logical from ObjB2_Jump_to_ship after Sonic's player
-        // step for that frame has already run (docs/s2disasm/s2.asm:79075-79089).
-        // Engine forced input persists into the next player step, so latch it one
-        // ObjB2 tick later than the ROM counter compare.
-        boolean jumpingToShip = scriptTimer > WFZ_JUMP_TO_SHIP_START && scriptTimer < WFZ_JUMP_TO_SHIP_END;
+        // ObjB2_Approaching_ship branches into ObjB2_Jump_to_ship at $437
+        // (s2.asm:79219-79237), publishing A after the player's pass.
+        boolean jumpingToShip = scriptTimer >= WFZ_JUMP_TO_SHIP_START && scriptTimer < WFZ_JUMP_TO_SHIP_END;
         if (jumpingToShip) {
             applyTeamScriptInput(player, INPUT_JUMP, true);
         } else {
@@ -993,14 +987,10 @@ public class TornadoObjectInstance extends AbstractObjectInstance
             spawnTornadoChild(SUBTYPE_BLINKER, 0x3090, 0x0410);
         }
 
-        boolean keepPlayerOnPlane = scriptTimer <= WFZ_JUMP_TO_SHIP_START + 1;
-        if (keepPlayerOnPlane) {
-            forEachTeamPlayer(player, this::placePlayerOnWfzPlane);
-        }
-        wfzDockOnDez();
+        wfzDockOnDez(player);
     }
 
-    private void wfzDockOnDez() {
+    private void wfzDockOnDez(AbstractPlayableSprite player) {
         if (scriptTimer >= WFZ_START_DEZ_AT) {
             if (!dezTransitionRequested) {
                 services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
@@ -1026,6 +1016,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         }
 
         alignPlaneAndSolid();
+        checkpoint(player);
         renderThisFrame = true;
     }
 

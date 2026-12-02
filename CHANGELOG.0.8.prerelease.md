@@ -49,6 +49,8 @@ under the matching area heading; see the
 
 - **Sonic 2** recognizes the Tornado's exits into Wing Fortress and Death Egg
   as act advances. The destination title card appears after the outgoing fade.
+  The Wing Fortress docking sequence restores the original jump and landing
+  order and the last player update before Death Egg.
   The Wing Fortress grabber preserves Sonic's horizontal subpixel position
   while he hangs.
 
