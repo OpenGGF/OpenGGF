@@ -3008,3 +3008,15 @@ simultaneous AIZ1 hollow-tree ride, new direction presses with overlapping
 inputs during HCZ1 Mega Chopper capture, and DEZ2 collision path selection
 with synthetic spring subtypes. The DEZ2 cartridge placements all use
 subtype $02. Existing team, width, donor and route obligations still apply.
+
+ARZ2 springboard standing (2026-12-02): the side-contact regression prevents
+Obj40 from arming on contact with its side. The standing-order sentinel
+exercises sequential native P1 and P2 contacts from above the slope. The
+KiS2 comparison advances past the launch at frame 963 to the death-pass
+camera difference. Broader ARZ2 route products remain open.
+[Trace record](trace-frontier-log.md#2026-12-02--kis2-springboard-standing-and-native-checkpoint-path).
+
+MCZ2 drawbridge signed object control (2026-12-02): a direct object contact
+test distinguishes the vine switch's positive control from the bit-7 veto.
+Stock level select remains green, and the KiS2 route advances past underside
+contact when composed with the L6 spike-width and airborne landing fixes.

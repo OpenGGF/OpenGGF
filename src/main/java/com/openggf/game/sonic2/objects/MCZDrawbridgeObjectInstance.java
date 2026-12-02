@@ -395,6 +395,18 @@ public class MCZDrawbridgeObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean allowsObjectControlledSolidContacts() {
+        // loc_2A1B4 (s2.asm:57176-57178) calls the full-solid routine.
+        // SolidObject_ChkBounds (s2.asm:35375-35377) admits Obj7F's positive hold.
+        return true;
+    }
+
+    @Override
+    public boolean rejectsBit7ObjectControlNewSolidContact(PlayableEntity player) {
+        return player instanceof AbstractPlayableSprite;
+    }
+
+    @Override
     public boolean isSolidFor(PlayableEntity playerEntity) {
         return !isDestroyed();
     }

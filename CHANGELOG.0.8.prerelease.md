@@ -71,6 +71,9 @@ under the matching area heading; see the
   landing check and continues past it. Geometry probes leave that push state
   unchanged.
 
+- Sonic 2 springboards arm their launch when a player lands on the board.
+  Mystic Cave drawbridges keep colliding with players held by a vine switch.
+
 - Cartridge object placement follows the ROM's stored record order, so an
   out-of-range entry holds the records behind it until the camera reaches it.
 

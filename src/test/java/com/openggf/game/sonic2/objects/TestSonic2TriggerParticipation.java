@@ -705,6 +705,33 @@ class TestSonic2TriggerParticipation {
     }
 
     @Test
+    void drawbridgeAllowsPositiveObjectControlButRejectsBitSeven() {
+        for (boolean bitSeven : new boolean[]{false, true}) {
+            TestablePlayableSprite main = player("sonic", 0x1000, 0x1000);
+            QueryOnlyPlayerServices services = new QueryOnlyPlayerServices(main, List.of());
+            ObjectManager objects = new ObjectManager(List.of(), null, 0, null, null, null, null, services);
+            services.withObjectManager(objects);
+            MCZDrawbridgeObjectInstance bridge = objects.createDynamicObject(() -> new MCZDrawbridgeObjectInstance(
+                    new ObjectSpawn(0x1000, 0x1000, Sonic2ObjectIds.MCZ_DRAWBRIDGE, 0, 0, false, 0), "Drawbridge"));
+            bridge.snapshotPreUpdatePosition();
+
+            int bottomY = bridge.getY() + bridge.getSolidParams().airHalfHeight() + main.getYRadius();
+            main.setCentreY((short) (bottomY - 6));
+            main.setAir(true);
+            main.setYSpeed((short) -0x20);
+            ObjectControlState control = bitSeven
+                    ? ObjectControlState.nativeBit7FullControl()
+                    : ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed();
+            control.applyTo(main);
+
+            com.openggf.level.objects.SolidObjectPassTestSupport.resolveSolidCheckpoints(objects, main);
+
+            assertEquals(bitSeven ? bottomY - 6 : bottomY, main.getCentreY() & 0xFFFF);
+            assertEquals(bitSeven ? -0x20 : 0, main.getYSpeed());
+        }
+    }
+
+    @Test
     void oozPoppingPlatformRejectsBit7ObjectControlFreshLanding() {
         TestablePlayableSprite tails = player("tails", 0x1EBB, 0x021D);
         tails.setCpuControlled(true);
@@ -919,6 +946,23 @@ class TestSonic2TriggerParticipation {
         assertTrue(tails.getAir(),
                 "Springboard should launch sidekick participants from ObjectPlayerQuery");
         assertEquals(0xFB00, tails.getYSpeed() & 0xFFFF);
+    }
+
+    @Test
+    void springboardDoesNotArmFromASideContact() {
+        TestablePlayableSprite main = player("knuckles", 0x1027, 0x0FEB);
+        SpringboardObjectInstance springboard = new SpringboardObjectInstance(
+                new ObjectSpawn(0x1000, 0x1000, 0x40, 0, 0, false, 0),
+                "Springboard");
+        springboard.setServices(new QueryOnlyPlayerServices(main, List.of())
+                .withCheckpointBatch(new SolidCheckpointBatch(
+                        springboard, Map.of(main, pushingContact()))));
+
+        springboard.update(0, main);
+        springboard.update(1, main);
+
+        assertFalse(main.getAir(), "Obj40 only arms for a player holding its standing bit");
+        assertEquals(0, main.getYSpeed());
     }
 
     @Test

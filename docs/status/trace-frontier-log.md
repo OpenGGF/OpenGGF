@@ -125919,3 +125919,61 @@ the stock ARZ2 replay, the solid-ordering and carry-state tests, and all
 comparison and identical intervals. Cold Seg14 compared all 5,183 rows
 and reported 12 ring-only intervals, starting at frame 0 (7 expected,
 0 actual).
+
+## 2026-12-02 — KiS2 springboard standing and native checkpoint path
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `334ad51956`.
+
+- **Seg13 ARZ2.** `Obj40_Main` checks the player's standing bit immediately
+  after `SlopedSolid_SingleCharacter` (docs/kis2disasm/s2.asm:55586-55601).
+  Java's side contact at Knuckles centre ($0731,$03C4) returned
+  `standingNow=false` while arming the compressed animation. BizHawk shows
+  Obj40 at ($070A,$03D9) returning d4=$0001, status $A0 with the standing
+  bit clear, and idle animation $00. The native player ends with zero
+  Y speed. The board now uses the standing bit from its live solid
+  checkpoint, preserving the per-player dispatch and shared animation order.
+  Frame 963's speed mismatch ($0000/-$0400) advances to the one camera X
+  group at frame 1800, ($0E04/$0E00). The full 1,998-row gate loses 12,033
+  mismatching field-frames with zero added.
+- **Seg20 MCZ2.** The exact Obj36 width change from L6 `bc7d91f0b9` moves
+  frame 3371 art to frame 4995 Walk/Hang2, 3,462 to 3,200 groups over
+  11,014 rows. The width is $40 for subtype $30 per `Obj36_Init`
+  (docs/kis2disasm/s2.asm:30824-30850) and `Obj01_NotRight`
+  (docs/kis2disasm/s2.asm:39089-39118). Exact L6 `1d03d70db9` landing
+  runtime hunks remove the single frame-4995 pair and expose the existing
+  frame-6367 Y mismatch ($0696/$0684, 3,199 groups). Both the control and
+  candidates use the same L5 emerald-count source locally.
+  At frame 6367 the vine switch has set positive `obj_control` and Obj81
+  calls `SolidObject` (docs/kis2disasm/s2.asm:60341-60359). Its signed
+  test rejects bit 7 only (docs/kis2disasm/s2.asm:37028-37033), allowing
+  KiS2's airborne bottom separation (docs/kis2disasm/s2.asm:37173-37207).
+  The drawbridge uses the existing object-local signed control policy.
+  With both L6 prerequisites, the complete gate moves to frame 9574
+  Y speed ($03C8/-$03C8), 3,199 to 928 groups. It removes 44,311 pairs
+  and adds 1,545 from frame 9585 onward. Stock MCZ2 level select stays
+  green across 10,959 rows. The applied-contact witness exercises the
+  same underside with positive control and then with bit 7 set.
+- **Seg11 CPZ2.** Seg10 reaches its full gate and activates post 3, whose
+  `Obj79_SaveData` banks $0E/$0F (docs/kis2disasm/s2.asm:47934-47942).
+  A same-world diagnostic resets the live path pair before calling the
+  normal `LevelManager.loadCurrentLevel` used by special-stage return.
+  Native load assembly restores the engine-earned pair through the
+  `Obj79_LoadData` path (docs/kis2disasm/s2.asm:47974-47990).
+  In the cold Seg11 run the preceding bank is absent. The native left
+  floor probe at ($1421,$05ED) uses d5=$0E and returns +2 at frame 595.
+  The cold replay uses the primary floor and retains Y=$05DA while the
+  cartridge is at $05DC. The cold comparison continues to expose the
+  missing bank. The L4 chained replay can earn and retain it through the
+  preceding gameplay.
+
+The springboard witness fails before the change and passes after it.
+The ordering test now approaches the high side from above and retains
+the P1-then-P2 same-pass assertions, exercising two actual top contacts.
+
+The lane-only `maven_queue.py -Dmse=off -Ptrace-replay -Dtest=<selection>
+test -B` run passed 95 of 98 checks, including 25 cross-game replays by
+test identity and all 70 focused solid and ordering tests. The three
+assertions are the advanced Seg13 camera group, the unchanged Seg14 cold
+ring groups, and the unchanged ARZ1 lane-only f3146 speed mismatch.
+An isolated composition with L5's emerald source still passes all 4,591
+ARZ1 comparison rows. The queued run had zero skips or execution errors.
