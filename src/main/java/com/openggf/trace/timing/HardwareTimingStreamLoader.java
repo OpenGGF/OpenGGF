@@ -76,6 +76,19 @@ public final class HardwareTimingStreamLoader {
                 throw rejected(path, "disc work outside its run window or nonconsecutive ordinal " + edge.ordinal());
             }
         }
+        if (manifest.isCdOpeningReturn()) {
+            var edges = schedule.edges();
+            int start = manifest.transitions().getFirst().modeChangeBk2Frame();
+            int returning = last.bk2FrameOffset();
+            if (edges.size() != 3 || edges.get(0).boundary() != HardwareServiceBoundary.DISC_PROGRAM_ENTRY
+                    || edges.get(1).boundary() != HardwareServiceBoundary.DISC_DATA_READY
+                    || edges.get(2).boundary() != HardwareServiceBoundary.DISC_PROGRAM_ENTRY
+                    || edges.get(0).rawFrame() < start || edges.get(0).rawFrame() >= edges.get(1).rawFrame()
+                    || edges.get(1).rawFrame() >= returning || edges.get(2).rawFrame() != returning) {
+                throw rejected(path, "opening run requires OPEN_M, first OPN.STM bank and returning TITLEM services in order");
+            }
+            return schedule;
+        }
         for (var transition : manifest.transitions()) {
             if ("special_results".equals(transition.entryKind())) continue;
             int start = transition.modeChangeBk2Frame();

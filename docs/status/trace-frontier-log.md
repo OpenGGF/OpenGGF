@@ -125944,3 +125944,26 @@ production and native witnesses before they can use a recorded edge.
 Root timing payload changes are reviewed separately from the source change.
 The replay proof pairs the existing movie and comparison files with a
 scratch copy of the native timing streams.
+
+## 2026-12-02 — Sonic CD natural opening return
+
+The verified USA cold-title route reaches OPEN_M at physical BK2 row 3105,
+acquires its first OPN.STM bank at 3255, and first services the returning
+TITLEM at 8901. The opening-return run member format compares both titles
+and consumes the intervening physical rows as film provenance.
+
+The opening worktree on develop `9f2a7b8f` measured prepared production
+owners at rows 3014, 3181 and 8778. Their three held spans are 91, 74 and
+123 rows. Native reaches the last bank and observes peer completion at
+8649 and 8701. Production reaches them at 8648 and 8698 after the first
+two releases. Both execute 61 exit services and 16 fade services. The
+remaining three rows are in media delivery and peer completion. Recording
+stops at the first whole bank for stream timing. The next edge belongs to
+TITLEM after ordinary film retirement and the outgoing IPX screen-off wait.
+
+The separate DEMO11A probe reached the first native routine-$08 service at
+row 11012. Using the host's completed-frame contract for deferred loads
+aligns level iteration 1 and Sonic at (64, 1899). Production still observes
+22 V-INTs since stage reset and native observes 48. C4 has the exact
+initialization interrupt observations for its shared admission investigation.
+The opening return introduces no demo-initialization timing input.

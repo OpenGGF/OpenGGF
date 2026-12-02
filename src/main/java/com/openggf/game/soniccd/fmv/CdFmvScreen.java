@@ -4,14 +4,23 @@ import com.openggf.control.InputHandler;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.nativemenu.NativeMenuScreen;
+import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.soniccd.CdDiscWork;
 import com.openggf.game.soniccd.CdNativeFile;
 import com.openggf.game.soniccd.audio.CdSubCpuAudio;
 import com.openggf.game.soniccd.audio.SonicCdAudioProfile;
 import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
 import com.openggf.game.soniccd.program.CdSceneCoordinator;
 import com.openggf.game.soniccd.title.CdTitleScreen;
+import com.openggf.game.timing.DiscWorkRole;
+import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
+import com.openggf.game.timing.HardwareServiceBoundary;
+import com.openggf.game.timing.HardwareWorkHandle;
+import com.openggf.game.timing.HardwareWorkKind;
 
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 
 /**
  * Hosts the opening video ({@code OPENING}) in the {@code OPTIONS} native-program mode: IPX's attract
@@ -19,12 +28,15 @@ import java.util.Objects;
  * PCM goes through the sub-CPU audio owner's chip ({@link CdSubCpuAudio#beginProgramPcm}).
  */
 public final class CdFmvScreen implements NativeMenuScreen {
-    private enum Phase { INACTIVE, TITLE_EXIT_VSYNC, PLAYING, OPENING_EXIT_VSYNC, EXITING }
+    private enum Phase { INACTIVE, TITLE_EXIT_VSYNC, OPENING_ENTRY, PLAYING, OPENING_EXIT_VSYNC, EXITING }
 
     private final CdSceneCoordinator coordinator;
     private final CdProgramScreenRenderer renderer = new CdProgramScreenRenderer();
     private CdOpeningProgram program;
     private CdSubCpuAudio audio;
+    private GameplayModeContext openingRuntime;
+    private HardwareWorkHandle openingEntry;
+    private HardwareWorkHandle streamStart;
     private Phase phase = Phase.INACTIVE;
 
     public CdFmvScreen(CdSceneCoordinator coordinator) {
@@ -46,8 +58,51 @@ public final class CdFmvScreen implements NativeMenuScreen {
         audio = subCpuAudio();
         CdSubCpuAudio.ProgramPcm pcm = audio != null ? audio.beginProgramPcm() : CdSubCpuAudio.ProgramPcm.detached();
         program = opening(new CdFmvAssets(coordinator.data()), coordinator.disc().assets(), pcm,
-                com.openggf.game.soniccd.CdLoadTiming.programTiming());
+                com.openggf.game.soniccd.CdLoadTiming.programTiming(),
+                openingRuntime == null ? () -> true : this::admitStreamStart);
         phase = Phase.PLAYING;
+    }
+
+    private void prepareOpening() {
+        var runtime = SessionManager.getCurrentGameplayMode();
+        if (runtime == null || runtime.hardwareTiming().admissionPolicyFor(HardwareWorkKind.DISC_WORK)
+                != HardwareReadinessAdmissionPolicy.RECORDED) {
+            startOpening();
+            return;
+        }
+        // SPCmd_LoadOpening loads OPEN_M and OPEN_S (CD System Program/SPX.asm:1393-1412).
+        // IPX invokes the prepared primary MMD afterward (CD Initial Program/IPX.asm:1372-1387).
+        coordinator.data().file(CdNativeFile.OPENMAIN);
+        coordinator.data().file(CdNativeFile.OPENSUB);
+        openingRuntime = runtime;
+        openingEntry = submitPrepared(CdNativeFile.OPENMAIN, DiscWorkRole.RUN_MMD);
+        phase = Phase.OPENING_ENTRY;
+        serviceOpeningEntry();
+    }
+
+    private void serviceOpeningEntry() {
+        openingRuntime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_PROGRAM_ENTRY);
+        var timing = openingRuntime.hardwareTiming();
+        if (!timing.isReady(openingEntry)) return;
+        timing.claim(openingEntry);
+        openingEntry = null;
+        startOpening();
+    }
+
+    private boolean admitStreamStart() {
+        // CdOpeningProgram calls after its first whole bank is resident, at Start's WaitWordRAMSwap.
+        if (streamStart == null) streamStart = submitPrepared(CdNativeFile.OPENSTM, DiscWorkRole.STREAM_START);
+        openingRuntime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_DATA_READY);
+        var timing = openingRuntime.hardwareTiming();
+        if (!timing.isReady(streamStart)) return false;
+        timing.claim(streamStart);
+        streamStart = null;
+        return true;
+    }
+
+    private HardwareWorkHandle submitPrepared(CdNativeFile file, DiscWorkRole role) {
+        var work = CdDiscWork.resolve(entry(coordinator.disc().assets(), file), role);
+        return openingRuntime.hardwareTiming().submit(work.preparedDiscWorkSubmission());
     }
 
     /** {@code SPCmd_LoadOpening} (SPX.asm:1393-1412): OPEN_M.MMD with OPEN_S.BIN streaming OPN.STM. */
@@ -60,10 +115,17 @@ public final class CdFmvScreen implements NativeMenuScreen {
     public static CdOpeningProgram opening(CdFmvAssets assets, com.openggf.game.soniccd.media.CdProgramAssets disc,
                                            CdSubCpuAudio.ProgramPcm pcm,
                                            com.openggf.game.timing.HardwareTimingService timing) {
+        return opening(assets, disc, pcm, timing, () -> true);
+    }
+
+    static CdOpeningProgram opening(CdFmvAssets assets, com.openggf.game.soniccd.media.CdProgramAssets disc,
+                                    CdSubCpuAudio.ProgramPcm pcm,
+                                    com.openggf.game.timing.HardwareTimingService timing,
+                                    BooleanSupplier admitFirstBank) {
         CdFmvStreamer streamer = new CdFmvStreamer(new CdFmvStream(disc, CdNativeFile.OPENSTM),
                 CdFmvStream.Layout.SOUND, pcm, assets.from("pcmRegValues", 14),
                 CdFmvStreamer.seekFor(timing, entry(disc, CdNativeFile.OPENSTM)));
-        return new CdOpeningProgram(assets, streamer);
+        return new CdOpeningProgram(assets, streamer, admitFirstBank);
     }
 
     /** The stream file's directory entry (its position and size key its read). */
@@ -84,7 +146,8 @@ public final class CdFmvScreen implements NativeMenuScreen {
     @Override
     public void update(InputHandler input) {
         switch (phase) {
-            case TITLE_EXIT_VSYNC -> startOpening();
+            case TITLE_EXIT_VSYNC -> prepareOpening();
+            case OPENING_ENTRY -> serviceOpeningEntry();
             case PLAYING -> {
                 program.frame(CdTitleScreen.pad(input.logical().player1()));
                 if (program.done()) {
@@ -107,6 +170,9 @@ public final class CdFmvScreen implements NativeMenuScreen {
     public void reset() {
         releaseAudio();
         program = null;
+        openingRuntime = null;
+        openingEntry = null;
+        streamStart = null;
         phase = Phase.INACTIVE;
     }
 
@@ -119,6 +185,8 @@ public final class CdFmvScreen implements NativeMenuScreen {
     @Override
     public Exit consumeExit() {
         if (phase != Phase.EXITING) return Exit.NONE;
+        if (openingRuntime != null && !program.streamer().stopRequested()) coordinator.openingReturnedNaturally();
+        openingRuntime = null;
         phase = Phase.INACTIVE;
         program = null;
         return new Exit(Destination.TITLE_SCREEN, null, false);
