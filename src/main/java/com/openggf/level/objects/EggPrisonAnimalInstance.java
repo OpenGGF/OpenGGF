@@ -7,6 +7,7 @@ import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.sonic2.Sonic2Rng;
 
 import java.util.List;
 
@@ -51,7 +52,8 @@ public class EggPrisonAnimalInstance extends AbstractObjectInstance
         PRISON_WAIT,   // routine=$1C - waiting for delay
         MAIN,          // routine=2 - falling after spawn
         WALK,          // routine=4,8,A,C,10,14,16,18,1A - ground movement
-        FLY            // routine=6,E,12 - flying movement
+        FLY,           // routine=6,E,12 - flying movement
+        INIT_RANDOM    // routine=0 - defer the art draw to this slot's first dispatch
     }
 
     private int currentX;
@@ -72,32 +74,39 @@ public class EggPrisonAnimalInstance extends AbstractObjectInstance
     private boolean romRenderOnScreen = true;
 
     public EggPrisonAnimalInstance(ObjectSpawn spawn, int delay, int artVariant) {
+        this(spawn, delay, State.PRISON_WAIT);
+        selectArt(artVariant);
+    }
+
+    private EggPrisonAnimalInstance(ObjectSpawn spawn, int delay, State state) {
         super(spawn, "Animal");
-        ObjectRenderManager renderManager = getRenderManager();
         this.currentX = spawn.x();
         this.currentY = spawn.y();
         this.animFrameTimer = ANIM_TIMER_INIT;
-        this.animFrame = 2;  // Prison animals start with mapping frame 2
+        this.animFrame = 2;
         this.waitDelay = delay;
-        this.state = State.PRISON_WAIT;
+        this.state = state;
+    }
 
-        // Get zone-specific animal types
-        int typeA = AnimalType.RABBIT.ordinal();
-        int typeB = AnimalType.RABBIT.ordinal();
-        if (renderManager != null) {
-            typeA = renderManager.getAnimalTypeA();
-            typeB = renderManager.getAnimalTypeB();
-        }
+    /**
+     * The capsule supplies the raw wait timer; the animal's own first object
+     * dispatch selects its art and enters the waiting routine.
+     */
+    public static EggPrisonAnimalInstance deferredArtVariant(ObjectSpawn spawn, int delay) {
+        return new EggPrisonAnimalInstance(spawn, delay, State.INIT_RANDOM);
+    }
 
-        // ROM: jsr RandomNumber / andi.w #1,d0
+    private void selectArt(int artVariant) {
+        ObjectRenderManager renderManager = getRenderManager();
         this.artVariant = artVariant & (ART_VARIANT_COUNT - 1);
-        int animalIndex = this.artVariant == 0 ? typeA : typeB;
+        int animalIndex = AnimalType.RABBIT.ordinal();
+        if (renderManager != null) {
+            animalIndex = this.artVariant == 0 ? renderManager.getAnimalTypeA() : renderManager.getAnimalTypeB();
+        }
         this.definition = AnimalType.fromIndex(animalIndex);
         this.mappingSetIndex = definition.mappingSet().ordinal();
         this.groundXVelocity = definition.xVel();
         this.groundYVelocity = definition.yVel();
-        this.xVelocity = 0;
-        this.yVelocity = 0;
     }
 
     EggPrisonAnimalInstance(ObjectSpawn spawn) {
@@ -110,7 +119,7 @@ public class EggPrisonAnimalInstance extends AbstractObjectInstance
         // toggle 0/1 with an independent two-tick timer. Obj28_Walk
         // (s2.asm:24671-24683) and loc_2CA3C (sonic3k.asm:61172-61182) instead
         // test y_vel, so directed walking keeps that physics-owned hop frame held.
-        if (!definition.flying()) return java.util.Optional.empty();
+        if (definition == null || !definition.flying()) return java.util.Optional.empty();
         int base = mappingFrame / FRAMES_PER_MAPPING * FRAMES_PER_MAPPING;
         return java.util.Optional.of(new Cycle(1, List.of(base, base + 1)));
     }
@@ -118,6 +127,13 @@ public class EggPrisonAnimalInstance extends AbstractObjectInstance
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         switch (state) {
+            case INIT_RANDOM -> {
+                // Obj28_InitRandom (s2.asm:24596-24637) draws its variant and
+                // dispatches to DisplaySprite without decrementing the wait.
+                selectArt(Sonic2Rng.nextAnimalArtVariant(services().rng()));
+                yVelocity = -0x400;
+                state = State.PRISON_WAIT;
+            }
             case PRISON_WAIT -> updatePrisonWait(vIntRunCount);
             case MAIN -> updateMain(vIntRunCount);
             case WALK -> updateWalk();
@@ -279,7 +295,7 @@ public class EggPrisonAnimalInstance extends AbstractObjectInstance
             return;
         }
         // Don't render during wait state (invisible in prison)
-        if (state == State.PRISON_WAIT) {
+        if (state == State.INIT_RANDOM || state == State.PRISON_WAIT) {
             return;
         }
         // Resolved per draw: rewind recreates the animal through its spawn
@@ -346,6 +362,7 @@ public class EggPrisonAnimalInstance extends AbstractObjectInstance
 
     @Override
     public int getPriorityBucket() {
-        return state == State.PRISON_WAIT ? WAITING_PRIORITY_BUCKET : RELEASED_PRIORITY_BUCKET;
+        return state == State.INIT_RANDOM || state == State.PRISON_WAIT
+                ? WAITING_PRIORITY_BUCKET : RELEASED_PRIORITY_BUCKET;
     }
 }

@@ -950,6 +950,10 @@ under the matching area heading; see the
   The first hit now uses the shipped countdown and stays silent while
   later hits use the normal boss-hit sound.
 
+- **S2 end-of-act capsules:** animals choose their variants on their own
+  object pass. Casino Night results begin after the last animal clears
+  at the expected time in Knuckles in Sonic 2.
+
 - **S2 Casino Night bumpers:** a successful static bumper bounce clears the
   jump latches while keeping the player curled. Knuckles can no longer begin
   a glide from the jump that ended at the bumper.

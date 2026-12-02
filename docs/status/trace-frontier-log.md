@@ -126467,3 +126467,65 @@ execution errors, comparison warnings, or bootstrap warnings.
 
 The KiS2 disassembly was read from the local `docs/kis2disasm`
 checkout and is unpinned. The stock S2 references above are pinned.
+
+## 2026-12-02 — Casino Night capsule animal dispatch
+
+`loc_3F2FC` (s2.asm:85035-85054) allocates the original eight
+capsule animals and writes their raw wait words. `loc_3F3A8`
+(s2.asm:85096-85117) draws the random X offset only after a successful
+allocation. Each child's first `Obj28_InitRandom` dispatch
+(s2.asm:24596-24637) selects an animal variant and enters
+`Obj28_Prison` without decrementing the wait. The capsule now defers
+that draw to the child's own slot.
+
+The native KiS2 frame 10807 burst creates seven earlier slots
+(18–24) and one later slot (27) around capsule body slot 26.
+The later slot draws on the allocation pass and receives Bear.
+The earlier slots draw on the next pass. The engine previously drew
+all eight values in allocation order, assigning Bear to slot 18
+instead of the native Flicky despite matching the seed sequence.
+The +$0200 Bear is still visible at frame 11091 at $2C4A. Native
+Flicky moves at +$0300 and the slot retires earlier.
+
+Native's last animal is the later Flicky in slot 32. It reaches
+$2C5C at frame 11089 with the on-screen bit already clear, then
+deletes on frame 11090. This matches `Obj28_Fly` (s2.asm:24690-24718),
+which consumes the cached render flag. The next `loc_3F406` pass
+(s2.asm:85129-85140) sees no Obj28 and calls `Load_EndOfAct`
+(s2.asm:34848-34862) to submit results art. Both engine and ROM
+retire the slot 32 Flicky on that pass. The engine's later results
+submission instead follows the extra time spent by slot 18 Bear.
+
+All Sonic 2 and KiS2 capsule zones use the Obj3E producer. The
+dedicated Sonic 1 capsule uses `Sonic1AnimalsObjectInstance`.
+The S3K upright, floating and Hydrocity capsules use the existing
+explicit-variant constructor of the shared class. Flying Battery's
+special console capsule uses its separate object path. The retimed
+selection is an explicit option of the S2 producer. The KiS2
+disassembly is a local, unpinned checkout.
+
+The matched slot-order witness fails on the eager parent and passes
+with the deferred selection. It checks one later-slot draw on the
+allocation pass, the earlier-slot draw the next pass, and each
+animal's first decrement of its unchanged raw wait.
+
+KiS2 CNZ2 advances from frame 11091 `queue.s2_nemesis_plc.busy`
+(true / false) to fully green. All 11,564 rows compare. The change
+removes eight error groups and 148 mismatched field/row pairs with
+zero added. The stock capsule controls remain byte-identical to the
+parent in CNZ2 campaign and level select (13,045 and 12,083 rows),
+ARZ2 level select (7,809), and MTZ3 level select (15,705).
+The matched S1 capsule, S2 animal release and rewind, and S3K
+freed-animal controls pass all 16 cases in both arms. Two additional
+S3K controls exercise the shared constructor through the floating
+capsule and a full session snapshot round trip. Both pass in both arms.
+
+Queued Java 25 qualification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=<five replay classes and eight focused classes>" test -B`.
+All five strict replay gates completed with zero errors, warnings,
+bootstrap issues, or skips. The run passed 66 of 67 cases. Its only
+failure was the source inventory treating the shortened private
+wait method signature as a new caller for the old deletion. The
+final patch preserves the original signature. The focused rerun
+passed 37 of 37 cases, including all lifecycle guards, the slot-order
+witness, and the full KiS2 CNZ2 replay with a byte-identical report.
