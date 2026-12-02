@@ -3056,10 +3056,6 @@ public final class ObjectSolidContactController {
                     !topSolidOnly
                             && topBranchAlwaysLiftsOnUpwardVelocity(player)
                             && !objectStandingBitWasSet;
-            if (upwardVelocity && !s3kAlwaysLifts) {
-                return null;
-            }
-
             // fixBugs (s2.asm:27 `fixBugs = 0`): the upward-velocity rejection below is
             // unconditional on the shipped ROM -- `tst.w y_vel(a1) / bmi.s ..._Miss` in
             // SolidObject_Landed (s2.asm:35615-35616) and the same test in
@@ -3129,8 +3125,21 @@ public final class ObjectSolidContactController {
                 // ROM loc_1E154 branches to loc_1E198 here. Unlike the ordinary
                 // no-overlap path at loc_1E0A2, this does not call sub_1E0C2, so
                 // a previously set native pushing bit remains authoritative.
-                lastContactMissPreservesPushLatch = true;
+                if (apply) {
+                    lastContactMissPreservesPushLatch = true;
+                }
                 return null;
+            }
+            if (upwardVelocity && !s3kAlwaysLifts) {
+                // A full top contact that reaches SolidObject_Landed and fails
+                // its velocity test returns through SolidObject_Miss, preserving
+                // the object's push latch (s2.asm:35615-35616,35630-35632;
+                // _incObj/sub SolidObject.asm:327-340). The earlier overlap and
+                // top-depth rejections still go through the push-clear tail.
+                if (apply && !sticky && !topSolidOnly) {
+                    lastContactMissPreservesPushLatch = true;
+                }
+                return null; // SolidObject_Miss
             }
 
             if (apply) {

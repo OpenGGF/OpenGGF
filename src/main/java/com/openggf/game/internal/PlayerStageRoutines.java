@@ -148,6 +148,11 @@ public interface PlayerStageRoutines {
     default void beforeHurt(AbstractPlayableSprite player) {
     }
 
+    /** The dead player routine owns the scroll lock, allowing the kill pass to scroll. */
+    default boolean locksCameraOnDeadPlayerDispatch() {
+        return false;
+    }
+
     /**
      * The jump, after its input and charge gates and before the headroom test: true when
      * the object the player stands on supplied the jump's velocity itself, so the headroom

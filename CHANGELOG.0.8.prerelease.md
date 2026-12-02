@@ -218,6 +218,25 @@ under the matching area heading; see the
   the boss is defeated. Eggmobile wheels and capsule components keep
   their cartridge allocation and retirement order through the stage clear.
 
+- **Knuckles in Sonic 2** restarts his running animation when the signpost
+  ends his Super form and keeps the cartridge's push animation timing in
+  both forms.
+
+- Mystic Cave drawbridges widen their landable surface at the end of the
+  rotation, and Chemical Plant Grabbers carry the player through the last
+  step of their ascent. Knuckles can break monitors with a glide or glide
+  slide in Knuckles in Sonic 2.
+
+- Full solids preserve their push state when a rising player reaches the
+  landing check and continues past it. Geometry probes leave that push state
+  unchanged.
+
+- Sonic 2 springboards arm their launch when a player lands on the board.
+  Mystic Cave drawbridges keep colliding with players held by a vine switch.
+
+- Cartridge object placement follows the ROM's stored record order, so an
+  out-of-range entry holds the records behind it until the camera reaches it.
+
 - **ROM item placement in Sonic 1, Sonic 3 & Knuckles and Sonic CD.** Unlock
   each game's original debug cheat to move the cursor, cycle the current
   stage's catalogue and place objects. Each game uses its own cursor motion
@@ -299,6 +318,20 @@ under the matching area heading; see the
 - **Pit deaths during camera resize** use the live bottom limit in Sonic 1,
   Sonic 2 and Sonic 3 & Knuckles. Sky Chase also lowers the live limit before
   moving the camera with the Tornado, matching the cartridge's update order.
+
+- **Death camera in Sonic 2 and Knuckles in Sonic 2:** scrolling continues
+  through the pass that kills the player. The first dead player update locks
+  the camera.
+
+- **Metropolis cogs** clear remaining ground speed at a tooth's left face
+  when terrain has already stopped the player's horizontal movement.
+
+- **Metropolis steam pistons** keep track of a push while changing height.
+  Clearing that contact when the player leaves preserves the animation phase
+  on a later launch.
+
+- **Metropolis boss decoys** update their facing when the breakaway animation
+  advances. This sends the loose decoys along the cartridge's bounce path.
 
 - **Sonic 3 & Knuckles character routes:** the upper route in Marble Garden Act 2
   activates its rising terrain for any character and keeps the player and rings visible. Tails starts IceCap Act 1
@@ -1878,6 +1911,7 @@ under the matching area heading; see the
 
 - Whole-run trace verification now advances each movie row once during the
   pre-load fade after a death.
+
 
 - **No more `sun.misc.Unsafe` warning at startup.** The engine builds its 2D
   projection matrices itself and no longer depends on JOML, the maths library

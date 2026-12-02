@@ -26,6 +26,13 @@ public final class Kis2PhysicsProvider implements PhysicsProvider, com.openggf.g
     }
 
     @Override
+    public boolean locksCameraOnDeadPlayerDispatch() {
+        // KiS2 keeps CheckGameOver's Scroll_lock write in Obj01_Dead
+        // (docs/kis2disasm/s2.asm:41117-41139).
+        return true;
+    }
+
+    @Override
     public int jumpImpulse(com.openggf.sprites.playable.AbstractPlayableSprite player, int impulse) {
         // KiS2 c336fede Sonic_Jump :39968-39980 adds $80 even underwater.
         return demoMode.getAsBoolean() ? impulse + 0x80 : impulse;

@@ -760,6 +760,21 @@ records bounded MTZ3, SCZ and DEZ palette-cycle coverage and the seeded native
 DEZ boss-to-ending/NTSC-PAL credits boundaries. Continuous routes and the wider
 character, donor, team and viewport matrix remain explicit inherited gaps.
 
+[Metropolis cog side-stop checks](trace-frontier-log.md#2026-12-02--metropolis-cog-left-face-stop)
+exercise a penetrating left-face contact and an exact-edge contact in the
+object's solid pass. Composed stock campaign replays cover all three acts.
+The stock Act 1 level-select route and the locked-on Act 3 campaign segment
+retain the documented comparison differences.
+
+[Metropolis steam piston contact checks](trace-frontier-log.md#2026-12-02--metropolis-steam-piston-push-latch)
+cover releasing a push after a height change and retaining Knuckles' animation
+cursor through the following tumble. The locked-on Act 2 campaign segment
+still differs at a later conveyor landing.
+
+[Metropolis boss decoy facing checks](trace-frontier-log.md#2026-12-02--metropolis-boss-decoy-facing)
+cover the loose orb's settled animation frame and its first horizontal bounce
+step. The locked-on Act 3 campaign segment still differs at a later rebound.
+
 Assertion/allocation follow-up (2026-10-22): [bounded evidence](../architecture/validation/2026-10-22-native-gap-assertions.md) distinguishes the repaired HTZ1/CNZ1 local assertions, direct DEZ2 cold-entry contract and shared S2 capsule allocation/dispatch checks from whole-act completion. The per-act capsule table records inherited production contact/route, width/donor/team, lifecycle, rewind and native presentation gaps. The old DEZ comparison matched zero rows; its historical seeded diagnostic is not cold-route evidence.
 
 S3K narrow object fidelity (2026-10-22): the [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#cutscene-floor-contacts--2026-10-22)
@@ -1498,6 +1513,13 @@ The KiS2 Hill Top forced-spin replay exercises a glide interrupted by Obj84.
 Focused checks cover the airborne-roll dispatch and the replacement of its
 glide pose. Wing Fortress exercises a rejected wall grab where the ledge probe
 uses the top solidity bit. Other layouts and wall-grab rewind remain open.
+
+The [KiS2 object contact and carry follow-up](trace-frontier-log.md#2026-12-01--kis2-object-contact-and-carry)
+adds focused checks for the Mystic Cave Act 2 drawbridge landing width,
+Chemical Plant Act 2 Grabber ascent, Aquatic Ruin Act 1 glide monitor break,
+and Aquatic Ruin Act 2 full-solid rising top miss. The corresponding
+standalone replay segments exercise the original route witnesses. Full-act
+rewind, continuous chain, viewport, donor and team coverage remain open.
 
 FBZ integration verification (`f037a1218`, 2026-09-14): the full ordinary selection passes 20,281 tests with18 inspected skips and no failures/errors. Two structural-guard failures are unchanged from the baseline. This validates the implemented matrix obligations; the explicit strict replay prerequisite/SOZ entry and native SAT presentation gaps remain open. See the [completion record](../architecture/plans/2026-09-14-fbz-completion.md) for exact commands and limits.
 
@@ -3372,3 +3394,19 @@ the paused cosine during the flamethrower allocation attempt. The
 exercise distinct contact timings. The existing boss graph rewind tests
 cover the parent and hazard links. Broader viewport, team and donor
 coverage remains open.
+
+ARZ2 springboard standing (2026-12-02): the side-contact regression prevents
+Obj40 from arming on contact with its side. The standing-order sentinel
+exercises sequential native P1 and P2 contacts from above the slope.
+[Trace record](trace-frontier-log.md#2026-12-02--kis2-springboard-standing-and-native-checkpoint-path).
+
+ARZ2 death camera (2026-12-02): the stock Sonic and Tails witnesses cover
+scrolling on the kill pass and the lock on the first dead player dispatch.
+KiS2 Seg13 ARZ2 passes its full 1,998-row comparison. The cold Seg14 ring
+frontier and broader route obligations remain open.
+[Trace record](trace-frontier-log.md#2026-12-02--s2-death-camera-dispatch-and-kis2-standalone-follow-up).
+
+MCZ2 drawbridge signed object control (2026-12-02): a direct object contact
+test distinguishes the vine switch's positive control from the bit-7 veto.
+Stock level select remains green, and the KiS2 route advances past underside
+contact when composed with the L6 spike-width and airborne landing fixes.

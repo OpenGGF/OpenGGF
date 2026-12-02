@@ -75,7 +75,7 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
     private static final com.openggf.game.internal.SpawnerBeforeObjectPass SPAWNER_FIRST =
             new com.openggf.game.internal.SpawnerBeforeObjectPass() { };
     private static final com.openggf.game.internal.StoredOrderObjectLayout STORED_LAYOUT =
-            new com.openggf.game.internal.StoredOrderObjectLayout() { };
+            () -> true;
     private static final com.openggf.game.internal.UntrackedEntriesSpawnWhileLive UNTRACKED_COPIES =
             new com.openggf.game.internal.UntrackedEntriesSpawnWhileLive() { };
     private static final com.openggf.game.internal.FailedSpawnUnmarksEntry FAILED_SPAWN_UNMARKS =

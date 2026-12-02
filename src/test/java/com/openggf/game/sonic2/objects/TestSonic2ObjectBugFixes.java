@@ -1,9 +1,11 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.sonic2.ButtonVineTriggerManager;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
+import com.openggf.game.sonic2.objects.badniks.GrabberBadnikInstance;
 import com.openggf.game.sonic2.objects.bosses.ARZBossArrow;
 import com.openggf.game.sonic2.objects.bosses.ARZBossPillar;
 import com.openggf.camera.Camera;
@@ -33,6 +35,7 @@ import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.Direction;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestablePlayableSprite;
@@ -59,6 +62,63 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class TestSonic2ObjectBugFixes {
+    @Test
+    void drawbridgeWidensNewLandingOnlyAfterLoweringCompletes() {
+        var spawn = new ObjectSpawn(0x300, 0x200, Sonic2ObjectIds.MCZ_DRAWBRIDGE, 0, 0, false, 0);
+        var bridge = new MCZDrawbridgeObjectInstance(spawn, "Drawbridge");
+        bridge.setServices(new StubObjectServices());
+        var player = new TestablePlayableSprite("knuckles", (short) 0, (short) 0);
+        var savedTriggers = ButtonVineTriggerManager.snapshot();
+        try {
+            ButtonVineTriggerManager.setTrigger(0, true);
+            for (int tick = 0; tick < 64; tick++) {
+                bridge.update(tick, player);
+            }
+            assertEquals(spawn.x(), bridge.getX());
+            assertEquals(0x4B, bridge.getSolidParams().halfWidth());
+            assertEquals(8, bridge.getTopLandingHalfWidth(player, 0x4B),
+                    "Angle zero selects the wide solid before width_pixels is widened");
+
+            bridge.update(64, player);
+            assertEquals(spawn.x() + 0x48, bridge.getX());
+            assertEquals(0x40, bridge.getTopLandingHalfWidth(player, 0x4B));
+        } finally {
+            ButtonVineTriggerManager.restore(savedTriggers);
+        }
+    }
+
+    @Test
+    void grabberCompletesTheTimedAscentPastItsInitialY() {
+        var spawn = new ObjectSpawn(0x200, 0x180, Sonic2ObjectIds.GRABBER, 0, 0, false, 0);
+        var grabber = new GrabberBadnikInstance(spawn);
+        grabber.setServices(new StubObjectServices());
+        var player = new TestablePlayableSprite("knuckles", (short) 0, (short) 0);
+        player.setGameRulesForTest(GameRules.SONIC_2);
+        NativePositionOps.writeXPosPreserveSubpixel(player, spawn.x());
+        NativePositionOps.writeYPosPreserveSubpixel(player, spawn.y() + 0x30);
+        grabber.update(0, player);
+
+        // Let the Grabber dive and return to the top without catching the player.
+        NativePositionOps.writeXPosPreserveSubpixel(player, spawn.x() + 0x80);
+        for (int tick = 1; tick <= 17 + 61; tick++) {
+            grabber.update(tick, player);
+        }
+        assertEquals(spawn.y() + 4, grabber.getY());
+
+        NativePositionOps.writeXPosPreserveSubpixel(player, spawn.x());
+        NativePositionOps.writeYPosPreserveSubpixel(player, grabber.getY() + 0x10);
+        grabber.update(79, player);
+        grabber.update(80, player);
+        assertTrue(player.isObjectControlSuppressesMovement());
+        assertEquals(spawn.y(), grabber.getY());
+
+        grabber.update(81, player);
+        assertEquals(spawn.y() - 2, grabber.getY(),
+                "The ascent timer still allows one move past the initial Y");
+        assertEquals(spawn.y() + 0x0E, player.getCentreY());
+        grabber.update(82, player);
+        assertEquals(spawn.y() - 2, grabber.getY());
+    }
 
     @Test
     void barrierKeepsStandardSolidObjectExactRightEdgeContact() {
@@ -272,6 +332,34 @@ class TestSonic2ObjectBugFixes {
         assertEquals(0, tails.getGSpeed());
         assertEquals(0x04CB, tails.getCentreX(),
                 "Exact right-edge contact has zero shove distance and should not move Tails");
+    }
+
+    @Test
+    void steamSpringReleasesItsPushLatchAfterRising() {
+        SteamSpringObjectInstance spring = new SteamSpringObjectInstance(
+                new ObjectSpawn(0x0140, 0x0400, Sonic2ObjectIds.STEAM_SPRING, 0, 0, false, 0));
+        spring.setServices(new StubObjectServices());
+        ObjectManager manager = buildSingleObjectManager(spring);
+        TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        player.setGameRulesForTest(GameRules.SONIC_2);
+
+        spring.update(0, player);
+        player.setCentreX((short) (spring.getX() - spring.getSolidParams().halfWidth() + 1));
+        player.setCentreY((short) spring.getY());
+        player.setAir(false);
+        player.setXSpeed((short) 0x0080);
+        spring.snapshotPreUpdatePosition();
+        com.openggf.level.objects.SolidObjectPassTestSupport.resolveSolidCheckpoints(manager, player, true);
+        assertTrue(player.getPushing());
+
+        int oldY = spring.getY();
+        spring.update(1, player);
+        assertEquals(oldY - 8, spring.getY());
+        player.setCentreX((short) (spring.getX() - spring.getSolidParams().halfWidth() - 1));
+        spring.snapshotPreUpdatePosition();
+        com.openggf.level.objects.SolidObjectPassTestSupport.resolveSolidCheckpoints(manager, player, true);
+
+        assertFalse(player.getPushing(), "The same Obj42 slot still owns the push bit after rising");
     }
 
     @Test
@@ -1406,6 +1494,46 @@ class TestSonic2ObjectBugFixes {
 
         assertTrue(tails.getPushing(),
                 "Grounded Obj70 side contact without a standing bit must set Status_Push");
+    }
+
+    @Test
+    void mtzCogStopsGroundSpeedAtZeroXSpeedInsideLeftFace() {
+        assertMtzCogLeftFaceContact(1, 0);
+    }
+
+    @Test
+    void mtzCogRetainsGroundSpeedAtExactLeftEdge() {
+        assertMtzCogLeftFaceContact(0, -0x02C0);
+    }
+
+    private static void assertMtzCogLeftFaceContact(int overlap, int expectedGroundSpeed) {
+        LevelManager levelManager = mock(LevelManager.class);
+        when(levelManager.getFrameCounter()).thenReturn(1);
+        CogObjectInstance cog = new CogObjectInstance(
+                new ObjectSpawn(0x0480, 0x0480, Sonic2ObjectIds.COG, 0, 0, false, 0), "Cog");
+        cog.setServices(new StubObjectServices() {
+            @Override
+            public LevelManager levelManager() {
+                return levelManager;
+            }
+        });
+        TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        cog.update(0, player);
+        cog.snapshotPreUpdatePosition();
+        ObjectManager manager = buildSingleObjectManager(cog);
+
+        int leftEdge = cog.getPieceX(0) - cog.getPieceParams(0).halfWidth();
+        player.setCentreX((short) (leftEdge + overlap));
+        player.setCentreY((short) cog.getPieceY(0));
+        player.setAir(false);
+        player.setXSpeed((short) 0);
+        player.setGSpeed((short) -0x02C0);
+
+        com.openggf.level.objects.SolidObjectPassTestSupport.resolveSolidCheckpoints(manager, player, true);
+
+        assertEquals(leftEdge, player.getCentreX());
+        assertTrue(player.getPushing());
+        assertEquals(expectedGroundSpeed, player.getGSpeed());
     }
 
     @Test

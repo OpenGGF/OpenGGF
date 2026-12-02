@@ -470,6 +470,45 @@ public class TestObjectPlacementManager {
     }
 
     @Test
+    void storedForwardCursorWaitsForBlockerAndCreatesTheEntireBatchInOrder() {
+        var blocker = new ObjectSpawn(0x0420, 0, 0x74, 0, 0, false, 0);
+        var follower = new ObjectSpawn(0x0390, 0, 0x24, 0, 0, false, 0);
+        var edge = new ObjectSpawn(0x0480, 0, 0x74, 0, 0, false, 0);
+        var manager = new ObjectPlacementController(List.of(blocker, follower, edge), () -> 320);
+        manager.setWindowingStrategy(S2ObjectWindowing.INSTANCE);
+        manager.setStoredLayoutOrder(true);
+        manager.reset(0x0180);
+
+        assertTrue(manager.getActiveSpawns().isEmpty(),
+                "initial seek must also stop at the first record beyond the right edge");
+        var created = new ArrayList<ObjectSpawn>();
+        manager.extendForPostCamera(0x0200, (spawn, counter) -> created.add(spawn));
+
+        assertEquals(List.of(blocker, follower), created,
+                "the first free slots go to the blocker then the earlier-X follower");
+        assertFalse(manager.getActiveSpawns().contains(edge));
+    }
+
+    @Test
+    void storedBackwardCursorAdmitsRecordsBeyondThePreviousEdgeInReverseOrder() {
+        var follower = new ObjectSpawn(0x0480, 0, 0x24, 0, 0, false, 0);
+        var blocker = new ObjectSpawn(0x0360, 0, 0x74, 0, 0, false, 0);
+        var inside = new ObjectSpawn(0x0500, 0, 0x74, 0, 0, false, 0);
+        var manager = new ObjectPlacementController(List.of(follower, blocker, inside), () -> 320);
+        manager.setWindowingStrategy(S2ObjectWindowing.INSTANCE);
+        manager.setStoredLayoutOrder(true);
+        manager.reset(0x0580);
+
+        var created = new ArrayList<ObjectSpawn>();
+        manager.extendForPostCamera(0x0480, (spawn, counter) -> created.add(spawn));
+        assertTrue(created.isEmpty());
+        manager.update(0x0480);
+        manager.extendForPostCamera(0x0380, (spawn, counter) -> created.add(spawn));
+
+        assertEquals(List.of(blocker, follower), created);
+    }
+
+    @Test
     public void s2LoadWindowStrictExclusiveEdgeMatchesEveryExposedViewportWidth() {
         int cameraX = 0x1000;
         int[] widths = {320, 352, 400, 528, 800};

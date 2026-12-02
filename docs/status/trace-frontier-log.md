@@ -127325,6 +127325,148 @@ The focused run passed 76 of 78 cases with zero skips or execution errors.
 Both open Pachinko replays reached their gates. Opening AIZ and Pachinko 3
 retain identical reports. See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-flipper-rider-transitions--2026-12-01).
 
+## 2026-12-01 — KiS2 Super reversion before animation
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `be901d89cc`. A read-only
+BizHawk 2.11 replay observed the signpost turn off the HUD timer on Mystic
+Cave Act 1 frame 6405 (`Obj0D_Main`, docs/kis2disasm/s2.asm:36311-36325).
+On frame 6406, `Sonic_RevertToNormal` writes `prev_anim=$01` while
+`anim=$00` and `anim_frame=$03` (docs/kis2disasm/s2.asm:40202-40230).
+`Sonic_Animate` resets the script and `LoadSonicDynPLC` receives mapping $21.
+
+The isolated `prev_anim` write in the old status tail left the five MCZ1
+groups byte-identical. The player had already submitted mapping $24 before
+that write. The KiS2 controller now uses the existing S2 control and palette
+dispatch phases. `Obj01_Control` calls `Sonic_Super` before animation
+(docs/kis2disasm/s2.asm:37863-37875), and `Level_MainLoop` calls
+`PalCycle_Load` after `RunObjects` (docs/kis2disasm/s2.asm:5417-5433).
+
+- `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestKis2CompleteEmeraldsSeg14Arz2SegmentTraceReplay,TestKis2CompleteEmeraldsSeg19Mcz1SegmentTraceReplay,TestKis2CompleteEmeraldsSeg20Mcz2SegmentTraceReplay,TestKis2SuperStateController,TestSonic2SuperReversionAnimation,TestKnucklesGlidePreludeContract,TestKis2MovementRules test -B`
+  ran 174 tests against the candidate with L5's `f2453c2424` runtime
+  prerequisite applied locally. It passed 172 tests with zero skips and two
+  trace assertions. MCZ1 advanced from five errors at frame 6406 to zero
+  divergences across all 7,009 rows.
+- ARZ2 matched its existing 5,183-row report byte for byte, starting at frame
+  2481 on `y_speed`. MCZ2 retained 6,141 grouped errors across 11,014 rows,
+  starting at frame 2630 on `dynamic_art.outstanding_transfer_ids`. Its
+  animation and art spans changed from frame 7675 onward, with six fewer
+  mismatching field-frames in the full report.
+
+## 2026-12-01 — Native cartridge placement cursor order
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `f59c76781d`. At KiS2
+ARZ2 frame 1844, `ObjectsManager_GoingForward` stops at the stored
+Obj74 record at ROM $0E3EFE, X=$1C20, before the Obj24 record at X=$1B99
+(docs/kis2disasm/s2.asm:34728-34747). At frame 1879 the edge reaches $1C80
+and the native batch allocates Obj24 into slot 48. The earlier sorted
+engine order admitted it into slot 51 and changed the RNG calls that
+eventually reached Whisp.
+
+S1 `OPL_MovedLeft` (_inc/ObjPosLoad.asm:123-159) and
+`OPL_MovedRight` (_inc/ObjPosLoad.asm:185-224), S2
+`ObjectsManager_Main` (s2.asm:33032-33136), and S3K
+`loc_1B892` and `loc_1B8D2` (sonic3k.asm:37649-37718) walk the original
+records. The forward edge is exclusive and backward admission requires
+X strictly greater than the left edge. The game providers retain their
+existing window, allocation, and vertical-pass behavior.
+
+The paired command was `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestS1Ghz1TraceReplay,TestS1Ghz3CompleteRunTraceReplay,TestS1Lz2CompleteRunTraceReplay,TestS1Sbz2CompleteRunTraceReplay,TestS2Ehz1TraceReplay,TestS2Arz2LevelSelectTraceReplay,TestS2Mcz2LevelSelectTraceReplay,TestS3kAizTraceReplay,TestS3kMgzTraceReplay,TestKis2CompleteEmeraldsSeg14Arz2SegmentTraceReplay test -B`.
+All 25 green base cases passed on the candidate. KiS2 Seg14Arz2 advanced
+from frame 2481, `y_speed`, and 2,107 grouped errors to zero divergences
+or warnings across all 5,183 rows. The candidate also passed the focused
+placement, ROM parser, S3K keep-green, and CD authored-order controls
+for 131 passes overall with zero skips.
+
+## 2026-12-01 — KiS2 Super push animation delay
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `e4aec6bb28`.
+In Mystic Cave Act 2, the native push script starts mapping $CF on frame
+2622 with ground speed $0018. `SAnim_Push` reloads the timer with
+`($0800 - $0018) >> 8 = 7`, advancing to mapping $D0 and submitting its
+art on frame 2630 (docs/kis2disasm/s2.asm:41517-41535). The Super profile
+copy had restored the shared default shift of six, with a timer reload
+of 31. The run-speed threshold copy now retains the configured shift.
+
+- The placement checkpoint's cross-game replay sample was rerun with
+  `TestKis2CompleteEmeraldsSeg19Mcz1SegmentTraceReplay`,
+  `TestKis2CompleteEmeraldsSeg20Mcz2SegmentTraceReplay`,
+  `TestKis2SuperStateController`, `TestPlayableSpriteAnimation`,
+  `TestSonic2SuperReversionAnimation`, `TestS3kAiz1SkipHeadless`,
+  `TestSonic3kLevelLoading`, `TestSonic3kBootstrapResolver`, and
+  `TestSonic3kDecodingUtils` through `maven_queue.py -Dmse=off -Ptrace-replay`.
+  All 26 previously green replay cases stayed green, and MCZ1 passed all
+  7,009 rows. There were 144 passes, one Seg20 assertion, and zero skips.
+  The test composition included L5's `f2453c2424` runtime prerequisite.
+- Against the earlier `f59c76781d` run with the same prerequisite, MCZ2's
+  first error moved from frame 2630 art transfer to frame 2744 `y`
+  ($02A9 expected, $02A4 actual). Over 11,014 rows, mismatching field-frames
+  fell from 83,628 to 83,606 and grouped errors rose from 6,141 to 6,147.
+  The 140 newly mismatching field-frames are all art fields after the
+  remaining position divergence, beginning at frame 4265.
+
+## 2026-12-01 — KiS2 object contact and carry
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `f810587b13` with L5's
+`f2453c2424` runtime emerald prerequisite applied locally in both arms.
+
+- **Seg20 MCZ2** reaches angle zero at its old collision centre on frame
+  2744. `Obj81_Init` starts with width $08 (s2.asm:57063-57071) and
+  `loc_2A154` writes $40 when lowering completes (s2.asm:57141-57149).
+  `SolidObject_Landed` reads that width independently of the wide box passed
+  in d1 (s2.asm:35588-35598). The old computed width accepted Knuckles
+  63 pixels from the hinge. The frame advances from `y` ($02A9/$02A4) to
+  frame 3371, `dynamic_art.edge[1].mapping_frame` ($56/$9F), across all 11,014
+  rows. Grouped errors fall from 6,147 to 3,462, with 33,959 mismatching
+  field-frames removed and 3,939 added from the new frontier onward.
+- **Seg11 CPZ2** catches Knuckles as the Grabber reaches its original Y
+  of $058E. `loc_38F3E` decrements the ascent timer
+  (docs/kis2disasm/s2.asm:80127-80132) and `loc_38F4E` clears y velocity when
+  it expires (docs/kis2disasm/s2.asm:80135-80138). `ObjA7_Main` then moves the
+  body before `loc_38FE8` pins the player to the legs
+  (docs/kis2disasm/s2.asm:80005-80020,80209-80218). The body takes one more
+  two-pixel step and stops. Frame 245 `y` ($059C/$059E) moves to frame 595
+  `y` ($05DC/$05DA), 2,286 to 2,285 groups over 5,510 rows with 94 removed
+  field-frames and zero added.
+- **Seg12 ARZ1** breaks the monitor at ($158F,$0344) during Glide $20 on
+  frame 2647. The KiS2 build of `Touch_Monitor` admits
+  `double_jump_flag` 1 or 3 and negates y velocity on that path
+  (docs/kis2disasm/s2.asm:88719-88739). The KiS2 object provider enables
+  this branch. The `x_speed` divergence ($FB10/$0000) and all 2,098 groups
+  clear over 4,591 rows.
+- **Seg13 ARZ2** reaches Obj40's shallow top path at frame 642 with
+  y velocity -$10. `SolidObject_Landed` rejects both narrow-width and
+  negative-y-velocity misses via `SolidObject_Miss`
+  (docs/kis2disasm/s2.asm:37249-37261,37272-37274). A read-only Java journal
+  showed the pre-fix width-independent upward check clearing the Obj40
+  push latch and publishing prev_anim=Run. The next player dispatch
+  restarted the walk script at $07 and submitted art. Frame 643's art
+  mismatch moves to frame 963 `y_speed` ($0000/-$0400), 754 to 691 groups
+  over 1,998 rows, with 1,228 removed field-frames and zero added.
+
+A read-only BizHawk 2.11 replay independently observed Obj81's
+`SolidObject` call at $323A26 on MCZ2 frame 2744. Slot 36 passes d1=$4B
+with width $08, then uses width $40 on the next pass. CPZ2's ObjA7 ascent
+timer counts $02, $01, $00 on frames 244–246. ARZ2's springboard keeps
+status $A0 on frames 642–643, and Knuckles' prev_anim stays $00.
+
+The fresh baseline Maven selection ran all four traces to their full
+comparison gates with four known assertions and zero skips. Its mismatch
+sets match the isolated baseline replay. All four component witnesses fail
+on that base and pass with the candidate. The isolated candidate completes
+all four comparison gates and passes 159 nearby object and solid checks.
+
+The staged source was verified with
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=<selection> test -B`.
+The selection was the four target leaves, KiS2 Seg14 ARZ2 and Seg19 MCZ1,
+S1 GHZ1, GHZ3, LZ2 and SBZ2, stock S2 EHZ1, ARZ2 and MCZ2, S3K AIZ and
+MGZ, the S3K keep-green set, `TestSolidObjectManager`,
+`TestSonic2ObjectBugFixes`, and `TestKis2RetailRevisionIsolation`.
+It reproduced the isolated comparison counts through all four full replay
+gates. All 27 previously green replay cases passed by test identity.
+Eleven saved control reports retained their compared row and warning counts.
+The run had 247 passes, three residual replay assertions, zero execution
+errors, and zero skips.
+
 ## 2026-12-01 — Sandopolis miniboss KosM admission
 
 L7 on `bugfix/ai-trace-kis2-segments`, based on `d76714201d`. The archive
@@ -127381,6 +127523,32 @@ SOZ patch over the unmodified lane tip, without cross-lane source overlays.
 It passed 260 of 263 tests, including all 60 S3K keep-green cases. Only the
 three named replay comparisons remained red, with zero execution errors or
 skips. All three comparison interval sets matched the diagnostics above.
+
+
+## 2026-12-02 — Full-solid push retention on applied misses
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `b5854529a9`. In Sonic 1,
+both width and rising velocity reject through `Solid_Miss`
+(`docs/s1disasm/_incObj/sub SolidObject.asm:316-340`). Stock Sonic 2
+takes `SolidObject_Miss` on the rising branch (docs/s2disasm/s2.asm:35615-35632).
+S3K's width branch reaches the same return-only tail at `loc_1E198`
+(sonic3k.asm:41651-41661,41680-41682). Those branches keep the existing
+push bit during an actual solid dispatch. The Java geometry probes now
+leave the per-dispatch result untouched. The S3K lift branch and earlier
+push-clear exits keep their native behavior.
+
+This agrees with the apply-only width guard in L11 `6ea8805efa`. A
+read-only three-way merge of the controller against that commit's parent
+incorporates both guards and retains the earlier-piece and per-piece
+latch handling. The focused test reaches both miss branches with and
+without applying contacts. It fails on the preceding lane tip and
+passes with the two guards.
+
+A matched diagnostic held the rest of the lane build fixed and swapped
+only the collision-controller class from before `d76714201d` to the
+candidate. The four Sonic 1 replays remain green to their full gates:
+GHZ1 3,905 rows, GHZ3 9,678, LZ2 10,173, and SBZ2 9,594. Neither arm
+reports errors, warnings or skips.
 
 ## 2026-12-02 — Sonic 2 death-restart rings belong to the native reload
 
@@ -130783,3 +130951,221 @@ clears another 49,776 pairs and adds 10,032, beginning with art at f7248.
 All 3,867 additions before f10066 are art fields on previously red rows.
 The 11 later Tornado warnings start at f11397. The strict f2 transfer
 assertion remains pending a new recording.
+
+## 2026-12-02 — KiS2 springboard standing and native checkpoint path
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `334ad51956`.
+
+- **Seg13 ARZ2.** `Obj40_Main` checks the player's standing bit immediately
+  after `SlopedSolid_SingleCharacter` (docs/kis2disasm/s2.asm:55586-55601).
+  Java's side contact at Knuckles centre ($0731,$03C4) returned
+  `standingNow=false` while arming the compressed animation. BizHawk shows
+  Obj40 at ($070A,$03D9) returning d4=$0001, status $A0 with the standing
+  bit clear, and idle animation $00. The native player ends with zero
+  Y speed. The board now uses the standing bit from its live solid
+  checkpoint, preserving the per-player dispatch and shared animation order.
+  Frame 963's speed mismatch ($0000/-$0400) advances to the one camera X
+  group at frame 1800, ($0E04/$0E00). The full 1,998-row gate loses 12,033
+  mismatching field-frames with zero added.
+- **Seg20 MCZ2.** The exact Obj36 width change from L6 `bc7d91f0b9` moves
+  frame 3371 art to frame 4995 Walk/Hang2, 3,462 to 3,200 groups over
+  11,014 rows. The width is $40 for subtype $30 per `Obj36_Init`
+  (docs/kis2disasm/s2.asm:30824-30850) and `Obj01_NotRight`
+  (docs/kis2disasm/s2.asm:39089-39118). Exact L6 `1d03d70db9` landing
+  runtime hunks remove the single frame-4995 pair and expose the existing
+  frame-6367 Y mismatch ($0696/$0684, 3,199 groups). Both the control and
+  candidates use the same L5 emerald-count source locally.
+  At frame 6367 the vine switch has set positive `obj_control` and Obj81
+  calls `SolidObject` (docs/kis2disasm/s2.asm:60341-60359). Its signed
+  test rejects bit 7 only (docs/kis2disasm/s2.asm:37028-37033), allowing
+  KiS2's airborne bottom separation (docs/kis2disasm/s2.asm:37173-37207).
+  The drawbridge uses the existing object-local signed control policy.
+  With both L6 prerequisites, the complete gate moves to frame 9574
+  Y speed ($03C8/-$03C8), 3,199 to 928 groups. It removes 44,311 pairs
+  and adds 1,545 from frame 9585 onward. Stock MCZ2 level select stays
+  green across 10,959 rows. The applied-contact witness exercises the
+  same underside with positive control and then with bit 7 set.
+- **Seg11 CPZ2.** Seg10 reaches its full gate and activates post 3, whose
+  `Obj79_SaveData` banks $0E/$0F (docs/kis2disasm/s2.asm:47934-47942).
+  A same-world diagnostic resets the live path pair before calling the
+  normal `LevelManager.loadCurrentLevel` used by special-stage return.
+  Native load assembly restores the engine-earned pair through the
+  `Obj79_LoadData` path (docs/kis2disasm/s2.asm:47974-47990).
+  In the cold Seg11 run the preceding bank is absent. The native left
+  floor probe at ($1421,$05ED) uses d5=$0E and returns +2 at frame 595.
+  The cold replay uses the primary floor and retains Y=$05DA while the
+  cartridge is at $05DC. The cold comparison continues to expose the
+  missing bank. The L4 chained replay can earn and retain it through the
+  preceding gameplay.
+
+The springboard witness fails before the change and passes after it.
+The ordering test now approaches the high side from above and retains
+the P1-then-P2 same-pass assertions, exercising two actual top contacts.
+
+The lane-only `maven_queue.py -Dmse=off -Ptrace-replay -Dtest=<selection>
+test -B` run passed 95 of 98 checks, including 25 cross-game replays by
+test identity and all 70 focused solid and ordering tests. The three
+assertions are the advanced Seg13 camera group, the unchanged Seg14 cold
+ring groups, and the unchanged ARZ1 lane-only f3146 speed mismatch.
+An isolated composition with L5's emerald source still passes all 4,591
+ARZ1 comparison rows. The queued run had zero skips or execution errors.
+
+## 2026-12-02 — S2 death camera dispatch and KiS2 standalone follow-up
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `815f03030f`.
+
+At ARZ2 frame 1800, Obj23 crushes Knuckles after he moves to X=$0EA4.
+The native camera had reached $0E00 on the prior row. The kill writes the
+player's death routine, and the same level pass still scrolls horizontally
+to $0E04. The first dead player dispatch calls `CheckGameOver`, locks
+scrolling, and keeps $0E04 through the end of the segment. `KillCharacter`
+(KiS2 `docs/kis2disasm/s2.asm:88972-88992`) leaves `Scroll_lock` alone.
+`Level_MainLoop` (`docs/kis2disasm/s2.asm:5415-5423`) calls
+`DeformBgLayer` after `RunObjects`; its `Scroll_lock` test precedes
+`ScrollHoriz` (`docs/kis2disasm/s2.asm:15749-15763`).
+`Obj01_Dead` and `CheckGameOver` (`docs/kis2disasm/s2.asm:41117-41139`)
+own the native lock write. Stock S2 follows the same sequence, including
+Tails Alone via `Obj02_CheckGameOver`.
+
+The S2 and KiS2 player providers select that death dispatch. The camera's
+existing scroll latch is captured by its rewind snapshot. The S2 competition
+lifecycle owns its own dead-slot dispatch. S1, S3K and Sonic CD retain their
+previous policies in this change.
+
+Cold KiS2 Seg4 EHZ1 starts after a special-stage return. The native entry
+snapshot shows Obj79 s23 at ($2280,$016C) with subtype 3 and animation $02.
+The paired manifest edges identify post 3 as the post that armed the
+special stage. `Obj79_LoadData` restores `Saved_Last_star_pole_hit` and
+`Obj79_Init`/`Obj79_CheckActivation` consider that post reached
+(`docs/kis2disasm/s2.asm:47974-47979,47797-47810,47826-47841`).
+In the cold replay a spurious Obj79 star at ($2263,$013D) touches the
+player at frame 155 and closes the art window. The native game mode stays
+$0C and both counters advance. The next engine art row starts a new window
+at zero. This identifies the predecessor checkpoint state as the cause of
+the reported art-frame frontier. The native checkpoint entry and its
+earned bank remain with L4.
+The earlier complete-chain run on the composed `ec890c28b7` already
+completed this EHZ1 segment without physics or animation errors,
+warnings, or bootstrap errors. It had the preceding gameplay.
+
+KiS2 MCZ2 uses the same composed L5 emerald-count source and L6 spike
+width and airborne floor reset as the previous 11,014-row check. The
+matched arm reproduces the 928 groups beginning at frame 9574. Adding
+L5 `9b0ef1d82e` leaves the reports' mismatch intervals unchanged.
+Adding the exact published scanner delta `6e0f4732d7` clears all
+11,014 rows, removing 10,285 field-frame differences with none added.
+`BossCollision_MCZ2` (`docs/kis2disasm/s2.asm:89231-89252`) runs
+both drill checks before returning the vehicle collision byte.
+`Touch_Boss_CheckCollision` (`docs/kis2disasm/s2.asm:88624-88673`)
+then tests the body. The native body hit reverses Knuckles' Y speed
+from -$03C8 to +$03C8 in `Touch_Enemy`
+(`docs/kis2disasm/s2.asm:88745-88773`). The old scanner stopped at
+the first drill overlap. Stock MCZ2 level select remains green over
+10,959 rows on all three inputs. KiS2 MCZ1 and ARZ1 also stay green
+over 7,009 and 4,591 rows with the local emerald prerequisite. The
+boss and scanner source belongs to the published L5 commits.
+
+Seg13 ARZ2 advances from frame 1800 to a clean 1,998-row gate.
+The exact parent replay contained one span with 198 camera-X
+differences. The candidate removes them all and adds none.
+The focused Sonic and Tails witnesses both fail on `815f03030f`
+at $0204/$0200 and both pass on the candidate. They also check that
+the first dead dispatch holds scrolling thereafter.
+
+The lane command was `python3 tools/testing/maven_queue.py -Dmse=off
+-Ptrace-replay -Dtest=<selection> test -B`. It passed 79 of 86 checks,
+including the 25 previously green S1, S2 and S3K replay leaves, with
+zero execution errors or skips. Four assertions reproduce the known
+uncomposed ARZ1, MCZ1, MCZ2 and cold EHZ1 comparisons. The three
+additional Competition-host cases stopped at the initial requirement
+for an unset display.
+
+## 2026-12-02 — Metropolis cog left-face stop
+
+KiS2 complete-emerald MTZ3 matched its native first 7,288 rows on the
+published L3–L7 composition `6e66eae336e798`. At row 7288 a steep-slope
+landing leaves X velocity zero and ground speed -$02C0. The native cog's
+left-face contact sets the player push bit and clears the remaining ground
+speed. The engine separated the player and left ground speed intact.
+
+`loc_286CA` (s2.asm:55299-55313) calls `SolidObject` for each tooth.
+`SolidObject_LeftRight` (s2.asm:35413-35439) tests penetration first, then
+takes `SolidObject_StopCharacter` for nonnegative X velocity on the
+left face. Obj70 uses the existing object-level zero-X stop policy.
+A one-pixel overlap witness in `TestSonic2ObjectBugFixes` fails on the
+parent at retained -$02C0 and passes with the policy. The exact-edge
+control retains ground speed on both.
+
+On the matched composition and eight complete replay gates, MTZ3 advances
+to row 11616, Y speed -$00D0/+$00D0. Over 13,804 rows the fix reduces
+4,591 grouped errors to 1,154, removing 13,551 field-row differences and
+adding 45 later Y differences from row 11845. The stock campaign MTZ1–3
+remain green across 7,590, 6,542 and 11,341 rows. The stock Act 2 and Act 3
+level-select replays remain green across 12,811 and 15,705 rows. The stock
+Act 1 level-select route retains its prior row 1268 Y difference
+($00A4/$00AC), with all 34,792 groups unchanged over 10,134 rows. KiS2 MTZ2
+is unchanged by the cog fix. All 79 object component checks pass, with no
+replay comparison warnings, bootstrap errors or skips.
+
+The ordinary lane command `python3 tools/testing/maven_queue.py -Dmse=off
+-Ptrace-replay -Dtest=<selection> test -B` passed 78 of 79 checks on the
+same cog source. All three stock level-select traces and all 75 focused
+object, profile and rewind cases pass. The lane without the upstream
+composition retains the KiS2 MTZ3 row 4486 mapping difference, with 8,665
+groups across the complete 13,804-row gate. No tests skipped or errored.
+
+## 2026-12-02 — Metropolis steam piston push latch
+
+On exact published L3–L7 composition `6e66eae336e798`, KiS2 MTZ2 first
+differs at row 4382, where the native push mapping is $CF and the engine
+publishes $CE. Native Obj42 slot 28 receives a push at ($1540,$0130)
+on row 4234 and clears it as the piston lowers on row 4251. The engine
+keyed the push bit by the moving spawn coordinates. Its read-only
+observer shows the same piston admitting the push at V-int $05D6 and
+releasing the old bit at $0627 after returning to the original height.
+
+`loc_26688` (s2.asm:52508-52527) reads the same slot's status byte
+before and after the solid calls. `loc_26708` (s2.asm:52550-52554) and
+`loc_2673C` (s2.asm:52573-52577) change its position without changing
+that byte. Obj42 now uses the existing instance-owned latch policy.
+The focused piston-height witness fails on the parent and passes with
+the policy. Native KiS2 animates its tumble with cursor 1 from row 4312
+to 4381 and reads that cursor in `SAnim_Do2` on row 4382. The stale
+engine solid release wrote the Walk/Run pair and made the next
+animation dispatch reset the cursor to 0 on row 4316.
+
+The matched candidate on top of `e3df367291` advances MTZ2 to row
+9540, Y $04EE/$04F1. Over all 11,893 rows it removes seven field-row
+differences and adds none, reducing 280 grouped errors to 278. All
+six stock replay reports and the cog candidate's MTZ3 report are
+byte-identical. All 80 focused object checks pass in this comparison.
+The ordinary lane command `python3 tools/testing/maven_queue.py -Dmse=off
+-Ptrace-replay -Dtest=<selection> test -B` passes all three stock
+level-select leaves and 76 focused cases. The lane without the upstream
+composition retains the earlier MTZ2 row 2766 X difference with 5,446
+groups over its full gate. Neither qualification had execution errors,
+bootstrap errors, comparison warnings or skips.
+
+## 2026-12-02 — Metropolis boss decoy facing
+
+At KiS2 MTZ3 row 11616 the native loose orb in slot 25 overlaps Knuckles
+at ($2AE4,$0481). The engine scans the same orb at ($2B02,$0481),
+outside the touch box. Both orbs settle at X $2AF3.8000, then drift
+one pixel per odd bounce angle in opposite directions.
+
+`Obj53_BreakAway` (s2.asm:68118-68138) calls `Obj53_FaceLeader` before
+animation. `Obj53_FaceLeader` (s2.asm:68206-68215) writes the render
+flip. `Anim_Next` (s2.asm:30442-30451) copies the orientation bits
+from status when it publishes a mapping frame, clearing that render
+flip for the orb. The port now clears its flip on each such publication
+and the existing collision scanner applies the rebound. A focused
+object witness fails on the parent at the first horizontal bounce step
+and passes with the ROM's frame publication.
+
+On `6e66eae336` with `e3df367291` and `e63fa68d43`, the first MTZ3
+difference moves to row 12655, Y speed -$0478/+$0478. All 13,804 rows
+were compared, with 1,154 grouped errors reduced to 534. The first new
+field differences are on row 12655. The five green stock controls
+stay green. Stock Act 1 level select retains the independently attributed
+Obj64 difference at row 1268 in the composition and passes on the lane
+branch. KiS2 MTZ2 remains at row 9540.
