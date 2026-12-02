@@ -134865,3 +134865,10 @@ save Player 1's `status_secondary` beside the Act 3 rings, and `loc_69E0`
 (sonic3k.asm:8311-8355) gives its elemental shield during the destination load.
 Standalone Lava Reef boss act and Death Egg act 3 entries now restore the recorded
 word under the same `act3_flag` condition as the rings.
+
+## 2026-12-02 — Sonic 2 star-post return collision path
+
+`Obj79_LoadData` reloads `Saved_Solid_bits` (s2.asm:44788) and `Obj02_Init`
+(s2.asm:38929) copies them to the sidekick. Cold S2-family special-stage returns
+import the recorded pair again, which Chemical Plant Act 2 segment 10 needs to
+start on path B. Death restarts and level advances import neither bit.

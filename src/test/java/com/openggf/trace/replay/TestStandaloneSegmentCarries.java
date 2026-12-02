@@ -81,6 +81,41 @@ class TestStandaloneSegmentCarries {
     }
 
     @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void starPostReturnRestoresItsSavedCollisionPath() throws Exception {
+        var trace = boot(S2 + "seg10_cpz2", 1, 1);
+        fixture.sprite().setTopSolidBit((byte) 0x0C);
+        fixture.sprite().setLrbSolidBit((byte) 0x0D);
+        TraceSegmentCarriedStateImport.importAtSegmentEntry(trace, fixture.sprite());
+        assertPath(0x0E, 0x0F);
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void runChainStarPostReturnKeepsItsCollisionPath() throws Exception {
+        var trace = boot(S2 + "seg10_cpz2", 1, 1);
+        fixture.sprite().setTopSolidBit((byte) 0x0C);
+        fixture.sprite().setLrbSolidBit((byte) 0x0D);
+        TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(trace, fixture, false);
+        assertPath(0x0C, 0x0D);
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void deathRestartImportsNoCollisionPath() throws Exception {
+        var trace = boot(S2 + "seg26_scz1", 8, 0);
+        fixture.sprite().setTopSolidBit((byte) 0x0E);
+        fixture.sprite().setLrbSolidBit((byte) 0x0F);
+        TraceSegmentCarriedStateImport.importAtSegmentEntry(trace, fixture.sprite());
+        assertPath(0x0E, 0x0F);
+    }
+
+    private void assertPath(int top, int lrb) {
+        assertEquals(top, fixture.sprite().getTopSolidBit());
+        assertEquals(lrb, fixture.sprite().getLrbSolidBit());
+    }
+
+    @Test
     @RequiresRom(SonicGame.SONIC_3K)
     void bonusStageKeepsTheLevelsRings() throws Exception {
         var trace = boot(S3K + "gumball", 0x13, 0);

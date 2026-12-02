@@ -94,6 +94,11 @@ public final class TraceSegmentCarriedStateImport {
         if ("s2".equals(trace.metadata().game())) {
             applyS2EmeraldCount(carried);
             applyRetainedCheckpointRings(carried);
+            if (isStageExitReturn(trace)) {
+                // Obj79_LoadData (s2.asm:44788) reloads Saved_Solid_bits, and
+                // Obj02_Init (s2.asm:38929) copies them to the sidekick.
+                applyRecordedSolidBits(trace, player);
+            }
             return carried;
         }
         applyRecordedSolidBits(trace, player);
@@ -110,6 +115,13 @@ public final class TraceSegmentCarriedStateImport {
         var carried = resolve(trace);
         applyS2EmeraldCount(carried);
         return carried;
+    }
+
+    private static boolean isStageExitReturn(TraceData trace) {
+        return trace.sourceDirectory().flatMap(dir -> locateRun(dir, trace.metadata()))
+                .map(run -> inboundTransition(run.manifest(), run.segmentIndex()))
+                .map(inbound -> "stage_exit".equals(inbound.entryKind()))
+                .orElse(false);
     }
 
     private static void applyS2EmeraldCount(TraceSegmentCarriedState carried) {

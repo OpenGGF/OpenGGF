@@ -389,8 +389,12 @@ continuous run keeps the checkpoint bank earned during gameplay.
 instruction, and the `gameRevision<>3` conditional removes that clear in KiS2.
 A cold KiS2 special-stage return (`stage_exit`) therefore imports the manifest's
 `rings_after` once. `RingRules.checkpointRestoresSavedRings()` is the gate, so a
-stock return keeps its zero. A death restart has no `stage_exit` transition and
-imports nothing.
+stock return keeps its zero.
+
+The same routine reloads `Saved_Solid_bits` (s2.asm:44788), which `Obj02_Init`
+(s2.asm:38929) copies to the sidekick. A cold S2-family special-stage return
+imports the recorded path pair. A death restart or level advance has no
+`stage_exit` transition and imports neither value.
 
 ## S2-family emerald count
 
