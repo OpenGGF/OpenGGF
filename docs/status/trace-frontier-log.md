@@ -126137,3 +126137,29 @@ field differences are on row 12655. The five green stock controls
 stay green. Stock Act 1 level select retains the independently attributed
 Obj64 difference at row 1268 in the composition and passes on the lane
 branch. KiS2 MTZ2 remains at row 9540.
+
+## 2026-12-02 — Explosion slot lifetime
+
+KiS2 MTZ2 loses a conveyor landing at row 9540 because its platform
+runs one fewer update at birth. Slot 22 still holds an Obj27 explosion
+in the native object pass at row 9411. The engine releases it when
+the camera crosses the coarse unload edge, while the explosion is on
+animation frame 4 with two ticks left. The next Obj6C parent takes
+that earlier slot for a child and allocates its landing platform in
+slot 27. Native allocation puts that platform in slot 44, where it
+executes during the parent's birth pass.
+
+`loc_38A44` (s2.asm:76490-76494) changes the Asteron into Obj27 in
+the same slot. `Obj27_Main` (s2.asm:46737-46747) draws the explosion
+until frame 5 deletes it. The Sonic 1 `ExItem_Animate` and Sonic 3
+& Knuckles `loc_1E66E` (sonic3k.asm:42244-42253) use the same
+animation-owned lifetime. The explosion now opts out of the shared
+camera range check. The focused test scrolls the camera past an
+active explosion, then checks the slot both before and after expiry.
+
+The matched MTZ2 replay with that lifetime rule runs green across all
+11,893 rows, removing 278 error groups and 3,121 field-row differences.
+The same comparison includes the published Obj64 rider correction from
+`f6c8a5d142` in both arms. All six stock Sonic 2 Metropolis routes, Sonic
+1 GHZ1 and LZ3, and the Sonic 3 & Knuckles Sonic-and-Tails AIZ and HCZ
+segments stay green. The KiS2 MTZ3 report stays unchanged at row 12655.

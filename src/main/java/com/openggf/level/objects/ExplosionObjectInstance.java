@@ -203,6 +203,14 @@ public class ExplosionObjectInstance extends AbstractObjectInstance implements S
     }
 
     @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // Obj27_Main (s2.asm:46737-46747), ExItem_Animate in Sonic 1
+        // and loc_1E66E (sonic3k.asm:42244-42253) draw or delete on
+        // the animation timer. The effect keeps its slot off screen.
+        return true;
+    }
+
+    @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         if (firstUpdatePendingForPassedSlot) {
             firstUpdatePendingForPassedSlot = false;

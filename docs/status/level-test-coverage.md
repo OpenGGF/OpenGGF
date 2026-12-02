@@ -584,6 +584,11 @@ still differs at a later conveyor landing.
 cover the loose orb's settled animation frame and its first horizontal bounce
 step. The locked-on Act 3 campaign segment still differs at a later rebound.
 
+[Explosion slot lifetime checks](trace-frontier-log.md#2026-12-02--explosion-slot-lifetime)
+exercise camera range retirement through the Sonic 2 object manager and verify
+that the last animation step releases the slot. The KiS2 Metropolis Act 2
+segment covers the resulting conveyor birth and landing order.
+
 Assertion/allocation follow-up (2026-10-22): [bounded evidence](../architecture/validation/2026-10-22-native-gap-assertions.md) distinguishes the repaired HTZ1/CNZ1 local assertions, direct DEZ2 cold-entry contract and shared S2 capsule allocation/dispatch checks from whole-act completion. The per-act capsule table records inherited production contact/route, width/donor/team, lifecycle, rewind and native presentation gaps. The old DEZ comparison matched zero rows; its historical seeded diagnostic is not cold-route evidence.
 
 S3K narrow object fidelity (2026-10-22): the [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#cutscene-floor-contacts--2026-10-22)
