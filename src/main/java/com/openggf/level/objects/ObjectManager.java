@@ -750,6 +750,13 @@ public class ObjectManager {
                 || actor.getSlotIndex() < 0 || isManagedDynamicSlot(actor.getSlotIndex());
     }
 
+    boolean suppressesLegacyDeathPassDraw(ObjectInstance instance) {
+        return usesDisplayOnlyDynamicWindow(instance)
+                && instance instanceof AbstractObjectInstance actor
+                && (!actor.wasVisibleInCompletedSpritePass()
+                        || (actor.getSlotIndex() >= 0 && objectCallbacks.call(actor, actor::getLiveObjectId) > 0));
+    }
+
     private boolean renderSpritesTestsHeightPixels() {
         // S3K Render_Sprites always tests height_pixels; S1/S2 BuildSprites
         // assume a 32-px Y radius unless the object sets the explicit-height flag.
@@ -1131,8 +1138,10 @@ public class ObjectManager {
                 int slot = slotIndexForExec(currentExecSlot);
                 if (objectLoopBudget.walkEndedBefore(slot)) break;
                 if (displayOnlyDynamicSlots && isManagedDynamicSlot(slot)) {
-                    // RunObjectDisplayOnly (s2.asm:29864-29872,29893-29899)
-                    // admits prior-visible owners and never enters their routine.
+                    // RunObjectDisplayOnly (s2.asm:29864-29895) admits previously visible
+                    // objects without executing them. The shipped fixBugs=0 branch calls
+                    // DisplaySprite with the object's priority. The fixed branch uses
+                    // bucket 4 for multi-sprite objects.
                     ObjectInstance instance = population.executionOrder[currentExecSlot];
                     if (instance instanceof AbstractObjectInstance actor
                             && actor.wasVisibleInCompletedSpritePass()

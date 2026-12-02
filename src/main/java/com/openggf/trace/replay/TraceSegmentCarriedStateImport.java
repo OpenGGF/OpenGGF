@@ -4,14 +4,12 @@ import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.ShieldType;
-import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.specialstage.S3kRunEmeraldLedger;
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageSelection;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
-import com.openggf.trace.LevelEntryPlacementSource;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceEvent;
 import com.openggf.trace.TraceFiles;
@@ -88,74 +86,34 @@ public final class TraceSegmentCarriedStateImport {
      */
     public static TraceSegmentCarriedState importAtSegmentEntry(
             TraceData trace, AbstractPlayableSprite player) {
-        return importAtSegmentEntry(trace, player, false);
-    }
-
-    static TraceSegmentCarriedState importAtSegmentEntry(
-            TraceData trace, AbstractPlayableSprite player, boolean nativeCheckpointLoaded) {
         Objects.requireNonNull(trace, "trace");
         if ("scd".equals(trace.metadata().game())) {
             return TraceSegmentCarriedState.none(NO_CD_CARRY);
         }
-        // Saved_solid_bits / Saved2_solid_bits (Load_Starpost_Settings,
-        // sonic3k.asm:61815/61847; S2 Obj79_LoadData s2.asm:44827) put the star
-        // post's path pair back on Player 1 at the reload.
+        TraceSegmentCarriedState carried = resolve(trace);
+        if ("s2".equals(trace.metadata().game())) {
+            applyS2EmeraldCount(carried);
+            return carried;
+        }
         applyRecordedSolidBits(trace, player);
         applyRecordedCameraXFraction(trace);
-        TraceSegmentCarriedState carried = resolve(trace);
-        // Obj79_LoadData (s2.asm:44776-44783) clears the stock ring bank.
-        // The manifest's unlock count can already include a title-pass pickup.
-        boolean importRings = !nativeCheckpointLoaded
-                || GameServices.module().getPolicies().rules().ring().checkpointRestoresSavedRings();
-        applyRunState(carried, player, importRings);
+        applyRunState(carried, player);
         return carried;
     }
 
-    /** Identifies the post that armed a standalone S2-family special-stage return. */
-    public static Integer s2SpecialStageReturnPost(TraceData trace) {
-        var metadata = trace.metadata();
-        if (!"s2".equals(metadata.game()) || !metadata.hasNativePreludeBootstrap()
-                || metadata.levelEntryPlacementSource() != LevelEntryPlacementSource.STARPOST_RESTORE
-                || metadata.lastStarPostHit() == null || metadata.lastStarPostHit() <= 0) {
-            return null;
+    static void importS2EmeraldsAtNativeSegmentEntry(TraceData trace) {
+        if ("s2".equals(trace.metadata().game())) {
+            applyS2EmeraldCount(resolve(trace));
         }
-        var run = trace.sourceDirectory().flatMap(dir -> locateRun(dir, metadata)).orElse(null);
-        if (run == null || !"s2".equals(run.manifest().game())) {
-            return null;
-        }
-        var exit = inboundTransition(run.manifest(), run.segmentIndex());
-        if (exit == null || !"stage_exit".equals(exit.entryKind())) {
-            return null;
-        }
-        var arm = inboundTransition(run.manifest(), exit.fromSegment());
-        if (arm == null || !"starpost_special".equals(arm.entryKind())
-                || !metadata.lastStarPostHit().equals(arm.lastStarPostHit())) {
-            return null;
-        }
-        var origin = run.manifest().segments().get(arm.fromSegment());
-        var destination = run.manifest().segments().get(run.segmentIndex());
-        return "level".equals(origin.kind()) && "level".equals(destination.kind())
-                && Objects.equals(origin.zoneId(), destination.zoneId())
-                && Objects.equals(origin.act(), destination.act())
-                ? arm.lastStarPostHit() : null;
     }
 
-    static void prepareS2CheckpointPlacement(LevelManager level, int post) {
-        // Obj79_SaveData writes the post's authored x_pos/y_pos to Saved_*.
-        // Obj79_LoadData restores the player from that pair, and LevelSizeLoad
-        // derives the new camera (s2.asm:44734-44739, 44776-44779, 14774-14814).
-        List<ObjectSpawn> posts = level.getCurrentLevel().getObjects().stream()
-                .filter(spawn -> spawn.objectId() == Sonic2ObjectIds.CHECKPOINT
-                        && spawn.subtype() == post)
-                .toList();
-        if (posts.size() != 1) {
-            throw new IllegalStateException("S2 special-stage return needs one ROM star post " + post);
+    private static void applyS2EmeraldCount(TraceSegmentCarriedState carried) {
+        var gameState = GameServices.gameStateOrNull();
+        if (gameState != null && carried.chaosEmeraldCount() != null) {
+            // loc_36172 (s2.asm:72583-72593) updates Emerald_count independently
+            // of Got_Emeralds_array. The manifest supplies only the count.
+            NativeGameStateOps.restoreEmeraldCount(gameState, carried.chaosEmeraldCount());
         }
-        var spawn = posts.getFirst();
-        var camera = GameServices.camera();
-        int cameraX = Math.clamp(spawn.x() - 0xA0, 0, camera.getMaxX());
-        int cameraY = Math.clamp(spawn.y() - 0x60, 0, camera.getMaxY());
-        level.getCheckpointState().restoreFromSaved(spawn.x(), spawn.y(), cameraX, cameraY, post);
     }
 
     /**
@@ -246,14 +204,8 @@ public final class TraceSegmentCarriedStateImport {
 
         Integer rings = null;
         if (inbound != null) {
-            // Ruling A: the manifest records the destination's carried rings.
-            // S2-family stage_exit includes stock S2's cleared zero and the
-            // lock-on patch's retained count. Do not assume either from team
-            // names or hydrate any later row. S1 returns load a new level and
-            // its result-screen ring count is not a destination entry value.
             if ("stage_exit".equals(inbound.entryKind())
-                    && ("s3k".equals(run.manifest().game())
-                    || "s2".equals(run.manifest().game()))) {
+                    && "s3k".equals(run.manifest().game())) {
                 rings = inbound.ringsAfter();
             } else if ("s3k".equals(run.manifest().game())
                     && "bonus_stage".equals(segment.kind())) {
@@ -807,9 +759,9 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     private static void applyRunState(TraceSegmentCarriedState carried,
-                                      AbstractPlayableSprite player, boolean importRings) {
+                                      AbstractPlayableSprite player) {
         var level = GameServices.levelOrNull();
-        if (importRings && carried.ringCount() != null && level != null) {
+        if (carried.ringCount() != null && level != null) {
             level.getLevelGamestate().setRings(carried.ringCount());
         }
         TraceSegmentCarriedState.LevelEntryRestore restore = carried.entryRestore();

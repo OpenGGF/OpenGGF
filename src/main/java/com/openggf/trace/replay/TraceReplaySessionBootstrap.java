@@ -6,7 +6,6 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.BonusStageProvider;
 import com.openggf.game.BonusStageState;
 import com.openggf.game.BonusStageType;
-import com.openggf.game.GameMode;
 import com.openggf.game.GameRng;
 import com.openggf.game.GameServices;
 import com.openggf.game.InitStep;
@@ -42,7 +41,6 @@ import com.openggf.trace.timing.HardwareTimingSchedule;
 import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 /**
@@ -497,16 +495,15 @@ public final class TraceReplaySessionBootstrap {
      * (s2.asm:5004-5008, 5060-5066, 36201-36250).
      */
     public static TraceSegmentCarriedState prepareNativeS2TitleEntry(
-            TraceData trace, TraceReplayFixture fixture, Supplier<GameLoop> loopFactory)
-            throws IOException {
+            TraceData trace, TraceReplayFixture fixture) throws IOException {
         var metadata = trace.metadata();
-        if (!"s2".equals(metadata.game()) || !metadata.hasNativePreludeBootstrap()
+        Integer post = TraceReplayBootstrap.s2CheckpointEntryId(metadata);
+        if (!"s2".equals(metadata.game()) || (post == null && !metadata.hasNativePreludeBootstrap())
                 || TraceReplayBootstrap.requiresFreshLevelLoadForTraceReplay(trace)
                 || TraceReplayBootstrap.replaySeedTraceIndexForTraceReplay(trace) != 0) {
             return null;
         }
         var level = fixture.gameplayMode().getLevelManager();
-        Integer post = TraceSegmentCarriedStateImport.s2SpecialStageReturnPost(trace);
         if (post == null) {
             if (metadata.levelEntryPlacementSource() != LevelEntryPlacementSource.START_TABLE) {
                 return null;
@@ -519,40 +516,27 @@ public final class TraceReplaySessionBootstrap {
         int zone = level.getCurrentZone();
         int act = level.getCurrentAct();
         if (post != null) {
-            TraceSegmentCarriedStateImport.prepareS2CheckpointPlacement(level, post);
-            level.setResultsReturnCardOwnedByCaller(true);
-            try {
-                level.loadCurrentLevel();
-            } finally {
-                level.setResultsReturnCardOwnedByCaller(false);
-            }
+            com.openggf.level.LevelEntryInitialization.loadAuthoredCheckpoint(level, post);
         } else {
             level.loadZoneAndActWithTitleCard(zone, act);
         }
 
-        var loop = loopFactory.get();
         TraceSegmentCarriedState carried =
-                TraceSegmentCarriedStateImport.importAtSegmentEntry(trace, fixture.sprite(), post != null);
-        if (post != null) {
-            level.consumeTitleCardRequest();
-            loop.enterTitleCard(zone, act);
-        } else {
-            loop.step();
-        }
-        if (loop.getCurrentGameMode() != GameMode.TITLE_CARD) {
+                TraceSegmentCarriedStateImport.importAtSegmentEntry(trace, fixture.sprite());
+        if (!level.isTitleCardRequested()) {
             throw new IllegalStateException("S2 standalone title card did not start");
         }
-        for (int frames = 0; frames < 600 && loop.getCurrentGameMode() == GameMode.TITLE_CARD; frames++) {
-            loop.step();
+        var gameplay = fixture.gameplayMode();
+        // Neutral physical input still dispatches the native Tails CPU routine.
+        var input = new com.openggf.control.InputHandler();
+        for (int frames = 0; frames < 600; frames++) {
+            if (!com.openggf.game.mode.ControlledFrameRuntime.stepPendingLevelPresentation(gameplay, input)) {
+                // The next iteration belongs to Level_MainLoop.
+                gameplay.endDynamicArtComparisonSegment();
+                return carried;
+            }
         }
-        if (loop.getCurrentGameMode() != GameMode.LEVEL) {
-            throw new IllegalStateException("S2 standalone title card did not release");
-        }
-        // The title iterations precede the standalone comparison window.
-        // Its first gameplay VBlank opens row zero through the normal PLC
-        // lifecycle, keeping the production DPLC queue and transfer identities.
-        fixture.gameplayMode().endDynamicArtComparisonSegment();
-        return carried;
+        throw new IllegalStateException("S2 standalone title card did not release");
     }
 
     /**
@@ -1351,6 +1335,12 @@ public final class TraceReplaySessionBootstrap {
                                                TraceReplayFixture fixture,
                                                boolean preserveProductionLoadCamera) {
         if (!TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace)) {
+            if (TraceReplayBootstrap.entryProvenanceForTraceReplay(trace)
+                    == com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START
+                    && TraceReplayBootstrap.replaySeedTraceIndexForTraceReplay(trace) == 0
+                    && !TraceReplayBootstrap.hasRecordedPreLevelPrefix(trace)) {
+                TraceSegmentCarriedStateImport.importS2EmeraldsAtNativeSegmentEntry(trace);
+            }
             return null;
         }
         AbstractPlayableSprite sprite = fixture.sprite();

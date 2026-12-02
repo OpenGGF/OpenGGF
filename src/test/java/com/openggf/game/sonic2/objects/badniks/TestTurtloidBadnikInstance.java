@@ -242,11 +242,11 @@ public class TestTurtloidBadnikInstance {
         when(services.renderManager()).thenReturn(renderManager);
         shot.setServices(services);
         assertEquals(4, shot.getOnScreenHalfWidth());
+        shot.restoreRewindState(shot.captureRewindState().withRenderFlagOnScreen(true, false));
         shot.update(0, null);
         assertEquals(0x14B, shot.getX());
         shot.appendRenderCommands(List.of());
         verify(renderManager, never()).getRenderer(Sonic2ObjectArtKeys.TURTLOID);
-        shot.restoreRewindState(shot.captureRewindState().withRenderFlagOnScreen(true, false));
         shot.update(1, null);
         assertEquals(0x14A, shot.getX());
         assertFalse(shot.isDestroyed());

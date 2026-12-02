@@ -16,6 +16,12 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Sonic 2 checkpoint replays select the ROM-authored star post and run the
+  production restart and title-card sequence. Standalone S2-family carried
+  state is limited to the emerald count.
+- Sonic 2 Obj98 projectiles share the original retained visibility check.
+  Dynamic objects keep updating after P1 dies in two-player Competition.
+
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
   details to inspect comparison discrepancies. The trace library includes

@@ -1,11 +1,11 @@
 package com.openggf.game.sonic2.objects.badniks;
 
-import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
+import com.openggf.game.sonic2.objects.Obj98ProjectileLifetime;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
-import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
@@ -158,6 +158,9 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
                 this.collisionSizeIndex = COLLISION_SIZE_CLUCKER_SHOT;
             }
         }
+        if (obj98Width() != 0 && !loadSubObjectInitPending) {
+            Obj98ProjectileLifetime.initializeVisibility(this);
+        }
     }
 
     /**
@@ -219,21 +222,12 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if (loadSubObjectInitPending) {
             loadSubObjectInitPending = false;
+            Obj98ProjectileLifetime.initializeVisibility(this);
             return;
         }
-        boolean turtloidShot = type == ProjectileType.TURTLOID_SHOT;
-        // Obj98_Init (s2.asm:74790-74791) loads the set on-screen bit from
-        // Obj9A_SubObjData2 without a display pass. After the first movement
-        // replaces mapping 6, Obj98_Main (s2.asm:74794-74799) reads the bit
-        // retained from BuildSprites before advancing again.
-        if (turtloidShot && animFrame != TURTLOID_SHOT_INITIAL_MAPPING
-                && !isWithinSolidContactBounds()) {
-            ObjectLifetimeOps.deleteNoRespawn(this);
+        if (obj98Width() != 0 && !Obj98ProjectileLifetime.survivesObjectPass(this)) {
             return;
         }
-        boolean usesRomRangeUnload = type == ProjectileType.BUZZER_STINGER
-                || type == ProjectileType.OCTUS_BULLET
-                || type == ProjectileType.AQUIS_BULLET;
         // Initial delay: projectile stays stationary (Octus bullet: 16 frames)
         if (initialDelay > 0) {
             initialDelay--;
@@ -254,10 +248,6 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
         SubpixelMotion.moveSprite2(motionState);
         currentX = motionState.x;
         currentY = motionState.y;
-
-        if (!turtloidShot && !usesRomRangeUnload && !isOnScreen(projectileScreenMargin())) {
-            setDestroyed(true);
-        }
 
         // Animation cycling
         if (type == ProjectileType.AQUIS_BULLET) {
@@ -281,7 +271,7 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
                 }
             }
             animFrame = cluckerAnimIndex;
-        } else if (turtloidShot) {
+        } else if (type == ProjectileType.TURTLOID_SHOT) {
             animFrame = 4 + ((vIntRunCount >> 2) & 1);
         } else {
             animFrame = ((vIntRunCount >> 2) & 1);
@@ -293,19 +283,13 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
         }
     }
 
-    private int projectileScreenMargin() {
-        if (type == ProjectileType.ASTERON_SPIKE) {
-            if (xVelocity == 0 && yVelocity < 0) {
-                return 32 + Math.max(1, Math.abs(yVelocity >> 8));
-            }
-            if (xVelocity > 0) {
-                return 4;
-            }
-            if (xVelocity < 0 && yVelocity > 0) {
-                return 32 + Math.max(1, Math.abs(xVelocity >> 8));
-            }
-        }
-        return 32;
+    private int obj98Width() {
+        // Obj98's subObjData rows (s2.asm:74851-74873).
+        return switch (type) {
+            case COCONUT, NEBULA_BOMB -> 8;
+            case ASTERON_SPIKE, CLUCKER_SHOT, REXON_FIREBALL, SPINY_SPIKE, TURTLOID_SHOT -> 4;
+            case AQUIS_BULLET, BUZZER_STINGER, OCTUS_BULLET -> 0;
+        };
     }
 
     @Override
@@ -340,7 +324,8 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
 
     @Override
     public int getOnScreenHalfWidth() {
-        return type == ProjectileType.TURTLOID_SHOT ? 4 : super.getOnScreenHalfWidth();
+        int width = obj98Width();
+        return width == 0 ? super.getOnScreenHalfWidth() : width;
     }
 
     @Override

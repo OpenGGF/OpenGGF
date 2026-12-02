@@ -1,7 +1,5 @@
 package com.openggf.tests.trace.s2;
 
-import com.openggf.GameLoop;
-import com.openggf.control.InputHandler;
 import com.openggf.game.GameServices;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.rules.RequiresRom;
@@ -75,7 +73,7 @@ class TestS2NativeEntryHistory {
                 .withFreshLevelStartLifecycle()
                 .build();
         assertNotNull(TraceReplaySessionBootstrap.prepareNativeS2TitleEntry(
-                trace, fixture, () -> new GameLoop(new InputHandler())));
+                trace, fixture));
         return fixture;
     }
 }

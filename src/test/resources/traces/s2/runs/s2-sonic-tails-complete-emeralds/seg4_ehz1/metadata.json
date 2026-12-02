@@ -28,5 +28,5 @@
   "run_id": "s2-sonic-tails-complete-emeralds",
   "segment_index": 6,
   "rom_checksum": "",
-  "notes": ""
+  "notes": "Entry placement and checkpoint ID observed at PreLevel from Last_star_pole_hit ($FFFE30) in a BizHawk 2.11 recapture of source_bk2 with TraceChaser 216150cfc."
 }

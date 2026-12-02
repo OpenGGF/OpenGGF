@@ -378,7 +378,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         if (type == com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class) {
             // RunObjects (s2.asm:29805-29822) checks the primary routine before
             // dispatch. RunObjectsWhenPlayerIsDead (s2.asm:29854-29860) still
-            // executes the reserved slots. Native competition has its own module.
+            // executes the reserved slots. The two-player runtime omits this policy.
             return type.cast((com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay)
                     com.openggf.sprites.playable.NativePlayableRoutine::isAtOrBeyondDeathForNativeRead);
         }

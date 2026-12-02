@@ -86,6 +86,39 @@ class TestObjectManagerNativeSpriteSubmissions {
         assertEquals(List.of(40), drawSat(manager, 2));
     }
 
+    @Test void displayOnlyPassKeepsVisibleLegacyObjectsWithoutExecutingThem() {
+        ObjectManager manager = manager();
+        var visible = new ConditionalProbe(spawn(1));
+        var unseen = new ConditionalProbe(spawn(2));
+        manager.spawnLogicalLostRingOverflow(visible);
+        manager.spawnLogicalLostRingOverflow(unseen);
+        var nonNativeId = new ConditionalProbe(new ObjectSpawn(100, 100, 0, 4, 0, false, 0));
+        manager.addDynamicObjectAtSlot(nonNativeId, 44);
+        var legacy = mock(ObjectInstance.class);
+        when(legacy.getSpawn()).thenReturn(spawn(3));
+        when(legacy.presentationMetadata()).thenReturn(ObjectPresentationMetadata.NONE);
+        when(legacy.getPriorityBucket()).thenReturn(3);
+        doAnswer(call -> { DRAWS.get().add(3); return null; }).when(legacy).appendRenderCommands(anyList());
+        manager.addDynamicObject(legacy);
+        manager.update(0, null, List.of(), 1, false);
+        visible.captureNativeDisplayVisibility(true);
+        unseen.captureNativeDisplayVisibility(false);
+        nonNativeId.captureNativeDisplayVisibility(true);
+        assertEquals(List.of(3), drawSat(manager, 3));
+
+        ObjectManagerInternalAccess.runDisplayOnlyDynamicSlots(manager,
+                () -> manager.update(0, null, List.of(), 2, false));
+
+        assertEquals(-1, visible.getSlotIndex());
+        assertEquals(1, visible.updates);
+        assertEquals(1, unseen.updates);
+        assertEquals(1, nonNativeId.updates);
+        verify(legacy, times(1)).update(anyInt(), isNull());
+        assertEquals(List.of(), admissions(manager));
+        assertEquals(List.of(1, 4), drawSat(manager, 2));
+        assertEquals(List.of(3), drawSat(manager, 3));
+    }
+
     @Test void explicitZeroCallInitAndUnsubmittedFramesReceiveNoFallback() {
         ObjectManager manager = manager();
         Probe probe = add(manager, 40, 4);

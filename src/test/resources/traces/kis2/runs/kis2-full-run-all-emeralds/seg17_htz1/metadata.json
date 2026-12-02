@@ -11,12 +11,11 @@
   "start_y": "0x03F0",
   "level_entry_placement_source": "start_table",
   "last_star_post_hit": 0,
-  "level_entry_ram": {"saved_last_star_pole_hit": 2, "saved_x_pos": 9344, "saved_y_pos": 1640, "saved_ring_count": 46, "saved_timer": 138020, "saved_art_tile": 1920, "saved_solid_bits": 3085, "saved_camera_x_pos": 9208, "saved_camera_y_pos": 1548, "saved_camera_bg_x_pos": 0, "saved_camera_bg_y_pos": 24, "saved_camera_bg2_x_pos": 0, "saved_camera_bg2_y_pos": 1324, "saved_camera_bg3_x_pos": 0, "saved_camera_bg3_y_pos": 0, "saved_water_level": 0, "saved_water_routine": 0, "saved_water_move": 0, "saved_extra_life_flags": 0, "saved_camera_max_y_pos": 1824, "saved_dynamic_resize_routine": 0, "life_count": 9, "extra_life_flags": 0, "ring_count": 31, "timer": 146213, "camera_x_pos": 722731008, "camera_y_pos": 96796672, "camera_x_pos_p2": 0, "camera_y_pos_p2": 86769664},
   "characters": ["knuckles"],
   "main_character": "knuckles",
   "sidekicks": [],
   "rng_seed": "0x00000000",
-  "recording_date": "2026-12-01",
+  "recording_date": "2026-09-14",
   "recorder": "native-bizhawk-headless",
   "recorder_version": "3.0",
   "trace_schema": 5,
@@ -29,5 +28,5 @@
   "run_id": "kis2-full-run-all-emeralds",
   "segment_index": 23,
   "rom_checksum": "6CD0537A3AEE0E012BB86D5837DDFF9342595004",
-  "notes": "logical ROM KIS2 (Sonic & Knuckles lock-on over Sonic 2 World REV01: S&K $000000, S2 $200000, chip $300000); recorded through the S2 recorder with native dynamic-art audit"
+  "notes": "logical ROM KIS2 (Sonic & Knuckles lock-on over Sonic 2 World REV01: S&K $000000, S2 $200000, chip $300000); recorded through the S2 recorder with native dynamic-art audit Entry placement and checkpoint ID observed at PreLevel from Last_star_pole_hit ($FFFE30) in a BizHawk 2.11 recapture of source_bk2 with TraceChaser 216150cfc."
 }

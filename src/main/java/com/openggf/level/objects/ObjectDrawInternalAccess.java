@@ -35,6 +35,15 @@ public final class ObjectDrawInternalAccess {
         java.util.Objects.requireNonNull(owner);
         if(nativeDisplayOwned(owner,owner.tryServices())) owner.captureNativeDisplayVisibility(onScreen);
     }
+
+    /** Initializes an object's retained visibility from its native object data. */
+    public static void seedObjectRenderVisibility(AbstractObjectInstance owner) {
+        Class<?> caller = com.openggf.util.EngineCallerAccess.callerOutside(ObjectDrawInternalAccess.class);
+        if (caller.getClassLoader() != ObjectDrawInternalAccess.class.getClassLoader()) {
+            throw new SecurityException("Native object initialization belongs to the engine");
+        }
+        owner.captureNativeDisplayVisibility(true);
+    }
     /** Completed star display inputs, read without advancing their owner. */
     public static int[] invincibilityStarsDisplayPose(InvincibilityStarsObjectInstance owner) {
         Class<?> caller=com.openggf.util.EngineCallerAccess.callerOutside(ObjectDrawInternalAccess.class);
@@ -148,7 +157,7 @@ public final class ObjectDrawInternalAccess {
                 owners = indexedOwner;
             }
             ObjectRenderParts.populateBuckets(active, dynamic, queue, owners, externalResolver,
-                    manager.stageplayDirection, manager::usesDisplayOnlyDynamicWindow,
+                    manager.stageplayDirection, manager::suppressesLegacyDeathPassDraw,
                     unifiedBuckets, lowPriorityBuckets, highPriorityBuckets);
         }
 

@@ -126210,3 +126210,66 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
 
 The test checkout uses the authorized L5 Emerald_count entry import
 locally for Seg27.
+
+## 2026-12-02 - S2 native checkpoint entry and object dispatch follow-up
+
+The narrow bundle 2 guard correction `a275140e23` keeps the retained
+render-bit check and calls `ObjectLifetimeOps.deleteNoRespawn` for a
+Turtloid projectile that missed the previous sprite pass. All 35 lifecycle
+guard cases passed. The focused guard, lifetime and Turtloid selection
+passed 53 cases without skips.
+
+The shared follow-up applies `Obj98_Main` (s2.asm:74794-74799) before
+projectile movement. Each sub-object's native width remains its own.
+`RunObjects` (s2.asm:29818-29822) bypasses the death switch in two-player
+Competition. Previously visible legacy dynamics keep their draw fallback
+during the frozen pass. The managed native window uses the shipped
+`RunObjectDisplayOnly` priority path.
+
+Standalone checkpoint replays pass an observed entry branch and post ID
+to the level loader. `Obj79_SaveData` (s2.asm:44734-44739) identifies the
+authored post centre. `Obj79_LoadData` (s2.asm:44776-44783) and
+`LevelSizeLoad` (s2.asm:14774-14814) own placement and the stock ring
+clear. The production title owner dispatches Tails with neutral physical
+input and writes the initial history. This covers S2 EHZ1 post 3, EHZ2
+post 5 and ARZ1 post 1. Fresh entries resolve the stock StartLocations
+through the ROM pipeline.
+
+The 15 changed metadata records retain their original recording dates,
+line endings and comparison data. The capture notes attribute placement
+branch and post ID to the original BK2 replay's PreLevel read of
+Last_star_pole_hit. The S2-family standalone importer applies only emerald
+count.
+
+The queued Java 25 `-Pguards` selection reached all 262 checks with
+zero skips and execution errors. It found two strict replay differences and
+one incorrect expected draw order in the new witness. The corrected
+`TestObjectManagerNativeSpriteSubmissions` passes all 37 cases on the same
+compiled runtime. Overlaying the parent object manager and draw access
+reproduces the empty draw list in the new witness. The lifecycle guard
+passes 35/35, `TestLevelEntryProvenance` 4/4,
+`TestS2ReplayBootstrapTailsFrame0` 8/8, and the native Competition death
+check passes with its verified ROM.
+
+| Strict replay | Rows | Result |
+| --- | ---: | --- |
+| S2 EHZ1 Seg4 | 1,288 | Green |
+| S2 EHZ2 Seg7 | 3,997 | Green |
+| S2 EHZ1 Halfpipe Seg2 | 2,903 | Green |
+| S2 SCZ Seg25 and Seg26 | 4,707 and 7,611 | Green |
+| S2 WFZ Seg27 | 9,667 | Green |
+| S2 ARZ1 Seg12 | 4,889 | Frame 995 Tails held and pressed input, matching L5's two reported differences |
+| KiS2 EHZ2 Seg8 | 3,222 | One grouped ring difference from frame 0, expected 82 and actual 0 |
+
+The stock SCZ and WFZ level-select replays and stock special stage 2
+also pass. Every compared report has zero bootstrap errors and warnings.
+The KiS2 fixture compares the live checkpoint's prior ring bank. Its
+cold load starts with no earned bank, and the level replay's ordinary
+ring collection events are unavailable in the fixture. The continuous run
+can acquire the rings from the original input path. The strict comparison
+still observes the difference.
+
+The final access change uses the existing engine-only level entry and load
+context adapters. The Mod API pin and all 21 provenance and native history
+cases pass against those compiled adapters. The original Competition
+delegate reproduces the frozen dynamic probe with the gate removed.

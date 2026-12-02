@@ -64,17 +64,23 @@ class TestLevelEntryProvenance {
 
     @Test
     void timingPreludeAloneDoesNotDeclareStartTableOrReturnPlacement() throws Exception {
-        // Both fixtures carry the title-card timing prelude. The S2 special-stage
-        // return restores the star pole (Obj79_LoadData), and S2 restores keep
-        // the unclassified setup; only the start-table entry becomes native.
+        var timingOnly = TraceData.load(Path.of("src/test/resources/traces/s2/ehz1_fullrun"));
+        assertTrue(timingOnly.metadata().hasNativePreludeBootstrap());
+        assertNull(timingOnly.metadata().levelEntryPlacementSource());
+        assertEquals(LevelEntryProvenance.UNCLASSIFIED_ENTRY,
+                TraceReplayBootstrap.entryProvenanceForTraceReplay(timingOnly));
+        assertTrue(TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(timingOnly));
+
+        // The separate placement observation identifies the native checkpoint path.
         var restored = TraceData.load(Path.of(
                 "src/test/resources/traces/s2/runs/s2-ehz-halfpipe-roundtrip/seg2_ehz1"));
         assertTrue(restored.metadata().hasNativePreludeBootstrap());
         assertEquals(com.openggf.trace.LevelEntryPlacementSource.STARPOST_RESTORE,
                 restored.metadata().levelEntryPlacementSource());
-        assertEquals(LevelEntryProvenance.UNCLASSIFIED_ENTRY,
+        assertEquals(1, TraceReplayBootstrap.s2CheckpointEntryId(restored.metadata()));
+        assertEquals(LevelEntryProvenance.RETURN_LEVEL_START,
                 TraceReplayBootstrap.entryProvenanceForTraceReplay(restored));
-        assertTrue(TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(restored));
+        assertFalse(TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(restored));
 
         var observed = TraceData.load(Path.of("src/test/resources/traces/kis2/ehz1"));
         assertTrue(observed.metadata().hasNativePreludeBootstrap());

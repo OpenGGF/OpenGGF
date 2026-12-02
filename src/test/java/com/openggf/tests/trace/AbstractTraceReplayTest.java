@@ -1,8 +1,6 @@
 package com.openggf.tests.trace;
 
 import com.openggf.Engine;
-import com.openggf.GameLoop;
-import com.openggf.control.InputHandler;
 import com.openggf.debug.DebugOverlayToggle;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -449,7 +447,7 @@ public abstract class AbstractTraceReplayTest {
             // snap/camera reset first so any bonus-entry object injection
             // survives it, matching production's load-then-inject order.
             carriedEntry = TraceReplaySessionBootstrap.prepareNativeS2TitleEntry(
-                    trace, fixture, () -> new GameLoop(new InputHandler()));
+                    trace, fixture);
             boolean preparedNativeEntry = carriedEntry != null;
             if (!preparedNativeEntry) {
                 carriedEntry = TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
