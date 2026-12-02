@@ -7,6 +7,7 @@ import com.openggf.game.ShieldType;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.specialstage.S3kRunEmeraldLedger;
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageSelection;
+import com.openggf.level.LevelContinuationCarry;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.trace.TraceData;
@@ -100,9 +101,8 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     /**
-     * Imports only the emerald count at a standalone start-table load.
+     * Imports the emerald count at a standalone start-table load.
      * The per-emerald state comes from the run's earlier stage outcomes.
-     * Other carried state belongs to the live predecessor and its exit routine.
      */
     static TraceSegmentCarriedState importEmeraldProgressAtNativeS3kStart(TraceData trace) {
         var located = trace.sourceDirectory().flatMap(dir -> locateRun(dir, trace.metadata()));
@@ -119,10 +119,6 @@ public final class TraceSegmentCarriedStateImport {
             unavailable.add("Collected_emeralds_array: " + (ledger.consistent()
                     ? "preceding outcomes disagree with the manifest count" : ledger.note()));
         }
-        if (trace.metadata().levelEntryRam() != null
-                && trace.metadata().levelEntryRam().getOrDefault("act3_flag", 0) != 0) {
-            unavailable.add("Act3 counters require the live predecessor's exit; recorded counters are comparison data");
-        }
         var carried = new TraceSegmentCarriedState(
                 run.manifest().runId() + " segment " + target + " (" + run.manifest().segments().get(target).dir() + ")",
                 null, count, derived ? ledger.states() : null, derived ? ledger.superEmeraldCount() : null,
@@ -133,6 +129,25 @@ public final class TraceSegmentCarriedStateImport {
             NativeGameStateOps.restoreEmeraldCount(GameServices.gameState(), count);
         }
         return carried;
+    }
+
+    /**
+     * The standalone ring exception requires the observed flag from the prior
+     * exit at loc_63C14 (sonic3k.asm:131250-131259) or loc_7F310
+     * (sonic3k.asm:169871-169879). ScreenEvents consumes the bank at
+     * loc_59B1C (sonic3k.asm:119410-119424) or loc_5A49A (sonic3k.asm:120364-120378).
+     */
+    static void importAct3RingsAtStandaloneLevelEntry(TraceMetadata metadata) {
+        var ram = metadata.levelEntryRam();
+        if (!"s3k".equals(metadata.game()) || ram == null) {
+            return;
+        }
+        int flag = ram.getOrDefault("act3_flag", 0);
+        Integer rings = ram.get("act3_ring_count");
+        var level = GameServices.levelOrNull();
+        if (flag > 0 && flag <= 0xFF && rings != null && rings >= 0 && rings <= 0xFFFF && level != null) {
+            LevelContinuationCarry.installLoadedRingBank(level, rings);
+        }
     }
 
     /**

@@ -301,14 +301,18 @@ live counters, predecessor physics rows nor destination identity can fill a
 gap. Timer conversion preserves the exact bank, without Saved's second
 decrement or forced frame59.
 
-The December 1 carried-state ruling makes the recorded Act 3 bank comparison
-data. The live predecessor's exit creates the bank in `LevelContinuationCarry`.
-The destination event consumes it once, and the transition snapshot captures
-its lifecycle for rewind. A cold start-table replay allows the emerald count
-and reconstructs per-emerald state from earlier stage outcomes. The replay
-requires an engine-derived predecessor to reproduce carried rings and time.
-`TestLevelEntryProvenance` exercises the cold DEZ3 and LRZ3 entries and
-`TestLevelContinuationCarry` exercises the live bank lifecycle.
+The December 2 ruling adds a rings-only exception. At standalone level
+entry, `TraceSegmentCarriedStateImport` may stage an observed
+`act3_ring_count` when the recorded `act3_flag` is a nonzero byte.
+A zero or missing flag makes the recorded word ineligible, including a
+stale nonzero word. The timer is comparison data and its presence is
+irrelevant to ring admission. `LevelContinuationCarry` stages the ring
+word without writing the live count. The destination event consumes it
+once and the transition snapshot captures its lifecycle for rewind.
+Run-chain continuations use the bank created by their live predecessor's
+exit. `TestLevelEntryProvenance` exercises standalone and prepared
+destinations, including DEZ3 and LRZ3 consumption. `TestLevelContinuationCarry`
+exercises the live bank lifecycle.
 
 Player velocity, position fractions, animation and routine fields remain
 outside this bank. Level clears player object RAM at loc_60DE

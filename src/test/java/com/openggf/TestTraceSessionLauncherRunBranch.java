@@ -223,6 +223,8 @@ class TestTraceSessionLauncherRunBranch {
         String destinationInstall = launcher.substring(installStart, installEnd);
         assertFalse(destinationInstall.contains("startSession("),
                 "destination admission must retain the one run timeline");
+        assertFalse(destinationInstall.contains("applyStartPositionAndGroundSnap("),
+                "run-chain destinations keep their own continuation bank");
         int acceptedStart = launcher.indexOf(
                 "boolean scheduleAcceptedRunLevelDestinationIfNeeded(");
         int acceptedEnd = launcher.indexOf(

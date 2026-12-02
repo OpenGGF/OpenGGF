@@ -125893,10 +125893,11 @@ start-table position (`loc_1BE7A`, sonic3k.asm:38196-38213).
 (sonic3k.asm:120291-120338), and the boss owns the ensuing move to the arena
 entrance (`loc_7FDE2`, sonic3k.asm:171048-171069).
 
-The standalone import supplies only the emerald count on these native
-start-table loads. Earlier special-stage outcomes reconstruct which emeralds
-the player holds. Act 3 rings and timer belong to the predecessor's live exit
-and the ordinary destination screen event. For the Sonic+Tails DEZ3 fixture,
+Under the December 1 ruling, the standalone import supplied only the
+emerald count on these native start-table loads. Earlier special-stage
+outcomes reconstruct which emeralds the player holds. Active chains derive
+the Act 3 rings and timer from the live predecessor and the ordinary
+destination screen event. For the Sonic+Tails DEZ3 fixture,
 segment 59 (`ssz`, actual Death Egg) enters with zero rings and ends with 163
 in the recording. Its 1,091,297 auxiliary rows contain no ring acquisition
 event with a placement identity, such as the `loc_EAC6` branch that marks the
@@ -125928,11 +125929,10 @@ their carried-entry diagnostics.
 | HPZ22, LRZ3 continuation | f0 rings 233/0. First movement mismatch remains f769 | 380 → 389 | 1,991/2,132 |
 | HPZ222, LRZ3 checkpoint return | f935 Tails X fraction $0000/$0C00. 7,992 later field/row pairs removed and 18,572 added starting at f1699 | 2,281 → 2,051 | 14,592/14,850 |
 
-The previous matched startup run with the inherited bank had zero DEZ238
-divergences and left HPZ22 byte-identical. The two newly exposed ring
-mismatches come from the required predecessor bank. HPZ22 adds only ring
-differences while removing none. Its LRZ3 object ownership witness and the
-DEZ3 start-table and first-movement witnesses pass.
+The December 1 ruling exposed two standalone ring losses. DEZ238 had
+been green and reported 163 expected, 0 actual at f0. Fresh Lava Reef
+(HPZ22) reported 233 expected, 0 actual at f0. The December 2
+rings-only amendment below supersedes those entry losses.
 
 The run passed 166 of 181 tests. The 15 failures are strict trace assertions,
 with zero errors and zero skips. All eight entry provenance checks, all 12
@@ -125946,3 +125946,53 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay-r7 
   -Dopenggf.surefire.reports=target/l12/s4-native-strict \
   -Dopenggf.trace.reports=target/l12/s4-native-strict-traces test -B
 ```
+
+### Flag-gated Act 3 ring carry, 2026-12-02
+
+The December 2 decision permits the standalone Act 3 ring bank when
+the first PreLevel sample observes a nonzero `act3_flag`. The
+predecessor sets the flag at `loc_63C14` (sonic3k.asm:131250-131259)
+or `loc_7F310` (sonic3k.asm:169871-169879). Standalone entry stages
+the observed ring word for `loc_59B1C` (sonic3k.asm:119410-119424) or
+`loc_5A49A` (sonic3k.asm:120364-120378) to consume once.
+Zero and missing flags reject stale words. Run-chain destinations keep
+their live predecessor bank.
+
+The observations report `act3_timer` as `$00031700` in HPZ22 and
+`$00051F09` in DEZ238. The replay comparisons have no level-timer
+column. The native initials represent 12,180 and 19,869 ticks, and
+each span stays below the 36,000-tick time-over boundary even if every
+remaining planned row advances the timer. HPZ22 starts at 233 rings
+and DEZ238 at 163 rings with the timer running from the standalone load.
+
+At the DEZ238 f2759 jump edge, the native player turns upward at
+Y speed `-$0548` while the engine continues downward at `$00B8`.
+Native `status_secondary=$21` contains the Bubble Shield bit both
+at entry and at f2758–2759. A read-only replay probe sees no active
+shield at gameplay ticks 0, 2758 or 2759. Its timer at these ticks
+is 0, 2758 and 2759. The earlier green restored the entry shield
+as well as the bank. The rings-only replay retains the f2759
+boundary for native shield ownership.
+
+With the subsequent Lava Reef fixes through `cbf98ee91e` and L10's
+`a3bf2b6263`/`46030d052e` dispatch, HPZ22 reaches the native Pachinko
+destination with 261 rings. Its complete gate compares 1,979 of 2,132
+rows with 18 ring-only groups starting at f304. The f2004 cleared
+actor boundary and the f2106 destination position agree. This is a
+composition measurement. The rings commit applies directly after
+`39fda578c0`.
+
+On the exact `39fda578c0` parent, queued Java 25 Maven
+`-Dmse=off -Ptrace-segments` passed 156 of 169 cases. All entry,
+continuation, launcher and required S3K tests passed. The 13 failures
+are strict trace assertions, with zero execution errors and zero skips.
+DDZ and all fourteen AIZ/HCZ comparator JSON reports are byte-identical.
+
+| Replay | Rows compared/planned | First error after bank | Error groups before → after |
+| --- | ---: | --- | ---: |
+| DEZ238 | 5,118 / 5,181 | f2759 X speed `-$0137/-$017F` | 432 → 775 |
+| HPZ22 | 1,991 / 2,132 | f304 rings 234/233 | 389 → 400 |
+
+The larger grouped counts arise after the entry improvements, as subsequent
+pickups and damage change with live rings. The HPZ22 base omits the
+subsequent dispatch and object corrections measured in the composition above.
