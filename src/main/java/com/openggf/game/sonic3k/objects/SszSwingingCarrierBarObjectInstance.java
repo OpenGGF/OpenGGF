@@ -15,6 +15,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
@@ -53,7 +54,7 @@ import java.util.List;
  * {@code Status_Roll} or touch the radii, unlike the rotating platform's release.
  */
 public final class SszSwingingCarrierBarObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, RewindRecreatable {
+        implements SolidObjectProvider, RewindRecreatable, RomObjectCodePointerProvider {
     /** {@code move.w #$80,priority(a0)}. */
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x80);
     /** {@code make_art_tile(ArtTile_SSZMisc+$74,3,0)}. */
@@ -96,6 +97,12 @@ public final class SszSwingingCarrierBarObjectInstance extends AbstractObjectIns
     /** Probe/rewind constructor. */
     public SszSwingingCarrierBarObjectInstance(ObjectSpawn spawn) {
         this(spawn, null);
+    }
+
+    @Override
+    public int romObjectCodePointerHighWord() {
+        // loc_46284 (sonic3k.asm:92214-92222) installs loc_462B6 in the bar slot.
+        return 0x0004;
     }
 
     @Override

@@ -126312,3 +126312,48 @@ byte-identical comparisons against the corresponding baseline reports.
 | HPZ22 | 1,991 / 2,132 | 42 → 42 |
 | HPZ222 | 14,592 / 14,850 | 2,619 → 2,619 |
 | HPZ3 | 3,791 / 3,937 | 287 → 287 |
+
+### Death Egg arm balance and Sky Sanctuary cloud recovery, 2026-12-02
+
+At Death Egg f17851 Sonic stops at X `$3718` on the moving DEZ
+miniboss arm at X `$3737`. `Sonic_NotRight`
+(sonic3k.asm:22483-22501) reads the arm's `width_pixels` byte,
+initialized to `$18` by `word_7EF70` (sonic3k.asm:169560-169562).
+That gives a left-edge offset of -7, so powered Sonic's
+`loc_11268` (sonic3k.asm:22642-22647) selects balance animation `$06`.
+The fallback balance width had used the arm's `$23` collision
+extent and seen an interior offset of 4. The arm now exposes its
+sprite width to the existing balance check. Its solid extent
+and carry path are unchanged.
+
+At Sky Sanctuary f1211 Tails lands off-screen on a solid cloud
+whose live routine is `loc_57B8E` (sonic3k.asm:116770-116780).
+`Tails_CPU_interact` still contains `$0004` from the carrier bar
+at `loc_462B6` (sonic3k.asm:92224-92227). The bar and cloud
+publish their routine words through the existing slot interface.
+The next `sub_13EFC` (sonic3k.asm:26856-26883) sees the change
+to `$0005` and takes the native recovery branch with X `$7F00`.
+The live-slot test exercises both the refresh and the subsequent
+mismatch with the actual objects.
+
+On the lane baseline the HPZ2 standalone run has a zero cached
+word at the off-screen landing. The live cloud's word 5 differs
+from both that zero and the native comparison's previous word 4,
+so the same recovery branch runs. The existing f119 ring-table
+mismatch stays 150/151. The latest first non-ring mismatch is
+f2082 Sonic air 0/1, with 790 to 552 groups and 4,208/4,352
+rows compared.
+
+The arm width alone changes the SSZ f17852 animation from
+`$05` to `$0C` and removes 11 mismatched field/row pairs without
+additions. L11's `d15fadd5db` supplies the single powered balance
+animation required at the same edge. The shared profile change
+is owned by that checkpoint.
+
+Java 25 Maven `-Dmse=off -Ptrace-segments` on `2648cb43d7`
+and the two local fixes passed 192 of 196 cases. Four inherited
+strict trace assertions remain, with no execution errors or skips.
+DDZ, DEZ238 and HPZ3 are byte-identical. All 60 required S3K cases
+and the arm, live-slot, CPU, cloud, carrier and cold-route tests passed.
+The HPZ2 correction removes 22,453 field/row pairs and adds 633
+from f2600 onward. The Mecha RNG draft was excluded from this run.

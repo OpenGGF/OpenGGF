@@ -320,8 +320,9 @@ divergence and broader route coverage remain open.
 Death Egg turbine and Sky Sanctuary carrier (2026-12-02). The
 [trace follow-up](trace-frontier-log.md#death-egg-turbine-and-sky-sanctuary-swinging-carrier-2026-12-02)
 covers controlled tumble, the rotating arm's fractional X position, and
-seated rider support and release. The later Death Egg balance and Sky
-Sanctuary Tails CPU mismatches leave broader route qualification open.
+seated rider support and release. The [balance and recovery follow-up](trace-frontier-log.md#death-egg-arm-balance-and-sky-sanctuary-cloud-recovery-2026-12-02)
+covers the miniboss arm's native width and the off-screen carrier-to-cloud
+handoff. Broader route qualification remains open.
 
 DEZ original-input bumper slot order (2026-10-30): the [Act1 handoff](../architecture/validation/levels/s3k-dez-act1.md#original-input-bumper-slot-order-boundary--2026-10-30)
 records native bumper slot13 after turbine12 versus engine bumper11 before

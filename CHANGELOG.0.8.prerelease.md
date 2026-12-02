@@ -16,6 +16,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Death Egg's miniboss arms** use their native sprite width for edge
+  balance. **Sky Sanctuary's carrier and solid clouds** expose their
+  live object identities to Tails' off-screen recovery check.
+
 - **Death Egg act 1 and the Sonic 3 & Knuckles ending** keep the objects
   installed by the level loader through their first dispatch in standalone
   replays. The ending queues its banner art at the credits scroll and drains
