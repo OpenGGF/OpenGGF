@@ -1,5 +1,14 @@
 # S3K IceCap Act 2 coverage matrix
 
+## Signed ending poses and standing contact — 2026-12-02
+
+The capsule keeps an existing rider's standing bit when
+`Set_PlayerEndingPose` (sonic3k.asm:182073-182082) takes control.
+`loc_1E1CA` (sonic3k.asm:41712-41727) skips both position writes in
+that state. The ICZ boss fixtures check retained standing and Y for
+Sonic and Tails. The standalone replay covers both ending poses,
+the button's later push release and the subsequent results wait.
+
 ## End capsule's landing and results dispatch — 2026-12-02
 
 `Obj_EggCapsule` (sonic3k.asm:181592-181603) runs its capsule routine

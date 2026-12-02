@@ -51,7 +51,8 @@ under the matching area heading; see the
 - **IceCap’s end boss** starts easing the arena camera on the cartridge's
   lock dispatch. Its moving lower platform uses the refreshed surface for
   landings and rides. The end capsule checks for a grounded player before
-  that dispatch's solid contact.
+  that dispatch's solid contact. Ending poses keep existing capsule riders
+  standing at their current positions.
 
 - **IceCap tension platforms** use the player's incoming collision radius on
   landing and the rider's current radius during continued rides.

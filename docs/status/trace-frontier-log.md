@@ -126308,3 +126308,30 @@ cases pass, including both guards, the handoff and rewind cases,
 and the 60 S3K keep-green cases. The two strict replay failures
 have zero skips, execution errors or comparison warnings. Reports
 are in `target/l1-lrz-results-state`.
+
+## 2026-12-02 — S3K IceCap capsule standing through ending poses
+
+`Set_PlayerEndingPose` sets signed object control. The standing path
+of `Obj_EggCapsule` retains the latch while `loc_1E1CA`
+(sonic3k.asm:41712-41727) returns before either position write.
+The later button's signed reject releases its own push bit and may
+write raw Walk. The upright capsule uses retained standing for its
+results participants and leaves fresh contacts to the signed solid
+gate. Both focused riders keep their incoming Y and standing. The
+SOZ full-registry rewind and Stageplay release witnesses check the
+retained results ownership and release path.
+
+`TestS3kSonicTailsIcz2SegmentTraceReplay` advances from frame 5189
+Sonic Y (`$0677/$0678`) to frame 5929 Sonic mapping
+(`$07/$01`). Both results reach the full gate at 6,263 of 6,401 rows.
+Groups fall from 88 to 81. The fix removes 5,171 field-row errors
+and adds 11 from frame 5929 on previously red rows. The f5191
+CPU-interact word also agrees in the full report.
+
+The matched Java 25 runtime uses `67af9fc7ce` plus L2 `dd1322c027`,
+L7 `be901d89cc` and `f810587b13`, and L12 `553046da74`. The
+queued `-Dmse=off -Ptrace-segments` selection passes 298 focused
+cases, including the capsule, rewind, Stageplay, SOZ and guard
+checks and all 60 S3K keep-greens. One strict replay assertion
+remains, with zero skips, execution errors or comparison warnings.
+Reports are in `target/l1-icz-retained-standing`.

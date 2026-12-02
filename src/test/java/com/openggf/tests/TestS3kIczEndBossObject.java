@@ -5,6 +5,7 @@ import com.openggf.data.Rom;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rules.GameRules;
 import com.openggf.game.solid.ObjectSolidExecutionContext;
 import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.game.solid.SolidExecutionRegistry;
@@ -38,9 +39,11 @@ import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.StubObjectServices;
+import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.sprites.playable.Sonic;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -1701,6 +1704,72 @@ class TestS3kIczEndBossObject {
         capsule.update(0x47, player);
         assertTrue(services.gameState.isEndOfLevelActive());
         org.mockito.Mockito.verify(player).setAnimationId(Sonic3kAnimationIds.VICTORY);
+    }
+
+    @Test
+    void iczEndingPoseKeepsTheCapsuleStandingBitWithoutCarryingTheRider() {
+        var services = new TestObjectServices().withIsolatedObjectManager();
+        var manager = services.objectManager();
+        var capsule = new IczEndBossEggCapsuleInstance(0x4560, 0x06A3);
+        capsule.setServices(services);
+        manager.addDynamicObject(capsule);
+        var player = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        player.setGameRulesForTest(GameRules.SONIC_3K);
+        player.setCentreX((short) capsule.getX());
+        int landingY = capsule.getY() - 0x18 - player.getYRadius() - 1;
+        player.setCentreY((short) landingY);
+        player.setAir(false);
+        player.setOnObject(true);
+        manager.forceRidingObjectForBootstrap(player, capsule);
+
+        capsule.onPieceContact(1, player, new SolidContact(true, false, false, true, false), 1);
+        for (int dispatch = 1; dispatch <= 0x45; dispatch++) {
+            capsule.update(dispatch, player);
+        }
+        assertTrue(player.isObjectControlled(), "precondition: Set_PlayerEndingPose has run");
+        manager.processImmediateInlineSolidCheckpoint(capsule, player, List.of());
+
+        assertEquals(landingY, player.getCentreY(),
+                "loc_1E1CA returns before carrying a results-controlled rider");
+        assertTrue(manager.hasObjectStandingBit(player, capsule));
+        assertTrue(player.isOnObject());
+        assertFalse(player.getAir());
+    }
+
+    @Test
+    void iczEndingPoseKeepsTheCpuSidekickOnItsExistingCapsuleRide() {
+        var leader = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        var sidekick = new TestablePlayableSprite("tails", (short) 0, (short) 0);
+        leader.setGameRulesForTest(GameRules.SONIC_3K);
+        sidekick.setGameRulesForTest(GameRules.SONIC_3K);
+        var cpu = new SidekickCpuController(sidekick, leader);
+        sidekick.setCpuController(cpu);
+        sidekick.setCpuControlled(true);
+        var services = new TestObjectServices().withSidekicks(List.of(sidekick)).withIsolatedObjectManager();
+        var manager = services.objectManager();
+        var capsule = new IczEndBossEggCapsuleInstance(0x4560, 0x06A3);
+        capsule.setServices(services);
+        manager.addDynamicObject(capsule);
+
+        leader.setAir(false);
+        sidekick.setCentreX((short) capsule.getX());
+        int landingY = capsule.getY() - 0x18 - sidekick.getYRadius() - 1;
+        sidekick.setCentreY((short) landingY);
+        sidekick.setAir(false);
+        sidekick.setOnObject(true);
+        manager.forceRidingObjectForBootstrap(sidekick, capsule);
+        capsule.onPieceContact(1, leader, new SolidContact(true, false, false, true, false), 1);
+        for (int dispatch = 1; dispatch <= 0x45; dispatch++) {
+            capsule.update(dispatch, leader);
+        }
+        cpu.recordDiagnosticPostPhysics();
+        assertTrue(sidekick.isObjectControlled(), "precondition: P2 entered its ending pose");
+        manager.processImmediateInlineSolidCheckpoint(capsule, leader, List.of(sidekick));
+
+        assertEquals(landingY, sidekick.getCentreY());
+        assertTrue(sidekick.isOnObject(), "the signed ending pose retains the native P2 ride");
+        assertFalse(sidekick.getAir());
+        assertTrue(manager.hasObjectStandingBit(sidekick, capsule));
     }
 
     @Test

@@ -165,19 +165,21 @@ class TestStageplayCapsuleControlRelease {
     }
 
     @Test
-    void uprightReleaseClearsOnlyAcquiredControlAndExclusiveSupportWithoutChangingPoseOrPosition() throws Exception {
+    void uprightReleaseClearsOnlyAcquiredControlAndStandingPolicyWithoutChangingPoseOrPosition() throws Exception {
         var fixture = new Fixture();
         var capsule = new CnzEggCapsuleInstance(spawn());
         capsule.setServices(fixture.services);
+        capsule.resultsStarted = true;
         invoke(capsule, "lockForResults", new Class<?>[] {AbstractPlayableSprite.class}, fixture.main);
+        when(fixture.main.isObjectControlled()).thenReturn(true);
+        assertTrue(capsule.preservesObjectManagedRideWhileNotSolidFor(fixture.main));
         clearInvocations(fixture.main, fixture.sidekick);
         capsule.releasePlayersForVisualDirection();
         verify(fixture.main).applyObjectControlState(ObjectControlState.NONE);
         verify(fixture.main).setControlLocked(false);
-        verify(fixture.main).setObjectControlledSolidContactObject(null);
         verifyNoMoreInteractions(fixture.main);
         verifyNoInteractions(fixture.sidekick);
-        assertFalse(capsule.allowsObjectControlledSolidContact(fixture.main, capsule));
+        assertFalse(capsule.preservesObjectManagedRideWhileNotSolidFor(fixture.main));
     }
 
     @Test

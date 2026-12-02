@@ -33,7 +33,7 @@ import java.util.List;
  * that child sets the parent trigger bit consumed by the capsule-open routine.
  */
 public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEggCapsuleInstance
-        implements MultiPieceSolidProvider, com.openggf.level.objects.ObjectControlledSolidContactController {
+        implements MultiPieceSolidProvider {
     protected static final int PIECE_BODY = 0;
     protected static final int PIECE_BUTTON = 1;
 
@@ -85,7 +85,6 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
         // reset an unrelated native holder or the world's team.
         for (var owned : List.copyOf(resultsSolidContactPlayers)) {
             if (owned instanceof AbstractPlayableSprite sprite) {
-                sprite.setObjectControlledSolidContactObject(null);
                 ObjectControlState.none().applyTo(sprite);
                 sprite.setControlLocked(false);
             }
@@ -389,13 +388,11 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
     }
 
     private void lockForResults(AbstractPlayableSprite sprite) {
-        // Set_PlayerEndingPose preserves status and Obj_EggCapsule still tail-calls
-        // SolidObjectFull after its routine dispatch. Keep this capsule as the
-        // sole valid support while object_control=$81 suppresses normal solids.
+        // Set_PlayerEndingPose keeps the capsule's standing bit. Its signed
+        // control still rejects position writes and later fresh contacts.
         if (!resultsSolidContactPlayers.contains(sprite)) {
             resultsSolidContactPlayers.add(sprite);
         }
-        sprite.setObjectControlledSolidContactObject(this);
         ObjectControlState.nativeBit7FullControl().applyTo(sprite);
         sprite.setControlLocked(true);
         sprite.setXSpeed((short) 0);
@@ -405,17 +402,12 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
     }
 
     @Override
-    public boolean allowsObjectControlledSolidContact(PlayableEntity player,
-            com.openggf.level.objects.ObjectInstance candidate) {
-        return candidate == this && resultsSolidContactPlayers.contains(player);
-    }
-
-    @Override
-    public boolean ownsCarriedPlayerForRewind(PlayableEntity player) {
-        // Set_PlayerEndingPose retains capsule support until the results owner
-        // releases object_control. Relink the recreated SST, not its old instance.
-        return resultsStarted && resultsSolidContactPlayers.contains(player)
-                && player instanceof AbstractPlayableSprite sprite && sprite.isObjectControlled();
+    public boolean preservesObjectManagedRideWhileNotSolidFor(PlayableEntity player) {
+        // The standing bit survives loc_1E1CA's signed object_control
+        // rejection before it writes the rider's X or Y (sonic3k.asm:41707-41722).
+        return resultsStarted && player instanceof AbstractPlayableSprite sprite
+                && sprite.isObjectControlled() && !sprite.isObjectControlAllowsCpu()
+                && (resultsSolidContactPlayers.contains(player) || sidekickPoseOwners.players().contains(sprite));
     }
 
     @Override
