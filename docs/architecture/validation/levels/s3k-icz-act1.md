@@ -876,12 +876,13 @@ input at a still-active side contact.
 checks the falling parent's removal after a trigger. The Sonic+Tails
 segment crosses the two collapsed bridges again, preserving the
 native slot order when the path platform carries Sonic into the wall.
-The separate early-slot frost-capture frontier remains with L1.
+The [Act 2 matrix](s3k-icz-act2.md#frost-capture-around-the-bottom-solid-2026-12-02)
+covers the separate end-boss frost ordering.
 
 ## Placed freezer capture extents (2026-12-02)
 
 `TestS3kIczFreezerObject#captureCloudUsesNativeHalfOpenExtents` checks
 both included starts and both exclusive far edges. The Sonic+Tails
 segment passes below the freezer's active capture bounds without
-entering object control. This is the placed freezer child. L1 owns
-the end-boss frost ordering follow-up.
+entering object control. The [Act 2 matrix](s3k-icz-act2.md#frost-capture-around-the-bottom-solid-2026-12-02)
+covers frost capture from the end boss's own children.

@@ -394,19 +394,8 @@ public final class IczEndBossInstance extends AbstractBossInstance
             readyFrostCaptureP2SourceSlot = pendingFrostCaptureP2SourceSlot;
         }
         pendingFrostCaptureMask = 0;
-        int promotedBeforeSolidMask = pendingBeforeSolidFrostCaptureMask;
-        readyBeforeSolidFrostCaptureMask |= promotedBeforeSolidMask;
-        if ((promotedBeforeSolidMask & 1) != 0) {
-            readyBeforeSolidFrostCaptureP1SourceX = pendingBeforeSolidFrostCaptureP1SourceX;
-            readyBeforeSolidFrostCaptureP1SourceSlot = pendingBeforeSolidFrostCaptureP1SourceSlot;
-        }
-        if ((promotedBeforeSolidMask & 2) != 0) {
-            readyBeforeSolidFrostCaptureP2SourceX = pendingBeforeSolidFrostCaptureP2SourceX;
-            readyBeforeSolidFrostCaptureP2SourceSlot = pendingBeforeSolidFrostCaptureP2SourceSlot;
-        }
-        pendingBeforeSolidFrostCaptureMask = 0;
         promoteExtendedFrostCaptures();
-        applyReadyBeforeSolidFrostCaptures(player);
+        applyPendingBeforeSolidFrostCaptures(player);
         updateHitFlash();
         if (!arenaGateComplete) {
             updateArenaGate();
@@ -810,19 +799,18 @@ public final class IczEndBossInstance extends AbstractBossInstance
         if (!child.isCaptureActive()) {
             return;
         }
+        int bottomSlot = bottomStructuralChildSlot();
+        boolean beforeBottomSolid = child.nativeSlot >= 0 && child.nativeSlot < bottomSlot;
+        // loc_7205E / loc_72092 (sonic3k.asm:151054-151086) animate first
+        // and immediately run the capture check for the new raw offset.
+        boolean currentSolidCheckpoint = !beforeBottomSolid
+                && (bottomSlot < 0 || child.nativeSlot > bottomSlot || child.captureWasActiveBeforeUpdate);
         List<PlayableEntity> participants = frostCaptureParticipants(fallbackPlayer);
+        boolean foundCapture = false;
         for (int index = 0; index < participants.size(); index++) {
             PlayableEntity candidate = participants.get(index);
             if (candidate instanceof AbstractPlayableSprite sprite && canFrostCapture(sprite, child)) {
-                int bottomSlot = bottomStructuralChildSlot();
-                boolean beforeBottomSolid = child.nativeSlot >= 0 && child.nativeSlot < bottomSlot;
-                // loc_7205E / loc_72092 (sonic3k.asm:151054-151086) animate
-                // first, then test the new raw offset. A puff in a later SST
-                // sees its new active range after the current bottom solid.
-                // Without a later slot, preserve the existing folded fallback.
-                boolean currentSolidCheckpoint = !beforeBottomSolid
-                        && (bottomSlot < 0 || child.nativeSlot > bottomSlot
-                                || child.captureWasActiveBeforeUpdate);
+                foundCapture = true;
                 if (index < 2) {
                     queueFrostCapture(index, sprite, child.x, child.nativeSlot,
                             beforeBottomSolid, currentSolidCheckpoint);
@@ -832,14 +820,18 @@ public final class IczEndBossInstance extends AbstractBossInstance
                 }
             }
         }
+        if (beforeBottomSolid && foundCapture) {
+            // sub_8A9E0 (sonic3k.asm:188636-188656) writes object_control and
+            // allocates the block in the puff's slot pass. The later bottom
+            // loc_71F30 (sonic3k.asm:150943-150954) then sees the frozen rider.
+            applyPendingBeforeSolidFrostCaptures(fallbackPlayer);
+        }
     }
 
     private void promoteExtendedFrostCaptures() {
         for (int[] capture : extendedFrostCaptures.values()) {
             if (capture[EXTENDED_CAPTURE_PHASE] == EXTENDED_CAPTURE_PENDING) {
                 capture[EXTENDED_CAPTURE_PHASE] = EXTENDED_CAPTURE_READY;
-            } else if (capture[EXTENDED_CAPTURE_PHASE] == EXTENDED_CAPTURE_PENDING_BEFORE_SOLID) {
-                capture[EXTENDED_CAPTURE_PHASE] = EXTENDED_CAPTURE_READY_BEFORE_SOLID;
             }
         }
     }
@@ -899,6 +891,26 @@ public final class IczEndBossInstance extends AbstractBossInstance
             pendingFrostCaptureP2SourceX = sourceX;
             pendingFrostCaptureP2SourceSlot = sourceSlot;
         }
+    }
+
+    private void applyPendingBeforeSolidFrostCaptures(PlayableEntity fallbackPlayer) {
+        int promotedBeforeSolidMask = pendingBeforeSolidFrostCaptureMask;
+        readyBeforeSolidFrostCaptureMask |= promotedBeforeSolidMask;
+        if ((promotedBeforeSolidMask & 1) != 0) {
+            readyBeforeSolidFrostCaptureP1SourceX = pendingBeforeSolidFrostCaptureP1SourceX;
+            readyBeforeSolidFrostCaptureP1SourceSlot = pendingBeforeSolidFrostCaptureP1SourceSlot;
+        }
+        if ((promotedBeforeSolidMask & 2) != 0) {
+            readyBeforeSolidFrostCaptureP2SourceX = pendingBeforeSolidFrostCaptureP2SourceX;
+            readyBeforeSolidFrostCaptureP2SourceSlot = pendingBeforeSolidFrostCaptureP2SourceSlot;
+        }
+        pendingBeforeSolidFrostCaptureMask = 0;
+        for (int[] capture : extendedFrostCaptures.values()) {
+            if (capture[EXTENDED_CAPTURE_PHASE] == EXTENDED_CAPTURE_PENDING_BEFORE_SOLID) {
+                capture[EXTENDED_CAPTURE_PHASE] = EXTENDED_CAPTURE_READY_BEFORE_SOLID;
+            }
+        }
+        applyReadyBeforeSolidFrostCaptures(fallbackPlayer);
     }
 
     private void applyReadyBeforeSolidFrostCaptures(PlayableEntity fallbackPlayer) {

@@ -22,8 +22,8 @@ under the matching area heading; see the
   when a landing just outside that width is rejected. Star Pointer sets up
   its orbiting points on the cartridge's initialization pass. The camera
   samples movement before the ice-slide acceleration, and arena frost
-  from a later slot captures riders on the pass when its animation enters
-  the active range. Path-follow platforms reset their push timer when
+  captures riders in its native slot order as its animation enters the
+  active range. Path-follow platforms reset their push timer when
   Player 1 releases the horizontal buttons.
 
 - Native riders regain movement at the end of automatic tunnels. Sonic's

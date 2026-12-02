@@ -126161,7 +126161,7 @@ The engine now retains the cage over that vertical excursion.
 
 The paired reports use `e9aa694b95` and the same L1
 `a46c646a08` bridge and `72e835248e` arena prerequisites. The
-IceCap slice still has the early-slot frost discrepancy. On frame
+At this checkpoint the IceCap slice still had the early-slot frost discrepancy. On frame
 23337, the native puff in slot 21 freezes Tails before bottom
 solid slot 28 can carry him. The engine carries him one pixel
 first, then applies the freeze on 23338. L1 has the slot-level
@@ -126230,7 +126230,7 @@ gameplay field inventory and auxiliary coverage. The LBZ slice, AIZ,
 HCZ and HCZ2 comparison payloads are identical. All added LBZ pairs
 occur on previously divergent rows. The LBZ field inventory gains
 only the pending-submission bookkeeping entry at f32717. The ICZ
-slice measurement still awaits L1's published frost fix.
+slice measurement was deferred to the separate boss frost checkpoint.
 
 The queued Java 25 run used the verified locked-on ROM. It passed
 178 of 182 tests, including all 60 required S3K cases. The four
@@ -126287,7 +126287,7 @@ gate with the same row totals, gameplay field inventory and auxiliary
 coverage. The LBZ slice, AIZ, HCZ and HCZ2 payloads are identical. New
 entries occur only on previously divergent rows. The only field inventory
 change is the pending-submission bookkeeping entry at ICZ f18037.
-The ICZ slice awaits L1's published frost fix.
+The ICZ slice is qualified separately in the boss frost checkpoint.
 
 The first Maven run found eight rewind scenarios starting their
 captive on the exclusive right edge. Their shared setup now places
@@ -126306,4 +126306,52 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dtrace.print.summary=true test -B
 python3 tools/testing/maven_queue.py --normal -Dmse=off -Dtest=TestS3kIczFreezerGraphRewind \
   -Dopenggf.surefire.reports=target/surefire-l11-round5-graph test -B
+```
+
+## 2026-12-02 — L11 IceCap frost before the bottom solid
+
+The raw animation routines `loc_7205E` (sonic3k.asm:151054-151065)
+and `loc_72092` (sonic3k.asm:151074-151085) check capture after
+updating the puff's animation. On frame 23337, slot 21 enters the
+active range at raw offset $04. `sub_8A9E0` (sonic3k.asm:188636-188656)
+writes Tails' object control and allocates the frozen block in slot
+23 at ($4454,$0676). The later `loc_71F30` bottom solid
+(sonic3k.asm:150943-150954) then clears the standing rider without
+carrying him. The engine previously carried Tails to Y $0677 and
+froze him on frame 23338.
+
+The boss now applies a capture from an earlier-slot puff as part of
+that puff's update. The parameterized boss witness checks Tails' freeze
+pose and block allocation on both sides of the bottom solid. The
+earlier-slot case fails on the parent, and the later-slot case passes
+on both. The recorded Sonic+Tails movie also reproduces the old and
+corrected slot order.
+
+The full slice advances from f23337 `tails_y` ($0676/$0677) to
+f24179 `rings` (5/6). All three remaining groups concern that ring
+count. The comparison removes 27,777 field/row pairs and adds one
+rings pair at f24711, a row that already diverged. The grouped count
+falls from 771 to 3.
+
+Both arms reach the complete 25,393-row drive gate and compare the
+same 25,226 gameplay rows. The parent reports 19 extra entries because
+unmatched hardware completions create diagnostic-only comparisons on
+VBlank-only rows. The candidate has no unmatched completion entries.
+Auxiliary coverage and the standalone ICZ segment payload are identical.
+
+Both arms use lane parent `8db489ae48` and locally compose L1's
+`a46c646a08` tension-bridge rewind fix and `72e835248e` boss arena and
+bottom-solid dispatch fix, plus L8's `056e2cde05` terrain change. The
+candidate passes 145 of 147 checks, including 63 boss component cases,
+22 rewind cases, and all 60 required S3K checks. The two failures are
+strict replay assertions, with zero execution errors, comparison
+warnings or skips. The baseline command selects only
+`TestS3kIczZoneSliceTraceReplay` with separate report directories.
+
+```bash
+python3 tools/testing/maven_queue.py --normal -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kIczZoneSliceTraceReplay,TestS3kIczEndBossObject,TestS3kIczEndBossGraphRewind,TestS3kIczFreezerGraphRewind,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/surefire-l11-frost \
+  -Dopenggf.trace.reports=target/trace-l11-frost \
+  -Dtrace.print.summary=true test -B
 ```
