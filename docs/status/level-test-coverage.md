@@ -3043,3 +3043,10 @@ With the published oil-landing and monitor changes, the same continuous
 run matches Mystic Cave Act 2 and Oil Ocean Act 1 through the load into
 Oil Ocean Act 2. The Act 2 exit and the wider viewport, donor and team
 matrix remain open.
+
+S2 Hill Top Act 2's boss hover coverage includes the initialization pass and
+the paused cosine during the flamethrower allocation attempt. The
+[stock level-select and complete-emerald replay checks](trace-frontier-log.md#2026-12-02--s2-hill-top-boss-hover-dispatch)
+exercise distinct contact timings. The existing boss graph rewind tests
+cover the parent and hazard links. Broader viewport, team and donor
+coverage remains open.

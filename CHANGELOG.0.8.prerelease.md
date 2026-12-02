@@ -33,7 +33,8 @@ under the matching area heading; see the
 
 - **Sonic 2** Tails finishes the panic routine after warping offscreen.
   Egg Prison body collisions use the native screen-edge visibility check,
-  and the Hill Top boss follows its original hover motion.
+  and the Hill Top boss preserves the original timing of its ascent and
+  flamethrower hover.
 
 - **Sonic 2** keeps Hill Top's rising lava active during the earthquake
   and reproduces the interrupted Super transformation that can occur after

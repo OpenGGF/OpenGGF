@@ -126131,3 +126131,50 @@ Chase failures reproduce byte for byte with the original profile in the
 same composition (Seg25 f3330 and Seg26 f2877, both vertical-speed
 signs). Wing Fortress stays green across all 9,667 rows, and its report
 also matches the control.
+
+## 2026-12-02 — S2 Hill Top boss hover dispatch
+
+The stock HTZ2 level-select replay first differs at frame 8410. Sonic's
+horizontal speed remains `$02B2` instead of reflecting to `-$02B2`.
+Before Sonic runs touch response, the boss must still have the last
+`$04FA` hover sample. Its collision box starts at `$04DE`, exactly the
+inclusive bottom edge of Sonic's box in `Touch_Boss_CheckHeight`
+(s2.asm:85395-85411). The previous engine had already published
+`$04FB` two passes ahead of the ROM, delaying the hit until frame 8411.
+
+`Obj52_Init` (s2.asm:64266-64297) returns after selecting the mobile
+subtype. The original ascent starts on the next object pass.
+`Obj52_Mobile_Flamethrower` (s2.asm:64351-64384) reaches the animation
+and display join directly on its allocation attempt. That pass keeps
+the previous visible height and phase.
+`Obj52_Mobile_Hover` (s2.asm:64386-64393) still uses the signed cosine
+and advances the phase only on the passes that execute it. Together
+these rules reproduce the 130 sampled hover heights in both the stock
+and the complete-emerald recordings.
+
+A cold BizHawk 2.11 replay of the original BK2 matched the committed
+positions, velocities and level frame counter on all 1,257 sampled
+rows. It shows the boss stationary at `$0580` on frame 8152 and starting
+its ascent on 8153. The flame spawn at frame 8386 changes the timer to
+`$2F` and retains phase `$50`. Frame 8410 reflects Sonic's velocity
+and reduces the boss's HP from 7 to 6 before the boss publishes
+`$04FB` and advances the phase to `$B0`.
+
+The paired Java replay restored stock HTZ2 from 3,597 error groups to
+zero across all 10,166 rows. The complete-emerald HTZ2 comparison stayed
+green across all 8,460 rows. In the same composition the KiS2 HTZ2 report
+remained byte-identical over all 8,373 rows, including its inherited
+bootstrap and gameplay discrepancies. Both focused assertions fail on
+the prior implementation and pass with the corrected dispatch.
+
+With the shared fade cursor fix from `1edf312914` composed, the stock
+run chain retained all 34 comparison reports byte for byte after the
+hover change. The 27 gameplay reports cover 181,986 rows with no physics
+errors. The next boundary is the level advance from Sky Chase to Wing
+Fortress at BK2 229542.
+
+The queued Java 25 Maven `-Ptrace-replay` run passed all 26 selected tests
+with zero skips. Stock HTZ2, complete-emerald HTZ1 and complete-emerald
+HTZ2 matched all 10,166, 7,535 and 8,460 rows respectively. The focused
+selection also covered boss touch response, children, arena exit, art
+and graph rewind.
