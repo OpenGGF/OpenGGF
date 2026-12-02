@@ -7,9 +7,11 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.List;
 
 /**
- * Shared locked-on {@code loc_863C0} helper: keeps native P2's logical word
- * clear while its positive control lock is active. Callers that include extra
- * engine sidekicks give them the same safety lock without extending the native lifetime.
+ * {@code loc_863C0} / {@code loc_863D6} (sonic3k.asm:181445-181463) issue
+ * the positive P2 lock once, clear its logical input while locked, and
+ * clear its raw input and delete when another routine unlocks P2.
+ * Engine-only extra sidekicks receive the same safety lock but never
+ * control the helper's lifetime.
  */
 public final class S3kNativeP2LockInstance extends AbstractObjectInstance
         implements ZeroArgRewindRecreatable {
@@ -41,10 +43,12 @@ public final class S3kNativeP2LockInstance extends AbstractObjectInstance
             forEachSidekick(sprite -> {
                 directedControlPlayers.add(sprite);
                 sprite.setControlLocked(true);
+                if (sprite.getCpuController() != null) {
+                    sprite.getCpuController().setController2SignedLocked(false);
+                }
             });
             if (nativeSidekick.getCpuController() != null) {
                 nativeSidekick.getCpuController().clearManualControlTimer();
-                nativeSidekick.getCpuController().clearController2LogicalLatch();
             }
             lockIssued = true;
         }
@@ -58,11 +62,13 @@ public final class S3kNativeP2LockInstance extends AbstractObjectInstance
             });
             return;
         }
-        forEachSidekick(sprite -> {
-            sprite.setControlLocked(false);
-            sprite.setForcedInputMask(0);
-            sprite.clearLogicalInputState();
-        });
+        for (AbstractPlayableSprite sprite : directedControlPlayers.players()) {
+            if (sprite != nativeSidekick) {
+                sprite.setControlLocked(false);
+                sprite.clearForcedInputMask();
+                sprite.clearLogicalInputState();
+            }
+        }
         if (nativeSidekick.getCpuController() != null) {
             nativeSidekick.getCpuController().setController2Input(0, 0);
         }

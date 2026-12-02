@@ -311,13 +311,13 @@ public class IczSwingingPlatformObjectInstance extends AbstractObjectInstance
     @Override
     public int getPieceLandingHalfWidth(int pieceIndex) {
         // SolidObjectFull's loc_1E154 re-reads each child SST's width_pixels:
-        // word_8B158 publishes $20 for the lower trigger, while word_8B15E
-        // publishes $30 for the adjusted upper solid. These are independent of
+        // word_8B158 (sonic3k.asm:189497-189499) publishes $20 for the lower trigger.
+        // word_8B15E publishes $30 for the adjusted upper solid. Both differ from
         // the broad d1 values ($2B/$0F) passed into the initial overlap check.
         if (pieceIndex == PIECE_UPPER) {
             return 0x30;
         }
-        return phase == Phase.IDLE ? 0x20 : LOWER_PARAMS.halfWidth();
+        return 0x20;
     }
 
     @Override

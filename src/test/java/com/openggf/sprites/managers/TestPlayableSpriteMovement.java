@@ -199,6 +199,38 @@ public class TestPlayableSpriteMovement {
         }
 
         @Test
+        public void s3kPoweredSonicUsesSingleBalancePoseAtPrecariousTerrainEdge() throws Exception {
+                setGameRulesForTest(GameRules.SONIC_3K);
+                mockSprite.setAir(false);
+                mockSprite.setOnObject(false);
+                mockSprite.setAngle((byte) 0);
+                mockSprite.setGSpeed((short) 0);
+                mockSprite.setDirection(Direction.RIGHT);
+                Sensor left = new Sensor(mockSprite, Direction.DOWN, (byte) -9, (byte) 19, true) {
+                        @Override
+                        protected SensorResult doScan(short dx, short dy) {
+                                return new SensorResult((byte) 3, (byte) 16, 0, Direction.DOWN);
+                        }
+                };
+                Sensor right = new Sensor(mockSprite, Direction.DOWN, (byte) 9, (byte) 19, true) {
+                        @Override
+                        protected SensorResult doScan(short dx, short dy) {
+                                return new SensorResult((byte) 3, (byte) 16, 0, Direction.DOWN);
+                        }
+                };
+                mockSprite.setGroundSensors(new Sensor[]{left, right});
+                setMovementField("latchedNextTilt", 3);
+                setMovementField("latchedTilt", 0);
+                mockSprite.applyExternalPhysicsProfile(PhysicsProfile.SONIC_3K_SONIC_INIT);
+                invokeUpdateBalanceState(manager);
+                assertEquals(2, mockSprite.getBalanceState(), "ordinary Sonic uses the precarious pose");
+
+                mockSprite.applyExternalPhysicsProfile(PhysicsProfile.SONIC_3K_SUPER_SONIC);
+                invokeUpdateBalanceState(manager);
+                assertEquals(1, mockSprite.getBalanceState(), "loc_1126E selects powered Sonic's single pose");
+        }
+
+        @Test
         public void fbzMagneticPlatformSonicBalanceUsesNativeWidthBoundary() throws Exception {
                 GameModuleRegistry.setCurrent(new Sonic3kGameModule());
                 setGameRulesForTest(GameRules.SONIC_3K);
@@ -4875,13 +4907,8 @@ public class TestPlayableSpriteMovement {
         // ========================================
 
         /**
-         * Test that getSpeedForThreshold() uses gSpeed as fallback ONLY when xSpeed is zero.
-         * This is CRITICAL for loop traversal - during loop transitions, xSpeed can be
-         * zero due to velocity decomposition even when gSpeed is non-zero.
-         *
-         * ROM uses raw velocity bytes directly (s2.asm:42727 mvabs.b instruction).
-         * No fallback to gSpeed - the fix is to ensure xSpeed/ySpeed are always
-         * set correctly when gSpeed is set (e.g., immediately after spindash release).
+         * AnglePos reads the signed high velocity byte, including when live velocity
+         * is zero and the player has stored inertia (s2.asm:42727 mvabs.b).
          */
         @Test
         public void testSpeedThresholdUsesRawVelocityNoFallback() throws Exception {
@@ -4899,7 +4926,6 @@ public class TestPlayableSpriteMovement {
                 assertEquals(0, threshold, "Should use xSpeed directly per ROM behavior");
 
                 // This gives positiveThreshold = min(0 + 4, 14) = 4
-                // The fix for spindash is to ensure xSpeed is set BEFORE this check
                 int positiveThreshold = Math.min(threshold + 4, 14);
                 assertEquals(4, positiveThreshold, "Attachment threshold is 4 pixels with zero xSpeed");
         }
@@ -4983,43 +5009,40 @@ public class TestPlayableSpriteMovement {
                 assertEquals(8, threshold3, "Should use xSpeed high byte");
         }
 
-        /**
-         * Test that spindash velocity calculation sets xSpeed from gSpeed immediately.
-         * This is critical for ground attachment threshold calculation.
-         *
-         * Bug fix: Before this fix, xSpeed was 0 during doAnglePos() after spindash release,
-         * causing threshold to be only 4 pixels (0+4) and Sonic to falsely become airborne.
-         * Now xSpeed is set from gSpeed before any ground checks, giving proper threshold.
-         */
-        @Test
-        public void testSpindashVelocityCalculation() throws Exception {
-                // Test that xSpeed is correctly calculated from gSpeed at angle 0
-                short gSpeed = 0x0900;  // Typical spindash speed (2304 subpixels = 9 pixels/frame)
-                mockSprite.setGSpeed(gSpeed);
-                mockSprite.setAngle((byte) 0);  // Flat ground
-                mockSprite.setGroundMode(GroundMode.GROUND);
+        @org.junit.jupiter.params.ParameterizedTest
+        @org.junit.jupiter.params.provider.ValueSource(ints = {6, 16})
+        void spindashReleaseProbesDropWithLiveVelocity(int drop) throws Exception {
+                GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+                Sonic sonic = new Sonic("sonic", (short) 0, (short) 0);
+                setGameRulesForTest(sonic, GameRules.SONIC_3K);
+                sonic.setCentreX((short) 0x180);
+                sonic.setCentreY((short) 0x100);
+                sonic.setGroundSensors(new Sensor[] {
+                        fixedSensor(sonic, Direction.DOWN, (byte) 0, (byte) drop),
+                        fixedSensor(sonic, Direction.DOWN, (byte) 0, (byte) drop)
+                });
+                sonic.setAir(false);
+                sonic.setSpindash(true);
+                sonic.setXSpeed((short) 0);
+                sonic.setYSpeed((short) 0);
+                sonic.setDirection(Direction.RIGHT);
+                var collision = new CollisionSystem(new TerrainCollisionManager());
+                installRuntimeCollisionSystem(collision);
+                GameServices.camera().setMinX((short) 0);
+                GameServices.camera().setMaxX((short) 0x7FFF);
+                GameServices.camera().setMaxY((short) 0x7FFF);
 
-                // Simulate the velocity calculation that happens in doReleaseSpindash:
-                // xSpeed = (gSpeed * cos(angle)) >> 8
-                // At angle 0, cos = 256, so xSpeed = gSpeed
-                int hexAngle = mockSprite.getAngle() & 0xFF;
-                short calculatedXSpeed = (short) ((gSpeed * TrigLookupTable.cosHex(hexAngle)) >> 8);
-                mockSprite.setXSpeed(calculatedXSpeed);
+                new PlayableSpriteMovement(sonic, collision, GameServices.gameState())
+                        .handleMovement(false, false, false, false, false, false, false, false);
 
-                // xSpeed should match gSpeed on flat ground
-                assertEquals(gSpeed, mockSprite.getXSpeed(), "xSpeed should equal gSpeed on flat ground (angle 0)");
-
-                // Verify threshold is now correct
-                Method thresholdMethod = PlayableSpriteMovement.class.getDeclaredMethod("getSpeedForThreshold");
-                thresholdMethod.setAccessible(true);
-                int threshold = (int) thresholdMethod.invoke(manager);
-
-                // With xSpeed = 0x0900 = 2304, threshold = 2304 >> 8 = 9
-                assertEquals(9, threshold, "Threshold should reflect spindash speed");
-
-                // positiveThreshold = min(9 + 4, 14) = 13 pixels - ample for ground attachment
-                int positiveThreshold = Math.min(threshold + 4, 14);
-                assertTrue(positiveThreshold >= 10, "Ground attachment threshold should be >= 10 pixels");
+                assertFalse(sonic.getSpindash());
+                assertTrue(sonic.getRolling());
+                assertTrue(sonic.getAir(), "live zero X velocity allows only four pixels of floor drop");
+                assertEquals(0x800, sonic.getGSpeed(), "release writes the launch inertia");
+                assertEquals(0, sonic.getXSpeed(), "release keeps the live X velocity after losing support");
+                assertEquals(0, sonic.getYSpeed());
+                assertEquals(0x180, sonic.getCentreX());
+                assertEquals(0x105, sonic.getCentreY(), "release shifts the rolling radius by five pixels");
         }
 
         /**
@@ -5033,7 +5056,7 @@ public class TestPlayableSpriteMovement {
                 mockSprite.setAngle((byte) 0x20);  // ~45 degrees
                 mockSprite.setGroundMode(GroundMode.GROUND);
 
-                // Calculate velocities as done in doReleaseSpindash
+                // Decompose inertia as the regular rolling movement does
                 int hexAngle = mockSprite.getAngle() & 0xFF;
                 short xSpeed = (short) ((gSpeed * TrigLookupTable.cosHex(hexAngle)) >> 8);
                 short ySpeed = (short) ((gSpeed * TrigLookupTable.sinHex(hexAngle)) >> 8);

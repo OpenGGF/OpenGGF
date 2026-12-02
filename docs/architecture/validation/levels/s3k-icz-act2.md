@@ -455,3 +455,14 @@ donor/team/viewport and rewind matrices; inherited obligations remain open.
 foreign animation aliases and the low-speed grounded-roll restriction.
 `TestS3kIczFreezerObject` checks that an aliased pose cannot rescue a captive
 and that a descending roll can. Full donor routes remain open.
+
+## Frost capture around the bottom solid (2026-12-02)
+
+`TestS3kIczEndBossObject#newlyActiveFrostPuffCapturesOnItsSideOfTheBottomSolid`
+checks the transition into the active raw-animation range with the puff
+on either side of the bottom solid's slot. `loc_7205E`
+(sonic3k.asm:151054-151065) animates first and tests the updated offset
+in the same dispatch. The test checks Tails' freeze pose and ice-block
+allocation after the source puff, including the earlier case before any
+bottom-solid callback. The Sonic+Tails slice exercises both orders in the
+arena and observes the ice blocks' first movements.

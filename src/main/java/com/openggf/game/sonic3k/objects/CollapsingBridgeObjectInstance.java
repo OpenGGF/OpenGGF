@@ -749,7 +749,6 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
                 if (mode == CollapseMode.TRIGGER && triggerIndex >= 0
                         && Sonic3kLevelTriggerManager.testAny(triggerIndex)) {
                     collapseTriggered = true;
-                    // ROM: clr.b respawn_addr(a0) — prevent respawn after trigger collapse
                 }
 
                 if (collapseTriggerPending) {
@@ -773,7 +772,13 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
                 // retained from the preceding Render_Sprites pass before it
                 // calls MoveSprite (sonic3k.asm:45357-45366).
                 if (!romRenderFlag) {
-                    setDestroyedByOffscreen();
+                    if (mode == CollapseMode.TRIGGER) {
+                        // loc_20B40 (sonic3k.asm:45339-45347) clears the
+                        // respawn address when the trigger arms.
+                        ObjectLifetimeOps.deleteNoRespawn(this);
+                    } else {
+                        setDestroyedByOffscreen();
+                    }
                     return;
                 }
 
@@ -800,6 +805,16 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
                 }
 
             }
+        }
+    }
+
+    @Override
+    public void onUnload() {
+        if (mode == CollapseMode.TRIGGER && collapseTriggered && getRespawnStateIndex() >= 0) {
+            // The same cleared address leaves the placement loaded if
+            // Sprite_OnScreen_Test retires the bridge before the fall routine
+            // (loc_1B5C4, sonic3k.asm:37329-37336).
+            ObjectLifetimeOps.markSpawnRemembered(services().objectManager(), spawn);
         }
     }
 

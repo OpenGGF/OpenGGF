@@ -738,6 +738,20 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             com.openggf.game.sonic3k.events.DezFinalScreenEvents.update(
                     GameServices.level().getObjectManager(), state, GameServices.level().getFrameCounter());
         }
+        // LevelLoop (sonic3k.asm:7916-7932) calls Handle_Onscreen_Water_Height
+        // after DeformBgLayer and ScreenEvents. The loc_6C9C tail
+        // (sonic3k.asm:8550-8552) publishes the ICZ slide step after the
+        // camera has already sampled ground_vel.
+        if (iczEvents != null && currentZone == Sonic3kZoneIds.ZONE_ICZ && currentAct == 0) {
+            if (mainPlayer instanceof AbstractPlayableSprite playable) {
+                iczEvents.updateSlideTerrain(playable);
+            }
+            for (AbstractPlayableSprite sidekick : GameServices.sprites().getRegisteredSidekicks()) {
+                if (sidekick != mainPlayer) {
+                    iczEvents.updateSlideTerrain(sidekick);
+                }
+            }
+        }
         releasePendingMgzPostTransition();
         syncSidekickBoundsToCamera();
     }
@@ -811,7 +825,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         var sprites = GameServices.spritesOrNull();
         if (sprites != null && sprites.getMainPlayable() instanceof com.openggf.sprites.playable.AbstractPlayableSprite main
                 && main.getSuperStateController() instanceof Sonic3kSuperStateController powered) {
-            powered.advanceDoomsdayPaletteAtAnPal();
+            powered.advanceSuperPaletteAtAnPal();
         }
         // D01 Animate_Palette precedes SpecialEvents/Process_Sprites. The
         // ordinary animator's post-object tail retains only its late resolution.

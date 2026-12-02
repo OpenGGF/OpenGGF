@@ -24,10 +24,50 @@ under the matching area heading; see the
   final death tick. The next control tick applies the normal level wrap.
 
 - IceCap's swinging platforms return beneath their chain anchors after short swings,
-  and riders on ice cubes use the original balance width.
+  and riders on ice cubes use the original balance width. New landings keep
+  the lower swinging platform's original width, including the push state
+  when a landing just outside that width is rejected. Star Pointer sets up
+  its orbiting points on the cartridge's initialization pass. The camera
+  samples movement before the ice-slide acceleration, and arena frost
+  captures riders in its native slot order as its animation enters the
+  active range. Path-follow platforms reset their push timer when
+  Player 1 releases the horizontal buttons.
 
 - Native riders regain movement at the end of automatic tunnels. Sonic's
   landing animation can replace his Super transformation pose on the same frame.
+  Super Sonic's palette fade releases movement before the next object pass,
+  keeping late solid contacts out of the transformation frame.
+
+- Tails can fly back to Super Sonic when the native catch-up timer allows it.
+
+- Launch Base Act 2's linked boss platforms carry riders as they swing.
+  The spike balls initialize before their first movement, and rewind can
+  capture Tails' control lock after the launch boss retires. The launch
+  restores Tails before allocating the lock helper, which retires when the
+  lock is cleared. The turret's defeat explosions start immediately,
+  restoring the original timing of nearby spilled rings. The boss-following
+  explosions continue until the launch walk, restoring the original timing
+  of Sonic and Tails looking up. A fresh level load resets the previous
+  level's look-up camera bias, and Launch Base's trigger bridge keeps its
+  riders latched while its solid check is offscreen.
+  Super Sonic's ring clock pauses during the Launch Base cup's hurt dispatch.
+  Speed shoes replace the current movement speeds when the monitor awards
+  them during Super.
+
+- Releasing a spindash keeps the current velocity until rolling movement.
+  In Flying Battery, a spike's left face clears stored inertia even at zero X velocity.
+  The vertical wire cage follows the cartridge's Player 2 capture check
+  when a new Player 1 cage pose changes the art footprint. Wire cages stay
+  available when the camera moves vertically out of view. Flying Battery's
+  elevators can also clear stored ground speed during a left-side stop.
+  The upright spikes can still hurt a standing Tails below the viewport.
+
+- IceCap's triggered collapsing bridges stay retired when the camera returns,
+  preserving the original order of the path platform and its breakable walls.
+  Placed freezer clouds use the original capture bounds.
+
+- Super and Hyper Sonic use the original single balance pose at ledges in
+  Sonic 3 & Knuckles.
 
 - **Mushroom Hill Act 1** queues the miniboss body and log art on arena setup.
   Tree chips initialize on their birth pass and can hit players after their

@@ -240,6 +240,23 @@ class TestS3kCollapsingBridgeParity {
     }
 
     @Test
+    void triggeredIczBridgeFallRetiresWithItsPlacementLatched() throws Exception {
+        var bridge = new CollapsingBridgeObjectInstance(new ObjectSpawn(0, 0, 0x0F, 0x80, 0, false, 0));
+        Method initIcz = CollapsingBridgeObjectInstance.class.getDeclaredMethod("initICZ", int.class);
+        initIcz.setAccessible(true);
+        initIcz.invoke(bridge, 0x80);
+        setIntField(bridge, "state", 3);
+        setIntField(bridge, "y", 0x7000);
+        bridge.refreshPostCameraRenderState();
+
+        bridge.update(0, rider);
+
+        assertTrue(bridge.isDestroyed());
+        assertFalse(bridge.isDestroyedRespawnable(),
+                "loc_20B40 has cleared the placement address before a triggered bridge enters the fall routine");
+    }
+
+    @Test
     void bridgeFragment_consumesPriorRenderFlagBeforeMoveSprite() {
         CollapsingBridgeObjectInstance.BridgeFragment fragment =
                 new CollapsingBridgeObjectInstance.BridgeFragment(

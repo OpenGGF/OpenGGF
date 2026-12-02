@@ -22,6 +22,25 @@ switch's deferred retirement in both slot orders. The Sonic/Tails controller
 route reaches Act 2 and passes its rewind checks. Both recorded MHZ frontiers
 advance. Other configuration and native presentation obligations remain open.
 
+Launch Base Act 2 has focused checks for [linked boss platform carry](../architecture/validation/levels/s3k-lbz-act2.md#bobbing-boss-platform-carry-2026-12-01)
+and [spike-ball launch and finale rewind](../architecture/validation/levels/s3k-lbz-act2.md#spike-ball-launch-and-finale-rewind-2026-12-01).
+
+Additional focused checks cover [Flying Battery powered balance](../architecture/validation/levels/s3k-fbz-act1.md#powered-edge-balance-2026-12-01)
+and [IceCap swing landings and Star Pointer activation](../architecture/validation/levels/s3k-icz-act1.md#fresh-swing-landings-and-star-pointer-activation-2026-12-01).
+Replay and component checks also cover
+[Launch Base turret explosions and spilled rings](../architecture/validation/levels/s3k-lbz-act2.md#turret-explosion-timing-and-spilled-rings-2026-12-01)
+and [IceCap push state at the landing edge](../architecture/validation/levels/s3k-icz-act1.md#swing-platform-push-at-the-landing-edge-2026-12-01).
+Focused checks also cover [Launch Base defeat explosions and launch sequencing](../architecture/validation/levels/s3k-lbz-act2.md#defeat-explosions-and-launch-sequencer-2026-12-01)
+and [Flying Battery's spindash drop-off beside spikes](../architecture/validation/levels/s3k-fbz-act1.md#spindash-release-at-a-drop-off-2026-12-01).
+Replay and component checks exercise the [Launch Base trigger bridge](../architecture/validation/levels/s3k-lbz-act1.md#trigger-bridge-retained-visibility-2026-12-02),
+[Marathon Hill camera handoff](../architecture/validation/levels/s3k-lbz-act2.md#fresh-camera-at-the-marathon-hill-handoff-2026-12-02),
+[Flying Battery vertical cage](../architecture/validation/levels/s3k-fbz-act1.md#vertical-wire-cage-secondary-rider-2026-12-02),
+[IceCap slide timing](../architecture/validation/levels/s3k-icz-act1.md#ice-slide-after-camera-sampling-2026-12-02),
+and [IceCap frost capture around the bottom solid](../architecture/validation/levels/s3k-icz-act2.md#frost-capture-around-the-bottom-solid-2026-12-02).
+Additional checks cover the [IceCap platform input gate](../architecture/validation/levels/s3k-icz-act1.md#path-follow-platform-input-gate-2026-12-02),
+[Super ring drain during cup ejection](../architecture/validation/levels/s3k-lbz-act1.md#super-ring-clock-during-cup-ejection-2026-12-02),
+and [wire cage horizontal lifetime](../architecture/validation/levels/s3k-fbz-act1.md#wire-cage-horizontal-lifetime-2026-12-02).
+
 S2 native debug placement uses focused EHZ1 controller, cursor acceleration,
 rewind and sidekick collision checks, a CPZ1 tube entry control, SCZ1 camera
 bound restoration and the chip-backed EHZ1 sound-test launch for Knuckles.
@@ -3441,3 +3460,14 @@ MCZ2 drawbridge signed object control (2026-12-02): a direct object contact
 test distinguishes the vine switch's positive control from the bit-7 veto.
 Stock level select remains green, and the KiS2 route advances past underside
 contact when composed with the L6 spike-width and airborne landing fixes.
+
+The 2026-12-02 Sonic+Tails segment checks cover the
+[FBZ1 elevator stop](../architecture/validation/levels/s3k-fbz-act1.md#elevator-left-side-stop-2026-12-02),
+[LBZ1 powered shoe award](../architecture/validation/levels/s3k-lbz-act1.md#speed-shoes-during-super-2026-12-02)
+and [ICZ1 trigger bridge retirement](../architecture/validation/levels/s3k-icz-act1.md#triggered-bridge-placement-retirement-2026-12-02).
+The act matrices retain the other route and configuration obligations.
+
+The Sonic+Tails segment follow-up adds checks for
+[FBZ1 upright spike damage](../architecture/validation/levels/s3k-fbz-act1.md#upright-spike-damage-after-the-offscreen-solid-skip-2026-12-02)
+and [ICZ1 placed freezer bounds](../architecture/validation/levels/s3k-icz-act1.md#placed-freezer-capture-extents-2026-12-02).
+The level matrices retain the remaining configuration and route obligations.

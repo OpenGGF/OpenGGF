@@ -1634,44 +1634,17 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		}
 		sprite.setGSpeed(spindashGSpeed);
 
-		// ROM reaches Player_LevelBound with the pre-release x_vel still live;
-		// only ground_vel has been published (sonic3k.asm:23702-23748,23837-23840).
-		// This matters at a camera edge: Player_Boundary_Sides can clamp x_pos and
-		// clear the new inertia before the first rolling displacement.
-		easeSpindashCameraBias();
-		doLevelBoundary();
-		short postBoundaryXSpeed = sprite.getXSpeed();
-		short postBoundaryYSpeed = sprite.getYSpeed();
-		short postBoundaryCentreX = sprite.getCentreX();
-		short postBoundaryGSpeed = sprite.getGSpeed();
-
-		// Keep a temporary derived release velocity for the AnglePos threshold
-		// check that still runs on the release frame. Derive it only after the
-		// ROM-ordered boundary call so a clamp's zero inertia remains authoritative.
-		int hexAngle = sprite.getAngle() & 0xFF;
-		sprite.setXSpeed((short) ((postBoundaryGSpeed * TrigLookupTable.cosHex(hexAngle)) >> 8));
-		sprite.setYSpeed((short) ((postBoundaryGSpeed * TrigLookupTable.sinHex(hexAngle)) >> 8));
-
+		short centreX = sprite.getCentreX();
 		sprite.setRolling(true);
-		// The ROM's radius/status writes leave x_pos fixed. On walls the
-		// engine changes the sprite width, so anchor the centre before AnglePos.
-		sprite.setCentreXPreserveSubpixel(postBoundaryCentreX);
-
+		// Preserve the centre when the wall-oriented rolling box changes width.
+		sprite.setCentreXPreserveSubpixel(centreX);
 		com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.SPINDASH_RELEASE, audioManager);
 		com.openggf.game.mutators.PlayableAudioEvents.spindashReleased(sprite);
-		short originalX = sprite.getX();
-		short originalY = sprite.getY();
-		sprite.updateSensors(originalX, originalY);
-		doPublishedAnglePos();
-		if (!sprite.getAir()) {
-			// Release runs AnglePos without SpeedToPos (loc_11D6C, sonic3k.asm:23826-23830;
-			// loc_1AD8C, s2.asm:37695-37698). Preserve its whole-pixel wall snap
-			// (loc_EE40, sonic3k.asm:18991-18997; loc_1E41A, s2.asm:43205-43210).
-			// Only restore the temporarily derived velocity.
-			sprite.setGSpeed(postBoundaryGSpeed);
-			sprite.setXSpeed(postBoundaryXSpeed);
-			sprite.setYSpeed(postBoundaryYSpeed);
-		}
+		easeSpindashCameraBias();
+		// loc_11D6C (sonic3k.asm:23826-23829) and Obj01_Spindash_ResetScr
+		// (s2.asm:37687-37699) probe the floor with the live velocity words.
+		// The first grounded roll computes velocity from the newly stored inertia.
+		doLevelBoundaryAndAnglePos();
 	}
 
 	// ========================================

@@ -789,3 +789,58 @@ animation dispatch and rewind while the palette fade is active.
 `TestS3kSonicTailsFbzSegmentTraceReplay` supplies a recorded landing on the
 transformation frame. Other transformation routes, configurations and
 native pixel comparisons remain open.
+
+## Powered edge balance (2026-12-01)
+
+`TestPlayableSpriteMovement` checks the terrain edge where ordinary Sonic
+uses the precarious balance pose. Super and Hyper Sonic share the profile
+that selects the single pose from `loc_1126E` (sonic3k.asm:22645-22647).
+The Sonic+Tails FBZ segment checks the raw animation after Super Sonic
+stops at the ledge. Wider route and presentation obligations remain open.
+
+## Spindash release at a drop-off (2026-12-01)
+
+`TestPlayableSpriteMovement#spindashReleaseProbesDropWithLiveVelocity`
+checks that releasing Down publishes inertia while the floor probes
+use the original x and y velocity. It exercises a reachable shallow
+drop and a deeper drop with no attachment. The second owner is
+`TestSonic3kSpikeObjectInstance#zeroVelocityLeftFaceStillClearsAirborneInertia`,
+which checks a real solid pass against upright spikes. The Sonic+Tails
+segment exercises both dispatches. The original X velocity survives
+the release at frame 11273, and a later left-face spike contact clears
+the stored launch inertia at 11286.
+
+## Vertical wire cage secondary rider (2026-12-02)
+
+`TestFbzWireCages#verticalCageSecondPlayerChecksArtLoadAndSignedControl`
+uses native pose art and checks all four admission cases. It covers the
+Player 2 height window and standing bit after a changed Player 1 pose,
+the unchanged-pose height limit, and the negative object-control
+rejection. The Sonic+Tails segment observes Player 2's capture,
+despawn, and re-entry.
+
+## Wire cage horizontal lifetime (2026-12-02)
+
+`TestFbzWireCages#wireCageKeepsItsSlotWhenTheCameraMovesVerticallyAway`
+checks the lifetime with an empty cage outside the vertical viewport.
+`Delete_Sprite_If_Not_In_Range` (sonic3k.asm:37341-37358) tests the coarse
+horizontal distance after player processing. The replay moves the camera
+far enough vertically to exercise the retained cage and Sonic's return
+into its capture range.
+
+## Elevator left-side stop (2026-12-02)
+
+`TestFbzElevatorObjectManagerIntegration#descendingCarClearsGroundSpeedForAnAirborneZeroXSpeedLeftContact`
+runs the car's sloped solid through the object loop. It covers the
+horizontal separation, clearing both speed words with zero incoming X
+velocity, and preserving the airborne state and Y velocity. The
+Sonic+Tails segment observes the same contact while Tails is falling.
+
+## Upright spike damage after the offscreen solid skip (2026-12-02)
+
+`TestSonic3kSpikeObjectInstance#uprightSpikesReadRetainedSidekickStandingBitAfterSkippedSolid`
+covers a jumping Tails with a live standing bit. Below the viewport,
+the spike's solid pass skips Tails and the retained bit admits the
+damage routine, including its subpixel Y rewind. On-screen Tails
+clears the bit during the solid pass. The Sonic+Tails segment observes
+the offscreen case in the native route.

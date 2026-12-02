@@ -11,6 +11,7 @@ import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.StubObjectServices;
 import com.openggf.level.objects.SolidContact;
@@ -18,6 +19,7 @@ import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tools.Sonic3kObjectProfile;
 import org.mockito.MockedStatic;
 import org.junit.jupiter.api.BeforeEach;
@@ -155,8 +157,7 @@ class TestS3kIczPathFollowPlatformObject {
     @Test
     void subtypeTwoPushTriggerStartsRightWhenPushedFromLeftAfterRomDelay() {
         IczPathFollowPlatformObjectInstance platform = create(2);
-        PlayableEntity player = mock(PlayableEntity.class);
-        when(player.getCentreX()).thenReturn((short) 0x1180);
+        AbstractPlayableSprite player = pushingMain(0x1180);
 
         for (int frame = 0; frame < 16; frame++) {
             platform.onSolidContact(player, pushingContact(), frame);
@@ -168,10 +169,33 @@ class TestS3kIczPathFollowPlatformObject {
     }
 
     @Test
+    void pushContactWithoutHorizontalInputResetsTheActivationCounter() {
+        IczPathFollowPlatformObjectInstance platform = create(2);
+        AbstractPlayableSprite player = pushingMain(0x1280);
+        for (int frame = 0; frame < 15; frame++) {
+            platform.onSolidContact(player, pushingContact(), frame);
+            platform.update(frame, player);
+        }
+        when(player.isLeftPressed()).thenReturn(false);
+        platform.onSolidContact(player, pushingContact(), 15);
+        platform.update(15, player);
+        assertEquals(0x06, platform.getRoutineByteForTesting());
+
+        when(player.isLeftPressed()).thenReturn(true);
+        for (int frame = 16; frame < 31; frame++) {
+            platform.onSolidContact(player, pushingContact(), frame);
+            platform.update(frame, player);
+        }
+        assertEquals(0x06, platform.getRoutineByteForTesting());
+        platform.onSolidContact(player, pushingContact(), 31);
+        platform.update(31, player);
+        assertEquals(0x08, platform.getRoutineByteForTesting());
+    }
+
+    @Test
     void floorFollowUsesRomSlopeAcceleration() {
         IczPathFollowPlatformObjectInstance platform = create(2);
-        PlayableEntity player = mock(PlayableEntity.class);
-        when(player.getCentreX()).thenReturn((short) 0x1180);
+        AbstractPlayableSprite player = pushingMain(0x1180);
 
         for (int frame = 0; frame < 16; frame++) {
             platform.onSolidContact(player, pushingContact(), frame);
@@ -193,8 +217,7 @@ class TestS3kIczPathFollowPlatformObject {
     @Test
     void floorFollowClearsOddRomFloorAnglesBeforeAcceleration() {
         IczPathFollowPlatformObjectInstance platform = create(2);
-        PlayableEntity player = mock(PlayableEntity.class);
-        when(player.getCentreX()).thenReturn((short) 0x1180);
+        AbstractPlayableSprite player = pushingMain(0x1180);
 
         for (int frame = 0; frame < 16; frame++) {
             platform.onSolidContact(player, pushingContact(), frame);
@@ -216,8 +239,7 @@ class TestS3kIczPathFollowPlatformObject {
     @Test
     void floorFollowLeftWallStopDoesNotShiftX() {
         IczPathFollowPlatformObjectInstance platform = create(2);
-        PlayableEntity player = mock(PlayableEntity.class);
-        when(player.getCentreX()).thenReturn((short) 0x1280);
+        AbstractPlayableSprite player = pushingMain(0x1280);
 
         for (int frame = 0; frame < 16; frame++) {
             platform.onSolidContact(player, pushingContact(), frame);
@@ -244,14 +266,18 @@ class TestS3kIczPathFollowPlatformObject {
     void floorFollowRightWallStopDestroysSubtypeTwoAndSpawnsSpring() {
         ObjectManager objectManager = mock(ObjectManager.class);
         IczPathFollowPlatformObjectInstance platform = create(2);
+        AbstractPlayableSprite player = pushingMain(0x1180);
         platform.setServices(new StubObjectServices() {
+            @Override
+            public ObjectPlayerQuery playerQuery() {
+                return new ObjectPlayerQuery(() -> player, java.util.List::of);
+            }
+
             @Override
             public ObjectManager objectManager() {
                 return objectManager;
             }
         });
-        PlayableEntity player = mock(PlayableEntity.class);
-        when(player.getCentreX()).thenReturn((short) 0x1180);
 
         for (int frame = 0; frame < 16; frame++) {
             platform.onSolidContact(player, pushingContact(), frame);
@@ -290,8 +316,7 @@ class TestS3kIczPathFollowPlatformObject {
     @Test
     void fallingWallStopAppliesWallDistanceAndContinuesFalling() {
         IczPathFollowPlatformObjectInstance platform = create(2);
-        PlayableEntity player = mock(PlayableEntity.class);
-        when(player.getCentreX()).thenReturn((short) 0x1180);
+        AbstractPlayableSprite player = pushingMain(0x1180);
 
         for (int frame = 0; frame < 16; frame++) {
             platform.onSolidContact(player, pushingContact(), frame);
@@ -340,14 +365,18 @@ class TestS3kIczPathFollowPlatformObject {
         IczPathFollowPlatformObjectInstance platform = new IczPathFollowPlatformObjectInstance(
                 new ObjectSpawn(0x1200, 0x0807, Sonic3kObjectIds.ICZ_PATH_FOLLOW_PLATFORM,
                         2, 0, false, 0));
+        AbstractPlayableSprite player = pushingMain(0x1180);
         platform.setServices(new StubObjectServices() {
+            @Override
+            public ObjectPlayerQuery playerQuery() {
+                return new ObjectPlayerQuery(() -> player, java.util.List::of);
+            }
+
             @Override
             public Camera camera() {
                 return camera;
             }
         });
-        PlayableEntity player = mock(PlayableEntity.class);
-        when(player.getCentreX()).thenReturn((short) 0x1180);
 
         for (int frame = 0; frame < 16; frame++) {
             platform.onSolidContact(player, pushingContact(), frame);
@@ -370,14 +399,18 @@ class TestS3kIczPathFollowPlatformObject {
     void movingPlatformRequestsFastVerticalCameraScrollWhenRidden() {
         Camera camera = mock(Camera.class);
         IczPathFollowPlatformObjectInstance platform = create(2);
+        AbstractPlayableSprite player = pushingMain(0x1180);
         platform.setServices(new StubObjectServices() {
+            @Override
+            public ObjectPlayerQuery playerQuery() {
+                return new ObjectPlayerQuery(() -> player, java.util.List::of);
+            }
+
             @Override
             public Camera camera() {
                 return camera;
             }
         });
-        PlayableEntity player = mock(PlayableEntity.class);
-        when(player.getCentreX()).thenReturn((short) 0x1180);
 
         for (int frame = 0; frame < 16; frame++) {
             platform.onSolidContact(player, riddenPushingContact(), frame);
@@ -464,6 +497,14 @@ class TestS3kIczPathFollowPlatformObject {
 
     private static SolidContact standingContact() {
         return new SolidContact(true, false, false, true, false);
+    }
+
+    private static AbstractPlayableSprite pushingMain(int x) {
+        AbstractPlayableSprite player = mock(AbstractPlayableSprite.class);
+        when(player.getCentreX()).thenReturn((short) x);
+        when(player.isLeftPressed()).thenReturn(x > 0x1200);
+        when(player.isRightPressed()).thenReturn(x < 0x1200);
+        return player;
     }
 
     private static SolidContact pushingContact() {
