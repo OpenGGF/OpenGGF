@@ -1407,3 +1407,17 @@ positive-control landing, the later spray throw, and the final active pass
 on either descent or defeat. `TestS3kHczEndBossGraphRewind` checks the exact
 restored spray-to-platform reference. The HCZ4 standalone segment matches
 the positive-control landing and the defeat throw.
+
+## Spinning-column animation handoff (2026-12-02)
+
+`TestS3kHczSpinningColumn` checks that capture publishes the twist mapping
+while preserving the rider's animation frame index and timer. Its jump-release
+check still follows the native launch path. On the original Sonic and Tails
+movie, Tails recaptures into a retiring column with his Walk script active and
+resumes the same script phase on the next player pass.
+
+With the retained-results handoff from `af7bede766` composed in, the standalone
+Sonic and Tails HCZ2 replay compares all 14,149 keys on its 14,208-row gate and
+matches every comparison. This adds evidence for one cross-act team and route.
+Viewport, donor, roster, lifecycle, and native presentation breadth remain
+open. [Replay evidence](../../../status/trace-frontier-log.md#2026-12-02--hcz-spinning-column-preserves-the-animation-cursor).

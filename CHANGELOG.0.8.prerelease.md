@@ -50,7 +50,21 @@ under the matching area heading; see the
 
 - **Carnival Night** keeps the miniboss arena camera bounds through the Act 2
   reload and starts opening the camera on the next object pass after the
-  title-card handoff.
+  title-card handoff. The first Act 2 Knuckles cutscene begins easing its
+  camera bounds as Knuckles leaves, and its camera workers survive rewind.
+  Cutscene buttons release their object slots at the native range boundary,
+  preserving the allocation order for later objects and spilled rings.
+  Trace replay now compares complete gameplay rows where a Tails animation
+  restart publishes the same sprite mapping twice.
+  Cylinders preserve their last native rider update when they leave the
+  camera's object range.
+  The spiral tube preserves controller history and separate pad locks while
+  it carries riders.
+  Tails can duck while slowing down during a movement lock and returns to
+  his walking animation when Down and both horizontal directions are clear.
+
+- **Sonic 3 & Knuckles path markers** apply collision and sprite priority
+  changes from their loaded object slots.
 
 - **Mutator Lab for Sonic CD** opens on the verified USA disc and starts a fresh
   Palmtree Panic run. It exposes ordinary-level pacing, player presentation,
@@ -672,7 +686,9 @@ under the matching area heading; see the
   on the boss-defeat pass. A dying player's old pushing pose clears when
   a solid block moves beyond its contact bounds. Saved returns reserve the
   title card's object slots before placement, and spinning columns use their
-  original anchor to retire. This preserves bridge and wall contact order.
+  original anchor to retire. This preserves bridge and wall contact order. Sonic and
+  Tails resume their animation from the correct frame after a spinning
+  column releases them.
 
 - **Hydrocity Act 2 cutscene exit:** Knuckles uses the previous render pass to
   leave the scene. Two gradual camera workers restore the vertical and
@@ -1216,6 +1232,9 @@ under the matching area heading; see the
   An object-system reset (the trace-replay start, among others) dropped the
   ring slots' link to the object pass. The link now survives resets. This
   regressed in 0.7.
+
+- **Carnival Night lightning hazards:** The Lightning Shield protects the
+  player from the miniboss's coil sparks and Sparkle's electric attacks.
 
 - **Keyboard in the Create Room form:** the room-access form claimed the
   keyboard for typing whenever it was open, which hid the arrow keys from its

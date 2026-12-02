@@ -34,7 +34,7 @@ class TestCnzSpiralTubeMultiSidekick {
 
         for (TestablePlayableSprite player : List.of(main, nativeP2, extensionOne, extensionTwo)) {
             assertTrue(player.isObjectControlled(), player.getCode() + " must capture independently");
-            assertTrue(player.isControlLocked());
+            assertFalse(player.isControlLocked(), "object_control=$81 leaves the pad lock clear");
         }
         assertTrue(tube.isPersistent());
 
@@ -66,10 +66,12 @@ class TestCnzSpiralTubeMultiSidekick {
         assertFalse(omitted.isControlLocked());
         assertTrue(retained.isObjectControlled(), "other riders must remain independently active");
 
+        nativeP2.setControlLocked(true);
         tube.onUnload();
         for (TestablePlayableSprite player : List.of(main, nativeP2, retained)) {
             assertFalse(player.isObjectControlled(), "unload must release every owned rider identity");
-            assertFalse(player.isControlLocked());
+            assertEquals(player == nativeP2, player.isControlLocked(),
+                    "cleanup preserves controller locks owned by another routine");
         }
     }
 
@@ -95,7 +97,7 @@ class TestCnzSpiralTubeMultiSidekick {
 
         assertFalse(newExtension.isObjectControlled(),
                 "restored extension state must relink and clean the restored identity");
-        assertFalse(newExtension.isControlLocked());
+        assertTrue(newExtension.isControlLocked(), "rewound ownership retains the separate controller lock");
     }
 
     private static CnzSpiralTubeInstance tube(

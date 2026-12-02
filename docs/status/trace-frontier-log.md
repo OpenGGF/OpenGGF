@@ -131557,3 +131557,439 @@ transition. Its comparison report matches the read-only observation.
 SOZ2 matched all 30,176 compared rows and AIZ opening matched all 2,290.
 The forest-loop and slot witnesses passed, with zero skips or execution
 errors in the selection.
+
+## 2026-12-01 — CNZ path markers require a live object slot
+
+Lane L9, tested `d60ae257ad` plus the ownership policy adapted from
+`1a9c459e83`, with Java 25 and the verified locked-on ROM. The regression
+places a horizontal marker in the load cursor's X window below the Y band.
+It checks that crossing an unallocated placement leaves Tails on the original
+collision path and that a crossing after the object loads writes the path and
+priority. The decorated-registry check covers forwarding the stock policy.
+
+`loc_1BA92` (sonic3k.asm:37891-37913) defers a placement outside the native
+camera-Y band. `loc_1CEF2` (sonic3k.asm:39937-39946) runs the horizontal
+marker from its allocated slot. At trace frame 2675 the engine's player
+tail evaluated the unloaded `$0F80,$0908` marker through the placement
+fallback and changed Tails' solidity bits from `$0C/$0D` to `$0E/$0F`.
+The observer matched that row by Tails' position and the camera coordinates
+and found no live marker. The read-only prefix stopped after the frontier,
+so its hardware timing close reported the later edges it did not consume.
+The complete baseline is the previous checkpoint's full segment report.
+
+At trace frame 2695, BizHawk 2.11 on the original BK2 input 134565 enters
+`loc_15538` (sonic3k.asm:29064-29079) with the primary path, camera
+`$0FE9,$0631` at dispatch, Tails at `$0FFA.1500,$090D.8A00`, and velocity
+`$044F,-$0530`. The right probe resolves the resident descriptor `$34B8`.
+`loc_F56A` (sonic3k.asm:19622-19633) backs into the previous tile and
+returns `-$5`. The ROM resolves X to `$0FF5` and clears X speed before
+the ceiling probe. The engine on the secondary path left X at `$0FFA`
+and stopped on the ceiling instead.
+
+The full `-Ptrace-segments` selection ran 119 cases with two replay assertion
+failures, zero errors and zero skips. All 117 focused cases passed, including
+60 S3K keep-green cases. `TestS3kSonicTailsCnzSegmentTraceReplay` advances
+from frame 2695 (`tails_y_speed` `-$0530/$0000`) to frame 6817
+(`tails_cpu_ctrl2_held` `$08/$18`). Grouped errors fall from 9,250 to 3,491
+and divergent frame/field pairs from 900,387 to 615,173. Both runs compare
+36,511 frame keys and complete the 36,644-row gate. The zone slice retains
+exactly five grouped errors, first at frame 22003 (camera X `$1D01/$1D00`),
+with the same 39,877 frame keys and complete 40,064-row gate. Maven ran for
+2m 1s after the shared resource queue and a 274s Maven-slot wait.
+
+The companion `-Ptrace-replay` selection ran 27 cases with the same one
+replay assertion failure, zero errors and zero skips. The full error list is
+identical to the baseline (3,930 groups from frame 26099, camera X
+`$1D01/$1D00`). Both compare 42,242 frame keys and complete the 42,253-row
+gate. Maven ran for 1m 52s after the shared resource queue and a 117s
+Maven-slot wait. The wrapper found the required S3K ROM for both selections.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsCnzSegmentTraceReplay,TestS3kCnzZoneSliceTraceReplay,TestS3kCnzAct1EventFlow,TestPlaneSwitcherStateIsolation,TestModObjectKeyRegistry,TestObjectManagerVerticalPlacement,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-path-slot/segments/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-path-slot/segments/trace test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS3kCnzTraceReplay' \
+  -Dopenggf.surefire.reports=target/l9/cnz-path-slot/replay/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-path-slot/replay/trace test -B
+```
+
+## 2026-12-01 — CNZ Knuckles cutscene opens the camera in the exit pass
+
+Lane L9, `0f066dad56` plus the cutscene ownership repair adapted from
+`707993eb7c`. Both CNZ references record the first Knuckles cutscene's
+minimum-X and maximum-X workers entering slots 25 and 26 at the exit
+boundary (zone slice frame 22000 and release replay frame 26096). The
+camera stays at `$1D00` for those samples and the next two, then moves to
+`$1D01` at frames 22003 and 26099 respectively. These are comparison frame
+keys, separate from the aux VBlank keys 21991 and 26089 at worker entry.
+
+`loc_623FE` (sonic3k.asm:129209-129216) calls `CreateChild1_Normal`
+(sonic3k.asm:177015-177045), which allocates after the current sprite in
+`ChildObjDat_66568` order (sonic3k.asm:135034-135041) and stops at the first
+allocation failure. The caller then writes the stored maximum-Y target.
+Workers admitted after Knuckles can run in the exit pass. The engine's
+first-free allocation allowed them into already-visited slots.
+`Obj_IncLevEndXGradual` (sonic3k.asm:178250-178262) adds `$4000` per update,
+so the omitted exit dispatch shifts the first integer step. The focused
+fixture leaves earlier slots available, checks the three siblings in native
+order above Knuckles, and measures their accumulator before and after
+rewind and another forward pass.
+
+The first focused run proved the slot order and first integer step, then lost
+all three siblings on population restore. `CnzEndBossBoundaryController`
+implemented a custom recreation method whose required probe could not be
+constructed. The worker now uses `SpawnRewindRecreatable` with its captured
+`ObjectSpawn` subtype for the axis and its raw Y word for the target. The
+witness checks the restored slots and `$4000` accumulators and replays the first
+pixel of motion. It also checks the active gameplay registry restores the
+workers after the cutscene parent retires.
+
+The final `trace-segments` run completed its selection with 117 passing
+cases and three inherited replay assertions, zero execution errors and
+zero skips. Passing controls include all 31 cutscene cases, six end-boss
+graph rewind cases, and the 60 S3K keep-green cases. Maven ran for 2m 7s
+following the shared resource queue and a 319s Maven-slot wait.
+
+- `TestS3kCnzZoneSliceTraceReplay` advances from frame 22003 (camera X
+  `$1D01/$1D00`) to frame 30487 (Tails mapping `$0008/$0007`). Exactly 13
+  camera field/row mismatches were removed. No new field/row mismatches
+  appeared. Five groups become four. Both runs compared 39,877 keys and
+  completed the 40,064-row gate.
+- `TestS3kSonicTailsCnzSegmentTraceReplay` still has the same 3,491 groups
+  from frame 6817, on 36,511 compared keys and the complete 36,644-row gate.
+- The AIZ opening Sonic+Tails spot-check passes all 2,290 rows. HCZ2 has
+  exactly the same 26 groups and 62 divergent field/row pairs as its saved
+  pre-path baseline at `a577d88513`. It still starts at frame 6640 (Sonic
+  animation `$13/$05`) and compares 14,149 keys on the complete 14,208-row
+  gate. Those two leaf checks supplement the bundle's wider coverage.
+
+The companion `trace-replay` selection retains the same 26 passing cases
+and one strict replay assertion, zero skips and zero execution errors.
+`TestS3kCnzTraceReplay` advances from frame 26099 (camera X `$1D01/$1D00`)
+to frame 39785 (rings `1/0`). Its 3,930 groups and 402,046 differing
+field/row pairs reduce to one ring field on one row. That pair was already
+within the prior rings span at frames 39673–42252. Both runs have 42,242
+compared keys, the full 42,253-row gate, and no comparison warnings. Maven
+ran for 1m 56s following the shared resource queue and a 309s Maven-slot
+wait. Both invocations found the required ROM.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestCutsceneKnucklesCnz2Instance,TestCnzEndBossBoundaryController,TestS3kCnzEndBossGraphRewind,TestS3kCnz2KnucklesEventAdmission,TestS3kCnzAct1EventFlow,TestS3kCnzZoneSliceTraceReplay,TestS3kSonicTailsCnzSegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-knuckles-final/segments/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-knuckles-final/segments/trace test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS3kCnzTraceReplay' \
+  -Dopenggf.surefire.reports=target/l9/cnz-knuckles-final/replay/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-knuckles-final/replay/trace test -B
+```
+
+## 2026-12-01 — CNZ cutscene button releases the spill slot
+
+The release replay's last difference at frame 39785 is the ring count.
+The original movie and the engine agree on Sonic's position, pickup timer,
+and occupied collision-list length. In a matched object-slot census at
+V-int `$A725`, the engine still holds the first Knuckles cutscene button
+at `$1E00,$033C` in slot 11. Native slot 11 holds a hidden monitor there
+in the boss approach, and the later occupied native slots through the
+boss graph all have their engine counterparts one slot higher.
+
+`loc_65C04` (sonic3k.asm:133993-134010) runs the unpressed button's
+`Sprite_OnScreen_Test` tail, which frees the slot and clears its placement
+bit when the native coarse-X range expires. Once pressed, the button
+clears its respawn address and switches to `loc_65C50`
+(sonic3k.asm:134021-134022). That routine uses `Sprite_CheckDelete`
+(sonic3k.asm:179030-179048) to schedule deletion for the next dispatch.
+The CNZ button now executes both tails in its own slot. The focused lifetime
+tests cover immediate unpressed retirement and recreation, and pressed
+retirement with the original placement latched.
+
+The spill ring with X velocity `-$62` is born in native slot 54 at
+V-int `$A726`. The stale button put the same ring in engine slot 55.
+That shifts the slot-phased `loc_1A75C` floor probe
+(sonic3k.asm:35664-35696) from V-int `$A749` to `$A74A`. The earlier
+bounce puts the ring at the edge of Sonic's pickup box on frame 39785.
+`Touch_Width` (sonic3k.asm:20710-20727) admits that contact.
+
+On `56b8300d09` plus the button lifetime change, the complete strict
+`TestS3kCnzTraceReplay` improves from the single frame 39785 ring mismatch
+to zero differences. Both runs compare 42,242 keys on the full 42,253-row
+gate and produce zero comparison warnings. All 27 replay cases and 104
+focused cases pass with zero skips or execution errors, including 60 S3K
+keep-green cases. Both lifetime assertions fail against the compiled
+baseline. The unchanged button graph rewind class passes its four cases
+in a separate isolated component run. The main run used Java 25 and
+found the verified locked-on ROM. Machine admission took about 44 minutes,
+Maven admission took 334 seconds, and Maven ran for 3m 02s.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS3kCnzTraceReplay,TestCnz2CutsceneButtonInstance,TestS3kCnzWaterHelpersHeadless,TestCutsceneKnucklesCnz2Instance,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-ring-final/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-ring-final/trace test -B
+```
+
+## 2026-12-02 — CNZ compares the repeated Tails Walk mapping
+
+The old replay classifier interpreted a repeated mapping after Duck as an
+interrupted Tails animation call. The stock CNZ zone slice shows a complete
+pass in the original movie. The cylinder clears its P2 pushing bit on frame
+30485 and writes the adjacent animation bytes through `loc_1E0A2`
+(sonic3k.asm:41557-41577). Tails ends that pass with `anim=$00`,
+`prev_anim=$01`, mapping `$07`, index 1, and timer 7. The next pass calls
+`Animate_Tails` through `loc_138C8` (sonic3k.asm:26291-26296),
+resets the script in `Animate_Tails_Part2` (sonic3k.asm:29396-29404),
+and publishes `$07` again through `loc_159A4`
+(sonic3k.asm:29534-29547). The original BK2 executes that callback at input
+128538 with level counter `$76F2`, index 0, and timer 0. At the end of the
+pass, the index is 1 and the timer is 7. Frame 30487 then publishes `$08`.
+The standalone source BK2 independently repeats the same sequence with
+cylinder slot 16. Its original input 160865 reaches `loc_159A4` at level
+counter `$7143`, ends with mapping `$07`, index 1, and timer 7, and
+publishes `$08` on frame 28996. Both native captures use BizHawk 2.11
+and the verified locked-on ROM.
+
+The phase audit inspects 1,861,709 raw rows across all 198 schema-5 S3K
+primary-level physics payloads in the committed trace tree. It first applies
+the removed classifier's necessary physics and animation predicates using
+the runtime CSV parser. It then loads complete fixture data for every match
+and diffs the actual old and new phase and expected-comparison output for
+every row. There are exactly two changed rows.
+
+| Fixture | Raw row | Phase change | Comparison change |
+| --- | ---: | --- | --- |
+| `s3k/cnz_completerun` | 30486 | Inferred animation hold → full level frame | Adds raw row 30486 |
+| `s3k/runs/s3k-sonic-tails-complete-emeralds/cnz` | 28995 | Inferred animation hold → full level frame | Adds raw row 28995 |
+
+All other phase rows retain their comparison eligibility. Every existing
+expected comparison on the two affected fixtures retains its original row
+and values.
+
+The harness-only selection over `436d8719b5` runs 66 cases with zero skips
+and zero execution errors. The two focused scheduling checks and all 60
+S3K keep-green cases pass. The updated policy assertion fails against the
+old classifier, which returns the inferred hold on frame 30486. The AIZ
+and HCZ2 reports are identical to their matched baselines. HCZ2 retains
+its existing frame 6640 assertion.
+
+The CNZ slice compares 39,878 keys on the same 40,064-row gate, up from
+39,877. The restored comparison matches. Frames 30487 and 30495 match
+Tails' mapping, leaving only `tails_air` and `tails_status_byte` on
+frame 31217. The standalone compares 36,512 keys on the same 36,644-row
+gate, up from 36,511. It retains its frame 6817 assertion and exposes 30
+field differences on the newly compared frame 28995, amid the existing
+later route divergence. The set of differing field/row pairs on all
+previously compared standalone rows is identical. All four replay gates
+complete with zero comparison warnings.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kCnzZoneSliceTraceReplay,TestS3kSonicTailsCnzSegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestTraceReplayStartPositionPolicy#s3kCompleteRowDispatchesSidekickWalkEvenWhenItsMappingRepeats,TestBuildToolingGuard#traceReplaySchedulingDoesNotInferPhaseFromFirstRowOutcomeValues,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-resume-hold/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-resume-hold/trace test -B
+```
+
+## 2026-12-02 — CNZ cylinder keeps the native rider write on retirement
+
+At raw frame 31217 in the CNZ zone slice, original BK2 input 129269
+executes Tails with status `$0B` and object control `$00`. Cylinder
+slot 6 still holds `loc_32188`. Its retained P2 standing bit admits a
+capture through `loc_324E2` (sonic3k.asm:68042-68057), clearing air and
+writing object control `$03`. At the end of the row, Tails has status
+`$09` and the cylinder slot is empty. On the next row the native Tails
+CPU moves him to `$7F00,$0000` and writes status `$02` and object control
+`$81`. The native capture was taken in BizHawk 2.11 with the verified
+locked-on ROM.
+
+The cylinder now calls its existing solid helper at the native checkpoint
+in `loc_32188` (sonic3k.asm:67701-67726) and evaluates its saved placement
+X at the `loc_321D8` tail. `Sprite_OnScreen_Test2`
+(sonic3k.asm:37321-37336) clears placement and frees the slot, preserving
+the native riders' same-pass writes. Ordinary unload still cleans up
+owned riders, and the range retirement also cleans up extension riders.
+The focused real-manager test reproduces and checks the native capture
+and retirement boundary.
+
+The completed December 1 runs on `436d8719b5` plus the exact harness and
+cylinder sources qualify this checkpoint. The resumed harness-only run
+provides the comparison against `e699e544ae`. Adding the cylinder
+change removes the two fields on frame 31217 and matches every comparison
+on the same 39,878-key, 40,064-row gate. The standalone CNZ, AIZ, HCZ2
+and release replay reports are identical to their matched controls.
+The segment selection passes 138 of 140 cases, including 60 S3K
+keep-greens. The standalone CNZ and HCZ2 assertions remain. All 27
+release cases pass. Both selections find the verified S3K ROM and
+finish with zero execution errors or skips. The isolated cylinder
+assertion fails with the earlier unload behavior.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kCnzZoneSliceTraceReplay,TestS3kSonicTailsCnzSegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestCnzCylinderInstance,TestS3kCnzDirectedTraversalHeadless,TestS3kCnzHczRiderRewindMaps,TestTraceReplayStartPositionPolicy#s3kCompleteRowDispatchesSidekickWalkEvenWhenItsMappingRepeats,TestBuildToolingGuard#traceReplaySchedulingDoesNotInferPhaseFromFirstRowOutcomeValues,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-slice-final/segments/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-slice-final/segments/trace test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS3kCnzTraceReplay' \
+  -Dopenggf.surefire.reports=target/l9/cnz-slice-final/replay/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-slice-final/replay/trace test -B
+```
+
+## 2026-12-02 — CNZ spiral tube leaves the pad lock with its owner
+
+During the standalone CNZ traversal, native Sonic carries object control
+`$81` with `Ctrl_1_locked=0`. Slot 6 holds the spiral tube at
+`$13C0,$0150`. Raw input loses bit `$10` on frame
+6801. Tails' delayed logical input changes from `$18` to `$08` on
+frame 6817 and stays there through frame 6819. The engine carries the
+stale `$18` through all three rows.
+
+`loc_33102` (sonic3k.asm:69137-69175) captures the player using
+`object_control`, and `loc_33260` (sonic3k.asm:69264-69269) clears
+that byte at the route exit. The pad lock continues to govern input
+publication in `loc_10760` (sonic3k.asm:21575-21581).
+`Sonic_RecordPos` (sonic3k.asm:22155-22170) stores that logical word, and
+`loc_13DA6` and `loc_13DD0` (sonic3k.asm:26722-26740) give Tails the
+delayed sample. Tube capture, release and cleanup now leave the separate
+pad lock with its existing owner. The native object-control state still
+suppresses character movement and touch during the ride.
+
+On `dc3f712680` plus the spiral tube change, the complete standalone
+gate compares the same 36,512 keys on all 36,644 scheduled rows. It
+removes the three `tails_cpu_ctrl2_held` field differences on frames
+6817–6819 and advances to frame 8248, `tails_animation_id` `$08/$00`.
+There are zero added differences. Later fields, values, and spans match
+the baseline, with cascading flags recomputed from the new first error.
+The complete CNZ slice report is identical and green. The
+segment selection passes 76 of 77 cases with zero skips and zero
+execution errors. The remaining case is the standalone replay
+assertion. All 60 S3K keep-green tests and all 15 tube and rider rewind
+tests pass. Four focused assertions failed against the old tube behavior.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsCnzSegmentTraceReplay,TestS3kCnzZoneSliceTraceReplay,TestCnzSpiralTubeMultiSidekick,TestS3kCnzTubeTraversalHeadless,TestS3kCnzTraversalPlayerReferenceRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-resume-spiral/segments/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-resume-spiral/segments/trace test -B
+```
+
+All 27 release control cases pass with zero skips or execution errors.
+The release report is identical to its earlier green result at 42,242
+compared keys on the 42,253-row gate. Both invocations find the verified
+locked-on ROM and produce zero comparison warnings. Maven admission takes
+386 seconds for segments and 185 seconds for release after the shared
+machine queue. Maven runs for 2m 03s and 1m 54s respectively.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS3kCnzTraceReplay' \
+  -Dopenggf.surefire.reports=target/l9/cnz-resume-spiral/replay/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-resume-spiral/replay/trace test -B
+```
+
+## 2026-12-02 — HCZ spinning column preserves the animation cursor
+
+At raw frame 9020 of the standalone Sonic and Tails HCZ2 replay, original
+BK2 input 72095 reaches `loc_159A4` (sonic3k.asm:29534-29541) at
+`Level_frame_counter=$2302`. Walk publishes mapping `$08`. Later in the
+same object pass, `HCZSpinningColumn_CapturePlayer`
+(sonic3k.asm:68285-68300) writes Walk `$00`, and `PlayerTwist_UpdateFrame`
+(sonic3k.asm:68126-68141) publishes twist mapping `$55`. The native
+animation cursor and timer are `$01/$07` as the column retires. At frame
+9021, `Animate_Tails` (sonic3k.asm:29393-29410) consumes that cursor and
+publishes `$08` with timer `$06`.
+
+The engine also reset the cursor and timer at capture, so the next Walk
+dispatch returned to `$07`. The capture now leaves script advancement
+and restart to the player animator. The focused spinning-column test
+fails on the old cursor reset and passes with both the native twist
+mapping and the running script state preserved.
+
+The matched scratch composition combines lane parent `0bd8f5df54` with
+the production files from L2 handoff `af7bede766` and preserves the lane's
+CNZ changes in the shared level event manager. Its baseline exactly
+matches L2's standalone report. Removing just the cursor and timer stores
+clears all 18 animation groups, including both the Tails differences from
+9021 and the Sonic differences from 11487. The complete 14,208-row gate
+compares the same 14,149 keys. All 45 differing field/row pairs clear.
+The replay has zero warnings, errors, or skipped tests.
+
+The ordinary lane run passes 74 of 75 cases. All 60 S3K keep-greens, the
+eight column cases, the five rider-map rewind cases, and AIZ pass. The
+lane's standalone HCZ2 assertion stays at frame 6640 until L2's retained
+results work is composed in. It drops from 26 to eight groups and clears
+the same 45 mapping comparisons with no new differences. The complete
+gate, AIZ report and comparison warnings match their controls. Maven
+finds the verified ROMs and reports zero execution errors or skips.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kHczSpinningColumn,TestS3kCnzHczRiderRewindMaps,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/hcz-spin-pose/surefire \
+  -Dopenggf.trace.reports=target/l9/hcz-spin-pose/trace test -B
+```
+
+## 2026-12-02 — Tails' low-speed Duck write survives movement lock
+
+In the standalone Sonic and Tails CNZ movie, BK2 input 140118 is raw
+frame 8248 at `Level_frame_counter=$2039`. The locked-on ROM enters
+`loc_14F94` (sonic3k.asm:28510-28515) with `move_lock=$000B`,
+`Ctrl_2_held_logical=$02`, `D0=$006C`, and status `$01`. At
+`locret_14FA8` the animation has changed from Walk `$00` to Duck `$08`.
+`Animate_Tails` (sonic3k.asm:29393-29417) resets the script cursor and
+timer, then `loc_158C0` (sonic3k.asm:29431-29433) publishes mapping
+`$99`. The move lock is `$000A` by animation dispatch. Tails retains
+Duck through frame 8256 and starts charging a spindash at 8257.
+
+`Tails_Stand_Path` (sonic3k.asm:27551-27567) calls `Tails_Roll` after
+`Tails_InputAcceleration_Path` (sonic3k.asm:27830-27837), whose move-lock
+branch suppresses its pose selection. The movement owner now publishes
+the Duck byte from the CPU player's current ground dispatch.
+`loc_14FAA` (sonic3k.asm:28521-28525) also restores Walk when Down and
+both horizontal directions clear. The focused test fails at the Duck
+write on the parent, fails at the Walk write with the Duck-only draft,
+and passes both with the paired correction.
+
+The independently matched run clears both animation fields on frames
+8248–8256 and advances from frame 8248 to frame 12229, Tails Y
+`$02CC/$02CD`. The same 36,512 keys are compared on the complete
+36,644-row gate. The bounded correction removes 43 differing field/row
+pairs and adds 18, all in the later divergent section. At frame 16700
+the engine's Tails is grounded at `$12D9,$0A0D` with Down alone and
+move lock active. Native Tails is airborne and rolling at
+`$14B8,$0B52` with Right+Down held. On the engine's path, the Duck
+write followed by the neutral Walk write restarts its script cursor.
+That clears 25 later mapping differences and adds 18 mapping
+differences on frames 16788–16789, 16794–16797, and 16800–16811.
+The later path and input already differ in the parent. The bounded
+correction adds no physics or raw-animation differences and moves no
+comparison gate.
+
+The queued Java 25 run on `cd418b5920` plus the pose change used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay`
+with the standalone CNZ, CNZ slice, CNZ release, AIZ and HCZ2 trace classes,
+the new CPU animation check, `TestScriptedVelocityAnimationProfile` and
+the four S3K keep-green classes. It passed 125 of 127 tests with no
+execution errors or skips. The standalone CNZ and inherited HCZ2
+assertions accounted for both failures. The CNZ release (all 27 cases),
+CNZ slice and AIZ control passed. Those three reports and the standalone
+HCZ2 report matched their parent payloads exactly.
+
+## 2026-12-02 — CNZ lightning shield rejects matching spark contact
+
+At standalone CNZ f12406 the held timed-spark implementation exposes the
+native contact. Sonic has secondary status `$21`, and the timed spark's
+reaction byte includes `$20`. `Touch_ChkHurt` (sonic3k.asm:21039-21054)
+returns before damage on that matching bit. The lightning-only change
+also applies to the live CNZ open-coil spark and Sparkle electric children
+that already publish the same reaction bit.
+
+On `7ecdce0fdd` plus the isolated lightning change, the queued
+`-Ptrace-segments,trace-replay` qualification passed 224 tests with zero
+failures, errors or skips. This includes 14 maintained completion cases,
+27 CNZ release replay cases, and the zone slice. The release primary
+and zone-slice comparisons are green at complete gates of 42,242 and
+39,878 compared rows. The new open-spark witness fails on the parent
+with a Lightning Shield and passes with the correction. Fire, basic,
+and unflagged-contact controls pass. The standalone f12406 observation
+depends on the held timed-spark and rebound changes.

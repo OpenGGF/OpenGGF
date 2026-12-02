@@ -1527,7 +1527,10 @@ public class ObjectManager {
         // Sonic 2 Obj03 tracks separate crossover state for MainCharacter and
         // Sidekick (objoff_34 / objoff_35) and updates both each frame.
         if (planeSwitchers != null) {
-            planeSwitchers.update(player, spawn -> !stageplayAllowsPlacement(spawn) || hasInlinePlaneSwitcher(spawn));
+            planeSwitchers.update(player, spawn -> !stageplayAllowsPlacement(spawn)
+                    || registry instanceof PlaneSwitcherSlotPolicy policy
+                            && policy.planeSwitcherRequiresObjectSlot(spawn)
+                    || hasInlinePlaneSwitcher(spawn));
         }
     }
 
