@@ -827,3 +827,14 @@ pass keeps the ride and pushing bit. `loc_1EC6C`
 `loc_1E134` (`sonic3k.asm:41637-41639`) branches to the ordinary
 side result, where `loc_1E06E` (`sonic3k.asm:41533-41545`) sets push.
 The route matrix tracks the broader configuration coverage.
+
+## Leftward air ceiling overlap (2026-12-02)
+
+`TestCollisionSystemAirLanding#s3kLeftwardDeepCeilingChecksRightWallWithoutSeparatingY`
+drives the ordinary S3K terrain solver at the `$14` depth boundary. It
+checks the two ordered wall corrections, the retained Y position and
+velocity, and restoration of the sensor mask. `Player_HitCeiling` and
+`loc_12054` (`sonic3k.asm:24211-24240`) send this overlap to
+`CheckRightWallDist`. Tails reaches the same branch through `loc_154C4`
+and `loc_154EE` (`sonic3k.asm:29007-29036`). The Sonic and Tails segment
+observes the fallback immediately after Sonic walks off the Rockn shell.

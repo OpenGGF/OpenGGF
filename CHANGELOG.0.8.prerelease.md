@@ -31,6 +31,9 @@ under the matching area heading; see the
 - **Tails collects placed rings while riding Sandopolis rappel wires** when
   the object's control permits his touch scan.
 
+- **Leftward jumps into deep ceiling overlaps** in Sonic 3 & Knuckles use
+  the original right-wall check, preserving the player's vertical position.
+
 - **Sonic 3 & Knuckles invisible blocks** keep the original push response
   when a grounded player slips sideways from under an edge.
 

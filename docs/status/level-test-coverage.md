@@ -879,6 +879,8 @@ The SOZ1 [Hyper attack check](../architecture/validation/levels/s3k-soz-act1.md#
 
 The SOZ1 [invisible block check](../architecture/validation/levels/s3k-soz-act1.md#invisible-block-push-while-riding-2026-12-02) covers the block's underside edge and the later Rockn shell ride.
 
+The SOZ1 [leftward air ceiling check](../architecture/validation/levels/s3k-soz-act1.md#leftward-air-ceiling-overlap-2026-12-02) covers right-wall separation at the `$14` depth boundary after Sonic leaves the shell.
+
 SOZ1 Knuckles bonus-route follow-up (2026-10-21): the
 [Act 1 matrix](../architecture/validation/levels/s3k-soz-act1.md#natural-knuckles-glowing-sphere-release-2026-10-21)
 records an independent natural `$1400` title/release/first ordinary input tick

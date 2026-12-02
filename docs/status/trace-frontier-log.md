@@ -125949,3 +125949,41 @@ A cold SOZ terrain probe at `($260A,$053D)` with that sensor enabled
 returns `-21` on both collision paths, giving the cartridge X position
 `$25F5`. The ROM explicitly calls `CheckRightWallDist` from `loc_12054`
 at this boundary (`sonic3k.asm:24232-24240`).
+
+## 2026-12-02 — Sandopolis leftward air ceiling fallback
+
+The S3K terrain policy takes the native right-wall branch when a leftward
+ceiling probe finds depth `$14` or greater. This dispatch admits the
+opposite sensor for one scan. It leaves the quadrant's original mask,
+the Y position and vertical and ground speeds intact. The
+[depth boundary witness](../architecture/validation/levels/s3k-soz-act1.md#leftward-air-ceiling-overlap-2026-12-02)
+fails at the parent's 20-pixel Y correction and passes with the fallback.
+
+On `35d0d4e084` plus `34bb4dfc3e` and `553046da74`, the terrain change
+moves SOZ1 from frame 11909 Y (`$053D/$0553`) to frame 11911 ground speed
+(`$0000/$0038`). Error groups drop from 1,664 to 615 at the same 17,646
+of 17,767 comparison gate. The change removes 132,191 divergent frames
+and fields and adds 2,479 later pairs, starting with Tails' CPU routine
+at frame 13470. SOZ2 still matches all 30,176 compared rows with the
+terrain change, `7d2e04d247` and both dependencies. AIZ opening matches
+2,290 rows with the terrain change. The console witness selection passes
+129 of 129 cases with zero skips, including DEZ reverse gravity and the
+AIZ1 skip and AIZ2 forest-loop controls.
+
+The lane qualification command used Java 25 and the verified S3K ROM.
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestCollisionSystemAirLanding,TestS3kReverseGravityDezCorridor,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-soz-left-fallback \
+  -Dopenggf.trace.reports=target/trace-l8-soz-left-fallback test -B
+```
+
+130 of 132 cases passed with zero skips and zero execution errors. On the
+lane alone, SOZ1 retains the earlier frame 6399 Tails X assertion. It
+falls from 2,381 to 1,835 groups and removes 109,074 pairs while adding
+5,572 later pairs beginning at frame 12015. SOZ2's five frame 28839 and
+later mapping groups are identical on the lane. Both comparison gates
+complete. All selected component cases and the AIZ opening pass.

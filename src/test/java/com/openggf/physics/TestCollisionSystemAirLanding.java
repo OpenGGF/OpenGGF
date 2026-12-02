@@ -337,6 +337,46 @@ class TestCollisionSystemAirLanding {
     }
 
     @Test
+    void s3kLeftwardDeepCeilingChecksRightWallWithoutSeparatingY() {
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        SessionManager.clear();
+        TestEnvironment.activeGameplayMode();
+        Sonic sprite = new Sonic("sonic", (short) 0, (short) 0);
+        sprite.setAir(true);
+        sprite.setCentreX((short) 100);
+        sprite.setCentreY((short) 100);
+        sprite.setXSpeed((short) -0x300);
+        sprite.setYSpeed((short) 0x38);
+        sprite.setGSpeed((short) -0x300);
+        var right = wallSensor(sprite, Direction.RIGHT, -3);
+        right.setActive(false);
+        sprite.setPushSensors(new Sensor[] {wallSensor(sprite, Direction.LEFT, -2), right});
+
+        var ceiling = new SensorResult((byte) 0, (byte) -0x14, 14, Direction.UP);
+        var collision = new CollisionSystem(new StubTerrainCollisionManager(ceiling, null));
+        var landed = new AtomicBoolean();
+        collision.resolveAirCollision(FrameCollisionPlan.terrainOnly(), sprite, landingHandler(landed));
+
+        assertEquals(100, sprite.getCentreY(), "loc_12054 checks the right wall at the $14 boundary");
+        assertEquals(99, sprite.getCentreX(), "Both ordered wall separations write X");
+        assertFalse(right.isActive(), "The opposite scan does not change the quadrant sensor mask");
+        assertEquals(0, sprite.getXSpeed());
+        assertEquals(0x38, sprite.getYSpeed());
+        assertEquals(0x38, sprite.getGSpeed(), "Ground speed comes from the first left-wall hit");
+        assertFalse(landed.get());
+        assertTrue(sprite.getAir());
+    }
+
+    private static Sensor wallSensor(AbstractPlayableSprite sprite, Direction direction, int distance) {
+        return new Sensor(sprite, direction, (byte) 0, (byte) 0, true) {
+            @Override
+            protected SensorResult doScan(short dx, short dy) {
+                return isActive() ? new SensorResult((byte) 0, (byte) distance, 14, direction) : null;
+            }
+        };
+    }
+
+    @Test
     void angledCeilingLandingRunsBubbleShieldBounceBeforeGroundSpeedSample() throws Exception {
         GameModuleRegistry.setCurrent(new Sonic3kGameModule());
         SessionManager.clear();
