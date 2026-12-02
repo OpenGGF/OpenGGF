@@ -4,11 +4,13 @@ import com.openggf.control.InputHandler;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
+import com.openggf.level.objects.NativeLevelExitInternalAccess;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.RecordingFrameDriver;
+import com.openggf.trace.replay.runs.RunLevelLoadCause;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -51,9 +53,9 @@ class TestGameLoopZoneActHandoffS2 {
         level.getLevelGamestate().setRings(42);
 
         Method doZoneAct = GameLoop.class.getDeclaredMethod(
-                "doZoneAct", int.class, int.class, int.class);
+                "doZoneAct", int.class, int.class, int.class, boolean.class);
         doZoneAct.setAccessible(true);
-        doZoneAct.invoke(loop, toZone, toAct, -1);
+        doZoneAct.invoke(loop, toZone, toAct, -1, false);
 
         assertFalse(level.hasPendingFreshLevelTransitionBoundary());
         assertEquals(0, level.getLevelGamestate().getRings());
@@ -61,6 +63,35 @@ class TestGameLoopZoneActHandoffS2 {
         assertEquals(playerY, fixture.sprite().getCentreY() & 0xFFFF, "player y");
         assertEquals(cameraX, GameServices.camera().getX() & 0xFFFF, "camera x");
         assertEquals(cameraY, GameServices.camera().getY() & 0xFFFF, "camera y");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"8, 9, true", "9, 10, true", "8, 9, false"})
+    void completedFadePublishesTheCauseOwnedByItsRequest(int source, int destination, boolean advance) {
+        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_2);
+        HeadlessTestFixture.builder().withZoneAndAct(source, 0).build();
+        var mode = SessionManager.getCurrentGameplayMode();
+        var level = mode.getLevelManager();
+        GameLoop loop = new GameLoop(new InputHandler());
+        loop.changeGameModeWithoutRewindBoundary(GameMode.LEVEL);
+        var loads = mode.runLevelLoads();
+        loads.prime(level);
+
+        if (advance) {
+            NativeLevelExitInternalAccess.requestNamedLevelAdvance(
+                    level.getObjectManager().getObjectServices(), destination, 0);
+        } else {
+            level.requestZoneAndAct(destination, 0, true);
+        }
+        for (int frame = 0; frame < 600 && loads.latest().isEmpty(); frame++) {
+            loop.step();
+        }
+
+        var receipt = loads.latest().orElseThrow();
+        assertEquals(advance ? RunLevelLoadCause.LEVEL_ADVANCE : RunLevelLoadCause.ORDINARY,
+                receipt.cause());
+        assertEquals(destination, level.getCurrentZone());
+        assertEquals(0, level.getCurrentAct());
     }
 
     @ParameterizedTest

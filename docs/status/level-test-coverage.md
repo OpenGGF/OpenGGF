@@ -3050,3 +3050,10 @@ the paused cosine during the flamethrower allocation attempt. The
 exercise distinct contact timings. The existing boss graph rewind tests
 cover the parent and hazard links. Broader viewport, team and donor
 coverage remains open.
+
+The [Sky Chase and Wing Fortress advance checks](trace-frontier-log.md#2026-12-02--s2-tornado-advances-into-wing-fortress-and-death-egg)
+cover named Tornado exits through the production fade and title, an
+ordinary warp control, and the pending request after rewind. The
+Wing Fortress hold witness checks position and both velocities without
+discarding the player's horizontal fraction. Other teams and viewports
+and the strict late dynamic-art edges remain open.

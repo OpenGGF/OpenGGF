@@ -126178,3 +126178,63 @@ with zero skips. Stock HTZ2, complete-emerald HTZ1 and complete-emerald
 HTZ2 matched all 10,166, 7,535 and 8,460 rows respectively. The focused
 selection also covered boss touch response, children, arena exit, art
 and graph rewind.
+
+## 2026-12-02 — S2 Tornado advances into Wing Fortress and Death Egg
+
+The stock campaign reached the correct Wing Fortress load at BK2 229442.
+The ordinary zone/act path published an `ORDINARY` receipt and let the
+headless loop run gameplay during the recorded title interval. The
+strict chain rejected that receipt and stopped at BK2 229542.
+
+`ObjB2_SCZ_Finished` (s2.asm:78988-78991) selects Wing Fortress and
+ends the level. `ObjB2_Start_DEZ` (s2.asm:79312-79319) does the same for
+Death Egg. These native requests now carry their advance intent through
+the existing fade callback and publish the level-advance receipt
+with the destination's title-card load. The pending request retains
+that intent across rewind, and an ordinary request replaces it.
+
+The verified REV01 movie releases the Wing Fortress title on input row
+229618 and the Death Egg title on input row 239442. With the classified
+loads, the chain compares Wing Fortress from BK2 229619 and Death Egg
+from BK2 239443. The isolated change compares all 9,667 Wing Fortress
+rows and all 5,578 Death Egg rows. Death Egg's gameplay report has zero
+differences.
+
+The Wing Fortress chain exposed an X fraction mismatch after the grabber
+had attached Sonic. On frame 8262 the native `$E600` fraction became
+`$0000` in the engine and stayed cleared for 1,405 rows.
+`loc_3ACF2` (s2.asm:79375-79382) clears both velocities and writes only
+the integer X position. The grabber now preserves the fraction.
+
+The strict late art gaps remain visible. The Sky Chase to Wing Fortress
+gap publishes one outgoing completion at BK2 229475 where the ROM
+publishes it at 229454. At the next exit the engine sets the inactive
+flag one object pass early. Native input 239286 still runs the source
+level and publishes mapping frame `$51` before the title load, while the
+engine has already stopped the source level. That gap lacks the two
+outgoing transfer edges.
+
+The prior report of 181,986 gameplay rows counted the failed exit's
+duplicate close of the second Sky Chase observer. The distinct
+pre-advance coverage is 174,375 rows across 26 gameplay segments.
+The new receipts extend coverage to all 189,620 rows across 28
+gameplay segments.
+
+The grabber witness fails on the parent with a zero horizontal fraction
+and passes with the word write. With the corrected grabber, the final
+composition matches every Wing Fortress and Death Egg gameplay row.
+A separate Oil Ocean Act 1 difference in that composition first appears
+at frame 10031. Reverting the two Oil Ocean launcher sources in isolation
+reproduces the same complete report. The matched named-advance control
+without the late lane changes completed Oil Ocean before reaching the
+two new destinations.
+
+The first observed Wing Fortress docking phase difference occurs at BK2
+236788. The native plane advances from its wait phase one pass later.
+`ObjB2_Wait_for_plane` (s2.asm:79143-79154) checks the background X word
+against `$380`. The direct background-word comparison remains open.
+
+The Java 25 Maven run passed 205 focused tests with no skips. The
+composed replay also passed all 20 selected standalone comparisons
+with no skips, including the three stock Metropolis level selects
+and the three complete-emerald Metropolis segments with L3's Obj64 fix.
