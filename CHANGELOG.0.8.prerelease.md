@@ -68,6 +68,8 @@ under the matching area heading; see the
   cloud gets a slot after its body, fireball launchers can fire when their
   sprite still crosses the screen edge, and Fireworm heads start moving on
   the dispatch after they set their initial direction.
+  Sinking rocks start rising as soon as their last rider transfers to
+  another object.
 
 - **Sky Sanctuary** now matches the cartridge's diagonal bridge release,
   rotating-platform jump, retracting-spring contact, arena-camera bounds and GHZ replica chain timing.

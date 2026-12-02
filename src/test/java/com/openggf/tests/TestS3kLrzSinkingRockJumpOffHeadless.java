@@ -92,6 +92,32 @@ class TestS3kLrzSinkingRockJumpOffHeadless {
                 "loc_118AE's +5 only: loc_1DC98 returns d4=0 without MvSonicOnPtfm or loc_1E154's lift");
     }
 
+    @Test
+    void theRockStartsRisingAfterTheSpringTakesOverItsRider() {
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_LRZ, 0)
+                .startPosition((short) 0x1011, (short) 0x034C)
+                .startPositionIsCentre()
+                .build();
+
+        AbstractPlayableSprite player = fixture.sprite();
+        LrzSinkingRockObjectInstance rock = nearestRock(fixture, player);
+        var objects = fixture.runtime().getLevelManager().getObjectManager();
+
+        for (int frame = 0; frame < 90 && player.getYSpeed() != -0x1000; frame++) {
+            fixture.stepFrame(false, false, false, false, false);
+        }
+        assertEquals(-0x1000, player.getYSpeed(), "the spring took over and launched the rider");
+        assertFalse(objects.hasObjectStandingBit(player, rock), "the new ride cleared the rock's bit");
+        int angleOnLaunch = rock.angle();
+        assertTrue(angleOnLaunch > 0, "the rider sank the rock before reaching the spring");
+
+        fixture.stepFrame(false, false, false, false, false);
+
+        assertEquals(angleOnLaunch - 1, rock.angle(),
+                "the next rock dispatch reads the standing bit left by the spring");
+    }
+
     private static LrzSinkingRockObjectInstance nearestRock(HeadlessTestFixture fixture,
             AbstractPlayableSprite player) {
         LrzSinkingRockObjectInstance nearest = null;

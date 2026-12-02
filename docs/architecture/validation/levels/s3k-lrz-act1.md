@@ -100,6 +100,16 @@ The [R7 comparisons](../../../status/trace-frontier-log.md#2026-12-02--s3k-lava-
 cover the corresponding character contacts and record the later frontiers.
 Broader cold routes, viewports, donors and native presentation remain open.
 
+## Sinking-rock rider transfer (2026-12-02)
+
+The sinking rock reads the same standing bit that the solid helpers write.
+The real rock-to-spring route test sees the spring take over the rider and
+checks that the rock rises on its next dispatch. The existing jump-off test
+checks the standing bit survives until the rock's own pass when a player
+jumps. Object and rewind tests seat riders through the manager's bootstrap API.
+The [R7 comparison](../../../status/trace-frontier-log.md#2026-12-02--s3k-lava-reef-sinking-rock-rider-transfer)
+records the observed contact and later route frontier.
+
 ## Sinking-rock art binding correction (2026-09-29)
 
 Base: `dfd74e9791f663279f097b3cb0a52c27f71b3936`, current `develop` worktree.

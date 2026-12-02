@@ -126116,3 +126116,42 @@ All 145 focused cases pass, including 60 S3K keep-green cases and the
 rewind architecture guard. The four replay divergences are the only
 assertion failures among 149 cases, with zero execution errors or skips.
 The log and full reports are in `target/l1-lrz-object-corrections-resume`.
+
+## 2026-12-02 — S3K Lava Reef sinking-rock rider transfer
+
+At frame 2256 of `TestS3kLrzCompleteRunTraceReplay`, the UP spring
+takes over Sonic from the sinking rock. `RideObject_SetRide`
+(sonic3k.asm:42067-42079) clears the rock's standing bit on that
+dispatch. The rock must read the updated bit in `loc_427E2`
+(sonic3k.asm:87962-87973) and rise to $0392 on frame 2257.
+A cached contact left the engine rock at $0393. At the native height,
+Sonic's rising path reaches the first overlap pixel. `loc_1E154`
+(sonic3k.asm:41651-41671) writes his centre Y from $036B to $036E before
+returning on negative Y velocity. The actor's reported Y velocity
+stays $F078.
+
+The rock now reads the live contact-controller bits for both native
+players and any additional engine sidekicks. It keys those bits by
+the live object so a coordinate change preserves their owner. The
+rock-to-spring witness observes the transfer and the following rock dispatch.
+The existing jump-off and rewind cases exercise the complementary
+path, where the bit still belongs to the rock when its next pass begins.
+
+The complete LRZ replay advances from frame 2257 `y` ($036E/$036B)
+to frame 2660 `g_speed` (-$0149/-$0178). It compares 38,637 of 38,755
+planned rows in both runs and reaches the full gate. The change removes
+104,158 divergent field/row pairs and adds 63,652 on already divergent
+rows, for 40,506 fewer pairs overall. Grouped spans rise from 7,956 to
+8,299 as their distribution changes. Both powered Knuckles LRZ leaves
+and the Tails LRZ2 control retain every grouped error and comparison
+count.
+
+The matched base is `794e06476e` with the runtime changes from
+`dd1322c027`, `be901d89cc` and `f810587b13` in both arms.
+The candidate uses Java 25 and `maven_queue.py -Dmse=off -Ptrace-replay-r7`
+with explicit selectors. The 90 cases include 85 passes, four replay
+assertions and the collapsing-bridge catch-inventory assertion. The
+rock unit, art, rewind and live route checks, the rewind architecture
+guard and all 60 S3K keep-green cases pass. There are zero skips,
+execution errors or trace warnings. Reports are in
+`target/l1-sinking-rock-final`.

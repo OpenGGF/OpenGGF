@@ -11,8 +11,6 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
-import com.openggf.level.objects.SolidContact;
-import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SolidRoutineProfile;
@@ -51,7 +49,7 @@ import java.util.List;
  * {@link com.openggf.game.sonic3k.objects.S3kZoneSet}.
  */
 public final class LrzSinkingRockObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, RewindRecreatable,
+        implements SolidObjectProvider, RewindRecreatable,
         RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
 
     // Native block frames move and squash vertically; none defines logical horizontal facing.
@@ -80,11 +78,6 @@ public final class LrzSinkingRockObjectInstance extends AbstractObjectInstance
     private int angle;
 
     private final String artKey;
-
-    private boolean p1Standing;
-    private boolean p2Standing;
-    private boolean p1StandingLatched;
-    private boolean p2StandingLatched;
 
     public LrzSinkingRockObjectInstance(ObjectSpawn spawn) {
         super(spawn, "LRZSinkingRock");
@@ -122,17 +115,10 @@ public final class LrzSinkingRockObjectInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        // SolidObjectFull writes status(a0)'s standing bits at the tail of the ROM routine
-        // (:87984), so loc_427E2 at the head of the next frame reads the bits the PREVIOUS frame
-        // left. The engine runs its solid checkpoint after this method, so the latch reproduces
-        // that one-frame relationship -- the same shape LrzDashElevatorObjectInstance documents.
-        p1StandingLatched = p1Standing;
-        p2StandingLatched = p2Standing;
-        p1Standing = false;
-        p2Standing = false;
-
-        // loc_427E2 (:87962-87968) / loc_427F8 (:87970-87973).
-        if (p1StandingLatched || p2StandingLatched) {
+        // loc_427E2 (sonic3k.asm:87962-87973) reads the live standing bits.
+        // RideObject_SetRide (sonic3k.asm:42067-42079) can clear one after this
+        // rock's checkpoint when a later object takes over the ride.
+        if (hasStandingPlayer(playerEntity)) {
             if (angle != MAX_ANGLE) {
                 angle++;
             }
@@ -145,24 +131,20 @@ public final class LrzSinkingRockObjectInstance extends AbstractObjectInstance
         updateDynamicSpawn(getCentreX(), getCentreY());
     }
 
-    @Override
-    public void onSolidContact(PlayableEntity player, SolidContact contact, int frameCounter) {
-        if (!contact.standing()) {
-            return;
+    private boolean hasStandingPlayer(PlayableEntity player) {
+        var objects = services().objectManager();
+        if (objects == null) {
+            return false;
         }
-        if (player == nativeP2OrNull()) {
-            p2Standing = true;
-        } else {
-            p1Standing = true;
+        if (objects.hasObjectStandingBit(player, this)) {
+            return true;
         }
-    }
-
-    private PlayableEntity nativeP2OrNull() {
-        try {
-            return services().playerQuery().nativeP2OrNull();
-        } catch (Exception e) {
-            return null;
+        for (PlayableEntity sidekick : services().sidekicks()) {
+            if (objects.hasObjectStandingBit(sidekick, this)) {
+                return true;
+            }
         }
+        return false;
     }
 
     @Override
@@ -173,6 +155,13 @@ public final class LrzSinkingRockObjectInstance extends AbstractObjectInstance
     @Override
     public SolidRoutineProfile getSolidRoutineProfile() {
         return SolidRoutineProfile.fullSolid(false);
+    }
+
+    @Override
+    public boolean usesInstanceSolidStateLatchKey() {
+        // loc_42804 (sonic3k.asm:87975-87984) moves y_pos before the solid
+        // helper. Standing belongs to the same status byte as the rock moves.
+        return true;
     }
 
     @Override

@@ -166,6 +166,8 @@ The [Lava Reef Act 1 dispatch record](../architecture/validation/levels/s3k-lrz-
 covers Toxomister cloud allocation, fireball launcher visibility and
 Fireworm initialization. The [Act 2 matrix](../architecture/validation/levels/s3k-lrz-act2.md#shared-hazard-dispatch-2026-12-02)
 records the coverage and remaining breadth for the shared implementations.
+The [sinking-rock transfer record](../architecture/validation/levels/s3k-lrz-act1.md#sinking-rock-rider-transfer-2026-12-02)
+covers the rock-to-spring handoff and the adjacent jump-off and rewind checks.
 
 LRZ title-owned enemy art (2026-11-07): the [submission audit](../architecture/audits/2026-11-07-lrz-enemy-art-submission.md)
 and [Act1](../architecture/validation/levels/s3k-lrz-act1.md) /
