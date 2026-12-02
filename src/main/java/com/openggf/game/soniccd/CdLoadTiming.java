@@ -2,6 +2,8 @@ package com.openggf.game.soniccd;
 
 import com.openggf.data.cd.Iso9660FileSystem;
 import com.openggf.game.soniccd.level.CdStageCatalogue;
+import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.objects.common.CdPlcQueue;
 import com.openggf.game.timing.HardwareServiceBoundary;
 import com.openggf.game.timing.HardwareTimingService;
 import com.openggf.game.timing.HardwareWorkHandle;
@@ -20,16 +22,50 @@ import java.util.Objects;
  * prepared RunMMD entry separately from this initialization clock profile.
  *
  * <p>Both loads are synchronous in the engine: the work is already done when it is submitted. What the profile
- * decides is how many V-INTs it took natively, and the owner of each load counts them: the submission is
- * activated at {@code PRE_MAIN_LOOP} (not an eligible boundary, so no V-INT is counted for it) and then serviced
- * one {@code VINT_SERVICE} at a time until the profile admits it, as {@code .WaitPLC2}'s {@code VSync} loop waits
- * (Level/Main.asm:253-259). Under {@code NONE}, or with no manifest entry, the work is ready at once: 0 V-INTs.
+ * decides is the measured service count. A stage load separates its production-owned waits from the
+ * measurement to estimate the routine-zero interrupts. Under {@code NONE}, or with no manifest entry,
+ * there is no measurement and the stage still accounts for its ordinary waits.
  */
 public final class CdLoadTiming {
     /** Guard against a manifest value no load could take (the longest native stage load is 80). */
     private static final int MAX_VINTS = 3600;
 
     private CdLoadTiming() { }
+
+    /** The prepared stage's post-clear graphics wait and live timing identity. */
+    record StageInitialization(HardwareWorkSubmission submission, int graphicsWaitVInts) {
+        // FadeFromBlack and FadeFromWhite each service $12 before DBF, from d4 = 7*3 through zero.
+        // Level/Palette Fade.asm:23-30,192-199; common/palette_fade.asm:15-22,204-211.
+        private static final int PALETTE_FADE_VINTS = 22;
+
+        int ordinaryVIntsBeforeGameplay() {
+            return graphicsWaitVInts + PALETTE_FADE_VINTS;
+        }
+
+        int routineZeroEstimate(int measuredVInts) {
+            if (measuredVInts == 0) return 0; // Immediate profile or no entry.
+            int estimate = measuredVInts - ordinaryVIntsBeforeGameplay();
+            if (estimate < 0) {
+                throw new IllegalStateException("Sonic CD load profile ends before the ordinary stage waits: "
+                        + measuredVInts + " < " + ordinaryVIntsBeforeGameplay());
+            }
+            return estimate;
+        }
+    }
+
+    static StageInitialization stageInitialization(Iso9660FileSystem.Entry stageFile, byte[] stageProgram,
+                                                    CdStageCatalogue.Entry stage, int queuedPlc) {
+        // .WaitPLC2 services $0C once before ProcessPLCs, even with an empty queue.
+        // Later services decode up to 18 tiles from the active PLC (Level/Main.asm:253-259,860-876;
+        // Level/Functions (General).asm:664-695,704-715).
+        int graphicsWaits = 1;
+        if (queuedPlc >= 0) {
+            graphicsWaits += CdPlcQueue.framesToDrain(
+                    new CdStageImage(stageProgram), stage.plcLists(), queuedPlc, CdPlcQueue.FAST_BATCH);
+        }
+        // The legacy manifest represents an empty queue with PLC key zero.
+        return new StageInitialization(stageLoad(stageFile, Math.max(0, queuedPlc)), graphicsWaits);
+    }
 
     /**
      * A stage load: {@code LevelStart} from {@code .ClearFlowers} (Level/Main.asm:182) to {@code Level_MainLoop}'s
@@ -68,7 +104,8 @@ public final class CdLoadTiming {
      * selects its initial graphics when {@code spawnMode} is set (checkpoint or warp).
      * The indexed path queues the fifth byte of the level data index when the title card
      * is already loaded. See {@code LoadLevelData} (Level/Palmtree Panic/Load Level Data.asm:37-48)
-     * and {@code LoadStageData} (r5/stage_data_load_1a.asm:19-29).
+     * and {@code LoadStageData} (r5/stage_data_load_1a.asm:19-29). Returns -1 for no queue;
+     * the section loader can really queue list zero.
      */
     static int levelStartPlc(byte[] file, CdStageCatalogue.Entry stage, int cameraX,
                              boolean spawnModeSet, boolean titleCardAlreadyLoaded) {
@@ -84,7 +121,8 @@ public final class CdLoadTiming {
             };
             if (sectionPlc >= 0) return sectionPlc;
         }
-        return titleCardAlreadyLoaded ? file[stage.levelDataIndex() + 4] & 0xFF : 0;
+        int indexedPlc = titleCardAlreadyLoaded ? file[stage.levelDataIndex() + 4] & 0xFF : 0;
+        return indexedPlc == 0 ? -1 : indexedPlc;
     }
 
     /**

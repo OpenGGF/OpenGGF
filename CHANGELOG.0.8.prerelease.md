@@ -44,7 +44,9 @@ under the matching area heading; see the
   verification mismatch, so the next session can use live controls.
 
 - **Sonic CD time warps** preserve the original landing height when Sonic
-  arrives curled and lands in the destination period.
+  arrives curled and lands in the destination period. Sonic CD accounts for the stage
+  graphics wait, palette fade and first gameplay interrupt separately from the
+  live estimate for interrupts during initialization.
 
 - Preserve the native title-card owner and its four child slots during cold
   Sonic 3 & Knuckles starts that omit the title presentation.

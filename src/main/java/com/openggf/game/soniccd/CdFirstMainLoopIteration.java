@@ -3,6 +3,9 @@ package com.openggf.game.soniccd;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.LevelGamestate;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
+
+import java.util.List;
 
 /**
  * The one owner of what the level load runs in place of the ROM's level start and first main-loop
@@ -66,11 +69,14 @@ final class CdFirstMainLoopIteration {
                 && !LevelDebugPlacement.freezesLevelTimer(level, GameServices.gameState())) {
             clock.update();
         }
+        // VInt_Done increments after servicing $08 and before the main loop's first object pass
+        // (Level/Main.asm:704-715,397-403).
+        objects.advanceVblaCounter();
         // SpawnObjects and RunObjects: every object's routine 0 (spawned pieces included) in the same pass as
         // ObjSonic_Init, so the loaded state is levelFrames 1 for objects as for Sonic (Level/Main.asm:400-403).
-        com.openggf.level.objects.ObjectManagerInternalAccess.runSpawnerBeforeObjectPass(objects, camera.getX());
+        ObjectManagerInternalAccess.runSpawnerBeforeObjectPass(objects, camera.getX());
         com.openggf.game.soniccd.objects.common.CdFixedObjects.run(objects, player);
-        objects.update(camera.getX(), player, java.util.List.of(), 0);
+        ObjectManagerInternalAccess.runObjectPassAfterVBlank(objects, camera.getX(), player, List.of(), 0, true);
         levelScroll(1);                                  // iteration 1: bsr.w LevelScroll (Level/Main.asm:418)
         var palette = level.getAnimatedPaletteManager();
         if (palette != null && palette != level.getAnimatedPatternManager()) {

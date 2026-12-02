@@ -107,12 +107,12 @@ public final class ObjectManagerInternalAccess {
         manager.completeDeferredPlacement();
     }
 
-    /** Level objects resume in the tail of a wait that already counted its VBlank. */
-    public static void runTitleReleaseObjectPass(ObjectManager manager, int cameraX,
+    /** Run level objects after the owner has already counted the VBlank service. */
+    public static void runObjectPassAfterVBlank(ObjectManager manager, int cameraX,
             com.openggf.game.PlayableEntity player, List<? extends com.openggf.game.PlayableEntity> sidekicks,
-            int touchFrameCounter) {
+            int touchFrameCounter, boolean enableTouchResponses) {
         manager.executeObjectPass(cameraX, player, sidekicks, touchFrameCounter,
-                false, false, false, null);
+                enableTouchResponses, false, false, null);
     }
 
     /** RunObjects was skipped; V-int and placement still belong to their actual owners. */
