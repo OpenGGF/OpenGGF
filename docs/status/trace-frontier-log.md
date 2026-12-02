@@ -134872,3 +134872,14 @@ word under the same `act3_flag` condition as the rings.
 (s2.asm:38929) copies them to the sidekick. Cold S2-family special-stage returns
 import the recorded pair again, which Chemical Plant Act 2 segment 10 needs to
 start on path B. Death restarts and level advances import neither bit.
+
+## 2026-12-02 — Hydrocity random-number order
+
+`TestS3kHczZoneSliceTraceReplay` diverged at f10532 because three objects drew from
+the shared generator differently from the ROM. A slowing fan falls through
+`HCZCGZFan_AdvanceFrame` into its sound and bubble gates (sonic3k.asm:65429-65492).
+`Obj_Bubbler`'s maker (`loc_2FA50`, sonic3k.asm:64588-64686) allocates before drawing
+position and subtype, uses its `$10` render width and clears its respawn bit on
+leaving the window. The miniboss vortex child `loc_6A65C` (sonic3k.asm:139958-139978)
+makes one draw each. The slice passes, with the engine's generator matching the
+recording to f14209.

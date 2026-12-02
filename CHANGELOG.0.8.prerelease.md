@@ -36,6 +36,10 @@ under the matching area heading; see the
   destination screen event applies the bank at the native boundary. Gumball,
   Pachinko and Slots keep the rings of the level they were opened from.
 
+- **Hydrocity** underwater fans release bubbles while they slow down, bubble
+  makers come back when you return to them, and the Act 1 boss's vortex
+  bubbles spread as on the cartridge.
+
 - **Standalone cartridge replays** recover the V-blank counter's high word
   from the segment's position in an uninterrupted power-on recording. Late
   level entries retain the native clock epoch for objects that use it.

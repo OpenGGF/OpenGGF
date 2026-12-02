@@ -1651,11 +1651,14 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         vortexBubbles.removeIf(AbstractObjectInstance::isDestroyed);
         var rng = services().rng();
         for (int i = 0; i < 0x1E; i++) {
-            int bubbleX = vortexCentreX + (byte) rng.nextInt(256);
-            int bubbleY = vortexCentreY + (rng.nextInt(64) - 8);
-            int bubbleFrame = rng.nextInt(4);
-            VortexBubbleChild bubble = spawnChild(() -> new VortexBubbleChild(
-                    bubbleX, bubbleY, bubbleFrame, vortexCentreX, vortexCentreY));
+            // Each child makes one draw: low byte for x, high word for y and
+            // frame (loc_6A65C, sonic3k.asm:139959-139978).
+            VortexBubbleChild bubble = spawnChild(() -> {
+                int random = rng.nextRaw();
+                int high = (random >>> 16) & 0x3F;
+                return new VortexBubbleChild(vortexCentreX + (byte) random,
+                        vortexCentreY + high - 8, high & 3, vortexCentreX, vortexCentreY);
+            });
             if (bubble != null) {
                 bubble.owner = this;
                 vortexBubbles.add(bubble);
