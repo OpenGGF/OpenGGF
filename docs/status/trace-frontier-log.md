@@ -126335,3 +126335,29 @@ cases, including the capsule, rewind, Stageplay, SOZ and guard
 checks and all 60 S3K keep-greens. One strict replay assertion
 remains, with zero skips, execution errors or comparison warnings.
 Reports are in `target/l1-icz-retained-standing`.
+
+## 2026-12-02 — S3K Lava Reef retained title reset
+
+Lava Reef's results SST mutates into the title card at `loc_2DD06`
+(sonic3k.asm:62753-62765). The title clears rings and the timer once
+its pieces stop moving at `loc_2D810` (sonic3k.asm:62260-62287).
+The world-coordinate transition scan now delivers explicitly
+requested carried title timing to screen-space occupants with zero
+offset. Lava Reef opts into the existing title movement gate.
+
+Powered Knuckles LRZ2 advances from frame 6453 rings (89/0) to
+frame 7675 raw animation (`$21/$20`). The 6,496-row diagnostic
+prefix verifies 89 rings through frame 6491 and zero at frame 6492.
+Both full runs complete the gate at 8,825 of 8,945 rows. Groups
+fall from 326 to 285. The fix removes 15,908 field-row differences
+and adds 956 starting at frame 7678 on already red rows. The ICZ2
+control retains its frame 5189 frontier and identical comparison
+coverage and field-row differences.
+
+The Java 25 run uses `67af9fc7ce` with L2 `dd1322c027`, L7
+`be901d89cc` and `f810587b13`, L12 `553046da74`, and the Lava Reef
+handoff changes from `e9a7efaafe` and `d12cd15ca0`. All 96 focused
+checks pass, including the screen-space witness, AIZ and FBZ offset
+controls, hardening guards, rewind, and all 60 S3K keep-greens.
+Both strict replay assertions ran with zero execution errors, skips
+or comparison warnings. Reports are in `target/l1-lrz-title-reset`.

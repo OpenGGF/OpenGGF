@@ -1,5 +1,12 @@
 # S3K Lava Reef Act 2 coverage matrix
 
+Retained title timing (2026-12-02). The Act 1 results object survives the
+seamless reload and becomes the Act 2 title card. The powered Knuckles replay
+verifies that the rings survive the results exit and reset on the title card's
+movement gate. `TestFbzRomWorldPositionContract` checks that the screen-space
+owner receives explicit timing without a coordinate offset. The matched AIZ
+and FBZ offset checks exercise the ordinary transition path.
+
 Title-owned enemy-art batch (2026-11-07): the [LRZ submission audit](../../audits/2026-11-07-lrz-enemy-art-submission.md)
 records the missing native Fireworm-segments/Iwamodoki/Toxomister recipe for both
 acts. `TestLrzEnemyKosOwner` proves admission, ROM order/destinations, completion

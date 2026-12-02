@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.events;
 
 import com.openggf.camera.Camera;
 import com.openggf.game.RuntimeArtAdmissionPolicy;
+import com.openggf.game.TitleCardResetGates;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kLevel;
@@ -475,6 +476,10 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
                 // loc_56CAA allocates no Obj_TitleCard. loc_56BD2 already queued
                 // the act's secondary art and PLC before reaching this reload.
                 .showInLevelTitleCard(false)
+                // The carried results owner becomes Obj_TitleCard at loc_2DD06
+                // (sonic3k.asm:62753-62765). Its movement gate owns the reset.
+                .resetLevelGamestateAtInLevelTitleCardDisplay(true)
+                .inLevelTitleCardResetAdditionalDispatches(TitleCardResetGates.NATIVE_WAIT_GATE)
                 // loc_56CAA (sonic3k.asm:115393-115406) reloads the level and solids.
                 // The resident enemy art stays in place.
                 .runtimeArtAdmissionPolicy(RuntimeArtAdmissionPolicy.PRESERVE_CURRENT)
