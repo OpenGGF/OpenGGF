@@ -152,6 +152,39 @@ class TestSozBadnikProduction {
         assertTrue(player.getPushing(), "the later shell ride preserves the earlier block's push");
     }
 
+    @ParameterizedTest
+    @CsvSource({"3,0", "0,56"})
+    void rocknShellLeftContactStopsInertiaOnlyDuringSeparation(int penetration, int expectedGroundSpeed) {
+        var fixture = HeadlessTestFixture.builder().withSkippedZoneIntro().withZoneAndAct(8, 0)
+                .startPosition((short) 0xE50, (short) 0xF0).startPositionIsCentre()
+                .withFreshLevelStartLifecycle().build();
+        fixture.stepIdleFrames(8);
+        var manager = GameServices.level().getObjectManager();
+        var shell = manager.getActiveObjects().stream()
+                .filter(object -> object.getName().equals("RocknShell"))
+                .findFirst().orElseThrow();
+        var player = fixture.sprite();
+        player.setAir(true);
+        player.setOnObject(false);
+        int leftEdge = shell.getX() - 0x23;
+        int centreY = shell.getY() - 0x10 - player.getYRadius() + 1;
+        NativePositionOps.writeXPosResetSubpixel(player, leftEdge + penetration);
+        NativePositionOps.writeYPosResetSubpixel(player, centreY);
+        player.setXSpeed((short) 0);
+        player.setGSpeed((short) 0x38);
+        player.setYSpeed((short) 0xA8);
+
+        shell.snapshotPreUpdatePosition();
+        manager.processImmediateInlineSolidCheckpoint(shell, player, java.util.List.of());
+
+        assertEquals(leftEdge, player.getCentreX());
+        assertEquals(centreY, player.getCentreY());
+        assertEquals(0xA8, player.getYSpeed());
+        assertEquals(expectedGroundSpeed, player.getGSpeed());
+        assertTrue(player.getAir());
+        assertFalse(player.getPushing());
+    }
+
     @Test
     void poweredSkorpExplosionKeepsContactUntilItsSlotExecutes() {
         var fixture = HeadlessTestFixture.builder().withSkippedZoneIntro().withZoneAndAct(8, 0)

@@ -125987,3 +125987,61 @@ falls from 2,381 to 1,835 groups and removes 109,074 pairs while adding
 5,572 later pairs beginning at frame 12015. SOZ2's five frame 28839 and
 later mapping groups are identical on the lane. Both comparison gates
 complete. All selected component cases and the AIZ opening pass.
+
+## 2026-12-02 — Sandopolis Rockn shell left-side stop
+
+`loc_8EF3C` (`sonic3k.asm:195417-195431`) runs `SolidObjectFull`
+for the Rockn shell. On the left side, `loc_1E042`
+(`sonic3k.asm:41513-41528`) clears ground and X speeds when the player
+has a nonzero overlap and X speed is zero or positive. Zero overlap
+skips the velocity write. The [placed shell witness](../architecture/validation/levels/s3k-soz-act1.md#rockn-shell-left-side-stop-2026-12-02)
+fails on the parent at the three-pixel overlap with ground speed `$0038`.
+The shell enables the existing left-side rule. Both overlap and exact-edge
+controls pass.
+
+On `056e2cde05` plus `34bb4dfc3e` and `553046da74`, Sonic reaches the
+Rockn shell in slot 11 at `($25F5,$053E)` with X speed zero and ground
+speed `$0038`. The unmodified shell moves him left to `$25F2` and retains
+ground speed. Adding the runtime from L1 `a2dbf44f04` produces the same
+615 error groups at the complete 17,646 of 17,767 comparison gate.
+L12 `4fbb60b3e0` has the same conversion-frame gate and owner-specific
+rider release as the lane for the applicable bridge behavior.
+
+The lane qualification command used Java 25 and the verified S3K ROM.
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestSozBadnikProduction,TestSonic3kInvisibleBlockObjectInstance,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-soz-inertia \
+  -Dopenggf.trace.reports=target/trace-l8-soz-inertia test -B
+```
+
+83 of 85 cases passed with zero skips and zero execution errors. On the
+lane alone, SOZ1 retains the frame 6399 Tails X assertion. It falls from
+1,835 to 1,824 error groups, removing 30 field and row pairs with zero
+additions. SOZ2's five remaining mapping groups are identical. Both
+comparison gates complete. AIZ opening matches all 2,290 rows, and all
+selected component cases pass.
+
+The composed shell change advances SOZ1 from frame 11911 ground speed
+(`$0000/$0038`) to frame 13470 Tails X (`$2ECA/$7F00`). Grouped errors
+drop from 615 to 604 at the same complete comparison gate. It removes
+19 ground-speed and 11 mapping frame and row pairs and adds zero.
+Adding the published L1 `67af9fc7ce` capsule dispatch and L12 `c46f89248b`
+star orbit changes to the L1 arm produces identical error groups.
+
+All 2,479 pairs first exposed by the terrain fallback remain after the
+shell's speed and animation differences clear. At frame 13468 Tails
+retains slot 42 in both runs. It holds a Sandworm segment at
+`($2EF2,$0B5C)`. Native `loc_8EB8E` (`sonic3k.asm:195042-195054`)
+has code word `$0008`. The engine has no code word for this child and
+retains the old `$0004` latch. On frame 13469 the engine frees the slot
+while the ROM keeps `Obj_FlickerMove` (`sonic3k.asm:179086-179100`)
+in the same slot. On frame 13470 the engine's `sub_13EFC` equivalent
+compares `$0004` with zero and enters recovery. The ROM still reads
+`$0008` during its player pass, then installs `Delete_Current_Sprite`
+through `Go_Delete_Sprite_3` (`sonic3k.asm:179245-179249`). Native Tails
+enters recovery on frame 13471. The remaining difference has its own
+Sandworm child code-word and retirement sequence.

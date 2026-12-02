@@ -34,6 +34,9 @@ under the matching area heading; see the
 - **Leftward jumps into deep ceiling overlaps** in Sonic 3 & Knuckles use
   the original right-wall check, preserving the player's vertical position.
 
+- **Rockn shells** clear ground speed on a left-side hit even when terrain
+  has already stopped horizontal movement.
+
 - **Sonic 3 & Knuckles invisible blocks** keep the original push response
   when a grounded player slips sideways from under an edge.
 

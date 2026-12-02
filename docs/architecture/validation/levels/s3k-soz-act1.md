@@ -838,3 +838,13 @@ velocity, and restoration of the sensor mask. `Player_HitCeiling` and
 `CheckRightWallDist`. Tails reaches the same branch through `loc_154C4`
 and `loc_154EE` (`sonic3k.asm:29007-29036`). The Sonic and Tails segment
 observes the fallback immediately after Sonic walks off the Rockn shell.
+
+## Rockn shell left-side stop (2026-12-02)
+
+`TestSozBadnikProduction#rocknShellLeftContactStopsInertiaOnlyDuringSeparation`
+drives a placed Rockn shell through its inline solid checkpoint. The three-pixel
+left overlap starts at zero X speed and clears retained ground speed.
+The exact-edge control preserves ground speed. Both cases preserve height,
+vertical speed and airborne state. `loc_8EF3C` (`sonic3k.asm:195417-195431`)
+calls `SolidObjectFull`, whose `loc_1E042` (`sonic3k.asm:41513-41528`)
+clears velocity for the nonzero overlap at zero X speed.
