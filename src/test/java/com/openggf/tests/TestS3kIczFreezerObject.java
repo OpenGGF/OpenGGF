@@ -166,6 +166,24 @@ class TestS3kIczFreezerObject {
         assertTrue(freezer.isFrostCycleActiveForTesting());
     }
 
+    @ParameterizedTest
+    @CsvSource({"-16, -40, true", "15, 39, true", "16, 0, false", "0, 40, false",
+            "-17, 0, false", "0, -41, false"})
+    void captureCloudUsesNativeHalfOpenExtents(int dx, int dy, boolean captured) {
+        var services = new RecordingServices();
+        var freezer = createFreezer(services,
+                new ObjectSpawn(0x200, 0x100, Sonic3kObjectIds.ICZ_FREEZER, 0, 0, false, 0));
+        freezer.setServices(services);
+        var cloud = freezer.createCaptureCloudForTesting(0x200, 0x130, false);
+        cloud.setServices(services);
+        var player = new TestablePlayableSprite("sonic", (short) (0x200 + dx), (short) (0x130 + dy));
+
+        cloud.update(0, player); // loc_8A78C enters the off-phase continuation.
+        cloud.update(1, player); // loc_8A7A2 first scans the native box.
+
+        assertEquals(captured, player.isObjectControlled());
+    }
+
     @Test
     void captureCloudFreezesPlayerThenBlockReleasesWithHurtAndInvulnerability() {
         installLevelGamestate();

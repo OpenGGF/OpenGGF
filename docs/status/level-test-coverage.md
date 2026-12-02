@@ -3026,3 +3026,8 @@ The 2026-12-02 Sonic+Tails segment checks cover the
 [LBZ1 powered shoe award](../architecture/validation/levels/s3k-lbz-act1.md#speed-shoes-during-super-2026-12-02)
 and [ICZ1 trigger bridge retirement](../architecture/validation/levels/s3k-icz-act1.md#triggered-bridge-placement-retirement-2026-12-02).
 The act matrices retain the other route and configuration obligations.
+
+The Sonic+Tails segment follow-up adds checks for
+[FBZ1 upright spike damage](../architecture/validation/levels/s3k-fbz-act1.md#upright-spike-damage-after-the-offscreen-solid-skip-2026-12-02)
+and [ICZ1 placed freezer bounds](../architecture/validation/levels/s3k-icz-act1.md#placed-freezer-capture-extents-2026-12-02).
+The level matrices retain the remaining configuration and route obligations.

@@ -877,3 +877,11 @@ checks the falling parent's removal after a trigger. The Sonic+Tails
 segment crosses the two collapsed bridges again, preserving the
 native slot order when the path platform carries Sonic into the wall.
 The separate early-slot frost-capture frontier remains with L1.
+
+## Placed freezer capture extents (2026-12-02)
+
+`TestS3kIczFreezerObject#captureCloudUsesNativeHalfOpenExtents` checks
+both included starts and both exclusive far edges. The Sonic+Tails
+segment passes below the freezer's active capture bounds without
+entering object control. This is the placed freezer child. L1 owns
+the end-boss frost ordering follow-up.

@@ -233,6 +233,55 @@ class TestSonic3kSpikeObjectInstance {
         }
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void uprightSpikesReadRetainedSidekickStandingBitAfterSkippedSolid(boolean onScreen) {
+        com.openggf.tests.TestEnvironment.configureGameModuleFixture(
+                com.openggf.tests.rules.SonicGame.SONIC_3K);
+        try {
+            var main = new TestableSprite("sonic");
+            main.setCentreX((short) 0x1E0);
+            var tails = new HurtTestTails();
+            tails.setCpuControlled(true);
+            tails.setCentreX((short) 0x103);
+            tails.setCentreY((short) 0xE1);
+            var spikes = new Sonic3kSpikeObjectInstance(new ObjectSpawn(
+                    0x100, 0x100, Sonic3kObjectIds.SPIKES, 0, 0, false, 0));
+            var camera = new Camera();
+            camera.setX((short) 0x80);
+            camera.setY((short) 0x80);
+            var holder = new ObjectManager[1];
+            var services = new StubObjectServices() {
+                @Override public ObjectManager objectManager() { return holder[0]; }
+                @Override public Camera camera() { return camera; }
+                @Override public ObjectPlayerQuery playerQuery() {
+                    return new ObjectPlayerQuery(() -> main, () -> List.of(tails));
+                }
+            };
+            var manager = new ObjectManager(List.of(), registryFor(spikes), 0,
+                    null, null, null, camera, services);
+            holder[0] = manager;
+            manager.reset(0x80);
+            manager.addDynamicObject(spikes);
+            manager.update(0x80, main, List.of(tails), 0, false, true, true);
+            manager.forceRidingObjectForBootstrap(tails, spikes);
+            tails.setAir(true);
+            tails.setYSpeed((short) -0x680);
+            tails.setSubpixelRaw(0xCC00, 0x8B00);
+            tails.setRenderFlagOnScreen(onScreen);
+
+            manager.update(0x80, main, List.of(tails), 1, false, true, true);
+
+            assertEquals(!onScreen, tails.isHurt(),
+                    "only the offscreen solid skip leaves the standing bit for loc_24090");
+            assertEquals(onScreen ? 0x8B00 : 0x0B00, tails.getYSubpixelRaw());
+        } finally {
+            com.openggf.game.session.SessionManager.clear();
+            com.openggf.game.GameModuleRegistry.reset();
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
+    }
+
     private static final class HurtTestTails extends com.openggf.sprites.playable.Tails {
         HurtTestTails() {
             super("SPIKE_TAILS", (short) 0, (short) 0);

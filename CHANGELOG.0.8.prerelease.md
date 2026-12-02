@@ -56,9 +56,11 @@ under the matching area heading; see the
   when a new Player 1 cage pose changes the art footprint. Wire cages stay
   available when the camera moves vertically out of view. Flying Battery's
   elevators can also clear stored ground speed during a left-side stop.
+  The upright spikes can still hurt a standing Tails below the viewport.
 
 - IceCap's triggered collapsing bridges stay retired when the camera returns,
   preserving the original order of the path platform and its breakable walls.
+  Placed freezer clouds use the original capture bounds.
 
 - Super and Hyper Sonic use the original single balance pose at ledges in
   Sonic 3 & Knuckles.

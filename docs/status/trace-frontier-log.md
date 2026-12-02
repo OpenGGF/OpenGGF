@@ -126244,3 +126244,66 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dopenggf.trace.reports=target/trace-l11-round4 \
   -Dtrace.print.summary=true test -B
 ```
+
+## 2026-12-02 — L11 spike damage and placed-freezer capture
+
+The Launch Base replay uses L8's published `056e2cde05` as a local
+composition prerequisite. At f5971 Tails' leftward collision dispatch
+reaches `loc_154C4` and `loc_154EE` (sonic3k.asm:29007-29035).
+A deep ceiling overlap admits the right-wall scan. That scan corrects X
+to $1E25 and clears X speed while preserving the native falling Y
+$04BF and Y speed $0508. Tails lands at ($1E3A,$04B0) on the next pass.
+
+In Flying Battery, `SolidObjectFull` (sonic3k.asm:41045-41054) skips
+Tails' collision pass when his retained render bit is clear.
+The upright spike dispatch at `loc_24090` (sonic3k.asm:49056-49080)
+then reads the live standing bit and runs `sub_24280`
+(sonic3k.asm:49245-49260). At f22343 it rewinds the jump's Y motion
+before applying damage. The spike's post-contact check now reads the
+standing latch when the solid pass produces no contact.
+
+The IceCap placed freezer's `word_8AA30` (sonic3k.asm:188663-188664)
+gives a rectangle from (-$10,-$28) with extents ($20,$50).
+`Check_PlayerInRange` (sonic3k.asm:180085-180117) adds the extents
+to the start coordinates and excludes the far edges. Sonic is $47
+below the capture cloud at f9928, beyond the native +$28 limit, so
+his movement continues. The placed object check uses the native
+bounds for every participant.
+
+Three of eight new cases fail on the parent. The complete two focused
+classes pass 48 checks with both fixes, including on-screen spike
+release and the freezer's four boundary checks.
+
+| Replay | Prior first error | Candidate first error | Grouped errors | Compared / planned rows | Field/row pairs removed / added |
+| --- | --- | --- | --- | --- | --- |
+| LBZ Sonic+Tails segment | f5971 `tails_x_speed` ($0000/−$1DCC) | f6744 `y` ($01EF/$01EA) | 4,739 → 4,692 | 32,581 / 32,740 | 5,142 / 174 |
+| FBZ Sonic+Tails segment | f22343 `tails_y_sub` ($0B00/$8B00) | f23832 `tails_animation_id` ($00/$18) | 1,713 → 1,287 | 33,712 / 33,834 | 39,149 / 2,843 |
+| ICZ Sonic+Tails segment | f9928 `y_speed` (−$002B/$0000) | f10584 `tails_y_speed` ($0000/−$0400) | 1,960 → 1,819 | 17,947 / 18,043 | 49,154 / 14,636 |
+
+Both arms use the `415536bdc2` baseline and retain L1's
+`a46c646a08` and `72e835248e`. The final arm adds exact L8
+`056e2cde05` and the two L11 changes. All seven reports reach their full
+gate with the same row totals, gameplay field inventory and auxiliary
+coverage. The LBZ slice, AIZ, HCZ and HCZ2 payloads are identical. New
+entries occur only on previously divergent rows. The only field inventory
+change is the pending-submission bookkeeping entry at ICZ f18037.
+The ICZ slice awaits L1's published frost fix.
+
+The first Maven run found eight rewind scenarios starting their
+captive on the exclusive right edge. Their shared setup now places
+the captive at X+$0F and keeps all allocation and rewind assertions.
+The graph-only follow-up reruns all 17 cases with the same runtime
+source. Taken together, the qualified selection passes 147 of 151
+checks, including all 60 required S3K cases. The four remaining
+failures are replay assertions. The reports show zero execution
+errors, comparison warnings or skips.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestSonic3kSpikeObjectInstance,TestS3kIczFreezerObject,TestS3kIczFreezerGraphRewind,TestCollisionSystemAirLanding,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay' \
+  -Dopenggf.surefire.reports=target/surefire-l11-round5 \
+  -Dopenggf.trace.reports=target/trace-l11-round5 \
+  -Dtrace.print.summary=true test -B
+python3 tools/testing/maven_queue.py --normal -Dmse=off -Dtest=TestS3kIczFreezerGraphRewind \
+  -Dopenggf.surefire.reports=target/surefire-l11-round5-graph test -B
+```

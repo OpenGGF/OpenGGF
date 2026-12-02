@@ -104,6 +104,17 @@ public class Sonic3kSpikeObjectInstance extends AbstractSpikeObjectInstance
     }
 
     @Override
+    public void onSolidContactCleared(PlayableEntity player, int frameCounter) {
+        // SolidObjectFull (sonic3k.asm:41045-41054) can skip offscreen P2
+        // with the standing bit intact. loc_24090 (sonic3k.asm:49056-49080)
+        // reads that live bit after the call, even without a new contact.
+        if (!suppressSolidThisFrame && !isSideways() && !hurtFromBottom
+                && services().objectManager().hasObjectStandingBit(player, this)) {
+            super.onSolidContact(player, new SolidContact(true, false, false, true, false), frameCounter);
+        }
+    }
+
+    @Override
     protected boolean shouldHurt(SolidContact contact) {
         // Obj_Spikes chooses loc_2413E after choosing loc_24090/loc_240E2.
         // Keep the native precedence: Y-flipped relative to initial gravity wins

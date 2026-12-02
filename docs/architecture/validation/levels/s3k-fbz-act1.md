@@ -835,3 +835,12 @@ runs the car's sloped solid through the object loop. It covers the
 horizontal separation, clearing both speed words with zero incoming X
 velocity, and preserving the airborne state and Y velocity. The
 Sonic+Tails segment observes the same contact while Tails is falling.
+
+## Upright spike damage after the offscreen solid skip (2026-12-02)
+
+`TestSonic3kSpikeObjectInstance#uprightSpikesReadRetainedSidekickStandingBitAfterSkippedSolid`
+covers a jumping Tails with a live standing bit. Below the viewport,
+the spike's solid pass skips Tails and the retained bit admits the
+damage routine, including its subpixel Y rewind. On-screen Tails
+clears the bit during the solid pass. The Sonic+Tails segment observes
+the offscreen case in the native route.
