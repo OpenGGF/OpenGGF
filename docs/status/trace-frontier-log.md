@@ -134984,3 +134984,29 @@ with no divergence. Each of the following fails the replay:
 Moving the ENDING.MMD or first-bank edge by one row is absorbed by the
 held production step before the title. The contract therefore binds those
 two edges by identity, boundary and order instead.
+
+## 2026-12-02 — S3K upright capsule keeps the lead player's pad live
+
+`Set_PlayerEndingPose` (sonic3k.asm:182073-182082) holds the player in place
+through object control. The upright capsule leaves the separate controller
+lock byte to its native owner. `loc_10BF0` (sonic3k.asm:22003-22006) still
+copies the unlocked pad before movement is suppressed. `Sonic_RecordPos`
+(sonic3k.asm:22155-22170) stores that logical word.
+
+The native IceCap 2 tape records Sonic's Right and jump press at frame 5921
+and Tails' corresponding delayed jump at frame 5937. The paired engine
+observer confirms both publications at the same rows. The capsule regression
+test checks that the held input and jump edge reach the history while
+the ending pose still suppresses movement.
+
+`TestS3kSonicTailsIcz2SegmentTraceReplay` advances from frame 5937 Tails X
+fraction (`$C600/$0E00`) to green. Both runs compare 6,263 of 6,401 rows.
+The fix removes all 80 groups and 1,675 field-row differences, with zero
+additions. Java 25 `-Ptrace-segments` passes 491 focused checks and ICZ2.
+The four existing CNZ, HCZ2, MHZ9 and SOZ2 assertion reports are byte-identical.
+All replay gates complete with zero skips, execution errors or comparison
+warnings. The matched source is `67af9fc7ce` with L2 `dd1322c027`, L7
+`be901d89cc` and `f810587b13`, L12 `553046da74` and the capsule changes
+`fc095571e1`, `85a700517a` and `363963f955`. A separate MHZ9 control that
+reaches the capsule on L10 `ba30252d91` also reports identical results.
+Reports are in `target/l1-icz-history`.

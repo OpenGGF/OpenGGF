@@ -16,6 +16,12 @@ that state. The ICZ boss fixtures check retained standing and Y for
 Sonic and Tails. The standalone replay covers both ending poses,
 the button's later push release and the subsequent results wait.
 
+The main player's ending pose keeps the controller's logical input live.
+`TestS3kUprightCapsuleEndingPose.endingPoseKeepsTheLeaderPadLiveForFollowerHistory`
+checks both movement suppression and the held input and jump edge written to
+follower history. During the IceCap results wait, Sonic's jump press at frame
+5921 becomes Tails' delayed input at frame 5937.
+
 ## End capsule's landing and results dispatch — 2026-12-02
 
 `Obj_EggCapsule` (sonic3k.asm:181592-181603) runs its capsule routine
