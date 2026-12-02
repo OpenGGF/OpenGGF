@@ -17,7 +17,8 @@ public final class HardwareTimingSchedule {
 
     static final Comparator<HardwareCompletionEdge> CANONICAL_ORDER =
             Comparator.comparingInt(HardwareCompletionEdge::rawFrame)
-                    .thenComparingInt(edge -> edge.boundary().ordinal())
+                    .thenComparingInt(edge -> edge.boundary().isDiscWork() ? HardwareServiceBoundary.DISC_PROGRAM_ENTRY.ordinal()
+                            : edge.boundary().ordinal())
                     .thenComparingInt(edge -> edge.kind().ordinal())
                     .thenComparingLong(HardwareCompletionEdge::ordinal);
 
@@ -36,7 +37,7 @@ public final class HardwareTimingSchedule {
         this(recordedInput, edges, recordedAdmissionPolicies());
     }
 
-    /** Explicit policy seam for the run-root stage-entry stream and mixed-policy tests. */
+    /** Explicit policy seam for the run-root disc work stream and mixed-policy tests. */
     static HardwareTimingSchedule withAdmissionPolicies(
             List<HardwareCompletionEdge> edges,
             Map<HardwareWorkKind, HardwareReadinessAdmissionPolicy> policies) {

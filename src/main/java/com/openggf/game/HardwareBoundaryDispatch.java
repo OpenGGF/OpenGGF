@@ -43,6 +43,12 @@ public final class HardwareBoundaryDispatch {
                 ? observer
                 : HardwareTimingBoundaryObserver.NO_OP;
 
+        if (boundary.isDiscWork()) {
+            hardwareTiming.service(boundary);
+            notify.onBoundary(boundary);
+            return;
+        }
+
         runtimeArtCoordinator.beforeTimingService(boundary);
         hardwareTiming.service(boundary);
         if (boundary == HardwareServiceBoundary.PRE_MAIN_LOOP) {

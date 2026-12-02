@@ -712,7 +712,7 @@ class TestTraceChaserV5ConsumerContract {
     }
 
     @Test
-    void rejectsStageReadinessOutsideItsPhaseAndIdentityBeforeReplay() throws IOException {
+    void validatesDiscWorkOrderAndRejectsInvalidStreamsBeforeReplay() throws IOException {
         var accepted = PACK.resolve("fixtures/accept-cd-entry");
         var manifest = TraceRunManifest.load(accepted.resolve("run_manifest.json"));
         manifest.validate(accepted);
@@ -720,23 +720,24 @@ class TestTraceChaserV5ConsumerContract {
         var root = Files.createDirectory(temporaryDirectory.resolve("invalid-cd-entry"));
         var path = root.resolve("hardware_timing.jsonl");
         String edge = """
-                {"event":"hardware_work_completed","raw_frame":15,"boundary":"stage_load_entry","kind":"scd_stage_load","ordinal":0,"submission_fingerprint":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+                {"event":"hardware_work_completed","raw_frame":15,"boundary":"disc_program_entry","kind":"disc_work","ordinal":0,"submission_fingerprint":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
                 """;
         String returning = edge.replace("raw_frame\":15", "raw_frame\":84")
                 .replace("ordinal\":0", "ordinal\":1");
-        String results = returning.replace("raw_frame\":84", "raw_frame\":45");
-        assertStageReadinessRejected(manifest, path, edge.replace("raw_frame\":15", "raw_frame\":5") + returning,
-                "outside its load phase at ordinal 0");
-        assertStageReadinessRejected(manifest, path, edge + returning.replace("ordinal\":1", "ordinal\":2"),
-                "outside its load phase at ordinal 1");
-        assertStageReadinessRejected(manifest, path, edge.replace("stage_load_entry", "vint_service") + returning,
-                "requires a matching CD run-root stage_load_entry kind and boundary");
-        assertStageReadinessRejected(manifest, path, edge + returning.replace("raw_frame\":84", "raw_frame\":14"),
+        assertDiscWorkRejected(manifest, path, edge + returning.replace("ordinal\":1", "ordinal\":2"),
+                "nonconsecutive ordinal");
+        assertDiscWorkRejected(manifest, path, edge.replace("disc_program_entry", "vint_service") + returning,
+                "requires a matching CD run-root");
+        assertDiscWorkRejected(manifest, path, edge.replace("disc_work", "scd_stage_load") + returning,
+                "invalid kind");
+        assertDiscWorkRejected(manifest, path, edge + returning.replace("raw_frame\":84", "raw_frame\":14"),
                 "events must use canonical ordering");
-        assertStageReadinessRejected(manifest, path, edge + results,
-                "outside its load phase at ordinal 1");
-        assertStageReadinessRejected(manifest, path, edge + results + returning.replace("ordinal\":1", "ordinal\":2"),
-                "expected one stage readiness edge for each disc program load");
+        assertDiscWorkRejected(manifest, path, edge, "missing disc program entry");
+
+        String read = edge.replace("disc_program_entry", "disc_data_ready");
+        Files.writeString(path, read + edge.replace("ordinal\":0", "ordinal\":1")
+                + returning.replace("ordinal\":1", "ordinal\":2"));
+        assertEquals(3, HardwareTimingStreamLoader.loadDiscWork(root, manifest).edges().size());
     }
 
     @Test
@@ -751,11 +752,11 @@ class TestTraceChaserV5ConsumerContract {
         assertEquals("Invalid Sonic CD transition at segment 1", failure.getMessage());
     }
 
-    private static void assertStageReadinessRejected(TraceRunManifest manifest, Path path, String stream,
+    private static void assertDiscWorkRejected(TraceRunManifest manifest, Path path, String stream,
                                                      String diagnostic) throws IOException {
         Files.writeString(path, stream);
         var failure = assertThrows(IOException.class,
-                () -> HardwareTimingStreamLoader.loadStageEntries(path.getParent(), manifest));
+                () -> HardwareTimingStreamLoader.loadDiscWork(path.getParent(), manifest));
         assertTrue(failure.getMessage().contains(diagnostic), failure::getMessage);
     }
 
@@ -764,10 +765,10 @@ class TestTraceChaserV5ConsumerContract {
             case "com.openggf.trace.TraceData.load" -> TraceData.load(root);
             // The portable pack names the stream parser. Exercise it through replay's coordinator.
             case "com.openggf.trace.timing.VIntServiceTimingStreamLoader.load" -> readVIntService(root);
-            case "com.openggf.trace.timing.HardwareTimingStreamLoader.loadStageEntries" -> {
+            case "com.openggf.trace.timing.HardwareTimingStreamLoader.loadDiscWork" -> {
                 var manifest = TraceRunManifest.load(root.resolve("run_manifest.json"));
                 manifest.validate(root);
-                var schedule = HardwareTimingStreamLoader.loadStageEntries(root, manifest);
+                var schedule = HardwareTimingStreamLoader.loadDiscWork(root, manifest);
                 var member = manifest.segments().get(1);
                 var fade = SpecialStageFadeTimingPort.load(root.resolve(member.dir()), member.traceFrameCount(), true);
                 List<Integer> lagRows = new ArrayList<>();

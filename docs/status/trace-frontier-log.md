@@ -125832,3 +125832,18 @@ The witnesses distinguish these spans from the translated program's own
 waits. They do not derive a cycle cost from a frame delta. The remaining
 hardware-facing handoff still needs separate timing approval for exact
 continuous replay.
+
+## 2026-12-02 — Sonic CD disc-work timing
+
+V5 uses one recorded CD run-root kind for verified disc preparation. The
+existing regular, title New Game, inter-round boss-clear and SPMM entry
+observations publish RunMMD readiness at their qualified first service.
+SPMM results still use their resident identity and separate V-INT lag
+observations. Normal-play PLC initialization and FMV pacing retain their
+own live profiles. The generic data boundary has conformance coverage.
+Opening, returning TITLEM, ending and demo loads still need matching
+production and native witnesses before they can use a recorded edge.
+
+Root timing payload changes are reviewed separately from the source change.
+The replay proof pairs the existing movie and comparison files with a
+scratch copy of the native timing streams.

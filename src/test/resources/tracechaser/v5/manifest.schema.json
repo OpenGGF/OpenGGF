@@ -41,7 +41,7 @@
             "com.openggf.trace.SpecialStageTraceData.load",
             "com.openggf.trace.TraceData.load",
             "com.openggf.trace.TraceRunManifest.load+validate",
-            "com.openggf.trace.timing.HardwareTimingStreamLoader.loadStageEntries",
+            "com.openggf.trace.timing.HardwareTimingStreamLoader.loadDiscWork",
             "com.openggf.trace.timing.VIntServiceTimingStreamLoader.load"
           ]
         },
