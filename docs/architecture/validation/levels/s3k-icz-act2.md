@@ -1,5 +1,12 @@
 # S3K IceCap Act 2 coverage matrix
 
+## Results exit animation — 2026-12-02
+
+`loc_71DE2` (sonic3k.asm:150818-150827) restores the native player pair
+after results. The focused fixture checks the Wait animation words, cleared
+cursor and timer, and retained displayed frame. Both players publish the
+native walking frame on their next dispatch in the standalone replay.
+
 ## Signed ending poses and standing contact — 2026-12-02
 
 The capsule keeps an existing rider's standing bit when

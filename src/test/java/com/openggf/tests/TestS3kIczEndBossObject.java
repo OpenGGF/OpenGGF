@@ -1805,6 +1805,51 @@ class TestS3kIczEndBossObject {
     }
 
     @Test
+    void iczResultsRestoresTheNativeAnimationWordsBeforeTheNextPlayerPass() throws Exception {
+        var leader = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        var sidekick = new TestablePlayableSprite("tails", (short) 0, (short) 0);
+        for (var sprite : List.of(leader, sidekick)) {
+            sprite.setAir(true);
+            sprite.setAnimationId(Sonic3kAnimationIds.VICTORY);
+            sprite.getAnimationManager().publishPreviousAnimationId(Sonic3kAnimationIds.WALK.id());
+            sprite.setAnimationFrameIndex(3);
+            sprite.setAnimationTick(7);
+            sprite.setMappingFrame(0x42);
+        }
+        var services = new RecordingServices();
+        services.withPlayerQuery(new ObjectPlayerQuery(() -> leader, () -> List.of(sidekick)));
+        var capsule = new IczEndBossEggCapsuleInstance(0x4560, 0x06A3);
+        var createResults = IczEndBossEggCapsuleInstance.class.getDeclaredMethod(
+                "createResultsScreen", com.openggf.game.PlayerCharacter.class, int.class);
+        createResults.setAccessible(true);
+        var results = com.openggf.level.objects.ObjectConstructionContext.construct(services, () -> {
+            try {
+                return (AbstractObjectInstance) createResults.invoke(capsule,
+                        com.openggf.game.PlayerCharacter.SONIC_AND_TAILS, 1);
+            } catch (ReflectiveOperationException exception) {
+                throw new AssertionError(exception);
+            }
+        });
+        results.setServices(services);
+        results.update(0, leader);
+
+        var exit = results.getClass().getDeclaredMethod("onExitReady");
+        exit.setAccessible(true);
+        exit.invoke(results);
+
+        for (var sprite : List.of(leader, sidekick)) {
+            assertEquals(Sonic3kAnimationIds.WAIT.id(), sprite.getAnimationId());
+            assertEquals(Sonic3kAnimationIds.WAIT.id(),
+                    sprite.getAnimationManager().captureRewindState().lastAnimationId(),
+                    "Restore_PlayerControl2 assigns prev_anim with the selected animation");
+            assertEquals(0, sprite.getAnimationFrameIndex());
+            assertEquals(0, sprite.getAnimationTick());
+            assertFalse(sprite.getAir());
+            assertEquals(0x42, sprite.getMappingFrame(), "the next player pass owns the displayed mapping");
+        }
+    }
+
+    @Test
     void iczEggCapsuleDoesNotOpenFromOverlapWithoutSolidButtonContact() {
         IczEndBossEggCapsuleInstance capsule = new IczEndBossEggCapsuleInstance(0x4560, 0x06A3);
         RecordingServices services = new RecordingServices();

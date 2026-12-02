@@ -126415,3 +126415,24 @@ comparison warnings. The matched Java 25 runtime uses `67af9fc7ce`,
 L2 `dd1322c027`, L7 `be901d89cc` and `f810587b13`, L12 `553046da74`,
 and `e9a7efaafe`, `d12cd15ca0` and `cd62db4ec3`. Reports and the
 focused side-break results are in `target/l1-lrz-rock-glide`.
+
+## 2026-12-02 — S3K IceCap results exit restores animation state
+
+`loc_71DE2` (sonic3k.asm:150818-150827) calls the native restore routines
+for both players after results. `Restore_PlayerControl2`
+(sonic3k.asm:180455-180461) clears Air, writes both animation bytes to
+Wait, and clears the cursor and timer while retaining the mapping. The
+pinned native capture verifies `$0505` and the zero cursor at completed
+BK2 input 193227 (`Level_frame_counter=$1727`, trace frame 5928).
+On the next dispatch both players publish the Walk mapping `$07`.
+The IceCap results owner completes these writes in its existing exit.
+
+`TestS3kSonicTailsIcz2SegmentTraceReplay` advances from frame 5929 Sonic
+mapping (`$07/$01`) to frame 5937 Tails X fraction (`$C600/$0E00`).
+Both runs compare 6,263 of 6,401 rows. Groups fall from 81 to 80, with
+19 field-row differences removed and zero added. The Java 25
+`-Ptrace-segments` selection passes all 165 focused cases and reaches
+the remaining strict assertion with zero skips, execution errors or
+comparison warnings. It uses `67af9fc7ce` with L2 `dd1322c027`, L7
+`be901d89cc` and `f810587b13`, L12 `553046da74`, `fc095571e1` and
+`85a700517a`. Reports are in `target/l1-icz-exit-animation`.
