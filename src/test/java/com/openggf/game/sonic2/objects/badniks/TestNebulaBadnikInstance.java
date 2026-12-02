@@ -17,6 +17,14 @@ class TestNebulaBadnikInstance {
     }
 
     @Test
+    void keepsCollisionSizeWhenTheBodyCrossesTheScreenTop() {
+        var nebula = new NebulaBadnikInstance(
+                new ObjectSpawn(0x0560, 0x000F, 0x99, 0x12, 0, false, 0));
+
+        assertEquals(0x06, nebula.getCollisionFlags());
+    }
+
+    @Test
     void exposesStandardEnemyTouchResponseProfileWhileKeepingDynamicFlags() {
         NebulaBadnikInstance nebula = new NebulaBadnikInstance(
                 new ObjectSpawn(0x0560, 0x0070, 0x99, 0x12, 0, false, 0));

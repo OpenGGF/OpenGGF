@@ -11,6 +11,7 @@ import com.openggf.game.sonic2.objects.bosses.EHZBossVehicleTop;
 import com.openggf.game.sonic2.objects.bosses.EHZBossWheel;
 import com.openggf.game.sonic2.objects.bosses.Sonic2EHZBossInstance;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectServices;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -84,6 +86,43 @@ class TestS2EhzBossGraphRewind {
         assertNotSame(before.boss(), restored.boss());
         for (int i = 0; i < before.children().size(); i++) {
             assertNotSame(before.children().get(i), restored.children().get(i));
+        }
+    }
+
+    @Test
+    void dynamicBossReservesBodyAndAllocatesPropellerLast() {
+        Harness harness = Harness.create(List.of());
+        ObjectManager objects = harness.objectManager();
+        var boss = objects.createDynamicObjectWithReservedSlot(() -> new Sonic2EHZBossInstance(BOSS_SPAWN));
+        EhzGraph graph = EhzGraph.fromLiveObjects(objects);
+        assertEquals(16, boss.getSlotIndex());
+        assertEquals(17, graph.vehicleTop().getSlotIndex());
+        assertEquals(18, graph.groundVehicle().getSlotIndex());
+        assertEquals(List.of(19, 20, 21), graph.wheels().stream().map(EHZBossWheel::getSlotIndex).sorted().toList());
+        assertEquals(22, graph.spike().getSlotIndex());
+        assertEquals(23, graph.propeller().getSlotIndex());
+    }
+
+    @Test
+    void detachedWheelUsesTheCoarseHorizontalRange() throws Exception {
+        var graph = EhzGraph.fromLiveObjects(Harness.create(List.of(BOSS_SPAWN)).objectManager());
+        var wheel = graph.wheels().getFirst();
+        setIntField(wheel, "routineSecondary", 8);
+        setIntField(wheel, "timer", 0);
+        setIntField(wheel, "yFixed", 100 << 16);
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        try {
+            setIntField(wheel, "xFixed", 448 << 16);
+            graph.boss().getState().lastUpdatedVIntRunCount = 1;
+            wheel.update(1, null);
+            assertFalse(wheel.isDestroyed());
+
+            setIntField(wheel, "xFixed", 768 << 16);
+            graph.boss().getState().lastUpdatedVIntRunCount = 2;
+            wheel.update(2, null);
+            assertTrue(wheel.isDestroyed());
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
         }
     }
 
@@ -217,6 +256,12 @@ class TestS2EhzBossGraphRewind {
         Field field = findField(target.getClass(), fieldName);
         field.setAccessible(true);
         return field.get(target);
+    }
+
+    private static void setIntField(Object target, String fieldName, int value) throws Exception {
+        Field field = findField(target.getClass(), fieldName);
+        field.setAccessible(true);
+        field.setInt(target, value);
     }
 
     private static Field findField(Class<?> type, String name) throws NoSuchFieldException {

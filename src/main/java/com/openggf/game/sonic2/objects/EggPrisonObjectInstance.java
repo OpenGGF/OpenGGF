@@ -690,8 +690,19 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
 
     @Override
     public void onUnload() {
+        if (buttonObject != null) {
+            // The button's loc_3F354 (s2.asm:85052-85065) calls MarkObjGone.
+            buttonObject.detachFromParent();
+            buttonObject = null;
+        }
         expireSlotChild(lockSlotChild);
-        expireSlotChild(brokenSlotChild);
+        if (brokenSlotChild != null && brokenRoutineSecondary == BROKEN_STATE_WAITING) {
+            // loc_3F3A8 (s2.asm:85096-85100) returns from the dormant slot
+            // without a range test. The body and button can reload meanwhile.
+            brokenSlotChild.detachedDormant = true;
+        } else {
+            expireSlotChild(brokenSlotChild);
+        }
         lockSlotChild = null;
         brokenSlotChild = null;
         super.onUnload();
@@ -867,6 +878,7 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
             implements RewindRecreatable, Sonic2NativeDisplaySource, ObjectVisualFacing.NonDirectional {
         @RewindTransient(reason = "structural Obj3E component link is restored by parent lookup")
         private final EggPrisonObjectInstance parent;
+        private boolean detachedDormant;
 
         private EggPrisonBrokenSlotChild(ObjectSpawn spawn) {
             this(spawn, null);
@@ -879,7 +891,9 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
 
         @Override
         public EggPrisonBrokenSlotChild recreateForRewind(RewindRecreateContext ctx) {
-            EggPrisonObjectInstance restoredParent = nearestParentForRewind(ctx, ctx.spawn());
+            EggPrisonObjectInstance restoredParent = ctx.hasKnownConstructionFamily()
+                    ? ctx.capturedParent(EggPrisonObjectInstance.class)
+                    : nearestParentForRewind(ctx, ctx.spawn());
             EggPrisonBrokenSlotChild child = new EggPrisonBrokenSlotChild(ctx.spawn(), restoredParent);
             if (restoredParent != null) {
                 restoredParent.attachBrokenSlotChildForRewind(child);
@@ -889,6 +903,9 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
 
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
+            if (detachedDormant) {
+                return;
+            }
             if (parent == null || parent.isDestroyed()) {
                 ObjectLifetimeOps.expireDynamic(this);
             } else {
@@ -900,6 +917,7 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
 
         // loc_3F3A8 / loc_3F406 (s2.asm:85096-85149): end-checker never calls DisplaySprite.
         @Override public ObjectSlot nativeDisplaySlot() { return null; }
+        @Override public boolean isPersistent() { return true; }
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
             // The parent renders the body; this slot owns the broken/end-checker dispatch.

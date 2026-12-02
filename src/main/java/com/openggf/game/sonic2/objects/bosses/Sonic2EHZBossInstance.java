@@ -148,13 +148,15 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
     }
 
     private void spawnChildComponents() {
+        // Obj56_Init (s2.asm:63372-63441) calls loc_2F098 to allocate wheels
+        // and the spike before returning to allocate the propeller.
         spawnBossChild(() -> new EHZBossVehicleTop(this));
         spawnBossChild(() -> new EHZBossGroundVehicle(this));
-        spawnBossChild(() -> new EHZBossPropeller(this));
         spawnBossChild(() -> new EHZBossWheel(this, 0, 0x1C, 3));  // Front wheel: +28 (near side - in front of body)
         spawnBossChild(() -> new EHZBossWheel(this, 1, -0x0C, 3)); // Front wheel: -12 (near side - in front of body)
         spawnBossChild(() -> new EHZBossWheel(this, 2, -0x2C, 5)); // Rear wheel: -44 (far side - behind body)
         spawnBossChild(() -> new EHZBossSpike(this));
+        spawnBossChild(() -> new EHZBossPropeller(this));
     }
 
     private <T extends AbstractBossChild> T spawnBossChild(Supplier<T> factory) {

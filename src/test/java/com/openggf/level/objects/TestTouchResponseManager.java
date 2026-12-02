@@ -238,6 +238,22 @@ public class TestTouchResponseManager {
     }
 
     @Test
+    void topEdgeWrapUsesWordBorrowBeforeCheckingOverlap() {
+        when(player.getCentreY()).thenReturn((short) 9);
+        when(player.getYRadius()).thenReturn((short) 14);
+        setupTableSize(6, 16, 16);
+        var enemy = new MockTouchObject(160, 27, 6);
+        objectManager.addDynamicObject(enemy);
+
+        objectManager.update(0, player, List.of(), 1);
+        assertFalse(enemy.wasTouched);
+
+        when(player.getCentreY()).thenReturn((short) 12);
+        objectManager.update(0, player, List.of(), 2);
+        assertTrue(enemy.wasTouched);
+    }
+
+    @Test
     public void testNoOverlapWhenObjectFarBelow() {
         // Object far below player
         MockTouchObject obj = new MockTouchObject(160, 300, 0x08);

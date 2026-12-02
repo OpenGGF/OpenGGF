@@ -3,7 +3,7 @@ package com.openggf.game;
 import com.openggf.game.session.WorldSession;
 import java.util.Objects;
 
-/** Engine-only world binding for one actual load attempt; absent from the Mod API surface. */
+/** Engine-only access for one actual load attempt; absent from the Mod API surface. */
 public final class LevelLoadRuntimeAccess {
     private LevelLoadRuntimeAccess() { }
 
@@ -30,5 +30,9 @@ public final class LevelLoadRuntimeAccess {
 
     public static WorldSession requireWorld(LevelLoadContext context) {
         return Objects.requireNonNull(context.runtimeWorld, "Load attempt requires an explicit world");
+    }
+
+    public static void snapshotAuthoredCheckpoint(LevelLoadContext context, int x, int y, int post) {
+        context.snapshotAuthoredCheckpoint(x, y, post);
     }
 }

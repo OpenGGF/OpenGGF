@@ -76,6 +76,14 @@ under the matching area heading; see the
 
 - **Lava Reef doors** clear the player’s pushing state when an opening door moves out of contact.
 
+- Sonic 2 checkpoint replays select the ROM-authored star post and run the
+  production restart and title-card sequence. Standalone S2-family carried
+  state is limited to the emerald count.
+- Sonic 2 Obj98 projectiles share the original retained visibility check.
+  Dynamic objects keep updating after P1 dies in two-player Competition.
+- Sonic 2 and Knuckles in Sonic 2 pause the HUD timer during locked title-card
+  passes, preserving the original clock when gameplay begins or resumes.
+
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
   details to inspect comparison discrepancies. The trace library includes
@@ -172,8 +180,23 @@ under the matching area heading; see the
 
 - **Sonic 2:** Sky Chase Turtloids use the cartridge's landing window.
   Their shots launch from the body and expire using sprite visibility.
+  Platform landings preserve the roll-clear lift, and enemy contacts use
+  the cartridge's coordinate word checks at the screen top. The Tornado
+  uses the original ride-transfer width and keeps its vertical step when
+  Sonic jumps from another platform. The Wing Fortress boss can take another
+  hit after its flash within an open phase, and its floating platforms
+  follow the cartridge's release and initialization passes. Turtloids spawn
+  their riders before moving and keep their horizontal fraction after firing.
+  The Sky Chase Tornado clears its standing bit when Sonic leaves the wing.
+  Chemical Plant and Metropolis moving platforms retain their contact flags
+  as they move, so they can clear the player's pushing animation on separation.
+  The Wing Fortress laser case opens at two hit points, and the grabber keeps
+  the player's position and hitbox when it clears the rolling flag.
+  Dynamic objects switch to display-only on the frame after the primary
+  player dies. Reserved objects such as the Game Over card continue running.
   Emerald Hill 2 keeps its camera and Tails bounds moving forward after
-  the boss is defeated.
+  the boss is defeated. Eggmobile wheels and capsule components keep
+  their cartridge allocation and retirement order through the stage clear.
 
 - **ROM item placement in Sonic 1, Sonic 3 & Knuckles and Sonic CD.** Unlock
   each game's original debug cheat to move the cursor, cycle the current
@@ -1779,6 +1802,9 @@ under the matching area heading; see the
 - Sonic 2 death restarts use the native ring reset. Knuckles in Sonic 2
   restores the bank earned at the star post when preceding gameplay is present.
 
+- Whole-run trace verification now advances each movie row once during the
+  pre-load fade after a death.
+
 - **No more `sun.misc.Unsafe` warning at startup.** The engine builds its 2D
   projection matrices itself and no longer depends on JOML, the maths library
   whose use of that JDK-internal API caused the warning.
@@ -2084,3 +2110,9 @@ under the matching area heading; see the
   placement. Sky Chase initializes the Tornado's velocity
   before the first object pass, and Wing Fortress moves the plane on the
   last tick of its opening countdown.
+
+  S2 and KiS2 checkpoint returns and Tornado starts replay the locked title
+  passes from native placement. Stock checkpoint returns clear the ring
+  bank before a pickup during those passes. Sky Chase initializes the
+  Tornado's velocity before the first object pass, and Wing Fortress moves
+  the plane on the last tick of its opening countdown.

@@ -486,9 +486,8 @@ public final class TraceReplayBootstrap {
      *       skips every zone intro (sonic3k.asm:8147-8150).</li>
      *   <li>S2/KiS2 restore: {@code Obj79_LoadData} (s2.asm:44776-44812) also
      *       returns to the shared camera derivation, but the native-prelude
-     *       S2 boot replays its title card from a start-table production load,
-     *       and no published S2 fixture yet shows the recorded body is the
-     *       post-spawn origin. It keeps the unclassified setup.</li>
+     *       S2 boot selects the native checkpoint assembly by post ID, then
+     *       runs the production title owner before entering gameplay.</li>
      * </ul>
      */
     static com.openggf.game.session.LevelEntryProvenance recordedEntryPlacementProvenance(
@@ -507,9 +506,23 @@ public final class TraceReplayBootstrap {
                     ? com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START
                     : com.openggf.game.session.LevelEntryProvenance.POSITIONED_FRESH_SPAWN;
         }
+        if (s2CheckpointEntryId(meta) != null) {
+            return com.openggf.game.session.LevelEntryProvenance.RETURN_LEVEL_START;
+        }
         return "s3k".equals(meta.game())
                 ? com.openggf.game.session.LevelEntryProvenance.POSITIONED_RETURN_SPAWN
                 : com.openggf.game.session.LevelEntryProvenance.UNCLASSIFIED_ENTRY;
+    }
+
+    /** The observed native branch and checkpoint identity are the only restart inputs. */
+    public static Integer s2CheckpointEntryId(TraceMetadata metadata) {
+        if (!"s2".equals(metadata.game())
+                || metadata.levelEntryPlacementSource() != LevelEntryPlacementSource.STARPOST_RESTORE
+                || metadata.lastStarPostHit() == null) {
+            return null;
+        }
+        int post = metadata.lastStarPostHit() & 0x7F;
+        return post == 0 ? null : post;
     }
 
     public static boolean shouldApplyMetadataStartPositionForTraceReplay(TraceData trace) {

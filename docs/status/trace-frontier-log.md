@@ -129052,3 +129052,562 @@ The result is 111 of 114 cases with the two trace assertions above and
 one Cog fixture setup exception. The selected Cog test needs the
 pre-existing on-screen setup from L6 `25b0064323`, whose test-only
 hunk was absent from the production-file composition used by Maven.
+
+## 2026-12-01 - S2 checkpoint rings, Sky Chase contacts and boss slot order
+
+The same-BK2 native Seg4 EHZ1 capture records `starpost_restore` and post 3.
+Its run manifest and decompressed physics and auxiliary payloads match the
+committed fixture byte for byte. Only the two placement provenance fields
+were published. The production checkpoint resolves the post centre from
+ROM-loaded Obj79 and clears the ring bank in `Obj79_LoadData`
+(s2.asm:44776-44783). The title loop then picks up the first ordinary ring.
+The standalone importer preserves that native clear on the stock branch.
+The KiS2 ring policy still admits its carried ring bank.
+
+In Sky Chase Seg25, Sonic's native touch top at frame 3330 is `$FFFE`.
+`Touch_CheckCollision` (s2.asm:85225-85266) takes the borrow branch against
+Nebula's top `$000B`; adding the diameter `$20` produces no carry, so the
+hit misses. Both single- and multi-region scans use that word arithmetic.
+The same operations appear in S1 `React_CheckHitboxOverlap`
+(_incObj/Sonic ReactToItem.asm:136-176) and S3K `Touch_Width`
+(sonic3k.asm:20710-20747).
+
+In Seg26 the airborne player still has the roll flag with radius `$13`.
+`PlatformObject_ChkYRange` (s2.asm:35968-35985) snaps using the live radius
+and platform's d3 height. `Sonic_ResetOnFloor_Part2` (s2.asm:38128-38144)
+subtracts five after that snap. The engine already resolved `$0039`, then
+its compatibility height override rewrote `$003E`. The Turtloid opts out
+of that override through its placement policy. The first shared candidate
+changed the S3K reverse-gravity landing check by one pixel.
+
+With the existing L5 emerald-count import `f2453c2424` applied in a scratch
+classpath overlay, the Wing Fortress campaign reaches frame 5570, where
+Y is `$04CA/$04CB`. `ObjC5_HandleHits` (s2.asm:82140-82167) restores
+collision when the `$20` flash expires in the open phase. The base hit
+timer already owns that interval. The first probe removing every other
+collision gate reproduced the stock level-select regression of `e8166ac33`
+at frame 12530. The engine opens the case on 12529, while native enables
+collision on 12538. The bounded hit-flash change preserves the existing
+open-transition gate and keeps the stock level-select probe green. The
+separate timing difference and the L5 integration dependency remain open.
+
+In KiS2 EHZ2 the final Flicky spawns at `$2B55,$0422`. Its slot precedes
+the native capsule checker. It initializes on the next dispatch and hits
+the floor at frame 2522, so the V-int bit read by `Obj28_Main`
+(s2.asm:24641-24667) sends it right. Its engine counterpart initially
+dispatched during spawn, hit the floor at frame 2521, and flew left. Three
+independent slot decisions restore the native order. The dormant broken
+capsule slot returns directly from `loc_3F3A8` (s2.asm:85096-85100) and
+survives body unload. The button keeps its independent lifetime from
+`loc_3F354` (s2.asm:85052-85065) and clears its body reference on unload.
+`Obj56_Init` (s2.asm:63372-63441) allocates vehicles,
+wheels and spike after the reserved boss body, then allocates the propeller.
+Detached foreground wheels run the last active step at `loc_2F746`
+(s2.asm:63986-64016) and leave via the coarse `MarkObjGone` tail at
+`loc_2F7D2` (s2.asm:64030-64042). Both EHZ2 probes reach the same capsule
+results boundary after these changes.
+
+The read-only BizHawk witness used the original BK2 movies from power-on,
+S2 REV01 SHA-1 `8bca5dce…`, and KiS2 MD5 `3e5e4b18…`. At WFZ campaign
+frame 5546 the native ObjC5 has collision `$06` and seven hits left. The
+next frame clears collision, drops the count to six and leaves flash
+timer `$1F`. At SCZ Seg26 frame 1640 the native radius remains `$13` and
+Sonic lands at `$0039`. In KiS2 EHZ2 the last Flicky reaches `$2BFA` with
+its render bit clear on frame 2577, then leaves on 2578 before Obj3A
+appears and the results queue prepares.
+
+Focused replay verification ran over `91ca13429c` in the L4 worktree.
+
+```bash
+selectors=(
+  TestS2CompleteEmeraldsSeg4Ehz1SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg25Scz1SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg26Scz1SegmentTraceReplay
+  TestS2CompleteEmeraldsSeg27Wfz1SegmentTraceReplay
+  TestKis2CompleteEmeraldsSeg8Ehz2SegmentTraceReplay
+  TestS2SczLevelSelectTraceReplay TestS2WfzLevelSelectTraceReplay
+  TestS2NativeEntryHistory TestTouchResponseManager
+  TestTraceSegmentCarriedStateResolution TestTraceReplayInvariantGuard
+)
+selected=$(IFS=,; printf '%s' "${selectors[*]}")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl -Dsurefire.forkCount=1 \
+  -Dopenggf.surefire.reports=target/l4-native-contact/surefire \
+  -Dopenggf.trace.reports=target/l4-native-contact/trace-reports \
+  "-Dtest=$selected" test -B
+```
+
+All eight trace comparison gates completed with zero bootstrap errors.
+The batch had 127 passes and three campaign assertion failures, with
+zero execution errors or skips. Stock EHZ2 and both level-select controls
+remain green.
+
+| Campaign segment | Compared rows | Grouped errors before → after | First remaining error |
+| --- | ---: | ---: | --- |
+| S2 Seg4Ehz1 | 1,288 | 1 → 0 | Pass |
+| KiS2 Seg8Ehz2 | 3,222 | 9 → 0 | Pass |
+| S2 Seg25Scz1 | 4,707 | 1,467 → 224 | 3485 Y `$0073/$0074` |
+| S2 Seg26Scz1 | 7,611 | 6,076 → 1,501 | 3329 Y `$007C/$007B` |
+| S2 Seg27Wfz1, L4 branch | 9,667 | 3,912 → 3,912 | 1544 X speed `$02D6/$028E` |
+
+Sky Chase Seg25's expanded failing field-frame pairs drop from 8,568 to
+1,969 and Seg26's from 23,132 to 6,203. The first new pairs are Y at frame
+3485 in Seg25 and air, ground speed, and animation at 7038 in Seg26. The
+standalone WFZ pairs match the baseline. The WFZ frame-5570 observation
+uses the L5 composition described above.
+
+Focused collision, boss and capsule checks use the lean runner.
+
+```bash
+selectors=(
+  TestSolidObjectManager TestWFZBoss TestS2WfzBossGraphRewind
+  TestS2WfzBossLaserWall TestS2EhzBossGraphRewind
+  TestEggPrisonNativeAllocation TestTasS2VerticalCamera
+)
+selected=$(IFS=,; printf '%s' "${selectors[*]}")
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py --lean \
+  -Dmse=off -Dopenggf.headless.gl=surfaceless-egl \
+  -Dopenggf.surefire.reports=target/l4-native-contact/units \
+  "-Dtest=$selected" test -B
+```
+
+The initial lean run caught the broad d3 policy in the S3K reverse-gravity
+control. The final production candidate restores that control, moves the
+policy to the Turtloid, and detaches the capsule button on body unload.
+A combined rerun of the replay and unit selectors above, with
+`TestTurtloidBadnikInstance` added, used `env -u JAVA_TOOL_OPTIONS`,
+`-Ptrace-replay`, one Surefire fork, and report directories
+`target/l4-native-contact/final-surefire` and
+`target/l4-native-contact/final-traces`. It reproduced all eight trace
+outcomes with three remaining campaign assertions. Of 259 cases, 255
+passed. The fourth assertion came from the new Turtloid unit setup,
+which omitted the position snapshot and was blocked by the first-dispatch
+gate. There were zero execution errors or skips. The follow-up reruns
+`TestSolidObjectManager` after that fixture-only correction.
+
+```bash
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py --lean \
+  -Dmse=off -Dopenggf.headless.gl=surfaceless-egl \
+  -Dopenggf.surefire.reports=target/l4-native-contact/solid-recheck \
+  -Dtest=TestSolidObjectManager test -B
+```
+
+All 89 solid-contact cases passed after the setup correction. Across the
+259 selected cases, the final outcomes are 256 passes, the three campaign
+assertions above, zero execution errors, and zero skips. A direct contact
+probe with a rolling height of 28 and standing radius 19 independently
+lands at Y 61 with the new policy and Y 66 with the old override.
+
+## 2026-12-01 - Sky Chase ride transfers and Wing Fortress platform release
+
+The Sky Chase campaign starts from the existing ROM-backed title path. At
+Seg25 frame 3485 the Tornado establishes a temporary standing bit before
+the Turtloid takes the rider back. `ObjB2_Main_SCZ` (s2.asm:78942-78956)
+passes d1=$1B and samples its own live standing bit around the call.
+`SolidObject_Landed` (s2.asm:35588-35607) then re-reads the authored
+`ObjB2_SubObjData` width of $60 (s2.asm:79723-79724). The previous
+retargeted contact left the engine's local standing cache set, and the
+default $10 landing retest rejected the temporary transfer.
+
+Seg26's new Tornado landing at frame 3329 exposes the zero-speed jump at
+3228. `Sonic_Jump` (s2.asm:37345-37403) sets InAir and leaves OnObj for
+the supporting slot. `ObjB2_Move_with_player` (s2.asm:79458-79466) still
+advances the active vertical mode. The native Tornado moves from $0097
+to $0098, and its countdown moves from $0D to $0C. The later landing
+uses that same $0098 height. Stock level-select has a stationary jump
+at frame 7103 and retains its X=$12F5 plane through the horizontal clamp.
+
+The locally composed WFZ replay uses L5's existing entry Emerald_count
+import (`f2453c2424`). The engine created the platform four passes late and
+moved it twice too early relative to allocation. `ObjC5_CaseWaitStart`
+(s2.asm:81414-81420) checks a $40-wide half-open window and calls the
+child-spawning routine on entry. The horizontal direction is left when
+the closest player has equal X (`ObjC5_CaseXSpeed`, s2.asm:81472-81483).
+The releaser arms its $40 motion timer on a separate dispatch and writes
+the $10 wait when descent ends (`ObjC5_PlatformReleaserSetDown` through
+`ObjC5_PlatformReleaserStop`, s2.asm:81748-81767).
+
+Native platform slot 26 appears at frame 5401, initializes and creates
+slot 27 on 5402, and moves on 5403. Slot 27 arms its collision on 5403
+and first follows the platform on 5404. `ObjC5_Init` (s2.asm:81364-81369),
+`ObjC5_PlatformInit` (s2.asm:81826-81833) and
+`ObjC5_PlatformHurtCollision` (s2.asm:81910-81913) account for the
+three passes. At frame 5570 the platform matches the native
+($2B37,$04E5) position. The initial candidate still chose the wrong
+direction at equal X, exposing a false missing bounce at frame 5504.
+The equality branch removes that regression.
+
+The focused strict replay used the staged S2 runtime on base
+`4d4101018c` and the local L5 entry import. All seven reports reached
+their full comparison gates and reported zero bootstrap errors or warnings.
+
+| Replay | Rows | First error before and after | Error groups | Warning groups |
+| --- | ---: | --- | ---: | ---: |
+| S2 SCZ Seg25 | 4,707 | 3485 Y $0073/$0074 → 4143 Y speed −$0040/−$0140 | 224 → 444 | 61 → 49 |
+| S2 SCZ Seg26 | 7,611 | 3329 Y $007C/$007B → 7038 Y $0562/$055E | 1,501 → 1,497 | 57 → 44 |
+| S2 WFZ Seg27 with L5 | 9,667 | 5570 platform contact in the local physics probe → 6077 Y speed $0790/−$0790 and X speed −$0140/$0140 | 7,741 | 11 |
+| S2 stock SCZ | 7,629 | Green | 0 | 0 |
+| S2 stock WFZ | 16,427 | Green | 0 | 0 |
+| S2 EHZ2 Seg7 | 3,997 | Green | 0 | 0 |
+| KiS2 EHZ2 Seg8 | 3,222 | Green | 0 | 0 |
+
+SCZ Seg25 removes 657 frame/field errors and adds 2,547 from frame
+4143 onward. SCZ Seg26 removes five without adding any. The previous
+strict WFZ report had 3,912 error groups from frame 1544 with the
+emerald import absent. The matched comparison for the frame 5570
+platform contact is a physics probe with the import present.
+
+Seg25 reaches a low Nebula at ($11CC,$000F). Its height cutoff masks
+the collision even when both box top edges equal $FFFF. The existing
+`Touch_CheckHeight` word comparison (s2.asm:85250-85267) admits that
+contact and still rejects the stock frame 4168 case, where the Nebula's
+top is $FFF9 and the player's top is $0018. Seg26 reaches the Turtloid
+rider's horizontal boundary. The native rider is at $12CA, and the
+engine is at $12CB. The engine's half-pixel flip after shooting has no
+equivalent in `loc_379EA` (s2.asm:75052-75061). WFZ Seg27 reaches the
+laser case with two health points. `ObjC5_CaseAddCollision`
+(s2.asm:81538-81544) sets flags $06, while the engine still masks them.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl -Dsurefire.forkCount=1 \
+  -Dopenggf.surefire.reports=target/l4-ride-transfer/surefire \
+  -Dopenggf.trace.reports=target/l4-ride-transfer/traces \
+  -Dtrace.print.summary=true \
+  '-Dtest=TestS2CompleteEmeraldsSeg25Scz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg26Scz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg27Wfz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay,TestKis2CompleteEmeraldsSeg8Ehz2SegmentTraceReplay,TestS2SczLevelSelectTraceReplay,TestS2WfzLevelSelectTraceReplay,TestTornadoObjectInstance,TestSczSpawnOnTornado,TestS2NativeEntryHistory,TestS2WfzBossGraphRewind,TestS2WfzBossLaserWall,TestWFZBoss' \
+  test -B
+```
+
+The first run exposed a rewind relink that still expected the spike's
+later $0C offset. Restoring an owned spike now resolves the captured
+platform identity across both initialization passes, including the
+pass where the platform has moved and the spike still holds its birth
+position. The graph harness supplies its player query and the Tornado
+release fixture now clears the live rider flag during the inline
+checkpoint.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off \
+  -Dopenggf.headless.gl=surfaceless-egl -Dsurefire.forkCount=1 \
+  -Dopenggf.surefire.reports=target/l4-ride-transfer/rewind-recheck \
+  '-Dtest=TestTornadoObjectInstance,TestS2WfzBossGraphRewind' test -B
+```
+
+The recheck passed all 51 cases with zero failures, errors, or skips.
+Together the two queued runs covered 80 distinct cases with 77 passes
+and the three campaign assertions above. Four focused witnesses for
+the case window, platform phases, stationary jump and landing width
+also failed against the original runtime in an isolated JUnit check.
+
+A separate scratch composition reached two strict greens and isolated the
+remaining Seg25 difference to the native death dispatch. Sonic reaches
+routine $06 during row 4560 and the native Tornado stops advancing at
+row 4561. `RunObjectsWhenPlayerIsDead` (s2.asm:29854-29872) skips
+dynamic callbacks while retaining reserved slot execution and display
+of previously visible dynamic objects. This leaves the extra pilot
+transfer at row 4565 as a shared dispatch follow-up. The scratch
+composition only supplied diagnostic evidence for these later frontiers.
+
+## 2026-12-01 - Sky Chase and Wing Fortress contact completion
+
+`Obj9A_Init` (s2.asm:74994-75009) allocates its rider and jet before
+`Obj9A_Main` first moves or calls PlatformObject. `loc_379EA`
+(s2.asm:75052-75061) resumes with the existing X fraction. Removing only
+the fraction flip regresses all three Sky Chase routes. The two changes
+together align the Seg26 rider at $12CA when Sonic first reaches it.
+
+`Obj99_SubObjData2` (s2.asm:74965-74966) publishes collision size 6 even
+when the top edge wraps. `Touch_CheckHeight` (s2.asm:85250-85267) rejects
+the stock contact with top edges $FFF9 and $0018, and accepts the
+campaign contact with both edges at $FFFF. The old low-Y mask overrides
+that check. The later Tornado walk-off uses `loc_1975A`
+(s2.asm:35028-35046), which clears the rider and object standing bits in
+the same dispatch. The retained old bit had reseeded the Tornado's
+horizontal follow offset twice, making it miss the new landing.
+
+`ObjC5_CaseAddCollision` (s2.asm:81538-81544) enables the laser case at
+every remaining hit count. The existing hit-flash timer still owns
+temporary suppression. Sonic reaches $03FD.0800 before the grabber
+dispatch at campaign frame 8260 and $0401.EF00 at stock frame 15022.
+`loc_3AC84` (s2.asm:79344-79367) clears the rolling bit while leaving
+the radii and accumulated position alone. Tails alone receives the
+native $10 Y adjustment. Resizing the rolling box before capture had
+raised the engine's centre by five pixels. The cached-velocity replay
+had compensated for that change on the stock route.
+
+| Replay | Rows | Contact checkpoint |
+| --- | ---: | --- |
+| S2 SCZ Seg25 | 4,707 | Frame 4143 → frame 4565, dynamic art outstanding transfers []/[1656], 444 → 30 error groups and 49 → 1 warning groups |
+| S2 SCZ Seg26 | 7,611 | Frame 7038 → green |
+| S2 WFZ Seg27 with local L5 import | 9,667 | Frame 6077 → green |
+
+All seven reports reached their comparison gates with zero bootstrap
+errors or warnings. Stock SCZ, stock WFZ, S2 EHZ2 Seg7 and KiS2 EHZ2 Seg8
+remain green. Seg25 removes 3,809 error field/frame pairs and adds zero.
+Each of the five new actor witnesses fails on parent `7a012a26a3`.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl -Dsurefire.forkCount=1 \
+  -Dopenggf.surefire.reports=target/l4-scz-wfz-contacts/surefire \
+  -Dopenggf.trace.reports=target/l4-scz-wfz-contacts/traces \
+  -Dtrace.print.summary=true \
+  '-Dtest=TestS2CompleteEmeraldsSeg25Scz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg26Scz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg27Wfz1SegmentTraceReplay,TestS2SczLevelSelectTraceReplay,TestS2WfzLevelSelectTraceReplay,TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay,TestKis2CompleteEmeraldsSeg8Ehz2SegmentTraceReplay,TestNebulaBadnikInstance,TestTurtloidBadnikInstance,TestTornadoObjectInstance,TestWFZBoss,TestS2WfzBossGraphRewind,TestSczSpawnOnTornado' test -B
+```
+
+The queued check selected 84 cases. 83 passed, with the Seg25 assertion
+above and zero execution errors or skips. WFZ uses the authorized L5
+entry import from `f2453c2424` in the verification checkout.
+
+## 2026-12-01 - Sonic 2 display-only object pass after death
+
+Sonic enters routine $06 during Sky Chase Seg25 frame 4560. The native
+Tornado runs in that pass and reaches ($11D6,$011A), then keeps that
+position from frame 4561 through the end of the trace. The engine's
+continued Tornado routine advanced its Y and queued the pilot art
+transfer at frame 4565.
+
+`RunObjects` (s2.asm:29805-29822) reads the primary routine before any
+player slot runs. `RunObjectsWhenPlayerIsDead` (s2.asm:29854-29860)
+keeps the reserved slots executing and sends the dynamic window to
+`RunObjectDisplayOnly` (s2.asm:29864-29872,29893-29899). The shipped
+`fixBugs=0` path submits previously visible live slots with the ordinary
+DisplaySprite call. The ordinary S2 module selects the policy before
+player physics, while the existing native sprite queue owns the
+admissions and their rewind state. Placement and level clocks continue.
+
+The EHZ1 witness kills Sonic from a reserved slot. Dynamic objects still
+execute once in the death frame and stop on the following pass, while
+the reserved slot executes again. It fails on the parent because the
+dynamic object runs twice. A separate sprite-queue test covers
+previously visible and unseen actors, resuming the ordinary pass, and
+restoring the completed display-only frame.
+
+The final queued selection passed all 81 tests with zero errors or skips.
+Seg25 is green over all 4,707 rows and removes the final 50 error
+field/frame pairs and the Tornado Y warning. Seg26 and L5-composed Seg27
+remain green over 7,611 and 9,667 rows. Both stock level-select routes
+and both EHZ2 routes also remain green. All seven reports reached full
+comparison with zero bootstrap errors or warnings. The focused checks
+cover game-over flow, title-card execution, and native sprite queue
+admission and rewind.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl -Dsurefire.forkCount=1 \
+  -Dopenggf.surefire.reports=target/l4-s2-death-display/surefire \
+  -Dopenggf.trace.reports=target/l4-s2-death-display/traces \
+  -Dtrace.print.summary=true \
+  '-Dtest=TestS2CompleteEmeraldsSeg25Scz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg26Scz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg27Wfz1SegmentTraceReplay,TestS2SczLevelSelectTraceReplay,TestS2WfzLevelSelectTraceReplay,TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay,TestKis2CompleteEmeraldsSeg8Ehz2SegmentTraceReplay,TestSonic2GameOverFlowHeadless,TestObjectManagerNativeSpriteSubmissions,TestNativeSpriteSubmissionQueue,TestNativeSpriteSubmissionRegistration,TestTitleCardObjectExecution' test -B
+```
+
+The test checkout uses the authorized L5 Emerald_count entry import
+locally for Seg27.
+
+## 2026-12-02 - S2 native checkpoint entry and object dispatch follow-up
+
+The narrow bundle 2 guard correction `a275140e23` keeps the retained
+render-bit check and calls `ObjectLifetimeOps.deleteNoRespawn` for a
+Turtloid projectile that missed the previous sprite pass. All 35 lifecycle
+guard cases passed. The focused guard, lifetime and Turtloid selection
+passed 53 cases without skips.
+
+The shared follow-up applies `Obj98_Main` (s2.asm:74794-74799) before
+projectile movement. Each sub-object's native width remains its own.
+`RunObjects` (s2.asm:29818-29822) bypasses the death switch in two-player
+Competition. Previously visible legacy dynamics keep their draw fallback
+during the frozen pass. The managed native window uses the shipped
+`RunObjectDisplayOnly` priority path.
+
+Standalone checkpoint replays pass an observed entry branch and post ID
+to the level loader. `Obj79_SaveData` (s2.asm:44734-44739) identifies the
+authored post centre. `Obj79_LoadData` (s2.asm:44776-44783) and
+`LevelSizeLoad` (s2.asm:14774-14814) own placement and the stock ring
+clear. The production title owner dispatches Tails with neutral physical
+input and writes the initial history. This covers S2 EHZ1 post 3, EHZ2
+post 5 and ARZ1 post 1. Fresh entries resolve the stock StartLocations
+through the ROM pipeline.
+
+The 15 changed metadata records retain their original recording dates,
+line endings and comparison data. The capture notes attribute placement
+branch and post ID to the original BK2 replay's PreLevel read of
+Last_star_pole_hit. The S2-family standalone importer applies only emerald
+count.
+
+The queued Java 25 `-Pguards` selection reached all 262 checks with
+zero skips and execution errors. It found two strict replay differences and
+one incorrect expected draw order in the new witness. The corrected
+`TestObjectManagerNativeSpriteSubmissions` passes all 37 cases on the same
+compiled runtime. Overlaying the parent object manager and draw access
+reproduces the empty draw list in the new witness. The lifecycle guard
+passes 35/35, `TestLevelEntryProvenance` 4/4,
+`TestS2ReplayBootstrapTailsFrame0` 8/8, and the native Competition death
+check passes with its verified ROM.
+
+| Strict replay | Rows | Result |
+| --- | ---: | --- |
+| S2 EHZ1 Seg4 | 1,288 | Green |
+| S2 EHZ2 Seg7 | 3,997 | Green |
+| S2 EHZ1 Halfpipe Seg2 | 2,903 | Green |
+| S2 SCZ Seg25 and Seg26 | 4,707 and 7,611 | Green |
+| S2 WFZ Seg27 | 9,667 | Green |
+| S2 ARZ1 Seg12 | 4,889 | Frame 995 Tails held and pressed input, matching L5's two reported differences |
+| KiS2 EHZ2 Seg8 | 3,222 | One grouped ring difference from frame 0, expected 82 and actual 0 |
+
+The stock SCZ and WFZ level-select replays and stock special stage 2
+also pass. Every compared report has zero bootstrap errors and warnings.
+The KiS2 fixture compares the live checkpoint's prior ring bank. Its
+cold load starts with no earned bank, and the level replay's ordinary
+ring collection events are unavailable in the fixture. The continuous run
+can acquire the rings from the original input path. The strict comparison
+still observes the difference.
+
+The final access change uses the existing engine-only level entry and load
+context adapters. The Mod API pin and all 21 provenance and native history
+cases pass against those compiled adapters. The original Competition
+delegate reproduces the frozen dynamic probe with the gate removed.
+
+## 2026-12-02 — S2 HUD clock during locked title-card passes
+
+The original KiS2 movie holds the HUD timer at zero through the CPZ1
+title release at completed BK2 row 60160 and increments it on the next
+ordinary pass. At the tube entry on completed row 63615 the timer reads
+57 seconds and 35 frames. `Obj1E` selects its path from the low bit of
+`Timer_second` in `loc_225FC` (KiS2 `docs/kis2disasm/s2.asm:51760-51804`).
+`Vint_TitleCard` (`s2.asm:1005-1058`) skips `Do_Updates` and `HudUpdate`.
+The engine now omits the HUD timer service during that title pass and keeps
+the existing object, scroll, and art dispatch. The title-loop witness leaves
+an active clock at 59 through release and advances it to 60 on the next
+V-int. The parent advanced it to 85 before release.
+
+The local lane composition `35a1699cd5` joins L4 `2895f154ad`, L7
+`815f03030f`, and the previously composed L3 and L5 pins. Its baseline
+compares all 3,222 EHZ2 Seg8 rows without errors, then diverges on CPZ1
+frame 3490, Y speed `-$00E3` expected and `-$00CC` observed. It reports
+23,755 differences across 5,574 CPZ1 rows and stops at BK2 65856 before
+loading CPZ2.
+
+On the same composition, a read-only production observer measured 3,481
+timer frames at the matched tube entry before the fix and 3,455 with it.
+The extra 26 ticks cross the 58-second boundary. Restoring the odd second
+matches CPZ1's native tube exit and clears all 23,755 differences. The
+chain loads CPZ2 at BK2 65755. Its first CPZ2 segment passes all 6,410 rows.
+Post 3 banks `$0E/$0F` at BK2 72189 and restores it into the second CPZ2
+segment. The original frame 595 collision matches there. The next mismatch
+is the dynamic-art mapping at frame 1674, `$07` expected and `$D0` observed.
+
+ARZ1 compares all 4,591 rows without errors. In ARZ2 the original input
+activates post 1 at BK2 92514 with seven rings. The death reload restores
+all seven. The chain stops at cursor 93229 because Seg14's first recorded
+row at 93227 passes before gameplay admission. The local composition has
+the earlier ARZ2 camera mismatch at frame 1800 and predates the independent
+death-camera fix `74ad655e93`. The chain also retains the initial EHZ1
+history differences and dynamic-art handoff errors.
+
+The standard Java 25 run reproduced those comparison results on the same
+composition with the exact source patch. It passed 32 of 33 tests with zero
+execution errors or skips. The sole failure was the campaign assertion at
+the new frontier. The stock EHZ2 replay and every selected title, entry,
+tube, and Mod API control passed. The focused command used surfaceless EGL
+and discovered all required ROMs.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl \
+  -Dtest=TestKis2CompleteEmeraldRunChain,TestTitleCardObjectExecution,TestTitleCardManagerNativeExitTiming,TestCPZSpinTubeObjectInstance,TestModApiPinPolicy,TestS2NativeEntryHistory,TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay \
+  test -B
+```
+
+## 2026-12-02 — KiS2 CPZ2 moving-platform contact
+
+The native CPZ2 trace shows Obj6B slot 41 holding its pushing bit on frames
+1671–1672. On frame 1673 it moves from `$1ECC` to `$1ECD` and clears the
+bit. Knuckles remains on the separate platform in slot 46 and returns to
+the walk mapping on frame 1674. `Obj6B_Main` (s2.asm:54435-54457) moves and
+checks contact in one slot. `SolidObject_TestClearPush` (s2.asm:35462-35488)
+then reads that slot's retained status. The engine now keys Obj6B contact
+flags by the live platform. The focused moving-platform witness establishes
+a push at the left edge, moves the platform away and checks that its own
+push bit clears.
+
+The comparison uses local composition `72c7d26893`, which includes L7's
+`74ad655e93` death-camera fix. That fix clears the 198 ARZ2 Seg13 camera
+differences over all 1,998 rows. The paired Obj6B run then reduces CPZ2
+Seg11 from 121 differences to zero across all 5,510 rows. On BK2 input row
+82281 the platform moves away and Knuckles' push bit clears. The next row
+shows mapping `$07` in both the game and engine. The paired regression
+fails on the unchanged runtime and passes with the instance key.
+
+The title-clock checkpoint `751c892ac3` ran the production title releases
+for S1 GHZ1, S2 EHZ1 and S3K AIZ1 in `TestTitleCardObjectExecution`.
+Its S2 controls also covered native title exit, checkpoint entry history,
+and the stock EHZ2 comparison. The follow-up on `72c7d26893` passed 174 of
+175 tests, with zero execution errors and skips and the sole failure in
+the full KiS2 chain. It repeated all three production title tests and
+covered the following missing controls.
+
+- S1 blocking level-entry fade and title palette fade, 7 cases.
+- Shared title lifecycle, ownership, and pause, plus level entry and advance,
+  78 cases.
+- S3K fresh title fade, in-level title progression, AIZ1 skip, both level
+  loading classes, bootstrap resolution and decoding, 65 cases.
+
+The standard Obj6B qualification repeated the full Seg11 pass. It passed
+104 of 106 tests, with zero execution errors and skips. The chain still
+stopped at ARZ2 restart admission. The other failure reproduced on the
+unchanged composition in the older Turtloid landing witness, which skipped
+the initialization and first solid pass. The corrected witness runs both
+native dispatches before checking the landing. All 92 solid-manager cases
+then pass on the exact composed runtime. S2 title rewind, shield return,
+in-level coordination, physics policy and the stock EHZ2 replay also pass.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl \
+  -Dtest=TestKis2CompleteEmeraldRunChain,TestSolidObjectManager,TestSonic2TitleCardManagerRewind,TestBonusStageShieldRestoreOnTitleCardExit,TestInLevelTitleCardCoordinator,TestTitleCardPhysicsPolicy,TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay \
+  test -B
+```
+
+## 2026-12-02 — KiS2 ARZ2 death-restart movie-row ownership
+
+`Level_MainLoop` (s2.asm:5088-5098) branches back into the level loader
+when the death routine marks the level inactive. `Pal_FadeToBlack`
+(s2.asm:3370-3383) waits for one V-int per palette pass. In the original
+KiS2 movie the countdown ends at input row 93050, and 22 fade passes
+occupy rows 93051–93072. The native title object appears at 93083. Its
+background releases control on row 93226, making 93227 the first
+ordinary gameplay row.
+
+The whole-run harness used to advance the movie cursor after a fade
+iteration even when the still-active production level step had already
+advanced it. A paired observation showed one V-int on each of the sampled
+rows 93051, 93053, and so on through 93091. The title began ten rows late
+and the strict admission gate failed at cursor 93229. The pre-load fade
+now uses the same pending-row check as the shared physical-row driver.
+The mixed production and fallback witness fails with the duplicate
+publication and passes with exactly two publications for its two rows.
+
+On composition `72c7d26893` with the Obj6B fix, the corrected replay
+releases the title at 93226, enters ARZ2 with the seven rings earned at
+post 1, and compares all 5,183 Seg14 gameplay rows without errors. It
+reaches CNZ1, where the first gameplay mismatch is frame 6184, X position
+`$1ABA` expected and `$1AB8` observed. Strict comparison still reports the
+ARZ2 restart art submission on 93223 and its completion on 93224, with
+native rows 93197 and 93199. The three earlier gap failures also reproduce
+in the matched run without the fade fix. The composition predates L3's
+independently qualified CNZ1 bumper correction `eaf16c6b75`.
+
+The queued Java 25 selection reproduced the Seg14 comparison and reached
+the CNZ2 level-load window at BK2 cursor 107005. It passed 28 of 29 tests,
+with zero execution errors and skips. The whole-chain assertion is the
+sole failure. The 27 focused controls cover cursor publication, suppressed
+row V-int service, frame-driver ordering, and freeze contracts. The other
+passing case checks the KiS2 launch.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl \
+  -Dtest=TestKis2CompleteEmeraldRunChain,TestComparedInteriorRowDrive,TestRunChainSuppressedRowVint,TestTraceRunFrameDriver,TestGameLoopFreezeContractWiring \
+  test -B
+```

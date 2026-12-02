@@ -1617,6 +1617,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     public void update() {
+        updateAfterObjects(true);
+    }
+
+    void updateAfterObjects(boolean runsHudTimer) {
         // NOTE: OscillationManager and objectManager are now updated via updateObjectPositions()
         // which is called earlier in GameLoop to fix platform riding sync (1-frame lag fix).
 
@@ -1654,7 +1658,9 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         if (zoneFeatureProvider != null && level != null) {
             zoneFeatureProvider.update(playable, camera.getX(), getFeatureZoneId());
         }
-        frameRuntimeUpdater.updateLevelState(playable, worldSession);
+        if (runsHudTimer) {
+            frameRuntimeUpdater.updateLevelState(playable, worldSession);
+        }
 
         frameRuntimeUpdater.updateParallaxAndAnimatedContent();
     }
@@ -3575,6 +3581,14 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         }
     }
 
+    /** Runs the native checkpoint assembly for an authored S2-family star post. */
+    void loadCurrentLevelFromAuthoredCheckpoint(int post) {
+        LevelEntryInitialization.declareNextLoad(
+                this, com.openggf.game.session.LevelEntryProvenance.RETURN_LEVEL_START);
+        loadCurrentLevel(true, LevelLoadMode.FULL, true, true, true,
+                com.openggf.game.LevelLoadCause.CHECKPOINT_RESTORE, post);
+    }
+
     /**
      * Rebuilds placement at an already reconstructed race target. The same camera/placement
      * owners used by checkpoint load keep their current native boundaries and persistent banks.
@@ -3661,6 +3675,14 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             boolean showTitleCard, LevelLoadMode loadMode, boolean runtimeReload,
             boolean titleCardRequiredInHeadlessMode, boolean queueFreshLevelRuntimeArt,
             com.openggf.game.LevelLoadCause loadCause) {
+        loadCurrentLevel(showTitleCard, loadMode, runtimeReload, titleCardRequiredInHeadlessMode,
+                queueFreshLevelRuntimeArt, loadCause, null);
+    }
+
+    private void loadCurrentLevel(
+            boolean showTitleCard, LevelLoadMode loadMode, boolean runtimeReload,
+            boolean titleCardRequiredInHeadlessMode, boolean queueFreshLevelRuntimeArt,
+            com.openggf.game.LevelLoadCause loadCause, Integer checkpointPost) {
         // A full load prepared during the fade stays for LoadLevelData, which
         // installs it only if the synchronous load would use the same inputs.
         preparedLoads.preparer.discardUnless(LevelLoadPreparer.Purpose.RELOAD);
@@ -3719,7 +3741,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             ctx.setLevelData(levelData);
             ctx.setIncludePostLoadAssembly(true);
             ctx.setAssemblyKind(LevelAssemblyKind.FRESH_LEVEL_ASSEMBLY);
-            ctx.snapshotCheckpoint(checkpointCoordinator.state());
+            checkpointCoordinator.snapshotForLoad(ctx, checkpointPost);
 
             resetCounterPlacementAfterCameraSnap = runtimeReload;
             long nativeLoadOrdinalBefore = nativeLoads.ordinal;

@@ -1114,6 +1114,13 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
                 && obj34.parts[Obj34.BACKGROUND].location == 0xF0 - 0x20;
     }
 
+    @Override
+    public boolean runsHudTimerThisLockedPass() {
+        // Vint_TitleCard (s2.asm:1005-1058) skips Do_Updates/HudUpdate.
+        // KiS2 Vint_TitleCard (docs/kis2disasm/s2.asm:1110-1163) does the same.
+        return false;
+    }
+
     /**
      * ROM {@code RunObjects} extends its slot count to {@code LevelOnly_Object_RAM}
      * only when {@code Game_Mode} is exactly {@code GameModeID_Level}

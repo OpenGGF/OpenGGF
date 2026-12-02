@@ -35,6 +35,25 @@ The positioned propeller and early thruster are controlled witnesses. In both
 stock WFZ traces the thruster child arrives after its cue drains. The tests
 leave full-route pixel parity and other preloaded sprite sheets open.
 
+S2 checkpoint and contact maintenance uses the stock EHZ1 return, both EHZ2
+boss-to-results routes, both Sky Chase campaign segments and the Wing Fortress
+level-select control. Focused fixtures cover the boss child slots, dormant
+capsule checker rewind, landing lift and hit-flash collision restore. The
+[frontier log](trace-frontier-log.md#2026-12-01---s2-checkpoint-rings-sky-chase-contacts-and-boss-slot-order)
+records the remaining campaign comparisons. Continuous run-chain replay,
+whole-route rewind and additional viewport and team combinations remain open.
+
+Sky Chase ride transfers and Wing Fortress arena initialization add focused
+checks for the Tornado's post-jump vertical tick, the case trigger boundaries,
+and the platform and spike slot dispatches. Both stock level-select fixtures
+serve as controls for the corresponding campaign segments. The
+[frontier log](trace-frontier-log.md#2026-12-01---sky-chase-ride-transfers-and-wing-fortress-platform-release)
+records the remaining route comparisons.
+The focused Sonic 2 death-pass checks cover the transition frame, continued
+reserved-slot execution, previous-frame visibility, and rewind of the
+display-only submissions. They exercise the same ordinary-level dispatch
+used by the Sky Chase Seg25 death tail.
+
 HCZ1 badnik score allocation (2026-11-22): the [HCZ1 matrix](../architecture/validation/levels/s3k-hcz1-sonic.md#badnik-score-popup-dispatch-2026-11-22)
 records the native slot and movement on rows 417–418. Manager tests cover
 both dispatch orders, a full object table and recreation between passes.
@@ -1379,6 +1398,25 @@ level-select and locally composed KiS2 standalone replays complete their
 full comparisons. Separate laser initialization and parent-coordinate
 differences remain open. See the
 [Oil Ocean verification](trace-frontier-log.md#2026-12-01--oil-ocean-boss-phase-fraction-and-laser-collision-position).
+
+The S2 title-clock follow-up (2026-12-02) covers an unchanged HUD timer
+through the locked title and one tick on the first gameplay pass. The
+composed KiS2 campaign now passes CPZ1 and the first CPZ2 comparison and
+restores the live CPZ2 path and ARZ2 ring banks. CPZ2's second segment retains
+an art mismatch and the campaign stops at the ARZ2 death-restart admission.
+See the [trace record](trace-frontier-log.md#2026-12-02--s2-hud-clock-during-locked-title-card-passes).
+
+The Obj6B contact follow-up compares all 5,510 rows of the CPZ2 segment
+after the seventh special stage with zero differences. The moving-platform
+witness exercises release of a retained push when the platform moves
+out of contact. The [trace record](trace-frontier-log.md#2026-12-02--kis2-cpz2-moving-platform-contact)
+records the composed dependencies and title and level-start checks.
+
+The ARZ2 death-restart follow-up compares all 5,183 Seg14 rows without
+gameplay differences and checks that the published movie cursor advances
+once per pre-load fade pass. Restart art-publication timestamps and the
+following CNZ1 bumper route remain open in the continuous comparison.
+See the [trace record](trace-frontier-log.md#2026-12-02--kis2-arz2-death-restart-movie-row-ownership).
 
 FBZ integration verification (`f037a1218`, 2026-09-14): the full ordinary selection passes 20,281 tests with18 inspected skips and no failures/errors. Two structural-guard failures are unchanged from the baseline. This validates the implemented matrix obligations; the explicit strict replay prerequisite/SOZ entry and native SAT presentation gaps remain open. See the [completion record](../architecture/plans/2026-09-14-fbz-completion.md) for exact commands and limits.
 

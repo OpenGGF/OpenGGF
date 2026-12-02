@@ -10,6 +10,8 @@ import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
+import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectInstance;
@@ -37,8 +39,8 @@ import java.util.List;
  *
  * State Machine (16 sub-routines):
  * - $00: Init - camera max Y=$442, store x_pos, bounds x +/- $60, HP=8
- * - $02: Wait for player within $40px horizontally
- * - $04: Spawn walls, laser shooter, platform releaser, Robotnik. Descend.
+ * - $02: Wait for player within the $40-wide window, then spawn arena children.
+ * - $04: Wait before starting descent.
  * - $06: Descend. Timer expires -> timer=$60, play boss music.
  * - $08: Set direction toward player, signal platform releaser. Timer=$70.
  * - $0A: Bounce between left/right bounds. Timer expires -> open animation.
@@ -100,8 +102,8 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
     private static final int WALL_OFFSET_X = 0x88;
     /** Wall Y offset from spawn Y (ROM: y + $60) */
     private static final int WALL_OFFSET_Y = 0x60;
-    /** Player proximity threshold (ROM: $40 pixels) */
-    private static final int PLAYER_PROXIMITY = 0x40;
+    /** Half-width of the ObjC5_CaseWaitStart window. */
+    private static final int PLAYER_PROXIMITY = 0x20;
 
     // Velocity constants (8.8 fixed-point)
     /** Descent speed (ROM: move.w #$40,y_vel(a0)) */
@@ -168,7 +170,6 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
     private int leftBound;
     private int rightBound;
     private boolean collisionActive;
-    private boolean collisionSuppressedAfterHit;
     private int openAnimFrame;
     private int animSpeedCounter; // Counts down game frames per animation frame
     private boolean laserSignaled; // Set by laser child when fully extended (issue 6)
@@ -195,7 +196,6 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         currentFrame = FRAME_CASE_CLOSED;
         facingLeft = false;
         collisionActive = false;
-        collisionSuppressedAfterHit = false;
         actionTimer = 0;
         defeatTimer = 0;
         openAnimFrame = 0;
@@ -249,17 +249,28 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
     }
 
     // ========================================================================
-    // Routine $02: Wait for player within $40px horizontally
+    // Routine $02: Wait for the player to enter the arena
     // ========================================================================
 
     private void updateWaitPlayer(AbstractPlayableSprite player) {
-        if (player == null) {
+        var nearest = nearestPlayer(player);
+        if (nearest == null) {
             return;
         }
-        int dx = Math.abs(player.getCentreX() - state.x);
-        if (dx <= PLAYER_PROXIMITY) {
+        // ObjC5_CaseWaitStart (s2.asm:81414-81420) tests unsigned d2+$20
+        // against $40. The taken branch enters CaseStart in the same pass.
+        int dx = (short) (state.x - nearest.getCentreX());
+        if (dx >= -PLAYER_PROXIMITY && dx < PLAYER_PROXIMITY) {
             state.routine = ROUTINE_SPAWN_CHILDREN;
+            updateSpawnChildren();
         }
+    }
+
+    private PlayableEntity nearestPlayer(PlayableEntity updatePlayer) {
+        ObjectPlayerQuery query = services().playerQuery();
+        PlayableEntity main = query.mainPlayerOrNull();
+        return new ObjectPlayerQuery(() -> main != null ? main : updatePlayer, query::sidekicks)
+                .nearestByRomX(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS, state.x).player();
     }
 
     // ========================================================================
@@ -341,14 +352,12 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
     // ========================================================================
 
     private void updateSetDirection(AbstractPlayableSprite player) {
-        if (player != null) {
-            if (player.getCentreX() < state.x) {
-                state.xVel = -BOUNCE_SPEED;
-                facingLeft = true;
-            } else {
-                state.xVel = BOUNCE_SPEED;
-                facingLeft = false;
-            }
+        var nearest = nearestPlayer(player);
+        if (nearest != null) {
+            // ObjC5_CaseXSpeed (s2.asm:81472-81483) negates d1 when
+            // Obj_GetOrientationToPlayer returns zero, including equal X.
+            facingLeft = (short) (state.x - nearest.getCentreX()) >= 0;
+            state.xVel = facingLeft ? -BOUNCE_SPEED : BOUNCE_SPEED;
         }
 
         // Signal platform releaser to start spawning
@@ -451,13 +460,10 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         // Timer=$0E. subq+beq = 13 frames of movement (14->13...1->0 triggers beq).
         actionTimer--;
         if (actionTimer == 0) {
-            // ROM: ObjC5_CaseAddCollision
+            // ObjC5_CaseAddCollision (s2.asm:81538-81544) sets $06 at every HP.
             state.routine = ROUTINE_ENABLE_COLLISION;
             actionTimer = COLLISION_WAIT_TIMER;
             collisionActive = true;
-            if (state.hitCount <= 2) {
-                collisionSuppressedAfterHit = true;
-            }
             return;
         }
         if (laserShooter != null) {
@@ -486,18 +492,11 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         // ObjC5_CaseWaitMove ($14) then waits for laser to signal.
         // We combine both in this routine.
         collisionActive = true;
-        if (state.hitCount > 2) {
-            collisionSuppressedAfterHit = false;
-        }
         if (services().objectManager() != null && laser == null) {
-            collisionSuppressedAfterHit = false;
             laser = spawnChild(() -> new WFZLaser(this));
             childComponents.add(laser);
             laserSignaled = false;
             return; // Wait for laser signal starting next frame
-        }
-        if (laser != null && !state.invulnerable && state.routine == ROUTINE_SPAWN_LASER) {
-            collisionSuppressedAfterHit = false;
         }
 
         // ROM: ObjC5_CaseWaitMove - waits for laser to set status bit
@@ -510,7 +509,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         state.routine = ROUTINE_BOUNCE_WITH_LASER;
         actionTimer = LASER_BOUNCE_TIMER; // $80
         if (player != null) {
-            if (player.getCentreX() < state.x) {
+            if (player.getCentreX() <= state.x) {
                 state.xVel = -LASER_BOUNCE_SPEED;
             } else {
                 state.xVel = LASER_BOUNCE_SPEED;
@@ -650,9 +649,6 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         if (state.invulnerable || state.defeated) {
             return 0;
         }
-        if (collisionSuppressedAfterHit) {
-            return 0;
-        }
         // ROM: collision_flags=$06 only during phases $12-$16
         if (collisionActive) {
             return COLLISION_HITTABLE;
@@ -672,10 +668,9 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
 
     @Override
     protected void onHitTaken(int remainingHits) {
-        // Touch_Enemy_Part2 clears collision_flags. ObjC5_HandleHits only
-        // restores them after the laser-shot status bit is set.
-        collisionActive = false;
-        collisionSuppressedAfterHit = true;
+        // ObjC5_HandleHits (s2.asm:82140-82167) restores collision when the
+        // $20 flash expires within the open phase. The base hit timer masks
+        // the flags during that interval and leaves the phase gate intact.
     }
 
     @Override
@@ -691,13 +686,12 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
 
     @Override
     public String traceDebugDetails() {
-        return String.format("wfzBoss sub=%02X timer=%04X xv=%04X yv=%04X colActive=%d colSup=%d hit=%d inv=%d laser=%d",
+        return String.format("wfzBoss sub=%02X timer=%04X xv=%04X yv=%04X colActive=%d hit=%d inv=%d laser=%d",
                 state.routine & 0xFF,
                 actionTimer & 0xFFFF,
                 state.xVel & 0xFFFF,
                 state.yVel & 0xFFFF,
                 collisionActive ? 1 : 0,
-                collisionSuppressedAfterHit ? 1 : 0,
                 state.hitCount & 0xFF,
                 state.invulnerable ? 1 : 0,
                 laserSignaled ? 1 : 0);
@@ -741,7 +735,6 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         state.xVel = 0;
         state.yVel = 0;
         collisionActive = false;
-        collisionSuppressedAfterHit = false;
 
         // Signal children about defeat
         if (leftWall != null) {
@@ -854,6 +847,9 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
     }
 
     private static WFZFloatingPlatform findRestoredPlatformForHurt(RewindRecreateContext ctx) {
+        if (ctx.hasKnownConstructionFamily()) {
+            return ctx.capturedParent(WFZFloatingPlatform.class);
+        }
         ObjectManager objectManager = objectManagerForRewind(ctx);
         ObjectSpawn spawn = ctx.spawn();
         if (objectManager == null || spawn == null) {
@@ -863,7 +859,8 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             if (inst instanceof WFZFloatingPlatform platform
                     && !platform.isDestroyed()
                     && platform.getX() == spawn.x()
-                    && platform.getY() == spawn.y() - WFZPlatformHurt.Y_OFFSET) {
+                    && (platform.getY() == spawn.y()
+                            || platform.getY() == spawn.y() - WFZPlatformHurt.Y_OFFSET)) {
                 return platform;
             }
         }
@@ -1129,18 +1126,12 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
      */
     static class WFZPlatformReleaser extends AbstractBossChild implements RewindRecreatable {
         private static final int PLATFORM_SPAWN_INTERVAL = 0x80;
-        /**
-         * ROM ObjC5_PlatformReleaserStop stores $10 in objoff_2A before entering
-         * the load-wait routine. In this engine the parent signal reaches the child
-         * during the same frame's child pass, so the first release must retain the
-         * eight-frame phase that the ROM's object scheduler has already spent before
-         * the recorded platform appears.
-         */
-        private static final int FIRST_SPAWN_TIMER = 0x18;
+        private static final int FIRST_SPAWN_TIMER = 0x10;
         private static final int MAX_PLATFORMS = 3;
         private static final int MOVE_DOWN_TIMER = 0x40;
         private static final int MOVE_DOWN_SPEED = 0x40;
 
+        private boolean startSignaled;
         private boolean started;
         private boolean defeatSignaled;
         private int spawnTimer;
@@ -1175,13 +1166,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         }
 
         void signalStart() {
-            if (!started) {
-                started = true;
-                // ROM: ObjC5_PlatformReleaserStop sets first timer=$10 (not $80).
-                // Issue 15: First platform appears much sooner.
-                spawnTimer = FIRST_SPAWN_TIMER;
-                moveDownTimer = MOVE_DOWN_TIMER;
-            }
+            startSignaled = true;
         }
 
         void signalDefeat() {
@@ -1190,7 +1175,6 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
 
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
-            AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
             if (!beginUpdate(vIntRunCount)) {
                 return;
             }
@@ -1198,6 +1182,14 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             if (defeatSignaled) {
                 // Spawn explosion then delete
                 setDestroyed(true);
+                return;
+            }
+
+            // ObjC5_PlatformReleaserSetDown (s2.asm:81748-81752) arms
+            // the timer and returns. The first decrement is the next pass.
+            if (!started && startSignaled) {
+                started = true;
+                moveDownTimer = MOVE_DOWN_TIMER;
                 return;
             }
 
@@ -1210,7 +1202,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
                     moveDownTimer--;
                     if (moveDownTimer == 0) {
                         // ROM: ObjC5_PlatformReleaserStop - clr.w y_vel, timer=$10
-                        spawnTimer = FIRST_SPAWN_TIMER; // $10, not $80
+                        spawnTimer = FIRST_SPAWN_TIMER;
                     } else {
                         yFixed += (MOVE_DOWN_SPEED << 8);
                         currentY = yFixed >> 16;
@@ -1235,7 +1227,6 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             Sonic2WFZBossInstance wfzParent = (Sonic2WFZBossInstance) parent;
             WFZFloatingPlatform platform = spawnChild(() -> new WFZFloatingPlatform(wfzParent, currentX, currentY));
             wfzParent.childComponents.add(platform);
-            platform.spawnHurtChild(wfzParent);
             platformCount++;
         }
 
@@ -1281,7 +1272,12 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         private static final int REVERSE_INTERVAL = 0xC0;
         private static final int Y_OSCILLATION = 0x04;
 
-        private int phase; // 0=descend, 1=horizontal movement
+        private static final int LOAD = 0;
+        private static final int INIT = 1;
+        private static final int DESCEND = 2;
+        private static final int OSCILLATE = 3;
+
+        private int phase;
         private int phaseTimer;
         private int reverseTimer;
         private int xVel;
@@ -1302,12 +1298,6 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             this.routineEntryX = startX;
             this.xFixed = startX << 16;
             this.yFixed = startY << 16;
-            this.phase = 0;
-            this.phaseTimer = DESCEND_DURATION;
-            this.reverseTimer = 0;
-            this.xVel = 0;
-            this.yVel = DESCEND_SPEED;
-            this.baseY = 0;
             updateDynamicSpawn();
         }
 
@@ -1332,17 +1322,17 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             return platform;
         }
 
-        private void spawnHurtChild(Sonic2WFZBossInstance wfzParent) {
+        private void spawnHurtChild() {
             if (hurtChild != null || services().objectManager() == null) {
                 return;
             }
-            hurtChild = spawnChild(() -> new WFZPlatformHurt(wfzParent, this));
-            wfzParent.childComponents.add(hurtChild);
+            var boss = (Sonic2WFZBossInstance) parent;
+            hurtChild = spawnChild(() -> new WFZPlatformHurt(boss, this));
+            boss.childComponents.add(hurtChild);
         }
 
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
-            AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
             if (!beginUpdate(vIntRunCount)) {
                 return;
             }
@@ -1358,13 +1348,23 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             routineEntryX = currentX;
 
             switch (phase) {
-                case 0 -> {
+                // ObjC5_Init (s2.asm:81364-81369) installs the subtype's
+                // routine and returns. ObjC5_PlatformInit (s2.asm:81826-81833)
+                // allocates the hurt child on the next pass without moving.
+                case LOAD -> phase = INIT;
+                case INIT -> {
+                    phase = DESCEND;
+                    phaseTimer = DESCEND_DURATION;
+                    yVel = DESCEND_SPEED;
+                    spawnHurtChild();
+                }
+                case DESCEND -> {
                     // ROM: ObjC5_PlatformDownWait - descend phase with ObjectMove
                     // subq.w #1,objoff_2A / beq -> PlatformLeft
                     phaseTimer--;
                     if (phaseTimer == 0) {
                         // ROM: ObjC5_PlatformLeft
-                        phase = 1;
+                        phase = OSCILLATE;
                         xVel = -HORIZONTAL_SPEED;
                         // ROM: move.w #$60,objoff_2A(a0) - first leftward timer
                         reverseTimer = HORIZONTAL_TIMER; // $60 (NOT $C0)
@@ -1378,7 +1378,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
                     currentX = xFixed >> 16;
                     currentY = yFixed >> 16;
                 }
-                case 1 -> {
+                case OSCILLATE -> {
                     // ROM: ObjC5_PlatformTestChangeDirection
                     // Check timer and reverse direction
                     reverseTimer--;
@@ -1403,11 +1403,6 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
                     currentX = xFixed >> 16;
                     currentY = yFixed >> 16;
                 }
-            }
-
-            // Update hurt child position
-            if (hurtChild != null && !hurtChild.isDestroyed()) {
-                hurtChild.syncToParentPlatform(currentX, currentY);
             }
 
             updateDynamicSpawn();
@@ -1453,6 +1448,11 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         }
 
         @Override
+        public boolean isSolidFor(PlayableEntity player) {
+            return phase == OSCILLATE || phase == DESCEND && phaseTimer < DESCEND_DURATION;
+        }
+
+        @Override
         public boolean isTopSolidOnly() {
             return true; // ROM: PlatformObject = top-solid only
         }
@@ -1467,12 +1467,18 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
     static class WFZPlatformHurt extends AbstractBossChild implements TouchResponseProvider, RewindRecreatable {
         private static final int Y_OFFSET = 0x0C;
         private static final int COLLISION_FLAGS = 0x98;
+        private static final int LOAD = 0;
+        private static final int ARM_COLLISION = 1;
+        private static final int FOLLOW = 2;
+
         private final WFZFloatingPlatform platformParent;
+        private int phase;
 
         WFZPlatformHurt(Sonic2WFZBossInstance bossParent, WFZFloatingPlatform platformParent) {
             super(bossParent, "Platform Hurt", 4, Sonic2ObjectIds.WFZ_BOSS);
             this.platformParent = platformParent;
-            syncToParentPlatform(platformParent.getCurrentX(), platformParent.getCurrentY());
+            currentX = platformParent.getCurrentX();
+            currentY = platformParent.getCurrentY();
             updateDynamicSpawn();
         }
 
@@ -1495,14 +1501,9 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             return hurt;
         }
 
-        void syncToParentPlatform(int platformX, int platformY) {
-            this.currentX = platformX;
-            this.currentY = platformY + Y_OFFSET;
-        }
-
         @Override
         public int getCollisionFlags() {
-            if (isDestroyed()) {
+            if (isDestroyed() || phase != FOLLOW) {
                 return 0;
             }
             return COLLISION_FLAGS;
@@ -1515,21 +1516,29 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
 
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
-            AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
             if (!beginUpdate(vIntRunCount)) {
                 return;
             }
             if (platformParent.isDestroyed()) {
                 setDestroyed(true);
+                return;
+            }
+            // ObjC5_PlatformHurtCollision (s2.asm:81910-81913) arms
+            // collision a pass before the child first follows its parent.
+            switch (phase) {
+                case LOAD -> phase = ARM_COLLISION;
+                case ARM_COLLISION -> phase = FOLLOW;
+                case FOLLOW -> {
+                    currentX = platformParent.getCurrentX();
+                    currentY = platformParent.getCurrentY() + Y_OFFSET;
+                }
             }
             updateDynamicSpawn();
         }
 
         @Override
         public void syncPositionWithParent() {
-            if (platformParent != null && !platformParent.isDestroyed()) {
-                syncToParentPlatform(platformParent.getCurrentX(), platformParent.getCurrentY());
-            }
+            // The helper follows the platform from its own slot.
         }
 
         @Override

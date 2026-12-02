@@ -1322,6 +1322,14 @@ caused by the shared non-rolling radius restore; gating it behind the S3K
 radius-delta feature advanced the CNZ frontier from f5328 / 221 errors to
 f5336 / 219 errors).
 
+**Top-platform landing.** `PlatformObject_ChkYRange` (s2.asm:35968-35985)
+uses the live radius in the relative Y snap. `RideObject_SetRide`
+(s2.asm:35989-36038) then calls the floor-reset tail for an airborne rider.
+`Sonic_ResetOnFloor_Part2` (s2.asm:38128-38144) subtracts five when the roll
+bit is set, including when the live radius was already standing-height.
+Preserve the resulting position when the helper has already used the
+object's true landing height.
+
 ---
 
 ## P25 -- Obj85 preserved roll must suppress stale held jump, not fresh delayed press
@@ -2945,6 +2953,16 @@ ball's `collision_flags=$8B` during init (`docs/s2disasm/s2.asm:47596`).
 
 **Originating commit.** `63753cbc` S2 HTZ1 Obj14 seesaw ball touch center:
 `TestS2HtzLevelSelectTraceReplay` advances f7108 -> f7805.
+
+**Word boundaries.** `Touch_CheckCollision` (s2.asm:85225-85266) subtracts
+the player's edge from the object's near edge as unsigned words. Borrow
+selects the diameter-addition branch, where overlap depends on carry. The
+signed distance can select the wrong branch when only one hitbox edge
+wraps. For example, Sonic's top edge `$FFFE` and a Nebula top at `$000B`
+produce a borrow and no carry when adding the diameter `$20`, so the
+cartridge misses. The S1 `React_CheckHitboxOverlap`
+(_incObj/Sonic ReactToItem.asm:136-176) and S3K `Touch_Width`
+(sonic3k.asm:20710-20747) use the same word operations.
 
 ---
 
