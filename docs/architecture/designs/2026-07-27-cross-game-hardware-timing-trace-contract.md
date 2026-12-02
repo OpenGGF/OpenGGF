@@ -392,24 +392,59 @@ The replay coordinator checks the verified production invocation and first
 destination service for each covered transition, and the boundary dispatcher
 leaves cartridge runtime-art callbacks outside both disc service boundaries.
 
-In the native opening-return witness, IPX invokes OPEN_M at BK2 row 3105.
-The opening acquires its first whole bank at 3255, returns at 8778, and TITLEM
-services its first armed VSync at 8901. Production's corresponding first
-returning TITLEM service moves from 8611 to 8613 when it executes IPX's two
-ordinary screen-off waits (`RunMMD`, CD Initial Program/IPX.asm:1372–1387).
-The remaining interval includes disc and peer readiness and program setup.
-The opening uses `SPCmd_LoadOpening` (CD System Program/SPX.asm:1393–1412)
-and `WaitWordRAMSwap` (FMV/Main (Opening).asm:627–651). Returning TITLEM
-uses `SPCmd_LoadTitle` (CD System Program/SPX.asm:1102–1122) followed by its
-own `Start` (Title Screen/Main.asm:132–202). The interval supplies no drive
-duration or decoder state. The dormant roles and boundaries below require their own
-qualified producer and production witness before use in a continuous comparison.
+#### Sonic CD natural opening and returning title
+
+An `opening_return` transition joins two qualified `scd_title` members in
+one continuous movie. The first starts from fresh title state. The movie
+ends on an armed service in the second title. The film, pre-service program
+setup and both IPX screen-off waits consume physical movie rows. Production
+owns title idle, the opening selection and natural retirement. The film
+span carries provenance. Qualified title observations remain comparison-only
+and the existing title-lag admission stays local to each title member.
+
+On the verified USA disc, native OPEN_M executes Start at BK2 row 3105.
+The observer qualifies its relocated entry and opcode. It separately
+observes Start's return from `WaitWordRAMSwap` at row 3255 with the
+OPEN_M interrupt vector installed. That return has a whole bank of OPN.STM
+(`Start`, FMV/Main (Opening).asm:76–85,113–126;
+`WaitWordRAMSwap`, FMV/Main (Opening).asm:627–651). Production prepares the
+OPEN_M/OPEN_S disc visit before the program boundary. The opening owner
+submits StreamStart only after it has an independently prepared whole bank.
+The release completes that prepared step at the data boundary.
+
+The last native bank arrives at 8649. The measured 5,394-row first-to-last
+span exceeds the live model by one row. The native main loop sees the peer's
+completion at 8701. It executes 61 exit services to 8762, where the
+acknowledgment and fade entry occur in the same row, and 16 fade services to
+retirement at 8778 (`MainLoop` and `Exit`, FMV/Main (Opening).asm:126–181;
+`FadeToBlack`, FMV/Main (Opening).asm:397–452). Production has those same
+exit and fade counts. Two further rows precede the native main loop seeing
+peer completion after the last bank. `Sub (Opening)` copies the final PCM
+and checks file status before signaling the main CPU (FMV/Sub (Opening).asm:39–98,110–124).
+Those three rows belong to later stream delivery and peer completion.
+There is no later-bank, PCM or film-retirement timing input.
+
+After natural retirement and the outgoing IPX wait
+(`RunMMD`, CD Initial Program/IPX.asm:1372–1387), the ordinary returning
+title prepares its first armed service. The witness releases the TITLEM
+RunMMD at row 8901 with the title vector installed and its VSync armed
+(`SPCmd_LoadTitle`, CD System Program/SPX.asm:1102–1122;
+`Start`, Title Screen/Main.asm:132–202). The run requires exactly the three
+ordered readiness edges. The first two are strictly inside the film visit;
+the last is the destination's first comparable row. The run checks each
+fingerprint against its verified ISO file and owner before replay. A late
+preparation, wrong identity, wrong boundary, or unused completion fails
+the run. The title hold has no authority over the preceding film.
+
+Lead-in BIOS and boot screens, media transport and later banks, CDDA,
+manually skipped or Visual Mode films, ordinary demo playback and endings
+are outside this proof.
 
 | Disc work | Boundary and ownership |
 | --- | --- |
 | Retail stages, New Game, warps, special-stage return, ordinary demo MMDs | `RunMMD` for the actual selected MMD at its first qualified routine-$08 service. Demo controls still come from that demo MMD. |
 | Giant-ring SPMM entry | `RunMMD` for `SPMM__.MMD` at the first serviced entry-fade VSync. Resident results setup has no disc edge. |
-| Opening, title or ending program loads | `RunMMD` for the actual program. Qualify OPEN_M at IPX invocation if its prepared host boundary is proven. Qualify returning TITLEM at its first armed service, after live opening retirement and IPX's outgoing wait. Ending entry needs its own witness. |
+| Opening, title or ending program loads | `RunMMD` for the actual program. OPEN_M at its observed Start execution, and returning TITLEM at its first armed service after live opening retirement and IPX's outgoing wait. Ending entry needs its own witness. |
 | Opening or ending stream start and later disc reads | `StreamStart` for the actual stream at first whole-bank acquisition. `FileRead` for a later independently prepared read at its first verified consumer service. No blanket authorization for later video banks. |
 
 Keep title lag, special-stage fade lag, resident SPMM results setup, and actual lost V-INT separate. Their observations concern interrupt or program admission, even when a disc visit occurs nearby. Preserve the existing `SPMM Results Setup` fingerprint bytes by separating its resident identity derivation from the former disc-entry fingerprint; the old encoding there is a resident identity domain only. The already-compiled live `LoadLevelData` PLC clock remains a live-only profile. Separate it from the retired shared stage identifier and regenerate its profile keys with unchanged bounds and budgets. Existing `cd_read_ready` remains live-only. Neither live pacing path admits recorded completions.

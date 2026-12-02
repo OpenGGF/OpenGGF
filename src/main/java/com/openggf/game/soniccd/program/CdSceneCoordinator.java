@@ -54,6 +54,7 @@ public final class CdSceneCoordinator {
     private Stage afterProgram;
     private CarriedProgress carried;
     private boolean passedGameLoop = true;
+    private boolean pendingOpeningReturn;
     private Object reportedWarp;
     private final CdScorePolicy scorePolicy = new CdScorePolicy(id -> com.openggf.game.GameServices.audio().playMusic(id));
 
@@ -130,6 +131,18 @@ public final class CdSceneCoordinator {
         titleRequest = null;
         afterProgram = null;
         passedGameLoop = true;                            // .GameLoop: move.l d0,score (IPX.asm:53-55)
+    }
+
+    /** The witnessed opening retired and its outgoing IPX wait finished. */
+    public void openingReturnedNaturally() {
+        pendingOpeningReturn = true;
+    }
+
+    /** Transfer the opening's one-shot return to the title program owner. */
+    public boolean consumeOpeningReturn() {
+        boolean needed = pendingOpeningReturn;
+        pendingOpeningReturn = false;
+        return needed;
     }
 
     /**

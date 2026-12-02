@@ -14,7 +14,7 @@ import static com.openggf.trace.timing.StrictTimingFields.decodeUtf8;
 import static com.openggf.trace.timing.StrictTimingFields.rejected;
 import static com.openggf.trace.timing.StrictTimingFields.requireInt;
 
-/** Physical lag admission for a leading, already-prepared TITLEM member. */
+/** Physical lag admission for an already-prepared TITLEM member. */
 public final class CdTitleLagTimingPort {
     private static final String FILE = "title_lag_timing.jsonl";
     private static final ObjectMapper JSON = new ObjectMapper()

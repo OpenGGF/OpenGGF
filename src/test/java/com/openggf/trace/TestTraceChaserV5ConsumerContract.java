@@ -741,6 +741,41 @@ class TestTraceChaserV5ConsumerContract {
     }
 
     @Test
+    void requiresThreeOrderedDiscServicesForOpeningReturn() throws IOException {
+        var root = Files.createDirectory(temporaryDirectory.resolve("opening-return"));
+        var manifestPath = root.resolve("run_manifest.json");
+        Files.writeString(manifestPath, """
+                {"trace_schema":5,"game":"scd","run_id":"opening","source_bk2":"synthetic.bk2",
+                 "segments":[
+                   {"dir":"000-title","kind":"title_screen","trace_profile":"scd_title","bk2_frame_offset":10,"trace_frame_count":4},
+                   {"dir":"001-title","kind":"title_screen","trace_profile":"scd_title","bk2_frame_offset":30,"trace_frame_count":4}],
+                 "transitions":[{"from_segment":0,"to_segment":1,"entry_kind":"opening_return","mode_change_bk2_frame":14}],
+                 "dynamic_art_gap_transitions":[]}
+                """);
+        for (String title : List.of("000-title", "001-title")) {
+            var member = Files.createDirectory(root.resolve(title));
+            Files.writeString(member.resolve("metadata.json"), "{}");
+        }
+        var manifest = TraceRunManifest.load(manifestPath);
+        manifest.validate(root);
+        var timing = root.resolve("hardware_timing.jsonl");
+        String line = """
+                {"event":"hardware_work_completed","raw_frame":%d,"boundary":"%s","kind":"disc_work","ordinal":%d,"submission_fingerprint":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+                """;
+        String opening = line.formatted(15, "disc_program_entry", 0);
+        String bank = line.formatted(20, "disc_data_ready", 1);
+        String returning = line.formatted(30, "disc_program_entry", 2);
+        Files.writeString(timing, opening + bank + returning);
+        assertEquals(3, HardwareTimingStreamLoader.loadDiscWork(root, manifest).edges().size());
+        String diagnostic = "opening run requires OPEN_M, first OPN.STM bank and returning TITLEM services in order";
+        assertDiscWorkRejected(manifest, timing, opening.replace("15", "13") + bank + returning, diagnostic);
+        assertDiscWorkRejected(manifest, timing, opening + bank.replace("disc_data_ready", "disc_program_entry")
+                + returning, diagnostic);
+        assertDiscWorkRejected(manifest, timing, opening + bank + returning.replace("30", "31"), diagnostic);
+        assertDiscWorkRejected(manifest, timing, opening + bank, diagnostic);
+    }
+
+    @Test
     void rejectsSonicCdResultsWithAnotherSpecialStageIdentity() throws IOException {
         var root = PACK.resolve("fixtures/accept-cd-entry");
         var altered = JSON.readTree(root.resolve("run_manifest.json").toFile());
