@@ -168,10 +168,12 @@ class CheckedInPolicyTests(unittest.TestCase):
         for r in pol["rules"]:
             self.assertNotIn("*", r["match"])
 
-    def test_canonical_opening_return_skips_only_without_the_disc(self):
+    def test_canonical_cd_run_cases_skip_only_without_the_disc(self):
         pol = csk.load_policy(POLICY)
         prefix = "com.openggf.game.soniccd.TestSonicCdRunChain#"
         skipped = {prefix + method: "USA disc absent" for method in (
+            "bossMovieAdvancesToNextRound",
+            "bossMovieRejectsEarlyNextRoundReadiness",
             "openingMovieReturnsNaturallyToTitle",
             "openingMovieDetectsAlteredReturningTitleCounter",
         )}

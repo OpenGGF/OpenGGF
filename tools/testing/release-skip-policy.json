@@ -15,6 +15,13 @@
   },
   "rules": [
     {
+      "match": "com.openggf.mods.code.TestExampleMutatorsPackage#cdDiscCaptureAppliesStartingRingsAndNoRings",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/mods/code/TestExampleMutatorsPackage.java:51",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the verified USA disc through CdTestMedia.usaCue."
+    },
+    {
       "match": "com.openggf.game.soniccd.TestSonicCdR11ACanonicalTrace#replayMatchesTrace",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
@@ -55,6 +62,20 @@
       "evidence": "src/test/java/com/openggf/TestSonicCdUserRecording.java:60",
       "allowed_when_absent": "soniccd_disc",
       "note": "user's Sonic CD disc"
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#bossMovieAdvancesToNextRound",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical boss-clear movie requires the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#bossMovieRejectsEarlyNextRoundReadiness",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The boss-clear readiness control requires the user-supplied USA disc."
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#openingMovieReturnsNaturallyToTitle",
