@@ -126207,3 +126207,51 @@ f2939 on both widths. A controller-only repair at the same entry clock
 reaches first defeat at input 3096 and Super-phase control at 3894 at
 both 320 and 800 pixels. The Super fight, ending and related route
 products still need qualification before that draft lands.
+
+### Death Egg Act 1 gravity tube handoff, 2026-12-02
+
+On the Sonic+Tails `ssz` segment, Sonic leaves the wide tube at
+`($0EC0,$0780)` and mounts the narrower tube at `($0E40,$0740)` in
+the same object pass. The exit at `loc_48FBA` sets the airborne bit
+(sonic3k.asm:95308-95323). The receiving tube calls `RideObject_SetRide`,
+which runs `Player_TouchFloor` for an airborne arrival. The floor
+routine clears the tumble state before `loc_48F6E` installs the new
+tube's flip type (sonic3k.asm:42067-42088,24405-24414,95272-95293).
+The engine had kept the old angle `$74` through the handoff. The next
+animation pass read that angle and selected `$36` instead of `$31`.
+
+The tube now performs the tumble reset on the airborne catch. The
+component witness reproduces the exit and catch within one pass and
+checks the next animation frame. A grounded mount keeps its angle.
+Against `c46f89248b`, the strict standalone comparison advances from
+f4198 mapping `$31/$36` to f12407 mapping `$32/$31` at the same
+39,988/40,049 comparison gate. The correction removes 52 divergent
+field/row pairs and reduces 3,030 error groups to 3,002.
+
+The new first split occurs in the gravity room. `loc_49730` calls
+`Player_JumpAngle`, which continues into `Player_JumpFlip` even when
+the primary angle is zero (sonic3k.asm:95984-95991,24000-24061).
+The room updates the primary angle in the engine. Its tumble angle
+stays at `$01` after capture, so its mapping stays at `$31`. Six
+native increments of `$04` account for the recorded `$32` on f12407.
+
+The HPZ2 comparison on `c46f89248b` shows only the retained ring
+table mismatch at f119. Its first separate mismatch comes at f926
+when the Sky Sanctuary swinging carrier catches its riders. The
+standalone ring-table dependency stays with predecessor gameplay.
+
+The queued Java 25 selection passed 142 of 147 cases, including both
+new witnesses and all 60 required S3K loading, bootstrap and decoding
+cases. All six segments reached their comparison gates. The five
+remaining strict trace assertions produced no execution errors, skips
+or comparison warnings. DDZ is green, and its report and those for
+DEZ238, HPZ22, HPZ222 and HPZ2 match the parent byte for byte.
+
+```bash
+selection=TestS3kSonicTailsSszSegmentTraceReplay,TestS3kSonicTailsHpz2SegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestS3kSonicTailsDez238SegmentTraceReplay
+selection+=,TestS3kDezGravityTubeHeadless,TestS3kDezGravityTubeAnimation,TestS3kDezGravityTubeRouteHeadless,TestS3kDezGravityTubeInteractWord,TestS3kReverseGravityDezCorridor
+selection+=,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments "-Dtest=$selection" \
+  -Dopenggf.surefire.reports=target/l12/dez-tube-landing/surefire \
+  -Dopenggf.trace.reports=target/l12/dez-tube-landing/traces test -B
+```

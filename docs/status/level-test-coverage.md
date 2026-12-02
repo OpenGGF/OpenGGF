@@ -312,6 +312,11 @@ This shared AIZ2/MGZ2 owner correction does not certify route completion;
 pixel/audio captures, allocation exhaustion and broader route/lifecycle coverage
 remain inherited gaps.
 
+Death Egg gravity tube handoff (2026-12-02). The [Act 1 trace](trace-frontier-log.md#death-egg-act-1-gravity-tube-handoff-2026-12-02)
+crosses the same-pass handoff between horizontal tubes. Component tests
+cover the airborne reset and grounded mount. The later map-frame
+divergence and broader route coverage remain open.
+
 DEZ original-input bumper slot order (2026-10-30): the [Act1 handoff](../architecture/validation/levels/s3k-dez-act1.md#original-input-bumper-slot-order-boundary--2026-10-30)
 records native bumper slot13 after turbine12 versus engine bumper11 before
 movement. Strict engine parity ends at row13730; row13731 stays red. This leaf
