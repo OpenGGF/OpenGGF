@@ -327,3 +327,13 @@ capture, route movement, and release while a separate pad lock is active.
 `TestCnzSpiralTubeMultiSidekick` covers pad-lock preservation during cleanup
 and after rider identities are restored. The standalone Sonic and Tails
 replay measures the delayed input seen by Tails during the Act 1 traversal.
+
+## Lightning Shield contact — 2026-12-02
+
+`TestTouchResponseManager#cnzCoilSparkChecksLightningShieldBeforeHurt`
+exercises the open-coil spark through the production touch manager with
+lightning, fire and basic shields. The unflagged contact control still
+reaches hurt with a Lightning Shield. `TestS3kCnz1MinibossCompletionEdge`
+passed all 14 maintained viewport, roster and rewind cases. Other native
+timed-spark and cold-route gaps remain tracked in the
+[trace frontier log](../../../status/trace-frontier-log.md).

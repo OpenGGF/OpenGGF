@@ -901,6 +901,9 @@ under the matching area heading; see the
   ring slots' link to the object pass. The link now survives resets. This
   regressed in 0.7.
 
+- **Carnival Night lightning hazards:** The Lightning Shield protects the
+  player from the miniboss's coil sparks and Sparkle's electric attacks.
+
 - **Keyboard in the Create Room form:** the room-access form claimed the
   keyboard for typing whenever it was open, which hid the arrow keys from its
   own rows, so a keyboard player could not reach CREATE ROOM. It now takes

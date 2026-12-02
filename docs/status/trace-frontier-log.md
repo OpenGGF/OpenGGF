@@ -126133,3 +126133,22 @@ execution errors or skips. The standalone CNZ and inherited HCZ2
 assertions accounted for both failures. The CNZ release (all 27 cases),
 CNZ slice and AIZ control passed. Those three reports and the standalone
 HCZ2 report matched their parent payloads exactly.
+
+## 2026-12-02 — CNZ lightning shield rejects matching spark contact
+
+At standalone CNZ f12406 the held timed-spark implementation exposes the
+native contact. Sonic has secondary status `$21`, and the timed spark's
+reaction byte includes `$20`. `Touch_ChkHurt` (sonic3k.asm:21039-21054)
+returns before damage on that matching bit. The lightning-only change
+also applies to the live CNZ open-coil spark and Sparkle electric children
+that already publish the same reaction bit.
+
+On `7ecdce0fdd` plus the isolated lightning change, the queued
+`-Ptrace-segments,trace-replay` qualification passed 224 tests with zero
+failures, errors or skips. This includes 14 maintained completion cases,
+27 CNZ release replay cases, and the zone slice. The release primary
+and zone-slice comparisons are green at complete gates of 42,242 and
+39,878 compared rows. The new open-spark witness fails on the parent
+with a Lightning Shield and passes with the correction. Fire, basic,
+and unflagged-contact controls pass. The standalone f12406 observation
+depends on the held timed-spark and rebound changes.
