@@ -831,3 +831,12 @@ their visible pass still publishes the hurt collision. The Sonic/Tails MHZ6
 standalone replay exercises the shielded overlap at frame 616 and agrees
 through frame 1078. Full act, other teams and widths, native pixels and
 broader boss lifecycle coverage remain inherited obligations.
+
+### Mushmeanie terminal animation — 2026-12-02
+
+`TestMushmeanieBadnikInstance` and `TestS3kMushmeanieShellRewind` cover
+initial jump, relaunch, and the shell's captured state. The Knuckles MHZ3
+segment observes Mushmeanie's launch at f1471 and matches the native jump
+through the former f1483 hit. The next reported disagreement is a
+miniboss flame touch at f3246. The cold-route and other configuration
+obligations remain open.

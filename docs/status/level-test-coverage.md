@@ -18,6 +18,11 @@ The [Mushroom Hill Act 2 arena art checks](../architecture/validation/levels/s3k
 cover the two camera-gated KosM submissions for each native player mode and
 the resident Pillar pattern upload.
 
+The Mushroom Hill [Act 1 jump](../architecture/validation/levels/s3k-mhz-act1.md#mushmeanie-terminal-animation--2026-12-02)
+and [Act 2 relaunch](../architecture/validation/levels/s3k-mhz-act2.md#mushmeanie-relaunch--2026-12-02)
+checks cover Mushmeanie's terminal animation and shell rewind. Both r7
+Knuckles traces advance. Their later combat and entry mismatches remain open.
+
 S2 native debug placement uses focused EHZ1 controller, cursor acceleration,
 rewind and sidekick collision checks, a CPZ1 tube entry control, SCZ1 camera
 bound restoration and the chip-backed EHZ1 sound-test launch for Knuckles.

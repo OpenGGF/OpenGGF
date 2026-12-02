@@ -5735,6 +5735,14 @@ F4 calls Go_Delete_Sprite; that dispatch still draws the last frame, while the
 next Delete_Current clears the physical slot. Premature clear changes a later
 AfterCurrent pair even if its firing clock already matches.
 
+Callers can use the terminal return as an animation advance.
+`loc_84600` (sonic3k.asm:177706-177711) returns `d2=-1` after the
+callback, and `loc_845CC` (sonic3k.asm:177678-177683) clears the cursor.
+Mushmeanie's `loc_8DB64` (sonic3k.asm:193668-193677) still subtracts
+three from Y on that pass. `loc_8DBF8` (sonic3k.asm:193728-193736)
+uses offset-table index zero after the reset. Check both the setup
+callback and the original caller's remaining work before returning.
+
 Refresh_ChildPositionAdjusted has no destroyed-parent gate. Read the current
 physical SST XY/lower-two flip bits and signed offsets; a cleared slot is zero,
 a recycled verified header is its new data, and unknown nonempty residue must

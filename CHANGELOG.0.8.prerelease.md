@@ -49,6 +49,9 @@ under the matching area heading; see the
 - **Mushroom Hill's falling mushroom platforms** start their drop timer on
   landing and carry riders down until terrain causes them to detach.
 
+- **Mushroom Hill's Mushmeanie** rises on the last animation pass before
+  its first jump and each jump after landing.
+
 - **Mushroom Hill's twisted vines** use the cartridge's tumble poses and sprite
   flips as players ride the upper vine.
 
