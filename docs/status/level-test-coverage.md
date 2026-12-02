@@ -1241,6 +1241,12 @@ stock standalone comparison passes. KiS2 advances to the Octus contact.
 See the
 [oil-landing verification](trace-frontier-log.md#2026-12-01--oil-ocean-oil-surface-landing-animation).
 
+Octus checks exercise the fractional fall and rise, the hover expiry,
+and both exact horizontal detection edges. Stock OOZ1 and OOZ2 and
+composed KiS2 OOZ2 match their standalone traces. KiS2 OOZ1 reaches the
+Obj3D-to-Obj48 capture. See the
+[Octus verification](trace-frontier-log.md#2026-12-01--oil-ocean-octus-floor-fraction-and-rise-timing).
+
 Oil Ocean Act 2 boss coverage exercises the fixed-point phase transitions
 and the laser contact snapshot through a movement pass. The stock
 level-select and locally composed KiS2 standalone replays complete their

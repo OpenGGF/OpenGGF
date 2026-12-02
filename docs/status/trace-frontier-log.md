@@ -126186,3 +126186,60 @@ full row counts. Bootstrap errors, bootstrap warnings and skips
 were zero. Stock OOZ2 and composed KiS2 OOZ2 matched 13,317 and
 15,141 rows. The command took 2m13s after 584s of repository
 admission wait and 1,826s of machine wait.
+
+## 2026-12-01 — Oil Ocean Octus floor fraction and rise timing
+
+`Obj4A_Init` falls using the fixed-point movement helper, then adds the
+floor distance to the integer Y word. Both observed Octus instances
+land on the fourth init pass, after velocities $00, $38, $70 and $A8
+leave a fractional byte of $50 in 16:8 units. Keep that fraction.
+Native KiS2 slot 29 leaves frame 7748 at Y $0549. Java with the
+fraction cleared used $0548, aligning its hitbox top exactly with
+the player hitbox bottom at frame 7749. The corrected Octus is hit
+on the native frame 7750.
+[Stock Obj4A_Init](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L60497-L60519).
+[Stock ObjectMoveAndFall](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L30164-L30177).
+
+Restore the hover seed of 60 and the inclusive signed horizontal
+detection edge. Stock slot 36's complete rise and descent through
+frame 6638 matches all 112 sampled native positions with the retained
+fraction and the ROM hover seed. Fraction alone shifts the first
+stock bounce to frame 6638, and restoring the hover seed without the
+fraction misses the native frame 6639 bounce. At the later stock
+Octus, slot 16 sees the player at X $2868 on frame 9024, exactly $80
+from the object at $27E8, and first rises on frame 9057 after the
+33-dispatch delay. A strict range delays the rise and misses the
+native frame 9081 bounce. The three focused witnesses separately
+cover the fractional rise, hover expiry, and both signed range edges.
+[Stock Obj4A_WaitForCharacter through Obj4A_Hover](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L60540-L60586).
+
+KiS2 OOZ1 advances from frame 7749 `y_speed` (+$0720/-$0720,
+4,318 groups) to frame 10610 `y` ($04C0/$04CC, 1,077 groups).
+All 12,332 rows compare; the next mismatch is rider placement at
+Obj48 slot 28. The lower KiS2 Obj3D slot 27 moves the existing rider
+from $04D4 to $04CC before Obj48 runs. The fixed stock route instead
+has Obj48 slot 28 and Obj3D slot 30. The Java crossing veto suppresses
+capture on the KiS2 pass. Stock OOZ1, stock OOZ2 and composed KiS2 OOZ2
+match 11,019, 13,317 and 15,141 rows respectively.
+
+The citation checker covers the pinned stock S2 references.
+The local `docs/kis2disasm` checkout has no repository pin, so
+the checker cannot verify the KiS2 labels and line ranges.
+
+The December 2 rerun tested the staged Octus source and witness on
+`3f2ee491aa` with the same L5, L6 and L7 runtime composition as the
+two preceding checkpoints. The carried-state delta imports only the
+S2 family's emerald count at standalone entry.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestKis2CompleteEmeraldsSeg21Ooz1SegmentTraceReplay,TestKis2CompleteEmeraldsSeg22Ooz2SegmentTraceReplay,TestS2OozLevelSelectTraceReplay,TestS2Ooz2LevelSelectTraceReplay,TestS2OozBadnikParity,TestOilSurfaceManager' \
+  -Dtrace.context.diagnosticChars=full \
+  -Dopenggf.surefire.reports=target/surefire-kis2-octus-resume \
+  -Dopenggf.trace.reports=target/trace-kis2-octus-resume test -B
+```
+
+Java 25 ran 28 cases in 1m02s. All 24 focused cases and three replay
+controls passed. The only assertion failure was the later KiS2 OOZ1
+launcher frontier. All four comparison gates reached their full row
+counts with zero skips, comparison warnings or bootstrap issues.

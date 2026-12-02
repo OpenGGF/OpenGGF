@@ -919,6 +919,10 @@ under the matching area heading; see the
   Landing already unrolled preserves Slide and other animations that the
   native floor-reset tail does not replace.
 
+- **S2 Oil Ocean Octus:** Octus carries its fractional position through
+  the floor snap and uses the native hover timer and activation range.
+  It rises and collides at the original positions in both games.
+
 - **S2 Oil Ocean boss:** the vehicle carries its vertical fraction between
   phases, and each laser hitbox uses the position from its last completed
   object pass. The same corrections apply in Knuckles in Sonic 2.
