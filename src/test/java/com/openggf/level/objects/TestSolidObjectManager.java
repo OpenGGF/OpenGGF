@@ -7,6 +7,8 @@ import com.openggf.game.mutators.PlayableAudioEvents;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.parallel.Isolated;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
@@ -1134,15 +1136,16 @@ public class TestSolidObjectManager {
                 "the offscreen release writes Run to the adjacent prev_anim byte");
     }
 
-    @Test
-    public void sonic3kDyingSolidPushReleasesWhenTheVerticalBoundsMiss() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    public void sonic3kDyingSolidPushReleasesWhenTheVerticalBoundsMiss(boolean bypassesOffscreenGate) {
         var module = new Sonic3kGameModule();
         GameModuleRegistry.setCurrent(module);
         int objectY = 100;
         int halfHeight = 8;
         var object = new ProfileBackedSolidObject(100, objectY,
                 SolidObjectParams.of(16, halfHeight, halfHeight),
-                SolidRoutineProfile.fullSolid(false, true, true));
+                SolidRoutineProfile.fullSolid(false, true, bypassesOffscreenGate));
         var camera = new Camera(SonicConfigurationService.createStandalone());
         var services = new TestObjectServices().withGameModule(module).withCamera(camera);
         ObjectManager manager = buildManager(object, services);
@@ -1165,7 +1168,7 @@ public class TestSolidObjectManager {
         player.setPushing(false);
         player.setAnimationId(0x18);
         int firstOverlappingY = objectY - halfHeight - player.getYRadius() - 4;
-        player.setCentreX((short) 116); // SolidObjectFull2 includes the exact right edge.
+        player.setCentreX((short) 116); // SolidObject_cont includes the exact right edge.
         player.setCentreY((short) firstOverlappingY);
         manager.update(0, player, List.of(), 1, false, true, false);
         assertEquals(0x18, player.getAnimationId());

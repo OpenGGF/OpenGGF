@@ -6169,8 +6169,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		SpriteAnimationProfile profile = sprite.getAnimationProfile();
 		if (profile instanceof ScriptedVelocityAnimationProfile velocityProfile) {
 			sprite.setAnimationId(velocityProfile.getRollAnimId());
-			sprite.setAnimationFrameIndex(0);
-			sprite.setAnimationTick(0);
+			// Spindash release publishes Roll at loc_11C5E (sonic3k.asm:23728-23735).
+			// loc_12612 (sonic3k.asm:24779-24788) owns any script restart.
 		}
 	}
 

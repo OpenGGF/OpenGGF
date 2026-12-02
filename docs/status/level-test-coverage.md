@@ -273,6 +273,9 @@ The [HCZ2 solid contacts](../architecture/validation/levels/s3k-hcz2.md#dying-pl
 and [MGZ2 collapse-carrier edge pose](../architecture/validation/levels/s3k-mgz-act2.md#collapse-carrier-edge-pose-2026-12-02)
 have focused object tests and standalone Sonic+Tails replay comparisons.
 
+The [HCZ2 animation restarts](../architecture/validation/levels/s3k-hcz2.md#dying-full-bounds-and-spindash-release-2026-12-02)
+cover the affected object and animation passes in the standalone movies.
+
 ## Shared act-reload shield ownership
 
 The 2026-11-02 shield continuity regression

@@ -1407,3 +1407,16 @@ positive-control landing, the later spray throw, and the final active pass
 on either descent or defeat. `TestS3kHczEndBossGraphRewind` checks the exact
 restored spray-to-platform reference. The HCZ4 standalone segment matches
 the positive-control landing and the defeat throw.
+
+## Dying Full bounds and spindash release (2026-12-02)
+
+`TestSolidObjectManager#sonic3kDyingSolidPushReleasesWhenTheVerticalBoundsMiss`
+covers both native Full families, including the visible caller used by the
+spinning column. The HCZ3 standalone comparison, with the startup correction,
+checks that Tails's Walk script restarts after the second bounds miss.
+`TestPlayableSpriteMovement#s3kSpindashReleaseChecksBoundaryBeforePublishingReleaseVelocity`
+covers a release with a live Roll cursor as well as the normal transition
+from the spindash pose. The HCZ4 comparison exercises the retained timer
+and the following roll at full speed. Wider team and viewport obligations
+retain the limits above.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-animation-restarts).

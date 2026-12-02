@@ -126101,3 +126101,41 @@ frame 10532. The latter two reports are identical to their parents.
 The maintained Marble Garden slice and release replay, campaign prefix,
 reference closure, object and rewind checks, and all 60 S3K keep-green
 cases passed. All tests ran with zero skips and execution errors.
+
+## 2026-12-02 — Hydrocity animation restarts
+
+The HCZ3 spinning column calls `SolidObjectFull` from
+`HCZSpinningColumn_Main` (sonic3k.asm:68176-68198). At f1415,
+Tails’s Y is above the column's vertical window. The ROM reaches
+`loc_1E0A2` (sonic3k.asm:41557-41568) and publishes the Walk/Run word.
+`Animate_Tails_Part2` (sonic3k.asm:29396-29405) sees the new previous
+animation byte and restarts Walk on the following pass. The visible Full
+caller now reaches the same shared bounds check as Full2. Existing
+standing and offscreen paths retain their own gates.
+
+Sonic enters the HCZ4 release with Roll already selected and a live
+animation timer. `loc_11C5E` (sonic3k.asm:23728-23735) writes Roll,
+while `loc_12612` (sonic3k.asm:24779-24788) restarts the script only on
+an animation byte change. The release now leaves the animation cursor
+and timer to the animator.
+
+Matched standalone observations:
+
+| Replay | Parent first difference | Candidate first difference | Compared rows | Field and row pairs removed / added |
+| --- | --- | --- | ---: | ---: |
+| `TestS3kSonicTailsHcz3SegmentTraceReplay` with L8’s startup patch | f1416 Tails mapping `$07/$08` | Green | 5386 / 5393 | 28 / 0 |
+| `TestS3kSonicTailsHcz4SegmentTraceReplay` | f2438 Sonic mapping `$97/$96` | f2676 air `0/1` | 3542 / 3687 | 49 / 0 |
+
+The additional shared-controller check on `ac89f5a027` kept
+S1 GHZ1 release and complete, GHZ3, LZ2 and SBZ2 green. Stock S2 EHZ1,
+ARZ2 and MCZ2 and all six solid-ordering sentinels also passed. KiS2
+ARZ2 segments 13 and 14 have identical reports to `fb9dc8c59e`. The
+existing MTZ cog camera setup exception reproduced in the full
+`TestSonic2ObjectBugFixes` class on both revisions.
+
+The named combined selection passed the S3K keep-greens, campaign
+prefix, reference closure, object controls and all eight stock replay
+controls. Both retained Hydrocity comparison reports are identical to
+the parent. A separate matched check with only the Hydrocity changes
+kept the two maintained Marble Garden reports byte-identical to their
+green parents, at 35,861 and 39,183 compared rows.

@@ -37,6 +37,8 @@ import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Isolated;
 import com.openggf.physics.Direction;
@@ -1226,8 +1228,9 @@ public class TestPlayableSpriteMovement {
                                 "S3K should preserve ground speed at the exact right boundary");
         }
 
-        @Test
-        public void s3kSpindashReleaseChecksBoundaryBeforePublishingReleaseVelocity() throws Exception {
+        @ParameterizedTest
+        @ValueSource(ints = {9, 2})
+        public void s3kSpindashReleaseChecksBoundaryBeforePublishingReleaseVelocity(int previousAnimation) throws Exception {
                 GameModuleRegistry.setCurrent(new Sonic3kGameModule());
                 setGameRulesForTest(GameRules.SONIC_3K);
                 Camera camera = GameServices.camera();
@@ -1239,7 +1242,9 @@ public class TestPlayableSpriteMovement {
                                 .setDuckAnimId(8)
                                 .setSpindashAnimId(9)
                                 .setRollAnimId(2));
-                mockSprite.setAnimationId(9);
+                mockSprite.setAnimationId(previousAnimation);
+                mockSprite.setAnimationFrameIndex(2);
+                mockSprite.setAnimationTick(4);
                 mockSprite.setGroundSensors(rightEdgeFloorSensors(mockSprite));
                 mockSprite.setCeilingSensors(new Sensor[] {
                                 fixedSensor(mockSprite, Direction.UP, (byte) 0, (byte) 0),
@@ -1266,6 +1271,11 @@ public class TestPlayableSpriteMovement {
                         events.verifyNoMoreInteractions();
                 }
 
+                assertEquals(2, mockSprite.getAnimationId());
+                assertEquals(2, mockSprite.getAnimationFrameIndex(),
+                                "release itself leaves the previously published animation cursor");
+                assertEquals(4, mockSprite.getAnimationTick(),
+                                "the animator owns any timer restart on the next dispatch");
                 assertEquals(rightBoundary, mockSprite.getCentreX() & 0xFFFF,
                                 "SonicKnux_Spindash reaches Player_LevelBound while x_vel is still zero");
                 assertEquals(0, mockSprite.getXSpeed(),

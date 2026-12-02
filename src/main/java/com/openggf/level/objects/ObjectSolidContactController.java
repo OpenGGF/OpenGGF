@@ -3457,14 +3457,21 @@ public final class ObjectSolidContactController {
 
     private boolean missesDyingFullSolidBounds(PlayableEntity player, ObjectInstance instance,
             SolidObjectProvider provider, SolidRoutineProfile profile, SolidEntryRegisters registers) {
-        // SolidObjectFull2_1P takes the standing branch first (sonic3k.asm:41110-41129).
-        if (!profile.bypassesOffscreenSolidGate() || !profile.inclusiveRightEdge()
+        // SolidObjectFull_1P and SolidObjectFull2_1P test their standing bit
+        // first (sonic3k.asm:41053-41082,41110-41129).
+        if (!profile.inclusiveRightEdge()
                 || provider instanceof MultiPieceSolidProvider
                 || contactState.hasObjectStandingBit(player, instance)
                 || contactState.isPlayerRiding(player, instance)) {
             return false;
         }
         var initialDispatch = InitialObjectDispatchController.currentReservation(objectManager);
+        // loc_1DF88 takes its own offscreen push-release path before the
+        // shared SolidObject_cont bounds (sonic3k.asm:41429-41443).
+        if (!profile.bypassesOffscreenSolidGate() && isSolidObjectOffscreenGateEnabled(player)
+                && !InitialObjectDispatchController.afterCallback(initialDispatch, instance.isWithinSolidContactBounds())) {
+            return false;
+        }
         SolidObjectParams params = registers.params(
                 InitialObjectDispatchController.afterCallback(initialDispatch, provider.getSolidParams()));
         if (params == null) {

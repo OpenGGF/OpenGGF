@@ -382,7 +382,9 @@ under the matching area heading; see the
   out of Roll on landing. The platform still seats players under positive
   object control before the spray runs, and the spray throws both players
   on the boss-defeat pass. A dying player's old pushing pose clears when
-  a solid block moves beyond its contact bounds. Saved returns reserve the
+  a solid block or spinning column moves beyond its contact bounds.
+  Releasing a spindash preserves an already-running Roll animation.
+  Saved returns reserve the
   title card's object slots before placement, and spinning columns use their
   original anchor to retire. This preserves bridge and wall contact order.
 
