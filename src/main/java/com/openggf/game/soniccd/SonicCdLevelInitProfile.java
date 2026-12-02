@@ -75,8 +75,8 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
                     != HardwareReadinessAdmissionPolicy.RECORDED) return null;
 
         var steps = buildLevelLoadSteps(context, CdLoadTiming::programTiming);
-        // The disc-backed load prepares the same stage as live play. Its final
-        // operation is the level V-INT and first object pass. Wait before either.
+        // The final step establishes the stage clock, services the first level V-INT
+        // and runs the first object pass. Wait for the prepared program before all three.
         int iteration = steps.size() - 1;
         var preparation = new ArrayList<>(steps.subList(0, iteration));
         var timing = runtime.hardwareTiming();
@@ -187,18 +187,18 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
                     "Level initialization's objects without a layout row: Tidal Tempest's water surface $04 in "
                             + "object_spawn_pool (r4/main.asm:249)",
                     SonicCdLevelInitProfile::loadZoneLevelStartObjects));
-            steps.add(new InitStep("CdLevelVIntCounterAtStageStart",
-                    "LevelStart's .ClearFlowers clears levelVIntCounter (Level/Main.asm:178-184; Main CPU "
-                            + "Variables.inc:155); the load's own V-INTs before iteration 1 are hardware time, "
-                            + "paced by the load-time profile (CdLevelVIntCounter, CdLoadTiming)",
-                    () -> levelVIntCounter.establishAtStageStart(
-                            com.openggf.game.GameServices.level().getObjectManager(),
-                            loadClockTiming.get(), this::stageLoad)));
             steps.add(new InitStep("RunCdFirstMainLoopIteration",
                     "LevelStart's LevelScroll and UpdateAnimTiles, then Level_MainLoop iteration 1: VInt_Level, "
                             + "SpawnObjects, RunObjects, LevelScroll, PaletteCycle (Level/Main.asm:246, 312, "
                             + "333-335, 400-425, 837)",
                     () -> {
+                        // LevelStart clears the clock and waits for PLCs (Level/Main.asm:178-184, 253-259).
+                        // Its measured load base also covers FadeFromBlack (Level/Palette Fade.asm:12-32)
+                        // or the white entry fade. Install that base at Level_MainLoop's first VSync
+                        // (Level/Main.asm:333-335), after any host fade while the stage was prepared.
+                        levelVIntCounter.establishAtStageStart(
+                                com.openggf.game.GameServices.level().getObjectManager(),
+                                loadClockTiming.get(), this::stageLoad);
                         CdFirstMainLoopIteration.run();
                         loadFrame.markFirstIterationRun();
                     }));

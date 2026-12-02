@@ -14,16 +14,18 @@ that is five S3K acts, each in one state chosen for presentation, and they make 
 ```java
 static List<Zone> tour() {
     return List.of(
-            new Zone(0, 0, "ANGEL ISLAND", 0x01, 220, 0x200, 100, false, new Ground(0, 150, 400)),
-            new Zone(0, 1, "ANGEL ISLAND", 0x02, 320, 0x220, 96, false, new Ground(1, 0, 400)),
-            new Zone(1, 0, "HYDROCITY", 0x03, 64, 0x240, 92, true, new Ground(5, 0, 360)),
-            new Zone(6, 0, "LAUNCH BASE", 0x0D, 8, 0x260, 88, true, new Ground(1, 0, 400)),
-            new Zone(10, 0, "SKY SANCTUARY", 0x15, 520, 0x280, 84, true, new Ground(4, 0, 380)));
+            new Zone(0, 0, "ANGEL ISLAND", 0x01, 220, 0x200, 100, false,
+                    new Cut(128, 18, 64, 112), new Cut(128, 21, 0, 128)),
+            new Zone(0, 1, "ANGEL ISLAND", 0x02, 320, 0x220, 96, false,
+                    new Cut(128, 9, 64, 112), new Cut(400, 1, 0, 400)),
+            new Zone(1, 0, "HYDROCITY", 0x03, 64, 0x240, 92, true, null, new Cut(400, 5, 0, 360)),
+            new Zone(6, 0, "LAUNCH BASE", 0x0D, 8, 0x260, 88, true, null, new Cut(400, 1, 0, 400)),
+            new Zone(10, 0, "SKY SANCTUARY", 0x15, 520, 0x280, 84, true, null, new Cut(400, 4, 0, 380)));
 }
 ```
 
 Each stop has its zone and act, music id, backdrop window, pace (1/256 pixel a frame), gap and
-ground cut. The factory returns a new list for one scene-owned `Zone.Tour`; runtime
+the cuts for its pillar and ground (a null pillar cut means the act's flattest floor). The factory returns a new list for one scene-owned `Zone.Tour`; runtime
 lookups reuse its immutable definitions. The scene passes that tour to `Run` and
 `Course`, keeping preparation separate from mutable flight state and avoiding
 static collections that would outlive the owner. Ten gates make a zone; fifty, a
