@@ -745,6 +745,7 @@ com.openggf.game.sonic3k.objects.MhzCurledVineObjectInstance
 com.openggf.game.sonic3k.objects.MhzMinibossExplosionController
 com.openggf.game.sonic3k.objects.MhzMinibossFlameInstance
 com.openggf.game.sonic3k.objects.MhzMinibossInstance
+com.openggf.game.sonic3k.objects.MhzMinibossLeafInstance
 com.openggf.game.sonic3k.objects.MhzMinibossTreeInstance
 com.openggf.game.sonic3k.objects.MhzMinibossTreeInstance$MhzMinibossTreeChipInstance
 com.openggf.game.sonic3k.objects.MhzMushroomCapObjectInstance

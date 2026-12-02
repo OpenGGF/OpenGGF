@@ -65,6 +65,7 @@ import com.openggf.tests.OwnedMocks;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
@@ -79,6 +80,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.clearInvocations;
@@ -518,7 +520,7 @@ class TestMhzBossObjects {
         doAnswer(invocation -> {
             spawned.add(invocation.getArgument(0));
             return null;
-        }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
+        }).when(objectManager).addDynamicObjectAfterSlot(any(ObjectInstance.class), eq(12));
         doAnswer(invocation -> {
             spawned.add(invocation.getArgument(0));
             return null;
@@ -549,9 +551,17 @@ class TestMhzBossObjects {
                 return 0x17;
             }
         };
+        doAnswer(invocation -> {
+            var replacement = invocation.getArgument(0, AbstractObjectInstance.class);
+            replacement.setServices(services);
+            replacement.setSlotIndex(12);
+            spawned.add(replacement);
+            return null;
+        }).when(objectManager).addDynamicObjectAtSlot(any(ObjectInstance.class), eq(12));
         MhzMinibossInstance miniboss = new MhzMinibossInstance(new ObjectSpawn(
                 0x3010, 0x0520, Sonic3kObjectIds.MHZ_MINIBOSS, 0, 0, false, 0));
         miniboss.setServices(services);
+        miniboss.setSlotIndex(12);
         miniboss.getState().hitCount = 1;
         miniboss.getState().routine = 0x0E;
         miniboss.setCustomFlag(0x2E, 0);
@@ -559,12 +569,15 @@ class TestMhzBossObjects {
         miniboss.onPlayerAttack(null, null);
         assertEquals(0x3F, miniboss.getCustomFlag(0x2E),
                 "Touch_Enemy_Part2's BossDefeated call seeds the shared Wait_FadeToLevelMusic timer");
-        for (int frame = 0; frame < 63; frame++) {
+        miniboss.update(0, null);
+        assertEquals(0x3F, miniboss.getCustomFlag(0x2E),
+                "loc_75DCC installs Wait_FadeToLevelMusic on its first defeated dispatch");
+        for (int frame = 1; frame < 64; frame++) {
             miniboss.update(frame, null);
         }
         assertEquals(0, spawned.stream().filter(S3kBossDefeatSignpostFlow.class::isInstance).count(),
                 "Wait_FadeToLevelMusic must retain the boss slot through the $2E=$0000 dispatch");
-        miniboss.update(63, null);
+        miniboss.update(64, null);
 
         assertEquals(0, miniboss.getState().hitCount,
                 "Touch_Enemy_Part2 consumes the final Obj_MHZMiniboss collision_property count");
@@ -581,6 +594,9 @@ class TestMhzBossObjects {
                 .map(S3kBossDefeatSignpostFlow.class::cast)
                 .findFirst()
                 .orElseThrow();
+        assertEquals(-1, miniboss.getSlotIndex(), "the obsolete boss cannot free the transferred SST");
+        verify(objectManager).addDynamicObjectAtSlot(flow, 12);
+        verify(gameState).setEndOfLevelActive(true);
         assertEquals(1, readIntField(flow, "signpostResultsTimerCatchUpEntries"),
                 "the slot-replacing MHZ handoff has already consumed the signpost's first results-timer entry");
         // The retire-dispatch count is derived from the catch-up entries now rather
@@ -4049,6 +4065,80 @@ class TestMhzBossObjects {
         // flicker-hidden, so the default times(1) verify would fail if it drew twice.
         verify(renderer).drawFrameIndex(0x16, 0x2E1B, 0x04A4, false, false, 0);
         verify(renderer).drawFrameIndex(0x16, 0x2E11, 0x04A4, false, false, 0);
+    }
+
+    @Test
+    void mhzMinibossFlameLeafUsesPreviousDrawAndFirstOwnDispatch() {
+        Camera camera = new Camera();
+        camera.setY((short) 0x0500);
+        ObjectManager manager = mocks.mock(ObjectManager.class);
+        List<ObjectInstance> spawned = new ArrayList<>();
+        doAnswer(invocation -> {
+            spawned.add(invocation.getArgument(0));
+            return null;
+        }).when(manager).addDynamicObject(any(ObjectInstance.class));
+        ObjectServices services = new StubObjectServices() {
+            @Override public Camera camera() { return camera; }
+            @Override public ObjectManager objectManager() { return manager; }
+        };
+        var miniboss = new MhzMinibossInstance(new ObjectSpawn(
+                0x2D30, 0x0500, Sonic3kObjectIds.MHZ_MINIBOSS, 0, 0, false, 0));
+        var flame = new MhzMinibossFlameInstance(miniboss, 0);
+        flame.setServices(services);
+
+        AbstractObjectInstance.updateCameraBounds(0x2D00, 0x0500, 0x2E40, 0x05E0, 0);
+        flame.update(14, null);
+        flame.update(15, null);
+        assertTrue(spawned.isEmpty(), "loc_757D6 admits a leaf only at a counter multiple of sixteen");
+
+        AbstractObjectInstance.updateCameraBounds(0x3000, 0x0500, 0x3140, 0x05E0, 0);
+        long seed = services.rng().getSeed();
+        flame.update(16, null);
+        assertEquals(1, spawned.size(), "loc_757D6 still sees the previous submitted draw");
+        var leaf = assertInstanceOf(MhzMinibossLeafInstance.class, spawned.getFirst());
+        leaf.setServices(services);
+        assertEquals(seed, services.rng().getSeed(), "allocation must leave RNG to the leaf's own first dispatch");
+        assertEquals(flame.getY(), leaf.getY());
+        leaf.update(16, null);
+        assertEquals(0x05AC, leaf.getY(), "loc_759FC sets the leaf to Camera_Y_pos+$AC on setup");
+        assertTrue(seed != services.rng().getSeed(), "sub_75C06 consumes the deterministic random word at setup");
+
+        flame.update(30, null);
+        flame.update(31, null);
+        AbstractObjectInstance.updateCameraBounds(0x2D00, 0x0500, 0x2E40, 0x05E0, 0);
+        flame.update(32, null);
+        assertEquals(1, spawned.size(), "a currently visible centre cannot replace the previous offscreen draw");
+
+        miniboss.getState().defeated = true;
+        flame.update(33, null);
+        assertFalse(flame.isDestroyed(), "loc_7582A marks the flame SST on the defeat dispatch");
+        assertEquals(0, flame.getCollisionFlags());
+        flame.update(34, null);
+        assertTrue(flame.isDestroyed(), "Go_Delete_Sprite clears the marked flame on its following dispatch");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"4, 26, 29, -11", "1, 192, 117, 64"})
+    void mhzMinibossLeafUsesNativeDecelerationAndCoast(int seed, int dispatches, int dx, int dy) {
+        Camera camera = new Camera();
+        camera.setY((short) 0x0500);
+        var services = new StubObjectServices() {
+            @Override public Camera camera() { return camera; }
+        };
+        services.rng().setSeed(seed);
+        var leaf = new MhzMinibossLeafInstance(new ObjectSpawn(0x2D30, 0x04F0, 0, 0, 0, false, 0));
+        leaf.setServices(services);
+        AbstractObjectInstance.updateCameraBounds(0x2D00, 0x0500, 0x2E40, 0x0600, 0);
+
+        leaf.update(0, null);
+        for (int dispatch = 1; dispatch <= dispatches; dispatch++) {
+            leaf.update(dispatch, null);
+        }
+
+        // Seed 4 keeps +$0124 and accelerates upward. Seed 1 writes +$009D
+        // before coasting in X, then writes +$0080 before coasting in Y.
+        assertEquals(0x2D30 + dx, leaf.getX());
+        assertEquals(0x05AC + dy, leaf.getY());
     }
 
     @Test

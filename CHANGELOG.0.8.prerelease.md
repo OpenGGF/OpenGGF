@@ -17,6 +17,7 @@ under the matching area heading; see the
 ## Gameplay and presentation
 
 - **Mushroom Hill Act 1** queues the miniboss body and log art on arena setup.
+  The defeated miniboss keeps its object slot for the signpost controller.
   The Act 2 handoff rebases the players and camera during the results frame
   and holds the arena's vertical bounds until the carried title card finishes.
 
@@ -27,7 +28,12 @@ under the matching area heading; see the
 - **Mushroom Hill's mushroom caps** restart their bounce animation when a
   rider is still standing as the previous bounce cycle ends.
 
-- **Mushroom Hill's Act 1 miniboss flames** respect Flame Shield immunity.
+- **Mushroom Hill's Act 1 miniboss flames** respect Flame Shield immunity and
+  emit the original drifting leaves. The leaves occupy object slots during the
+  fight, preserving the order of the miniboss camera release.
+
+- **Mushroom Hill's Act 2 press and switch** retire on their own object passes
+  while the player carriers finish their lifts independently.
 
 - **Mushroom Hill's falling mushroom platforms** start their drop timer on
   landing and carry riders down until terrain causes them to detach.

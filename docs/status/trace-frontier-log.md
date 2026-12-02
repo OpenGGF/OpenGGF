@@ -125867,3 +125867,42 @@ The bonus frame helper keeps GameLoop at 2,342 effective lines against its
 2,367-line ceiling. The guard's own counter gives 2,352 for a clean source
 composition with the locally tracked develop head. The full architectural
 source guard and the bonus ownership tests pass with the helper.
+
+### 2026-12-02 — MHZ miniboss leaves, signpost and press slots
+
+In the ZoneSlice, the camera-release worker belongs after the boss in object
+dispatch order. The flame's `loc_757D6` routine uses its retained draw flag
+on every sixteenth V-int to allocate a leaf from the lowest free slot
+(sonic3k.asm:156167-156189). Each leaf consumes RNG on its first dispatch and
+moves through `loc_75A24` and `loc_75A48` (sonic3k.asm:156376-156424).
+Those slots let the worker run on its allocation pass. Camera X reaches
+`$4299` on row 10878.
+
+In MHZ6, `loc_75DCC` installs the defeat wait after the live routine
+(sonic3k.asm:156797-156806). The timer stays at `$3F` on that dispatch.
+`loc_757BA` replaces the boss in its own slot with the signpost controller
+(sonic3k.asm:156156-156157). Its signpost now reveals the monitor on row
+1079, and the monitor's first solid pass falls on the following row.
+Sonic's X at 1079 stays at `$4396`.
+
+Defeated flames and the Act 2 press retire on their clearing dispatch. The
+press's switch drops its parent reference when `Child_Draw_Sprite` sees the
+mark and keeps its slot through its own marking pass
+(sonic3k.asm:130513-130527, 178137-178142). Both press slot orders and
+independent carrier motion have focused coverage. The controller-only MHZ
+route reaches Act 2 and passes its rewind checks.
+
+The Java 25 queued `-Ptrace-segments` run used the locked-on ROM and compared
+against `46030d052e`. Of 534 tests, 532 passed with zero skips or execution
+errors. All three replays reached their comparison gates. MHZ5 stays green.
+
+| Replay | Compared / planned rows | First error before → after | Error groups before → after | Removed / added field-frame pairs |
+| --- | --- | --- | --- | --- |
+| ZoneSlice | 28,004 / 28,156 | 10878 camera X → 11644 Tails X speed | 3482 → 3472 | 39 / 0 |
+| MHZ6 | 4,442 / 4,516 | 1079 Sonic X → 4454 routine `$00/$02` | 233 → 12 | 3892 / 0 |
+| MHZ5 | 739 / 845 | Green → green | 0 → 0 | 0 / 0 |
+
+The remaining MHZ6 error is the previously recorded titleless Hidden Palace
+initialization frontier. ZoneSlice's next difference is Tails's contact with
+a tree chip whose first motion pass is deferred an extra dispatch. The replay
+inputs and the carried-state and hardware-timing contracts are unchanged.

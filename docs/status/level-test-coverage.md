@@ -6,6 +6,14 @@ S3K character events have focused ROM-backed checks for the
 and [LBZ1 camera adjustment](../architecture/validation/levels/s3k-lbz-act1.md).
 The act matrices retain their route, viewport and configuration obligations.
 
+Mushroom Hill miniboss and press lifecycles (2026-12-02): the
+[Act 1](../architecture/validation/levels/s3k-mhz-act1.md) and
+[Act 2](../architecture/validation/levels/s3k-mhz-act2.md) matrices track
+leaf admission and motion, the boss-to-signpost slot transfer, and the press
+switch's deferred retirement in both slot orders. The Sonic/Tails controller
+route reaches Act 2 and passes its rewind checks. Both recorded MHZ frontiers
+advance. Other configuration and native presentation obligations remain open.
+
 S2 native debug placement uses focused EHZ1 controller, cursor acceleration,
 rewind and sidekick collision checks, a CPZ1 tube entry control, SCZ1 camera
 bound restoration and the chip-backed EHZ1 sound-test launch for Knuckles.
