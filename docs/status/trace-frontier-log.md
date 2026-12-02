@@ -127547,3 +127547,22 @@ The title witness continues through the final BK2 row 14099.
 The existing three-row opening-film drive/sub-CPU discrepancy remains
 documented. The demo count and returning title use the existing timing
 streams, and the BK2 pad remains distinct from the disc-owned demo tape.
+
+TraceChaser `81aa6a8` captured the movie twice from the verified USA disc.
+All 16 files are identical and stay in scratch for owner approval; the
+installed fixture set has no attract payload. On head `772afd987f`
+(develop `acefd65f1d` merged), `maven_queue.py -Dmse=off
+-Dtest=TestSonicCdRunChain` with `-Dsoniccd.attract.run.directory` set to
+the first capture replayed its V5 files through BK2 row 14099 with no
+divergence. The run compares the title service counter and armed routine
+in all three titles, and in the demo the level iteration on every row, the
+V-INT clock where the native row advanced it, and player, camera and ring
+state on completed level rows. The film, the program gaps and the aux
+events are not compared. An altered load count (first clock at 11012), an
+altered demo identity, a returning-title edge moved one row and an altered
+returning-title counter each fail the replay. The 19-class focused batch
+ran 372 tests with no failures, errors or skips.
+
+The matched fixture frontiers on candidate `744dbc1340` and baseline
+`dfc84f4ef9` are identical by identity: 70 in `rehost-fixtures` and 28 in
+`rehost-long`, all green.
