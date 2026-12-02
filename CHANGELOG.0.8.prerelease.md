@@ -96,6 +96,8 @@ under the matching area heading; see the
 - **Sky Sanctuary's flat breakaway bridges** shrink beneath standing riders
   without carrying them horizontally.
 
+- **Mecha Sonic** uses the full V-blank counter to seed his attack choices.
+
 - **Knuckles in Sonic 3 & Knuckles** falls out of a glide when he rebounds
   from a successful boss hit, including the finishing hit.
 
