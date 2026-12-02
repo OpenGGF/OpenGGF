@@ -3036,5 +3036,10 @@ The [Mystic Cave Act 2 boss dispatch check](trace-frontier-log.md#2026-12-02--s2
 covers the allocated and initialized phases, rewind on both sides of the
 first dispatch, and the first fractional descent step. The continuous
 Sonic and Tails route now reaches Oil Ocean Act 1 using the published
-spike and drawbridge fixes. Later Mystic Cave boss contacts, Oil Ocean's
-exit, and the wider viewport, donor and team matrix remain open.
+spike and drawbridge fixes. The follow-up
+[drill and body checks](trace-frontier-log.md#2026-12-02--s2-obj57-drill-checks-return-to-the-body-check)
+cover the body hit and the next-slot scan after a drill-only overlap.
+With the published oil-landing and monitor changes, the same continuous
+run matches Mystic Cave Act 2 and Oil Ocean Act 1 through the load into
+Oil Ocean Act 2. The Act 2 exit and the wider viewport, donor and team
+matrix remain open.

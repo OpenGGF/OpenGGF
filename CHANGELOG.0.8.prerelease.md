@@ -363,6 +363,8 @@ under the matching area heading; see the
   mode, crates that survive the unload of their parent's block keep their
   original display orientation. The Act 2 boss completes its setup before
   starting its descent, matching when the cartridge first allows contact.
+  Its drill checks return to the vehicle body check, so invulnerable Sonic
+  can still hit the body when he overlaps a drill.
 
 - **Sonic 2 Chemical Plant Act 2:** the visible water surface and underwater
   palette split now bob at the same height where Sonic enters the water.

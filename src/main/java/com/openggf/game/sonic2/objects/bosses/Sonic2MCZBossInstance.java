@@ -14,6 +14,7 @@ import com.openggf.game.sonic2.objects.EggPrisonObjectInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.level.objects.SupplementalHurtTouchRegions;
 import com.openggf.level.objects.TouchCategory;
 import com.openggf.level.objects.TouchResponseListener;
 import com.openggf.level.objects.TouchResponseProvider;
@@ -48,7 +49,8 @@ import java.util.List;
  * - SUBC (0x0C): Escape right
  */
 public class Sonic2MCZBossInstance extends AbstractBossInstance
-        implements SpawnRewindRecreatable, TouchResponseListener, ObjectVisualFacing.Source {
+        implements SpawnRewindRecreatable, TouchResponseListener, ObjectVisualFacing.Source,
+        SupplementalHurtTouchRegions {
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The native target-facing routine sets flipped when the player is to the right.
         return flipped ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT;
@@ -888,6 +890,9 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
 
     @Override
     public TouchResponseProvider.TouchRegion[] getMultiTouchRegions() {
+        // BossCollision_MCZ and BossCollision_MCZ2 (s2.asm:85893-85949) test
+        // the drills as subroutines. Touch_Boss_CheckCollision (85368-85373)
+        // then reads the returned collision byte for the ordinary body test.
         int bodyFlags = getCollisionFlags();
         if (bodyFlags == 0) {
             return null;

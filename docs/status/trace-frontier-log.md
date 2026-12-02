@@ -126028,3 +126028,52 @@ All 44 focused tests pass. The single chain assertion reproduces all 28
 diagnostic report payloads byte for byte, with zero execution errors or
 skips across the selection. The chain records 26 gap receipts and six
 remaining gap assertions, including the newly reached MCZ2-to-OOZ1 gap.
+
+## 2026-12-02 — S2 Obj57 drill checks return to the body check
+
+The matched stock REV01 chain starts from the prior L5 composition and
+reproduces all 28 of its saved report payloads. At MCZ2 f7089, invulnerable
+Sonic's touch rectangle begins at ($21B7,$05F3). It overlaps the right drill
+at ($21B4,$05F2). The engine's first-overlap exit prevents the body check at
+($21A0,$0612), leaving Obj57 at seven HP and Sonic moving left.
+
+`BossCollision_MCZ2` (s2.asm:85930-85949) calls the two drill checks and
+returns the live collision byte to `Touch_Boss_CheckCollision`
+(s2.asm:85368-85416). `Boss_DoCollision` (s2.asm:86038-86068) calls
+`Touch_ChkHurt` (s2.asm:85579-85591), which returns immediately for the
+invincible actor. The caller still tests the body. With the corrected
+dispatch the recorded contact reduces Obj57 to six HP and reflects Sonic
+to X +$01D7 and Y -$0070. The real object-manager tests also cover a
+drill-only overlap followed by a hit in the next slot. Both witnesses fail
+on the prior code.
+
+| Chain composition | First MCZ2 mismatch | MCZ2 groups | First OOZ1 mismatch | OOZ1 groups |
+| --- | --- | ---: | --- | ---: |
+| Prior L5 checkpoint | f7089 Sonic X speed | 17,751 | f2896 dynamic-art edges | 205,765 |
+| With L6's published runtime through `bc7d91f0b9` | f7089 Sonic X speed | 17,750 | f8259 dynamic-art edges | 108,815 |
+| With Obj57 drill continuation | Green | 0 | f8259 dynamic-art edges | 108,815 |
+| With L6's published `cbeed837c7` monitor fix | Green | 0 | Green | 0 |
+
+The first three arms stop at BK2 182114. Sonic rests at ($2BF5,$056C),
+left of the signpost at ($3040,$05E8), with no act-completion signal or
+pending load. The last arm reaches the signpost, creates the results
+screen at BK2 181507 as in the recording, and first observes OOZ2 active
+at BK2 182014. The replay completes 8,610 MCZ2 rows, 11,557 OOZ1 rows,
+and 8,591 OOZ2 rows. All 25 earlier segment and special-stage reports
+match byte for byte. The strict run now stops at the missing OOZ2-to-MTZ1
+advance at BK2 190881, with its first OOZ2 mismatch at f7371 and 23,129
+OOZ2 groups. Standalone Oil Ocean and the related Obj55 work remain with
+L6.
+
+The normal Java 25 replay used the same published L6 and L7 runtime
+hunks over the prior L5 composition, with the exact new runtime and
+focused test sources.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay '-Dtest=TestS2CompleteEmeraldRunChain,TestTodo4_MCZBossCollision,TestSonic2CNZBossCollision,TestNativeCompetitionTouchResponseOrder,TestTouchResponseManager,TestTouchResponseProfileMapping,TestModApiSignatureSurface' -Dopenggf.surefire.reports=target/l5-chain-mcz2-boss-touch/surefire -Dopenggf.trace.reports=target/l5-chain-mcz2-boss-touch/trace test -B
+```
+
+All 164 focused tests pass. The strict chain assertion reproduces all
+29 diagnostic report payloads byte for byte, with zero execution errors
+or skips in the selection. The chain records 27 gap receipts and seven
+remaining gap assertions.
