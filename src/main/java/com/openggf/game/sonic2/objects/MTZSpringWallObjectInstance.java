@@ -8,7 +8,6 @@ import com.openggf.audio.GameSound;
 import com.openggf.camera.Camera;
 import com.openggf.debug.DebugRenderContext;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
-import com.openggf.game.rewind.RewindTransient;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
@@ -73,7 +72,6 @@ public class MTZSpringWallObjectInstance extends AbstractObjectInstance
 
     private int yRadius;
     private boolean xFlip;
-    @RewindTransient(reason = "Immutable spring wall behaviour retained by recreateForRewind")
     private final boolean cancelsGlide;
 
     public MTZSpringWallObjectInstance(ObjectSpawn spawn, String name) {

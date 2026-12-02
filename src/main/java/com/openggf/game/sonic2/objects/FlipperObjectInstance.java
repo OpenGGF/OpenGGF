@@ -500,12 +500,12 @@ public class FlipperObjectInstance extends BoxObjectInstance
         if (sampleIndex >= 0 && sampleIndex < slopeData.length) {
             return (int) (byte) slopeData[sampleIndex];
         }
+        var module = services().gameModule();
+        var slopeReader = module == null ? null : module.getGameService(SlopeTableReader.class);
+        if (slopeReader != null) {
+            return slopeReader.read(mappingFrame % 3, sampleIndex);
+        }
         try {
-            var module = services().gameModule();
-            var slopeReader = module == null ? null : module.getGameService(SlopeTableReader.class);
-            if (slopeReader != null) {
-                return slopeReader.read(mappingFrame % 3, sampleIndex);
-            }
             return (int) services().rom().readByte(address(services().rom(), currentSlopeCurveRomAddress()) + sampleIndex);
         } catch (IOException | RuntimeException e) {
             return null;

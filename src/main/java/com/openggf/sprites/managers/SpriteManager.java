@@ -1158,7 +1158,9 @@ public class SpriteManager implements PlayableSstDispatcher {
 	}
 
 	private PlayerInputState physicalControllerSample(PlayerInputState input) {
-		return scriptedActorInputs == null ? LevelControllerPoll.sample(getLevelManager(), input) : input;
+		if (scriptedActorInputs != null || !LevelControllerPoll.isPrimed(getLevelManager())) return input;
+		return PlayerInputState.of(input.heldMask(), 0, input.actionHeldMask(), 0,
+				input.startHeld(), input.startPressed());
 	}
 
 	private void clearPublishedPlayerOne() {

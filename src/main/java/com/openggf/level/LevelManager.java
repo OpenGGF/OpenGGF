@@ -3580,18 +3580,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         transitions.setLevelRoutineReentry(true);
         try {
             loadCurrentLevel(true, LevelLoadMode.FULL, true, false, false,
-                    com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD);
+                    com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD, null);
         } finally {
             transitions.setLevelRoutineReentry(false);
         }
-    }
-
-    /** Runs the native checkpoint assembly for an authored S2-family star post. */
-    void loadCurrentLevelFromAuthoredCheckpoint(int post) {
-        LevelEntryInitialization.declareNextLoad(
-                this, com.openggf.game.session.LevelEntryProvenance.RETURN_LEVEL_START);
-        loadCurrentLevel(true, LevelLoadMode.FULL, true, true, true,
-                com.openggf.game.LevelLoadCause.CHECKPOINT_RESTORE, post);
     }
 
     /**
@@ -3630,14 +3622,14 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     public void respawnPlayer() {
         loadCurrentLevel(false, LevelLoadMode.FULL, true, false, false,
-                com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD);
+                com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD, null);
     }
 
     /** Explicit full restart from configuration: clears checkpoint banking before assembly. */
     public void restartCurrentLevelFromConfiguration() {
         checkpointCoordinator.clear();
         loadCurrentLevel(true, LevelLoadMode.FULL, true, false, false,
-                com.openggf.game.LevelLoadCause.FULL_RESTART);
+                com.openggf.game.LevelLoadCause.FULL_RESTART, null);
     }
 
     public void loadCurrentLevel(LevelLoadMode loadMode, boolean showTitleCard) {
@@ -3673,18 +3665,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         loadCurrentLevel(showTitleCard, loadMode, runtimeReload, titleCardRequiredInHeadlessMode,
                 queueFreshLevelRuntimeArt, transitions.isBonusStageReturn() || transitions.hasBigRingReturn()
                         ? com.openggf.game.LevelLoadCause.STAGE_RETURN_FULL_ASSEMBLY
-                        : com.openggf.game.LevelLoadCause.FULL_LEVEL_ASSEMBLY);
+                        : com.openggf.game.LevelLoadCause.FULL_LEVEL_ASSEMBLY, null);
     }
 
-    private void loadCurrentLevel(
-            boolean showTitleCard, LevelLoadMode loadMode, boolean runtimeReload,
-            boolean titleCardRequiredInHeadlessMode, boolean queueFreshLevelRuntimeArt,
-            com.openggf.game.LevelLoadCause loadCause) {
-        loadCurrentLevel(showTitleCard, loadMode, runtimeReload, titleCardRequiredInHeadlessMode,
-                queueFreshLevelRuntimeArt, loadCause, null);
-    }
-
-    private void loadCurrentLevel(
+    void loadCurrentLevel(
             boolean showTitleCard, LevelLoadMode loadMode, boolean runtimeReload,
             boolean titleCardRequiredInHeadlessMode, boolean queueFreshLevelRuntimeArt,
             com.openggf.game.LevelLoadCause loadCause, Integer checkpointPost) {

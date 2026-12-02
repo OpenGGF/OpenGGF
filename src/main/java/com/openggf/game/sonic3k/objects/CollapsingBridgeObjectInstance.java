@@ -1153,12 +1153,9 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
         // standing bits (sonic3k.asm:45394-45428). This intentionally restarts
         // an unchanged Roll animation on the following player slot.
         player.getAnimationManager().publishPreviousAnimationId(1);
-        try {
-            if (services().objectManager() != null) {
-                services().objectManager().releaseRidingObject(player, this);
-            }
-        } catch (Exception e) {
-            // Keep release logic robust when called outside a fully-wired runtime.
+        var objectServices = tryServices();
+        if (objectServices != null && objectServices.objectManager() != null) {
+            objectServices.objectManager().releaseRidingObject(player, this);
         }
     }
 

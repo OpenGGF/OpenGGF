@@ -2840,17 +2840,13 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 PlayableNativeActorState.tickInvincibilityDisplayTimer(this);
         }
 
-        public void tickStatus() {
-                tickStatus(null);
-        }
+        public void tickStatus() { tickStatus(null); }
 
         void tickStatus(com.openggf.game.internal.OrdinarySuperControl ordinarySuperControl) {
                 refreshRuntimeBoundStateIfNeeded();
                 tickInvulnerabilityDisplayTimer();
                 if (ordinarySuperControl == null && !(getSuperStateController() instanceof
-                        com.openggf.game.internal.NativeSuperStateBeforeAnimation)) {
-                        tickInvincibilityDisplayTimer();
-                }
+                        com.openggf.game.internal.NativeSuperStateBeforeAnimation)) tickInvincibilityDisplayTimer();
                 if (springingFrames > 0) {
                         springingFrames--;
                         if (springingFrames == 0) {

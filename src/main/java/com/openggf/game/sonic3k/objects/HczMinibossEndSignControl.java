@@ -7,6 +7,7 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
@@ -59,6 +60,18 @@ public final class HczMinibossEndSignControl extends S3kBossDefeatSignpostFlow {
         private boolean padsLocked;
         private boolean waitingForRetirement;
         private int retireTimer;
+        // Player-only control tail; directing must not advance the carrier handoff.
+        private final PlayerControlOwners visualControlOwners = new PlayerControlOwners();
+
+        @Override
+        public void releasePlayersForVisualDirection() {
+            for (var owned : visualControlOwners.players()) {
+                ObjectControlState.none().applyTo(owned);
+                owned.setControlLocked(false);
+                if (owned.getCpuController() != null) owned.getCpuController().setController2SignedLocked(false);
+            }
+            visualControlOwners.clear();
+        }
 
         PostResultsControl(ObjectSpawn spawn) {
             super(spawn, "HCZPostResultsControl");
@@ -84,11 +97,13 @@ public final class HczMinibossEndSignControl extends S3kBossDefeatSignpostFlow {
                 // loc_6A24C clears both logical pads, sets both signed locks,
                 // and writes only P1's object_control (sonic3k.asm:139600-139608).
                 if (player instanceof AbstractPlayableSprite main) {
+                    visualControlOwners.acquire(main);
                     main.clearLogicalInputState();
                     main.setControlLocked(true);
                     ObjectControlState.engineScriptedTouchSuppressedMovementActive().applyTo(main);
                 }
                 if (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite sidekick) {
+                    visualControlOwners.acquire(sidekick);
                     sidekick.clearLogicalInputState();
                     S3kSignpostInstance.applySidekickInputLock(sidekick);
                     if (sidekick.getCpuController() != null) {

@@ -7,7 +7,6 @@ import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.sonic2.Sonic2Rng;
 
 import java.util.List;
 
@@ -130,7 +129,7 @@ public class EggPrisonAnimalInstance extends AbstractObjectInstance
             case INIT_RANDOM -> {
                 // Obj28_InitRandom (s2.asm:24596-24637) draws its variant and
                 // dispatches to DisplaySprite without decrementing the wait.
-                selectArt(Sonic2Rng.nextAnimalArtVariant(services().rng()));
+                selectArt(services().rng().nextBits(1));
                 yVelocity = -0x400;
                 state = State.PRISON_WAIT;
             }

@@ -1095,7 +1095,9 @@ public class ObjectManager {
         objectLoopBudget.reset();
         try {
             for (currentExecSlot = 0; currentExecSlot < population.executionOrder.length; currentExecSlot++) {
-                if (objectLoopBudget.walkEndedBefore(slotIndexForExec(currentExecSlot))) break;
+                int slot = slotIndexForExec(currentExecSlot);
+                if (objectLoopBudget.walkEndedBefore(slot)) break;
+                if (displaysSlotWithoutExecuting(slot)) continue;
                 objectsRemoved |= prepareExecutionSlot(player, cameraX);
                 ObjectInstance instance = population.executionOrder[currentExecSlot];
                 if (instance == null) {
@@ -1105,6 +1107,8 @@ public class ObjectManager {
                             instance, player, sidekicks, inlineSolidResolution, solidPostMovement, cameraX);
                 }
             }
+
+            if (displayOnlyDynamicSlots) return;
 
             // Slotless dynamics execute before the placed fallback.
             populateDynamicFallbackScratch();
@@ -1152,21 +1156,7 @@ public class ObjectManager {
             for (currentExecSlot = 0; currentExecSlot < population.executionOrder.length; currentExecSlot++) {
                 int slot = slotIndexForExec(currentExecSlot);
                 if (objectLoopBudget.walkEndedBefore(slot)) break;
-                if (displayOnlyDynamicSlots && isManagedDynamicSlot(slot)) {
-                    // RunObjectDisplayOnly (s2.asm:29864-29895) admits previously visible
-                    // objects without executing them. The shipped fixBugs=0 branch calls
-                    // DisplaySprite with the object's priority. The fixed branch uses
-                    // bucket 4 for multi-sprite objects.
-                    ObjectInstance instance = population.executionOrder[currentExecSlot];
-                    if (instance instanceof AbstractObjectInstance actor
-                            && actor.wasVisibleInCompletedSpritePass()
-                            && !ObjectDirectionAccess.suspended(this, actor)
-                            && objectCallbacks.call(actor, actor::getLiveObjectId) > 0) {
-                        nativeSpriteSubmissions.submit(slot,
-                                objectCallbacks.call(actor, actor::getPriorityBucket));
-                    }
-                    continue;
-                }
+                if (displaysSlotWithoutExecuting(slot)) continue;
                 objectsRemoved |= prepareExecutionSlot(player, unloadCameraX);
                 ObjectInstance instance = population.executionOrder[currentExecSlot];
                 if (instance == null) {
@@ -1200,6 +1190,24 @@ public class ObjectManager {
                 finishExecutionPass(objectsRemoved, true);
             }
         }
+    }
+
+    /**
+     * RunObjectDisplayOnly (s2.asm:29864-29895) lets the dead-player
+     * path admit previously visible objects without executing them. The shipped
+     * fixBugs=0 branch calls DisplaySprite with the object's priority. The fixed
+     * branch uses bucket 4 for multi-sprite objects.
+     */
+    private boolean displaysSlotWithoutExecuting(int slot) {
+        if (!displayOnlyDynamicSlots || !isManagedDynamicSlot(slot)) return false;
+        ObjectInstance instance = population.executionOrder[currentExecSlot];
+        if (instance instanceof AbstractObjectInstance actor
+                && actor.wasVisibleInCompletedSpritePass()
+                && !ObjectDirectionAccess.suspended(this, actor)
+                && objectCallbacks.call(actor, actor::getLiveObjectId) > 0) {
+            nativeSpriteSubmissions.submit(slot, objectCallbacks.call(actor, actor::getPriorityBucket));
+        }
+        return true;
     }
 
     // Keep the population scans together so the VM can compile preparation

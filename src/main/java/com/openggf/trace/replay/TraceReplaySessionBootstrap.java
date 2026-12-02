@@ -525,9 +525,8 @@ public final class TraceReplaySessionBootstrap {
         }
         var gameplay = fixture.gameplayMode();
         // Neutral physical input still dispatches the native Tails CPU routine.
-        var input = new com.openggf.control.InputHandler();
         for (int frames = 0; frames < 600; frames++) {
-            if (!com.openggf.game.mode.ControlledFrameRuntime.stepPendingLevelPresentation(gameplay, input)) {
+            if (!com.openggf.game.mode.ControlledFrameRuntime.stepPendingLevelPresentation(gameplay)) {
                 // The next iteration belongs to Level_MainLoop.
                 gameplay.endDynamicArtComparisonSegment();
                 return carried;

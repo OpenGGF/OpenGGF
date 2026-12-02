@@ -117,7 +117,7 @@ public class CNZSlotMachineManager {
     private int frameCounter;
 
     public CNZSlotMachineManager() {
-        this(CNZSlotMachineManager::readStockSlotSequence1Unmasked);
+        this(CNZSlotMachineManager::readSlotSequence1Unmasked);
     }
 
     public CNZSlotMachineManager(IntUnaryOperator readUnmaskedTargetByte) {
@@ -428,7 +428,7 @@ public class CNZSlotMachineManager {
         slot23Target = (slot2Target << 4) | SLOT_SEQUENCE_3[fallbackSeed & 7];
     }
 
-    private static int readStockSlotSequence1Unmasked(int index) {
+    private static int readSlotSequence1Unmasked(int index) {
         try {
             var rom = GameServices.rom().getRom();
             return rom.readByte(address(rom, SLOT_SEQUENCE_1_ROM_ADDR) + index) & 0xFF;
