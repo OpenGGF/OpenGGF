@@ -61,7 +61,7 @@ class TestTraceSegmentCarriedStateResolution {
     }
 
     @Test
-    void s2FamilyDeathRestartCarriesRingsOnlyFromACheckpoint() throws Exception {
+    void s2FamilyDeathRestartLeavesRingsToTheNativeReload() throws Exception {
         Path run = Path.of("src/test/resources/traces/kis2/runs/kis2-full-run-all-emeralds");
         Path checkpoint = TraceFixtureRoot.resolve(run.resolve("seg14_arz2"));
         Path fresh = TraceFixtureRoot.resolve(run.resolve("seg27_scz1"));
@@ -71,7 +71,7 @@ class TestTraceSegmentCarriedStateResolution {
         var restarted = TraceSegmentCarriedStateImport.resolve(fresh,
                 TraceMetadata.load(fresh.resolve("metadata.json")));
 
-        assertEquals(7, resumed.ringCount(), "checkpoint restart uses rings_after");
+        assertNull(resumed.ringCount(), "checkpoint restart uses the live checkpoint bank");
         assertNull(restarted.ringCount(), "start-table restart carries no rings");
     }
 
