@@ -127129,3 +127129,60 @@ at the edge, as in `loc_49D48` (`sonic3k.asm:96489-96492`).
 The focused run passed 76 of 78 cases with zero skips or execution errors.
 Both open Pachinko replays reached their gates. Opening AIZ and Pachinko 3
 retain identical reports. See the [bonus-stage validation record](../architecture/validation/levels/s3k-bonus-stage-transitions.md#pachinko-flipper-rider-transitions--2026-12-01).
+
+## 2026-12-01 — Sandopolis miniboss KosM admission
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `d76714201d`. The archive
+from the all-pins bundle `e4c460f9b6` and the lane build with
+`be901d89cc` both stop at 7,912 comparisons of 34,134 planned rows, with
+the same four pending parent descriptors and direct child. Reversing just
+the glide hunk in the lane build restores all 34,010 comparisons and leaves
+3,379 errors beginning at frame 99 (ring count 252/251). For the matched
+lane diagnostic both arms used the same local KiS2 source prerequisites.
+The source and strict replay class involved in the crash match the bundle.
+
+At the earlier StarPost at ($2C60,$0628), the engine uses 223 rings and
+submits $187B8A. The native row at frame 3402 has 234 rings, so
+`loc_2D436` (sonic3k.asm:61901-61926) yields $187BEC. That fingerprint
+is the one recorded for KosM parent 704 and the corresponding direct
+job 1046. The pending engine child is prepared, but strict admission
+cannot release that different request. A second StarPost request and
+the arena art subsequently occupy two more slots. The boss's Body
+submission filled the last slot, then Sand threw an exception. The
+ring collection divergence belongs to the separate L8 frontier.
+
+`Obj_SOZMiniboss` (sonic3k.asm:157895-157906) starts the 120-tick
+wake-up wait and queues Body then Sand on the same dispatch. The
+engine checks room for both in its bounded timed and physical FIFO
+before taking that dispatch. When they fit, paired global submission
+preserves their order and ROM tile destinations $3B5 and $4F3. The
+global queue owns claims, matching the absence of an object poll.
+While blocked, the boss remains in its initial invisible phase and
+tries again on normal object dispatch. The cartridge's
+`Queue_Kos_Module` (sonic3k.asm:2690-2706) scans past occupied entries
+without a full-queue branch. The engine holds init at that boundary
+to retain the four-entry FIFO and the existing strict timing authority.
+
+An attempted change that queued Body and retried Sand after starting
+the timer reached 11,390 comparisons and then failed dispatching
+results art against the same blocked FIFO. That candidate was discarded.
+The chosen fix restores the full gate with 2,303 groups and the same
+frame-99 ring frontier, without changing the original 7,912 compared
+rows. The represented queue remains blocked by the earlier variant
+mismatch, so the boss does not wake in this replay. Compared with the
+no-glide diagnostic, the full candidate removes 80,842 mismatching
+field-frames and adds 275,238. Both Sonic/Tails SOZ control reports
+retain identical gates, error intervals and warning counts.
+
+The added production witness puts three ROM requests into the real
+paired FIFO. Before the change it throws when the boss tries to queue
+Sand. With the change it proves the queue is unchanged while init is
+blocked, then checks both archives enter in order when one slot frees.
+A further dispatch retains the same two paired submissions.
+
+The 2026-12-02 rerun used `tools/testing/maven_queue.py -Dmse=off
+-Ptrace-replay-r7,trace-segments -Dtest=<selection> test -B` on the staged
+SOZ patch over the unmodified lane tip, without cross-lane source overlays.
+It passed 260 of 263 tests, including all 60 S3K keep-green cases. Only the
+three named replay comparisons remained red, with zero execution errors or
+skips. All three comparison interval sets matched the diagnostics above.

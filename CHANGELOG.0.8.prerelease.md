@@ -110,6 +110,9 @@ under the matching area heading; see the
 - **Powered Knuckles** accelerates faster in a straight glide once he
   reaches medium speed in Knuckles in Sonic 2 and Sonic 3 & Knuckles.
 
+- **Sandopolis' Egg Golem** waits to start its awakening until its two art
+  requests fit in the Kosinski module queue.
+
 - **Sonic 2:** Sky Chase Turtloids use the cartridge's landing window.
   Their shots launch from the body and expire using sprite visibility.
   Emerald Hill 2 keeps its camera and Tails bounds moving forward after
