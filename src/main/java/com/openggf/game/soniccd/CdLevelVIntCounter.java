@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd;
 
+import com.openggf.game.internal.CdStageLoadInterruptCountAdmission;
 import com.openggf.game.timing.HardwareTimingService;
 import com.openggf.level.objects.ObjectManager;
 
@@ -26,24 +27,47 @@ import java.util.function.Supplier;
 public final class CdLevelVIntCounter implements com.openggf.game.internal.LevelLoadSetsVIntCounter {
     /** A replay's seed for the next stage load only; {@code null} when production decides. */
     private Integer pendingReplaySeed;
+    private CdStageLoadInterruptCountAdmission stageLoadCounts;
+
+    public void installStageLoadInterruptCountAdmission(CdStageLoadInterruptCountAdmission admission) {
+        if (stageLoadCounts != null && admission != null) {
+            throw new IllegalStateException("The stage-load count port is already installed");
+        }
+        stageLoadCounts = admission;
+    }
 
     /** Establish the new clock at the cutoff just before the production first $08. */
     void establishAtStageStart(ObjectManager objects, HardwareTimingService timing,
                                Supplier<CdLoadTiming.StageInitialization> load) {
+        if (stageLoadCounts != null && objects == null) {
+            throw new IllegalStateException("Recorded stage-load count requires the production object clock");
+        }
         int beforeGameplay;
         if (pendingReplaySeed != null) {
+            if (stageLoadCounts != null) {
+                throw new IllegalStateException("A stage load cannot use both a standalone seed and a recorded count");
+            }
             beforeGameplay = pendingReplaySeed;
             pendingReplaySeed = null;
         } else {
             var initialization = load.get();
             beforeGameplay = 0;
             if (initialization != null) {
-                int measured = timing == null ? 0 : CdLoadTiming.vintsUntilReady(timing, initialization.submission());
-                beforeGameplay = initialization.ordinaryVIntsBeforeGameplay()
-                        + initialization.routineZeroEstimate(measured);
+                int routineZero = routineZeroServices(initialization, timing);
+                beforeGameplay = Math.addExact(initialization.ordinaryVIntsBeforeGameplay(), routineZero);
+            } else if (stageLoadCounts != null) {
+                throw new IllegalStateException("Recorded stage-load count requires an independently verified program");
             }
         }
         if (objects != null) objects.initVblaCounter(beforeGameplay);
+    }
+
+    private int routineZeroServices(CdLoadTiming.StageInitialization initialization, HardwareTimingService timing) {
+        if (stageLoadCounts != null) {
+            return stageLoadCounts.admitStageLoadInterruptCount(initialization.program().fingerprint());
+        }
+        int measured = timing == null ? 0 : CdLoadTiming.vintsUntilReady(timing, initialization.submission());
+        return initialization.routineZeroEstimate(measured);
     }
 
     /**

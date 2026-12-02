@@ -88,7 +88,9 @@ under the matching area heading; see the
 - **Sonic CD time warps** preserve the original landing height when Sonic
   arrives curled and lands in the destination period. Sonic CD accounts for the stage
   graphics wait, palette fade and first gameplay interrupt separately from the
-  live estimate for interrupts during initialization.
+  live estimate for interrupts during initialization. Continuous Sonic CD
+  replay can use the observed routine-zero interrupt count at the first
+  gameplay service of each matching stage load.
 
 - **Sonic 2 Spiker** initializes before starting its patrol, preserving the
   original timing of drill throws and player contact.
@@ -716,12 +718,16 @@ under the matching area heading; see the
   robot generator reacts to rolling contact over the disc's wider touch box.
   Stage loads clear the state native
   clears, so playing stages in any order matches playing each alone. In normal
-  play the object clock a stage starts from and the video player's disc wait
-  follow measured emulator timings under `gameplay.loadTimeSimulation`
-  (`FAST` and `PROFILED`; `NONE` starts the clock at 0); trace replay admits
-  the V-INTs the console dropped, under two timing-contract extensions the
-  owner approved on 2026-11-13. A deferred stage load establishes its object clock with
-  its first gameplay service so the host fade cannot count the load window twice.
+  play, `gameplay.loadTimeSimulation` uses emulator measurements in `FAST` and
+  `PROFILED` to estimate the stage load's routine-zero interrupts and pace the
+  video player's disc wait. Every stage counts its graphics waits, 22 palette
+  fade services and first gameplay service. In `NONE` and on entries without
+  a measurement, the clock starts at 23 or more and reaches at least 24 for
+  the first object pass. Queued graphics can raise both values. Continuous
+  Sonic CD replay takes the recorded routine-zero count for each represented
+  fresh load and admits V-INT drops observed during play. A deferred load
+  establishes the clock at its first gameplay service, keeping the host fade
+  out of the new clock.
   A checkpoint or time-warp load uses the graphics list
   selected by its stage program when looking up measured timings. The capture tools can film Sonic CD
   by trace name, catalog index or path. Video export and no-GL `--verify` use
