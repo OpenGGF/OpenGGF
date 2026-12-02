@@ -886,3 +886,13 @@ both included starts and both exclusive far edges. The Sonic+Tails
 segment passes below the freezer's active capture bounds without
 entering object control. The [Act 2 matrix](s3k-icz-act2.md#frost-capture-around-the-bottom-solid-2026-12-02)
 covers frost capture from the end boss's own children.
+
+## Penguinator touch activation (2026-12-02)
+
+`TestS3kPenguinatorBadnik#publishesCollisionOnlyWhenTheNativePatrolInitializes`
+checks the dormant placeholder and the first patrol dispatch.
+`Obj_WaitOffscreen` (sonic3k.asm:180362-180393) installs the temporary
+draw routine. `Penguinator_Init` (sonic3k.asm:190553-190557) sets the
+collision attributes. The standalone Sonic+Tails segment passes Tails
+through the waiting Penguinator's position while the camera is too far
+above it to activate the patrol.

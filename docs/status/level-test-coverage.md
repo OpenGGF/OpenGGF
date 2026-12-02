@@ -32,6 +32,8 @@ and [IceCap frost capture and puff retirement](../architecture/validation/levels
 Additional checks cover the [IceCap platform input gate](../architecture/validation/levels/s3k-icz-act1.md#path-follow-platform-input-gate-2026-12-02),
 [Super ring drain during cup ejection](../architecture/validation/levels/s3k-lbz-act1.md#super-ring-clock-during-cup-ejection-2026-12-02),
 and [wire cage horizontal lifetime](../architecture/validation/levels/s3k-fbz-act1.md#wire-cage-horizontal-lifetime-2026-12-02).
+The [Penguinator touch check](../architecture/validation/levels/s3k-icz-act1.md#penguinator-touch-activation-2026-12-02)
+covers contact before and after patrol initialization.
 
 S2 native debug placement uses focused EHZ1 controller, cursor acceleration,
 rewind and sidekick collision checks, a CPZ1 tube entry control, SCZ1 camera

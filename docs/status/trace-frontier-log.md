@@ -126400,3 +126400,36 @@ python3 tools/testing/maven_queue.py --normal -Dmse=off -Ptrace-segments \
   -Dopenggf.trace.reports=target/trace-l11-icz-frost-retirement \
   -Dtrace.print.summary=true test -B
 ```
+
+## 2026-12-02 — L11 Penguinator touch activation
+
+`Obj_WaitOffscreen` (sonic3k.asm:180362-180393) installs a draw-only
+placeholder. `Penguinator_Init` (sonic3k.asm:190553-190557) sets the
+collision attributes when it starts the patrol. The engine now exposes
+those flags only after that initialization. At f10584, a waiting native
+Penguinator is in slot 11 at ($6729,$03F3), below the camera. Java's
+still-initializing Penguinator published a touch entry and hurt Tails
+at ($673D,$03F4).
+
+The focused witness fails on the original flags and passes when the
+placeholder stays out of touch response. The full standalone diagnostic
+advances from f10584 `tails_y_speed` ($0000/−$0400) to f10828 `air`
+(0/1). The grouped count falls from 1,819 to 1,667, with 10,854 field/row
+pairs removed and 6,678 added on previously divergent rows. No added
+pair appears before f11253. Both reports retain the complete gate at
+17,947 compared of 18,043 planned rows and identical auxiliary coverage.
+
+The queued Java 25 run reproduces the diagnostic and keeps the green
+zone-slice comparison payload identical. Both arms use `7b3aa5cf15`
+with local-only L1 `a46c646a08` and `72e835248e`, plus L8 `056e2cde05`.
+It passes 70 of 71 checks, including all nine Penguinator checks and
+all 60 required S3K checks. The sole failure is the standalone replay
+assertion, with zero execution errors, comparison warnings or skips.
+
+```bash
+python3 tools/testing/maven_queue.py --normal -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsIczSegmentTraceReplay,TestS3kIczZoneSliceTraceReplay,TestS3kPenguinatorBadnik,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/surefire-l11-icz-penguinator \
+  -Dopenggf.trace.reports=target/trace-l11-icz-penguinator \
+  -Dtrace.print.summary=true test -B
+```

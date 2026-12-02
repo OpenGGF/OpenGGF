@@ -20,7 +20,8 @@ under the matching area heading; see the
   and riders on ice cubes use the original balance width. New landings keep
   the lower swinging platform's original width, including the push state
   when a landing just outside that width is rejected. Star Pointer sets up
-  its orbiting points on the cartridge's initialization pass. The camera
+  its orbiting points on the cartridge's initialization pass. Penguinator
+  can hurt players once it initializes its patrol. The camera
   samples movement before the ice-slide acceleration, and arena frost
   captures riders in its native slot order as its animation enters the
   active range and holds its slot until its delete dispatch. Path-follow
