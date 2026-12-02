@@ -157,7 +157,7 @@ was added.
 
 | import | verdict |
 |---|---|
-| `applyBonusStageEntry` rings (row 0) | **Moved.** Ring_count survives the bonus reload, so it is carried. The source is now the manifest's `rings_before`, written by the import; the bonus entry only hands the imported count to the provider as its saved count. Rings import only on S3K returns and bonus entries: S2-family restart rings belong to the native checkpoint load. |
+| `applyBonusStageEntry` rings (row 0) | **Moved.** Ring_count survives the bonus reload, so it is carried. The source is now the manifest's `rings_before`, written by the import; the bonus entry only hands the imported count to the provider as its saved count. Rings import only on S3K returns and bonus entries and on KiS2 special-stage returns; stock S2 clears them. |
 | `seedSegmentEntrySolidBits` (row-0 path bits) | **Moved** under the import. These are carried `Saved_solid_bits`/`Saved2_solid_bits`. |
 | `seedSegmentEntryVelocity` (row-0 angle, `anim`, `prev_anim`, `mapping_frame`) | **Removed.** These are not carried state. `Level` clears `Object_RAM` on every load (loc_60DE, sonic3k.asm:7649-7651), so row 0 holds what `SpawnLevelMainSprites` and frame 0 compute. The method's comment claimed they "survive the load"; the clear contradicts it. Measured: with the seed removed, the full `-Ptrace-replay-r7` and `-Ptrace-segments` profiles were identical in every class (status, error count, first error) to the same tree with the seed kept. The engine already computes these values. |
 
@@ -372,11 +372,19 @@ skip accounting and remaining limits are in the
 
 ## S2-family checkpoint entry
 
-Standalone S2 and KiS2 may import only the emerald count. An observed
-checkpoint entry supplies its placement branch and checkpoint ID to the
+Standalone S2 and KiS2 import the emerald count and the checkpoint values the
+ROM saves across the load. An observed checkpoint entry supplies its placement branch and checkpoint ID to the
 level loader. The loader selects the authored Obj79 and runs its normal
 checkpoint assembly, including the game's ring and placement rules. A
 continuous run keeps the checkpoint bank earned during gameplay.
+
+`Obj79_LoadData` loads `Saved_Ring_count`
+(kis2disasm/s2.asm:47978-47985). Stock S2 clears `Ring_count` on the next
+instruction, and the `gameRevision<>3` conditional removes that clear in KiS2.
+A cold KiS2 special-stage return (`stage_exit`) therefore imports the manifest's
+`rings_after` once. `RingRules.checkpointRestoresSavedRings()` is the gate, so a
+stock return keeps its zero. A death restart has no `stage_exit` transition and
+imports nothing.
 
 ## S2-family emerald count
 

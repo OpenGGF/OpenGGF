@@ -93,6 +93,7 @@ public final class TraceSegmentCarriedStateImport {
         TraceSegmentCarriedState carried = resolve(trace);
         if ("s2".equals(trace.metadata().game())) {
             applyS2EmeraldCount(carried);
+            applyRetainedCheckpointRings(carried);
             return carried;
         }
         applyRecordedSolidBits(trace, player);
@@ -118,6 +119,19 @@ public final class TraceSegmentCarriedStateImport {
             // from Got_Emeralds_array. Sonic_CheckGoSuper (s2.asm:37456-37462)
             // reads that retained count. The manifest samples only the count.
             NativeGameStateOps.restoreEmeraldCount(gameState, carried.chaosEmeraldCount());
+        }
+    }
+
+    /**
+     * Obj79_LoadData loads Saved_Ring_count. KiS2 keeps it, and stock S2 clears
+     * Ring_count on the next instruction (kis2disasm/s2.asm:47978-47985). The
+     * game's own checkpoint rule decides, so stock returns import nothing.
+     */
+    private static void applyRetainedCheckpointRings(TraceSegmentCarriedState carried) {
+        var level = GameServices.levelOrNull();
+        if (carried.ringCount() != null && level != null && level.getLevelGamestate() != null
+                && GameServices.module().getPolicies().rules().ring().checkpointRestoresSavedRings()) {
+            level.getLevelGamestate().setRings(carried.ringCount());
         }
     }
 
@@ -260,7 +274,7 @@ public final class TraceSegmentCarriedStateImport {
         Integer rings = null;
         if (inbound != null) {
             if ("stage_exit".equals(inbound.entryKind())
-                    && "s3k".equals(run.manifest().game())) {
+                    && ("s3k".equals(run.manifest().game()) || "s2".equals(run.manifest().game()))) {
                 rings = inbound.ringsAfter();
             } else if ("s3k".equals(run.manifest().game())
                     && "bonus_stage".equals(segment.kind())) {

@@ -242,7 +242,8 @@ under the matching area heading; see the
 
 - Sonic 2 checkpoint replays select the ROM-authored star post and run the
   production restart and title-card sequence. Standalone S2-family carried
-  state is limited to the emerald count.
+  state is the emerald count and, in Knuckles in Sonic 2, the saved rings a
+  special-stage return restores.
 - Sonic 2 Obj98 projectiles share the original retained visibility check.
   Dynamic objects keep updating after P1 dies in two-player Competition.
 - Sonic 2 and Knuckles in Sonic 2 pause the HUD timer during locked title-card

@@ -134842,3 +134842,11 @@ compared rows respectively, with zero warnings. Mismatch groups move from
 on rows that were already red. The two remaining frontiers concern
 Flybot admission to the three native art slots and the elevator's path
 selection.
+
+## 2026-12-02 — Knuckles in Sonic 2 special-stage return rings
+
+`Obj79_LoadData` keeps `Saved_Ring_count` in KiS2 and clears it in stock S2
+(kis2disasm/s2.asm:47978-47985). The frozen bundle had dropped both, so each cold
+KiS2 return began with no rings. The standalone import now applies the recorded
+count once when the game's checkpoint rule keeps it. The run chain never reaches
+the import.
