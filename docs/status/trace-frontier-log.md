@@ -126357,3 +126357,32 @@ DDZ, DEZ238 and HPZ3 are byte-identical. All 60 required S3K cases
 and the arm, live-slot, CPU, cloud, carrier and cold-route tests passed.
 The HPZ2 correction removes 22,453 field/row pairs and adds 633
 from f2600 onward. The Mecha RNG draft was excluded from this run.
+
+### Death Egg transport bounds and Sky Sanctuary flat bridge, 2026-12-02
+
+Death Egg's transport moves the camera during the seamless act handoff.
+`Do_ResizeEvents` (sonic3k.asm:38806-38835) eases its live bottom word after
+the sprite pass. `loc_14F30` (sonic3k.asm:28463-28473) reads that word in the
+following Tails slot. The DEZ event manager now publishes the eased word to
+the CPU sidekick through the existing post-easing hook. The regression witness
+moves the bottom word from `$0380` to `$037E` and verifies that Tails sees it.
+
+Sky Sanctuary's flat bridge shrinks by eight pixels per step. `loc_44D48`
+(sonic3k.asm:90259-90265) passes the new X in d4, so the standing rider receives
+zero horizontal displacement from the solid call. The focused test drives a
+real standing contact through the first shrink and keeps the rider at X 496
+while the bridge moves from X 512 to 520. The parent moved the rider to X 504.
+
+| Replay | Matched comparison gate | First affected difference | Error groups |
+| --- | --- | --- | --- |
+| SSZ directory, Death Egg transport | 39,988 / 40,049 | f19519 Tails Y `$07D9/$07E0` → f21124 Sonic Y `$0384/$0385` | 2,962 → 2,658 |
+| HPZ2, Sky Sanctuary flat bridge | 4,208 / 4,352 | f2535 Sonic X `$111A/$1122` → f2727 Tails Y speed `−$0400/+$0228` | 552 → 233 |
+
+The SSZ comparison composes the published clock and carried-ring changes with
+L11's Super balance profile. It removes 15,639 field/row mismatches and adds
+7,200 starting at f21372. HPZ2 removes 15,514 and adds 411 starting at f2785.
+The f119 ring mismatch remains. Original-ROM execution in HPZ2 records the
+f2082 pad edge before `loc_45FE4` runs. The carrier releases on the following
+hardware sample at the same gameplay counter. The f2084 sample also lands
+before the corresponding solid-contact pass. Both partial-dispatch differences
+remain within the raw hardware samples.

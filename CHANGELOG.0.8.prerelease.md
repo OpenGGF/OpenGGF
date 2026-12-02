@@ -87,8 +87,14 @@ under the matching area heading; see the
 - **Death Egg's gravity room** advances the rider's tumble as the turbine
   moves them.
 
+- **Death Egg's transport** gives Tails the eased lower boundary before his
+  next movement pass.
+
 - **Sky Sanctuary's swinging carriers** use the cartridge's arm position
   and keep a caught rider standing while the bar controls their movement.
+
+- **Sky Sanctuary's flat breakaway bridges** shrink beneath standing riders
+  without carrying them horizontally.
 
 - **Knuckles in Sonic 3 & Knuckles** falls out of a glide when he rebounds
   from a successful boss hit, including the finishing hit.

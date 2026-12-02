@@ -887,6 +887,13 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             // bound, Tails_Check_Screen_Boundaries reads it on the next pass.
             syncSidekickBoundsToCamera();
         }
+        if (dezEvents != null && currentZone == Sonic3kZoneIds.ZONE_DEZ) {
+            // Do_ResizeEvents eases the live bound after the object pass
+            // (sonic3k.asm:38806-38835). The next Tails_Check_Screen_Boundaries
+            // reads that word while the DEZ transport moves the camera
+            // (sonic3k.asm:28463-28473).
+            syncSidekickBoundsToCamera();
+        }
         ZoneRuntimeRegistry registry = GameServices.zoneRuntimeRegistryOrNull();
         LbzZoneRuntimeState state = registry != null
                 ? S3kRuntimeStates.currentLbz(registry).orElse(null)
