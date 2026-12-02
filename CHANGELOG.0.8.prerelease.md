@@ -944,6 +944,9 @@ under the matching area heading; see the
   lock-on program's slope data at the right edge, where Knuckles could
   previously enter the push animation without touching the flipper.
 
+- **S2 Casino Night boss:** an overlapping electrical check no longer hides
+  the vehicle body from an invulnerable player's attack.
+
 - **S2 Casino Night bumpers:** a successful static bumper bounce clears the
   jump latches while keeping the player curled. Knuckles can no longer begin
   a glide from the jump that ended at the bumper.

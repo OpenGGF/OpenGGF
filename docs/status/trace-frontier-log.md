@@ -126348,3 +126348,37 @@ The lock-on disassembly in `docs/kis2disasm` is a local, unpinned
 checkout. The KiS2 citations in the preceding lane checkpoints have no
 repository pin to verify against. The stock S2 routines above use the
 pinned `docs/s2disasm` source.
+
+## 2026-12-02 — Casino Night boss electrical and body contacts
+
+`BossCollision_CNZ` (s2.asm:85954-85972) calls the electrical overlap as
+a subroutine, then reads the vehicle's body collision byte. The Obj51
+touch provider now uses the supplemental hurt continuation from L5
+`6e0f4732d7`. An invulnerable player can overlap the current and still
+reach the body check. The regression drives that overlap through the
+production scanner and observes one hit on the vehicle. It fails on the
+parent with eight hit points and passes with seven.
+
+On the L3 `69f56f59aa` composition with L4's generic Obj98 slice from
+`2895f154ad`, L5 `6e0f4732d7`, L6 `ccd8676214` and L7
+`74ad655e93`, KiS2 CNZ2 advances from frame 9581 `y_speed`
+(−$0AE2 / +$0AE2) to frame 9687 `x_speed` (+$03E3 / −$03E3).
+The full 11,564 rows compare. Error groups fall from 1,439 to 1,171.
+The change removes 5,195 mismatched field/row pairs and adds 2,077
+later pairs beginning at frame 9697. The stock CNZ2 level-select replay
+matches all 12,083 rows and its comparator report is byte-identical
+to the parent.
+
+The ordinary Java 25 qualification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=<four replay classes and three focused classes>" test -B`.
+All 139 focused cases passed across `TestSonic2CNZBossCollision`,
+`TestTouchResponseManager`, and `TestObjectPhysicsStandardizationGuard`.
+Stock MCZ2 matches all 10,959 rows and KiS2 MTZ1 all 11,358 rows.
+The KiS2 CNZ2 replay is the sole assertion failure in 143 cases.
+All four gates completed with zero execution errors, skips, and
+bootstrap or comparison warnings. Maven took 2 minutes 27 seconds
+after machine and repository admission.
+
+The lock-on source equivalent of `BossCollision_CNZ` was read from
+the local `docs/kis2disasm` checkout. It is unpinned. The stock S2
+citation above uses the repository's pinned disassembly.
