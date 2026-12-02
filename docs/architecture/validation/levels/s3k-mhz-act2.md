@@ -1649,3 +1649,11 @@ one submission per archive for Sonic, Tails, Knuckles and the native pair.
 It also checks the resident Pillar pattern after DMA. These are bounded
 arena checks. The inherited cold-route, donor and whole-scene presentation
 obligations remain open.
+
+### Mushmeanie relaunch — 2026-12-02
+
+The Knuckles MHZ4 segment observes the corrected landing and relaunch at
+f1752 and f1763. The encounter matches through the former f1795 attack,
+and the next reported mismatch is the f2696 routine at the `$1701`
+handoff. See the [focused jump and shell checks](s3k-mhz-act1.md#mushmeanie-terminal-animation--2026-12-02)
+for the shared object. Inherited route and display obligations remain open.

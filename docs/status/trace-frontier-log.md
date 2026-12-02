@@ -136180,3 +136180,32 @@ They also check the paired queue order for Sonic, Tails, Knuckles and
 the native team.
 MHZ5 remains green, and the MHZ6 and ZoneSlice error pairs are unchanged
 by the arena art submissions.
+
+### 2026-12-02 — Knuckles MHZ3 and MHZ4 Mushmeanie jumps
+
+`Animate_RawMultiDelay` resets the cursor after the terminal callback,
+and `loc_84600` (sonic3k.asm:177706-177711) leaves `d2=-1`. The calling
+Mushmeanie routines still apply their Y offsets on that pass.
+`loc_8DB70` (sonic3k.asm:193668-193677) raises the initial jump by three
+pixels. `loc_8DBF8` (sonic3k.asm:193721-193736) reads the first word of
+the offset table after the cursor reset, raising a repeat jump by three
+pixels.
+
+The matched Java 25 r7 comparison uses `ba30252d91` with L12's published
+startup, Act 3 rings and clock corrections. Knuckles MHZ3 advances
+from f1483 Y speed to f3246 X speed when the engine hits a miniboss
+flame. It compares the same 10,691 of 10,765 rows, with 36,088 field/row
+errors removed and 643 added on previously divergent rows. Knuckles
+MHZ4 advances from f1795 Y speed to f2696 routine `$00/$02` at the
+`$1701` handoff. It compares the same 2,685 of 2,758 rows, with 10,828
+removed and zero added. Both gates complete without warnings. The
+focused jump and shell rewind tests pass, including the first motion
+pass and relaunch positions.
+
+The final Java 25 Maven gate uses `tools/testing/maven_queue.py` with
+`-Dmse=off -Ptrace-segments,trace-replay-r7` and the two r7 Knuckles
+leaves, MHZ9, MHZ5, MHZ6, ZoneSlice, and focused guards and controls.
+The lane changes and L1's published capsule source and test companions
+run together for this gate. The six replay reports match the isolated
+checks. Of 693 selected cases, 688 pass and five reach their known or
+advanced strict assertions. There are zero execution errors or skips.
