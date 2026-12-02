@@ -1618,3 +1618,14 @@ render bounds and actual sprite draw, positive/negative routine-8 dispatches,
 real loop-carry/hScroll restoration, and the boss's injected zone flag owner.
 This adds bounded publication/rewind obligations, not additional route, donor,
 team or visual certification. Existing matrix gaps above remain open.
+
+## Upright capsule ending pose (2026-12-02)
+
+The capsule runs `Check_TailsEndPose` before its own solid pass and clears its
+body's push bits when it assigns the ending pose. The separately dispatched
+button retains its own push. `TestS3kUprightCapsuleEndingPose` seeds a real body
+latch, checks when Player 2 enters the pose, then runs the solid pass and
+verifies that Victory survives. The MHZ9 replay exercises the boss-to-capsule
+handoff from recorded input. MHZ5, MHZ6 and the Mushroom Hill zone slice are
+matched controls. The [trace record](../../../status/trace-frontier-log.md)
+contains the comparison counts and the remaining MHZ9 frontier.

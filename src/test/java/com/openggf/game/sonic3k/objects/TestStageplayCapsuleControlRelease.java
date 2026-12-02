@@ -291,23 +291,22 @@ class TestStageplayCapsuleControlRelease {
     }
 
     @Test
-    void uprightQueuedPoseCancellationLeavesTheNotYetAcquiredPlayerControlUntouched() throws Exception {
+    void uprightReleaseCancelsItsRestoredPendingPoseWithoutTouchingPlayers() throws Exception {
         var fixture = new Fixture();
-        var cpu = mock(SidekickCpuController.class);
-        when(fixture.sidekick.getCpuController()).thenReturn(cpu);
         var capsule = new CnzEggCapsuleInstance(spawn());
         capsule.setServices(fixture.services);
-        invoke(capsule, "queueSidekickEndPoses", new Class<?>[] {com.openggf.game.PlayableEntity.class}, fixture.main);
+        var pendingPose = field(capsule, "sidekickEndPoseWaiting");
+        pendingPose.setBoolean(capsule, true);
         var snapshot = capsule.captureRewindState(fixture.context());
         capsule.releasePlayersForVisualDirection();
         capsule.restoreRewindState(snapshot, fixture.context());
-        clearInvocations(fixture.main, fixture.sidekick, cpu);
+        assertTrue(pendingPose.getBoolean(capsule));
+        clearInvocations(fixture.main, fixture.sidekick);
+
         capsule.releasePlayersForVisualDirection();
-        verify(cpu).cancelQueuedNativeEndingPose();
-        verify(cpu, never()).setController2SignedLocked(anyBoolean());
-        verify(fixture.sidekick, never()).applyObjectControlState(any());
-        verify(fixture.sidekick, never()).setControlLocked(anyBoolean());
-        verifyNoInteractions(fixture.main);
+
+        assertFalse(pendingPose.getBoolean(capsule));
+        verifyNoInteractions(fixture.main, fixture.sidekick);
     }
 
     @Test

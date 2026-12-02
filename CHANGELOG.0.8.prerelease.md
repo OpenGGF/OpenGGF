@@ -54,6 +54,10 @@ under the matching area heading; see the
   that dispatch's solid contact. Ending poses keep existing capsule riders
   standing at their current positions.
 
+- **Upright end capsules** apply Tails' victory pose during the capsule's own
+  update and clear the body's push before the solid pass. The button keeps its
+  own contact state.
+
 - **IceCap tension platforms** use the player's incoming collision radius on
   landing and the rider's current radius during continued rides.
 

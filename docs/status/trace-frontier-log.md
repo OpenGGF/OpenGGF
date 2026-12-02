@@ -126361,3 +126361,36 @@ checks pass, including the screen-space witness, AIZ and FBZ offset
 controls, hardening guards, rewind, and all 60 S3K keep-greens.
 Both strict replay assertions ran with zero execution errors, skips
 or comparison warnings. Reports are in `target/l1-lrz-title-reset`.
+
+## 2026-12-02 — S3K upright capsule ending pose and push ownership
+
+The routine dispatch in `Obj_EggCapsule` (sonic3k.asm:181592-181603)
+precedes its solid pass. `loc_86626` (sonic3k.asm:181680-181682) runs
+`Check_TailsEndPose` (sonic3k.asm:182015-182035).
+`Set_PlayerEndingPose` (sonic3k.asm:182073-182082) writes Victory and
+clears the capsule body's push bits and the player's push bit.
+The later button keeps its own bits. In MHZ9 the native body status
+changes from `$40` to `$00` during the ending-pose pass while the
+button stays at `$08`. The Java capsule now applies the pose on that
+owner pass and preserves push independently observed on the button.
+
+On L10's `ba30252d91`, MHZ9 advances from frame 5507 Tails animation
+(`$13/$00`) to frame 6125 Tails held controller 2 (`$01/$00`). Both
+runs compare 7,033 of 7,192 rows. Groups fall from 90 to 85. The
+change removes 1,236 field-row errors and adds 115, all on already
+red rows from frame 6705. MHZ5 stays green. MHZ6 and the Mushroom
+Hill zone slice retain the same coverage and field-row differences.
+
+The Java 25 `-Ptrace-segments` matrix covers AIZ, HCZ, MGZ, CNZ,
+ICZ, LBZ, MHZ, FBZ, SOZ and LRZ capsule paths plus the separate
+S1 and S2 egg prisons, rewind guards, Stageplay and all 60 S3K
+keep-greens. The matrix recorded 549 passes, three strict replay
+assertions and one fixture whose setup advanced past the pose boundary.
+The corrected witness stops at Player 1's results transition. It is
+red on the parent and passes across the real solid pass with Victory
+intact. There are zero execution errors, skips or comparison warnings.
+The IceCap control uses `67af9fc7ce` with L2 `dd1322c027`, L7
+`be901d89cc` and `f810587b13`, L12 `553046da74`, and `fc095571e1`.
+Its full report retains frame 5929 and all 81 error groups across
+6,263 of 6,401 rows. Reports are in `target/l1-mhz-pose-matrix`
+and `target/l1-icz-pose-control`.

@@ -35,6 +35,7 @@ import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ResultsHardwareTimingFixture;
 import com.openggf.level.objects.SolidContact;
+import com.openggf.level.objects.ObjectSolidContactController;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectProvider;
@@ -1763,6 +1764,7 @@ class TestS3kIczEndBossObject {
             capsule.update(dispatch, leader);
         }
         cpu.recordDiagnosticPostPhysics();
+        capsule.update(0x46, leader);
         assertTrue(sidekick.isObjectControlled(), "precondition: P2 entered its ending pose");
         manager.processImmediateInlineSolidCheckpoint(capsule, leader, List.of(sidekick));
 
@@ -2188,6 +2190,7 @@ class TestS3kIczEndBossObject {
 
         private RecordingServices() {
             objectManager = mock(ObjectManager.class);
+            when(objectManager.solidContacts()).thenReturn(mock(ObjectSolidContactController.class));
             doAnswer(this::recordSpawnedChild).when(objectManager).addDynamicObjectAfterCurrent(any());
             doAnswer(this::recordSpawnedChild).when(objectManager).addDynamicObjectAfterCurrentNextFrame(any());
             doAnswer(this::recordSpawnedChild).when(objectManager).addDynamicObject(any());
