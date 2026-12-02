@@ -1460,7 +1460,9 @@ under the matching area heading; see the
 
 - **S2 Oil Ocean boss:** the vehicle carries its vertical fraction between
   phases, and each laser hitbox uses the position from its last completed
-  object pass. The same corrections apply in Knuckles in Sonic 2.
+  object pass. Lasers start moving on the pass after they are fired, and the
+  shooter's sway carries on from the previous phase. The same corrections
+  apply in Knuckles in Sonic 2.
 
 - **Knuckles in Sonic 2 Metropolis spring walls:** the bounce ends Knuckles'
   glide and gives him back his normal airborne steering on the next pass.

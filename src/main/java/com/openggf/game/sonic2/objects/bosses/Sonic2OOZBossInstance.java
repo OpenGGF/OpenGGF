@@ -359,7 +359,8 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         state.xVel = 0;
         state.yVel = -0x80;
         state.routineSecondary = SHOOTER_RISE;
-        state.sineCounter = 0;
+        // boss_sine_count keeps the value the vehicle or spike chain left; only
+        // Obj55_Main_Init (s2.asm:68425) and Obj55_SpikeChain_Init (68878) clear it.
         flipped = faceRight;
         mainFrame = 5;
         childSpriteCount = 8;
@@ -483,11 +484,6 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         }
     }
 
-    @Override
-    protected boolean skipsSameFrameUpdateAfterSpawn() {
-        return bossSubtype == SUB_LASER && state.routineSecondary == MAIN_INIT;
-    }
-
     private void initializePendingLaserFromSpawn() {
         bossSubtype = SUB_LASER;
         state.routineSecondary = MAIN_INIT;
@@ -511,8 +507,10 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         state.routineSecondary = LASER_MAIN;
         priorityWord = LASER_PRIORITY_WORD; // s2.asm:68987
         Sonic2OOZBossInstance parent = laserParent;
-        int parentX = parent != null ? parent.getPreUpdateX() : spawn.x();
-        int parentY = parent != null ? parent.getPreUpdateY() : spawn.y();
+        // Obj55_Laser_Init (s2.asm:68982-69002) reads the parent's position live when
+        // the allocated slot dispatches. A later slot runs in the firing pass.
+        int parentX = parent != null ? parent.getX() : spawn.x();
+        int parentY = parent != null ? parent.getY() : spawn.y();
         boolean parentFlipped = parent != null ? parent.flipped : (spawn.renderFlags() & 0x01) != 0;
         state.x = parentX + (parentFlipped ? 0x20 : -0x20);
         state.y = parentY;

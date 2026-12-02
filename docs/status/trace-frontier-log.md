@@ -134794,3 +134794,25 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/surefire-l11-round8 \
   -Dopenggf.trace.reports=target/trace-l11-round8 test -B
 ```
+
+## 2026-12-02 — Oil Ocean boss laser slot and sway phase
+
+Bundle 3 integration on `bugfix/ai-trace-fleet-bundle-3`, over develop
+`acefd65f1d`. The retained Obj55 hit timer moved stock level-select Oil
+Ocean Act 2 to frame 10131, `tails_x_speed` zero versus `$0200`. Native laser
+slot 21 follows boss slot 20 and stands at `$29D5` where the engine's stood
+at `$29D1`.
+
+`Obj55_LaserShooter_Fire` allocates the laser (s2.asm:68738-68753), and
+`Obj55_Laser_Init` (s2.asm:68982-69002) reads the parent position live when
+the child slot dispatches. A later slot initializes in the firing pass.
+That moved the first mismatch to frame 10340, where native slot 21 is at
+`($29E2,$023D)` and the engine's was at Y `$023E`. `Obj55_LaserShooter_Init`
+(s2.asm:68640-68671) has no `boss_sine_count` write. Obj55 clears that byte
+at s2.asm:68425 and s2.asm:68878, for the vehicle and the spike chain. The
+engine also cleared it for the shooter and changed the sway phase.
+
+With the slot order, live read and carried sway count, level-select Oil Ocean
+Act 2 passes all 13,317 rows, and the stock and Knuckles in Sonic 2 campaign
+Act 2 segments stay green. The two run chains keep their 15 and 17
+failing axes.

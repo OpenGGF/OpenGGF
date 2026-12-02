@@ -283,6 +283,51 @@ class TestSonic2OOZBossPath {
     }
 
     @Test
+    void laserShooterInitKeepsTheSineCountLeftByThePreviousPhase() {
+        // Obj55_LaserShooter_Init (s2.asm:68640-68671) has no boss_sine_count write.
+        Sonic2OOZBossInstance boss = new Sonic2OOZBossInstance(new ObjectSpawn(
+                0, 0, Sonic2ObjectIds.OOZ_BOSS, 0, 0, false, 0));
+        boss.setServices(new TestObjectServices());
+        setIntField(boss, "bossSubtype", 0x04);
+        boss.getState().sineCounter = 0x5C;
+
+        boss.update(0, null);
+        assertEquals(0x5C, boss.getState().sineCounter);
+
+        boss.update(1, null);
+        assertEquals(0x5E, boss.getState().sineCounter);
+    }
+
+    @Test
+    void laserInitializesInTheFiringPassFromTheParentsWindPosition() {
+        var camera = new com.openggf.camera.Camera();
+        camera.setX((short) 0x28C0);
+        camera.setY((short) 0x01D8);
+        var services = new TestObjectServices().withCamera(camera).withIsolatedObjectManager();
+        Sonic2OOZBossInstance boss = services.objectManager().createDynamicObject(
+                () -> new Sonic2OOZBossInstance(new ObjectSpawn(
+                        0x2940, 0x0238, Sonic2ObjectIds.OOZ_BOSS, 0, 0, false, 0)));
+        setIntField(boss, "bossSubtype", 0x04);
+        setIntField(boss, "bossCountdown", 0x0238);
+        var state = boss.getState();
+        state.routineSecondary = 0x06;
+        state.y = 0x0238;
+        state.yFixed = 0x0238_0000;
+        state.yVel = -0x80;
+        state.sineCounter = 0x40;
+
+        services.objectManager().update(0x28C0, null, java.util.List.of(), 0);
+
+        Sonic2OOZBossInstance laser = services.objectManager().getActiveObjects().stream()
+                .filter(object -> object.getSpawn().subtype() == 0x08)
+                .map(Sonic2OOZBossInstance.class::cast).findFirst().orElseThrow();
+        // Wind wrote x_pos/y_pos before the later slot ran Obj55_Laser_Init.
+        assertEquals(boss.getX() - 0x20, laser.getX());
+        assertEquals(boss.getY(), laser.getY());
+        assertEquals(0xAF, laser.getCollisionFlags());
+    }
+
+    @Test
     void laserTouchUsesThePositionLeftByTheLastObjectPass() {
         Sonic2OOZBossInstance laser = new Sonic2OOZBossInstance(new ObjectSpawn(
                 0x2940, 0x0210, Sonic2ObjectIds.OOZ_BOSS, 0x08, 0, false, 0));
