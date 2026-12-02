@@ -589,15 +589,18 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         defeatWaitTimer = 0x3F;
         defeatWaitJustStarted = true;
         services().gameState().addScore(1000);
-        if (services().levelGamestate() != null) {
-            services().levelGamestate().pauseTimer();
-        }
     }
 
     private void updateDefeatWait() {
         if (routine != Routine.DEFEATED || defeatHandoffComplete) return;
         if (defeatWaitJustStarted) {
             defeatWaitJustStarted = false;
+            // BossDefeated_StopTimer (sonic3k.asm:180905-180907) runs in
+            // this slot, after the attacking player's control pass.
+            var levelState = services().levelGamestate();
+            if (levelState != null) {
+                levelState.pauseTimer();
+            }
             return;
         }
         if (defeatWaitTimer-- > 0) return;

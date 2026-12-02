@@ -498,3 +498,13 @@ field at f34548, with the same rebound velocity as the native movie.
 The next difference is Sonic's horizontal speed after boss defeat at
 f34741. This qualifies the measured contact and graph lifecycle. The
 broader encounter and presentation obligations in this matrix remain open.
+
+## End-boss timer stop — 2026-12-02
+
+`TestCnzEndBossDefeatScatter#finalHitStopsTheTimerInTheBossSlotBeforeItsFirstWaitDecrement`
+checks that the finishing hit clears collision while the HUD timer
+is still running. The boss's own update pauses the timer and leaves
+its full defeat wait for the next update. The original Sonic and Tails
+movie gives Super Sonic one final powered movement update before
+reversion, matching the new standalone result at f34741. The broader
+encounter and presentation obligations remain in the matrix.
