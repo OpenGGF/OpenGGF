@@ -162,6 +162,11 @@ records the collapse-pass rider, final release and crusher art submission
 checks. Broader cold routes, viewport, donor and native presentation
 obligations remain open.
 
+The [Lava Reef Act 1 dispatch record](../architecture/validation/levels/s3k-lrz-act1.md#native-hazard-dispatch-2026-12-02)
+covers Toxomister cloud allocation, fireball launcher visibility and
+Fireworm initialization. The [Act 2 matrix](../architecture/validation/levels/s3k-lrz-act2.md#shared-hazard-dispatch-2026-12-02)
+records the coverage and remaining breadth for the shared implementations.
+
 LRZ title-owned enemy art (2026-11-07): the [submission audit](../architecture/audits/2026-11-07-lrz-enemy-art-submission.md)
 and [Act1](../architecture/validation/levels/s3k-lrz-act1.md) /
 [Act2](../architecture/validation/levels/s3k-lrz-act2.md) matrices record the native

@@ -37,7 +37,7 @@ import java.util.List;
  * sprite at {@code y +- $18} -- the sign taken from {@code render_flags} bit 1, the placement's
  * Y flip -- and then runs {@code sub_8FF72}.
  *
- * <p>{@code sub_8FF72} plays {@code sfx_EnemyBreath}, creates the cloud through
+ * <p>{@code sub_8FF72} plays {@code sfx_EnemyBreath}, creates the cloud after the body through
  * {@code ChildObjDat_90040} at {@code (-$C, 8)} and keeps its address in {@code $44(a0)}.
  * {@code loc_8FD76} then does one thing: watch that address. The moment the cloud raises
  * {@code status} bit 7 -- any of its three endings -- the body waits {@code $1F} frames
@@ -174,8 +174,10 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
         playSfx(Sonic3kSfx.ENEMY_BREATH.id);
         final int x = (getCentreX() + (facingRight ? -CLOUD_OFFSET_X : CLOUD_OFFSET_X)) & 0xFFFF;
         final int y = (getCentreY() + CLOUD_OFFSET_Y) & 0xFFFF;
-        ToxomisterCloudInstance created = spawnFreeChild(() -> new ToxomisterCloudInstance(x, y));
-        if (created == null) {
+        // sub_8FF72 (sonic3k.asm:196978-196986) reaches CreateChild10_NormalAdjusted
+        // (177330-177348), which allocates after the body in touch-list order.
+        ToxomisterCloudInstance created = spawnChild(() -> new ToxomisterCloudInstance(x, y));
+        if (created == null || created.getSlotIndex() < 0 || created.isDestroyed()) {
             return;
         }
         created.attachTo(this);

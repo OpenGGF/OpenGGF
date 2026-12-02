@@ -126072,3 +126072,47 @@ AIZ control passes all 1,653 rows. Tails LRZ2 retains its complete
 The Knuckles LRZ2 and Tails LRZ2 assertions account for both failures
 in the 327-case selection. All replay gates complete with zero skips,
 execution errors or trace warnings.
+
+## 2026-12-02 — S3K Lava Reef hazard dispatch
+
+Toxomister's `sub_8FF72` (sonic3k.asm:196978-196986) creates its cloud
+through `CreateChild10_NormalAdjusted` (sonic3k.asm:177330-177348).
+Allocating after the body lets an overlapping spin hit the body first,
+as it does on the cartridge. The regression leaves a free slot before
+the body and checks that the cloud still takes the next slot after it.
+
+The fireball launcher's reload reads the retained render bit in
+`loc_42BF6` (sonic3k.asm:88211-88221). The shot at the edge of the
+viewport reaches Tails on frame 1311. The regression exercises a sprite
+that still intersects the viewport after its centre has left it.
+
+The Fireworm head seeds velocity in `loc_8F7F4` and starts moving in
+`loc_8F812` on the next dispatch (sonic3k.asm:196369-196379).
+The regression checks the first two dispatches separately. Knuckles
+keeps rising on frame 2802 and rebounds at the native contact on
+frame 2803.
+
+| R7 replay | First divergence before → after | Groups before → after | Compared / planned rows in both |
+| --- | --- | ---: | ---: |
+| `TestS3kKnucklesSuperLrz2SegmentTraceReplay` | 2533 `y_speed` (-$02CA/-$03CA) → 5548 `player_mapping_frame` ($86/$8A) | 453 → 450 | 8,825 / 8,945 |
+| `TestS3kLrzCompleteRunTraceReplay` | 1311 `tails_g_speed` ($0000/$00C8) → 2257 `y` ($036E/$036B) | 8,101 → 7,956 | 38,637 / 38,755 |
+| `TestS3kKnucklesSuperLrzSegmentTraceReplay` | 2802 `y_speed` (-$0007/$00F9) → 3209 `x` ($0000/$0EAC) | 138 → 36 | 3,199 / 3,337 |
+| `TestS3kTailsFullChainLrz2SegmentTraceReplay` | 1004 `status_byte` ($28/$08), unchanged control | 1,104 → 1,104 | 9,405 / 9,552 |
+
+Across the three changed reports respectively, the baseline comparison
+removes 58, 10,193 and 3,602 error field/row pairs and adds 0, 2,385 and 8.
+Every addition is on a row that already had an error. The Tails control's
+grouped errors are unchanged. All four gates complete with the same
+comparison coverage and zero trace warnings.
+
+Both sides use base `cade185df5` and the same runtime changes for the
+door latch (`dd1322c027`), glide acceleration (`be901d89cc`) and
+push delay (`f810587b13`). The baseline runs the four replay methods
+in isolated Java 25 processes. The resumed candidate runs
+`maven_queue.py -Dmse=off -Ptrace-replay-r7` with explicit replay, object,
+rewind and S3K keep-green selectors in a disposable worktree.
+The rerun reproduces all four candidate gates and grouped errors.
+All 145 focused cases pass, including 60 S3K keep-green cases and the
+rewind architecture guard. The four replay divergences are the only
+assertion failures among 149 cases, with zero execution errors or skips.
+The log and full reports are in `target/l1-lrz-object-corrections-resume`.

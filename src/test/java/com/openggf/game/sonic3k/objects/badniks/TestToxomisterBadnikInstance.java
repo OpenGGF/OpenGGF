@@ -92,6 +92,23 @@ class TestToxomisterBadnikInstance {
         assertEquals(0xD8, cloud.getCollisionFlags(), "move.b #$D8,collision_flags(a0)");
     }
 
+    @Test
+    void theCloudAllocatesAfterTheBodyEvenWithAnEarlierFreeSlot() {
+        TestObjectServices services = services();
+        var manager = services.objectManager();
+        ToxomisterBadnikInstance filler = manager.createDynamicObject(() -> body(0));
+        ToxomisterBadnikInstance body = manager.createDynamicObject(() -> body(0));
+        int earlier = filler.getSlotIndex();
+        assertTrue(earlier < body.getSlotIndex());
+        manager.removeDynamicObject(filler);
+        assertEquals(earlier, manager.firstFreeDynamicSlot());
+
+        body.update(1, null);
+
+        assertNotNull(body.cloud());
+        assertEquals(body.getSlotIndex() + 1, body.cloud().getSlotIndex());
+    }
+
     /** {@code ChildObjDat_90048} makes seven, and {@code loc_8FE8E} inverts each index. */
     @Test
     void theCloudOpensSevenPuffsWithInvertedIndicesAndStaggeredDelays() {

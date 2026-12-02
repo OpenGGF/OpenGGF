@@ -89,6 +89,17 @@ witnesses are the Sonic + Tails complete run and standalone Knuckles LRZ.
 Broader routes, viewports, donors, and native presentation retain the obligations
 listed in this matrix.
 
+## Native hazard dispatch (2026-12-02)
+
+The Toxomister child-slot witness leaves an earlier slot empty and verifies
+that the cloud still follows the body. The fireball launcher witness puts
+the launcher's centre outside the viewport and leaves its sprite bounds
+visible on the next dispatch. The Fireworm witness checks the position on
+both the velocity initialization and first movement dispatches.
+The [R7 comparisons](../../../status/trace-frontier-log.md#2026-12-02--s3k-lava-reef-hazard-dispatch)
+cover the corresponding character contacts and record the later frontiers.
+Broader cold routes, viewports, donors and native presentation remain open.
+
 ## Sinking-rock art binding correction (2026-09-29)
 
 Base: `dfd74e9791f663279f097b3cb0a52c27f71b3936`, current `develop` worktree.

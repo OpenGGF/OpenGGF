@@ -64,6 +64,11 @@ under the matching area heading; see the
   starts the collapse and resume catching players on the following pass. The
   rock crusher restores Fireworm and Iwamodoki art when it retires.
 
+- **Lava Reef hazards** follow the cartridge's object order. A Toxomister's
+  cloud gets a slot after its body, fireball launchers can fire when their
+  sprite still crosses the screen edge, and Fireworm heads start moving on
+  the dispatch after they set their initial direction.
+
 - **Sky Sanctuary** now matches the cartridge's diagonal bridge release,
   rotating-platform jump, retracting-spring contact, arena-camera bounds and GHZ replica chain timing.
 

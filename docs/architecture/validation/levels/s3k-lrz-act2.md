@@ -1889,3 +1889,11 @@ base. This corrects the missing object-owned release; general destroyed-support 
 bugs remain unchanged. This short object check does not qualify cold routes,
 viewport/donor breadth, or whole-world rewind and forward replay; those inherited
 matrix obligations remain open.
+
+## Shared hazard dispatch (2026-12-02)
+
+The [Act 1 dispatch record](s3k-lrz-act1.md#native-hazard-dispatch-2026-12-02)
+covers the shared Toxomister, fireball launcher and Fireworm implementations.
+The focused selection exercises their dispatch or contact through the nearby
+object, route and rewind tests. The R7 route witnesses start in Act 1.
+Act 2 cold-route breadth, viewport coverage and native visuals remain open.
