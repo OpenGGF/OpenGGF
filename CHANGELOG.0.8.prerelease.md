@@ -117,6 +117,10 @@ under the matching area heading; see the
 - **Sonic 2 moving crates** keep their riders in place while the cartridge's
   visibility check skips a carry step.
 
+- **Sonic 2** recognizes the Tornado's exits into Wing Fortress and Death Egg
+  as act advances. The Wing Fortress grabber preserves Sonic's horizontal
+  subpixel position while he hangs.
+
 - **Sonic 2** leaves the CPU sidekick slot empty in Sky Chase, Wing Fortress,
   and Death Egg. The selected team returns when a later level supports it.
   Retrying Sky Chase resets the Tornado's direction and vertical scroll.

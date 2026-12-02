@@ -3410,3 +3410,10 @@ MCZ2 drawbridge signed object control (2026-12-02): a direct object contact
 test distinguishes the vine switch's positive control from the bit-7 veto.
 Stock level select remains green, and the KiS2 route advances past underside
 contact when composed with the L6 spike-width and airborne landing fixes.
+
+The [Sky Chase and Wing Fortress advance checks](trace-frontier-log.md#2026-12-02--s2-tornado-advances-into-wing-fortress-and-death-egg)
+cover named Tornado exits through the production fade and title, an
+ordinary warp control, and the pending request after rewind. The
+Wing Fortress hold witness checks position and both velocities without
+discarding the player's horizontal fraction. Other teams and viewports
+and the strict late dynamic-art edges remain open.

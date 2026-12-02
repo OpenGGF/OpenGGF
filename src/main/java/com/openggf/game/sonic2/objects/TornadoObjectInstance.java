@@ -675,7 +675,9 @@ public class TornadoObjectInstance extends AbstractObjectInstance
             if (playerX >= SCZ_PLAYER_FINISH_X) {
                 if (!sczTransitionRequested) {
                     services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
-                    services().requestZoneAndAct(Sonic2ZoneConstants.ZONE_WFZ, 0, true);
+                    // ObjB2_SCZ_Finished (s2.asm:78988-78991) ends the act and selects WFZ.
+                    com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
+                            services(), Sonic2ZoneConstants.ZONE_WFZ, 0);
                     sczTransitionRequested = true;
                 }
             } else {
@@ -963,7 +965,9 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         if (scriptTimer >= WFZ_START_DEZ_AT) {
             if (!dezTransitionRequested) {
                 services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
-                services().requestZoneAndAct(Sonic2ZoneConstants.ZONE_DEZ, 0, true);
+                // ObjB2_Start_DEZ (s2.asm:79312-79319) selects DEZ and ends the act.
+                com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
+                        services(), Sonic2ZoneConstants.ZONE_DEZ, 0);
                 dezTransitionRequested = true;
             }
             return;
@@ -1022,10 +1026,10 @@ public class TornadoObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        // loc_3ACF2: keep player attached while hanging.
+        // loc_3ACF2 (s2.asm:79375-79382) seats Sonic with a word write.
         player.setXSpeed((short) 0);
         player.setYSpeed((short) 0);
-        NativePositionOps.writeXPosResetSubpixel(player, currentX - 0x10);
+        NativePositionOps.writeXPosPreserveSubpixel(player, currentX - 0x10);
     }
 
     private void catchPlayerWithInvisibleGrabber(AbstractPlayableSprite player) {

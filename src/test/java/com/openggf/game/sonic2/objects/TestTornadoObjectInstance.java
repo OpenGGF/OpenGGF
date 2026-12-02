@@ -716,6 +716,24 @@ public class TestTornadoObjectInstance {
     }
 
     @Test
+    public void wfzInvisibleGrabberRetainsTheHangingPlayersHorizontalFraction() throws Exception {
+        TestPlayableSprite main = new TestPlayableSprite("main", (short) 0x3107, (short) 0x03F0);
+        main.setSubpixelRaw(0xE600, 0x8000);
+        main.setXSpeed((short) 0x0020);
+        main.setYSpeed((short) -0x0040);
+        TornadoObjectInstance grabber = createTornado(0x3118, 0x03F0, 0x56);
+        setField(grabber, "routineSecondary", 4);
+
+        invokePrivate(grabber, "updateInvisibleGrabber",
+                new Class<?>[]{AbstractPlayableSprite.class}, main);
+
+        assertEquals(0x3108, main.getCentreX());
+        assertEquals(0xE600, main.getXSubpixelRaw());
+        assertEquals(0, main.getXSpeed());
+        assertEquals(0, main.getYSpeed());
+    }
+
+    @Test
     public void wfzJumpToShipKeepsPlayerOnPlaneWhileLatchingNextFrameJump() throws Exception {
         TestPlayableSprite main = new TestPlayableSprite("main", (short) 0x311F, (short) 0x0439);
         TornadoObjectInstance tornado = createTornado(
