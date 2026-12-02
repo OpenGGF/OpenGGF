@@ -70,6 +70,8 @@ under the matching area heading; see the
   follow the cartridge's release and initialization passes. Turtloids spawn
   their riders before moving and keep their horizontal fraction after firing.
   The Sky Chase Tornado clears its standing bit when Sonic leaves the wing.
+  Chemical Plant and Metropolis moving platforms retain their contact flags
+  as they move, so they can clear the player's pushing animation on separation.
   The Wing Fortress laser case opens at two hit points, and the grabber keeps
   the player's position and hitbox when it clears the rolling flag.
   Dynamic objects switch to display-only on the frame after the primary

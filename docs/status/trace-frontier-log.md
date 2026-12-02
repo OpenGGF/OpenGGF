@@ -126324,3 +126324,53 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
   -Dtest=TestKis2CompleteEmeraldRunChain,TestTitleCardObjectExecution,TestTitleCardManagerNativeExitTiming,TestCPZSpinTubeObjectInstance,TestModApiPinPolicy,TestS2NativeEntryHistory,TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay \
   test -B
 ```
+
+## 2026-12-02 — KiS2 CPZ2 moving-platform contact
+
+The native CPZ2 trace shows Obj6B slot 41 holding its pushing bit on frames
+1671–1672. On frame 1673 it moves from `$1ECC` to `$1ECD` and clears the
+bit. Knuckles remains on the separate platform in slot 46 and returns to
+the walk mapping on frame 1674. `Obj6B_Main` (s2.asm:54435-54457) moves and
+checks contact in one slot. `SolidObject_TestClearPush` (s2.asm:35462-35488)
+then reads that slot's retained status. The engine now keys Obj6B contact
+flags by the live platform. The focused moving-platform witness establishes
+a push at the left edge, moves the platform away and checks that its own
+push bit clears.
+
+The comparison uses local composition `72c7d26893`, which includes L7's
+`74ad655e93` death-camera fix. That fix clears the 198 ARZ2 Seg13 camera
+differences over all 1,998 rows. The paired Obj6B run then reduces CPZ2
+Seg11 from 121 differences to zero across all 5,510 rows. On BK2 input row
+82281 the platform moves away and Knuckles' push bit clears. The next row
+shows mapping `$07` in both the game and engine. The paired regression
+fails on the unchanged runtime and passes with the instance key.
+
+The title-clock checkpoint `751c892ac3` ran the production title releases
+for S1 GHZ1, S2 EHZ1 and S3K AIZ1 in `TestTitleCardObjectExecution`.
+Its S2 controls also covered native title exit, checkpoint entry history,
+and the stock EHZ2 comparison. The follow-up on `72c7d26893` passed 174 of
+175 tests, with zero execution errors and skips and the sole failure in
+the full KiS2 chain. It repeated all three production title tests and
+covered the following missing controls.
+
+- S1 blocking level-entry fade and title palette fade, 7 cases.
+- Shared title lifecycle, ownership, and pause, plus level entry and advance,
+  78 cases.
+- S3K fresh title fade, in-level title progression, AIZ1 skip, both level
+  loading classes, bootstrap resolution and decoding, 65 cases.
+
+The standard Obj6B qualification repeated the full Seg11 pass. It passed
+104 of 106 tests, with zero execution errors and skips. The chain still
+stopped at ARZ2 restart admission. The other failure reproduced on the
+unchanged composition in the older Turtloid landing witness, which skipped
+the initialization and first solid pass. The corrected witness runs both
+native dispatches before checking the landing. All 92 solid-manager cases
+then pass on the exact composed runtime. S2 title rewind, shield return,
+in-level coordination, physics policy and the stock EHZ2 replay also pass.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  -Dopenggf.headless.gl=surfaceless-egl \
+  -Dtest=TestKis2CompleteEmeraldRunChain,TestSolidObjectManager,TestSonic2TitleCardManagerRewind,TestBonusStageShieldRestoreOnTitleCardExit,TestInLevelTitleCardCoordinator,TestTitleCardPhysicsPolicy,TestS2CompleteEmeraldsSeg7Ehz2SegmentTraceReplay \
+  test -B
+```
