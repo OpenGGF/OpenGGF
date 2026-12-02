@@ -1,6 +1,9 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.PlayableEntity;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic3k.objects.Sonic3kPathSwapObjectInstance;
+import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
@@ -14,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
@@ -87,22 +91,61 @@ class TestTasS2PathSwitch {
         assertPath(true);
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void eachTeamMemberKeepsAnIndependentCrossingLatch(boolean sonic3k) {
+        var first = new TestablePlayableSprite("tails", (short) 0, (short) 0);
+        var extra = new TestablePlayableSprite("knuckles", (short) 0, (short) 0);
+        first.setCpuControlled(true);
+        extra.setCpuControlled(true);
+        for (var sidekick : List.of(first, extra)) {
+            sidekick.setCentreX((short) 0x67F);
+            sidekick.setCentreY((short) 0x280);
+            sidekick.setTopSolidBit((byte) 0xC);
+            sidekick.setLrbSolidBit((byte) 0xD);
+        }
+        var switcher = switcher(0x28, sonic3k, List.of(first, extra));
+        switcher.update(0, player);
+
+        first.setCentreX((short) 0x680);
+        switcher.update(1, player);
+        assertPath(first, true);
+        assertPath(extra, false);
+
+        extra.setCentreX((short) 0x680);
+        first.setCentreX((short) 0x67F);
+        switcher.update(2, player);
+        assertPath(first, false);
+        assertPath(extra, true);
+        assertPath(false);
+    }
+
     private Sonic2LayerSwitcherObjectInstance switcher(int subtype) {
-        var spawn = new ObjectSpawn(0x680, 0x280, 3, subtype, 0, false, 0);
-        var manager = new ObjectManager(List.of(spawn), null, 3,
+        return (Sonic2LayerSwitcherObjectInstance) switcher(subtype, false, List.of());
+    }
+
+    private AbstractObjectInstance switcher(int subtype, boolean sonic3k, List<PlayableEntity> sidekicks) {
+        var spawn = new ObjectSpawn(0x680, 0x280, sonic3k ? 2 : 3, subtype, 0, false, 0);
+        var manager = new ObjectManager(List.of(spawn), null, spawn.objectId(),
                 new PlaneSwitcherConfig((byte) 0xC, (byte) 0xD, (byte) 0xE, (byte) 0xF),
                 null, null, null, null);
-        var switcher = new Sonic2LayerSwitcherObjectInstance(spawn, "LayerSwitcher");
+        AbstractObjectInstance switcher = sonic3k
+                ? new Sonic3kPathSwapObjectInstance(spawn)
+                : new Sonic2LayerSwitcherObjectInstance(spawn, "LayerSwitcher");
         switcher.setServices(new StubObjectServices() {
             @Override public ObjectManager objectManager() { return manager; }
             @Override public ObjectPlayerQuery playerQuery() {
-                return new ObjectPlayerQuery(() -> player, List::of);
+                return new ObjectPlayerQuery(() -> player, () -> sidekicks);
             }
         });
         return switcher;
     }
 
     private void assertPath(boolean pathB) {
+        assertPath(player, pathB);
+    }
+
+    private static void assertPath(TestablePlayableSprite player, boolean pathB) {
         assertEquals(pathB ? 1 : 0, player.getLayer());
         assertEquals(pathB ? 0xE : 0xC, player.getTopSolidBit());
         assertEquals(pathB ? 0xF : 0xD, player.getLrbSolidBit());

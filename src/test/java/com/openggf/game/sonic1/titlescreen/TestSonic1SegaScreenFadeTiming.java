@@ -1,7 +1,5 @@
 package com.openggf.game.sonic1.titlescreen;
 
-import com.openggf.configuration.SonicConfiguration;
-import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.titlescreen.SegaPaletteFade;
@@ -57,9 +55,7 @@ class TestSonic1SegaScreenFadeTiming {
     }
 
     private static Sonic1TitleScreenManager managerInSegaState() throws Exception {
-        SonicConfigurationService config = SonicConfigurationService.getInstance();
-        config.setConfigValue(SonicConfiguration.JUMP, "SPACE");
-        Sonic1TitleScreenManager manager = new Sonic1TitleScreenManager(config);
+        Sonic1TitleScreenManager manager = new Sonic1TitleScreenManager();
         setField(manager, "state", TitleScreenProvider.State.SEGA_LOGO);
         setIntField(manager, "segaLogoTimer", 0);
         setBooleanField(manager, "segaPcmStarted", false);

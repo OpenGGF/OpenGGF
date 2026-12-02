@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.rewind.snapshot.CameraSnapshot;
 import com.openggf.game.internal.RetainedPlaneDescriptorSource;
 import com.openggf.game.session.GameplayModeContext;
@@ -11,7 +12,6 @@ import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.graphics.SpriteSatMaskPostProcessor;
 import com.openggf.level.render.SpritePresentationRenderer;
 import com.openggf.util.FboHelper;
-import org.joml.Matrix4f;
 
 import java.util.List;
 import java.util.Objects;
@@ -61,7 +61,7 @@ public final class NativeCompetitionRenderer implements AutoCloseable {
     private FboHelper.FboHandle scratch;
     private boolean drawing;
     private RenderProjection projection() { return new RenderProjection() {
-        private final float[] matrix = new Matrix4f().ortho2D(0, WIDTH, 0, height).get(new float[16]);
+        private final float[] matrix = OrthoMatrix.ortho2D(0, WIDTH, 0, height);
         @Override public float[] getProjectionMatrixBuffer() { return matrix; }
         @Override public boolean isFBOProjectionActive() { return true; }
         @Override public int getCurrentDisplayHeight() { return height; }

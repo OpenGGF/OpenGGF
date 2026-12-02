@@ -31,7 +31,8 @@ final class TailsArt {
     private final SceneSpriteSet body;
     private final SceneSpriteSet tails;
 
-    private TailsArt(SceneSpriteSet body, SceneSpriteSet tails) {
+    /** Tails from a body and his separate tails, which may be null. */
+    TailsArt(SceneSpriteSet body, SceneSpriteSet tails) {
         this.body = body;
         this.tails = tails;
     }

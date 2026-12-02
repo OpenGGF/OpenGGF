@@ -286,8 +286,7 @@ public class Rom implements AutoCloseable {
                 return (byte) byteReader.readU8((int) offset);
             }
             buffer1.clear();
-            fileChannel.position(offset);
-            fileChannel.read(buffer1);
+            fileChannel.read(buffer1, offset);
             buffer1.flip();
             return buffer1.get();
         }
@@ -308,8 +307,7 @@ public class Rom implements AutoCloseable {
                 return byteReader.slice((int) offset, count);
             }
             ByteBuffer buffer = ByteBuffer.allocate(count);
-            fileChannel.position(offset);
-            int bytesRead = fileChannel.read(buffer);
+            int bytesRead = fileChannel.read(buffer, offset);
             if (bytesRead < count) {
                 throw new IOException("ROM short read at offset 0x" + Long.toHexString(offset) + ": expected " + count + " bytes, got " + bytesRead);
             }
@@ -327,8 +325,7 @@ public class Rom implements AutoCloseable {
         }
         synchronized (this) {
             buffer2.clear();
-            fileChannel.position(offset);
-            fileChannel.read(buffer2);
+            fileChannel.read(buffer2, offset);
 
             buffer2.flip();
             return (Byte.toUnsignedInt(buffer2.get()) << 8) | Byte.toUnsignedInt(buffer2.get());
@@ -345,8 +342,7 @@ public class Rom implements AutoCloseable {
         }
         synchronized (this) {
             buffer4.clear();
-            fileChannel.position(offset);
-            fileChannel.read(buffer4);
+            fileChannel.read(buffer4, offset);
 
             buffer4.flip();
 
@@ -398,22 +394,8 @@ public class Rom implements AutoCloseable {
     /**
      * Reads a fixed-length header string.
      *
-     * <p>Uses positional reads. Every other reader here brackets
-     * {@code position()} plus {@code read()} in {@code synchronized (this)},
-     * because a {@link FileChannel}'s position is shared mutable state; this
-     * method did the same pair without the lock. The engine reads the ROM from
-     * more than one thread -- {@code level-load-preparer} runs concurrently
-     * with the caller -- so a read here could be repositioned between the two
-     * calls and return the window starting a few bytes late.
-     *
-     * <p>That is not a cosmetic misread. The only callers are
-     * {@link #readDomesticName()} and {@link #readInternationalName()}, which
-     * feed ROM detection: a header returned as "C &amp; KNUCKLES ... SONI"
-     * instead of "SONIC &amp; KNUCKLES" matches no detector, so
-     * GameModuleRegistry falls back to its Sonic 2 default and the wrong game
-     * module then reads the loaded ROM at the wrong offsets. Positional reads
-     * neither use nor mutate the channel position, so this is now immune
-     * whatever else holds the lock.
+     * <p>Like the numeric reads, this uses positional reads so a concurrent
+     * prepared level build cannot change which bytes this operation returns.
      */
     private String readString(long offset, int length) throws IOException {
         if (offset < 0 || offset + length > fileSize) {

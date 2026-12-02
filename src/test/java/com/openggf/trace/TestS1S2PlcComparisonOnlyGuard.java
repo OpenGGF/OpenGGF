@@ -91,11 +91,10 @@ class TestS1S2PlcComparisonOnlyGuard {
         var admittedKinds = Arrays.stream(HardwareWorkKind.values())
                 .map(Enum::name)
                 .collect(java.util.stream.Collectors.toUnmodifiableSet());
-        // The two Sonic CD kinds are the owner-approved normal-play load kinds (contract section
-        // "2026-11-13 extension: Sonic CD normal-play load kinds"); they are never recordable.
+        // Sonic CD records prepared stage entry at the run root. Video seek time remains live-only.
         if (!admittedKinds.equals(Set.of(
                 "KOS_MODULE_QUEUE", "KOS_DECOMPRESSION_QUEUE", "NEMESIS_PLC_QUEUE",
-                "SCD_STAGE_LOAD", "CD_READ_READY"))) {
+                "DISC_WORK", "CD_LEVEL_INIT", "CD_READ_READY"))) {
             fail("hardware timing may admit only declared cross-game art work, but was "
                     + admittedKinds);
         }
@@ -104,8 +103,8 @@ class TestS1S2PlcComparisonOnlyGuard {
                 .map(Enum::name)
                 .collect(java.util.stream.Collectors.toUnmodifiableSet());
         if (!recordable.equals(Set.of(
-                "KOS_MODULE_QUEUE", "KOS_DECOMPRESSION_QUEUE", "NEMESIS_PLC_QUEUE"))) {
-            fail("only the three recorded kinds may appear in a trace stream, but was " + recordable);
+                "KOS_MODULE_QUEUE", "KOS_DECOMPRESSION_QUEUE", "NEMESIS_PLC_QUEUE", "DISC_WORK"))) {
+            fail("only the four recorded kinds may appear in a trace stream, but was " + recordable);
         }
     }
 

@@ -121,11 +121,12 @@ class TestS3kMhzRiderCollectionRewind {
                 () -> new MhzMushroomCatapultObjectInstance(new ObjectSpawn(x, y, 0x24, 0, 0, false, 0)),
                 (catapult, frame) -> {
                     catapult.update(frame, sprite);
+                    new MhzMushroomCatapultObjectInstance.CenterCap(catapult).update(frame, sprite);
                     // The child cap's rider stays on it until the native launch.
-                    if (sprite.getYSpeed() >= 0) catapult.onPieceContact(1, sprite, STANDING, frame);
+                    if (sprite.getYSpeed() >= 0) new MhzMushroomCatapultObjectInstance.SideCap(catapult).onSolidContact(sprite, STANDING, frame);
                 },
                 catapult -> sprite.getYSpeed() + "," + sprite.getAir() + " caps="
-                        + catapult.getPieceY(0) + "," + catapult.getPieceY(1), 160);
+                        + catapult.getY() + "," + new MhzMushroomCatapultObjectInstance.SideCap(catapult).getY(), 160);
         assertTrue(live.stream().anyMatch(row -> row.startsWith("-")), "the live ride must launch the rider");
     }
 

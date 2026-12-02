@@ -72,6 +72,8 @@ final class PrefixSearch {
     private final SearchBudget budget;
     private final PlanProgress.Listener listener;
 
+    private Node bestUnfinishedFlight;
+
     long expansions;
     long steps;
     long trials;
@@ -194,6 +196,7 @@ final class PrefixSearch {
                 }
                 expansions++;
                 Node next = expander.expand(this, current, frontier);
+                if (bestUnfinishedFlight != null && bestUnfinishedFlight.k >= best.k) best = bestUnfinishedFlight;
                 if (next != null && next.segmentRoot) frontier.clear();
                 if (next == null) next = nextFromFrontier(frontier, Integer.MAX_VALUE);
                 if (next == null) {
@@ -212,6 +215,14 @@ final class PrefixSearch {
             return new Draft(null, StopReason.HOST_UNAVAILABLE, refused.getMessage(), null);
         } finally {
             closeWorld();
+        }
+    }
+
+    /** Retains a diagnostic flight independently of the search frontier. */
+    void retainUnfinishedFlight(Node candidate) {
+        if (bestUnfinishedFlight == null || candidate.k > bestUnfinishedFlight.k
+                || (candidate.k == bestUnfinishedFlight.k && candidate.rank > bestUnfinishedFlight.rank)) {
+            bestUnfinishedFlight = candidate;
         }
     }
 

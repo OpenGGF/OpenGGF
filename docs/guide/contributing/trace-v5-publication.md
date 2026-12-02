@@ -33,7 +33,7 @@ For a first personal trace that is not published, use
 
 ## Capture matrix
 
-All production capture uses `tools/tracechaser/bizhawk-headless/run.sh --mode trace` with a
+Cartridge capture uses `tools/tracechaser/bizhawk-headless/run.sh --mode trace` with a
 verified user-supplied ROM and a destination that does not exist.
 
 | Family | Input and selector | Output shape |
@@ -45,6 +45,14 @@ verified user-supplied ROM and a destination that does not exist.
 | S2 complete/named run | BK2 + `--run-id <id>` | segments and mandatory manifest |
 | S3K standard | BK2 + `--trace-profile aiz_end_to_end`, `level_gated_reset_aware`, or `gameplay_unlock` | one fixture |
 | S3K complete/named run | BK2 + `--trace-profile complete_run` or `--run-id <id>` | level, bonus, and special-stage segments; optional manifest |
+
+Sonic CD (USA) uses the same native harness with `--scd-trace` and explicit
+CUE/BIN, BIOS and power-on BK2 inputs. See the [TraceChaser stage workflow](https://github.com/OpenGGF/TraceChaser/blob/main/bizhawk-headless/README.md#sonic-cd-stage-recorder)
+for capture and repeatability commands. A CD stage candidate contains
+`metadata.json`, `physics.csv.gz`, `aux_state.jsonl.gz` and
+`vint_service_timing.jsonl.gz`, even when the last stream is logically empty.
+Keep the candidate and the local movie in scratch. Freeze stored and logical
+sizes and SHA-256 before requesting approval of the exact candidate bytes.
 
 Ordinary level rows have 42 columns, or 43 with trailing `life_count`. Special stages have fixed game/profile
 widths: S1 14, S2 48, and S3K 20. Presence of

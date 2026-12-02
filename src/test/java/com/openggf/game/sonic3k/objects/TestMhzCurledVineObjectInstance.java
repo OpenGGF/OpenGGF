@@ -117,10 +117,16 @@ class TestMhzCurledVineObjectInstance {
         vine.update(1, player);
 
         SolidObjectProvider solid = assertInstanceOf(SolidObjectProvider.class, vine);
+        assertEquals(0x20, solid.getSolidParams().halfWidth(),
+                "the establishing contact leaves the native segment byte at zero");
+        assertTrue(vine.traceDebugDetails().contains("curve=$FFF50000"),
+                "the occupied segment-zero table entry begins uncurling");
+        listener.onSolidContact(player, new SolidContact(true, false, false, true, false), 1);
+        vine.update(2, player);
         assertEquals(0x40, solid.getSolidParams().halfWidth(),
                 "Right-edge standing index 7 selects byte_3E8F6[8]=$80, exposed as a $40 half-width");
-        assertTrue(vine.traceDebugDetails().contains("curve=$FFF50000"),
-                "The curve state moves one $10000 step from $FFF40000 toward byte index 8's $FFFF0000 target");
+        assertTrue(vine.traceDebugDetails().contains("curve=$FFF60000"),
+                "The continued rider advances one more $10000 step toward the segment-eight target");
         assertTrue(vine.traceDebugDetails().contains("range=$80"),
                 "The live standable range mirrors byte_3E8F6 for the selected rider index");
     }
@@ -138,6 +144,9 @@ class TestMhzCurledVineObjectInstance {
         listener.onSolidContact(player2, new SolidContact(true, false, false, true, false), 0);
         listener.onSolidContact(player1, new SolidContact(true, false, false, true, false), 0);
         vine.update(1, player1);
+        listener.onSolidContact(player2, new SolidContact(true, false, false, true, false), 1);
+        listener.onSolidContact(player1, new SolidContact(true, false, false, true, false), 1);
+        vine.update(2, player1);
 
         assertEquals(0x30, vine.getSolidParams().halfWidth(),
                 "loc_3E8A2 retains the farther P1 segment 4 over P2 segment 0, adds one, "
@@ -298,6 +307,7 @@ class TestMhzCurledVineObjectInstance {
         listener.onSolidContact(player, new SolidContact(true, false, false, true, false), 0);
         for (int frame = 1; frame <= 8; frame++) {
             vine.update(frame, player);
+            listener.onSolidContact(player, new SolidContact(true, false, false, true, false), frame);
         }
         vine.appendRenderCommands(new ArrayList<>());
 

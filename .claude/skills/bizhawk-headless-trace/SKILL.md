@@ -1,6 +1,6 @@
 ---
 name: bizhawk-headless-trace
-description: Record and publish Sonic 1, 2, or 3&K trace fixtures from a BizHawk BK2 movie using the native headless harness.
+description: Record and publish Sonic 1, Sonic 2, Sonic 3&K, or Sonic CD (USA) trace fixtures from a BizHawk BK2 movie using the native headless harness.
 ---
 
 # BizHawk headless trace
@@ -27,7 +27,22 @@ tools/tracechaser/bizhawk-headless/run.sh \
   --mode trace --rom "$ROM_PATH" --movie "$MOVIE" --output "$OUTPUT"
 ```
 
-Use the game's documented profile. For multi-stage movies, `--trace-profile
+For Sonic CD, set `USA_CUE`, `USA_BIOS`, `MOVIE` and `OUT` to absolute paths.
+Use the pinned USA CUE/BIN, Model 1 US v1.10 BIOS and a compatible power-on
+BK2. The [Sonic CD stage recorder](../../../tools/tracechaser/bizhawk-headless/README.md#sonic-cd-stage-recorder)
+publishes one ordinary stage and compresses its V5 observations by default,
+including the V-INT service stream.
+
+```bash
+TRACECHASER="$PWD/tools/tracechaser"
+"$TRACECHASER/bizhawk-headless/run.sh" \
+  --scd-trace --cue "$USA_CUE" --bios "$USA_BIOS" --movie "$MOVIE" --output "$OUT" \
+  --tracechaser-root "$TRACECHASER" --input-repository-root "$PWD" \
+  --fixture-root "$PWD/src/test/resources/traces"
+python3 "$TRACECHASER/traces/validate_trace_v5.py" "$OUT"
+```
+
+Use the game's documented profile. For cartridge multi-stage movies, `--trace-profile
 complete_run` records level segments, adding a manifest when a stage detour
 requires it; `--run-id <truthful-id>` names a run and preserves its manifest,
 stage/bonus segments, and transitions. Treat different movies, including ordinary
@@ -58,16 +73,19 @@ step for already-authorized fixture replacement.
 Publish the BK2, manifest, metadata, sidecars, and every segment together under
 `src/test/resources/traces/<game>/runs/<run-id>/` for named runs. Install capture
 output without hand-tuning observations. Payload compression is the deliberate
-exception: never commit plain `physics*.csv` or `aux_state*.jsonl`. Use the
+exception: never commit plain `physics*.csv`, `aux_state*.jsonl` or CD
+`vint_service_timing.jsonl`. Use the
 native compression output or deterministic gzip:
 
 ```bash
 gzip -9 -n -c physics.csv > physics.csv.gz
 gzip -9 -n -c aux_state.jsonl > aux_state.jsonl.gz
+# Sonic CD, when converting a plain diagnostic capture
+gzip -9 -n -c vint_service_timing.jsonl > vint_service_timing.jsonl.gz
 ```
 
 Run relevant native capture tests, Java fixture-load/schema/compression/reference
-guards, and applicable replay tests with absolute ROM paths. Report skips and
+guards, and applicable replay tests with absolute ROM or disc paths. Report skips and
 first-error frame/field, including pre-existing failures. Use
 `trace-replay-bug-fixing` for parity interpretation and append frontier evidence
 when required by root guidance. Keep original capture evidence until publication

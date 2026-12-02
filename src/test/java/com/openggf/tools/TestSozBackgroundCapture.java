@@ -1,7 +1,6 @@
 package com.openggf.tools;
 
 import com.openggf.game.GameServices;
-import com.openggf.level.render.BackgroundRenderer;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -22,6 +21,20 @@ class TestSozBackgroundCapture {
     @ParameterizedTest
     @ValueSource(ints = {320, 352, 400, 528, 800})
     void productionBackgroundPassKeepsItsPlanePeriodInWidescreen(int viewportWidth) throws Exception {
+        // These widths keep the compositor's full-period tile source. Narrower
+        // views can project the same source pixels directly in the tile pass.
+        int referenceWidth = viewportWidth == 528 ? 800 : 528;
+        var reference = renderOpening(referenceWidth);
+        var actual = renderOpening(viewportWidth);
+        for (int y = 0; y < actual.height(); y++) {
+            for (int x = 0; x < Math.min(viewportWidth, referenceWidth); x++) {
+                assertEquals(reference.argb(x, y), actual.argb(x, y),
+                        "SOZ opening pixel at " + x + "," + y);
+            }
+        }
+    }
+
+    private static RgbaImage renderOpening(int viewportWidth) throws Exception {
         var settings = new GameplayCaptureSession.Settings(
                 viewportWidth, "sonic", "", "off", null, null, null);
         try (var session = new GameplayCaptureSession(settings)) {
@@ -29,11 +42,8 @@ class TestSozBackgroundCapture {
             session.step(null);
             var image = session.render(false);
             assertEquals(viewportWidth, image.width());
-            var renderer = GameServices.graphics().getBackgroundRenderer();
-            var width = BackgroundRenderer.class.getDeclaredField("renderWidth");
-            width.setAccessible(true);
-            assertEquals(512, width.getInt(renderer),
-                    "BGTextureWidth controls the compositor's modulo, not the display width");
+            assertEquals(512, GameServices.parallax().getBgPeriodWidth(), "SOZ plane period");
+            return image;
         }
     }
 

@@ -1329,6 +1329,14 @@
   "@hub.ui.back_caps": {
     "description": "OpenGGF host UI: hub.ui.back_caps. Translate the complete message; preserve named arguments."
   },
+  "hub.team_art_capacity.title_caps": "TEAM ART LIMIT",
+  "@hub.team_art_capacity.title_caps": {
+    "description": "Headline when the selected team exceeds the space for character art."
+  },
+  "hub.team_art_capacity.detail": "This team needs more space for character art. Choose fewer sidekicks and try again.",
+  "@hub.team_art_capacity.detail": {
+    "description": "Launch error when the selected team's art exceeds the available pattern space."
+  },
   "hub.ui.unable_to_start_caps": "UNABLE TO START",
   "@hub.ui.unable_to_start_caps": {
     "description": "OpenGGF host UI: hub.ui.unable_to_start_caps. Translate the complete message; preserve named arguments."
@@ -1749,6 +1757,43 @@
         "type": "String"
       }
     }
+  },
+  "launch.mod_character": "{name} (mod: {mod})",
+  "@launch.mod_character": {
+    "description": "Game Setup value for a mod character. The mod argument is its owner ID.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mod": {
+        "type": "String"
+      }
+    }
+  },
+  "launch.mod_character_id": "Character ID: {id}",
+  "@launch.mod_character_id": {
+    "description": "Game Setup details showing the exact saved ID for a mod character or sidekick.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "launch.team_editor.title": "Sidekicks",
+  "@launch.team_editor.title": {
+    "description": "Game Setup title for the ordered sidekick editor."
+  },
+  "launch.team_editor.done_help": "Keeps this team. Save changes in Game Setup to store it.",
+  "@launch.team_editor.done_help": {
+    "description": "Help for Done in the Game Setup sidekick editor."
+  },
+  "launch.team_editor.edit_caps": "EDIT SIDEKICKS",
+  "@launch.team_editor.edit_caps": {
+    "description": "Game Setup footer action to open the ordered sidekick editor."
+  },
+  "launch.team_editor.follow_help": "Edit the sidekicks in follow order. An empty team plays solo.",
+  "@launch.team_editor.follow_help": {
+    "description": "Game Setup help for the Sidekick row."
   },
   "launch.stock_sidekick": "Stock for {game}: {sidekick}.",
   "@launch.stock_sidekick": {

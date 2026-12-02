@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from collections import Counter
 import io
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -232,10 +233,12 @@ class BatchTests(unittest.TestCase):
         def observe(command, *args, **kwargs):
             if 'surefire:test' in command:
                 commands.append(command)
-                self.assertNotIn('environment', kwargs)
+                self.assertNotIn('DISPLAY', kwargs['environment'])
+                self.assertNotIn('WAYLAND_DISPLAY', kwargs['environment'])
             return original(command, *args, **kwargs)
 
-        with patch.object(runner, 'qualified_candidates', return_value={qualified}), \
+        with patch.dict(os.environ, {'DISPLAY': ':42', 'WAYLAND_DISPLAY': 'wayland-42'}), \
+                patch.object(runner, 'qualified_candidates', return_value={qualified}), \
                 patch.object(runner, 'batch_lean', return_value=None) as qualify, \
                 patch.object(runner, 'rom_args', return_value=['-Ds3k.rom.path=/original/s3k.gen']), \
                 patch.object(runner, 'run_logged', side_effect=observe):

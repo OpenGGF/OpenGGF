@@ -101,6 +101,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
                 case "s1" -> SonicConfiguration.SONIC_1_ROM;
                 case "s2" -> SonicConfiguration.SONIC_2_ROM;
                 case "s3k" -> SonicConfiguration.SONIC_3K_ROM;
+                case "scd" -> SonicConfiguration.SONIC_CD_DISC;
                 default -> throw new IllegalArgumentException("Unknown donor game: " + settings.donor());
             };
             config.setSessionOverride(donorKey, settings.donorRom().toAbsolutePath().toString());
@@ -203,10 +204,11 @@ public final class GameplayCaptureSession implements AutoCloseable {
     private boolean showTitleCard;
     private boolean completeSpecialStage;
     private boolean interpolation;
+    private final LevelMotionAccess.Paced pacedMotion = new LevelMotionAccess.Paced();
 
     /**
      * Retains the production display-interpolation history ({@code display.interpolation}) after
-     * each direct gameplay step, as the live window's service does, so {@link #render(PictureSelection)}
+     * each direct gameplay step or interactive Game Speed tick, so {@link #render(PictureSelection)}
      * can draw pictures between the two newest logic frames. Off by default: captures stay exact.
      */
     public void enableInterpolation() {
@@ -269,6 +271,10 @@ public final class GameplayCaptureSession implements AutoCloseable {
                 throw new IllegalStateException("--mutator " + request.id() + " was not admitted"
                         + (admission.isBlank() ? "" : ": " + admission));
         }
+    }
+
+    void declareNativeLevelStart() {
+        boot.setEntryProvenance(com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START);
     }
 
     /** Boots the level, consumes the title card, and optionally teleports the leader. */
@@ -395,7 +401,12 @@ public final class GameplayCaptureSession implements AutoCloseable {
             }
             com.openggf.level.LevelCameraInitialization.recenterPositionedEntry(level);
             level.initLevelEventsForLevel();
-            level.updateObjectPositions();
+            // Level/loc_6468 (sonic3k.asm:7880-7899) owns the initial
+            // sprite walk. A second ordinary object tick here would advance
+            // the positioned world before any LevelLoop input is admitted.
+            if (showTitleCard || startAtTitle || !level.hasPendingInitialProcessSpritesPass()) {
+                level.updateObjectPositions();
+            }
         }
         if (settings.rings() != null) {
             // Declared capture setup: the ring count the route carried in. A boss filmed from a
@@ -409,6 +420,16 @@ public final class GameplayCaptureSession implements AutoCloseable {
             // Declared inherited End_of_level_flag, once after checkpoint/position/ring setup.
             // Production writers remain authoritative on subsequent steps.
             GameServices.gameState().setEndOfLevelFlag(true);
+        }
+
+        // loc_6468 (sonic3k.asm:7880-7899) completes the positioned entry's
+        // initial object pass before LevelLoop (7916-7927) admits input and
+        // increments Level_frame_counter. Positioned logs begin after seed
+        // and setup. Legacy unpositioned logs include a pre-arm setup row
+        // that also establishes their previous held buttons.
+        if (!showTitleCard && !startAtTitle && (settings.startX() != null || settings.startY() != null)
+                && level.consumePendingInitialProcessSpritesPass()) {
+            com.openggf.level.LevelSpritePresentation.prepare(level, GameServices.sprites());
         }
     }
 
@@ -566,8 +587,11 @@ public final class GameplayCaptureSession implements AutoCloseable {
     /** Optional interactive owner; one input-log row is one presentation, including menu and hold rows. */
     void stepPresentation(Bk2FrameInput input, MutatorGameplayCaptureTool.PresentationInput driver) {
         requireBooted();
+        pacedMotion.beginService(interpolation);
         try (var recordedInput = RecordedInputOwnership.acquire(loop.getInputHandler())) {
-            driver.step(loop, input, showTitleCard);
+            driver.step(loop, input, showTitleCard, () -> loop.stepPresentationFrameWithMotion(pacedMotion));
+        } finally {
+            pacedMotion.endService();
         }
         previousInput = input;
         if (startAtTitle) {
@@ -575,6 +599,11 @@ public final class GameplayCaptureSession implements AutoCloseable {
             if (focused != null) player = focused;
         }
         seedSidekickPosition();
+    }
+
+    PictureSelection presentationPicture() {
+        var picture = pacedMotion.picture(0);
+        return picture == null ? PictureSelection.LATEST : picture;
     }
 
     /** Renders the current frame through the gameplay renderer and reads it back. */

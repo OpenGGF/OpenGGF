@@ -1469,7 +1469,7 @@ public class SidekickCpuController {
         if (!started) {
             return; // Strategy can't start — stay in SPAWNING
         }
-        clearRespawnAnimationState();
+        clearRespawnEntryAnimationState();
         state = State.APPROACHING;
         controlCounter = 0;
         approachFrameCount = 0;
@@ -1602,6 +1602,14 @@ public class SidekickCpuController {
                 || currentDx == 0
                 || (previousDx < 0 && currentDx > 0)
                 || (previousDx > 0 && currentDx < 0);
+    }
+
+    private void clearRespawnEntryAnimationState() {
+        // Knuckles' strategy publishes the first glide mapping during beginApproach.
+        if (!(respawnStrategy instanceof KnucklesRespawnStrategy)) {
+            sidekick.setObjectMappingFrameControl(false);
+        }
+        sidekick.clearDrowningDeathState();
     }
 
     private void clearRespawnAnimationState() {
@@ -2183,14 +2191,14 @@ public class SidekickCpuController {
     }
 
     private void runCpuCarryParentagePassBeforeMovement() {
-        // Every active CPU carry routine reaches Tails_Carry_Sonic from
-        // Tails_CPU_Control before Player 2 movement, then reaches it again
-        // from Tails_FlyingSwimming after collision. Both passes decrement the
-        // carried player's shared raw-animation timer.
+        // The CPU routine carries Sonic before Player 2 movement. The native
+        // flight body can run a second carry pass after collision, depending
+        // on the gameplay mode.
         carryController().updateAfterTailsCollision(0);
-        if (carryController().isCarryingMainCharacter()) {
-            carryController().setParentagePending(true);
-        }
+        var admission = carryTrigger instanceof com.openggf.game.internal.ScriptedCarryAdmission nativeAdmission
+                ? nativeAdmission : null;
+        carryController().setParentagePending(carryController().isCarryingMainCharacter()
+                && (admission == null || admission.runsPostMovementCarry(resolvePlayerCharacter())));
     }
 
     private void updateMgzBossTransitionCarryInput() {
@@ -2287,8 +2295,8 @@ public class SidekickCpuController {
      * exits are a regrab (back to CARRYING) or, once Sonic lands, the fly-off.
      */
     private void updateReleasedCarry() {
+        // loc_13FFA/loc_14016 (sonic3k.asm:26955-26986) leave the flight timer running.
         sidekick.setAir(true);
-        sidekick.setDoubleJumpProperty((byte) 0xF0);
         sidekick.setForcedAnimationId(flyAnimId);
 
         // ROM loc_14016: a landed Sonic ends the carry routine. Throwaway intro
@@ -2898,7 +2906,9 @@ public class SidekickCpuController {
             // The post-movement pass can also consume a cooldown tick.
             carryController().setParentagePending(cooldownFrames > 0);
             sidekick.setAir(true);
-            sidekick.setDoubleJumpProperty((byte) 0xF0);
+            if (carryTrigger != null && carryTrigger.usesMgzBossTransitionControl()) {
+                sidekick.setDoubleJumpProperty((byte) 0xF0);
+            }
             sidekick.setForcedAnimationId(flyAnimId);
         } else if (nextState == State.CARRY_FLYOFF) {
             enterCarryFlyoff();
@@ -3786,7 +3796,7 @@ public class SidekickCpuController {
         boolean started = respawnStrategy.beginApproach(sidekick, target);
         state = started ? State.APPROACHING : State.SPAWNING;
         if (started) {
-            clearRespawnAnimationState();
+            clearRespawnEntryAnimationState();
         }
         despawnCounter = 0;
         controlCounter = 0;

@@ -4,6 +4,7 @@ import com.openggf.game.sonic3k.specialstage.S3kSpecialStageSelection;
 import com.openggf.tests.trace.TraceFixtureRoot;
 import com.openggf.trace.TraceMetadata;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,6 +32,19 @@ class TestTraceSegmentCarriedStateResolution {
         assumeTrue(Files.isDirectory(segment), "fixture not present: " + segment);
         TraceMetadata meta = TraceMetadata.load(segment.resolve("metadata.json"));
         return TraceSegmentCarriedStateImport.resolve(segment, meta);
+    }
+
+    @Test
+    void cdMetadataCannotSupplyStandaloneCarriedState(@TempDir Path dir) throws Exception {
+        Path metadata = dir.resolve("metadata.json");
+        Files.writeString(metadata, """
+                {"trace_schema":5,"game":"scd","zone":"ppz","act":1,"last_star_post_hit":7,
+                 "level_entry_ram":{"camera_x_pos":123,"life_count":2}}
+                """);
+        var state = TraceSegmentCarriedStateImport.resolve(dir, TraceMetadata.load(metadata));
+        assertNull(state.lastStarPostHit());
+        assertNull(state.lifeCount());
+        assertEquals(List.of("Sonic CD standalone carried state has no approved fields"), state.unresolved());
     }
 
     @Test

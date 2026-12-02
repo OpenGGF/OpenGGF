@@ -4,6 +4,8 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.tests.TestEnvironment;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.sonic3k.Sonic3kCheatFlags;
+import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.sprites.playable.Sonic;
@@ -57,6 +59,40 @@ class TestAizVineHandleLogic {
         assertTrue(tails.isObjectControlled());
         assertTrue(tails.isObjectControlAllowsCpu());
         assertTrue(tails.isObjectControlSuppressesMovement());
+    }
+
+    @Test
+    void onlyTheExactPlayerOneDirectionEdgesUnlockLevelSelectWhileHanging() {
+        var handle = new AizVineHandleLogic.State();
+        var player = player("main", handle);
+        var flags = new Sonic3kCheatFlags();
+        var chimes = new java.util.ArrayList<Integer>();
+        var services = new TestObjectServices() {
+            @Override
+            public <T> T gameService(Class<T> type) {
+                return type == Sonic3kCheatFlags.class ? type.cast(flags) : null;
+            }
+
+            @Override
+            public void playSfx(int id) { chimes.add(id); }
+        };
+        AizVineHandleLogic.updatePlayers(handle, services, player, null, 0);
+        assertEquals(1, handle.p1.grabFlag);
+        chimes.clear();
+        String[] sequences = {"LLLRRRUDU", "LLLRRRUUU"};
+        for (int attempt = 0; attempt < sequences.length; attempt++) {
+            for (char key : sequences[attempt].toCharArray()) {
+                player.setLogicalInputState(key == 'U', key == 'D', key == 'L', key == 'R', false);
+                AizVineHandleLogic.updatePlayers(handle, services, player, null, 0);
+                AizVineHandleLogic.updatePlayers(handle, services, player, null, 0);
+                player.clearLogicalInputState();
+                AizVineHandleLogic.updatePlayers(handle, services, player, null, 0);
+            }
+            assertEquals(attempt == 1, flags.isLevelSelectEnabled());
+            assertEquals(attempt == 1, flags.isSlowMotionEnabled());
+            assertFalse(flags.isDebugCheatEntered(), "the pulley owns Debug_cheat_flag");
+        }
+        assertEquals(List.of(Sonic3kSfx.RING_RIGHT.id), chimes);
     }
 
     @Test

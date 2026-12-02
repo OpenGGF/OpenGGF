@@ -30,8 +30,8 @@ public final class ModLevelSettingsJson {
             if (value != null && !value.isNull()) {
                 only(value, Set.of("main", "sidekicks"), "settings.team");
                 JsonNode members = value.get("sidekicks");
-                if (members == null || !members.isArray() || members.size() > 16)
-                    throw new IOException("settings.team.sidekicks must be an array of at most 16 characters");
+                if (members == null || !members.isArray())
+                    throw new IOException("settings.team.sidekicks must be an array of character keys");
                 var sidekicks = new ArrayList<CharacterKey>();
                 for (JsonNode member : members) sidekicks.add(character(member));
                 team = new GameplayLaunchTeam(character(value.get("main")), sidekicks);

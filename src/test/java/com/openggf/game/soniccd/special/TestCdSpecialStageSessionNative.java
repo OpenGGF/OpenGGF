@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -37,18 +38,40 @@ class TestCdSpecialStageSessionNative {
 
     static java.util.stream.Stream<CdSpecialNative.Case> cases() { return CdSpecialNative.cases(); }
 
+    private static void assertLiveEntryFade(Map<Integer, Map<String, String>> frames, CdSpecialNative.Case c)
+            throws IOException {
+        int firstVSync = frames.keySet().stream()
+                .filter(frame -> frame > c.fromFrame() && "1".equals(frames.get(frame).get("m_vcount")))
+                .min(Integer::compareTo).orElseThrow();
+        var session = new CdSpecialStageSession(assets, c.entry());
+        int initialUpdates = session.stage().updates();
+        String initialTimer = frames.get(firstVSync).get("timerFrames");
+        for (int step = 0; step < CdSpecialStageSession.FADE_IN_FRAMES; step++) {
+            var nativeRow = frames.get(firstVSync + step);
+            assertEquals(step + 1, Integer.parseInt(nativeRow.get("m_vcount")));
+            assertEquals(initialTimer, nativeRow.get("timerFrames"));
+            session.frame(0);
+            assertEquals(initialUpdates, session.stage().updates());
+        }
+        session.frame(0);
+        assertEquals(initialUpdates + 1, session.stage().updates());
+        assertEquals(Integer.parseInt(initialTimer) - 1, Integer.parseInt(
+                frames.get(firstVSync + CdSpecialStageSession.FADE_IN_FRAMES).get("timerFrames")));
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("cases")
     void updatesRunOnNativeFramesAndTheScreenShowsTheNativeFloor(CdSpecialNative.Case c) throws Exception {
         Path run = CdSpecialNative.run(c.run());
         Map<Integer, Map<String, String>> frames = CdSpecialNative.frames(run);
+        if (c.run().equals("ss8-terrain")) assertLiveEntryFade(frames, c);
         List<Integer> nativeUpdates = CdSpecialNative.updates(frames, c.fromFrame());
         List<Integer> shots = new ArrayList<>(CdSpecialNative.dumpFrames(run, "cram"));
         shots.removeIf(f -> f < nativeUpdates.get(1) || f > nativeUpdates.getLast() + 2 || !Files.isRegularFile(run.resolve(String.format("postframe-%05d.ppm", f))));
         assertTrue(shots.size() >= 15, "comparable screenshots " + shots);
 
         CdSpecialStageSession session = new CdSpecialStageSession(assets, c.entry());
-        // Session frame k (1-based) is native frame updates[1] + k - (fade + 1): the fade, then update 1.
+        // Session frame fade + 1 publishes the first post-fade update and its V-blank display.
         List<Integer> updateFrames = new ArrayList<>();
         Map<Integer, byte[]> shown = new HashMap<>();
         int sessionFrame = 0;
@@ -64,8 +87,7 @@ class TestCdSpecialStageSessionNative {
                 updateFrames.add(sessionFrame);
             }
             if (!updateFrames.isEmpty()) {
-                // Update 1 runs at the end of the fade; its pass's first V-blank is the next frame.
-                int nativeFrame = nativeUpdates.get(1) + (sessionFrame - updateFrames.getFirst() - 1);
+                int nativeFrame = nativeUpdates.get(1) + (sessionFrame - updateFrames.getFirst());
                 if (shots.contains(nativeFrame)) shown.put(nativeFrame, session.displayedFloor().clone());
             }
         }

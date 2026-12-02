@@ -3,10 +3,13 @@ package com.openggf.sprites.render;
 import com.openggf.game.GameServices;
 import com.openggf.game.resources.DynamicArtLifecycleService;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.SpriteMaskReplayRole;
+import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.graphics.RenderContext;
 import com.openggf.level.PatternDesc;
 import com.openggf.level.render.DynamicPatternBank;
 import com.openggf.level.render.SpritePieceRenderer;
+import com.openggf.level.render.SpriteMappingEmitter;
 import com.openggf.level.render.SpriteDplcFrame;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.sprites.art.SpriteArtSet;
@@ -22,6 +25,7 @@ public class PlayerSpriteRenderer {
     private final PlayerHeadProfile headProfile;
     private final DynamicPatternBank patternBank;
     private final GraphicsManager graphicsManager;
+    private SpriteSatInternalAccess.Engine sat;
     private final PatternDesc reusableDesc = new PatternDesc();
     private RenderContext renderContext;
     private int lastFrame = -1;
@@ -99,9 +103,10 @@ public class PlayerSpriteRenderer {
             var piece = frame.pieces().get(i);
             Runnable nativeDraw = () -> {
                 if (graphicsManager.isSpriteSatCollectionActive()) {
-                    SpritePieceRenderer.preparePiece(piece, originX, originY, patternBank.getBasePatternIndex(),
-                            resolveRenderPaletteIndex(artSet.paletteIndex()), hFlip, vFlip,
-                            graphicsManager.getCurrentSpriteHighPriority(), graphicsManager::submitSpriteSatPiece);
+                    if (sat == null) sat = SpriteSatInternalAccess.engine(graphicsManager);
+                    SpriteMappingEmitter.submitSatPiece(piece, originX, originY, patternBank.getBasePatternIndex(),
+                            resolveRenderPaletteIndex(artSet.paletteIndex()), hFlip, vFlip, sat,
+                            SpriteMaskReplayRole.NORMAL);
                 } else {
                     SpritePieceRenderer.renderPiece(piece, originX, originY, patternBank.getBasePatternIndex(),
                             artSet.paletteIndex(), hFlip, vFlip, this::drawPattern);

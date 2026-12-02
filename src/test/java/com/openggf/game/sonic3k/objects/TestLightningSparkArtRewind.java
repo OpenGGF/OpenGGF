@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.Engine;
 import com.openggf.audio.NullAudioBackend;
 import com.openggf.camera.Camera;
@@ -30,7 +31,6 @@ import com.openggf.sprites.playable.Sonic;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,7 +63,7 @@ class TestLightningSparkArtRewind {
         graphics.setHeadlessMode(false);
         graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
         graphics.setViewport(0, 0, WIDTH, HEIGHT);
-        graphics.setProjectionMatrixBuffer(new Matrix4f().ortho2D(0, WIDTH, 0, HEIGHT).get(new float[16]));
+        graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, WIDTH, 0, HEIGHT));
         graphics.setBatchingEnabled(false);
         glViewport(0, 0, WIDTH, HEIGHT);
         glDisable(GL_DITHER);

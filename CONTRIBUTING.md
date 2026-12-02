@@ -83,46 +83,11 @@ under that licence.
 
 ## Development Setup
 
-Start with:
-
-- [Developer Setup](docs/guide/contributing/dev-setup.md)
-- [Architecture Deep Dive](docs/guide/contributing/architecture.md)
-- [Testing](docs/guide/contributing/testing.md)
-
-Minimum requirements:
-
-- JDK 25 (Maven builds require this major version).
-- Maven 3.8 or later.
-- OpenGL 4.1+ for running the engine window.
-- Optional local ROM files for ROM-dependent tests and gameplay.
-
-Build without running tests, then inspect and run the change-based smoke selection:
-
-```bash
-python3 tools/testing/maven_queue.py -Dmse=off -DskipTests package
-python3 tools/testing/run_categories.py --base <pre-task-commit>
-python3 tools/testing/run_categories.py --base <pre-task-commit> --preflight
-python3 tools/testing/run_categories.py --base <pre-task-commit> --run
-```
-
-Replace `<pre-task-commit>` with the pinned destination commit from before your change.
-For a bounded local change, focused checks can replace broad smoke coverage when the
-[testing guidance](docs/guide/contributing/testing.md) supports that choice:
-
-```bash
-python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestCollisionLogic" test
-```
-
-Use the queue for local test-running Maven commands; category runs queue themselves.
-Routine validation uses smoke, including CI. The explicit `-Pfull-suite` selection is
-reserved for preparing a new public release. Documentation-only changes use relevant
-syntax, link, mirror, policy and example checks. Full Maven logs are enabled by `-Dmse=off`.
-
-Run the built jar (on macOS, add `-XstartOnFirstThread` before `-jar`):
-
-```bash
-java -jar target/OpenGGF-0.9.prerelease-jar-with-dependencies.jar
-```
+[Make your first small change](docs/guide/contributing/dev-setup.md) walks
+through Java 25, cloning, hooks, ROM discovery, the build, focused checks and
+opening a pull request. See the [architecture guide](docs/guide/contributing/architecture.md)
+for source layout and the [testing guide](docs/guide/contributing/testing.md)
+for test selection and inputs.
 
 ## Accuracy Rules
 
@@ -194,57 +159,18 @@ Release maintainers: pushing `master` automatically publishes a GitHub release
 after validation and builds succeed. Manual dispatch is validation-only; see [Publishing a GitHub release](docs/project/release-publishing.md)
 for the command, tag ownership, and final checks.
 
-For normal contributions, use focused branches from `develop`. In an existing delegated
-workspace, use its current branch as the base unless another is specified; create the
-task branch in a separate worktree and leave the main checkout on its existing branch:
-
-- `feature/ai-...` for new features.
-- `bugfix/ai-...` for fixes.
-
-Tracked git hooks and CI enforce commit-message trailers on non-`master` branch commits. Maven
-never installs or touches the hooks; install them explicitly once per worktree:
-
-```bash
-tools/testing/install-hooks.sh      # PowerShell: tools/testing/install-hooks.ps1
-```
-
-The script points `core.hooksPath` at `.githooks` for that worktree only.
-
-Do not bypass hooks with `--no-verify`.
-
-The trailer block records whether related documentation was updated or intentionally skipped:
-
-```text
-Changelog: updated|n/a
-Guide: updated|n/a
-Known-Discrepancies: updated|n/a
-S3K-Known-Discrepancies: updated|n/a
-Agent-Docs: updated|n/a
-Configuration-Docs: updated|n/a
-Skills: updated|n/a
-```
-
-A `feat`, `fix`, or `perf` commit that touches `src/main/` must either update
-[`CHANGELOG.md`](CHANGELOG.md) or justify the skip, for example:
-
-```text
-Changelog: n/a: release note recorded in CHANGELOG.0.8.prerelease.md
-```
-
-New development release notes belong in the `CHANGELOG.<version>.md` named by
-the branch's `pom.xml` (develop: `CHANGELOG.0.8.prerelease.md`); the root
-`CHANGELOG.md` is the release index and alone owns the `Changelog` trailer mapping.
-End AI-assisted commit messages with a `Co-authored-by` line for each contributing
-model, after the documentation trailers.
-
-See [Documentation And Branch Policy](docs/guide/contributing/documentation-policy.md) for the
-human-facing policy details.
+Choose the PR destination from the targeted release. Use `develop` for
+ordinary contributions and `next` for work assigned to the later release.
+The [worked example](docs/guide/contributing/dev-setup.md#clone-and-choose-a-branch)
+shows branch setup and a commit with the seven required trailers.
+[Documentation and Branch Policy](docs/guide/contributing/documentation-policy.md)
+covers trailer mappings and the versioned changelog.
 
 ## Pull Request Checklist
 
 Before opening a PR:
 
-- Rebase or merge from current `develop` if your branch is stale.
+- Update your branch from the chosen PR base if it is stale.
 - Confirm no ROM files or copyrighted game assets are staged.
 - Run the focused tests for the changed area and include the commands in the PR description.
 - Inspect and run the change-based smoke selection for shared physics, lifecycle, rendering,

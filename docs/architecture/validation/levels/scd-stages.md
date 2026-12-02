@@ -46,6 +46,15 @@ records the original failures and loading correction. This bounded art check
 does not advance the route matrix; section-transition screenshots, broader
 viewport coverage and inherited rewind/lifecycle gaps remain unassessed.
 
+## Palmtree Panic giant-ring entry (2026-12-01)
+
+Two local cold-launch movies compare R11A through its giant-ring camera lock
+and admit the special program at its native BK2 row. The trace evidence
+records the contact row, altered-camera control and both fixture censuses.
+Special-stage fade pacing, the return to the next act, and giant-ring rewind
+remain open for these movies.
+[Trace frontier](../../../status/trace-frontier-log.md#2026-12-01---sonic-cd-giant-ring-camera-lock)
+
 ## Time Attack object rules
 
 `TestCdTimeAttackObjects` loads the USA disc for R11A and R31A, both with
@@ -54,8 +63,9 @@ time post, the reserved HUD icon, the 1-Up monitor, the special-stage ring,
 and the two Amy routines and intro spikes. It also checks when all seven
 Time Stones can force a good future. `TestCdTimeAttackFlow` covers entry from
 the title and restores the running mode through the existing rewind adapter.
-The campaign interaction with Amy in R11A still uses a placeholder. These
-checks cover the object rules in the two tested stage files.
+These checks cover the object rules in the two tested stage files.
+See [campaign Amy coverage](#palmtree-panic-campaign-amy-rose-hosted)
+for the R11A interaction and its recording gap.
 
 ## Playtest follow-up (2026-11-15)
 
@@ -459,15 +469,6 @@ capture before it can close.
 
 ## Open Sonic CD fixes (owned)
 
-- **Recorded-input pause audio.** [PR #413](https://github.com/OpenGGF/OpenGGF/pull/413) owns the fix.
-  The engine's recorded-input pause omits the music pause requests.
-  `PauseMusic` selects PCM for ordinary Past music and CDDA otherwise,
-  including Past invincibility and speed shoes (Level/Main.asm:620-643).
-- **Extra-life ring sound.** The disc's `CollectRing .GainLife` requests only
-  `SCMD_YESSFX` (Level/_Objects/Ring/Main.asm:290-312). The engine's shared
-  collector also plays the ordinary pickup cue. The pickup cue fix is
-  planned after [PR #399](https://github.com/OpenGGF/OpenGGF/pull/399), which
-  adds the YES voice.
 - **R43C and R43D boss fight.** The fix is in progress on
   `bugfix/ai-scd-ttz-boss-water-entry`. `TestTtzBossNative` matches player
   and camera through row 5959. The engine misses water entry on row 5960.
@@ -547,8 +548,43 @@ with the recorded rows or audio and pictures needed by the check.
 `TestCdDonorHosting` boots R11A on the USA disc with six cartridge combinations:
 S1 Sonic, S2 Sonic/Tails and S3K Sonic/Tails/Knuckles. It checks the bound character,
 semantic spring animation, host movement ownership, ordinary rightward movement
-past entry and S3K shield grants. Unsupported donor characters and disc donation
-have explicit refusal checks. This is bounded host/character coverage; it does
-not certify full donated routes, mini/3D drawings, special stages, bosses,
-time travel, other periods, teams or viewport combinations. The native matrix
-above still describes plain Sonic only. See the [runtime validation record](../2026-11-16-sonic-cd-mod-api.md).
+past entry and S3K shield grants. It also checks that S1 Sonic can fully charge
+and release a peel-out on flat ground in R11A and that unsupported donor characters
+are refused. The reverse direction is covered by `TestCdGameDonation`, which boots
+all three cartridge hosts with CD Sonic and checks the host media and donated
+animation and charge rules. The Green Hill witness releases a timed dash and
+observes the CD FM release request. The Marble Garden witness exercises the
+timed-dash arming condition at its index-7 trigger. Full donated routes, mini/3D drawings, special stages,
+bosses, time travel, other periods, teams and viewport combinations remain open.
+The native matrix above describes plain Sonic. See the [original runtime validation record](../2026-11-16-sonic-cd-mod-api.md).
+
+
+### Donated Data Select stage previews
+
+`TestCdDonatedDataSelect` warms an empty cache from the USA disc, checks all
+seven 80×56 previews for distinct stage art, and opens the selected card before
+resuming the saved checkpoint. Each preview uses Act 1 Present, the period and
+act that Continue actually loads. The test covers one save and launch at 320 px.
+Other regional discs and viewport widths remain open.
+
+### Metallic Madness doors with donated players
+
+`TestMmzRevolveDoorDonation` lands Sonic, Tails and Knuckles on the two placed
+R82A doors and checks both starting layers. The door shows the donor's idle pose
+while it holds control for 33 level updates. It then releases the player and
+flips the layer, facing and tile priority. Native CD uses its rotation script
+to end the hold. Cold donor routes and mid-rotation rewind remain open.
+
+### Charge handoffs in Sonic 3 & Knuckles
+
+`TestObjectTimedChargeHandoffs` checks the CD dash and peel-out timers at the
+Angel Island vine, Mushroom Hill pulley and Flying Battery trap spring handoffs.
+Cluckoid wind exempts an armed spin dash and still pushes during peel-out.
+The test sets up contact at each object. Full donor routes remain open.
+
+`TestMegaChopperBadnikInstance`, `TestSozBadnikFamilies` and
+`TestDezEndBossEnemy` exercise donated animation aliases in Mega Chopper
+capture, Rock'n ground attacks and Death Egg's gravity cars. The car's
+grounded contact requires a roll, while its falling contact accepts an
+armed spin dash. These are component contacts. Live CD donor encounters
+and cold routes remain open.

@@ -122,6 +122,11 @@ public interface PlayerStageRoutines {
     /** Applies the native unconditional horizontal cap inside the air-steering branch. */
     default boolean alwaysCapsAirSpeed(AbstractPlayableSprite player) { return false; }
 
+    /** Returns true if the stage restored standing radii and adjusted the native position on a rolling terrain landing. */
+    default boolean clearRollingOnTerrainLanding(AbstractPlayableSprite player) {
+        return false;
+    }
+
     /** The per-frame ground-speed step of the timed spin-dash charge; {@code standardStep} otherwise. */
     default int timedSpindashStep(AbstractPlayableSprite player, int standardStep) {
         return standardStep;

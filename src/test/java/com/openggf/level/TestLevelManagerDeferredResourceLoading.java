@@ -32,7 +32,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyByte;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -188,6 +190,8 @@ class TestLevelManagerDeferredResourceLoading {
         PreparedLevelBuild prepared = mock(PreparedLevelBuild.class);
         when(prepared.level()).thenReturn(transition);
         when(loader.prepareLevelBuildTask(LEVEL_INDEX, "fire")).thenReturn(() -> prepared);
+        when(loader.transitionInputsStillMatch(same(prepared), any(DeferredLevelResourceTracker.class)))
+                .thenCallRealMethod();
         when(loader.installPreparedLevel(prepared)).thenReturn(transition);
         when(game.loadLevel(LEVEL_INDEX)).thenReturn(ordinary);
         LevelManager manager = managerFor(game);

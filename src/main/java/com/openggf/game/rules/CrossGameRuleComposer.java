@@ -97,11 +97,11 @@ public final class CrossGameRuleComposer {
 
         PlayerCapabilityRules hostCapability = host.playerCapability();
         PlayerCapabilityRules donorCapability = donor.playerCapability();
-        short[] spindashSpeedTable = donorCapabilities.hasSpindash()
-                ? donorCapability.spindashSpeedTable()
-                : null;
+        boolean donatesTimedDash = donorCapabilities.hasSpindash() && donorCapability.timedChargeMoves();
+        boolean donatesRevDash = donorCapabilities.hasSpindash() && !donatesTimedDash;
+        short[] spindashSpeedTable = donatesRevDash ? donorCapability.spindashSpeedTable() : null;
         PlayerCapabilityRules hybridCapability = new PlayerCapabilityRules(
-                donorCapabilities.hasSpindash(),
+                donatesRevDash,
                 spindashSpeedTable,
                 donorCapabilities.hasElementalShields(),
                 donorCapabilities.hasInstaShield(),
@@ -112,8 +112,9 @@ public final class CrossGameRuleComposer {
                 hostCapability.glideAttacksEnabled()
                         || (donorCapability.glideAttacksEnabled()
                         && donorCapabilities.getPlayableCharacters().contains(com.openggf.game.PlayerCharacter.KNUCKLES)),
-                // The host's standing tail and roll entry own these; no donor lists them.
-                hostCapability.timedChargeMoves(),
+                // A timed donor brings its charge moves. A timed host keeps its standing
+                // tail and peel-out available with any donor, including those without a dash.
+                hostCapability.timedChargeMoves() || donatesTimedDash,
                 hostCapability.rollEntryRaisesForwardSpeedToMinimum());
 
         return new GameRules(

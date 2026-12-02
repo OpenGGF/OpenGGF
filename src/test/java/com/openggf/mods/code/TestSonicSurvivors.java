@@ -137,8 +137,9 @@ class TestSonicSurvivors {
         // Pixel width is derived from DISPLAY_ASPECT; a persisted value cannot
         // replace that overlay. This synthetic font viewport needs an explicit session override.
         int fontWidth = chars.length() * 18 + 20;
-        fontViewport.setSessionOverride(com.openggf.configuration.SonicConfiguration.SCREEN_WIDTH_PIXELS, fontWidth);
-        fontViewport.setConfigValue(com.openggf.configuration.SonicConfiguration.SCREEN_HEIGHT_PIXELS, 224);
+        fontViewport.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, "EDGE");
+        fontViewport.setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, fontWidth);
+        fontViewport.setConfigValue(SonicConfiguration.SCREEN_HEIGHT_PIXELS, 224);
         var camera = services.camera();
         camera.refreshViewportDimensions(fontViewport);
         assertEquals(fontWidth, camera.getWidth(), "the complete face must fit at every tested scale");

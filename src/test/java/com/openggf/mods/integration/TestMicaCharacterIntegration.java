@@ -33,7 +33,14 @@ import static org.junit.jupiter.api.Assertions.*;
 @Isolated
 class TestMicaCharacterIntegration {
     private static final String CODE = "mica-and-talon:mica";
+    @TempDir static Path sampleBuildDirectory;
+    private static Path sampleJar;
+
     @TempDir Path temp;
+
+    @AfterAll static void releaseSample() {
+        sampleJar = null;
+    }
 
     @AfterEach void cleanup() {
         TestEnvironment.resetAll();
@@ -2467,6 +2474,24 @@ class TestMicaCharacterIntegration {
     }
 
     private Path buildSample() throws Exception {
+        Path fixture = sampleJar();
+        Path fixtureArt = fixture.getParent().resolve("classes/art");
+        Path testArt = Files.createDirectories(temp.resolve("classes/art"));
+        for (String name : List.of("mica.ggfp", "talon.ggfp")) {
+            Files.copy(fixtureArt.resolve(name), testArt.resolve(name));
+        }
+        return Files.copy(fixture, temp.resolve(fixture.getFileName()));
+    }
+
+    // Keep the validated build private. Each test gets its own jar and mod runtime.
+    private static synchronized Path sampleJar() throws Exception {
+        if (sampleJar == null) {
+            sampleJar = packageSample(Files.createTempDirectory(sampleBuildDirectory, "build-"));
+        }
+        return sampleJar;
+    }
+
+    private static Path packageSample(Path temp) throws Exception {
         Path project = Path.of("examples/mica-and-talon"), classes = temp.resolve("classes");
         Files.createDirectories(classes.resolve("art"));
         var args = new ArrayList<String>(List.of("--release","25","-classpath",

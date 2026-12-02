@@ -1,5 +1,6 @@
 package com.openggf.editor.hud;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.MenuStyle;
 import com.openggf.graphics.MenuPixelFont;
 import com.openggf.util.Graphemes;
@@ -10,7 +11,6 @@ import com.openggf.graphics.PixelFontVariant;
 import com.openggf.graphics.PngTextureLoader;
 import com.openggf.graphics.SolidColorTexture;
 import com.openggf.graphics.TexturedQuadRenderer;
-import org.joml.Matrix4f;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 
@@ -86,7 +86,7 @@ final class EditorHudCanvas implements AutoCloseable {
         this.framebufferHeight = framebufferHeight;
         float w = framebufferWidth / (float) uiScale;
         float h = framebufferHeight / (float) uiScale;
-        new Matrix4f().ortho2D(0, w, FONT_ORIGIN - h, FONT_ORIGIN).get(projection);
+        OrthoMatrix.ortho2D(projection, 0, w, FONT_ORIGIN - h, FONT_ORIGIN);
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer viewport = stack.mallocInt(4);
             glGetIntegerv(GL_VIEWPORT, viewport);

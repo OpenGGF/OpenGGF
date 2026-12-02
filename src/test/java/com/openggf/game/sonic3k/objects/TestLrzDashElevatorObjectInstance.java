@@ -73,9 +73,7 @@ class TestLrzDashElevatorObjectInstance {
     }
 
     /**
-     * {@code cmpi.b #9,anim(a1)} is the only way into a ride (sonic3k.asm:88519-88520), so a
-     * character that never produces the spindash animation - the S1 donor - stands on the platform
-     * without ever moving it.
+     * {@code cmpi.b #9,anim(a1)} is the native way into a ride (sonic3k.asm:88519-88520).
      */
     @Test
     void onlyASpindashAnimationStartsARide() {

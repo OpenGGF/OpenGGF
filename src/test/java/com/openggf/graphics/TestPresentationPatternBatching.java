@@ -244,7 +244,7 @@ class TestPresentationPatternBatching {
     }
 
     @Test void emissionCullSkipsInvisibleStateChangesAndKeepsPartialRows() {
-        graphics.setProjectionMatrixBuffer(new org.joml.Matrix4f().ortho(0, 320, 0, 224, -1, 1).get(new float[16]));
+        graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, 320, 0, 224));
         drawTiles(tile(10, 10, 15, false, false, 0, 8), tile(321, 10, 0, true, true, 0, 8),
                 tile(20, 10, 0, false, false, 0, 8), tile(30, -8, 15, true, true, 0, 7));
         assertEquals(1, graphics.commands.size(), "invisible shader/ghost/cropped rows cannot break a visible batch");

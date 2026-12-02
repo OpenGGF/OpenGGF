@@ -1,6 +1,8 @@
 package com.openggf;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.rewind.RewindPresentationProbeAccess;
+import com.openggf.game.nativemenu.NativeExtra;
 import com.openggf.architecture.CompositionRoot;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
@@ -30,6 +32,7 @@ import com.openggf.editor.project.EditorProjectWorkspace;
 import com.openggf.editor.project.EditorProjectRuntimeModule;
 import com.openggf.editor.project.EditorProjectMenuRenderer;
 import com.openggf.audio.AudioManager;
+import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.DebugFailAfterFramesAudioHandle;
 import com.openggf.audio.LWJGLAudioBackend;
 import com.openggf.io.ModInputLimits;
@@ -52,6 +55,7 @@ import com.openggf.debug.PerformanceProfiler;
 import com.openggf.debug.DebugState;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelMotionAccess;
+import com.openggf.level.PictureSelection;
 import com.openggf.level.Level;
 import com.openggf.level.MutableLevel;
 import com.openggf.game.session.EditorCursorState;
@@ -321,8 +325,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private StageplayWindowController stageplayWindowController;
 	private String displayScaling;
 
-	// JOML matrices for projection - accessible for shader uniforms
-	private final org.joml.Matrix4f projectionMatrix = new org.joml.Matrix4f();
+	// Projection matrix (column-major) - accessible for shader uniforms
 	private final float[] matrixBuffer = new float[16];
 
 	// Static instance for singleton access
@@ -341,6 +344,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private long liveSceneSubmissionsBefore;
 	private boolean screenshotRequested;
 	private boolean liveStepPicturePending;
+	private final LevelMotionAccess.Paced livePacedMotion = new LevelMotionAccess.Paced();
 	private long pendingRegionWorkNanos;
 	private long pendingRegionAudioNanos;
 	private boolean measuringRegionWork;
@@ -402,6 +406,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				new SuspensionCaptureEffects(), new SuspensionHubEffects(), new SuspensionRetirementEffects());
 		this.suspension.setEffects(suspensionEffects);
 		this.gameLoop.setMasterTitleExitHandler(this::exitMasterTitleScreen);
+		this.gameLoop.setNativeExtraLaunchHandler(this::exitMasterTitleForNativeExtra);
 		this.gameLoop.setStandaloneMasterTitleExitHandler(this::exitStandaloneMasterTitle);
 		this.gameLoop.setLegalDisclaimerScreenSupplier(() -> legalDisclaimerScreen);
 		this.gameLoop.setLegalDisclaimerExitHandler(this::exitLegalDisclaimer);
@@ -815,8 +820,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			// Get the window size passed to glfwCreateWindow
 			glfwGetWindowSize(window, pWidth, pHeight);
 
-			// Center the window when the desktop video mode is available.
-			long primaryMonitor = glfwGetPrimaryMonitor();
+			// Center the window when the desktop video mode is available (Wayland: compositor places it).
+			long primaryMonitor = glfwGetPlatform() == GLFW_PLATFORM_WAYLAND ? NULL : glfwGetPrimaryMonitor();
 			GLFWVidMode vidmode = primaryMonitor != NULL ? glfwGetVideoMode(primaryMonitor) : null;
 			if (vidmode != null) {
 				glfwSetWindowPos(
@@ -971,6 +976,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		failure = appendConfiguredHeadlessCleanupFailure(
 				failure, liveCaptureController::close);
 		failure = appendConfiguredHeadlessCleanupFailure(
+				failure, gameLoop::closeUserRecordingPlayback);
+		failure = appendConfiguredHeadlessCleanupFailure(
 				failure, com.openggf.game.save.SessionSaveRequests::flushPendingSaves);
 		failure = appendConfiguredHeadlessCleanupFailure(
 				failure, SessionManager::clear);
@@ -1056,6 +1063,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void initializePresentationGraphics() throws IOException {
 		graphicsManager.init(RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
+		com.openggf.graphics.SpriteSatInternalAccess.allowDefaultStencilReuse(graphicsManager);
 		com.openggf.graphics.GraphicsProjectionAccess.install(graphicsManager, this);
 		displayInterpolationController = new com.openggf.graphics.DisplayInterpolationController(configService);
 		displayColorProfileController = DisplayColorProfileController.fromConfig(
@@ -1356,7 +1364,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		} else {
 			graphicsManager.runPendingRenderThreadTasks();
 		}
-		enterConfiguredStartupMode();
+		try {
+			enterConfiguredStartupMode();
+		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
+			showTeamArtCapacityError();
+		}
 	}
 
 	/** Detection-free boot for one effective standalone descriptor. */
@@ -1381,6 +1393,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			if (action == com.openggf.game.MasterTitleEntry.Action.NEW_GAME) {
 				gameLoop.requestSaveForCurrentSession(com.openggf.game.save.SaveReason.NEW_SLOT_START);
 			}
+		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
+			showTeamArtCapacityError();
 		} catch (com.openggf.mods.code.ModFaultBoundary.CallbackAborted aborted) {
 			LOGGER.log(java.util.logging.Level.SEVERE,
 					"Standalone mod callback aborted launch", aborted);
@@ -1603,6 +1617,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		showModLaunchError(owner);
 	}
 
+	private void showTeamArtCapacityError() {
+		String gameId = configService.getString(SonicConfiguration.DEFAULT_ROM);
+		gameLoop.returnToMasterTitle();
+		masterTitleScreen.showTeamArtCapacityError(gameId);
+	}
+
 	private void showStartupRomError(String message) {
 		showStartupRomError(message, null);
 	}
@@ -1645,6 +1665,41 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		// Set the DEFAULT_ROM config to the selected game
 		configService.setConfigValue(SonicConfiguration.DEFAULT_ROM, gameId);
 
+		retireMasterTitleForLaunch();
+		initializeGame();
+	}
+
+	private void exitMasterTitleForNativeExtra(NativeExtra extra) {
+		configService.clearSessionOverrides();
+		configService.resolveDisplayAspect();
+		refreshLaunchSessionCachedConfig();
+		applyResolvedDisplayDimensions();
+		retireMasterTitleForLaunch();
+
+		try {
+			var cartridge = extra.hostCartridge();
+			Rom rom = Rom.fromReader(romManager.openLogicalRom(cartridge), cartridge.toString());
+			romManager.setRom(rom);
+			GameModule module = romDetectionService.detectAndCreateModule(rom)
+					.orElseThrow(() -> new IOException("Unrecognized cartridge for " + extra.label()));
+			applyRequiredDisplayAspect(module);
+			if (preparePresentationForLaunch(module)) {
+				var gameplay = SessionManager.openGameplaySession(
+						module, module, StockGameDataSources.pinned(rom, module), null);
+				initializeGameplayRuntime(gameplay, false);
+				AudioManagerInternalAccess.installMatchedSource(audioManager, rom, module.getAudioProfile());
+				gameLoop.openNativeExtra(extra);
+				return;
+			}
+		} catch (IOException failure) {
+			resetForGameplayFromMasterTitle();
+			showStartupRomError("Failed to open " + extra.label() + ": " + failure.getMessage(),
+					failure.getMessage());
+		}
+		graphicsManager.getFadeManager().startFadeFromBlack(null);
+	}
+
+	private void retireMasterTitleForLaunch() {
 		// Clean up master title screen GL resources
 		if (masterTitleScreen != null) {
 			masterTitleScreen.cleanup();
@@ -1655,9 +1710,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		// fully established. Tear down that bootstrap-era state so the selected game
 		// starts from a clean gameplay/render/ROM baseline instead of inheriting caches.
 		resetForGameplayFromMasterTitle();
-
-		// Phase 2: load ROM, sprites, audio, level
-		initializeGame();
 	}
 
 	private void exitStandaloneMasterTitle(com.openggf.game.MasterTitleEntry.Launch launch) {
@@ -1868,7 +1920,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		refreshLaunchSessionCachedConfig();
 		applyResolvedDisplayDimensions();
 		masterTitleScreen = createMasterTitleScreen();
-		masterTitleScreen.initialize();
+		if (graphicsManager.isGlInitialized()) {
+			masterTitleScreen.initialize();
+		}
 		gameLoop.setGameMode(GameMode.MASTER_TITLE_SCREEN);
 		// Counter the teardown's fade-to-black. Without this the screen
 		// stays fully black and the new master title never becomes
@@ -2243,7 +2297,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			} catch (IOException e) {
 				LOGGER.severe("Cross-game features enabled but initialization failed. "
 						+ "Check that the " + configService.getString(SonicConfiguration.CROSS_GAME_SOURCE)
-						+ " ROM is configured and accessible. Error: " + e.getMessage());
+						+ " media is configured and accessible. Error: " + e.getMessage());
 			}
 		}
 	}
@@ -2974,9 +3028,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		// Cache viewport dimensions in GraphicsManager
 		graphicsManager.setViewport(viewportX, viewportY, viewportWidth, viewportHeight);
 
-		// Setup orthographic projection using JOML - stored for shader access
-		projectionMatrix.identity().ortho2D(0, (float) projectionWidth, 0, (float) realHeight);
-		projectionMatrix.get(matrixBuffer);
+		// Setup orthographic projection - stored for shader access
+		OrthoMatrix.ortho2D(matrixBuffer, 0, (float) projectionWidth, 0, (float) realHeight);
 	}
 
 	static Integer computeIntegerScaleUpperBound(int nativeW, int nativeH, GLFWVidMode vidmode) {
@@ -3053,6 +3106,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					observeLiveMotion(interpolationActive);
 				}, Engine.this::discardAbortedLiveFrame, gameLoop::returnToMasterTitle, Engine.this::captureEngineFault);
 			}
+			public PictureSelection pacingPicture(double hostPhase) {
+				return livePacedMotion.picture(hostPhase);
+			}
 			public boolean draw(LivePictureRequest picture) {
 				liveSceneSubmissionsBefore = gameLoop.modSceneHost.renderedSubmissions();
 				return runFrameWithFaultBoundary(() -> {
@@ -3122,6 +3178,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void discardAbortedLiveFrame() {
+		livePacedMotion.reset();
 		graphicsManager.discardQueuedCommands();
 		liveFrame = null;
 		liveStepPicturePending = screenshotRequested = false;
@@ -3209,12 +3266,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/** Install live capture intent before native service dispatch. */
 	private void prepareLiveMotion(boolean interpolationActive) {
+		livePacedMotion.beginService(configService.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION)
+				&& liveCaptureController.state() != LiveCaptureController.State.ACTIVE);
 		LevelMotionAccess.prepareService(levelManager, interpolationActive);
 	}
 
-	/** The live window's only interpolation-history writer; offline drivers never retain history. */
+	/** Ordinary display interpolation observes the service unless Game Speed already observed its ticks. */
 	private void observeLiveMotion(boolean interpolationActive) {
-		LevelMotionAccess.observeService(levelManager, spriteManager, interpolationActive);
+		if (!livePacedMotion.endService()) LevelMotionAccess.observeService(levelManager, spriteManager, interpolationActive);
 	}
 
 	private boolean beginPictureProfiling() {
@@ -3244,8 +3303,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
 
 		// Update projection matrix for current mode - stored for shader access
-		projectionMatrix.identity().ortho2D(0, (float) projectionWidth, 0, (float) realHeight);
-		projectionMatrix.get(matrixBuffer);
+		OrthoMatrix.ortho2D(matrixBuffer, 0, (float) projectionWidth, 0, (float) realHeight);
 
 		renderDispatcher.applyClearColor(getCurrentGameMode(), entryPresentation(),
 				clearActions);
@@ -3885,11 +3943,16 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 	}
 
+	private com.openggf.game.presentation.TransportHud.Message userPausePlate() {
+		var prompt = GameLoopPauseInput.mutatorPausePrompt(getCurrentGameMode(), inputHandler);
+		return prompt == null ? USER_PAUSE_PLATE : prompt;
+	}
+
 	private void renderUserPauseIndicator() {
 		traceHudTextRenderer.setProjectionMatrix(getProjectionMatrixBuffer());
 		boolean videoPlate = liveCaptureController.indicatorVisible() || liveCaptureInterruption != null;
 		com.openggf.game.presentation.TransportHud.render(traceHudTextRenderer, graphicsManager, (int) projectionWidth,
-				userPausePlacement(videoPlate), USER_PAUSE_PLATE);
+				userPausePlacement(videoPlate), userPausePlate());
 	}
 
 	/**
@@ -4105,7 +4168,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		if (shouldRenderUserPauseIndicator(gameLoop.isUserPaused(), now, userPauseIndicatorHiddenUntilNanos)) {
 			plates.add(com.openggf.game.presentation.TransportHud.bounds(traceHudTextRenderer, width,
-					userPausePlacement(videoPlate), USER_PAUSE_PLATE));
+					userPausePlacement(videoPlate), userPausePlate()));
 		}
 		return plates;
 	}
@@ -4220,7 +4283,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * Updates the game state by one frame.
 	 */
 	public void update() {
-		gameLoop.stepPresentationFrame();
+		try {
+			gameLoop.stepPresentationFrameWithMotion(livePacedMotion);
+		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
+			showTeamArtCapacityError();
+		}
 		String stageplayExportStatus = stageplaySession.pollExport();
 		if (stageplayExportStatus != null) stageplay.setStatus(stageplayExportStatus);
 		if (quitAfterContentInstall && !contentImportScreen.installing()) requestApplicationExit();
@@ -4745,8 +4812,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
 
 		// Update projection matrix for overlay - stored for shader access
-		projectionMatrix.identity().ortho2D(0, (float) projectionWidth, 0, (float) realHeight);
-		projectionMatrix.get(matrixBuffer);
+		OrthoMatrix.ortho2D(matrixBuffer, 0, (float) projectionWidth, 0, (float) realHeight);
 
 		glEnable(GL_BLEND);
 		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -4947,14 +5013,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	/**
-	 * Gets the current projection matrix for use in shaders.
-	 * @return the projection matrix
-	 */
-	org.joml.Matrix4f getProjectionMatrix() {
-		return projectionMatrix;
-	}
-
-	/**
 	 * Gets the projection matrix data as a float array for shader uniforms.
 	 * @return the projection matrix as a 16-element float array
 	 */
@@ -4964,7 +5022,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	// FBO projection support - used when rendering to off-screen framebuffers
 	private boolean fboProjectionActive = false;
-	private final org.joml.Matrix4f fboProjectionMatrix = new org.joml.Matrix4f();
 	private final float[] fboMatrixBuffer = new float[16];
 	private int fboWidth = 256;
 	private int fboHeight = 256;
@@ -4979,8 +5036,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	public void beginFBOProjection(int width, int height) {
 		this.fboWidth = width;
 		this.fboHeight = height;
-		fboProjectionMatrix.identity().ortho2D(0, width, 0, height);
-		fboProjectionMatrix.get(fboMatrixBuffer);
+		OrthoMatrix.ortho2D(fboMatrixBuffer, 0, width, 0, height);
 		fboProjectionActive = true;
 	}
 

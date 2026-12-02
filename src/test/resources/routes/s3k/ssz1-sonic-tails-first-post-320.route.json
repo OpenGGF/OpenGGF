@@ -1,0 +1,62 @@
+{
+  "format" : "openggf-route/1",
+  "launch" : {
+    "rom" : {
+      "game" : "s3k",
+      "crc32" : "63522553",
+      "sha1" : "CFBF98C36C776677290A872547AC47C53D2761D6"
+    },
+    "inlet" : {
+      "kind" : "cold-level",
+      "zone" : 10,
+      "act" : 0,
+      "showTitleCard" : false
+    },
+    "roster" : {
+      "main" : "sonic",
+      "sidekick" : "tails"
+    },
+    "width" : 320,
+    "donor" : "off",
+    "initial" : {
+      "vIntStart" : 4344
+    }
+  },
+  "checks" : {
+    "guard" : {
+      "allowHurt" : true,
+      "allowRingLoss" : true,
+      "allowDeath" : false,
+      "allowBoundary" : false
+    },
+    "legs" : [ ]
+  },
+  "tape" : {
+    "script" : "ssz1-sonic-tails-first-post-320.script",
+    "rows" : 7912,
+    "sha256" : "d16e7d20d8d5b111eaf2d0a1fe23009bb0a3c908ab2b558effafdc9bc0509af7"
+  },
+  "provenance" : {
+    "producer" : "StageplayRoutePlanner and BizHawk 2.11",
+    "engine" : "",
+    "source" : "Native SSZ1 level select, Sonic and Tails",
+    "notes" : [ "Native V_int_run_count 4344 at the first admitted level input.", "Old input replay misses post 2 after accuracy fix 42821ffe33 (loc_1E45A)." ]
+  },
+  "qualification" : [ {
+    "scope" : "ENGINE",
+    "passed" : true,
+    "content" : "9407d5250e17cb1ca24ff8c0ac72b804b39e0e60ae17ff2271dd3538a5b746f4",
+    "environment" : "openggf 0.8.prerelease-fe3955e53-dirty engine-host/1",
+    "rows" : 7912
+  }, {
+    "scope" : "BIZHAWK",
+    "passed" : true,
+    "content" : "9407d5250e17cb1ca24ff8c0ac72b804b39e0e60ae17ff2271dd3538a5b746f4",
+    "environment" : "BizHawk 2.11 / Genesis Plus GX / verified S3&K / real level select",
+    "rows" : 7912,
+    "coverage" : [ "post 2 at input 6256, saved (1600,1512)", "alive at input 6499" ]
+  } ],
+  "native" : {
+    "lag" : [ ]
+  }
+}

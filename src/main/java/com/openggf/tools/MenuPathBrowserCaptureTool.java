@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.InputBindingFactory;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -10,7 +11,6 @@ import com.openggf.game.MenuRomLocator;
 import com.openggf.graphics.MenuPixelFont;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.graphics.TexturedQuadRenderer;
-import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL;
 
 import java.nio.file.Files;
@@ -48,7 +48,7 @@ public final class MenuPathBrowserCaptureTool {
             var font = new MenuPixelFont();
             try {
                 renderer.init();
-                renderer.setProjectionMatrix(new Matrix4f().ortho2D(0, width, 0, 224).get(new float[16]));
+                renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, width, 0, 224));
                 font.init("pixel-font.png", renderer);
                 glEnable(GL_BLEND);
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -104,7 +104,7 @@ public final class MenuPathBrowserCaptureTool {
                             GLFW_KEY_DOWN, GLFW_KEY_ENTER, GLFW_KEY_UP)) press(hub::update, input, key);
                     for (int i = 0; i < 50; i++) { tick(hub::update, input); Thread.sleep(5); }
                     hub.setViewportWidth(width);
-                    hub.setProjectionMatrix(new Matrix4f().ortho2D(0, width, 0, 224).get(new float[16]));
+                    hub.setProjectionMatrix(OrthoMatrix.ortho2D(0, width, 0, 224));
                     save(out, "p08-settings-browser", width, scale, hub::draw);
                 } finally { hub.cleanup(); }
             } finally {

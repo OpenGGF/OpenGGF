@@ -131,6 +131,7 @@ final class GameLoopPlcLifecycle {
     static boolean resumeNativeInitialization(LevelManager level,
             Supplier<GameplayModeContext> context, PlcLifecycleFrame frame) {
         return level != null && (com.openggf.level.NativeLevelLoadAccess.resumeScreenInitialization(level)
+                || com.openggf.level.NativeLevelLoadAccess.resumeBeforeGameplay(level)
                 || com.openggf.level.NativeLevelLoadAccess.resumeTitleless(level, context.get(), frame));
     }
 
@@ -335,6 +336,13 @@ final class GameLoopPlcLifecycle {
     static void startToWhiteAfterFrameFadeTick(
             GameplayModeContext context, FadeManager fade, Runnable completion) {
         fade.startFadeToWhite(wrap(context, completion));
+    }
+
+    static void startCountedWhiteout(GameplayModeContext context, FadeManager fade, Runnable completion,
+                                     int passesPerChannel, boolean afterFadeTick) {
+        com.openggf.graphics.FadeManagerInternalAccess.startFadeToWhite(
+                fade, wrap(context, completion), passesPerChannel);
+        if (!afterFadeTick) fade.deferFirstStepToNextVint();
     }
 
     static void startFromWhite(GameplayModeContext context, FadeManager fade, Runnable completion) {

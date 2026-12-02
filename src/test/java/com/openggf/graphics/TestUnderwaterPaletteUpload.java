@@ -7,7 +7,6 @@ import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.level.PatternDesc;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
@@ -218,7 +217,7 @@ class TestUnderwaterPaletteUpload {
                 graphics.setBatchingEnabled(false);
                 graphics.setViewport(0, 0, 320, 224);
                 graphics.setProjectionWidth(320);
-                graphics.setProjectionMatrixBuffer(new Matrix4f().ortho(0, 320, 0, 224, -1, 1).get(new float[16]));
+                graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, 320, 0, 224));
                 graphics.setUseSpritePriorityShader(true);
                 graphics.setWaterEnabled(true);
                 graphics.setWaterlineScreenY(40);

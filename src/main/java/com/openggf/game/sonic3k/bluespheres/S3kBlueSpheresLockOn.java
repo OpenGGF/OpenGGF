@@ -1,17 +1,15 @@
 package com.openggf.game.sonic3k.bluespheres;
 
 import com.openggf.data.RomByteReader;
-import com.openggf.data.RomIdentity;
-import com.openggf.data.RomManager;
-
-import java.io.IOException;
 import java.util.Arrays;
 
 /**
  * Decides whether the attached cartridge unlocks the full Blue Spheres game.
  *
  * <p>Locking a cartridge onto S&amp;K is modelled as a second logical ROM from
- * the user's catalogue; only its header is read. ROM: sub_4CCA6
+ * the user's catalogue; only its header is read. Test_SystemString and
+ * DetermineWhichGame (sonic3k.asm:298-355) admit a SEGA header and divert
+ * the Sonic 2 and Sonic 3 serials before entering Blue Spheres. sub_4CCA6
  * (sonic3k.asm:100423-100461) compares the 13-character serial at
  * {@code LockonSerialNumber} ({@code $180} in the attached cartridge) with
  * {@code BlueSpheresSerialsText}. A match sets {@code Blue_spheres_mode} to
@@ -28,23 +26,17 @@ public final class S3kBlueSpheresLockOn {
     static final int SERIAL_COMPARES = 4;
     /** {@code LockonSerialNumber} relative to the attached cartridge. */
     static final int HEADER_SERIAL = 0x180;
+    private static final int HEADER_SYSTEM = 0x100;
+    private static final int SEGA_SIGNATURE = 0x53454741;
 
     private S3kBlueSpheresLockOn() {
     }
 
-    /** True when a Sonic 1 image is available to lock on. */
-    public static boolean sonic1Available(RomManager roms) {
-        return roms != null && roms.isLogicalRomAvailable(RomIdentity.S1);
-    }
-
-    /**
-     * True when the attached Sonic 1 cartridge's serial matches one of the
-     * serials S&amp;K accepts for the full game.
-     */
-    public static boolean unlocksFullGame(RomManager roms, RomByteReader sk) throws IOException {
-        if (!sonic1Available(roms)) return false;
-        RomByteReader attached = roms.openLogicalRom(RomIdentity.S1);
-        return serialMatches(sk.slice((int) SERIALS_TEXT, SERIAL_LENGTH * SERIAL_COMPARES),
+    /** The full-game serials are disjoint from the Sonic 2 and Sonic 3 dispatch table. */
+    static boolean unlocksFullGame(RomByteReader sk, RomByteReader attached) {
+        return attached.size() >= HEADER_SERIAL + SERIAL_LENGTH
+                && attached.readU32BE(HEADER_SYSTEM) == SEGA_SIGNATURE
+                && serialMatches(sk.slice((int) SERIALS_TEXT, SERIAL_LENGTH * SERIAL_COMPARES),
                 attached.slice(HEADER_SERIAL, SERIAL_LENGTH));
     }
 

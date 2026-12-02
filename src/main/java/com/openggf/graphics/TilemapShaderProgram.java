@@ -51,6 +51,9 @@ public class TilemapShaderProgram extends ShaderProgram {
     private int upperBandWrapWidthTilesLocation = -1;
     private int frameCounterLocation = -1;
     private int shimmerStyleLocation = -1;
+    private int backgroundProjectionLocation = -1;
+    private int backgroundShimmerLocation = -1;
+    private int backgroundLineVScrollTextureLocation = -1;
 
     public TilemapShaderProgram(String fragmentShaderPath) throws IOException {
         super(FULLSCREEN_VERTEX_SHADER, fragmentShaderPath);
@@ -107,6 +110,20 @@ public class TilemapShaderProgram extends ShaderProgram {
         upperBandWrapWidthTilesLocation = glGetUniformLocation(programId, "UpperBandWrapWidthTiles");
         frameCounterLocation = glGetUniformLocation(programId, "FrameCounter");
         shimmerStyleLocation = glGetUniformLocation(programId, "ShimmerStyle");
+        backgroundProjectionLocation = glGetUniformLocation(programId, "BackgroundProjection");
+        backgroundShimmerLocation = glGetUniformLocation(programId, "BackgroundShimmer");
+        backgroundLineVScrollTextureLocation = glGetUniformLocation(programId, "BackgroundLineVScrollTexture");
+    }
+
+    void setBackgroundProjection(TilemapGpuRendererInternalAccess.BackgroundProjection projection) {
+        glUniform1i(backgroundLineVScrollTextureLocation, projection != null ? 7 : 5);
+        if (projection == null) {
+            glUniform4f(backgroundProjectionLocation, 0, 0, 0, 0);
+        } else {
+            glUniform4f(backgroundProjectionLocation, projection.period(), projection.sourceHeight(),
+                    projection.sourceX(), projection.fineY());
+            glUniform2f(backgroundShimmerLocation, projection.shimmerStyle(), projection.shimmerWaterline());
+        }
     }
 
     public void setTextureUnits(int tilemapUnit, int lookupUnit, int atlasUnit, int paletteUnit,

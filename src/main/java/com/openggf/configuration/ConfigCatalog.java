@@ -37,10 +37,8 @@ public final class ConfigCatalog {
     /** Per-game switches: {@code global} follows the all-games setting; on/off override it. */
     private static final Set<String> LAUNCH_TOGGLE_VALUES = Set.of("global", "on", "off");
     private static final Set<String> LAUNCH_CROSS_GAME_VALUES =
-            Stream.concat(Stream.of("off"), StockGameCatalog.cartridgeCodes().stream())
+            Stream.concat(Stream.of("off"), StockGameCatalog.stockCodes().stream())
                     .collect(Collectors.toUnmodifiableSet());
-    private static final Set<String> LAUNCH_MAIN_CHARACTER_VALUES = Set.of("sonic", "tails", "knuckles");
-    private static final Set<String> LAUNCH_SIDEKICK_VALUES = Set.of("none", "sonic", "tails", "knuckles");
     private static final Set<String> CONTROLLER_ASSIGNMENT_VALUES = Set.of("auto", "none");
 
     private static void put(SonicConfiguration key, ConfigKeyMeta meta) {
@@ -116,7 +114,7 @@ public final class ConfigCatalog {
 
         put(FPS, of("display", "fps", STRING, "Window rendering limit: AUTO follows display refresh (region rate if unknown), or a positive integer; gameplay and audio stay at 50/60 Hz"));
         put(DISPLAY_INTERPOLATION, of("display", "interpolation", BOOL,
-                "Render-only motion interpolation above the region rate; "
+                "Render-only motion interpolation above the region rate and at fractional Game Speed in levels; "
                 + "adds up to one tick of visual latency; recordings and screenshots stay exact"));
 
         // ui: presentation language never changes persisted keys or game text.
@@ -281,7 +279,7 @@ public final class ConfigCatalog {
         put(CROSS_GAME_FEATURES_ENABLED, of("crossGame", "enabled", BOOL,
                 "Enable cross-game feature donation (e.g. S2 sprites in S1)"));
         put(CROSS_GAME_SOURCE, ofEnum("crossGame", "source",
-                "Donor game for cross-game features", Set.copyOf(StockGameCatalog.cartridgeCodes())));
+                "Donor game for cross-game features", Set.copyOf(StockGameCatalog.stockCodes())));
 
         // launch (per-game master-title profile defaults)
         put(LAUNCH_CD_REWIND, ofEnum("launch.cd", "rewind",
@@ -292,10 +290,10 @@ public final class ConfigCatalog {
                 "Sonic CD debug tools: global follows debug.flags.debugView, or on/off", LAUNCH_TOGGLE_VALUES));
         put(LAUNCH_CD_ASPECT, ofEnum("launch.cd", "aspect",
                 "Default Sonic CD launch profile: display aspect override", LAUNCH_ASPECT_VALUES));
-        put(LAUNCH_CD_MAIN_CHARACTER, ofEnum("launch.cd", "mainCharacter",
-                "Default Sonic CD launch profile: main character", LAUNCH_MAIN_CHARACTER_VALUES));
-        put(LAUNCH_CD_SIDEKICK, ofEnum("launch.cd", "sidekick",
-                "Default Sonic CD launch profile: sidekick character", LAUNCH_SIDEKICK_VALUES));
+        put(LAUNCH_CD_MAIN_CHARACTER, of("launch.cd", "mainCharacter", STRING,
+                "Default Sonic CD launch profile: main character"));
+        put(LAUNCH_CD_SIDEKICK, of("launch.cd", "sidekick", STRING,
+                "Default Sonic CD launch profile: sidekicks in follow order"));
 
         put(LAUNCH_S1_REWIND, ofEnum("launch.s1", "rewind",
                 "Sonic 1 live rewind: global follows rewind.liveEnabled, or on/off", LAUNCH_TOGGLE_VALUES));
@@ -305,10 +303,10 @@ public final class ConfigCatalog {
                 "Sonic 1 debug tools: global follows debug.flags.debugView, or on/off", LAUNCH_TOGGLE_VALUES));
         put(LAUNCH_S1_ASPECT, ofEnum("launch.s1", "aspect",
                 "Default Sonic 1 launch profile: display aspect override", LAUNCH_ASPECT_VALUES));
-        put(LAUNCH_S1_MAIN_CHARACTER, ofEnum("launch.s1", "mainCharacter",
-                "Default Sonic 1 launch profile: main character", LAUNCH_MAIN_CHARACTER_VALUES));
-        put(LAUNCH_S1_SIDEKICK, ofEnum("launch.s1", "sidekick",
-                "Default Sonic 1 launch profile: sidekick character", LAUNCH_SIDEKICK_VALUES));
+        put(LAUNCH_S1_MAIN_CHARACTER, of("launch.s1", "mainCharacter", STRING,
+                "Default Sonic 1 launch profile: main character"));
+        put(LAUNCH_S1_SIDEKICK, of("launch.s1", "sidekick", STRING,
+                "Default Sonic 1 launch profile: sidekicks in follow order"));
 
         put(LAUNCH_S2_REWIND, ofEnum("launch.s2", "rewind",
                 "Sonic 2 live rewind: global follows rewind.liveEnabled, or on/off", LAUNCH_TOGGLE_VALUES));
@@ -318,10 +316,10 @@ public final class ConfigCatalog {
                 "Sonic 2 debug tools: global follows debug.flags.debugView, or on/off", LAUNCH_TOGGLE_VALUES));
         put(LAUNCH_S2_ASPECT, ofEnum("launch.s2", "aspect",
                 "Default Sonic 2 launch profile: display aspect override", LAUNCH_ASPECT_VALUES));
-        put(LAUNCH_S2_MAIN_CHARACTER, ofEnum("launch.s2", "mainCharacter",
-                "Default Sonic 2 launch profile: main character", LAUNCH_MAIN_CHARACTER_VALUES));
-        put(LAUNCH_S2_SIDEKICK, ofEnum("launch.s2", "sidekick",
-                "Default Sonic 2 launch profile: sidekick character", LAUNCH_SIDEKICK_VALUES));
+        put(LAUNCH_S2_MAIN_CHARACTER, of("launch.s2", "mainCharacter", STRING,
+                "Default Sonic 2 launch profile: main character"));
+        put(LAUNCH_S2_SIDEKICK, of("launch.s2", "sidekick", STRING,
+                "Default Sonic 2 launch profile: sidekicks in follow order"));
 
         put(LAUNCH_S3K_REWIND, ofEnum("launch.s3k", "rewind",
                 "Sonic 3&K live rewind: global follows rewind.liveEnabled, or on/off", LAUNCH_TOGGLE_VALUES));
@@ -331,10 +329,10 @@ public final class ConfigCatalog {
                 "Sonic 3&K debug tools: global follows debug.flags.debugView, or on/off", LAUNCH_TOGGLE_VALUES));
         put(LAUNCH_S3K_ASPECT, ofEnum("launch.s3k", "aspect",
                 "Default Sonic 3&K launch profile: display aspect override", LAUNCH_ASPECT_VALUES));
-        put(LAUNCH_S3K_MAIN_CHARACTER, ofEnum("launch.s3k", "mainCharacter",
-                "Default Sonic 3&K launch profile: main character", LAUNCH_MAIN_CHARACTER_VALUES));
-        put(LAUNCH_S3K_SIDEKICK, ofEnum("launch.s3k", "sidekick",
-                "Default Sonic 3&K launch profile: sidekick character", LAUNCH_SIDEKICK_VALUES));
+        put(LAUNCH_S3K_MAIN_CHARACTER, of("launch.s3k", "mainCharacter", STRING,
+                "Default Sonic 3&K launch profile: main character"));
+        put(LAUNCH_S3K_SIDEKICK, of("launch.s3k", "sidekick", STRING,
+                "Default Sonic 3&K launch profile: sidekicks in follow order"));
 
         // discord
         put(DISCORD_RICH_PRESENCE_ENABLED, of("discord", "enabled", BOOL,

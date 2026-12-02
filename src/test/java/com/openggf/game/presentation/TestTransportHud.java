@@ -137,6 +137,26 @@ class TestTransportHud {
     }
 
     @Test
+    void pausePromptFitsLongBindingsAndKeepsTheHoldMeterInsideItsLane() {
+        String note = "MUTATORS: HOLD KEYPAD ENTER";
+        var prompt = new TransportHud.Message(TransportHud.Status.PAUSE, "PAUSE", "", note, -1);
+        var holding = new TransportHud.Message(TransportHud.Status.PAUSE, "PAUSE", "", note, 50);
+        for (int width : new int[] {320, 400}) {
+            for (var slot : new TransportHud.Placement[] {
+                    TransportHud.Placement.TOP_RIGHT, TransportHud.Placement.TOP_RIGHT_SECOND}) {
+                var idle = TransportHud.layout(text, width, slot, prompt);
+                var filled = TransportHud.layout(text, width, slot, holding);
+                assertEquals(note, filled.note());
+                assertEquals(idle.width(), filled.width());
+                assertEquals(idle.height() + 3, filled.height());
+                assertEquals(idle.y(), filled.y());
+                assertTrue(filled.x() > com.openggf.game.MenuChrome.GAMEPLAY_HUD_RIGHT + (width - 320) / 2);
+                assertTrue(filled.y() + filled.height() < 64);
+            }
+        }
+    }
+
+    @Test
     void backingAndTransportGlyphFlushBeforeTextAndBatchClosesOnFailure() {
         var graphics = mock(GraphicsManager.class);
         var renderer = mock(PixelFontTextRenderer.class);

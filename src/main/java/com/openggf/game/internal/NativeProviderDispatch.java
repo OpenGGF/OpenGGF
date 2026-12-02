@@ -31,23 +31,33 @@ public final class NativeProviderDispatch {
     public static boolean matchesNative(Object provider, Class<?> nativeType,
             String methodName, Class<?>... parameters) {
         requireEngineCaller();
+        var source = source(provider);
+        if (source == null || source.getClass() != nativeType
+                || nativeType.getClassLoader() != NativeProviderDispatch.class.getClassLoader()) return false;
+        try {
+            return nativeType.getMethod(methodName, parameters).getDeclaringClass() == nativeType;
+        } catch (NoSuchMethodException missing) {
+            return false;
+        }
+    }
+
+    /** Prove that the selected provider projects a source the engine already owns. */
+    public static boolean hasSource(Object provider, Object expected) {
+        requireEngineCaller();
+        return expected != null && source(provider) == expected;
+    }
+
+    private static Object source(Object provider) {
+        if (provider == null || !Proxy.isProxyClass(provider.getClass())) return provider;
         var visited = new IdentityHashMap<Object, Boolean>();
         for (int depth = 0; provider != null && depth < 32; depth++) {
-            if (visited.put(provider, Boolean.TRUE) != null) return false;
-            if (!Proxy.isProxyClass(provider.getClass())) {
-                if (provider.getClass() != nativeType
-                        || nativeType.getClassLoader() != NativeProviderDispatch.class.getClassLoader()) return false;
-                try {
-                    return nativeType.getMethod(methodName, parameters).getDeclaringClass() == nativeType;
-                } catch (NoSuchMethodException missing) {
-                    return false;
-                }
-            }
+            if (visited.put(provider, Boolean.TRUE) != null) return null;
+            if (!Proxy.isProxyClass(provider.getClass())) return provider;
             InvocationHandler handler = Proxy.getInvocationHandler(provider);
-            if (handler.getClass() != PublishedHandler.class) return false;
+            if (handler.getClass() != PublishedHandler.class) return null;
             provider = ((PublishedHandler) handler).source;
         }
-        return false;
+        return null;
     }
 
     private static Class<?> requireEngineCaller() {

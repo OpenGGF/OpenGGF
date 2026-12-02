@@ -550,16 +550,16 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         ObjectServices svc = tryServices();
         if (svc != null && svc.camera() != null) {
             // Publishing the target and installing its native worker are one
-            // operation; prevent Camera's ordinary two-pixel boundary easing
-            // from racing the lower-slot Obj_IncLevEndXGradual allocation.
+            // operation; the allocated worker owns boundary easing even if
+            // its slot was already visited this frame.
             svc.camera().claimCustomMaxXBoundaryEasing();
             svc.camera().setMaxXTarget((short) 0x6000);
-            // loc_75356 uses AllocateObject (not AllocateObjectAfterCurrent)
-            // for loc_75E1A after publishing the $6000 target.
+            // loc_75356 uses AllocateObject for loc_75E1A after publishing
+            // the $6000 target. The allocated slot determines its first dispatch.
             // That worker owns Camera_max_X_pos and advances it by $4000 in
             // 16.16 fixed point until Camera_stored_max_X_pos is reached
             // (sonic3k.asm:155782-155790, 156823-156840).
-            spawnFreeChild(() -> new S3kIncLevelEndXGradualInstance(state.x, state.y, true));
+            spawnFreeChild(() -> new S3kIncLevelEndXGradualInstance(state.x, state.y));
         }
     }
 

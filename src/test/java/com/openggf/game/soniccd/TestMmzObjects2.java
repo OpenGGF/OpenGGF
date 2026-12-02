@@ -2,6 +2,10 @@ package com.openggf.game.soniccd;
 
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
+import com.openggf.game.rewind.RewindSnapshotDiff;
+import com.openggf.game.rewind.identity.RewindIdentityTable;
+import com.openggf.game.rewind.schema.RewindCaptureContext;
+import com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.DynamicObjectEntry;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.SessionManager;
@@ -34,11 +38,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -225,6 +232,65 @@ class TestMmzObjects2 {
         runner.stepIdleFrames(0x1E);
         assertEquals(0x16, body.routine(), "Routine14 falls into Routine16 (:434-440)");
         assertEquals(3, live(0x23).size());
+
+        // Advance into the fuse animation, then force cold reconstruction of all three actors.
+        runner.stepIdleFrames(17);
+        var manager = GameServices.level().getObjectManager();
+        var registry = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+        var fuseSnapshot = registry.capture();
+        var whileFuseBurns = bigbomEntries();
+        runner.stepIdleFrames(154);
+        var afterExplosion = bigbomEntries();
+        assertTrue(afterExplosion.stream().anyMatch(entry -> entry.spawn().subtype() == 6), "explosion");
+        assertTrue(afterExplosion.stream().anyMatch(entry -> entry.spawn().subtype() == 8), "debris");
+        var explosionSnapshot = registry.capture();
+
+        manager.setRewindInPlaceRestoreEnabledForTest(false);
+        registry.restore(fuseSnapshot);
+        MmzBigbom restoredBody = (MmzBigbom) live(0x23).stream()
+                .filter(o -> o.getSpawn().subtype() == 2).findFirst().orElseThrow();
+        assertNotSame(body, restoredBody);
+        assertBigbomEntries(whileFuseBurns);
+        runner.stepIdleFrames(154);
+        assertBigbomEntries(afterExplosion);
+
+        // The controller and body retire before the last debris and explosion graphics.
+        runner.stepIdleFrames(20);
+        var detachedParts = bigbomEntries();
+        assertTrue(detachedParts.stream().anyMatch(entry -> entry.spawn().subtype() == 6), "explosion still active");
+        assertFalse(detachedParts.stream().anyMatch(entry -> entry.spawn().subtype() <= 2), "controller and body retired");
+        var detachedSnapshot = registry.capture();
+        registry.restore(explosionSnapshot);
+        assertBigbomEntries(afterExplosion);
+        registry.restore(detachedSnapshot);
+        assertBigbomEntries(detachedParts);
+    }
+
+    @Test
+    void bigbomRestoreRejectsSnapshotWithMissingBodyIdentity() throws Exception {
+        boot(CdStagePayload.R82A);
+        MmzBigbom controller = add(new MmzBigbom(at(0x08, -0x40, 0x23, 0)));
+        runner.stepIdleFrames(1);
+        var manager = GameServices.level().getObjectManager();
+        var state = controller.captureRewindState(manager.captureIdentityContext());
+        var bodyEntry = bigbomEntries().stream().filter(entry -> entry.spawn().subtype() == 2)
+                .findFirst().orElseThrow();
+        var absentBody = RewindCaptureContext.withIdentityTable(new RewindIdentityTable());
+        var target = new MmzBigbom(controller.getSpawn());
+
+        var failure = assertThrows(IllegalStateException.class, () -> target.restoreRewindState(state, absentBody));
+        assertTrue(failure.getMessage().contains("Missing required object reference"), failure::getMessage);
+        assertTrue(failure.getMessage().contains(bodyEntry.objectId().toString()), failure::getMessage);
+    }
+
+    private List<DynamicObjectEntry> bigbomEntries() {
+        return GameServices.level().getObjectManager().rewindSnapshottable().capture().dynamicObjects().stream()
+                .filter(entry -> entry.spawn().objectId() == 0x23)
+                .sorted(Comparator.comparingInt(DynamicObjectEntry::slotIndex)).toList();
+    }
+
+    private void assertBigbomEntries(List<DynamicObjectEntry> expected) {
+        assertEquals(List.of(), RewindSnapshotDiff.diffKey("bigbom", expected, bigbomEntries()));
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
+import com.openggf.game.sonic3k.objects.Sonic3kSpinContact;
 import com.openggf.level.WaterSystem;
 import com.openggf.level.objects.EnemyDefeatBounce;
 import com.openggf.level.objects.ObjectSpawn;
@@ -17,6 +18,7 @@ import com.openggf.level.objects.TouchResponseListener;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /**
@@ -84,6 +86,7 @@ public final class MegaChopperBadnikInstance extends AbstractS3kBadnikInstance
     private AbstractPlayableSprite pendingMainPlayer;
     private AbstractPlayableSprite pendingSidekickPlayer;
     private AbstractPlayableSprite capturedPlayer;
+    private boolean capturedUsingControllerTwo;
     private int childDx;
     private int childDy;
     private int carryFacingBit;
@@ -315,9 +318,8 @@ public final class MegaChopperBadnikInstance extends AbstractS3kBadnikInstance
         if (capturedPlayer.isDebugMode()
                 || capturedPlayer.getDead()
                 || capturedPlayer.isHurt()
-                || capturedPlayer.getAnimationId() == Sonic3kAnimationIds.ROLL.id()
-                || capturedPlayer.getAnimationId() == Sonic3kAnimationIds.SPINDASH.id()
-                || processShakeEscape(capturedPlayer)) {
+                || Sonic3kSpinContact.isRollOrCharge(capturedPlayer)
+                || processShakeEscape()) {
             startReleasedFlight();
             return;
         }
@@ -406,6 +408,7 @@ public final class MegaChopperBadnikInstance extends AbstractS3kBadnikInstance
     private void enterCarry(AbstractPlayableSprite player, int selector) {
         state = State.CARRY;
         capturedPlayer = player;
+        capturedUsingControllerTwo = selector == PLAYER_SIDEKICK;
         if (selector == PLAYER_MAIN) {
             // MegaChopper_CheckCapture: only collision_property == 1 clears
             // Ctrl_1_logical, sets Ctrl_1_locked and bit 2 of $38(a0). A P2
@@ -473,20 +476,20 @@ public final class MegaChopperBadnikInstance extends AbstractS3kBadnikInstance
         capturedPlayer = null;
     }
 
-    private boolean processShakeEscape(AbstractPlayableSprite player) {
+    private boolean processShakeEscape() {
         shakeWindowTimer--;
         if (shakeWindowTimer < 0) {
             remainingShakeChanges = SHAKE_CHANGES_START;
             shakeWindowTimer = SHAKE_WINDOW_START;
         }
 
-        int directionBits = 0;
-        if (player.isLeftPressed()) {
-            directionBits |= 0x04;
-        }
-        if (player.isRightPressed()) {
-            directionBits |= 0x08;
-        }
+        // Check_LRControllerShake (sonic3k.asm:179972-179993) masks the low
+        // press byte of Ctrl_1/Ctrl_2, selected by MegaChopper_PlayerCtrlTable
+        // (sonic3k.asm:184557-184560), independently of the player's logical input.
+        ObjectServices svc = tryServices();
+        var sprites = svc == null ? null : svc.spriteManager();
+        int directionBits = sprites == null ? 0
+                : SpriteManagerInternalAccess.objectControllerPressed(sprites, capturedUsingControllerTwo) & 0x0C;
         if (directionBits == 0) {
             return false;
         }
@@ -628,9 +631,7 @@ public final class MegaChopperBadnikInstance extends AbstractS3kBadnikInstance
     }
 
     private boolean isPlayerAttackingRom(AbstractPlayableSprite player) {
-        if (player.getInvincibleFrames() > 0
-                || player.getAnimationId() == Sonic3kAnimationIds.SPINDASH.id()
-                || player.getAnimationId() == Sonic3kAnimationIds.ROLL.id()) {
+        if (player.getInvincibleFrames() > 0 || Sonic3kSpinContact.isRollOrCharge(player)) {
             return true;
         }
 

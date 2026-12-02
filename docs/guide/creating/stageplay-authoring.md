@@ -610,3 +610,44 @@ For CD observations, `romSha1` records the same verified source digest as native
 route identity, rather than the CUE sheet or container hash.
 This remains a bounded authoring preview; see the
 [validation record](../../architecture/validation/2026-11-16-sonic-cd-stageplay-editor.md).
+
+### Motion and takeoff goals
+
+A route manifest can use a `motion` goal to require a signed minimum velocity
+at a region. Set `speed` to `INERTIA` for ground speed or `HORIZONTAL` for X
+velocity. `minimumSpeed` is a raw 8.8 magnitude. Zero is treated as 1 so a
+stationary actor cannot satisfy a direction. `direction` is `LEFT` or
+`RIGHT` and refers to the signed velocity. Use `stance` to require
+`GROUNDED` or `AIRBORNE` at the destination.
+
+An airborne goal can supply `takeoffWindow` as a second
+`[left, top, right, bottom]` rectangle. The previous sample must be
+grounded in that window, and the current sample must be ascending and
+satisfy the destination. To qualify later airborne movement, follow the
+takeoff leg with another motion leg.
+
+The planner generates controller rows and replay checks the observed motion.
+The desktop and HUD editors still need structured controls for the speed
+source, threshold, direction, stance and takeoff window, plus a preview of
+both rectangles. The route manifest can express these goals now.
+
+Add an optional `landingRegion` rectangle to a motion goal with a
+`takeoffWindow` to keep that leg active until the resulting flight lands.
+Touching down outside the rectangle requires a fresh qualified takeoff. The
+planner tries the first eligible takeoff row and up to four later eligible rows
+with different jump holds. It ranks partial attempts by their progress toward
+the landing rectangle. Both editor forms will also need a landing rectangle
+control.
+
+### Target hit goals
+
+A `target-hit` leg uses the same object target as a defeat leg. It completes
+when that instance loses hit points or first reports defeat. An optional
+`hitPhase` also recognizes entry into that named provider phase, for example
+a switch reporting `pressed`. The object must be present on both sides of
+the input row in the same epoch. Spawning, disappearing, or selecting a
+different instance never counts as a hit.
+
+Search reuses the bounded encounter controller policies. Frozen replay
+checks the same state transition. A sequence can use one leg to hit a switch
+and another to damage the target it exposes.

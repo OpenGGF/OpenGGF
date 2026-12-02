@@ -52,7 +52,8 @@ class TestDezEndBossEncounter {
 
     private record Fixture(HeadlessTestFixture game,ObjectManager manager,DezEndBossInstance root) { }
     private Fixture boot() { return boot(320); }
-    private Fixture boot(int width) {
+    private Fixture boot(int width) { return boot(width, null); }
+    private Fixture boot(int width, AbstractObjectInstance earlierOccupant) {
         configureWidth(width);
         var game=HeadlessTestFixture.builder().withZoneAndAct(11,1)
                 .startPosition((short)0x34B0,(short)0x320).startPositionIsCentre().build();
@@ -61,6 +62,7 @@ class TestDezEndBossEncounter {
         camera.setMinX((short)0x3400); camera.setMaxX((short)0x34E0);
         camera.setMinY((short)0x218); camera.setMaxY((short)0x288);
         var manager=GameServices.level().getObjectManager();
+        if (earlierOccupant != null) manager.addDynamicObject(earlierOccupant);
         var root=new DezEndBossInstance(new ObjectSpawn(0x3510,0x200,0xA7,0,0,false,0));
         manager.addDynamicObject(root); return new Fixture(game,manager,root);
     }
@@ -127,16 +129,33 @@ class TestDezEndBossEncounter {
         f.game.stepIdleFrames(1); assertEquals(8,f.root.routineForTest());
         assertEquals(2,shield.stateForTest()); assertEquals(2,enemy.stateForTest());
     }
-    @Test void killingHitInheritsAttackWaitAndGravityClearerWinsOnItsNextPass() {
-        var f=boot(); patrol(f); sevenHits(f);
-        for(int i=0;i<100&&f.root.routineForTest()!=4;i++) f.game.stepIdleFrames(1);
-        assertEquals(4,f.root.routineForTest()); int before=f.root.timerForTest();
-        f.root.enemyContact(f.root.getX(),f.root.getY(),false,-1); f.game.stepIdleFrames(1);
-        assertEquals(0x85694,f.root.codePointer); assertEquals(before-1,f.root.timerForTest());
-        assertEquals(0,f.root.healthForTest());
-        assertEquals(1,f.manager.activeObjectsOfType(DezEndBossEscape.GravityClearer.class).size());
-        GameServices.gameState().setReverseGravityActive(true); f.game.stepIdleFrames(1);
+    @Test void killingHitResetsAttackWaitAndGravityClearerWinsOnItsNextPass() {
+        var earlierOccupant = new DezEndBossEscape.GravityClearer();
+        var f = boot(320, earlierOccupant);
+        int earlierSlot = earlierOccupant.getSlotIndex();
+        assertTrue(earlierSlot < f.root.getSlotIndex());
+        patrol(f);
+        sevenHits(f);
+        for (int i = 0; i < 100 && f.root.routineForTest() != 4; i++) f.game.stepIdleFrames(1);
+        assertEquals(4, f.root.routineForTest());
+        assertNotEquals(0x40, f.root.timerForTest(), "inheriting the attack timer must give a different delay");
+
+        f.manager.removeDynamicObject(earlierOccupant);
+        GameServices.gameState().setReverseGravityActive(true);
+        f.root.enemyContact(f.root.getX(), f.root.getY(), false, -1);
+        f.game.stepIdleFrames(1);
+
+        assertEquals(0x85694, f.root.codePointer);
+        assertEquals(0x3F, f.root.timerForTest());
+        assertEquals(0, f.root.healthForTest());
+        var clearers = f.manager.activeObjectsOfType(DezEndBossEscape.GravityClearer.class);
+        assertEquals(1, clearers.size());
+        assertEquals(earlierSlot, clearers.getFirst().getSlotIndex());
+        assertTrue(GameServices.gameState().isReverseGravityActive(), "the sprite walk has already passed the slot");
+
+        f.game.stepIdleFrames(1);
         assertFalse(GameServices.gameState().isReverseGravityActive());
+        assertEquals(0x3E, f.root.timerForTest());
         assertTrue((f.root.runtime().bossSignals()&1)!=0);
     }
     @org.junit.jupiter.params.ParameterizedTest

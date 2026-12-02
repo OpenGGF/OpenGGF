@@ -1,7 +1,9 @@
 package com.openggf.game.soniccd.objects.mmz;
 
+import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.common.CdAnimator;
+import com.openggf.game.soniccd.player.CdSonicAnimation;
 import com.openggf.game.soniccd.zones.mmz.MmzStageSignals;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
@@ -25,7 +27,8 @@ import java.util.List;
  * movement modes and block check ({@code btst #0,obj.var_2c(a0)}, objects/player.asm:290-299) and Metallic Madness's
  * touch routine returns (r8/player_object_collide.asm:3-7), so the player stays where the grab put it while animations
  * $33 and $34 (RotateBack, RotateFront) run to their change to 5. The release clears the bit and flips the player's facing
- * and tile priority. The bit is also {@link MmzStageSignals#revolveHold()}.
+ * and tile priority. The bit is also {@link MmzStageSignals#revolveHold()}. Cartridge donors show their idle pose over
+ * the same rotation interval.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzRevolveDoor extends MmzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
@@ -35,6 +38,8 @@ public final class MmzRevolveDoor extends MmzObject implements ReevaluatingSolid
     private static final int[] POLE_ANGLES = {0x40, 0x95, 0xEA, 0x00};
     /** cmpi.b #$33,oAnim(a6): the player's rotate animations start here. */
     private static final int ROTATE_ANIM = 0x33;
+    /** PlayerRotateBackAnim/PlayerRotateFrontAnim (anims/player.asm:381-391): eight frames at delay 3, then $FD. */
+    private static final int DONOR_ROTATION_UPDATES = 8 * (3 + 1) + 1;
 
     private final Role role;
     private int routine;
@@ -43,6 +48,7 @@ public final class MmzRevolveDoor extends MmzObject implements ReevaluatingSolid
     private int poleAngle;                       // oVar2D
     private int poleSaved;                       // oVar2E
     private boolean grabbed;                     // oVar2C bit 0
+    private int donorRotationRemaining;
     private CdAnimator animator;
     private boolean initialised;
 
@@ -129,14 +135,22 @@ public final class MmzRevolveDoor extends MmzObject implements ReevaluatingSolid
         com.openggf.sprites.NativePositionOps.writeXPosPreserveSubpixel(player, x);   // move.w obj.x(a0),obj.x(a6)
         player.setXSpeed((short) 0);
         player.setGSpeed((short) 0);
-        player.setAnimationId(stageLayer() != 0 ? ROTATE_ANIM + 1 : ROTATE_ANIM);
+        if (CrossGameFeatureProvider.isActive()) {
+            player.setAnimationId(CdSonicAnimation.IDLE);
+            donorRotationRemaining = DONOR_ROTATION_UPDATES;
+        } else {
+            player.setAnimationId(stageLayer() != 0 ? ROTATE_ANIM + 1 : ROTATE_ANIM);
+        }
         routine += 2;
     }
 
     /** RevolveDoorObject_0_Routine4 (objects/r8/revolve_door.asm:155-161). */
     private void rotating(AbstractPlayableSprite player) {
         animate();
-        if (player.getAnimationId() != 5) {                              // cmpi.b #5,oAnim(a6); bne sub_20B9F0
+        boolean finished = donorRotationRemaining > 0
+                ? --donorRotationRemaining == 0
+                : player.getAnimationId() == CdSonicAnimation.IDLE.id();
+        if (!finished) {                                                 // cmpi.b #5,oAnim(a6); bne sub_20B9F0
             solidObject(Entry.TOP);
             return;
         }
@@ -175,7 +189,7 @@ public final class MmzRevolveDoor extends MmzObject implements ReevaluatingSolid
         width = 0x28;
         yRadius = 8;
         tileWord = MmzObjectArt.REVOLVE_DOOR_TILE;
-        if (player.getAnimationId() < ROTATE_ANIM) return;
+        if (!playerIsRotating(player)) return;
         animate();
     }
 
@@ -189,14 +203,14 @@ public final class MmzRevolveDoor extends MmzObject implements ReevaluatingSolid
         yRadius = 0x50;
         tileWord = MmzObjectArt.REVOLVE_DOOR_TILE;
         mapFrame = 2;
-        int rotating = player.getAnimationId() >= ROTATE_ANIM ? 1 : 0;
+        boolean rotating = playerIsRotating(player);
         if (routine == 8) {
-            if (rotating == 0) return;
+            if (!rotating) return;
             routine += 2;
             poleSaved = (poleAngle + 0x80) & 0xFF;
         }
         if (routine == 0xA) {
-            if (rotating == 0) {
+            if (!rotating) {
                 routine -= 2;
                 poleAngle = poleSaved;
             } else {
@@ -208,6 +222,14 @@ public final class MmzRevolveDoor extends MmzObject implements ReevaluatingSolid
         }
         x = (centreX + ((TrigLookupTable.cosHex(poleAngle) * 0x18) >> 8)) & 0xFFFF;
         priority = (poleAngle & 0x80) != 0 ? 1 : 4;
+    }
+
+    private boolean playerIsRotating(AbstractPlayableSprite player) {
+        if (CrossGameFeatureProvider.isActive()) {
+            MmzStageSignals signals = signals();
+            return signals != null && signals.revolveHold();
+        }
+        return player.getAnimationId() >= ROTATE_ANIM;
     }
 
     private void animate() {

@@ -4,6 +4,7 @@ import com.openggf.camera.Camera;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.sprites.NativePositionOps;
+import com.openggf.level.LevelReloadPreparationAccess;
 import com.openggf.level.LevelContinuationCarry;
 import java.io.IOException;
 
@@ -371,6 +372,8 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
         } catch (IOException failure) {
             throw new IllegalStateException("Cannot queue the Lava Reef act 2 secondary art", failure);
         }
+        LevelReloadPreparationAccess.prepareResidentActTransition(levelManager(),
+                Sonic3kZoneIds.ZONE_LRZ, 1, null, false);
         applyPlc(ACT2_PLC);
         lrz.setBackgroundRoutine(BG_STAGE_ACT_CHANGE);
     }

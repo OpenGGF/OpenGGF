@@ -8,6 +8,15 @@ import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 final class Sonic3kLevelStartCamera {
     private Sonic3kLevelStartCamera() { }
 
+    /** Get_LevelSizeStart loc_1BEC6 (sonic3k.asm:38228-38251). */
+    static void initializeIcz1Tails(Camera camera) {
+        camera.setMinX((short) 0x35A0);
+        camera.setMinY((short) 0x200);
+        camera.setX((short) com.openggf.camera.NativeViewportFraming.visibleLeft(0x36F0, camera.getWidth()));
+        camera.setY((short) 0x200);
+        camera.copyLivePositionToScreenEventWords();
+    }
+
     static void initialize(Camera camera, int playerX, int playerY, boolean knuckles,
                            int zone, int act, boolean checkpoint) {
         initialize(camera, playerX, playerY, knuckles, zone, act, checkpoint, false);

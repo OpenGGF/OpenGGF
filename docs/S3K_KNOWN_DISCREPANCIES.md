@@ -1045,10 +1045,11 @@ either skips dispatch or replaces the copied entries with fresh input.
 Original Sonic 3 therefore drops the old requests, including a stop byte
 consumed by the chant. Sonic & Knuckles omits the two transfers.
 
-The production audio session models request survival at transport entry and
-exit. `TestSonic3kCartridgeAudio` checks natural completion, explicit stop,
-rewind, and the Sonic & Knuckles and locked-on controls. The engine accepts
-input at presentation boundaries and renders the DAC byte cadence. The exact
+Before those transfers, `zPlaySegaSound` (Sound/Z80 Sound Driver.asm:2703-2719)
+stops active music and SFX in both drivers. `TestSonic3kCartridgeAudio` checks
+the entry stop on all three cartridge profiles, plus request survival at
+natural completion, explicit stop, and rewind. The engine accepts input at
+presentation boundaries and renders the DAC byte cadence. The exact
 ordering of a 68000 mailbox write, DAC byte, and V-INT inside a presentation
 interval remains outside the engine's timing model.
 
@@ -1663,11 +1664,13 @@ closed by raw animation publication. No whole-world/guard/native certificate.
 
 **Kind:** Other
 
-The Mega continuous replay still loses ownership of its AIZ2 source at BK2
-cursor 25811, when the level reloads into generation 11. Segment 8 first
-diverges at row 1168 (`player_animation_id`) at the
-[documented glide-rebound contact](architecture/validation/levels/s3k-aiz2.md#ordinary-boss-glide-rebound--2026-11-07).
-The replay has yet to reach HCZ through this return.
+The Mega continuous replay loses ownership of its AIZ2 source at BK2 cursor
+27480, when the level reloads into generation 11. Segment 8 first diverges
+at row 1911 (`rings`, ROM 1 / engine 0). The ordinary boss glide correction
+clears the former row 1168 animation error and every error in the shared
+segment 8 prefix. The ring mismatch and later stop remain open before HCZ.
+The owner of the row 1911 rings mismatch has yet to be assessed.
+See the [matched replay](status/trace-frontier-log.md#2026-11-29--mega-aiz2-ordinary-boss-glide-rebound).
 
 The [AIZ2 head-init evidence](architecture/validation/levels/s3k-aiz2.md#native-aiz2-boss-head-art-2026-11-22) records the closed queue window.
 The [glide and native-P2 component record](status/trace-frontier-log.md#2026-10-18--root-composes-player-owned-glide-and-native-p2-hurt-tails)

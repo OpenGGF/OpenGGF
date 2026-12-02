@@ -1,9 +1,12 @@
 package com.openggf.game.sonic3k.objects.badniks;
 
+import com.openggf.game.GameStateManager;
 import com.openggf.game.PlayableEntity;
 import com.openggf.level.objects.*;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
+import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
+import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.*;
 import org.mockito.MockedStatic;
 import java.util.ArrayList;
@@ -19,9 +22,11 @@ class TestSozBadnikFamilies {
         AbstractObjectInstance.updateCameraBounds(0, 0, 4096, 4096, 0);
         ObjectManager manager = mock(ObjectManager.class);
         doAnswer(call -> { children.add(call.getArgument(0)); return null; }).when(manager).addDynamicObjectAfterCurrent(any());
+        var gameState = new GameStateManager();
         services = new StubObjectServices() {
             @Override public ObjectManager objectManager() { return manager; }
             @Override public ObjectPlayerQuery playerQuery() { return new ObjectPlayerQuery(()->null,List::of); }
+            @Override public GameStateManager gameState() { return gameState; }
         };
     }
     @AfterEach void reset() { AbstractObjectInstance.resetCameraBoundsForTests(); }
@@ -129,5 +134,30 @@ class TestSozBadnikFamilies {
         assertEquals(SolidObjectParams.of(35,16,17),((SolidObjectProvider)children.get(0)).getSolidParams());
         rock.setDestroyed(true); childrenTick(20,target);
         assertTrue(children.stream().allMatch(AbstractObjectInstance::isDestroyed));
+    }
+
+    @Test void rocknRejectsForeignPoseNineAndStillRequiresGroundedRoll() {
+        var rock = new RocknBadnikInstance(spawn(0x96, 0, 0));
+        init(rock);
+        childrenTick(1, null);
+        var player = new TestablePlayableSprite("sonic", (short) 200, (short) 200);
+        player.setAnimationProfile(new ScriptedVelocityAnimationProfile().setSpindashAnimId(2));
+        player.setAnimationId(9);
+        for (int frame = 2; frame <= 19; frame++) {
+            rock.update(frame, player);
+            childrenTick(frame, player);
+        }
+        assertEquals(0xD9, rock.getCollisionFlags());
+        assertFalse(rock.isDestroyed());
+
+        player.setRolling(true);
+        player.setAnimationId(3);
+        player.setAir(true);
+        rock.update(20, player);
+        assertFalse(rock.isDestroyed());
+
+        player.setAir(false);
+        rock.update(21, player);
+        assertTrue(rock.isDestroyed());
     }
 }

@@ -739,7 +739,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         activeCustomZonePaletteBridge = null;
         Level loaded = gameModule != null ? gameModule.loadLevelOverride(levelIndex) : null;
         PreparedLevelBuild prepared = loaded == null ? preparedLoads.takeReload(this, levelIndex) : null;
-        discardPreparedLevelLoad();
+        preparedLoads.preparer.finishFullLoad();
         if (loaded == null) {
             loaded = prepared != null
                     ? ((PreparableLevelLoader) game).installPreparedLevel(prepared)
@@ -776,9 +776,20 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         return preparedLoads.prepareActTransition(this, zone, act, mutationKey);
     }
 
+    /** Starts a ROM-only build for a transition that retains unwritten predecessor definitions. */
+    boolean prepareResidentActTransitionLevelLoad(int zone, int act, String mutationKey,
+                                                         boolean omitSecondaryLevelPlc) {
+        return preparedLoads.prepareResidentActTransition(this, zone, act, mutationKey, omitSecondaryLevelPlc);
+    }
+
     /** See {@link LevelPreparedLoads#prepareReload}: a death respawn's fade has started. */
     boolean prepareCurrentLevelReload() {
         return preparedLoads.prepareReload(this);
+    }
+
+    /** Starts the destination build while a committed zone entry fades out. */
+    void prepareZoneEntry(int zone, int act) {
+        preparedLoads.prepareZoneEntry(this, zone, act);
     }
 
     /** Drops any level build prepared for a transition that will no longer happen. */
@@ -814,11 +825,13 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 ? deferredResources : DeferredLevelResourceTracker.none();
         Level loaded = gameModule != null ? gameModule.loadLevelOverride(levelIndex) : null;
         PreparedLevelBuild prepared = null;
-        if (loaded != null || activeDeferredResources.hasExplicitPolicy()) {
+        if (loaded != null) {
             discardPreparedLevelLoad();
-        }
-        if (loaded == null) {
-            if (activeDeferredResources.hasExplicitPolicy()
+        } else {
+            prepared = preparedLoads.takeActTransition(this, levelIndex, mutationKey, activeDeferredResources);
+            if (prepared != null) {
+                loaded = ((PreparableLevelLoader) game).installPreparedLevel(prepared);
+            } else if (activeDeferredResources.hasExplicitPolicy()
                     && game instanceof DeferredLevelResourceLoader loader) {
                 loaded = loader.loadLevelWithDeferredResources(levelIndex, activeDeferredResources);
             } else {
@@ -826,10 +839,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                     throw new IllegalStateException(
                             game.getIdentifier() + " does not support deferred level resources");
                 }
-                prepared = preparedLoads.takeActTransition(this, levelIndex, mutationKey);
-                loaded = prepared != null
-                        ? ((PreparableLevelLoader) game).installPreparedLevel(prepared)
-                        : game.loadLevel(levelIndex);
+                loaded = game.loadLevel(levelIndex);
             }
         }
         loaded = gameModule == null ? loaded : java.util.Objects.requireNonNull(gameModule.transformDecodedLevel(loaded), "Decoded level transform");
@@ -2924,6 +2934,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         lostRingSpawnCoordinator.queue(player, frameCounter, false);
     }
 
+    void spawnLostRingsFromNativePlayerTouch(AbstractPlayableSprite player, int frameCounter) {
+        lostRingSpawnCoordinator.spawnFromNativePlayerTouch(player, frameCounter);
+    }
+
     public void spawnLostRingsWithDeferredOwner(AbstractPlayableSprite player, int frameCounter) {
         lostRingSpawnCoordinator.queue(player, frameCounter, true);
     }
@@ -3647,8 +3661,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             boolean showTitleCard, LevelLoadMode loadMode, boolean runtimeReload,
             boolean titleCardRequiredInHeadlessMode, boolean queueFreshLevelRuntimeArt,
             com.openggf.game.LevelLoadCause loadCause) {
-        // A reload prepared during the fade stays for this load's LoadLevelData step,
-        // which installs it only if a synchronous load would use the same inputs.
+        // A full load prepared during the fade stays for LoadLevelData, which
+        // installs it only if the synchronous load would use the same inputs.
         preparedLoads.preparer.discardUnless(LevelLoadPreparer.Purpose.RELOAD);
         // BEGIN HCZ1_DIRECT_FF_OUTER_LOAD_BEGIN: profile success does not certify this later tail.
         boolean plcOuterLoadCompleted = false;

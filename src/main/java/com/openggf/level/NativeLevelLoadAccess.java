@@ -47,6 +47,14 @@ public final class NativeLevelLoadAccess {
         resume(level);
         return true;
     }
+    public static boolean resumeBeforeGameplay(LevelManager level) {
+        if (state(level).pending == null
+                || !(profile(level) instanceof com.openggf.game.internal.NativeFreshLevelLoadProfile owner)
+                || !owner.resumesPendingLoadBeforeGameplay()) return false;
+        resume(level);
+        return true;
+    }
+
     /** Zero-routine interrupt semantics shared by actual S1 initialization owners. */
     public static void serviceZeroRoutineInitializationVInt(LevelManager level) {
         var objects = level.getObjectManager();

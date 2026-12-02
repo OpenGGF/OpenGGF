@@ -16,6 +16,11 @@ import java.util.function.Supplier;
 
 /** Internal native gameplay seams; deliberately outside the creator API. */
 public final class ObjectManagerInternalAccess {
+    /** Whether dynamic allocations can interleave with the current object-slot dispatch. */
+    public static boolean isDispatchingObjectSlots(ObjectManager manager) {
+        return manager.isDispatchingObjectSlots();
+    }
+
     public static void swapNativePlaneSwitcherPlayers(ObjectManager manager, ObjectSpawn spawn,
             com.openggf.game.PlayableEntity first, com.openggf.game.PlayableEntity second) {
         var owner = manager.nativeTeleportPlaneSwitcherState();
@@ -55,9 +60,16 @@ public final class ObjectManagerInternalAccess {
 
     /** Debug placement reserves an ordinary runtime slot before calling the live factory. */
     public static boolean placeDebugObject(ObjectManager manager, ObjectSpawn spawn) {
+        return placeDebugObject(manager, spawn, object -> { });
+    }
+
+    public static boolean placeDebugObject(ObjectManager manager, ObjectSpawn spawn,
+                                           java.util.function.Consumer<ObjectInstance> initialize) {
         return manager.createDynamicObjectWithReservedSlot(() -> {
             ObjectInstance object = manager.objectCallbacks().construct(spawn, () -> manager.registry.create(spawn));
-            return object instanceof PlaceholderObjectInstance ? null : object;
+            if (object == null || object instanceof PlaceholderObjectInstance) return null;
+            initialize.accept(object);
+            return object;
         }) != null;
     }
 
