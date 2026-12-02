@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.game.GameMode;
-import com.openggf.game.GameServices;
 import com.openggf.game.GameModule;
 import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.game.soniccd.CdDiscDataSource;
@@ -17,7 +16,6 @@ import com.openggf.game.soniccd.title.CdTitleScreen;
 import com.openggf.game.soniccd.program.CdProgramFlow;
 import com.openggf.game.soniccd.CdNativeFile;
 import com.openggf.game.soniccd.CdStageDemo;
-import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.special.CdSpecialStageResults;
 import com.openggf.game.soniccd.special.CdSpecialStageResultsSetup;
@@ -455,11 +453,8 @@ public final class CdRunReplaySession {
                     + "; expected " + next.mode() + " first iteration at BK2 row " + expectedRow);
         }
         if (next.stage() != null) {
-            next.stage().validateLoadedStage();
-            if (isAttractDemo() && (!(GameServices.level().getCurrentLevel() instanceof CdLevel level)
-                    || level.demo() != CdStageDemo.R11A)) {
-                throw new IllegalStateException("Production did not enter the verified DEMO11A program");
-            }
+            if (isAttractDemo()) next.stage().validateLoadedDemo(CdStageDemo.R11A);
+            else next.stage().validateLoadedStage();
         }
         segment++;
         return true;

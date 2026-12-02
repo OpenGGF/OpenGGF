@@ -251,6 +251,7 @@ class TestSonicCdRunChain {
                 DynamicTest.dynamicTest("attract-demo", () -> replayCampaign(run, attractDisc())),
                 DynamicTest.dynamicTest("demo identity", () -> rejectsAlteredDemoEdge(run, true)),
                 DynamicTest.dynamicTest("demo return row", () -> rejectsAlteredDemoEdge(run, false)),
+                DynamicTest.dynamicTest("demo load count", () -> rejectsAlteredDemoCount(run)),
                 DynamicTest.dynamicTest("demo returning title observation", () -> {
                     Path altered = temporaryDirectory.resolve("demo-altered-title");
                     copyRun(run, altered);
@@ -300,6 +301,26 @@ class TestSonicCdRunChain {
         assertTrue(failure.getMessage().contains(identity
                 ? "verified attract service at ordinal 3"
                 : "attract run requires demo and returning TITLEM"), failure::getMessage);
+    }
+
+    private void rejectsAlteredDemoCount(Path run) throws Exception {
+        Path altered = temporaryDirectory.resolve("demo-altered-count");
+        copyRun(run, altered);
+        Path payload = altered.resolve("hardware_timing.jsonl.gz");
+        List<String> rows;
+        try (var reader = TraceFiles.openReader(payload)) {
+            rows = new ArrayList<>(reader.lines().toList());
+        }
+        var count = (ObjectNode) new ObjectMapper().readTree(rows.get(4));
+        assertEquals("stage_load_interrupt_count", count.path("event").textValue());
+        count.put("routine_zero_count", count.path("routine_zero_count").intValue() + 1);
+        rows.set(4, count.toString());
+        try (var output = new GZIPOutputStream(Files.newOutputStream(payload))) {
+            output.write((String.join("\n", rows) + "\n").getBytes(StandardCharsets.UTF_8));
+        }
+        var failure = assertThrows(AssertionError.class, () -> replayCampaign(altered, attractDisc()));
+        assertTrue(failure.getMessage().contains("R11A first completed stage clock at BK2 row 11012"),
+                failure::getMessage);
     }
 
     private static Path attractDisc() throws IOException {
