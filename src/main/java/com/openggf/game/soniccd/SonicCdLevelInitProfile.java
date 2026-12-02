@@ -71,6 +71,8 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
         var runtime = SessionManager.getCurrentGameplayMode();
         if (runtime == null || !context.isIncludePostLoadAssembly()
                 || context.getLoadMode() != LevelLoadMode.FULL
+                // .DoReset (scddisasm/src/Level/Main.asm:388-395) restarts the resident MMD.
+                || context.getLoadCause() == com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD
                 || runtime.hardwareTiming().admissionPolicyFor(HardwareWorkKind.DISC_WORK)
                     != HardwareReadinessAdmissionPolicy.RECORDED) return null;
 
@@ -83,11 +85,12 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
         var entry = new StageEntry();
         preparation.add(new InitStep("PrepareCdStageEntry", "IPX RunMMD through Level_MainLoop's first VSync",
                 () -> {
-                    if (!(context.getLevel() instanceof CdLevel level) || level.demo() != null) {
-                        throw new IllegalStateException("Expected a prepared disc-backed campaign stage");
+                    if (!(context.getLevel() instanceof CdLevel level)) {
+                        throw new IllegalStateException("Expected a prepared disc-backed stage");
                     }
                     try {
-                        var program = disc.get().assets().entry(level.payload().file());
+                        var file = level.demo() == null ? level.payload().file() : level.demo().file();
+                        var program = disc.get().assets().entry(file);
                         entry.handle = timing.submit(CdDiscWork.resolve(program,
                                 DiscWorkRole.RUN_MMD).preparedDiscWorkSubmission());
                     } catch (IOException failure) {

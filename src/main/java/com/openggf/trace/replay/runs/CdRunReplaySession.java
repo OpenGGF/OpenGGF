@@ -9,6 +9,7 @@ import com.openggf.game.GameModule;
 import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdDiscWork;
+import com.openggf.game.soniccd.CdLevelVIntCounter;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.title.CdTitleProgram;
 import com.openggf.game.soniccd.title.CdTitleScreen;
@@ -33,6 +34,7 @@ import com.openggf.game.session.GameplayModeContext;
 import com.openggf.trace.timing.CdTitleLagTimingPort;
 import com.openggf.trace.timing.HardwareTimingSchedule;
 import com.openggf.trace.timing.HardwareTimingStreamLoader;
+import com.openggf.trace.timing.StageLoadInterruptCountReplayPort;
 import com.openggf.trace.timing.HardwareTimingReplayPort;
 import com.openggf.trace.timing.SpecialStageFadeTimingPort;
 import com.openggf.trace.timing.SpecialResultsSetupTimingPort;
@@ -73,17 +75,22 @@ public final class CdRunReplaySession {
     private final SpecialResultsSetupTimingPort resultsSetupTiming;
     private final CdBackupRamHost startupBackupRam;
     private CdSpecialStageProvider resultsSetupOwner;
+    private final StageLoadInterruptCountReplayPort stageLoadCounts;
+    private final List<HardwareTimingStreamLoader.StageLoadInterruptCount> stageLoadRecords;
+    private CdLevelVIntCounter stageClockOwner;
     private HardwareTimingReplayPort readinessPort;
     private GameplayModeContext readinessRuntime;
     private int segment;
     private int movieRow;
 
     private CdRunReplaySession(TraceRunManifest manifest, List<Program> programs,
-                               HardwareTimingSchedule readiness, SpecialResultsSetupTimingPort resultsSetupTiming,
+                               HardwareTimingStreamLoader.CdRunTiming timing, SpecialResultsSetupTimingPort resultsSetupTiming,
                                Bk2Movie movie, CdBackupRamHost startupBackupRam) {
         this.manifest = manifest;
         this.programs = List.copyOf(programs);
-        this.readiness = readiness;
+        this.readiness = timing.readiness();
+        this.stageLoadRecords = timing.stageLoadCounts();
+        this.stageLoadCounts = new StageLoadInterruptCountReplayPort(stageLoadRecords);
         this.resultsSetupTiming = resultsSetupTiming;
         this.startupBackupRam = startupBackupRam;
         this.movie = movie;
@@ -187,11 +194,11 @@ public final class CdRunReplaySession {
         if (last.bk2FrameOffset() + last.traceFrameCount() != movieInputs.getFrameCount()) {
             throw new IOException("Sonic CD run must end on the final BK2 row");
         }
-        var readiness = HardwareTimingStreamLoader.loadDiscWork(root, manifest);
-        if (!readiness.hasRecordedInput()) {
+        var timing = HardwareTimingStreamLoader.loadDiscWork(root, manifest, startupBackupRam != null);
+        if (!timing.readiness().hasRecordedInput()) {
             throw new IOException("Sonic CD continuous replay requires recorded disc work: " + root);
         }
-        return new CdRunReplaySession(manifest, programs, readiness, resultsSetupTiming, movieInputs, startupBackupRam);
+        return new CdRunReplaySession(manifest, programs, timing, resultsSetupTiming, movieInputs, startupBackupRam);
     }
 
     /** Bind the prepared-load port before New Game or after standalone stage bootstrap. */
@@ -203,6 +210,10 @@ public final class CdRunReplaySession {
         resultsSetupTiming.validateDiscIdentity(CdSpecialStageResultsSetup.fingerprint(
                 disc.residentResultsProgramFingerprint()));
         validateDiscWork(disc);
+        validateStageCountIdentity(disc);
+        stageClockOwner = runtime.getWorldSession().getGameModule().getGameService(CdLevelVIntCounter.class);
+        stageClockOwner.installStageLoadInterruptCountAdmission(stageLoadCounts);
+        runtime.getRewindRegistry().register(stageLoadCounts);
         readinessPort = new HardwareTimingReplayPort(runtime.activateRecordedHardwareAdmission());
         readinessPort.install(readiness);
         runtime.setHardwareTimingBoundaryObserver(
@@ -223,6 +234,14 @@ public final class CdRunReplaySession {
             return;
         }
         int ordinal = 0;
+        if (startsFromBackupRam()) {
+            var first = manifest.segments().getFirst();
+            var edge = readiness.edges().get(ordinal++);
+            if (edge.rawFrame() != first.bk2FrameOffset() || edge.boundary() != HardwareServiceBoundary.DISC_PROGRAM_ENTRY
+                    || !edge.submissionFingerprint().equals(disc.stageEntryFingerprint(firstStage().payload()))) {
+                throw new IOException("Disc work does not match the verified Continue program");
+            }
+        }
         for (var transition : manifest.transitions()) {
             if ("special_results".equals(transition.entryKind())) continue;
             if (ordinal >= readiness.edges().size()) {
@@ -244,6 +263,30 @@ public final class CdRunReplaySession {
         }
     }
 
+    private void validateStageCountIdentity(CdDiscDataSource disc) throws IOException {
+        int firstLoad = startsFromBackupRam() || startsAtTitle() ? 0 : 1;
+        int ordinal = 0;
+        for (int index = firstLoad; index < programs.size(); index++) {
+            var stage = programs.get(index).stage();
+            if (stage != null) {
+                var record = stageLoadRecords.get(ordinal++);
+                var fingerprint = disc.stageEntryFingerprint(stage.payload());
+                if (!fingerprint.equals(record.loadFingerprint())) {
+                    throw new IOException("Stage-load count disagrees with the verified stage program at ordinal "
+                            + record.ordinal());
+                }
+            }
+        }
+    }
+
+    public void beginContinueRow(int physicalRow) {
+        if (!startsFromBackupRam() || segment != 0 || physicalRow > movieRow) {
+            throw new IllegalStateException("Outside the represented Sonic CD Continue window");
+        }
+        readinessPort.beginRawFrame(physicalRow);
+        stageLoadCounts.beginStageLoadCountRow(physicalRow);
+    }
+
     private void requireDiscIdentity(int ordinal, String fingerprint) throws IOException {
         if (!fingerprint.equals(readiness.edges().get(ordinal).submissionFingerprint())) {
             throw new IOException("Disc work does not match the verified opening service at ordinal " + ordinal);
@@ -255,6 +298,7 @@ public final class CdRunReplaySession {
         nextProgram();
         if (readinessPort == null) throw new IllegalStateException("Stage readiness is not installed");
         readinessPort.beginRawFrame(movieRow);
+        stageLoadCounts.beginStageLoadCountRow(movieRow);
         resultsSetupTiming.beginResultsSetupRow(movieRow);
     }
 
@@ -263,9 +307,12 @@ public final class CdRunReplaySession {
         if (readinessPort != null) {
             try {
                 readinessPort.verifyRunComplete();
+                stageLoadCounts.verifyStageLoadCountsComplete();
                 resultsSetupTiming.verifyResultsSetupsComplete();
             } finally {
                 readinessRuntime.setHardwareTimingBoundaryObserver(null);
+                stageClockOwner.installStageLoadInterruptCountAdmission(null);
+                readinessRuntime.getRewindRegistry().deregister(stageLoadCounts.key());
                 if (resultsSetupOwner != null) resultsSetupOwner.installResultsSetupAdmission(null);
             }
         }

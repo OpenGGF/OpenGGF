@@ -46,7 +46,9 @@ under the matching area heading; see the
 - **Sonic CD time warps** preserve the original landing height when Sonic
   arrives curled and lands in the destination period. Sonic CD accounts for the stage
   graphics wait, palette fade and first gameplay interrupt separately from the
-  live estimate for interrupts during initialization.
+  live estimate for interrupts during initialization. Continuous Sonic CD
+  replay can use the observed routine-zero interrupt count at the first
+  gameplay service of each matching stage load.
 
 - Preserve the native title-card owner and its four child slots during cold
   Sonic 3 & Knuckles starts that omit the title presentation.
