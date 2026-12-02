@@ -125993,3 +125993,55 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
   -Dopenggf.surefire.reports=target/l9/cnz-slice-final/replay/surefire \
   -Dopenggf.trace.reports=target/l9/cnz-slice-final/replay/trace test -B
 ```
+
+## 2026-12-02 — CNZ spiral tube leaves the pad lock with its owner
+
+During the standalone CNZ traversal, native Sonic carries object control
+`$81` with `Ctrl_1_locked=0`. Slot 6 holds the spiral tube at
+`$13C0,$0150`. Raw input loses bit `$10` on frame
+6801. Tails' delayed logical input changes from `$18` to `$08` on
+frame 6817 and stays there through frame 6819. The engine carries the
+stale `$18` through all three rows.
+
+`loc_33102` (sonic3k.asm:69137-69175) captures the player using
+`object_control`, and `loc_33260` (sonic3k.asm:69264-69269) clears
+that byte at the route exit. The pad lock continues to govern input
+publication in `loc_10760` (sonic3k.asm:21575-21581).
+`Sonic_RecordPos` (sonic3k.asm:22155-22170) stores that logical word, and
+`loc_13DA6` and `loc_13DD0` (sonic3k.asm:26722-26740) give Tails the
+delayed sample. Tube capture, release and cleanup now leave the separate
+pad lock with its existing owner. The native object-control state still
+suppresses character movement and touch during the ride.
+
+On `dc3f712680` plus the spiral tube change, the complete standalone
+gate compares the same 36,512 keys on all 36,644 scheduled rows. It
+removes the three `tails_cpu_ctrl2_held` field differences on frames
+6817–6819 and advances to frame 8248, `tails_animation_id` `$08/$00`.
+There are zero added differences. Later fields, values, and spans match
+the baseline, with cascading flags recomputed from the new first error.
+The complete CNZ slice report is identical and green. The
+segment selection passes 76 of 77 cases with zero skips and zero
+execution errors. The remaining case is the standalone replay
+assertion. All 60 S3K keep-green tests and all 15 tube and rider rewind
+tests pass. Four focused assertions failed against the old tube behavior.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsCnzSegmentTraceReplay,TestS3kCnzZoneSliceTraceReplay,TestCnzSpiralTubeMultiSidekick,TestS3kCnzTubeTraversalHeadless,TestS3kCnzTraversalPlayerReferenceRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l9/cnz-resume-spiral/segments/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-resume-spiral/segments/trace test -B
+```
+
+All 27 release control cases pass with zero skips or execution errors.
+The release report is identical to its earlier green result at 42,242
+compared keys on the 42,253-row gate. Both invocations find the verified
+locked-on ROM and produce zero comparison warnings. Maven admission takes
+386 seconds for segments and 185 seconds for release after the shared
+machine queue. Maven runs for 2m 03s and 1m 54s respectively.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS3kCnzTraceReplay' \
+  -Dopenggf.surefire.reports=target/l9/cnz-resume-spiral/replay/surefire \
+  -Dopenggf.trace.reports=target/l9/cnz-resume-spiral/replay/trace test -B
+```

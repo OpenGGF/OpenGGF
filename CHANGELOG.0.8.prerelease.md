@@ -26,6 +26,8 @@ under the matching area heading; see the
   restart publishes the same sprite mapping twice.
   Cylinders preserve their last native rider update when they leave the
   camera's object range.
+  The spiral tube preserves controller history and separate pad locks while
+  it carries riders.
 
 - **Sonic 3 & Knuckles path markers** apply collision and sprite priority
   changes from their loaded object slots.

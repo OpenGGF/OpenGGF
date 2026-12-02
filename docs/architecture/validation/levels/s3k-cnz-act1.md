@@ -319,3 +319,11 @@ Once the object loads, a new crossing sets the path and sprite priority.
 first mismatch, a delayed Tails input bit. The comparison gate processed all
 36,644 planned rows. The route and presentation gaps in the matrix above
 remain open.
+
+## Spiral tube pad-lock ownership (2026-12-02)
+
+`TestS3kCnzTubeTraversalHeadless` covers native-style object control during
+capture, route movement, and release while a separate pad lock is active.
+`TestCnzSpiralTubeMultiSidekick` covers pad-lock preservation during cleanup
+and after rider identities are restored. The standalone Sonic and Tails
+replay measures the delayed input seen by Tails during the Act 1 traversal.
