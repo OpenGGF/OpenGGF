@@ -126186,3 +126186,48 @@ KnucklesSuper HCZ6 and Mega HCZ4 continued to pass. The command also
 exercised a separate unpublished entry experiment. Its Knuckles CNZ
 assertion and solo Tails SSZ rewind-reference exception account for the
 two remaining failures beyond the named HCZ assertions.
+
+## 2026-12-02 — First ordinary S3K intro poll and Death Egg arm retirement
+
+The paired replays use the same source composition as the HCZ capsule and
+platform check. They vary the initial player-run latch release and the Death
+Egg miniboss arm's detached references. All comparisons use the verified S3K
+ROM, the original recordings and their full planned comparison gates.
+
+| Replay | Parent frontier | Candidate frontier | Strict groups | Comparison keys / planned rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kKnucklesSuperCnzSegmentTraceReplay` | f0 X fraction `$0000/$0C00` | f1389 Y speed `-$0700/$0000` | 779 → 466 | 4,362 / 4,362 |
+| `TestS3kKnucklesSuperHpz22SegmentTraceReplay` | f0 X fraction `$0000/$0C00` | Green | 266 → 0 | 862 / 1,004 |
+| `TestS3kTailsFullChainSszSegmentTraceReplay` | f0 X fraction `$0000/$0C00` | f0 camera Y `$0950/$094C` | 989 → 885 | 23,127 / 23,249 |
+
+The first frame of solo Tails SSZ loses its five movement and pose mismatches.
+The camera difference was present in the parent. The setup change by itself
+reaches a Death Egg arm rewind-reference exception at f18229 when the root slot
+is retired. The production arm correction lets the detached arms continue
+flickering and supports capture and restore after root retirement. The solo
+Tails replay completes with 233,463 field/row pairs removed and 8,680 added,
+all on previously failing rows. CNZ likewise has no newly failing rows.
+
+The [CNZ1 entry obligation](../architecture/validation/levels/s3k-cnz-act1.md#first-ordinary-player-poll-after-the-intro-walk)
+records the first-poll witness, and the
+[DEZ1 arm obligation](../architecture/validation/levels/s3k-dez-act1.md#miniboss-arm-debris-after-root-retirement)
+covers the independent debris after root removal.
+
+```bash
+classes=(
+  TestS3kKnucklesSuperCnzSegmentTraceReplay TestS3kKnucklesSuperHpz22SegmentTraceReplay
+  TestS3kTailsFullChainSszSegmentTraceReplay TestS3kCanonicalEntryLifecycle
+  TestDezMinibossArm TestDezMinibossEncounter TestDezMinibossEyeRetirement
+  TestS3kKnucklesSuperHcz7SegmentTraceReplay
+  TestS3kAiz1SkipHeadless TestSonic3kLevelLoading TestSonic3kBootstrapResolver TestSonic3kDecodingUtils
+)
+select=$(IFS=,; printf '%s' "${classes[*]}")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7 "-Dtest=$select" test -B
+```
+
+The focused Java 25 invocation passes 163 of 165 cases. Both remaining
+failures are the strict CNZ and solo Tails SSZ assertions listed above.
+All 161 component checks pass, including 61 required S3K tests, 74
+canonical entry checks, and the 26 miniboss checks. No test was skipped
+and no execution error or strict comparison warning remained. All four
+replay reports match their paired comparison arms.

@@ -49,6 +49,9 @@ under the matching area heading; see the
 - Preserve the native title-card owner and its four child slots during cold
   Sonic 3 & Knuckles starts that omit the title presentation.
 
+- **Sonic 3 & Knuckles intro runs** wait for the first ordinary controller
+  poll before reasserting forced Right, matching the cartridge's first step.
+
 - **Sonic 3 & Knuckles tension bridges** draw from their own display objects and
   preserve live display slots through rewind, even when the object table fills
   or a display group retires early.

@@ -186,6 +186,28 @@ class TestS3kCanonicalEntryLifecycle {
         assertEquals(2, knuckles.getAnimationFrameIndex());
     }
 
+    @Test
+    void cnzKnucklesRunsAfterTheFirstOrdinaryPadPoll() {
+        var row = new Entry(new Act("CNZ1", 3, 0), "knuckles", WidescreenAspect.NATIVE_4_3, "off");
+        var fixture = boot(row);
+        var knuckles = fixture.sprite();
+        assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+
+        // loc_6468 releases the initial lock after the object walk. The first
+        // ordinary player slot reads the physical pad before loc_44A26 re-locks it.
+        assertFalse(knuckles.isControlLocked());
+        assertEquals(0, knuckles.getForcedInputMask());
+        fixture.stepIdleFrames(1);
+        assertEquals(0, knuckles.getXSubpixelRaw());
+        assertEquals(0, knuckles.getXSpeed());
+        assertTrue(knuckles.isControlLocked());
+        assertEquals(AbstractPlayableSprite.INPUT_RIGHT, knuckles.getForcedInputMask());
+
+        fixture.stepIdleFrames(1);
+        assertEquals(0x0C00, knuckles.getXSubpixelRaw());
+        assertEquals(0x000C, knuckles.getXSpeed());
+    }
+
     @ParameterizedTest(name = "CNZ1 native NPC with configured solo Sonic {0}")
     @MethodSource("cnzSoloCarrierConfigurations")
     void cnzSoloCarrierHasNativeArtAndOwnershipUnderEveryPresetAndDonor(Entry row) throws Exception {

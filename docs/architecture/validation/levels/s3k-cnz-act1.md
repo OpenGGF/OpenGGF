@@ -294,3 +294,19 @@ The seven shared cases passed in the focused run; this does not qualify cold
 reachability, live rewind-floor recording, other configurations or complete routes.
 Those inherited obligations remain open. See the
 [shared ownership design](../../designs/2026-11-03-seamless-request-retargeting.md).
+
+## First ordinary player poll after the intro walk
+
+`loc_6468` (sonic3k.asm:7880-7892) clears the pad locks after the initial
+`Process_Sprites` pass. The intro runner releases its setup-owned lock and
+forced Right at that boundary. Its target remains initialized.
+`Obj_LevelIntro_PlayerRun` and `loc_44A26` (sonic3k.asm:89986-90011) then
+reapply Right after the first ordinary player dispatch. The CNZ1 Knuckles
+witness checks that the first neutral poll leaves X unchanged and the next
+dispatch advances the X fraction to `$0C00`.
+
+The strict Knuckles CNZ replay advances to f1389. The same startup
+release also closes the first-poll error in Knuckles Hidden Palace
+and solo Tails' Death Egg entry. The resulting Hidden Palace replay
+passes the complete comparison. Wider donor products and the CNZ
+replay after the new frontier retain their existing obligations.
