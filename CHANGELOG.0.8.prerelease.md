@@ -398,7 +398,9 @@ under the matching area heading; see the
 - **Hydrocity Zone Act 2:** the boss turbine starts the rising water platform
   on the correct frame, so rolling Tails lands at the original height.
   Repeated fan cycles retain the spin-down timer, so the water spray begins
-  pushing Knuckles at the same point as on the cartridge.
+  pushing Knuckles at the same point as on the cartridge. The descending
+  platform keeps its last moved height, and the capsule preserves Knuckles'
+  ending pose when the solid check runs after results start.
 
 - **Frame interpolation background continuity:** vertical camera movement no longer
   mistakes parallax band crossings for horizontal teleports. The previous frozen

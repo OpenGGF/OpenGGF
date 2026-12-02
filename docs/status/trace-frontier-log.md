@@ -126143,3 +126143,46 @@ KnucklesSuper HCZ6 and Mega HCZ4 kept their green reports. Each
 standard comparator payload matched the corresponding observed or
 previously verified payload. There were zero execution errors, skips
 or comparison warnings.
+
+## 2026-12-02 — HCZ capsule pose and final platform height
+
+Matched Java 25 replay comparisons used the S3K composition based on
+`489da1096e`, the prior L6 fan correction `dbe71d7b6a`, and the authored
+capsule changes from L1 `85a700517a` and L2 `7dff873d31`. The
+`-Ptrace-replay-r7` checks used the verified S3K ROM and the original
+recordings. The comparison gates and error groups were measured independently
+for the capsule and platform runtime changes.
+
+| Replay | Parent frontier | Candidate frontier | Strict groups | Comparison keys / planned rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kKnucklesSuperHcz7SegmentTraceReplay` | f8345 animation `$13/$00` | Green | 2 → 0 | 9,246 / 9,390 |
+| `TestS3kMegaHcz6SegmentTraceReplay` | f3242 Y `$0339/$0338` | f3248 air `1/0` | 282 → 281 | 8,294 / 8,422 |
+| `TestS3kTailsFullChainHcz6SegmentTraceReplay` | f3868 Y `$07BE/$07BD` | f5119 Y `$0F00/$0F04` | 125 → 1 | 5,037 → 5,020 / 5,165 |
+
+Sonic+Tails HCZ4 remains green at 3,542 / 3,687. Mega gains one Y mismatch
+at f3330, a row with existing errors. Tails' 17 removed comparison keys
+were unmatched hardware completions on rows with no other comparison
+fields. All four replays reach the complete planned gate. The
+[HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#end-boss-capsule-results-pose)
+records the ROM routines and the fixed-point and ending-pose witnesses.
+
+```bash
+classes=(
+  TestS3kKnucklesSuperHcz7SegmentTraceReplay TestS3kMegaHcz6SegmentTraceReplay
+  TestS3kTailsFullChainHcz6SegmentTraceReplay TestS3kKnucklesSuperHcz6SegmentTraceReplay
+  TestS3kMegaHcz4SegmentTraceReplay TestS3kKnucklesSuperCnzSegmentTraceReplay
+  TestS3kKnucklesSuperHpz22SegmentTraceReplay TestS3kTailsFullChainSszSegmentTraceReplay
+  TestHczEndBossInstance TestHczEndBossWaterColumnControlPolicy TestS3kHczEndBossGraphRewind
+  TestS3kUprightCapsuleEndingPose TestS3kCanonicalEntryLifecycle
+  TestS3kAiz1SkipHeadless TestSonic3kLevelLoading TestSonic3kBootstrapResolver TestSonic3kDecodingUtils
+)
+select=$(IFS=,; printf '%s' "${classes[*]}")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7 "-Dtest=$select" test -B
+```
+
+The combined focused invocation passed 172 of 176 cases, with zero skips.
+All 168 component checks passed, including 61 required S3K checks, and
+KnucklesSuper HCZ6 and Mega HCZ4 continued to pass. The command also
+exercised a separate unpublished entry experiment. Its Knuckles CNZ
+assertion and solo Tails SSZ rewind-reference exception account for the
+two remaining failures beyond the named HCZ assertions.

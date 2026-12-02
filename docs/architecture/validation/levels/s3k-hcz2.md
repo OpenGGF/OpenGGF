@@ -1350,3 +1350,35 @@ the spray. The spray's first idle dispatch can add two pixels to a player
 below the water line via `HCZEndBossColumn_PushPlayersFromWater`
 (sonic3k.asm:141827-141854). The two-pixel displacement was the first mismatch
 in the KnucklesSuper HCZ7 and Mega HCZ6 replays.
+
+## End-boss capsule results pose
+
+`Set_PlayerEndingPose` (sonic3k.asm:182073-182084) writes full player control
+and the ending animation, then clears the capsule body's two pushing bits.
+This happens before the body calls `SolidObjectFull`. The signed-control
+rejection reaches `loc_1E0A2` (sonic3k.asm:41557-41568), whose Walk write
+depends on that body's remaining push bit. The HCZ capsule clears its body's
+latch before this check. Its separate button retains independent contact state.
+
+The strict KnucklesSuper HCZ7 replay now completes all 9,390 planned rows
+with no mismatches. The live body push is set on frame 8344 and clears on
+8345, preserving raw animation `$13` with the prior `$56` mapping. The
+Sonic+Tails HCZ4 replay also reaches its complete 3,687-row gate with no
+mismatches when composed with the independent capsule ride correction.
+
+## End-boss platform height on the final solid wait
+
+`HCZEndBossPlatform_CheckRiseCallback` (sonic3k.asm:142159-142177) runs the
+descend callback when the moved Y word passes the water baseline.
+`HCZEndBossPlatform_StartSolidWait` (sonic3k.asm:141244-141249) preserves the
+position from that movement. The final `SolidObjectTop` calls use the retained
+Y word and fraction. The original Mega and solo Tails recordings exercise
+the retained Y at `$0359` and `$07D9`, respectively.
+
+The fixed-point witness checks that the solid wait starts at `$07D9.40`
+when the preceding movement crosses `$07D8`. Mega HCZ6 advances from frame
+3242 Y to frame 3248 air status. Solo Tails HCZ6 advances from frame 3868
+Y to its single remaining Y discrepancy at frame 5119. Both complete
+their planned gates. The tests cover these route and contact obligations
+on the original recordings. Wider viewport, donor, and configuration
+products retain their existing coverage obligations.

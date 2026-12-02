@@ -53,6 +53,22 @@ class TestHczEndBossWaterColumnControlPolicy {
     }
 
     @Test
+    void descendingPlatformKeepsItsMovedHeightAndFractionWhenItStops() throws Exception {
+        var platform = newWaterColumn();
+        setIntField(platform, "routine", 8);
+        setIntField(platform, "waterBaseY", 0x07D8);
+        setIntField(platform, "yFixed", 0x07D8C0);
+        setIntField(platform, "yVel", 0x80);
+        var descend = HczEndBossWaterColumn.class.getDeclaredMethod("updateRiseDescend", PlayableEntity.class);
+        descend.setAccessible(true);
+        descend.invoke(platform, (PlayableEntity) null);
+
+        assertEquals(10, getIntField(platform, "routine"), "the moved Y passes the native base");
+        assertEquals(0x07D9, platform.getY(), "SolidObjectTop reads the descended Y");
+        assertEquals(0x07D940, getIntField(platform, "yFixed"), "the callback retains the moved fraction");
+    }
+
+    @Test
     void turbineSpawnsInTimeForRollingP2ToLandAndRideTheRisingPlatform() throws Exception {
         int waterY = 0x600;
         int platformX = 0x500;
