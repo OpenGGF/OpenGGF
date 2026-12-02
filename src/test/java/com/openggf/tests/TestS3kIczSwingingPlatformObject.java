@@ -167,6 +167,33 @@ class TestS3kIczSwingingPlatformObject {
     }
 
     @Test
+    void shortReturnSwingResetsBeforeCheckingDetachmentInEitherDirection() {
+        for (boolean flipped : new boolean[] {false, true}) {
+            var platform = new IczSwingingPlatformObjectInstance(new ObjectSpawn(
+                    0x1200, 0x0700, Sonic3kObjectIds.ICZ_SWINGING_PLATFORM, 2, flipped ? 1 : 0, false, 0));
+            var services = new RecordingServices();
+            platform.setServices(services);
+            PlayableEntity rider = mock(PlayableEntity.class);
+            when(rider.getXSpeed()).thenReturn((short) (flipped ? -0x204 : 0x204));
+            platform.onPieceContact(0, rider, standingContact(), 0);
+            for (int frame = 1; frame <= 31; frame++) {
+                platform.update(frame, rider);
+            }
+            assertTrue(flipped ? platform.getX() < 0x1200 : platform.getX() > 0x1200);
+
+            // The $0102 starting swing velocity crosses zero angle on the
+            // 32nd swing pass. loc_8AD40 and loc_8ADCA branch to loc_8AD82
+            // from the addition's carry test before considering detachment.
+            platform.update(32, rider);
+            platform.update(33, rider);
+
+            assertTrue(services.debris.isEmpty());
+            assertEquals(0x1200, platform.getX());
+            assertEquals(0x0700, platform.getY());
+        }
+    }
+
+    @Test
     void releasedPlatformPreservesCircularFixedPointFraction() {
         IczSwingingPlatformObjectInstance platform = new IczSwingingPlatformObjectInstance(
                 new ObjectSpawn(0x1200, 0x0700, Sonic3kObjectIds.ICZ_SWINGING_PLATFORM, 1, 0, false, 0));

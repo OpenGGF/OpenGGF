@@ -16,6 +16,12 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- IceCap's swinging platforms return beneath their chain anchors after short swings,
+  and riders on ice cubes use the original balance width.
+
+- Native riders regain movement at the end of automatic tunnels. Sonic's
+  landing animation can replace his Super transformation pose on the same frame.
+
 - **Mushroom Hill Act 1** queues the miniboss body and log art on arena setup.
   The Act 2 handoff rebases the players and camera during the results frame
   and holds the arena's vertical bounds until the carried title card finishes.

@@ -780,3 +780,12 @@ with a preserved hurt timer, timer freeze, and a hurt-floor callback that must
 not request ring loss after death. Existing route, viewport, donor, character,
 rewind and native pixel-comparison gaps remain; these bounded checks do not
 certify the full act or establish the exact timing of the reported ring scatter.
+
+## Super transformation on a landing (2026-12-01)
+
+`TestSonic3kSuperStateRewind` checks that Sonic switches to the Super animation
+set at transformation start. It checks that a later Walk write survives
+animation dispatch and rewind while the palette fade is active.
+`TestS3kSonicTailsFbzSegmentTraceReplay` supplies a recorded landing on the
+transformation frame. Other transformation routes, configurations and
+native pixel comparisons remain open.

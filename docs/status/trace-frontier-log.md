@@ -125613,6 +125613,103 @@ checks with no neutral-tail alignment.
   run test had zero comparison errors through BK2 row 7399 for Act clear and
   row 7999 for both warps. It admitted the recorded loads at 6948, 4859 and 4843.
 
+## 2026-12-01 — L11 IceCap swing return and cube balance
+
+Lane branch `bugfix/ai-trace-s3k-icz-lbz-fbz` tests the object patch over
+`06e71ea03c`. The fleet baseline is `f875283ace`. The intervening changes are
+route authoring and documentation, with no change to these replay classes,
+fixtures, or their level, object and player code.
+
+At the zone slice's frame 11989 the returning platform's adjusted upper child
+moves from X `$66C1` to `$66BB` while Sonic is riding the lower child. The
+native parent recentres on the same dispatch. `loc_8AD40`
+(sonic3k.asm:188995-189014) and `loc_8ADCA` (sonic3k.asm:189050-189069)
+test the angle addition's carry before detachment. The previous Java order
+mistook the wrapped angle of the rightward swing for an outbound release.
+
+At the Sonic-and-Tails segment's frame 3836 Sonic is `$11` pixels from the
+cube's centre and holding Down. `Sonic_NotRight` (sonic3k.asm:22480-22509)
+uses the object width byte and stays inside the balance edge margin.
+`ObjDat_ICZIceCube` (sonic3k.asm:189799-189803) sets that width to `$18`.
+The old Java width of `$10` gave Balance where the ROM chose Duck.
+
+| Replay | Fleet baseline | Candidate |
+| --- | --- | --- |
+| `TestS3kSonicTailsIczSegmentTraceReplay` | 1,824 groups, first f3836 `player_animation_id` ($08/$06) | 1,764 groups, first f4744 `y_speed` ($0038/$0000). Gate reached, 17,947 gameplay comparisons out of 18,043 planned rows. |
+| `TestS3kIczZoneSliceTraceReplay` | 2,430 groups, first f11989 `x` ($66A2/$66A8) | First f15940 `tails_x_speed` (-$001A/-$0200). The partial report contains 805 groups and 19,990 gameplay comparisons out of 25,393 planned rows. |
+
+The zone slice aborted at f20006 on
+`TensionBridgeObjectInstance#secondDisplayGroup`, a dangling reference in the
+bridge owner that L1's separate `a46c646a08` changes. The test reached more
+matching rows before its new first error, but the gate did not complete.
+The bundle must include L1's bridge fix and rerun the zone slice before
+integration. The 805 partial groups cannot be compared to the full-run total.
+
+The two direct regression assertions failed on baseline production code with
+zero skips. The swing allocated falling links and the cube returned 16
+instead of 24. Both object classes and all four S3K keep-green selectors
+passed in the combined candidate run. The two separately named
+`TestSonic3kLevelLoading` classes both ran. Java 25 discovered all configured
+ROMs and the disc. The combined run ended with 83 passing cases, one replay
+assertion failure, one rewind error and zero skips.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off \
+  '-Dtest=TestS3kIczSwingingPlatformObject#shortReturnSwingResetsBeforeCheckingDetachmentInEitherDirection,TestIczIceCubeObjectInstance#objectExposesRomSolidObjectFullExtents' \
+  -Dopenggf.surefire.reports=target/surefire-l11-icz-red test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kIczZoneSliceTraceReplay,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kIczSwingingPlatformObject,TestIczIceCubeObjectInstance,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/surefire-l11-icz-fixed \
+  -Dopenggf.trace.reports=target/trace-l11-icz-fixed test -B
+```
+
+## 2026-12-01 — L11 Launch Base tunnel release and Flying Battery Super landing
+
+Candidate over `8cb3264ea3` on `bugfix/ai-trace-s3k-icz-lbz-fbz`, compared
+with the fleet baseline `f875283ace`. All three comparison gates completed
+at the same coverage as the baseline.
+
+| Replay | First baseline error | First candidate error | Grouped errors | Gameplay rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kSonicTailsFbzSegmentTraceReplay` | f7619 `player_animation_id` ($00/$1F) | f8452 `tails_y_speed` ($0000/-$014F) | 3,913 → 3,911 | 33,712 |
+| `TestS3kLbzZoneSliceTraceReplay` | f30582 `tails_y` ($013D/$012C) | f37859 `x` ($3AD4/$3AD5) | 2,091 → 1,194 | 46,075 |
+| `TestS3kSonicTailsLbzSegmentTraceReplay` | f1171 `x` ($04BC/$04A9) | f1171 `x` ($04BC/$04A9) | 4,940 → 4,940 | 32,581 |
+
+At the FBZ landing, `Sonic_Transform` (sonic3k.asm:23521-23539)
+writes the Super mapping bank and anim $1F. `Player_TouchFloor`
+(sonic3k.asm:24375-24388) clears the roll and writes anim $00 in the same
+player dispatch. `Animate_Sonic` (sonic3k.asm:24773-24791) reads the
+last write from the powered table. The controller now publishes a
+one-shot animation write and switches presentation on entry, including
+when restoring a transforming snapshot. The new focused test covers the
+Walk overwrite and rewind. The FBZ comparison removed 98 divergent
+frame/field pairs with zero additions.
+
+In LBZ2, the automatic tunnel retains its path dispatch after Tails enters
+the catch-up wait at f30442. `sub_13ECA` (sonic3k.asm:26840-26849)
+writes control $81 again during that traversal. On f30581
+`Obj_AutoTunnelLastMove` (sonic3k.asm:57376-57384) clears the native
+control byte before applying the final gravity and movement. The
+engine's acquisition-generation guard prevented that release. The
+focused control reissues $81 to native and extension riders during the
+path. Both native slots release on the final pass. The extension rider
+keeps its separate ownership semantics. The LBZ zone slice removed
+34,435 divergent frame/field pairs and added ten in the existing
+downstream divergence beginning at f38323. The LBZ segment's error
+spans match baseline exactly.
+
+The queued Java 25 run found the S3K ROM and all other configured media.
+Both added regression cases and the S3K keep-green selection passed.
+The exact invocation completed 114 cases with 111 passes, three replay
+assertion failures, no harness errors and zero skips.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dtest=TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestAutomaticTunnelObjectInstance,TestSonic3kSuperStateRewind,TestSonic3kSuperTransformationEligibility,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils \
+  -Dopenggf.surefire.reports=target/surefire-l11-lbz-fbz \
+  -Dopenggf.trace.reports=target/trace-l11-lbz-fbz test -B
+```
+
 ### 2026-12-01 — MHZ8 twisted-vine tumble mapping
 
 The upper twisted vine sets `flip_type=$84` when Sonic mounts from the

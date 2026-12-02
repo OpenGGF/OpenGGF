@@ -255,6 +255,33 @@ class TestAutomaticTunnelObjectInstance {
     }
 
     @Test
+    void normalExitClearsNativeRiderControlAfterAnInterveningWrite() {
+        var tunnel = new AutomaticTunnelObjectInstance(
+                new ObjectSpawn(0x0F60, 0x0578, 0x24, 0, 0, false, 0));
+        TestPlayableSprite main = playerAt(0x0F60, 0x0578);
+        TestPlayableSprite nativeP2 = playerAt(0x0F60, 0x0578);
+        TestPlayableSprite extra = playerAt(0x0F60, 0x0578);
+        tunnel.setServices(new StubObjectServices().withPlayerQuery(
+                new ObjectPlayerQuery(() -> main, () -> List.of(nativeP2, extra)))
+                .withIsolatedObjectManager());
+        tunnel.update(0, main);
+        for (TestPlayableSprite rider : List.of(main, nativeP2, extra)) {
+            assertTrue(rider.isObjectControlled());
+            ObjectControlState.nativeBit7FullControl().applyTo(rider);
+        }
+
+        for (int frame = 1; frame <= 80; frame++) {
+            tunnel.update(frame, main);
+        }
+
+        assertFalse(main.isObjectControlled());
+        assertFalse(nativeP2.isObjectControlled());
+        assertTrue(extra.isObjectControlled());
+        assertEquals(main.getCentreY(), nativeP2.getCentreY());
+        assertEquals(main.getCentreY(), extra.getCentreY());
+    }
+
+    @Test
     void captureWritesNativePositionWordsWithoutForcingRollingStatus() {
         AutomaticTunnelObjectInstance tunnel = new AutomaticTunnelObjectInstance(
                 new ObjectSpawn(0x0D40, 0x0770, 0x24, 1, 0, false, 0));

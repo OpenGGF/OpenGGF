@@ -6934,3 +6934,26 @@ iteration. Observe saved water after title release and before that gameplay
 water update. Draining the LEVEL boundary first can legitimately move the mean
 or select a new dynamic height, concealing the restore that the test intended
 to inspect. Check both destination mode and the correct pending-boundary owner.
+
+## Test swing-angle carry before checking detachment
+
+A signed angular velocity can take the 16-bit angle past zero on the return
+swing. If the unsigned detachment checks run first, the wrapped word can look
+like a large outbound angle and release a platform that should recentre.
+
+ICZ uses the carry from the angle word addition and the updated velocity's
+sign in `loc_8AD40` (sonic3k.asm:188995-189014) and `loc_8ADCA`
+(sonic3k.asm:189050-189069). Those checks select `loc_8AD82`
+(sonic3k.asm:189026-189032) before either detachment branch. Exercise a short
+return with a nonzero release subtype and verify both the final position and
+the absence of falling chain links.
+
+## Clear native tunnel control on the final movement pass
+
+`Obj_AutoTunnelLastMove` (sonic3k.asm:57376-57384) clears the native rider's
+control byte unconditionally when the exit timer expires. Player 2 can enter
+the catch-up marker routine during traversal. `sub_13ECA`
+(sonic3k.asm:26840-26849) then writes `$81` again while the tunnel still owns
+the remaining path movements. An engine ownership-generation check can leave
+ordinary physics frozen after release. Native final dispatch and cleanup on
+engine unload or roster change need their own release semantics.
