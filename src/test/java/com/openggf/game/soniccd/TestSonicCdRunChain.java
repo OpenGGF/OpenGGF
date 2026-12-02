@@ -242,37 +242,44 @@ class TestSonicCdRunChain {
         return directory == null ? runRoot().resolve("title-new-game") : Path.of(directory);
     }
 
-    @TestFactory
-    Stream<DynamicTest> attractDemoMovie() {
-        String configured = System.getProperty("soniccd.attract.run.directory");
-        if (configured == null) return Stream.empty();
-        Path run = Path.of(configured);
-        return Stream.of(
-                DynamicTest.dynamicTest("attract-demo", () -> replayCampaign(run, attractDisc())),
-                DynamicTest.dynamicTest("demo identity", () -> rejectsAlteredDemoEdge(run, true)),
-                DynamicTest.dynamicTest("demo return row", () -> rejectsAlteredDemoEdge(run, false)),
-                DynamicTest.dynamicTest("demo load count", () -> rejectsAlteredDemoCount(run)),
-                DynamicTest.dynamicTest("demo returning title observation", () -> {
-                    Path altered = temporaryDirectory.resolve("demo-altered-title");
-                    copyRun(run, altered);
-                    Path payload = altered.resolve("003-title/physics.csv.gz");
-                    List<String> rows;
-                    try (var reader = TraceFiles.openReader(payload)) {
-                        rows = new ArrayList<>(reader.lines().toList());
-                    }
-                    incrementFirstTitleCounter(rows);
-                    try (var output = new GZIPOutputStream(Files.newOutputStream(payload))) {
-                        output.write((String.join("\n", rows) + "\n").getBytes(StandardCharsets.UTF_8));
-                    }
-                    var failure = assertThrows(AssertionError.class, () -> replayCampaign(altered, attractDisc()));
-                    assertTrue(failure.getMessage().contains("vint_counter expected 2 actual 1"),
-                            failure::getMessage);
-                }));
+    @Test
+    void attractMovieReplaysDemoAndReturnsToTitle() throws Exception {
+        replayCampaign(runRoot().resolve("attract-demo"), CdTestMedia.usaCue());
     }
 
-    private void rejectsAlteredDemoEdge(Path run, boolean identity) throws Exception {
+    @Test
+    void attractMovieRejectsAlteredDemoIdentity() throws Exception {
+        rejectsAlteredDemoEdge(true);
+    }
+
+    @Test
+    void attractMovieRejectsMovedTitleReturn() throws Exception {
+        rejectsAlteredDemoEdge(false);
+    }
+
+    @Test
+    void attractMovieDetectsAlteredReturningTitleCounter() throws Exception {
+        Path disc = CdTestMedia.usaCue();
+        Path altered = temporaryDirectory.resolve("demo-altered-title");
+        copyRun(runRoot().resolve("attract-demo"), altered);
+        Path payload = altered.resolve("003-title/physics.csv.gz");
+        List<String> rows;
+        try (var reader = TraceFiles.openReader(payload)) {
+            rows = new ArrayList<>(reader.lines().toList());
+        }
+        incrementFirstTitleCounter(rows);
+        try (var output = new GZIPOutputStream(Files.newOutputStream(payload))) {
+            output.write((String.join("\n", rows) + "\n").getBytes(StandardCharsets.UTF_8));
+        }
+        var failure = assertThrows(AssertionError.class, () -> replayCampaign(altered, disc));
+        assertTrue(failure.getMessage().contains("TITLEM at BK2 row 13258 vint_counter expected 2 actual 1"),
+                failure::getMessage);
+    }
+
+    private void rejectsAlteredDemoEdge(boolean identity) throws Exception {
+        Path disc = CdTestMedia.usaCue();
         Path altered = temporaryDirectory.resolve(identity ? "demo-wrong-identity" : "demo-wrong-return-row");
-        copyRun(run, altered);
+        copyRun(runRoot().resolve("attract-demo"), altered);
         Path payload = altered.resolve("hardware_timing.jsonl.gz");
         List<String> rows;
         try (var reader = TraceFiles.openReader(payload)) {
@@ -297,15 +304,17 @@ class TestSonicCdRunChain {
         try (var output = new GZIPOutputStream(Files.newOutputStream(payload))) {
             output.write((String.join("\n", rows) + "\n").getBytes(StandardCharsets.UTF_8));
         }
-        var failure = assertThrows(IOException.class, () -> replayCampaign(altered, attractDisc()));
+        var failure = assertThrows(IOException.class, () -> replayCampaign(altered, disc));
         assertTrue(failure.getMessage().contains(identity
                 ? "verified attract service at ordinal 3"
                 : "attract run requires demo and returning TITLEM"), failure::getMessage);
     }
 
-    private void rejectsAlteredDemoCount(Path run) throws Exception {
+    @Test
+    void attractMovieDetectsAlteredDemoLoadCount() throws Exception {
+        Path disc = CdTestMedia.usaCue();
         Path altered = temporaryDirectory.resolve("demo-altered-count");
-        copyRun(run, altered);
+        copyRun(runRoot().resolve("attract-demo"), altered);
         Path payload = altered.resolve("hardware_timing.jsonl.gz");
         List<String> rows;
         try (var reader = TraceFiles.openReader(payload)) {
@@ -318,14 +327,9 @@ class TestSonicCdRunChain {
         try (var output = new GZIPOutputStream(Files.newOutputStream(payload))) {
             output.write((String.join("\n", rows) + "\n").getBytes(StandardCharsets.UTF_8));
         }
-        var failure = assertThrows(AssertionError.class, () -> replayCampaign(altered, attractDisc()));
+        var failure = assertThrows(AssertionError.class, () -> replayCampaign(altered, disc));
         assertTrue(failure.getMessage().contains("R11A first completed stage clock at BK2 row 11012"),
                 failure::getMessage);
-    }
-
-    private static Path attractDisc() throws IOException {
-        return CdTestMedia.optionalUsaDisc().orElseThrow(() ->
-                new IOException("A verified USA Sonic CD disc is required for an attract run"));
     }
 
     @TestFactory

@@ -92,6 +92,41 @@
       "note": "The canonical opening-return movie requires the user-supplied USA disc."
     },
     {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#attractMovieReplaysDemoAndReturnsToTitle",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical attract-demo movie and its controls require the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#attractMovieRejectsAlteredDemoIdentity",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical attract-demo movie and its controls require the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#attractMovieRejectsMovedTitleReturn",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical attract-demo movie and its controls require the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#attractMovieDetectsAlteredDemoLoadCount",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical attract-demo movie and its controls require the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#attractMovieDetectsAlteredReturningTitleCounter",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical attract-demo movie and its controls require the user-supplied USA disc."
+    },
+    {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#candidateMovieStartsAtTitleAndEntersNewGame",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",

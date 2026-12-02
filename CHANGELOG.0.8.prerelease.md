@@ -733,6 +733,7 @@ under the matching area heading; see the
   Continuous trace replay can follow the first ordinary attract demo from
   the title's idle rotation back to the title. Sonic's controls come from
   the disc demo tape, and the last object pass preserves the outgoing camera.
+  The canonical suite includes a native USA movie of this round trip.
   A checkpoint or time-warp load uses the graphics list
   selected by its stage program when looking up measured timings. The capture tools can film Sonic CD
   by trace name, catalog index or path. Video export and no-GL `--verify` use
