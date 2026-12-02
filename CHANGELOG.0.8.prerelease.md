@@ -17,7 +17,8 @@ under the matching area heading; see the
 ## Gameplay and presentation
 
 - IceCap's swinging platforms return beneath their chain anchors after short swings,
-  and riders on ice cubes use the original balance width. New landings keep
+  and their solid platforms stay active after a detached swing stops sliding.
+  Riders on ice cubes use the original balance width. New landings keep
   the lower swinging platform's original width, including the push state
   when a landing just outside that width is rejected. Star Pointer sets up
   its orbiting points on the cartridge's initialization pass. Penguinator
@@ -53,12 +54,14 @@ under the matching area heading; see the
   them during Super.
 
 - Launch Base Orbinauts allocate their orbs after the placeholder appears,
-  preserving the cartridge's rolling-drum handoff order.
+  preserving the cartridge's rolling-drum handoff order. Tube elevators keep
+  riders at the original height on the frame they regain control.
 
 - Releasing a spindash keeps the current velocity until rolling movement.
   In Flying Battery, a spike's left face clears stored inertia even at zero X velocity.
   The vertical wire cage follows the cartridge's Player 2 capture check
-  when a new Player 1 cage pose changes the art footprint. Wire cages stay
+  when a new Player 1 cage pose changes the art footprint. Airborne riders
+  uncurl before the cage seats them. Wire cages stay
   available when the camera moves vertically out of view. Flying Battery's
   elevators can also clear stored ground speed during a left-side stop.
   The upright spikes can still hurt a standing Tails below the viewport.

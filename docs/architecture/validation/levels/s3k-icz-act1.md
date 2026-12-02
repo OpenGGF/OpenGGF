@@ -896,3 +896,12 @@ draw routine. `Penguinator_Init` (sonic3k.asm:190553-190557) sets the
 collision attributes. The standalone Sonic+Tails segment passes Tails
 through the waiting Penguinator's position while the camera is too far
 above it to activate the patrol.
+
+## Detached swinging platform stops sliding (2026-12-02)
+
+`TestS3kIczSwingingPlatformObject#slidingPlatformRetainsBothSolidChildrenAfterStopping`
+checks the zero-velocity pass and the first stopped pass. `loc_8AE62`
+(sonic3k.asm:189115-189137) advances the body until the velocity changes
+sign. `loc_8AEA0` (sonic3k.asm:189140-189161) keeps the body and its solid
+children active after the slide. The Sonic+Tails segment checks that
+Sonic stays on the lower child through the stop.

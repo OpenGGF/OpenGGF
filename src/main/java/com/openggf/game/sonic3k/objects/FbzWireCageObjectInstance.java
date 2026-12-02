@@ -145,32 +145,36 @@ public final class FbzWireCageObjectInstance extends AbstractObjectInstance impl
         player.setOnObject(true);
         player.setAir(false);
         if (wasAirborne) {
-            int landingCentreY = player.getCentreY();
-            int landingYRadius = player.getYRadius();
-            boolean wasRolling = player.getRolling();
-            player.setRolling(false);
-            player.applyStandingRadii(false);
-            if (wasRolling) {
-                // Sonic_ResetOnFloor adjusts native y_pos by the live-to-
-                // standing radius delta. setRolling(false) changes the
-                // engine's top-left-backed dimensions, so anchor this write
-                // to the pre-change native centre rather than the shifted
-                // centre produced by the dimension change.
-                NativePositionOps.writeYPosPreserveSubpixel(player,
-                        landingCentreY + landingYRadius - player.getStandYRadius());
-            }
+            applyCageTouchFloor(player);
             player.setGroundMode(GroundMode.GROUND);
-            player.setPushing(false);
-            player.setRollingJump(false);
-            // RideObject_SetRide calls Player_TouchFloor on airborne entry;
-            // Sonic, Tails and Knuckles all clear the tumble state here
-            // (sonic3k.asm:24408-24413,29201-29206,32897-32902).
-            player.setJumping(false);
-            player.setFlipAngle(0);
-            player.setFlipType(0);
-            player.setFlipsRemaining(0);
             player.applyPostObjectLandingAbilities(savedDoubleJumpFlag);
         }
+    }
+
+    private void applyCageTouchFloor(AbstractPlayableSprite player) {
+        int centreY = player.getCentreY();
+        int oldYRadius = player.getYRadius();
+        boolean wasRolling = player.getRolling();
+        player.setRolling(false);
+        player.restoreDefaultRadii();
+        if (wasRolling) {
+            // Player_TouchFloor and Tails_TouchFloor adjust the native centre
+            // by the radius difference, mirrored by gravity and floor angle
+            // (sonic3k.asm:24375-24403,29173-29196).
+            int delta = oldYRadius - player.getStandYRadius();
+            var gameState = services().gameState();
+            boolean reverseGravity = gameState != null && gameState.isReverseGravityActive();
+            boolean invertedAngle = ((player.getAngle() + 0x40) & 0x80) != 0;
+            NativePositionOps.writeYPosPreserveSubpixel(player,
+                    centreY + (reverseGravity ^ invertedAngle ? -delta : delta));
+        }
+        player.setAir(false);
+        player.setPushing(false);
+        player.setRollingJump(false);
+        player.setJumping(false);
+        player.setFlipAngle(0);
+        player.setFlipType(0);
+        player.setFlipsRemaining(0);
     }
 
     private void updateVertical(AbstractPlayableSprite player, int index, int mainArtEnd) {
@@ -194,8 +198,15 @@ public final class FbzWireCageObjectInstance extends AbstractObjectInstance impl
             }
             transferStandingOwner(player);
             if (player.getAir()) {
+                // loc_3A126 (sonic3k.asm:77821-77823) calls the airborne ride helper.
+                // sub_33C34 (sonic3k.asm:70207-70227) zeroes x_vel and calls Player_TouchFloor.
+                // It preserves y_vel for loc_3A14E to derive the cage speed.
+                int savedDoubleJumpFlag = player.getDoubleJumpFlag();
                 player.setXSpeed((short) 0);
+                applyCageTouchFloor(player);
+                player.applyPostObjectLandingAbilities(savedDoubleJumpFlag);
                 player.setAir(false);
+                dy = (short) (player.getCentreY() - spawn.y());
             }
             player.setOnObject(true);
             player.setLatchedSolidObject(spawn.objectId(), this);

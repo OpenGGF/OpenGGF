@@ -91,6 +91,37 @@ class TestS3kIczSwingingPlatformObject {
     }
 
     @Test
+    void slidingPlatformRetainsBothSolidChildrenAfterStopping() throws Exception {
+        var platform = new IczSwingingPlatformObjectInstance(new ObjectSpawn(
+                0x1200, 0x0700, Sonic3kObjectIds.ICZ_SWINGING_PLATFORM, 2, 0, false, 0));
+        var rider = mock(PlayableEntity.class);
+        Field phase = IczSwingingPlatformObjectInstance.class.getDeclaredField("phase");
+        phase.setAccessible(true);
+        for (Object value : phase.getType().getEnumConstants()) {
+            if (((Enum<?>) value).name().equals("SLIDING")) {
+                phase.set(platform, value);
+            }
+        }
+        setInt(platform, "xVel", 0x10);
+        setInt(platform, "slideAcceleration", -0x10);
+
+        platform.update(1, rider);
+
+        assertTrue(platform.isSolidFor(rider),
+                "loc_8AE62 still executes both solid children when the velocity sum equals zero");
+        assertEquals("SLIDING", ((Enum<?>) phase.get(platform)).name());
+        assertEquals(0x1200, platform.getX());
+
+        platform.update(2, rider);
+
+        assertEquals("STOPPED", ((Enum<?>) phase.get(platform)).name());
+        assertTrue(platform.isSolidFor(rider),
+                "loc_8AEA0 keeps the children and both solid callbacks active");
+        assertEquals(2, platform.getPieceCount());
+        assertEquals(0x1200, platform.getX());
+    }
+
+    @Test
     void hFlipMirrorsAdjustedUpperSolidPiece() {
         IczSwingingPlatformObjectInstance platform = new IczSwingingPlatformObjectInstance(
                 new ObjectSpawn(0x1200, 0x0700, Sonic3kObjectIds.ICZ_SWINGING_PLATFORM, 0, 1, false, 0));

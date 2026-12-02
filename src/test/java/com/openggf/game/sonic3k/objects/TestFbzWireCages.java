@@ -434,6 +434,36 @@ class TestFbzWireCages {
                 "the next higher-slot child dispatch advances the same side's orbit by four");
     }
 
+    @Test
+    void verticalCageAirCaptureUsesStandingRadiusWithoutClearingVerticalSpeed() {
+        var tails = new TestSprite("tails");
+        tails.applyStandingRadii(false);
+        tails.setRolling(true);
+        int rollRadius = tails.getYRadius();
+        int standRadius = tails.getStandYRadius();
+        assertTrue(rollRadius < standRadius);
+        tails.setCentreX((short) 0x0F90);
+        tails.setCentreY((short) 0x0840);
+        tails.setAngle((byte) 0);
+        tails.setAir(true);
+        tails.setXSpeed((short) 0x0240);
+        tails.setYSpeed((short) -0x0600);
+        var cage = new FbzWireCageObjectInstance(spawn(0x6F, 0x98));
+        cage.setServices(new PlayersServices(tails, List.of()));
+
+        cage.update(0, tails);
+
+        assertTrue(tails.isOnObject());
+        assertFalse(tails.getRolling(), "sub_33C34 calls Tails_TouchFloor on airborne capture");
+        assertEquals(standRadius, tails.getYRadius());
+        assertEquals(0x0840 + rollRadius - standRadius, tails.getCentreY());
+        assertEquals(0x1000 - 0x68 - (standRadius - 0x13), tails.getCentreX(),
+                "loc_3A1E0 calculates the orbit from the restored standing radius");
+        assertEquals(0, tails.getXSpeed());
+        assertEquals(-0x0600, tails.getYSpeed());
+        assertEquals(0x0600, tails.getGSpeed());
+    }
+
     @Test void verticalCageRejectsBroadCentreAndHorizontalCageUsesLandingAndAirReleaseRules() {
         TestSprite centre=new TestSprite("sonic");centre.setCentreX((short)0x1000);centre.setCentreY((short)0x800);var vertical=new FbzWireCageObjectInstance(spawn(0x6F,0x98));vertical.setServices(new PlayersServices(centre,List.of()));vertical.update(0,null);assertFalse(vertical.heldByParticipant(0),"vertical capture is edge bands only");
         TestSprite rider=new TestSprite("sonic");rider.setCentreX((short)0x1000);rider.setCentreY((short)0x826);var horizontal=new FbzWireCageObjectInstance(spawn(0x6F,0x10));horizontal.setServices(new PlayersServices(rider,List.of()));horizontal.update(0,null);assertTrue(horizontal.heldByParticipant(0));assertTrue(rider.isOnObject());assertFalse(rider.getAir());assertEquals(0x828,rider.getCentreY());

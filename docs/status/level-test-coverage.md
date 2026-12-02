@@ -3035,3 +3035,9 @@ The Sonic+Tails segment follow-up adds checks for
 [FBZ1 upright spike damage](../architecture/validation/levels/s3k-fbz-act1.md#upright-spike-damage-after-the-offscreen-solid-skip-2026-12-02)
 and [ICZ1 placed freezer bounds](../architecture/validation/levels/s3k-icz-act1.md#placed-freezer-capture-extents-2026-12-02).
 The level matrices retain the remaining configuration and route obligations.
+
+The Sonic+Tails segment checks also cover the
+[LBZ1 tube exit](../architecture/validation/levels/s3k-lbz-act1.md#tube-elevator-release-seat-2026-12-02),
+[FBZ1 airborne cage capture](../architecture/validation/levels/s3k-fbz-act1.md#vertical-wire-cage-airborne-capture-2026-12-02)
+and [ICZ1 stopped swinging platform](../architecture/validation/levels/s3k-icz-act1.md#detached-swinging-platform-stops-sliding-2026-12-02).
+The matrices retain their existing route and configuration gaps.

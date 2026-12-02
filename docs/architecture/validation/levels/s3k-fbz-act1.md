@@ -844,3 +844,12 @@ the spike's solid pass skips Tails and the retained bit admits the
 damage routine, including its subpixel Y rewind. On-screen Tails
 clears the bit during the solid pass. The Sonic+Tails segment observes
 the offscreen case in the native route.
+
+## Vertical wire cage airborne capture (2026-12-02)
+
+`TestFbzWireCages#verticalCageAirCaptureUsesStandingRadiusWithoutClearingVerticalSpeed`
+checks a rolling Tails entering the vertical cage from the air.
+`sub_33C34` (sonic3k.asm:70207-70227) invokes `Player_TouchFloor` before
+the cage reads the standing radius for its orbit. The cage uses the same
+vertical speed to set ground speed. The Sonic+Tails segment observes
+this capture immediately before Tails leaves the camera's active area.

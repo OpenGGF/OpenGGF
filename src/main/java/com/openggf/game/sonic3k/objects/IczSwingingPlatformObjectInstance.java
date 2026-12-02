@@ -257,7 +257,10 @@ public class IczSwingingPlatformObjectInstance extends AbstractObjectInstance
 
     private void updateSliding() {
         int nextVel = sign16(xVel + slideAcceleration);
-        if (((xVel ^ nextVel) & 0x8000) != 0 || nextVel == 0) {
+        // loc_8AE62 (sonic3k.asm:189115-189137) changes dispatch on a
+        // sign change. A positive velocity may reach zero and still take
+        // the movement path once before its next sum turns negative.
+        if (((xVel ^ nextVel) & 0x8000) != 0) {
             xVel = 0;
             phase = Phase.STOPPED;
             return;
@@ -353,7 +356,9 @@ public class IczSwingingPlatformObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean isSolidFor(PlayableEntity player) {
-        return !isDestroyed() && phase != Phase.STOPPED;
+        // loc_8AEA0 (sonic3k.asm:189140-189161) keeps the halted body
+        // and its child slots alive. Their SolidObjectFull calls continue.
+        return !isDestroyed();
     }
 
     @Override

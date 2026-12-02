@@ -126443,7 +126443,7 @@ The engine previously allocated them while the placeholder was still
 below the viewport and while a departing bridge held slot 5.
 
 Native setup at f6643 can use slot 5, so the path switch at ($31C0,$0228)
-uses slot 14 on f6645. The slot later frees and receives the right drum
+uses slot 14 on f6645. Slot 5 later frees and receives the right drum
 on f6723. Previously the engine had placed the path switch in slot 5
 and the right drum in slot 8. The native right drum runs before the left
 drum and `RideObject_SetRide` (sonic3k.asm:42092-42110) transfers the
@@ -126470,4 +126470,56 @@ python3 tools/testing/maven_queue.py --normal -Dmse=off -Ptrace-segments \
   -Dopenggf.surefire.reports=target/surefire-l11-lbz-orbinaut \
   -Dopenggf.trace.reports=target/trace-l11-lbz-orbinaut \
   -Dtrace.print.summary=true test -B
+```
+
+## 2026-12-02 — L11 tube release, airborne cage entry, and stopped swing
+
+The Launch Base tube releases Sonic at its bobbed seat on f8144.
+`loc_2A1B6` (sonic3k.asm:58304-58318) writes Y after the tube's solid
+call. The engine's compatibility pass treated the just-released rider
+as a fresh landing and rewrote Y from $05FD to $05FC. The tube now
+preserves the authored seat while that pass establishes ordinary
+standing. Moving all tube contacts to manual dispatch was tested in
+scratch and missed the earlier f1720 airborne capture.
+
+Flying Battery's moving vertical cage calls `sub_33C34`
+(sonic3k.asm:70207-70227) to run `Player_TouchFloor` during airborne
+entry. On f24330 Tails uncurls before the cage calculates the orbit
+with the restored radius. The same Y velocity supplies the ground
+speed.
+
+The detached IceCap swing keeps both solid children when its slide
+ends. `loc_8AE62` (sonic3k.asm:189115-189137) checks the velocity sum's
+sign change. At zero the native body still runs its slide callback.
+`loc_8AEA0` (sonic3k.asm:189140-189161) keeps the body and its solid
+children active on later passes.
+
+| Replay | Previous first error | Candidate first error | Groups | Compared / planned rows |
+| --- | --- | --- | --- | --- |
+| LBZ Sonic+Tails segment | f8144 `y` ($05FD/$05FC) | f8400 `tails_animation_id` ($08/$00) | 3,369 → 3,366 | 32,581 / 32,740 |
+| FBZ Sonic+Tails segment | f24330 `tails_x` ($271C/$271D) | f24549 `tails_x` ($258A/$2589) | 1,281 → 1,276 | 33,712 / 33,834 |
+| ICZ Sonic+Tails segment | f10828 `air` (0/1) | f11259 `camera_y` ($030E/$030A) | 1,667 → 657 | 17,947 / 18,043 |
+| LBZ slice | Green | Green | 0 → 0 | 46,057 / 46,244 |
+| ICZ slice | Green | Green | 0 → 0 | 25,226 / 25,393 |
+
+The slices' reports are byte-identical. All five comparisons complete
+with the same gameplay rows and zero warnings. LBZ and FBZ remove
+three and five field/row pairs respectively. ICZ removes 113,538
+field/row pairs and adds 12,869 from f12285, all on previously
+divergent rows. The sole reported-field change is one fewer terminal
+`hardware_timing.pending_submissions` bookkeeping entry at f18037.
+
+The focused witnesses failed on the previous source and pass with their
+respective object changes. Java 25 Maven ran 152 checks with three strict
+segment assertions at the listed frontiers and zero skips or execution
+errors. All 60 S3K keep-green cases pass. The lane source builds over
+`345beebdc0`. The qualification tree includes L1 `a46c646a08` and
+`72e835248e`, L8 `056e2cde05`, and the published FBZ measurement
+prerequisite hunks from L2 `ac89f5a027` and `fc80c92ebd`.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kIczZoneSliceTraceReplay,TestLbzTubeElevatorInstance,TestS3kLbzTubeElevatorHeadless,TestS3kLbzTubeElevatorGraphRewind,TestFbzWireCages,TestFbzWireCageStationaryRomDplcs,TestS3kIczSwingingPlatformObject,TestIczSwingingChainLinkMovement,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/surefire-l11-round8 \
+  -Dopenggf.trace.reports=target/trace-l11-round8 test -B
 ```

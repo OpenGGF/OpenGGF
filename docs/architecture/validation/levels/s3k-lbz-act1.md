@@ -190,3 +190,11 @@ restores the body operation. The following `loc_8C64E`
 movement. The Sonic+Tails segment exercises the resulting slot order
 when Sonic rolls from one drum onto the next. The act-spanning slice
 retains its existing green comparison.
+
+## Tube elevator release seat (2026-12-02)
+
+`TestLbzTubeElevatorInstance#releaseDispatchKeepsNativeSeatWhenSolidEstablishesOrdinaryStanding`
+checks the frame that releases a captured rider in the object loop.
+`loc_2A1B6` (sonic3k.asm:58304-58318) publishes the rider's height after
+the elevator's solid call. The Sonic+Tails segment exercises the release
+beside an invisible block and the resulting position history used by Tails.
