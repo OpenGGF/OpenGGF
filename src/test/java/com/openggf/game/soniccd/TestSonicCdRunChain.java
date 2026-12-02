@@ -91,19 +91,37 @@ class TestSonicCdRunChain {
         replayCampaign(titleCandidate(), CdTestMedia.usaCue());
     }
 
+    @Test
+    void openingMovieReturnsNaturallyToTitle() throws Exception {
+        replayOpening(runRoot().resolve("opening-return"), CdTestMedia.usaCue());
+    }
+
+    @Test
+    void openingMovieDetectsAlteredReturningTitleCounter() throws Exception {
+        Path disc = CdTestMedia.usaCue();
+        Path altered = temporaryDirectory.resolve("opening-return-altered");
+        copyRun(runRoot().resolve("opening-return"), altered);
+        Path payload = altered.resolve("001-title/physics.csv.gz");
+        List<String> rows;
+        try (var reader = com.openggf.trace.TraceFiles.openReader(payload)) {
+            rows = new java.util.ArrayList<>(reader.lines().toList());
+        }
+        incrementFirstTitleCounter(rows);
+        try (var output = new GZIPOutputStream(Files.newOutputStream(payload))) {
+            output.write((String.join("\n", rows) + "\n").getBytes(StandardCharsets.UTF_8));
+        }
+        var failure = assertThrows(AssertionFailedError.class, () -> replayOpening(altered, disc));
+        assertTrue(failure.getMessage().contains("TITLEM at BK2 row 8901 vint_counter expected 2 actual 1"),
+                failure::getMessage);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"observation", "remove-lag", "misplace-lag"})
     void titleCandidateDetectsAlteredPhysicalEvidence(String mutation) throws Exception {
         Path source = titleCandidate();
         Path disc = CdTestMedia.usaCue();
         Path altered = temporaryDirectory.resolve(mutation);
-        try (var paths = Files.walk(source)) {
-            for (Path file : paths.filter(Files::isRegularFile).toList()) {
-                Path copy = altered.resolve(source.relativize(file));
-                Files.createDirectories(copy.getParent());
-                Files.copy(file, copy);
-            }
-        }
+        copyRun(source, altered);
         Path member = altered.resolve("000-title");
         Path payload = member.resolve(mutation.equals("observation") ? "physics.csv.gz" : "title_lag_timing.jsonl.gz");
         List<String> lines;
@@ -111,11 +129,7 @@ class TestSonicCdRunChain {
             lines = new java.util.ArrayList<>(reader.lines().toList());
         }
         switch (mutation) {
-            case "observation" -> {
-                var cells = lines.get(1).split(",");
-                cells[1] = Integer.toString(Integer.parseInt(cells[1]) + 1);
-                lines.set(1, String.join(",", cells));
-            }
+            case "observation" -> incrementFirstTitleCounter(lines);
             case "remove-lag" -> lines.removeFirst();
             case "misplace-lag" -> lines.set(0, lines.getFirst().replaceFirst("[0-9]+", "0"));
             default -> throw new IllegalArgumentException(mutation);
@@ -129,6 +143,52 @@ class TestSonicCdRunChain {
         } else {
             var failure = assertThrows(AssertionFailedError.class, () -> replayCampaign(altered, disc));
             assertTrue(failure.getMessage().contains("TITLEM at BK2 row"), failure::getMessage);
+        }
+    }
+
+    private static void copyRun(Path source, Path altered) throws IOException {
+        try (var paths = Files.walk(source)) {
+            for (Path file : paths.filter(Files::isRegularFile).toList()) {
+                Path copy = altered.resolve(source.relativize(file));
+                Files.createDirectories(copy.getParent());
+                Files.copy(file, copy);
+            }
+        }
+    }
+
+    private static void incrementFirstTitleCounter(List<String> rows) {
+        var cells = rows.get(1).split(",");
+        cells[1] = Integer.toString(Integer.parseInt(cells[1]) + 1);
+        rows.set(1, String.join(",", cells));
+    }
+
+    private static void replayOpening(Path directory, Path discPath) throws Exception {
+        var manifest = TraceRunManifest.load(directory.resolve("run_manifest.json"));
+        var module = new SonicCdGameModule();
+        var replay = CdRunReplaySession.prepare(directory, directory.resolve(manifest.sourceBk2()), module);
+        assertTrue(replay.isOpeningReturn());
+        GameServices.configuration().setSessionOverride(SonicConfiguration.AUDIO_ENABLED, false);
+        GameServices.configuration().setSessionOverride(SonicConfiguration.LOAD_TIME_SIMULATION, "PROFILED");
+        try (var disc = CdDiscDataSource.open(discPath); var boot = new HeadlessGameBoot(320, 224)) {
+            boot.setBootToTitle(true);
+            var loop = boot.boot(disc, module, 0, 0);
+            var screen = (CdTitleScreen) GameServices.module().getTitleScreenProvider();
+            replay.installDiscWork(com.openggf.game.session.SessionManager.getCurrentGameplayMode());
+            try (var ignored = RecordedInputOwnership.acquire(loop.getInputHandler())) {
+                var movie = replay.movie();
+                while (!replay.isComplete()) {
+                    int row = replay.movieRow();
+                    var previous = row == 0 ? null : movie.getFrame(row - 1);
+                    Runnable step = () -> stepProgram(loop, movie.getFrame(row), previous);
+                    String mismatch = replay.segmentComplete()
+                            ? replay.stepOpeningTransitionRow(screen, step)
+                            : replay.stepTitleRow(screen, step);
+                    assertNull(mismatch, "Sonic CD opening return mismatch");
+                }
+                replay.verifyDiscWorkComplete();
+                assertEquals(movie.getFrameCount(), replay.movieRow());
+                assertEquals(GameMode.TITLE_SCREEN, loop.getCurrentGameMode());
+            }
         }
     }
 

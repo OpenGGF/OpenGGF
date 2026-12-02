@@ -1099,7 +1099,8 @@ under the matching area heading; see the
   production stage-load boundary.
   The trace suite includes a native USA movie covering this boundary. Opening-return
   traces can also compare two title visits across the natural opening film,
-  using verified program entry and first-bank readiness. Deferred level loads
+  using verified program entry and first-bank readiness. The canonical suite
+  includes a native USA opening-return movie. Deferred level loads
   preserve the frame count established by the active game's first iteration.
 
 - Sonic CD campaign capture recognizes giant-ring entry, special-stage gameplay

@@ -315,6 +315,18 @@ disc-drive timing. The cases below describe how those limits affect play.
   (CD System Program/SPX.asm:1877-1881) starts 41 to 83 frames early in the
   engine. Native latency grows with the track's distance on the disc.
   The engine starts playback at the request without modelling the drive seek.
+- **The natural opening film ends three rows early in normal play.** With
+  OPEN_M entry and the first whole OPN.STM bank aligned, the modeled drive
+  delivers the final bank one physical BK2 row early. The main program
+  observes final file-engine and PCM peer completion two additional rows
+  early relative to that bank. Both runs execute 61 exit services and 16
+  fade services, and native acknowledgment and fade entry share one row
+  (`MainLoop`, `Exit`, and `FadeToBlack`, FMV/Main (Opening).asm:126–181,397–452).
+  BizHawk 2.11 exposes main-CPU execute hooks for this probe, so the two
+  sub-CPU rows cannot be separated between PCM buffer synchronization and
+  transfer scheduling (FMV/Sub (Opening).asm:39–98,110–124,220–235).
+  The opening-return replay keeps later bank delivery and peer completion
+  as provenance. [Timing contract](../architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md#sonic-cd-natural-opening-and-returning-title)
 - **Stamp hardware timing is outside scope.** The title clouds and special-stage
   floor use the stamp operation's output pixels. The
   [reimplementation boundary](../architecture/engine-map.md#reimplementation-boundary)

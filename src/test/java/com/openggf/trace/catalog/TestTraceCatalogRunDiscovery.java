@@ -60,6 +60,20 @@ class TestTraceCatalogRunDiscovery {
     }
 
     @Test
+    void discoversCanonicalOpeningReturnWithItsLocalMovie() {
+        Path traces = Path.of("src/test/resources/traces");
+        var runs = TraceCatalog.scan(traces).stream()
+                .filter(TraceEntry::isRun)
+                .filter(entry -> "scd".equals(entry.gameId()) && "opening-return".equals(entry.runManifest().runId()))
+                .toList();
+
+        assertEquals(1, runs.size());
+        TraceEntry run = runs.getFirst();
+        assertTrue(run.runManifest().isCdOpeningReturn());
+        assertEquals(traces.resolve("scd/runs/opening-return/opening-return.bk2"), run.bk2Path());
+    }
+
+    @Test
     void discoversRunManifestAsSingleEntry(@TempDir Path root) throws Exception {
         Path runDir = TraceV5RunFixture.writeS3kBonusRun(root.resolve("s3k/runs"));
         // The manifest's source_bk2 resolves to a generated movie at this standard path.
