@@ -1206,6 +1206,9 @@ hurt contact. The electrical overlap regression exercises the ordinary boss
 body scan in the same pass. Stock CNZ2 and MCZ2 level-select replays also
 cover the shared scanner. See the
 [Casino Night boss verification](trace-frontier-log.md#2026-12-02--casino-night-boss-electrical-and-body-contacts).
+The first-hit witness also covers the retained timer, silent first hit,
+collision reactivation and ordinary later-hit feedback. See the
+[timer comparison](trace-frontier-log.md#2026-12-02--casino-night-boss-first-hit-timer).
 
 OOZ1 covers the vertical fan's return from glide to normal
 movement, including the angle-word reset shared with S3K. OOZ2 covers wall

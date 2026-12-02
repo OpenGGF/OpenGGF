@@ -126431,3 +126431,39 @@ The result is 111 of 114 cases with the two trace assertions above and
 one Cog fixture setup exception. The selected Cog test needs the
 pre-existing on-screen setup from L6 `25b0064323`, whose test-only
 hunk was absent from the production-file composition used by Maven.
+
+## 2026-12-02 — Casino Night boss first-hit timer
+
+The shipped branch of `Obj51_Init` (s2.asm:66594-66619) writes
+`$80` via `mainspr_height`, an alias of the hit timer. The collision
+byte stays enabled until the first hit. `loc_31CDC` and `loc_31D24`
+(s2.asm:66896-66933) decrease the hit count, retain the existing timer,
+and omit the ordinary hit sound while the timer is seeded. The
+focused witness fails on the parent at the seed ($80 / $00). It
+checks collision availability before the first hit, the silent hit
+and $7F countdown, the $01 to $00 reactivation at collision byte $0F,
+and ordinary hit sound and $2F duration on the second hit.
+
+The exact timer candidate on L3 `f6c8a5d142`, with L4's generic
+Obj98 slice from `2895f154ad`, L5 `6e0f4732d7`, L6 `ccd8676214`, and
+L7 `74ad655e93`, advances KiS2 CNZ2 from frame 9687 `x_speed`
+(+$03E3 / −$03E3) to frame 11091 `queue.s2_nemesis_plc.busy` (true /
+false). The paired replay compares all 11,564 rows. Error groups fall
+from 1,171 to 8, all in the remaining results art queue observations.
+It removes 15,730 mismatched field/row pairs and adds 40 later queue
+pairs beginning at frame 11150. The stock CNZ2 level-select replay
+matches all 12,083 rows and its comparator report is byte-identical
+to the parent.
+
+The Java 25 qualification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=<five replay classes and three focused classes>" test -B`.
+It passed 144 of 145 cases. The only assertion is the remaining
+KiS2 CNZ2 results-art queue observation above, which is byte-identical
+to the matched diagnostic. The 17 boss cases, 88 scanner cases,
+and 35 lifecycle guards all pass. Stock CNZ2 campaign (13,045 rows),
+stock MCZ2 level select (10,959), and KiS2 MTZ1 (11,358) are also green.
+All five strict comparison gates complete, with zero skips,
+execution errors, comparison warnings, or bootstrap warnings.
+
+The KiS2 disassembly was read from the local `docs/kis2disasm`
+checkout and is unpinned. The stock S2 references above are pinned.

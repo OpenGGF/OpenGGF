@@ -947,6 +947,8 @@ under the matching area heading; see the
 
 - **S2 Casino Night boss:** an overlapping electrical check no longer hides
   the vehicle body from an invulnerable player's attack.
+  The first hit now uses the shipped countdown and stays silent while
+  later hits use the normal boss-hit sound.
 
 - **S2 Casino Night bumpers:** a successful static bumper bounce clears the
   jump latches while keeping the player curled. Knuckles can no longer begin
