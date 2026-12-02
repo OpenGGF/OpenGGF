@@ -663,6 +663,68 @@ class TestHardwareTimingAuthorityGuard {
                 "class T { void load() { work.preparedDiscWorkSubmission(); } }"));
     }
 
+    @Test
+    void stageLoadCountStaysInTheTimingPortAndTheInitialClockOwner() throws IOException {
+        var violations = new ArrayList<String>();
+        for (var source : productionSources()) {
+            violations.addAll(scanStageLoadCountAccess(source.relativePath(), source.content()));
+        }
+        assertEquals(List.of(), violations);
+        assertDetected(scanStageLoadCountAccess("com/openggf/trace/TraceBinder.java",
+                "class T { void load() { port.admitStageLoadInterruptCount(fingerprint); } }"));
+        assertDetected(scanStageLoadCountAccess("com/openggf/GameLoop.java",
+                "class T { void x() { clock.installStageLoadInterruptCountAdmission(port); } }"));
+        assertDetected(scanStageLoadCountAccess("com/openggf/game/soniccd/CdLevelVIntCounter.java",
+                "import com.openggf.trace.timing.StageLoadInterruptCountReplayPort;"));
+        assertDetected(scanStageLoadCountAccess("com/openggf/trace/timing/StageLoadInterruptCountReplayPort.java",
+                "class T { void x() { objects.initVblaCounter(10); } }"));
+    }
+
+    private static List<String> scanStageLoadCountAccess(String relative, String source) {
+        String coordinator = "com/openggf/trace/replay/runs/CdRunReplaySession.java";
+        String port = "com/openggf/trace/timing/StageLoadInterruptCountReplayPort.java";
+        String loader = "com/openggf/trace/timing/HardwareTimingStreamLoader.java";
+        String owner = "com/openggf/game/soniccd/CdLevelVIntCounter.java";
+        String bridge = "com/openggf/game/internal/CdStageLoadInterruptCountAdmission.java";
+        String code = stripCommentsAndStrings(source);
+        var violations = new ArrayList<String>();
+        if (!relative.equals(loader) && source.contains("\"stage_load_interrupt_count\"")) {
+            violations.add(relative + " names stage-load count wire data outside the root loader");
+        }
+        if (!Set.of(coordinator, port, loader).contains(relative)) {
+            violations.addAll(scanAccess(relative, code,
+                    Pattern.compile("\\b(?:StageLoadInterruptCountReplayPort|StageLoadInterruptCount|CdRunTiming)\\b"),
+                    " reaches the stage-load count payload outside the timing port and coordinator"));
+        }
+        if (!Set.of(port, owner, bridge).contains(relative)) {
+            violations.addAll(scanAccess(relative, code,
+                    Pattern.compile("\\badmitStageLoadInterruptCount\\s*\\("),
+                    " admits a stage-load count outside the stage clock owner"));
+        }
+        if (!Set.of(owner, coordinator).contains(relative)) {
+            violations.addAll(scanAccess(relative, code,
+                    Pattern.compile("\\binstallStageLoadInterruptCountAdmission\\s*\\("),
+                    " installs count admission outside the run coordinator"));
+        }
+        if (relative.equals(port)) {
+            var imports = IMPORT_DECLARATION.matcher(code);
+            while (imports.find()) {
+                var imported = imports.group(1);
+                if (imported.startsWith("com.openggf.") && !imported.startsWith(TIMING_PACKAGE_PREFIX + ".")
+                        && !Set.of("com.openggf.game.internal.CdStageLoadInterruptCountAdmission",
+                        "com.openggf.game.rewind.RewindSnapshottable").contains(imported)) {
+                    violations.add(relative + " imports " + imported);
+                }
+            }
+            if (ROOT_GAMEPLAY_MUTATION.matcher(code).find() || REFLECTIVE_GAMEPLAY_ACCESS.matcher(code).find()
+                    || Pattern.compile("\\b(?:initVblaCounter|advanceVblaCounter|submit|claim)\\s*\\(")
+                            .matcher(code).find()) {
+                violations.add(relative + " mutates gameplay or hardware work");
+            }
+        }
+        return violations;
+    }
+
     private static List<String> scanCdDiscWorkAccess(String relative, String source) {
         var code = stripCommentsAndStrings(source);
         var violations = new ArrayList<String>();

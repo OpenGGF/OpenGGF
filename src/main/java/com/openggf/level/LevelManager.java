@@ -3029,6 +3029,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         // before player reset, sidekick placement, camera snap and object admission.
         if (sceneSpawnX.isPresent())
             com.openggf.sprites.NativePositionOps.writeXPosResetSubpixel((AbstractPlayableSprite) player, sceneSpawnX.getAsInt());
+        com.openggf.game.LevelLoadRuntimeAccess.setSceneSpawnYOverride(ctx, sceneSpawnY.isPresent());
         if (sceneSpawnY.isPresent()) {
             spawnY = sceneSpawnY.getAsInt();
             com.openggf.sprites.NativePositionOps.writeYPosResetSubpixel((AbstractPlayableSprite) player, spawnY);

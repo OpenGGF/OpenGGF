@@ -127464,6 +127464,66 @@ Change-based smoke used
 Both batches completed, for 1,075 tests with zero failures, errors or skips.
 The bounded selection deferred 1,069 classes.
 
+## 2026-12-02 — Sonic CD recorded stage-load interrupt counts
+
+The first R52A object pass after act clear was 48 under the live profile
+against 47 native at BK2 row 7318. The native recorder now observes 23
+routine-zero interrupts for that load. The initial graphics wait, 22
+palette-fade services and first gameplay service bring replay's first
+object pass to 47. The Stage Select R52A probe recorded 24 at row 2593.
+The DEMO11A probe recorded 24 at row 11012. The native audit covered 11
+paths. It found no independent read of the stage clock or RNG in the
+admitted interval. The R52A and DEMO11A records are native evidence for
+future fixtures.
+
+The owner approved seven root timing streams after a two-capture
+byte-for-byte comparison. Their decoded diff added nine records and
+preserved every earlier timing line. The canonical run-chain verification
+uses the installed streams for act clear, both warps, both special-stage
+outcomes, title New Game, and the boss-to-next-round route. The altered-count
+control reports the first changed R12A clock at BK2 row 6948. On the merged
+tree based on `74c5754cb8`, the queued Maven selection with
+`TestSonicCdRunChain`, `TestSonicCdStageEntryVIntBase`,
+`TestSonicCdLoadTimeManifest` and the timing and trace guards ran with the
+USA disc and no run-root override. All 13 run-chain cases passed through
+their movie ends, strict R11A/R51A passed, and the complete selection
+recorded 359 tests with zero failures, errors or skips.
+
+The matched fixture frontiers on count candidate `127ced011b5b` and
+baseline `faed82add0ff` were identical by identity. The command for
+each root was `python3 tools/testing/maven_queue.py -Dmse=off
+-Dopenggf.headless.gl=surfaceless-egl -Dtest=TestSonicCdFixtureFrontier
+-Dsoniccd.fixtures.root=<root> test -B`. Both trees were green with no
+errors, skips or first divergence. `rehost-fixtures` covered 70 fixture
+identities and 57,049 rows. `rehost-long` covered 28 identities and
+149,633 rows.
+
+## 2026-12-02 - Sonic CD full Quartz Continue with the absolute clock
+
+On develop `dfc84f4ef9404b924ad55126a7e9d755edd2d6e6`,
+`maven_queue.py -Dmse=off -Dtest=TestSonicCdRunChain` with the verified USA
+disc and the local `soniccd.saved.run.directory` replayed the full
+9,698-row backup-RAM movie. The approved counts from TraceChaser
+`64c2144d` establish 48 after the first R51A $08 at BK2 2212 and 47 after
+the first R52A $08 at 7318. The absolute completed-clock comparison
+passes through the movie's three lost V-INTs and ends at BK2 9697 with
+zero comparison errors. The live-profile run at clock 48 first differed
+at 9327, with two native rings and one engine ring. `LostRingMain` gates
+the floor query on the stage clock plus the slot (objects/ring.asm:401-417).
+
+The native Continue title probe qualified its first armed TITLEM service
+at BK2 1331 and its exit flag $02 at 1701, with the last TITLEM row at
+1726. The older headless boot starts in the title host at movie row zero
+and could complete the stage at 944. The landed path consumes the prefix
+and waits for the matching prepared production load's recorded disc
+completion before its first $08 on the observed row. This verifies the
+handoff and the stage spans. The BIOS and TITLEM prefix has no comparison
+member in this run.
+
+Both captures are identical across all 11 files and stay in scratch for
+owner approval. Only their root timing stream differs from the earlier
+full witness. The installed canonical fixture set has no Quartz payload.
+
 ## 2026-12-01 — KiS2 Super reversion before animation
 
 L7 on `bugfix/ai-trace-kis2-segments`, based on `be901d89cc`. A read-only

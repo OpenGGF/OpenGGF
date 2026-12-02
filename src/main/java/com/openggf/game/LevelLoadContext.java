@@ -56,6 +56,7 @@ public class LevelLoadContext {
     private boolean queueFreshLevelRuntimeArt;
     private LevelDescriptor levelData;
     private int spawnY = -1;
+    boolean sceneSpawnYOverride;
     private LevelAssemblyKind assemblyKind = LevelAssemblyKind.DECODE_ONLY;
     private InitialProcessSpritesLifecycle requestedInitialProcessSpritesLifecycle =
             InitialProcessSpritesLifecycle.NONE;

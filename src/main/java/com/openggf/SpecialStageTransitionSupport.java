@@ -2,9 +2,11 @@ package com.openggf;
 
 import com.openggf.audio.AudioManager;
 import com.openggf.camera.Camera;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.EmeraldRewardKind;
 import com.openggf.game.AbstractLevelEventManager;
 import com.openggf.game.GameServices;
+import com.openggf.game.GameId;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.InLevelTitleCardCoordinator;
 import com.openggf.game.RespawnState;
@@ -129,6 +131,7 @@ final class SpecialStageTransitionSupport {
         if (sprite instanceof AbstractPlayableSprite playable) {
             RespawnState checkpointState = host.level().getCheckpointState();
 
+            boolean restoredCheckpoint = false;
             if (host.level().hasBigRingReturn()
                     && (host.level().isSanctuaryOriginRestorePending(zoneIndex, actIndex)
                         || host.level().sanctuaryReentryStage().isEmpty())) {
@@ -137,6 +140,7 @@ final class SpecialStageTransitionSupport {
             } else if (checkpointState != null && checkpointState.isActive()) {
                 // S2 checkpoint star path: restore to checkpoint (ROM: Saved_* variables)
                 checkpointState.restoreToPlayer(playable, host.camera());
+                restoredCheckpoint = true;
             } else {
                 // No checkpoint - camera will follow player at level start position
                 host.camera().updatePosition(true);
@@ -159,9 +163,11 @@ final class SpecialStageTransitionSupport {
             // Unfreeze camera (frozen by S3K big ring entry sequence)
             host.camera().setFrozen(false);
 
-            // ROM SpawnLevelMainSprites_SpawnPlayers, both arms
-            // (docs/skdisasm/sonic3k.asm:8399 sidekick, :8420 Tails-as-Player_1).
-            SpecialStageReturnSpawn.applyMainCharacterSpawnOffset(playable, host.config());
+            // S3K assembly already ran loc_6B42. Repeat the write here only
+            // after restoring raw Saved Y. The Saved2 restore handles its own write.
+            if (restoredCheckpoint || host.module().getGameId() != GameId.S3K) {
+                SpecialStageReturnSpawn.applyMainCharacterSpawnOffset(playable, host.config());
+            }
             SpecialStageReturnSpawn.respawnSidekicks(
                     playable, host.sprites().getSidekicks(), host.level());
         }
@@ -193,13 +199,18 @@ final class SpecialStageTransitionSupport {
             AbstractPlayableSprite playable,
             Camera camera,
             LevelManager levelManager,
-            WaterSystem waterSystem) {
+            WaterSystem waterSystem,
+            SonicConfigurationService configuration) {
         if (returnState == null) {
             return;
         }
         returnState.restoreToPlayer(
                 playable, camera, levelManager.getLevelGamestate(), waterSystem,
                 levelManager.getFeatureZoneId(), levelManager.getFeatureActId());
+        // Both the results return and the sanctuary pad (loc_90C58,
+        // sonic3k.asm:198141-198156) reload Level from raw Saved2 coordinates.
+        // Reapply loc_6B42 after this late Saved2 write replaces the assembled Y.
+        SpecialStageReturnSpawn.applyMainCharacterSpawnOffset(playable, configuration);
         returnState.restoreCheckpointState(levelManager.getCheckpointState());
         if (returnState.apparentZoneAndAct() >= 0) {
             levelManager.setApparentAct(returnState.apparentZoneAndAct() & 0xFF);

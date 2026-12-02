@@ -67,10 +67,9 @@ control moves only the R31A completion one row earlier and rejects it
 during verified run-plan binding at ordinal 2. All four stage V-INT
 timing streams are observed and empty.
 
-The Quartz Continue movies remain scratch evidence. Before proposing
-a Quartz fixture, its saved-run test must compare the completed V-INT
-clock absolutely, including at stage entry, and the full movie must
-replay exactly.
+The full Quartz Continue movie matches on the absolute completed V-INT
+clock with the approved stage-load counts. Its two identical captures
+remain in scratch for owner byte approval.
 
 The canonical USA [opening-return run](../../../src/test/resources/traces/scd/runs/opening-return/run_manifest.json)
 compares 1,801 TITLEM rows across two visits and consumes the physical BK2
@@ -236,12 +235,13 @@ that start after the title.
 
 The native Continue movie enters R51A at BK2 row 2212 and closes it at 6968.
 It enters R52A at row 7318 after a 350-row gap. TraceChaser records lost
-V-INTs at R51A rows 1369 and 3417 and R52A row 1478. The R52A `RunMMD`
-completion is a `disc_work` event at `disc_program_entry` on BK2 row 7318.
+V-INTs at R51A rows 1369 and 3417 and R52A row 1478. The R51A and R52A
+`RunMMD` completions use `disc_work` at `disc_program_entry` on BK2 rows
+2212 and 7318.
 Both levels bind the same SaveRAM SHA-256
 `860ba444f35f9d3a1323c608148288c0eed0735217de1568b04da16f0311cb14`.
 
-The full 9,698-row movie is the failing witness. Its BK2 SHA-256 is
+The full 9,698-row movie has BK2 SHA-256
 `bf539b06d5fbc14dc6acae49dcc1184e41255761907f6d65b783a75f1b6b37e3`.
 Both `NONE` and `PROFILED` on the earlier `b361c6bc` base first
 reported a gameplay mismatch at BK2 row 9323
@@ -251,8 +251,8 @@ was 47 on native, 22 in the engine with `NONE` and 69 with `PROFILED`.
 Removing R51A event 1369 reported
 native 1417 and engine 1418 on BK2 row 3582. Before the disc-work
 migration, moving only R52A readiness to BK2 row 7317 reported early LEVEL
-entry. With the verified `disc_work` plan, the same shift is rejected at
-ordinal 0 before the completion can be serviced.
+entry. The earlier single-edge verified `disc_work` plan rejected the
+same shift during binding at ordinal 0.
 
 An opcode-checked native probe observed R52A clear its clock at `loc_201600`
 (`r5/main.asm:159-165`). The campaign serviced 21 routine-zero interrupts
@@ -262,18 +262,28 @@ serviced $0C once, $00 twice, $12 22 times, and the first gameplay $08
 (`r5/main.asm:278-299,675-725`). `LostRingMain` uses the absolute clock plus
 the scan slot before its floor check (`objects/ring.asm:401-417`). The
 `disc_work` publication edge identifies the first gameplay iteration. The
-absolute stage initialization clock remains an open timing issue.
+live service split reduced the R52A engine clock to 48. That run first
+differed at BK2 9327, with two native rings and one engine ring.
 
-After these two attempts, the focused candidate keeps the same startup,
-act clear, and all three lost V-INTs, ending at BK2 row 8999. The unseeded
-`PROFILED` replay over `e1615f8c` exits the production Continue path at
-input row 944. Native first samples R51A at row 2212. The run format compares
-from that first stage sample and leaves title-prefix alignment open. Both
-R51A first clocks are 48 without a seed. The stage comparisons and relative
-V-INT admission match from the native stage offset through row 8999.
-At the R52A handoff the clock remains 47 on native and 69 in the engine.
-Select the local run directory with the committed opt-in test. The full
-witness is expected to report the ring error.
+The native TITLEM probe on this movie qualified the installed handler's
+first armed service at BK2 1331, Continue flag $02 at 1701, and last TITLEM
+row at 1726. Native IPX runs MD and backup-RAM initialization before
+dispatching the first title (IPX.asm:28-48,50-71). Headless replay opens
+the production title host immediately, so the earlier unpaced replay
+reached R51A at 944, before native TITLEM was armed. In the recorded run,
+production Continue still chooses the stage via `LoadGame` and `RunR5`
+(IPX.asm:137-150,229-234). Replay consumes the whole prefix and requires
+its independently prepared load to complete the first $08 on BK2 2212.
+This timing comparison covers the stage handoff. The native BIOS/IPX
+and TITLEM prefix stays outside the stage observation spans.
+
+TraceChaser `64c2144d` recorded identical full captures twice. R51A has 24
+routine-zero interrupts and R52A has 23. On OpenGGF `dfc84f4e` the
+approved count path matches the completed entry clocks of 48 and 47,
+the subsequent absolute completed V-INT samples, and all compared
+gameplay rows through BK2 9697. The 9327 ring difference is gone. The
+opt-in test consumes both recorded counts and all three lost-V-INT rows.
+Its full fixture stays in scratch until the owner approves the bytes.
 
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off \

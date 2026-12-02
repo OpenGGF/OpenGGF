@@ -114,7 +114,9 @@ class TestFbzAct1ColdRoute {
                 assertSame(player, follower.getCpuController().getLeader());
             }
             assertEquals(0x60, player.getCentreX() & 0xFFFF);
-            assertEquals(0x76C, player.getCentreY() & 0xFFFF);
+            // loc_6B42 (sonic3k.asm:8415-8422) adds four in solo Tails mode.
+            assertEquals(mainCharacter.equals("tails") ? 0x770 : 0x76C,
+                    player.getCentreY() & 0xFFFF);
             assertEquals(sidekick.isEmpty() ? 0 : 1, GameServices.sprites().getSidekicks().size());
             // Consumption executes the production one-shot object/animation
             // setup callback; it does not merely discard the lifecycle token.

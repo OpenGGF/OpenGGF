@@ -3,9 +3,11 @@ package com.openggf.game.soniccd;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.LevelGamestate;
+import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * The one owner of what the level load runs in place of the ROM's level start and first main-loop
@@ -50,13 +52,14 @@ final class CdFirstMainLoopIteration {
     private CdFirstMainLoopIteration() { }
 
     /** {@code LevelStart}'s scroll and tile calls, iteration 1's V-INT, its object pass and its presentation. */
-    static void run() {
+    static void run(Consumer<ObjectManager> establishBeforeGameplayService) {
         var level = GameServices.level();
         var objects = level.getObjectManager();
         var camera = GameServices.camera();
         if (objects == null || camera == null) return;
         levelScroll(0);                                  // LevelStart: bsr.w LevelScroll (Level/Main.asm:246)
         animateTiles();                                  // the level start's tile call (Level/Main.asm:312)
+        establishBeforeGameplayService.accept(objects);  // Level_MainLoop arms $08 (Level/Main.asm:333-335)
         animateTiles();                                  // iteration 1's VInt_Level (Level/Main.asm:837)
         // The same V-INT moves the water in the zones that have it: VBlankStage's jsr UpdateWater
         // (r4/main.asm:1078-1082), so native water_angle is 2 on row 0 of every Tidal Tempest stage (LAG lane

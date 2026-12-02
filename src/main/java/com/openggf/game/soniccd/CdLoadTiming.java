@@ -33,7 +33,7 @@ public final class CdLoadTiming {
     private CdLoadTiming() { }
 
     /** The prepared stage's post-clear graphics wait and live timing identity. */
-    record StageInitialization(HardwareWorkSubmission submission, int graphicsWaitVInts) {
+    record StageInitialization(HardwareWorkSubmission submission, CdDiscWork program, int graphicsWaitVInts) {
         // FadeFromBlack and FadeFromWhite each service $12 before DBF, from d4 = 7*3 through zero.
         // Level/Palette Fade.asm:23-30,192-199; common/palette_fade.asm:15-22,204-211.
         private static final int PALETTE_FADE_VINTS = 22;
@@ -64,7 +64,8 @@ public final class CdLoadTiming {
                     new CdStageImage(stageProgram), stage.plcLists(), queuedPlc, CdPlcQueue.FAST_BATCH);
         }
         // The legacy manifest represents an empty queue with PLC key zero.
-        return new StageInitialization(stageLoad(stageFile, Math.max(0, queuedPlc)), graphicsWaits);
+        var program = CdDiscWork.resolve(stageFile, com.openggf.game.timing.DiscWorkRole.RUN_MMD);
+        return new StageInitialization(stageLoad(stageFile, Math.max(0, queuedPlc)), program, graphicsWaits);
     }
 
     /**
