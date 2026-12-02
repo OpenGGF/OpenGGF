@@ -27,7 +27,7 @@ The catalogue can stand alone. It cannot by itself publish objects, object art,
 previews or service bundles. Add a startup scene, title entry or concrete stock-game
 `GamePatch` to give the package a code role; mixed packages may then share those
 contributions while retaining the catalogue. No scene is required for patches.
-The host expands the package into three owned plans, copying shared contributions
+The host expands the package into four owned plans, copying shared contributions
 and filtering each plan's patches to its concrete game. Zones, characters, ROM-art
 intake, launch teams, input/HUD policies and decoded level patches always require
 a single base game. Manifest stock overrides remain unavailable to `any` packages.

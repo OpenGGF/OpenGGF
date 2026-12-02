@@ -15,6 +15,13 @@
   },
   "rules": [
     {
+      "match": "com.openggf.mods.code.TestExampleMutatorsPackage#cdDiscCaptureAppliesStartingRingsAndNoRings",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/mods/code/TestExampleMutatorsPackage.java:51",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Requires the verified USA disc through CdTestMedia.usaCue."
+    },
+    {
       "match": "com.openggf.game.soniccd.TestSonicCdR11ACanonicalTrace#replayMatchesTrace",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
