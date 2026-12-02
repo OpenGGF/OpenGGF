@@ -134816,3 +134816,29 @@ With the slot order, live read and carried sway count, level-select Oil Ocean
 Act 2 passes all 13,317 rows, and the stock and Knuckles in Sonic 2 campaign
 Act 2 segments stay green. The two run chains keep their 15 and 17
 failing axes.
+
+## 2026-12-02 — Solo Launch Base Act 1 startup
+
+The r7 Knuckles Super and solo Tails leaves diverged at row zero because
+the engine waited for a hosted transition before arming the ground-launch
+controller. The native `loc_6468` (sonic3k.asm:7880-7886) initial
+sprite pass dispatches that controller before ordinary player movement.
+`Obj_LevelIntro_PlayerLaunchFromGround` and `loc_39A80`
+(sonic3k.asm:77253-77288) hold the buried player with control byte
+`$03`. At frame 29, `sub_39AB4` (sonic3k.asm:77302-77307) writes
+Y speed `-$0B00` and control byte `$01`. The first movement follows
+at frame 30. `LevelLoop`
+(sonic3k.asm:7916-7926) advances the gameplay counter before that
+object pass, so object-only title passes keep the initialized delay.
+
+The fresh solo witness exercises normal initialization with each character
+and no hosted transition. Both cases fail before the change and pass after
+it. On the frozen bundle-3 composition at `489da1096e`, with the temporary
+solo Tails spawn correction `1ed03692e4` while #671 is reworked, the
+Knuckles leaf advances to frame 1201 Y speed and the Tails leaf to frame
+1966 Y. The comparison gates retain 24,832/24,937 and 42,161/42,307
+compared rows respectively, with zero warnings. Mismatch groups move from
+3,035 to 1,600 and from 3,281 to 1,736. The later divergences change fields
+on rows that were already red. The two remaining frontiers concern
+Flybot admission to the three native art slots and the elevator's path
+selection.

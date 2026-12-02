@@ -172,6 +172,9 @@ under the matching area heading; see the
 - **Sonic 3 & Knuckles path markers** apply collision and sprite priority
   changes from their loaded object slots.
 
+- Launch Base Act 1 arms the solo Knuckles and Tails ground launch on
+  the initial sprite pass, preserving the cartridge countdown.
+
 - Hidden Palace's Super Emerald sanctuary submits its Small Emerald and
   teleporter art in the cartridge's order during scene setup.
 
