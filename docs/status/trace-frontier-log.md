@@ -126033,3 +126033,34 @@ Change-based smoke used
 `python3 tools/testing/run_categories.py --base 9cf21c24216f5581f163c5a0c3e9c638ae2dedf0 --workers 2 --headless-gl surfaceless-egl --run`.
 Both batches completed, for 1,075 tests with zero failures, errors or skips.
 The bounded selection deferred 1,069 classes.
+
+## 2026-12-02 — Hidden Palace sanctuary entry art
+
+The r7 Knuckles Super Emerald run's seven `Dez23`-named leaves all visit
+the `$1701` Hidden Palace sanctuary. On bundle-3 base `489da1096e` with the
+frozen authored S3K patches, each leaf reproduced four queue groups from the
+archived `f875283ace` run. The first error at row zero was
+`queue.s3k_kos_module.queued_fingerprints`. The native FIFO had the teleporter
+archive waiting behind Small Emeralds, while the engine's FIFO was empty.
+
+`Obj_HPZSSEntryControl` (sonic3k.asm:197849-197855) queues Small Emeralds
+`$1759AC -> $9580` and then the teleporter `$17588A -> $9100` before
+palette and child setup. Two visits observed from cold playback of the original
+Knuckles movie agree on both entries before row zero. The direct children
+complete on rows zero and two, and the parents retire on rows one and three.
+The controller now submits the pair through the production global pattern
+module owner on its first dispatch.
+
+The paired `TestS3kHpzSanctuaryHeadless#initialSanctuaryDispatchQueuesBothNativeArtArchivesInOrder`
+witness finds an empty queue on the parent and the exact ordered ROM pair on
+the candidate. The first Knuckles sanctuary replay matches all 988 rows in
+the pilot.
+
+Focused verification used `python3 tools/testing/maven_queue.py -Dmse=off
+-Ptrace-replay-r7 "-Dtest=<18 class selectors>" test -B` with Java 25 and the
+verified S3K ROM, on the same composed parent plus the two changed Java files.
+The seven Knuckles leaves pass all 2,313 rows, removing 28 groups and 70
+row-and-field mismatches. Both Tails controls keep identical comparison
+reports. The matrix passes all 134 tests, including the 61 required S3K
+controls and the sanctuary results, rewind, object and pattern publication
+tests. There are zero test errors, skips or trace comparison warnings.
