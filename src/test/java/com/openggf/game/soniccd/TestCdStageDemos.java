@@ -96,6 +96,47 @@ class TestCdStageDemos {
         }
     }
 
+    @Test
+    void demoReadsMovementFromDiscAndEligibleStartFromExternalPad() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            GameLoop loop = idleUntilFirstDemo(boot, disc);
+            var level = GameServices.level();
+            var input = loop.getInputHandler();
+            var left = LogicalInputSnapshot.ofPlayers(
+                    PlayerInputState.of(4, 0, 0, 0, false, false), PlayerInputState.neutral());
+            stepUntil(loop, 500, () -> {
+                input.setLogicalOverride(left);
+                return level.getFrameCounter() == 360;
+            });
+            var sonic = GameServices.sprites().getMainPlayable();
+            assertEquals(new Position(796, 1820), new Position(sonic.getCentreX(), sonic.getCentreY()));
+            pressStart(loop);
+            stepUntil(loop, 90, () -> loop.getCurrentGameMode() == GameMode.TITLE_SCREEN);
+            assertEquals(360, level.getFrameCounter());
+        }
+    }
+
+    @Test
+    void finalDemoWordRunsObjectsBeforeReturningWithoutScroll() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            GameLoop loop = idleUntilFirstDemo(boot, disc);
+            var level = GameServices.level();
+            // The ROM tape has 2,048 words. The title-card path polls 23 in
+            // LevelStart before the first Level_MainLoop object pass.
+            stepUntil(loop, CdStageDemo.INPUT_WORDS, () -> level.getFrameCounter() == CdStageDemo.INPUT_WORDS - 24);
+            int camera = GameServices.camera().getX();
+            int player = GameServices.sprites().getMainPlayable().getCentreX();
+            loop.step();
+            assertEquals(CdStageDemo.INPUT_WORDS - 23, level.getFrameCounter());
+            org.junit.jupiter.api.Assertions.assertNotEquals(player,
+                    GameServices.sprites().getMainPlayable().getCentreX());
+            assertEquals(camera, GameServices.camera().getX(), "End-of-demo branch precedes LevelScroll");
+            stepUntil(loop, 90, () -> loop.getCurrentGameMode() == GameMode.TITLE_SCREEN);
+        }
+    }
+
     private static GameLoop idleUntilFirstDemo(HeadlessGameBoot boot, CdDiscDataSource disc) throws Exception {
         boot.setBootToTitle(true);
         GameLoop loop = boot.boot(disc, new SonicCdGameModule(), 0, 0);

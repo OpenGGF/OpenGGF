@@ -127497,3 +127497,27 @@ each root was `python3 tools/testing/maven_queue.py -Dmse=off
 errors, skips or first divergence. `rehost-fixtures` covered 70 fixture
 identities and 57,049 rows. `rehost-long` covered 28 identities and
 149,633 rows.
+
+## 2026-12-02 — Sonic CD DEMO11A attract round trip
+
+On baseline `dfc84f4ef9`, the production witness takes the recorded
+24 routine-zero initialization interrupts at BK2 row 11012. The first
+completed clock is 48. The existing completed-clock comparison passes
+at row 11143 with an absolute value of 179. Row 11142 was sampled before
+VInt_Done and uses the existing mid-handler rule. The demo is built with
+DEMO=1 from the Palmtree Panic Act 1 Present source, which includes
+Level/Main.asm.
+
+The first compared difference in the executed production witness was
+camera X at BK2 row 13097, native 4447 and engine 4449.
+Level_MainLoop (Level/Main.asm:397-406) checks tape exhaustion immediately
+after RunObjects and branches to LevelStart before scroll. With the
+branch restored, the last object pass preserves camera X at 4447. The
+witness consumes 2,025 gameplay iterations and 61 VBlank-only rows.
+The returning title is independently prepared at row 13121. Its verified
+TITLEM RunMMD release is at the first native armed service on row 13258.
+The title witness continues through the final BK2 row 14099.
+
+The existing three-row opening-film drive/sub-CPU discrepancy remains
+documented. The demo count and returning title use the existing timing
+streams, and the BK2 pad remains distinct from the disc-owned demo tape.

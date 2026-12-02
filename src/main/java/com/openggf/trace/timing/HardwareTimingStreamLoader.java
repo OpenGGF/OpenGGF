@@ -92,18 +92,31 @@ public final class HardwareTimingStreamLoader {
                 throw rejected(path, "disc work outside its run window or nonconsecutive ordinal " + edge.ordinal());
             }
         }
-        if (manifest.isCdOpeningReturn()) {
+        if (manifest.isCdOpeningReturn() || manifest.isCdAttractDemo()) {
+            boolean attract = manifest.isCdAttractDemo();
             var edges = schedule.edges();
             int start = manifest.transitions().getFirst().modeChangeBk2Frame();
-            int returning = last.bk2FrameOffset();
-            if (edges.size() != 3 || edges.get(0).boundary() != HardwareServiceBoundary.DISC_PROGRAM_ENTRY
+            int returning = manifest.segments().get(1).bk2FrameOffset();
+            if (edges.size() != (attract ? 5 : 3) || edges.get(0).boundary() != HardwareServiceBoundary.DISC_PROGRAM_ENTRY
                     || edges.get(1).boundary() != HardwareServiceBoundary.DISC_DATA_READY
                     || edges.get(2).boundary() != HardwareServiceBoundary.DISC_PROGRAM_ENTRY
                     || edges.get(0).rawFrame() < start || edges.get(0).rawFrame() >= edges.get(1).rawFrame()
                     || edges.get(1).rawFrame() >= returning || edges.get(2).rawFrame() != returning) {
                 throw rejected(path, "opening run requires OPEN_M, first OPN.STM bank and returning TITLEM services in order");
             }
-            validateStageLoadCounts(path, timing, List.of());
+            if (attract) {
+                for (int edge = 3; edge < 5; edge++) {
+                    var completion = edges.get(edge);
+                    if (completion.boundary() != HardwareServiceBoundary.DISC_PROGRAM_ENTRY
+                            || completion.rawFrame() != manifest.segments().get(edge - 1).bk2FrameOffset()) {
+                        throw rejected(path, "attract run requires demo and returning TITLEM at their first services");
+                    }
+                }
+            }
+            validateStageLoadCounts(path, timing, attract
+                    ? List.of(new StageLoadWindow(manifest.transitions().get(1).modeChangeBk2Frame(),
+                            manifest.segments().get(2).bk2FrameOffset()))
+                    : List.of());
             return timing;
         }
         var loadWindows = new ArrayList<StageLoadWindow>();

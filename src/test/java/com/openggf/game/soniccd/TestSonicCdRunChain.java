@@ -226,7 +226,7 @@ class TestSonicCdRunChain {
                     var previous = row == 0 ? null : movie.getFrame(row - 1);
                     Runnable step = () -> stepProgram(loop, movie.getFrame(row), previous);
                     String mismatch = replay.segmentComplete()
-                            ? replay.stepOpeningTransitionRow(screen, step)
+                            ? replay.stepTitleTransitionRow(screen, step)
                             : replay.stepTitleRow(screen, step);
                     assertNull(mismatch, "Sonic CD opening return mismatch");
                 }
@@ -240,6 +240,71 @@ class TestSonicCdRunChain {
     private static Path titleCandidate() {
         String directory = System.getProperty("soniccd.title.run.directory");
         return directory == null ? runRoot().resolve("title-new-game") : Path.of(directory);
+    }
+
+    @TestFactory
+    Stream<DynamicTest> attractDemoMovie() {
+        String configured = System.getProperty("soniccd.attract.run.directory");
+        if (configured == null) return Stream.empty();
+        Path run = Path.of(configured);
+        return Stream.of(
+                DynamicTest.dynamicTest("attract-demo", () -> replayCampaign(run, attractDisc())),
+                DynamicTest.dynamicTest("demo identity", () -> rejectsAlteredDemoEdge(run, true)),
+                DynamicTest.dynamicTest("demo return row", () -> rejectsAlteredDemoEdge(run, false)),
+                DynamicTest.dynamicTest("demo returning title observation", () -> {
+                    Path altered = temporaryDirectory.resolve("demo-altered-title");
+                    copyRun(run, altered);
+                    Path payload = altered.resolve("003-title/physics.csv.gz");
+                    List<String> rows;
+                    try (var reader = TraceFiles.openReader(payload)) {
+                        rows = new ArrayList<>(reader.lines().toList());
+                    }
+                    incrementFirstTitleCounter(rows);
+                    try (var output = new GZIPOutputStream(Files.newOutputStream(payload))) {
+                        output.write((String.join("\n", rows) + "\n").getBytes(StandardCharsets.UTF_8));
+                    }
+                    var failure = assertThrows(AssertionError.class, () -> replayCampaign(altered, attractDisc()));
+                    assertTrue(failure.getMessage().contains("vint_counter expected 2 actual 1"),
+                            failure::getMessage);
+                }));
+    }
+
+    private void rejectsAlteredDemoEdge(Path run, boolean identity) throws Exception {
+        Path altered = temporaryDirectory.resolve(identity ? "demo-wrong-identity" : "demo-wrong-return-row");
+        copyRun(run, altered);
+        Path payload = altered.resolve("hardware_timing.jsonl.gz");
+        List<String> rows;
+        try (var reader = TraceFiles.openReader(payload)) {
+            rows = new ArrayList<>(reader.lines().toList());
+        }
+        var mapper = new ObjectMapper();
+        if (identity) {
+            // Use an independently valid TITLEM digest in both events so that
+            // the verified demo file binding, rather than their agreement, rejects it.
+            var titleIdentity = mapper.readTree(rows.get(2)).path("submission_fingerprint").textValue();
+            var edge = (ObjectNode) mapper.readTree(rows.get(3));
+            var count = (ObjectNode) mapper.readTree(rows.get(4));
+            edge.put("submission_fingerprint", titleIdentity);
+            count.put("load_fingerprint", titleIdentity);
+            rows.set(3, edge.toString());
+            rows.set(4, count.toString());
+        } else {
+            var edge = (ObjectNode) mapper.readTree(rows.getLast());
+            edge.put("raw_frame", edge.path("raw_frame").intValue() - 1);
+            rows.set(rows.size() - 1, edge.toString());
+        }
+        try (var output = new GZIPOutputStream(Files.newOutputStream(payload))) {
+            output.write((String.join("\n", rows) + "\n").getBytes(StandardCharsets.UTF_8));
+        }
+        var failure = assertThrows(IOException.class, () -> replayCampaign(altered, attractDisc()));
+        assertTrue(failure.getMessage().contains(identity
+                ? "verified attract service at ordinal 3"
+                : "attract run requires demo and returning TITLEM"), failure::getMessage);
+    }
+
+    private static Path attractDisc() throws IOException {
+        return CdTestMedia.optionalUsaDisc().orElseThrow(() ->
+                new IOException("A verified USA Sonic CD disc is required for an attract run"));
     }
 
     @TestFactory
@@ -321,6 +386,7 @@ class TestSonicCdRunChain {
         var replay = CdRunReplaySession.prepare(directory, movie, module);
         var first = replay.firstStage();
         boolean recordedTitle = replay.startsAtTitle();
+        boolean attract = replay.isAttractDemo();
         boolean savedRun = replay.startsFromBackupRam();
         if (!savedRun) {
             assertEquals(CdStagePayload.R11A, first.payload(), "New Game's first stage");
@@ -360,7 +426,7 @@ class TestSonicCdRunChain {
             }
             if (!savedRun) replay.installDiscWork(runtime);
             try (var ignored = RecordedInputOwnership.acquire(loop.getInputHandler())) {
-                var binder = savedRun ? new TraceBinder(ToleranceConfig.DEFAULT)
+                var binder = savedRun || attract ? new TraceBinder(ToleranceConfig.DEFAULT)
                         : CdStageTraceComparison.binder();
                 var movieInputs = first.movie();
                 Bk2FrameInput previous = recordedTitle || replay.movieRow() == 0 ? null
@@ -381,6 +447,14 @@ class TestSonicCdRunChain {
                         String mismatch = replay.stepTitleRow(screen, () -> stepProgram(loop, input, prior));
                         previous = input;
                         assertNull(mismatch, "Sonic CD title mismatch");
+                        continue;
+                    }
+                    if (replay.segmentComplete() && attract && replay.isTransitionToTitle()) {
+                        var screen = (CdTitleScreen) activeModule.getTitleScreenProvider();
+                        var prior = previous;
+                        assertNull(replay.stepTitleTransitionRow(screen, () -> stepProgram(loop, input, prior)),
+                                "Sonic CD attract title return mismatch");
+                        previous = input;
                         continue;
                     }
                     if (replay.segmentComplete()) {
@@ -429,7 +503,11 @@ class TestSonicCdRunChain {
                     var stage = replay.stage();
                     var row = stage.prepareNextRow();
                     int mask = switch (row.admission()) {
-                        case MAIN_LOOP -> stepMainLoop(stageDriver);
+                        case MAIN_LOOP -> {
+                            if (!attract) yield stepMainLoop(stageDriver);
+                            stepProgram(loop, input, previous);
+                            yield stageDriver.consumeRecordingFrameInputOnly();
+                        }
                         case VBLANK_ONLY -> stageDriver.skipFrameFromRecording();
                         case LOADED_ROW_ZERO, UNSERVICED_VBLANK -> stageDriver.consumeRecordingFrameInputOnly();
                     };
@@ -442,6 +520,11 @@ class TestSonicCdRunChain {
                             "Stage driver must consume exactly one physical BK2 row " + cursor);
                     replay.commitStageRow(row, mask);
                     var sonic = GameServices.sprites().getMainPlayable();
+                    if (attract) {
+                        assertEquals(row.raw().gameplayFrameCounter(),
+                                GameServices.level().getFrameCounter() & 0xFFFF,
+                                "Demo completed level iteration at BK2 row " + cursor);
+                    }
                     if (row.index() == 0) {
                         assertEquals(CdStageTraceComparison.expected(stage.trace(), row).rings(),
                                 sonic.getRingCount(), stage.payload() + " entry rings");
@@ -451,7 +534,7 @@ class TestSonicCdRunChain {
                         assertEquals(row.raw().vblankCounter(),
                                 GameServices.level().getObjectManager().getVblaCounter() & 0xFFFF,
                                 stage.payload() + " first completed stage clock at BK2 row " + cursor);
-                    } else if (savedRun && row.index() > 0
+                    } else if ((savedRun || attract) && row.index() > 0
                             && row.raw().vblankCounter() != stage.trace().getFrame(row.index() - 1).vblankCounter()) {
                         assertEquals(row.raw().vblankCounter(),
                                 GameServices.level().getObjectManager().getVblaCounter() & 0xFFFF,

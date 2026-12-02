@@ -26,8 +26,8 @@ public final class CdTitleScreen implements TitleScreenProvider {
     private final CdProgramScreenRenderer renderer = new CdProgramScreenRenderer();
     private CdTitleAssets assets;
     private CdTitleProgram program;
-    private GameplayModeContext openingReturnRuntime;
-    private HardwareWorkHandle openingReturnEntry;
+    private GameplayModeContext returnRuntime;
+    private HardwareWorkHandle returnEntry;
     private State state = State.INACTIVE;
     private TitleScreenAction action = TitleScreenAction.OTHER;
     private boolean dataSelectRequested;
@@ -39,9 +39,12 @@ public final class CdTitleScreen implements TitleScreenProvider {
     @Override
     public void initialize() {
         dataSelectRequested = false;
-        openingReturnRuntime = null;
-        openingReturnEntry = null;
+        returnRuntime = null;
+        returnEntry = null;
         if (assets == null) assets = new CdTitleAssets(coordinator.data());
+        // Demo_R11A returns to IPX's GameLoop, which runs a fresh TITLEM
+        // (CD Initial Program/IPX.asm:961-970 and :50-78).
+        boolean returningFromDemo = coordinator.titleDemo() != null;
         coordinator.titleStarting();
         boolean returningFromOpening = coordinator.consumeOpeningReturn();
         // Lane TA: a program loop IPX runs without .GameLoop (TimeAttack, IPX.asm:1214-1238) passes
@@ -55,9 +58,9 @@ public final class CdTitleScreen implements TitleScreenProvider {
             return;
         }
         program = new CdTitleProgram(assets, coordinator.flow().titleFlags());
-        if (returningFromOpening) {
-            openingReturnRuntime = Objects.requireNonNull(SessionManager.getCurrentGameplayMode(),
-                    "Opening return requires its production gameplay runtime");
+        if (returningFromOpening || returningFromDemo) {
+            returnRuntime = Objects.requireNonNull(SessionManager.getCurrentGameplayMode(),
+                    "Title return requires its production gameplay runtime");
         }
         // SPCmd_LoadTitle plays CDDA_TITLE once with MSCPLAY1 (CD System Program/SPX.asm:1114-1117).
         com.openggf.game.GameServices.audio().playMusic(com.openggf.game.soniccd.audio.CdSubCpuAudio.commandId("SCMD_TITLEMUS"));
@@ -69,10 +72,10 @@ public final class CdTitleScreen implements TitleScreenProvider {
     @Override
     public void update(InputHandler input) {
         if (state != State.ACTIVE || program == null) return;
-        if (openingReturnEntry != null && !admitOpeningReturn()) return;
+        if (returnEntry != null && !admitReturnEntry()) return;
         var logical = input.logical();
         program.frame(pad(logical.player1()), pad(logical.player2()));
-        if (openingReturnRuntime != null) prepareOpeningReturn();
+        if (returnRuntime != null) prepareReturnEntry();
         // ObjMenu_PlayRingSound queues FM_RING for the cheats (Title Screen/Objects/Menu/Main.asm:476-478).
         for (var sound : program.drainSounds()) com.openggf.game.GameServices.audio().playSfx(com.openggf.audio.GameSound.RING);
         if (program.done()) {
@@ -85,28 +88,28 @@ public final class CdTitleScreen implements TitleScreenProvider {
         }
     }
 
-    private void prepareOpeningReturn() {
+    private void prepareReturnEntry() {
         // Start has completed its boot setup and armed its first wait (Title Screen/Main.asm:132-202).
         // SPCmd_LoadTitle loads both title files, with TITLEM as the primary MMD (SPX.asm:1102-1122).
         if (program.phase() != CdTitleProgram.Phase.ENABLE || program.servicedVInts() != 0) {
-            throw new IllegalStateException("Opening return requires the first prepared TITLEM wait");
+            throw new IllegalStateException("Title return requires the first prepared TITLEM wait");
         }
         try {
             var file = coordinator.disc().assets().entry(CdNativeFile.TITLEMAIN);
             var work = CdDiscWork.resolve(file, DiscWorkRole.RUN_MMD);
-            openingReturnEntry = openingReturnRuntime.hardwareTiming().submit(work.preparedDiscWorkSubmission());
+            returnEntry = returnRuntime.hardwareTiming().submit(work.preparedDiscWorkSubmission());
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
         }
     }
 
-    private boolean admitOpeningReturn() {
-        openingReturnRuntime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_PROGRAM_ENTRY);
-        var timing = openingReturnRuntime.hardwareTiming();
-        if (!timing.isReady(openingReturnEntry)) return false;
-        timing.claim(openingReturnEntry);
-        openingReturnEntry = null;
-        openingReturnRuntime = null;
+    private boolean admitReturnEntry() {
+        returnRuntime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_PROGRAM_ENTRY);
+        var timing = returnRuntime.hardwareTiming();
+        if (!timing.isReady(returnEntry)) return false;
+        timing.claim(returnEntry);
+        returnEntry = null;
+        returnRuntime = null;
         return true;
     }
 
@@ -130,8 +133,8 @@ public final class CdTitleScreen implements TitleScreenProvider {
     @Override
     public void reset() {
         program = null;
-        openingReturnRuntime = null;
-        openingReturnEntry = null;
+        returnRuntime = null;
+        returnEntry = null;
         state = State.INACTIVE;
     }
 
