@@ -436,7 +436,8 @@ class TestSonic3kMHZEvents {
                 previous.getPattern(starts[range] + tile).copyInto(expected[range], tile * Pattern.PATTERN_SIZE_IN_MEM);
         }
         ((Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider()).signalActTransition();
-        getMhzEvents().update(0, 1);
+        var request = captureSynchronousAct2Reload(getMhzEvents(), levelManager, 1);
+        assertNotNull(request);
         assertEquals(1, levelManager.getCurrentAct());
         var newState = com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentMhz(GameServices.zoneRuntimeRegistry()).orElseThrow();
         assertEquals(retainedBgX, newState.publishedBgCameraX(), "MHZ1_BackgroundEvent retains Events_fg_1 across camera rebase");
@@ -1050,7 +1051,9 @@ class TestSonic3kMHZEvents {
         assertEquals(logical, outgoing.loopAdjustedCameraX());
         int background = outgoing.publishedBgCameraX();
         ((Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider()).signalActTransition();
-        outgoing.update(0, level.getFrameCounter() + 1);
+        var request = captureSynchronousAct2Reload(outgoing, level, level.getFrameCounter() + 1);
+        assertNotNull(request);
+        assertNotNull(request.resourceHandoffId(), "production request carries MhzActTransitionHandoff");
         assertEquals(1, level.getCurrentAct());
         var incoming = getMhzEvents();
         assertNotSame(outgoing, incoming);
@@ -1065,6 +1068,17 @@ class TestSonic3kMHZEvents {
         level.recomputeParallaxOnlyForCurrentFrame();
         level.recomputeParallaxOnlyForCurrentFrame();
         assertArrayEquals(saved, incoming.captureMhzState(), "rebuild cannot consume the carried history");
+    }
+
+    private SeamlessLevelTransitionRequest captureSynchronousAct2Reload(
+            Sonic3kMHZEvents outgoing, LevelManager level, int frameCounter) {
+        var observedLevel = mock(LevelManager.class, delegatesTo(level));
+        var observedEvents = spy(outgoing);
+        doReturn(observedLevel).when(observedEvents).levelManager();
+        observedEvents.update(0, frameCounter);
+        var requestCaptor = ArgumentCaptor.forClass(SeamlessLevelTransitionRequest.class);
+        verify(observedLevel).applySynchronousScreenEventTransition(requestCaptor.capture());
+        return requestCaptor.getValue();
     }
 
     @Test
