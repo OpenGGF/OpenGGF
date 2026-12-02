@@ -3,8 +3,10 @@ package com.openggf;
 import com.openggf.camera.Camera;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameStateManager;
+import com.openggf.game.HardwareBoundaryDispatch;
 import com.openggf.game.LevelEventProvider;
 import com.openggf.game.NoOpBonusStageProvider;
+import com.openggf.game.RuntimeArtCoordinator;
 import com.openggf.game.internal.StagePaletteWait;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator;
 import com.openggf.game.resources.PlcLifecyclePhase;
@@ -44,6 +46,22 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class TestLevelFrameHardwareTimingBoundaries {
+
+    @Test
+    void stageLoadEntryServicesReadinessWithoutFrameArtCallbacks() {
+        var art = mock(RuntimeArtCoordinator.class);
+        var timing = new HardwareTimingService();
+        var observed = new ArrayList<HardwareServiceBoundary>();
+
+        HardwareBoundaryDispatch.serviceBoundary(
+                HardwareServiceBoundary.STAGE_LOAD_ENTRY, art, timing, boundary -> {
+                    assertEquals(boundary, timing.capture().lastServicedBoundary());
+                    observed.add(boundary);
+                });
+
+        assertEquals(List.of(HardwareServiceBoundary.STAGE_LOAD_ENTRY), observed);
+        verifyNoInteractions(art);
+    }
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
