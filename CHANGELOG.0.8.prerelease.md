@@ -1078,8 +1078,9 @@ under the matching area heading; see the
   BK2 and compare their boundaries against the engine's production campaign
   flow, including a boss clear into the next round. Continuous replay uses
   recorded stage-entry readiness to compare at the exact physical BK2 row
-  across disc-loading gaps. Stage identities
-  distinguish Past, Present, and both Futures.
+  across disc-loading gaps. The disc-load boundary services this readiness
+  independently of frame art callbacks. Stage identities distinguish Past,
+  Present, and both Futures.
   Warp arrivals start with the original player's cleared animation and retain
   the saved rolling status.
 
