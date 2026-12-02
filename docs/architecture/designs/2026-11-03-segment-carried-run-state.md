@@ -60,6 +60,19 @@ standalone copy. The manifest segment must agree on `bk2_frame_offset` and
 | `top_solid_bit`/`lrb_solid_bit` | `setTopSolidBit`/`setLrbSolidBit` | this segment's recorded entry row (`state_snapshot`, row 0); moved here from `seedSegmentEntrySolidBits` |
 | `Current_special_stage`, `SK_special_stage_flag` (special-stage segments) | stage selection | recorded `special_stage_index` (sampled at the arm, before the search); the set from the ledger |
 
+### Ordinary placement history
+
+The 2026-12-01 ruling makes ordinary object and ring placement memory
+derived state. For standalone entry, reconstruction must replay ROM
+placement logic from recorded destruction and collection events in earlier
+segments of the same zone visit. The native restart path keeps or clears
+that state.
+`loc_1B6CA` (`sonic3k.asm:37469-37480`) and `sub_EB1A`
+(`sonic3k.asm:18599-18610`) preserve their ordinary placement tables when
+`Respawn_table_keep` is set. `Clear_SpriteRingMem`
+(`sonic3k.asm:37988-38018`) releases live object latches and finalizes
+pending ring consumption before the return.
+
 ### Why row 0 for the shield and path bits
 
 No transition record samples `Saved_status_secondary`, `Saved2_status_secondary`
