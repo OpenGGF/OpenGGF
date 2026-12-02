@@ -126238,3 +126238,56 @@ The Java 25 Maven run passed 205 focused tests with no skips. The
 composed replay also passed all 20 selected standalone comparisons
 with no skips, including the three stock Metropolis level selects
 and the three complete-emerald Metropolis segments with L3's Obj64 fix.
+
+## 2026-12-02 — Stock Sonic 2 campaign art-gap audit
+
+A cold BizHawk 2.11 GPGX replay of the verified stock REV01 ROM and
+original complete-emerald BK2 reproduced all 122 recorded ledger
+edges across the 14 flagged windows. The rows, order, transfer IDs,
+edge ordinals, owners and request bytes matched the recorder. Raw
+native DMA queue state exposed six false completions in that ledger.
+`Level` clears the command buffer before the title loop
+(s2.asm:4857-4858). In each case the first title callback saw the
+queue pointer at the buffer start and `ProcessDMAQueue` had no commands
+to transfer (s2.asm:1772-1790). The recorder's
+`S2DynamicArtObserver.OnProcessDmaQueue` completes pending software
+ledger entries whenever the routine runs, including after that clear.
+
+### Stock Sonic 2 art-gap classifications
+
+The bundle composition `c3f80b3698` reaches all 28 gameplay segments
+and compares all 189,620 rows. The strict chain reports 14 failing art
+windows out of 34. The table names physical BK2 rows and separates
+the cause of each reported difference.
+
+| Boundary | Classification | Evidence |
+| --- | --- | --- |
+| SS4 → EHZ2 | Load timing | The initial Sonic and Tails `$01` batches submit at 46347 in the ROM and 46348 in the engine. Both complete at 46349. |
+| SS5 → EHZ2 | Load timing | The same initial batches submit at 57004 and 57005. Both complete at 57006. |
+| SS6 → CPZ2 | Load timing | The same initial batches submit at 82295 and 82296. Both complete at 82297. |
+| SS7 → ARZ1 | Load timing | The same initial batches submit at 101663 and 101664. Both complete at 101665. |
+| CNZ2 → HTZ1 | Load timing | The same initial batches submit at 138875 and 138876. Both complete at 138877. |
+| MCZ2 → OOZ1 | Load timing and recorder gap | The recorder reports a Sonic `$04` completion on the empty queue at 170293. The destination release uses the last isolated census row, 170433, in place of the load's 170407 submission. |
+| OOZ1 → OOZ2 | Load timing, recorder gap and upstream gameplay fallout | The recorder reports a Tails `$5F` completion on the empty queue at 182026. The clean gameplay control matches the recorded sequence. The current divergent route retires `$5F` earlier and adds `$5E`. Both engine arms batch destination work at 182166 in place of the native 182140 first submission. |
+| OOZ2 → MTZ1 | Load timing, recorder gap and inherited ledger drift | The recorder reports a Sonic `$06` completion on the empty queue at 190793. The first destination batch submits at 190917 in the ROM and 190936 in the engine. Five extra transfer IDs carry forward from OOZ1. |
+| MTZ1 → MTZ2 | Inherited engine ledger drift | Edge identities, ordering and times match after following the extra OOZ1 allocations. Transfer IDs are +5 and edge ordinals +10. |
+| MTZ2 → MTZ3 | Load timing and inherited ledger drift | The first destination batch submits at 205418 in the ROM and 205437 in the engine. The five extra transfer IDs carry forward from OOZ1. |
+| MTZ3 → SCZ1 | Recorder gap and inherited engine ledger drift | The recorder reports a Sonic `$41` completion on the empty queue at 216820. The other source completions and destination `$01/$10` pairs match in order and time. IDs are +5 and ordinals +10 from OOZ1. |
+| SCZ1 → SCZ1 restart | Inherited engine ledger drift | All four edges match in order and time. IDs are +5 and ordinals +10 from OOZ1. |
+| SCZ1 → WFZ1 | Engine ordering, recorder gap and inherited ledger drift | Both submit outgoing Sonic `$99` at 229420. The first native title callback is 229454, where the recorder reports completion on an empty queue. The extra engine reveal fade delays title service until 229475. |
+| WFZ1 → DEZ1 | Engine ordering, recorder gap and load timing | The native source dispatches on 239286 and submits Sonic `$51`. The engine ends the source pass early and misses that submission. The recorder reports completion on an empty queue at 239320. Destination `$01` submits at 239416 and 239417, with completion at 239418 in both arms. |
+
+The initial $01 submission cases arise during the synchronous work
+between the title-card's two loops. `Level_TtlCard` and `InitPlayers`
+(s2.asm:4913-4946) delimit this interval, and `Vint_TitleCard`
+(s2.asm:1005-1058) owns the subsequent queue service. The run census
+describes main-loop admission. It does not identify the exact point
+inside the synchronous load that queued the player's art. Its last
+isolated lag row can also follow the actual load by several title passes.
+The strict assertions remain in place for load timing and recorder gaps.
+
+The named Tornado advance now reveals the destination palette when the
+outgoing fade finishes, as `Level_LoadPal` does before `Level_TtlCard`
+(s2.asm:4879-4924). The first Sky Chase → Wing Fortress title interrupt
+is serviced on BK2 229454. Both named exit tests exercise the outgoing
+fade and the immediate destination title reveal.

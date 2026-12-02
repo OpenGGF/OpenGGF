@@ -3155,7 +3155,11 @@ public class GameLoop {
         } catch (IOException e) {
             throw new RuntimeException("Failed to load zone " + zone + " act " + act, e);
         }
-        finishZoneActPublication(zone, act, postLoadMusicId, restoreSanctuaryOrigin, false);
+        if (levelAdvance) {
+            // Level_LoadPal uses PalLoad_Now before Level_TtlCard (s2.asm:4879-4924).
+            fadeManager.clearOverlayForImmediatePaletteLoad();
+        }
+        finishZoneActPublication(zone, act, postLoadMusicId, restoreSanctuaryOrigin, levelAdvance);
     }
 
     private void finishZoneActPublication(int zone, int act, int postLoadMusicId,

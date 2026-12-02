@@ -95,6 +95,34 @@ class TestGameLoopZoneActHandoffS2 {
     }
 
     @ParameterizedTest
+    @CsvSource({"8, 9", "9, 10"})
+    void namedAdvancePublishesTheTitleWithoutASecondFade(int source, int destination) {
+        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_2);
+        HeadlessTestFixture.builder().withZoneAndAct(source, 0).build();
+        var mode = SessionManager.getCurrentGameplayMode();
+        var level = mode.getLevelManager();
+        GameLoop loop = new GameLoop(new InputHandler());
+        loop.changeGameModeWithoutRewindBoundary(GameMode.LEVEL);
+        loop.step();
+
+        var loads = mode.runLevelLoads();
+        loads.prime(level);
+        NativeLevelExitInternalAccess.requestNamedLevelAdvance(
+                level.getObjectManager().getObjectServices(), destination, 0);
+
+        loop.step();
+        assertTrue(mode.getFadeManager().isActive(), "the departing level fades to black");
+        assertTrue(loads.latest().isEmpty(), "the destination waits for the outgoing fade");
+        for (int frame = 0; frame < 600 && loads.latest().isEmpty(); frame++) {
+            loop.step();
+        }
+        assertEquals(RunLevelLoadCause.LEVEL_ADVANCE, loads.latest().orElseThrow().cause());
+        assertEquals(GameMode.TITLE_CARD, loop.getCurrentGameMode());
+        assertFalse(mode.getFadeManager().isActive(),
+                "PalLoad_Now reveals the title before the first title-card wait");
+    }
+
+    @ParameterizedTest
     @CsvSource({ "8, 0, 9, 0, 0x0060, 0x04CC", "9, 0, 10, 0, 0x0060, 0x012D" })
     void recordingDriverLoadsDestinationThroughItsTitleCard(
             int fromZone, int fromAct, int toZone, int toAct,
