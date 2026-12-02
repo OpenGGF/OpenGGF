@@ -869,6 +869,8 @@ SOZ2 opening-priority follow-up (2026-11-02): the [Act2 matrix](../architecture/
 
 The SOZ2 [Hyudoro capsule check](../architecture/validation/levels/s3k-soz-act2.md#hyudoro-capsule-edge-landing-2026-12-01) covers Sonic's ride and velocity at the edge of the native top surface.
 
+The SOZ2 [bridge collapse check](../architecture/validation/levels/s3k-soz-act2.md#bridge-collapse-rider-release-2026-12-01) covers retained standing on the conversion frame and release on the following collapse-wave dispatch.
+
 The SOZ1 [Hyper attack check](../architecture/validation/levels/s3k-soz-act1.md#hyper-attack-contact-2026-12-01) covers a placed Skorp's same-slot explosion, repeat contact and rewind recreation.
 
 SOZ1 Knuckles bonus-route follow-up (2026-10-21): the

@@ -125802,3 +125802,46 @@ holds Sonic's standing bit. The [AIZ1](../architecture/validation/levels/s3k-aiz
 [SOZ1](../architecture/validation/levels/s3k-soz-act1.md#hyper-attack-contact-2026-12-01)
 and [SOZ2](../architecture/validation/levels/s3k-soz-act2.md#hyudoro-capsule-edge-landing-2026-12-01)
 matrices record the focused witnesses.
+
+## 2026-12-02 — SOZ bridge collapse and Super reversion composition
+
+The bridge keeps its riders as the collapse fragments are created.
+`Obj_PlatformCollapseWaitHandlePlayer` releases each rider and clears
+its object standing bit when the wave reaches that rider. The focused
+witness exercises both dispatches through the object manager with Sonic
+at the exclusive edge of the bridge's solid window. See the
+[SOZ2 validation matrix](../architecture/validation/levels/s3k-soz-act2.md).
+
+With the bridge change on `d88655e579`, the focused replay used Java 25
+and the verified S3K ROM:
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestS3kCollapsingBridgeParity,TestSozConnectedMechanismsProduction,TestCampaignNativeFactories,TestS3kAttractedRingAwardPhase,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-resume-soz-bridge \
+  -Dopenggf.trace.reports=target/trace-l8-resume-soz-bridge test -B
+```
+
+| Replay | First error before | First error after | Error groups | Compared rows |
+| --- | --- | --- | --- | --- |
+| Sonic and Tails SOZ1 | 6399 Tails X, `$142E/$7F00` | 6399 Tails X, `$142E/$7F00` | 2,385 → 2,385 | 17,646 of 17,767 |
+| Sonic and Tails SOZ2 | 22206 camera Y, `$06B8/$06B7` | 23945 Tails X, `$7F00/$32D1` | 877 → 874 | 30,176 of 30,322 |
+
+Both gates completed. The run passed 177 of 179 tests with two
+remaining replay assertions, zero execution errors and zero skips.
+SOZ2 removed 26 divergent frame and field pairs
+with zero additions. The opening AIZ replay compared all 2,290 rows
+without divergence. AIZ1 skip, the AIZ2 forest-loop regression, the
+S3K loading, bootstrap and decoding checks, the SOZ mechanism and bridge
+checks, and the attracted-ring rewind witness passed.
+
+A separate SOZ1 replay composed L11's Tails catch-up fix
+`34bb4dfc3e` and L12's Super reversion fix `553046da74` on
+`55d0da348f` in a disposable checkout. Catch-up advances the replay
+from 6399 to 9445, where the player mapping is `$96/$98` and the
+error count is 1,671 groups. Super reversion advances it to frame
+11893, where the status byte is `$29/$09` and the count is 1,668.
+The second composition removes 16 divergent frame and field pairs with
+zero additions. The comparison gate is 17,646 of 17,767 in both runs.

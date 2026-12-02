@@ -22,6 +22,9 @@ under the matching area heading; see the
 - **Sandopolis Act 2's Hyudoro capsule** lets players land on the full
   top surface measured by the original game's collision routine.
 
+- **Collapsing bridges** keep their riders on the frame the bridge breaks.
+  The following collapse-wave update releases each rider at the original boundary.
+
 - **Hyper attacks** preserve a defeated enemy's contact until its explosion
   initializes, allowing the original rebound when Sonic also touches it.
 

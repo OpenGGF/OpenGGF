@@ -1025,3 +1025,16 @@ width `$2B`. The landing branch `loc_1E154` (`sonic3k.asm:41651-41661`) reads
 the capsule's `$30` width from `SOZHyudoroCapsule_InitTbl`
 (`sonic3k.asm:196179-196183`). This check covers Sonic's landing at the standard
 viewport. The route matrix tracks further donor and viewport qualification.
+
+## Bridge collapse rider release (2026-12-01)
+
+`TestS3kCollapsingBridgeParity#collapseConversionKeepsAnOutOfBoundsRiderUntilTheWaveDispatch`
+starts a collapse with Sonic at the bridge's exclusive right edge. It checks
+that the conversion pass preserves the ride and standing bit, then that the
+next object pass clears them and sets Sonic airborne. The test drives the
+normal inline solid dispatcher on the shared collapsing-bridge family.
+`loc_209A0` (`sonic3k.asm:45170-45194`) branches to fragmentation.
+`Obj_PlatformCollapseWaitHandlePlayer` (`sonic3k.asm:45373-45389`)
+calls `Check_CollapsePlayerRelease` (`sonic3k.asm:45394-45424`)
+on the following dispatch. The SOZ2 wire route observes this boundary on a
+placed bridge. The route matrix tracks broader viewport and donor coverage.
