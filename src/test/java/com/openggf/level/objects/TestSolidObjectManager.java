@@ -15,6 +15,7 @@ import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.game.sonic2.objects.EggPrisonObjectInstance;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.objects.CnzCylinderInstance;
 import com.openggf.game.sonic1.objects.Sonic1CollapsingLedgeObjectInstance;
 import com.openggf.game.sonic3k.objects.AizTransitionFloorObjectInstance;
@@ -33,6 +34,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.PlayableEntity;
 import com.openggf.tests.TestEnvironment;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.mockito.MockedStatic;
@@ -1991,8 +1993,10 @@ public class TestSolidObjectManager {
         var manager = buildManager(slab);
         var main = topWindowPlayer();
         var tails = topWindowPlayer();
+        List<Integer> sounds = new ArrayList<>();
         slab.setServices(new StubObjectServices() {
             @Override public ObjectManager objectManager() { return manager; }
+            @Override public void playSfx(int soundId) { sounds.add(soundId); }
             @Override public SolidExecutionRegistry solidExecutionRegistry() {
                 return manager.getObjectServices().solidExecutionRegistry();
             }
@@ -2013,6 +2017,7 @@ public class TestSolidObjectManager {
         assertTrue(manager.hasObjectStandingBit(tails, slab));
         assertTrue(main.getAir(), "collapse allocation returns before SolidObjectTop");
         assertEquals(0x100, main.getYSpeed());
+        assertEquals(List.of(Sonic3kSfx.COLLAPSE.id), sounds);
 
         manager.update(0, main, List.of(tails), 11, false, true, true);
 
@@ -2035,6 +2040,7 @@ public class TestSolidObjectManager {
         assertFalse(tails.isOnObject());
         assertTrue(main.getAir());
         assertTrue(tails.getAir());
+        assertEquals(List.of(Sonic3kSfx.COLLAPSE.id), sounds);
     }
 
     @Test

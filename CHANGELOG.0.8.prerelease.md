@@ -61,8 +61,9 @@ under the matching area heading; see the
   resumes at the correct frame when turning toward an edge.
 
 - **Lava Reef's collapsing slabs** preserve existing riders on the pass that
-  starts the collapse and resume catching players on the following pass. The
-  rock crusher restores Fireworm and Iwamodoki art when it retires.
+  starts the collapse, release the spawn for reuse, and play the collapse sound
+  once. They resume catching players on the following pass. The rock crusher
+  restores Fireworm and Iwamodoki art when it retires.
 
 - **Lava Reef hazards** follow the cartridge's object order. A Toxomister's
   cloud gets a slot after its body, fireball launchers can fire when their

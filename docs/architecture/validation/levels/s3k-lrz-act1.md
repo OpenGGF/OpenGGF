@@ -83,6 +83,7 @@ the leading `(0,0)` sentinel). The baseline only ratchets down.
 covers an existing Tails ride, Sonic's attempted landing during collapse, and
 the final contact pass before both riders are released. The slab's standing
 latches stay with its live slot when the placement becomes eligible to respawn.
+The witness also checks that the collapse dispatch plays the sound exactly once.
 `TestLrzRockCrusherResources.cleanupRestoresBothEnemyArchivesThroughTheGlobalQueue`
 covers the two ordered archive submissions at crusher retirement. The cartridge
 witnesses are the Sonic + Tails complete run and standalone Knuckles LRZ.

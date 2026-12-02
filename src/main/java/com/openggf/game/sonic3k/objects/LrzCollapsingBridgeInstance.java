@@ -257,26 +257,18 @@ public final class LrzCollapsingBridgeInstance extends AbstractObjectInstance
             final int childY = (getY() + dy) & 0xFFFF;
             final int childFrame = frame;
             final int childDelay = delay;
-            // AllocateObjectAfterCurrent (sonic3k.asm:77549) scans forward from
+            // loc_39DAA (sonic3k.asm:77555-77557) scans forward from
             // this object's own slot, which is spawnChild's contract.
             spawnChild(() -> new LrzCollapsingBridgeDebris(
                     childX, childY, childFrame, childDelay));
         }
 
-        // loc_39E08 (sonic3k.asm:77585-77590): bclr #7 on the respawn table entry
+        // loc_39E08 (sonic3k.asm:77588-77593): bclr #7 on the respawn table entry
         // so the bridge is eligible to load again.
-        try {
-            ObjectLifetimeOps.releaseSpawnForRespawn(services().objectManager(), this, getSpawn());
-        } catch (Exception ignored) {
-            // Focused tests can drive the object without a wired ObjectManager.
-        }
+        ObjectLifetimeOps.releaseSpawnForRespawn(services().objectManager(), this, getSpawn());
 
-        // loc_39E18 (sonic3k.asm:77587-77588).
-        try {
-            services().playSfx(Sonic3kSfx.COLLAPSE.id);
-        } catch (Exception ignored) {
-            // Headless replays can omit the audio backend.
-        }
+        // loc_39E18 (sonic3k.asm:77595-77597).
+        services().playSfx(Sonic3kSfx.COLLAPSE.id);
     }
 
     /**
