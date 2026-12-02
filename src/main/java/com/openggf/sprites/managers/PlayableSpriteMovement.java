@@ -1606,42 +1606,14 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		}
 		sprite.setGSpeed(spindashGSpeed);
 
-		// ROM reaches Player_LevelBound with the pre-release x_vel still live;
-		// only ground_vel has been published (sonic3k.asm:23702-23748,23837-23840).
-		// This matters at a camera edge: Player_Boundary_Sides can clamp x_pos and
-		// clear the new inertia before the first rolling displacement.
-		easeSpindashCameraBias();
-		doLevelBoundary();
-		short postBoundaryXSpeed = sprite.getXSpeed();
-		short postBoundaryYSpeed = sprite.getYSpeed();
-		short postBoundaryCentreX = sprite.getCentreX();
-		short postBoundaryGSpeed = sprite.getGSpeed();
-
-		// Keep a temporary derived release velocity for the AnglePos threshold
-		// check that still runs on the release frame. Derive it only after the
-		// ROM-ordered boundary call so a clamp's zero inertia remains authoritative.
-		int hexAngle = sprite.getAngle() & 0xFF;
-		sprite.setXSpeed((short) ((postBoundaryGSpeed * TrigLookupTable.cosHex(hexAngle)) >> 8));
-		sprite.setYSpeed((short) ((postBoundaryGSpeed * TrigLookupTable.sinHex(hexAngle)) >> 8));
-
 		sprite.setRolling(true);
-
 		com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.SPINDASH_RELEASE, audioManager);
 		com.openggf.game.mutators.PlayableAudioEvents.spindashReleased(sprite);
-		short originalX = sprite.getX();
-		short originalY = sprite.getY();
-		sprite.updateSensors(originalX, originalY);
-		doPublishedAnglePos();
-		if (!sprite.getAir()) {
-			// ROM's release path runs LevelBound + AnglePos but not SpeedToPos;
-			// the first rolling displacement happens on the next MdRoll frame.
-			// Keep the temporary velocity from moving the player horizontally
-			// through the engine's attachment pass.
-			sprite.setCentreXPreserveSubpixel(postBoundaryCentreX);
-			sprite.setGSpeed(postBoundaryGSpeed);
-			sprite.setXSpeed(postBoundaryXSpeed);
-			sprite.setYSpeed(postBoundaryYSpeed);
-		}
+		easeSpindashCameraBias();
+		// loc_11D6C (sonic3k.asm:23826-23829) and Obj01_Spindash_ResetScr
+		// (s2.asm:37687-37699) probe the floor with the live velocity words.
+		// The first grounded roll computes velocity from the newly stored inertia.
+		doLevelBoundaryAndAnglePos();
 	}
 
 	// ========================================

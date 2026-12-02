@@ -327,3 +327,13 @@ that the copied-position shower emits on its first slot dispatch and again
 three dispatches later. The zone slice exercises the resulting slot order when
 Sonic spills his rings during the turret fight. The first returning ring
 bounces in slot 47 on frame 43212 and is collected at 43213.
+
+## Defeat explosions and launch sequencer (2026-12-01)
+
+`TestLbzFinalBoss1GraphRewind#defeatExplosionShowerFollowsBossUntilItsNativeDeleteDispatch`
+checks that the subtype $04 explosion shower follows the boss beyond the
+unsigned $80-count lifetime, retains its final occupied slot for one
+dispatch, and restores after its parent has retired. In the Sonic+Tails
+slice the shower and existing explosions hold the earlier slots until
+`loc_72BBC` sets the native release bit. The launch sequencer is allocated
+below the flame, so its first dispatch begins on the following frame.

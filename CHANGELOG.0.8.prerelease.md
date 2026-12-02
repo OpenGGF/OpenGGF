@@ -37,7 +37,12 @@ under the matching area heading; see the
   capture Tails' control lock after the launch boss retires. The launch
   restores Tails before allocating the lock helper, which retires when the
   lock is cleared. The turret's defeat explosions start immediately,
-  restoring the original timing of nearby spilled rings.
+  restoring the original timing of nearby spilled rings. The boss-following
+  explosions continue until the launch walk, restoring the original timing
+  of Sonic and Tails looking up.
+
+- Releasing a spindash keeps the current velocity until rolling movement.
+  In Flying Battery, a spike's left face clears stored inertia even at zero X velocity.
 
 - Super and Hyper Sonic use the original single balance pose at ledges in
   Sonic 3 & Knuckles.

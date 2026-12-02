@@ -221,30 +221,38 @@ class TestLbzFinalBoss1GraphRewind {
 
     @Test
     @RequiresRom(SonicGame.SONIC_3K)
-    void explosionShowerOutlivesBossAndRestoresWithoutRetiredOwner() throws Exception {
+    void defeatExplosionShowerFollowsBossUntilItsNativeDeleteDispatch() throws Exception {
         Harness h = new Harness();
         var boss = h.allocateBoss();
         h.advance(1, 1);
         boss.forceHitCountForTest(1);
         boss.onPlayerAttack(null, null);
         h.advance(2, 1);
-        assertFalse(h.manager.activeObjectsOfType(LbzFinalBoss1Instance.ExplosionShowerChild.class).isEmpty());
-        // Isolate the independent shower from combat children whose own lifetimes
-        // are covered separately; the native handoff has already retired that graph.
+        var shower = h.manager.activeObjectsOfType(LbzFinalBoss1Instance.ExplosionShowerChild.class).getFirst();
+        // Isolate the defeat shower from combat children whose lifetime is covered separately.
         for (var child : List.copyOf(h.manager.activeObjectsOfType(LbzFinalBoss1Instance.BossChild.class))) {
-            if (!LbzFinalBoss1Instance.ExplosionShowerChild.class.isInstance(child)) {
-                h.manager.removeDynamicObject(child);
-            }
+            h.manager.removeDynamicObject(child);
         }
+        boss.forceSonicFinalePhaseForTest(LbzFinalBoss1Instance.FinalePhase.WAIT_RESULTS_COMPLETE);
+        for (int frame = 3; frame < 390; frame++) {
+            h.manager.update(h.camera.getX(), null, List.of(), frame, false);
+        }
+        assertEquals(List.of(shower), h.manager.activeObjectsOfType(LbzFinalBoss1Instance.ExplosionShowerChild.class),
+                "the subtype $04 shower does not count down its negative $80 duration");
+        boss.setCentreYForTest(boss.getCentreY() + 12);
+        h.advance(390, 1);
+        assertEquals(boss.getCentreY() & 0xFFFF, shower.getY());
+
         com.openggf.level.objects.ObjectLifetimeOps.deleteNoRespawn(boss);
-        var boundary = assertDoesNotThrow(() -> h.advance(3, 1)).getFirst();
+        var boundary = assertDoesNotThrow(() -> h.advance(391, 1)).getFirst();
         assertFalse(h.manager.activeObjectsOfType(LbzFinalBoss1Instance.ExplosionShowerChild.class).isEmpty(),
-                "the native explosion controller survives boss deletion");
+                "Go_Delete_Sprite leaves the shower slot occupied until its next dispatch");
         assertDoesNotThrow(h.manager::validateRewindReferenceClosure);
-        var later = h.advance(4, 12);
+        var later = h.advance(392, 12);
+        assertTrue(h.manager.activeObjectsOfType(LbzFinalBoss1Instance.ExplosionShowerChild.class).isEmpty());
         h.destructiveRestore(boundary, boss);
         assertDoesNotThrow(h.manager::validateRewindReferenceClosure);
-        h.assertReplay(later, 4);
+        h.assertReplay(later, 392);
     }
 
     @Test

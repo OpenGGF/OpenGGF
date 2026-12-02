@@ -5,6 +5,7 @@ import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.rewind.RewindTransient;
+import com.openggf.game.rewind.identity.ObjectRefId;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kLevel;
@@ -19,6 +20,7 @@ import com.openggf.game.sonic3k.events.S3kTransitionWriteSupport;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.S3kBossExplosionChild;
 import com.openggf.game.sonic3k.objects.S3kBossExplosionController;
+import com.openggf.game.sonic3k.objects.S3kExplosionOffsets;
 import com.openggf.game.sonic3k.objects.S3kNativeP2LockInstance;
 import com.openggf.game.sonic3k.objects.S3kResultsScreenObjectInstance;
 import com.openggf.game.sonic3k.objects.SongFadeTransitionInstance;
@@ -125,7 +127,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
     private static final int FLAG_DETACH_MID = 1 << 1;
     private static final int FLAG_DETACH_BOTTOM = 1 << 2;
     private static final int FLAG_LASER_FIRING_NOTCH = 1 << 3;
-    private static final int FLAG_FINAL_BOSS_2_HANDOFF = 1 << 5;
+    private static final int FLAG_RELEASE_DEFEAT_SHOWER = 1 << 5;
     private static final int STATUS_HIT_SHIFT = 1 << 5;
     private static final int STATUS_HIT_FLASH = 1 << 6;
     private static final int STATUS_DEFEATED = 1 << 7;
@@ -625,7 +627,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         invulnerabilityTimer = 0;
         // The remaining (bottom) segment detaches.
         flags |= 1 << detachCount;
-        spawnChild(() -> new ExplosionShowerChild(getCentreX(), getCentreY(), 4));
+        spawnChild(() -> new ExplosionShowerChild(this));
         if (currentPlayerCharacter() == PlayerCharacter.KNUCKLES) {
             finalePhase = FinalePhase.KNUCKLES_HANDOFF;
         } else {
@@ -666,7 +668,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             return;
         }
         setCentreY(targetY);
-        flags |= FLAG_FINAL_BOSS_2_HANDOFF;
+        flags |= FLAG_RELEASE_DEFEAT_SHOWER;
         spawnFreeChild(() -> new LbzFinalBoss2Instance(
                 new ObjectSpawn(0, 0, Sonic3kObjectIds.LBZ_FINAL_BOSS_2, 0, 0, false, 0)));
         ObjectLifetimeOps.deleteNoRespawn(this);
@@ -774,7 +776,9 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         if (finaleTimer >= 0) {
             return;
         }
-        // loc_72BBC (sonic3k.asm:152201-152214) restores both players before AllocateObject.
+        // loc_72BBC (sonic3k.asm:152201-152214) releases Obj_WaitForParent
+        // through bit 5 of $38 and restores both players before AllocateObject.
+        flags |= FLAG_RELEASE_DEFEAT_SHOWER;
         statusBits |= STATUS_HIT_SHIFT;
         restorePlayerForLaunch(player);
         var sidekicks = services().playerQuery().sidekicks();
@@ -1235,7 +1239,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
     }
 
     public boolean isFinalBoss2HandoffFlagSetForTest() {
-        return (flags & FLAG_FINAL_BOSS_2_HANDOFF) != 0;
+        return (flags & FLAG_RELEASE_DEFEAT_SHOWER) != 0;
     }
 
     public boolean isBossExplosionPlcQueuedForTest() {
@@ -2165,21 +2169,28 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         }
         private transient S3kBossExplosionController controller;
         private boolean dispatchInitialExplosion;
+        private ObjectRefId followingBossId;
+        private int followingDelay;
+        private boolean followingPendingDelete;
         private final com.openggf.game.rewind.RewindStateful<?> controllerRewind =
                 com.openggf.game.sonic3k.objects.S3kBossExplosionInternalAccess.rewindState(
                         () -> controller, value -> controller = value, () -> services().rng());
 
         private ExplosionShowerChild(int x, int y, int subtype) {
-            // The native explosion controller owns copied coordinates and continues
-            // after the phase-one boss deletes itself during the Knuckles handoff.
-            // It therefore has no structural boss reference to retain across rewind.
-            super(new ObjectSpawn(x & 0xFFFF, y & 0xFFFF, OBJECT_ID, 0, 0, false, 0),
+            // The timed turret and launch showers own their copied coordinates.
+            super(new ObjectSpawn(x & 0xFFFF, y & 0xFFFF, OBJECT_ID, subtype, 0, false, 0),
                     "LBZFinalBoss1ExplosionShower");
             this.controller = new S3kBossExplosionController(x & 0xFFFF, y & 0xFFFF, subtype, services().rng());
-            // Obj_CreateBossExplosion (sonic3k.asm:176750-176775) tail-calls Obj_Wait
-            // from a fresh slot, so its zero timer emits immediately. Subtype $04
-            // selects Obj_WaitForParent instead.
-            this.dispatchInitialExplosion = subtype == 0 || subtype == 0x0C;
+            // Obj_CreateBossExplosion (sonic3k.asm:176750-176775) tail-calls
+            // the zeroed Obj_Wait from a fresh slot.
+            this.dispatchInitialExplosion = true;
+        }
+
+        private ExplosionShowerChild(LbzFinalBoss1Instance boss) {
+            super(new ObjectSpawn(boss.getCentreX() & 0xFFFF, boss.getCentreY() & 0xFFFF, OBJECT_ID, 4, 0, false, 0),
+                    "LBZFinalBoss1ExplosionShower");
+            var manager = services().objectManager();
+            followingBossId = manager == null ? null : manager.objectQuery().identityOf(boss).orElse(null);
         }
 
         @Override
@@ -2193,6 +2204,10 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
         @Override
         public void update(int vIntRunCount, PlayableEntity player) {
+            if (spawn.subtype() == 4) {
+                updateFollowingShower();
+                return;
+            }
             if (controller.isFinished()) {
                 ObjectLifetimeOps.expireDynamic(this);
                 return;
@@ -2208,6 +2223,36 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
                     services().playSfx(Sonic3kSfx.EXPLODE.id);
                 }
                 spawnChild(() -> new S3kBossExplosionChild(pending.x(), pending.y()));
+            }
+        }
+
+        private void updateFollowingShower() {
+            if (followingPendingDelete) {
+                ObjectLifetimeOps.expireDynamic(this);
+                return;
+            }
+            // Obj_WaitForParent (sonic3k.asm:176818-176826) follows the live
+            // boss until bit 5 or deletion. Resolve by occurrence so the final
+            // delete dispatch can survive rewind without a retired reference.
+            var manager = services().objectManager();
+            var parent = followingBossId == null ? null : manager.objectQuery().resolve(followingBossId).orElse(null);
+            if (!(parent instanceof LbzFinalBoss1Instance boss)
+                    || boss.isDestroyed() || (boss.flags & FLAG_RELEASE_DEFEAT_SHOWER) != 0) {
+                followingPendingDelete = true;
+                return;
+            }
+            updateDynamicSpawn(boss.getCentreX() & 0xFFFF, boss.getCentreY() & 0xFFFF);
+            if (--followingDelay >= 0) {
+                return;
+            }
+            // Obj_BossExpControl1 (sonic3k.asm:176830-176845) keeps the
+            // negative $80 count indefinitely and allocates before RNG.
+            followingDelay = 2;
+            var explosion = spawnChild(() -> S3kBossExplosionChild.createWithNativeInitSfx(getX(), getY()));
+            if (!explosion.isDestroyed()) {
+                int random = services().rng().nextRaw();
+                explosion.setSpawnPosition(getX() + S3kExplosionOffsets.xOffset(random, 0x20),
+                        getY() + S3kExplosionOffsets.yOffset(random, 0x20));
             }
         }
     }

@@ -190,6 +190,49 @@ class TestSonic3kSpikeObjectInstance {
         }
     }
 
+    @Test
+    void zeroVelocityLeftFaceStillClearsAirborneInertia() {
+        com.openggf.tests.TestEnvironment.configureGameModuleFixture(
+                com.openggf.tests.rules.SonicGame.SONIC_3K);
+        try {
+            var player = new HurtTestTails();
+            player.setCentreX((short) (0x100 - 0x1A));
+            player.setCentreY((short) 0x100);
+            player.setAir(true);
+            player.setGSpeed((short) 0x800);
+            var spikes = new ContactProbeSpikes(new ObjectSpawn(
+                    0x100, 0x100, Sonic3kObjectIds.SPIKES, 0, 0, false, 0));
+            var camera = new Camera();
+            camera.setX((short) 0x80);
+            camera.setY((short) 0x80);
+            var holder = new ObjectManager[1];
+            var services = new StubObjectServices() {
+                @Override public ObjectManager objectManager() { return holder[0]; }
+                @Override public Camera camera() { return camera; }
+                @Override public ObjectPlayerQuery playerQuery() {
+                    return new ObjectPlayerQuery(() -> player, List::of);
+                }
+            };
+            var manager = new ObjectManager(List.of(), registryFor(spikes), 0,
+                    null, null, null, camera, services);
+            holder[0] = manager;
+            manager.reset(0x80);
+            manager.addDynamicObject(spikes);
+            manager.update(0x80, player, List.of(), 0, false, true, false);
+            manager.update(0x80, player, List.of(), 1, false, true, false);
+
+            assertTrue(spikes.lastContact.touchSide());
+            assertTrue(player.getAir());
+            assertFalse(player.isHurt());
+            assertEquals(0, player.getXSpeed());
+            assertEquals(0, player.getGSpeed(), "loc_1E056 clears inertia with zero X velocity");
+        } finally {
+            com.openggf.game.session.SessionManager.clear();
+            com.openggf.game.GameModuleRegistry.reset();
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
+    }
+
     private static final class HurtTestTails extends com.openggf.sprites.playable.Tails {
         HurtTestTails() {
             super("SPIKE_TAILS", (short) 0, (short) 0);

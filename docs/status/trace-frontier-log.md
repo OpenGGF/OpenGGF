@@ -126004,3 +126004,61 @@ The LBZ standalone first error is f2835 `tails_air` and HCZ2 is f6640
 ```sh
 python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments '-Dtest=TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kSonicTailsIczSegmentTraceReplay,TestLbzFinalBoss1Instance,TestLbzFinalBoss1GraphRewind,TestLbzFinalBoss1FieldDisposition,TestSolidObjectManager,TestSolidContactMemory,TestSolidExecutionRewindSnapshot,TestS3kIczSwingingPlatformObject,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay' -Dopenggf.trace.reports=target/trace-l11-lbz-rings-icz-push -Dtrace.print.summary=true test -B
 ```
+
+## 2026-12-01 — L11 Launch Base launch timing, P2 lock and Flying Battery spindash
+
+Launch Base's subtype $04 defeat shower follows its parent in
+`Obj_WaitForParent` (sonic3k.asm:176817-176826). It emits with the native
+delay and releases when `loc_72BBC` sets bit 5 of the boss's $38. The
+deletion callback occupies its slot until the next dispatch. The native
+flames allocate in slots 16 and 17 and introduce the sequencer in the
+already-passed slot 6 on frame 44605. Its initial `loc_72DEA`
+(sonic3k.asm:152398-152414) dispatch is on 44606. The read-only control
+agrees with the recorded look-up animation through frame 45400.
+
+Council S9 identified three omitted P2 lifetime behaviors. `loc_72BBC`
+(sonic3k.asm:152201-152214) runs `Restore_PlayerControl2` before attempting
+to allocate the helper. The independent slot runs `loc_863C0`
+(sonic3k.asm:181445-181463) to publish a positive lock and clear the idle
+timer once. Its hold callback clears logical input while locked. When
+another owner clears the lock, the helper clears the raw pad word and
+retires. The recorded LBZ slice installs the hold callback in slot 5 on
+frame 44451 and first reports it gone and the lock clear on frame 46111.
+Three LBZ graph witnesses fail at the intended assertions on the parent.
+The candidate passes them, and 120 focused cases pass across the finale,
+graph classification, FBZ rewind and Stageplay release with zero skips.
+
+In Flying Battery, `loc_11D6C` (sonic3k.asm:23826-23829) passes the live
+velocity components to the release-frame floor probe after publishing
+the new inertia. At frame 11273 the player walks off the floor with
+$0000/$0000/$0B00. The spike at frame 11286 uses the stock full solid
+call in `loc_24090` (sonic3k.asm:49056-49066). Its left-face stop clears
+the retained inertia at zero X velocity, following `loc_1E042`
+(sonic3k.asm:41513-41528). The bounded engine witness matches position,
+velocity, camera and mapping through frame 11302.
+
+The IceCap zone slice composes L1's `a46c646a08` and `72e835248e` locally.
+The arena-entry fix leaves the platform at $4490,$0688 until the native
+first motion dispatch. The frame-23189 player X becomes $4480.6700,
+matching the recording.
+
+| Replay | Prior first error | Composed first error | Grouped errors | Compared / planned rows |
+| --- | --- | --- | --- | --- |
+| LBZ slice | f45381 `player_mapping_frame` ($C4/$55) | f46193 `camera_y` ($04A0/$049E) | 22 → 1 | 46,057 / 46,244 |
+| FBZ Sonic+Tails segment | f11273 `x_speed` ($0000/$0B00) | f15977 `tails_x` ($0A1D/$0A0E) | 4,173 → 4,158 | 33,712 / 33,834 |
+| ICZ slice with L1 arena fix | f23189 `x` ($4480/$447F) | f23328 `air` (1/0) | 926 → 760 | 25,245 / 25,393 |
+| ICZ Sonic+Tails segment | f6000 `camera_y` ($039E/$039F) | unchanged | 1,288 | 17,947 / 18,043 |
+
+The LBZ slice removes 103 divergent frame/field pairs and FBZ removes
+87, with no additional pairs in either replay. The L1 ICZ composition
+removes 1,649 pairs and adds 10,239 from the new frontier at frame 23328.
+The LBZ standalone, AIZ and HCZ opening segments and HCZ2 are identical
+to their previous reports. All eight replays reached their `all` gate.
+
+The December 2 `maven_queue.py -Dmse=off -Ptrace-segments` rerun used
+Java 25 and the verified locked-on ROM in a separate worktree. All eight
+comparison payloads match the December 1 results above. The run passed
+534 of 540 cases, including all 60 S3K keep-green cases and the additional
+FBZ boss rewind, Stageplay release, and graph probe classification
+classes. Six residual replay assertions reached their full comparison
+gates, with zero execution errors, skips, or comparison warnings.

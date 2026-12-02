@@ -797,3 +797,15 @@ uses the precarious balance pose. Super and Hyper Sonic share the profile
 that selects the single pose from `loc_1126E` (sonic3k.asm:22645-22647).
 The Sonic+Tails FBZ segment checks the raw animation after Super Sonic
 stops at the ledge. Wider route and presentation obligations remain open.
+
+## Spindash release at a drop-off (2026-12-01)
+
+`TestPlayableSpriteMovement#spindashReleaseProbesDropWithLiveVelocity`
+checks that releasing Down publishes inertia while the floor probes
+use the original x and y velocity. It exercises a reachable shallow
+drop and a deeper drop with no attachment. The second owner is
+`TestSonic3kSpikeObjectInstance#zeroVelocityLeftFaceStillClearsAirborneInertia`,
+which checks a real solid pass against upright spikes. The Sonic+Tails
+segment exercises both dispatches. The original X velocity survives
+the release at frame 11273, and a later left-face spike contact clears
+the stored launch inertia at 11286.

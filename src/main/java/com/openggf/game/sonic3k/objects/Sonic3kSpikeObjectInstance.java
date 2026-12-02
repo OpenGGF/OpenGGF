@@ -148,6 +148,14 @@ public class Sonic3kSpikeObjectInstance extends AbstractSpikeObjectInstance
     }
 
     @Override
+    public boolean zeroXSpeedStopsOnLeftSideContact() {
+        // loc_24090 (sonic3k.asm:49056-49066) calls SolidObjectFull.
+        // Its loc_1E042 branch (sonic3k.asm:41513-41528) skips the inertia
+        // clear only for negative x_vel on the left face.
+        return true;
+    }
+
+    @Override
     public boolean isSolidFor(PlayableEntity player) {
         return !suppressSolidThisFrame;
     }
