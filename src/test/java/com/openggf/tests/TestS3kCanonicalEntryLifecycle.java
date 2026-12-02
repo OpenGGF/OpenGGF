@@ -209,6 +209,17 @@ class TestS3kCanonicalEntryLifecycle {
         assertFalse(carrier.getAir(), "loc_13A5A makes the carrier airborne on CPU dispatch");
     }
 
+    @org.junit.jupiter.api.Test
+    void soloTailsMhzEntryOffsetsPlayerAfterTheNativeCameraSetup() throws IOException {
+        var row = new Entry(new Act("MHZ1", 7, 0), "tails", WidescreenAspect.NATIVE_4_3, "off");
+        var fixture = boot(row);
+        assertRomStart(row);
+        assertEquals(1284, fixture.sprite().getCentreY());
+        assertEquals(1184, fixture.camera().getY());
+        assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+        assertEquals(1284, fixture.sprite().getCentreY());
+    }
+
     private HeadlessTestFixture boot(Entry row) {
         config.clearSessionOverrides();
         // Apply the actual supported menu profile. No raw width, position, counters,
@@ -257,7 +268,8 @@ class TestS3kCanonicalEntryLifecycle {
         // set Tails' alternate starting point and the four-pixel spawn adjustment.
         assertEquals(iczTails ? 0x3780 : rom.read16BitAddr(address),
                 main.getCentreX() & 0xFFFF, "ROM start X");
-        int expectedY = iczArrival ? 0x660 : iczTails ? 0x1E4 : rom.read16BitAddr(address + 2);
+        int tableY = rom.read16BitAddr(address + 2) + (row.main().equals("tails") ? 4 : 0);
+        int expectedY = iczArrival ? 0x660 : iczTails ? 0x1E4 : tableY;
         assertEquals(expectedY, main.getCentreY() & 0xFFFF, "ROM start Y / native ScreenInit override");
     }
 

@@ -4,9 +4,12 @@ import com.openggf.game.AbstractLevelInitProfile;
 import com.openggf.game.InitStep;
 import com.openggf.game.InitialProcessSpritesLifecycle;
 import com.openggf.game.LevelLoadContext;
+import com.openggf.game.PlayerCharacter;
 import com.openggf.game.SidekickSpawnOffset;
 import com.openggf.game.StaticFixup;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
+import com.openggf.sprites.NativePositionOps;
 
 import java.util.List;
 import com.openggf.game.GameServices;
@@ -479,10 +482,20 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                     GameServices.level().getLevelGamestate().pauseTimer();
                     GameServices.camera().setLevelStarted(false);
                 }
-                levelEventManager.applyZonePlayerStateForLoad(
-                        ctx.hasCheckpoint()
-                                || GameServices.level().hasBigRingReturn()
-                                || GameServices.level().isBonusStageReturn());
+                var level = GameServices.level();
+                boolean savedEntry = ctx.hasCheckpoint() || level.hasBigRingReturn() || level.isBonusStageReturn();
+                int zone = level.getCurrentZone();
+                int act = level.getCurrentAct();
+                if (ctx.permitsInitialProcessSpritesRequest() && !savedEntry
+                        && levelEventManager.getPlayerCharacter() == PlayerCharacter.TAILS_ALONE
+                        && zone != Sonic3kZoneIds.ZONE_SLOT_MACHINE
+                        && !(zone == Sonic3kZoneIds.ZONE_ICZ && act == 0)) {
+                    // loc_6B42 (sonic3k.asm:8415-8422) adds four after Get_LevelSizeStart.
+                    // ICZ1's alternate spawn already includes the adjustment.
+                    var tails = GameServices.sprites().getMainPlayable();
+                    if (tails != null) NativePositionOps.writeYPosPreserveSubpixel(tails, tails.getCentreY() + 4);
+                }
+                levelEventManager.applyZonePlayerStateForLoad(savedEntry);
             });
     }
 
