@@ -126033,3 +126033,37 @@ Change-based smoke used
 `python3 tools/testing/run_categories.py --base 9cf21c24216f5581f163c5a0c3e9c638ae2dedf0 --workers 2 --headless-gl surfaceless-egl --run`.
 Both batches completed, for 1,075 tests with zero failures, errors or skips.
 The bounded selection deferred 1,069 classes.
+
+## 2026-12-02 — Sonic CD recorded stage-load interrupt counts
+
+The first R52A object pass after act clear was 48 under the live profile
+against 47 native at BK2 row 7318. The native recorder now observes 23
+routine-zero interrupts for that load. The initial graphics wait, 22
+palette-fade services and first gameplay service bring replay's first
+object pass to 47. The Stage Select R52A probe recorded 24 at row 2593.
+The DEMO11A probe recorded 24 at row 11012. The native audit covered 11
+paths. It found no independent read of the stage clock or RNG in the
+admitted interval. The R52A and DEMO11A records are native evidence for
+future fixtures.
+
+The owner approved seven root timing streams after a two-capture
+byte-for-byte comparison. Their decoded diff added nine records and
+preserved every earlier timing line. The canonical run-chain verification
+uses the installed streams for act clear, both warps, both special-stage
+outcomes, title New Game, and the boss-to-next-round route. The altered-count
+control reports the first changed R12A clock at BK2 row 6948. On the merged
+tree based on `74c5754cb8`, the queued Maven selection with
+`TestSonicCdRunChain`, `TestSonicCdStageEntryVIntBase`,
+`TestSonicCdLoadTimeManifest` and the timing and trace guards ran with the
+USA disc and no run-root override. All 13 run-chain cases passed through
+their movie ends, strict R11A/R51A passed, and the complete selection
+recorded 359 tests with zero failures, errors or skips.
+
+The matched fixture frontiers on count candidate `127ced011b5b` and
+baseline `faed82add0ff` were identical by identity. The command for
+each root was `python3 tools/testing/maven_queue.py -Dmse=off
+-Dopenggf.headless.gl=surfaceless-egl -Dtest=TestSonicCdFixtureFrontier
+-Dsoniccd.fixtures.root=<root> test -B`. Both trees were green with no
+errors, skips or first divergence. `rehost-fixtures` covered 70 fixture
+identities and 57,049 rows. `rehost-long` covered 28 identities and
+149,633 rows.
