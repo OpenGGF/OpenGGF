@@ -125845,3 +125845,53 @@ error count is 1,671 groups. Super reversion advances it to frame
 11893, where the status byte is `$29/$09` and the count is 1,668.
 The second composition removes 16 divergent frame and field pairs with
 zero additions. The comparison gate is 17,646 of 17,767 in both runs.
+
+## 2026-12-02 — Sandopolis block push and Tails recovery
+
+On `d9392f9a89` plus `34bb4dfc3e` and `553046da74`, SOZ1 first
+differs at row 11893. The per-slot observer shows the invisible block
+moving grounded Sonic sideways by 14 pixels without setting push.
+The later Rockn shell only carries his Y position. The grounded
+underside escape in `loc_1E134` branches to the ordinary side helper
+and `loc_1E06E` sets push even when Sonic moves away. With the
+invisible-block provider change, the composed replay advances to
+row 11909 Y (`$053D/$0553`), from 1,668 to 1,664 groups. It removes
+18 divergent frame and field pairs and adds none. Both runs compared
+17,646 of 17,767 rows and completed their gates.
+
+In SOZ2, the recorded Sandworm warning occupies Tails' retained slot 24
+by row 23206. The engine has the same live object and supplies no word
+before this change. `sub_13EFC` reads the object's `$0008` code word
+and retains it when Tails moves off the object. The loop fallthrough raises
+his on-object status without replacing his interaction pointer. The
+off-screen CPU comparison on row 23945 detects that slot 51 is empty.
+The production witness forms the same read, retain and compare sequence
+with a placed Sandworm. See the [SOZ1](../architecture/validation/levels/s3k-soz-act1.md#invisible-block-push-while-riding-2026-12-02)
+and [SOZ2](../architecture/validation/levels/s3k-soz-act2.md#sandworm-slot-reuse-and-tails-recovery-2026-12-02)
+validation records.
+
+The focused Java 25 qualification used the verified S3K ROM.
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsSozSegmentTraceReplay,TestS3kSonicTailsSoz2SegmentTraceReplay,TestS3kLiveInteractSlotProduction,TestSidekickCpuDespawnParity,TestSozBadnikProduction,TestSozRecoverySupportProduction,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration \
+  -Dopenggf.surefire.reports=target/surefire-l8-sandworm \
+  -Dopenggf.trace.reports=target/trace-l8-sandworm test -B
+```
+
+| Replay on the lane | First error before | First error after | Error groups | Compared rows |
+| --- | --- | --- | --- | --- |
+| Sonic and Tails SOZ1 | 6399 Tails X, `$142E/$7F00` | 6399 Tails X, `$142E/$7F00` | 2,385 → 2,381 | 17,646 of 17,767 |
+| Sonic and Tails SOZ2 | 23945 Tails X, `$7F00/$32D1` | 24505 rings, 186/185 | 874 → 9 | 30,176 of 30,322 |
+
+The combined qualification on `d9392f9a89` passed 151 of 153 tests.
+Both SOZ replays completed their gates with the later assertions shown
+above, zero skips and zero execution errors. SOZ1 removed the same 18
+frame and field pairs as the composition. SOZ2 removed 26,962 pairs.
+Both added zero pairs. AIZ opening matched all 2,290 rows. AIZ1 skip,
+the AIZ2 forest loop, S3K loading, bootstrap and decoding, and all
+selected SOZ and sidekick component cases passed. Both new component
+witnesses failed on the lane parent at the corresponding push or
+interact-word check.

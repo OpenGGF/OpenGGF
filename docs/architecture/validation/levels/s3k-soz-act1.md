@@ -815,3 +815,15 @@ forces recreation from whole-world rewind while the explosion is pending and
 repeats the contact. `loc_1E626` (`sonic3k.asm:42226-42237`) clears the byte
 when the explosion executes. The route matrix tracks further donor and
 viewport qualification.
+
+## Invisible block push while riding (2026-12-02)
+
+`TestSozBadnikProduction#shellRiderKeepsPushAfterMovingAwayFromInvisibleBlock`
+seats Sonic on a placed Rockn's shell and overlaps the underside edge of
+an invisible block while moving away from it. It checks sideways
+separation, retained X speed and the pushing bit. The later shell solid
+pass keeps the ride and pushing bit. `loc_1EC6C`
+(`sonic3k.asm:42726-42735`) calls `SolidObjectFull2`.
+`loc_1E134` (`sonic3k.asm:41637-41639`) branches to the ordinary
+side result, where `loc_1E06E` (`sonic3k.asm:41533-41545`) sets push.
+The route matrix tracks the broader configuration coverage.

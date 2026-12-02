@@ -1038,3 +1038,14 @@ normal inline solid dispatcher on the shared collapsing-bridge family.
 calls `Check_CollapsePlayerRelease` (`sonic3k.asm:45394-45424`)
 on the following dispatch. The SOZ2 wire route observes this boundary on a
 placed bridge. The route matrix tracks broader viewport and donor coverage.
+
+## Sandworm slot reuse and Tails recovery (2026-12-02)
+
+`TestS3kLiveInteractSlotProduction#vanishedSandwormWarningStillSuppliesThePreviousInteractWord`
+points Tails' retained interaction slot at a placed Sandworm's live warning.
+The production CPU latches its word, keeps it while Tails is off-object
+and enters catch-up flight after the warning is gone and Tails again has
+the on-object bit. `loc_8EBE2` (`sonic3k.asm:195076-195112`) keeps the
+live warning's code in bank `$0008`. `sub_13EFC`
+(`sonic3k.asm:26856-26883`) reads the current slot occupant on each
+eligible pass. The scenario checks Sonic and Tails at the default viewport.

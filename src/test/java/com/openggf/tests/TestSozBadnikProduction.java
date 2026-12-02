@@ -4,6 +4,7 @@ import com.openggf.configuration.*;
 import com.openggf.game.*;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.rewind.*;
+import com.openggf.game.sonic3k.objects.Sonic3kInvisibleBlockObjectInstance;
 import com.openggf.game.sonic3k.objects.badniks.*;
 import com.openggf.level.objects.*;
 import com.openggf.tests.rules.*;
@@ -114,6 +115,41 @@ class TestSozBadnikProduction {
         manager.validateRewindReferenceClosure();
         fixture.stepFrame(false,false,false,false,false);
         same(after,registry.capture(),family+" retirement forward replay");
+    }
+
+    @Test
+    void shellRiderKeepsPushAfterMovingAwayFromInvisibleBlock() {
+        var fixture = HeadlessTestFixture.builder().withSkippedZoneIntro().withZoneAndAct(8, 0)
+                .startPosition((short) 0xE50, (short) 0xF0).startPositionIsCentre()
+                .withFreshLevelStartLifecycle().build();
+        fixture.stepIdleFrames(8);
+        var manager = GameServices.level().getObjectManager();
+        var shell = manager.getActiveObjects().stream()
+                .filter(object -> object.getName().equals("RocknShell"))
+                .findFirst().orElseThrow();
+        var player = fixture.sprite();
+        int centreY = shell.getY() - 0x11 - player.getYRadius();
+        var block = manager.createDynamicObject(() -> new Sonic3kInvisibleBlockObjectInstance(
+                new ObjectSpawn(shell.getX() + 13, centreY - 22, 0x28, 0x10, 0, false, 0)));
+        manager.forceRidingObjectForBootstrap(player, shell);
+        NativePositionOps.writeXPosResetSubpixel(player, shell.getX());
+        NativePositionOps.writeYPosResetSubpixel(player, centreY);
+        player.setAir(false);
+        player.setPushing(false);
+        player.setXSpeed((short) -0x280);
+        player.setGSpeed((short) -0x280);
+        player.setYSpeed((short) 0);
+
+        block.snapshotPreUpdatePosition();
+        manager.processImmediateInlineSolidCheckpoint(block, player, java.util.List.of());
+        assertEquals(block.getX() - 27, player.getCentreX(), "the underside edge separates sideways");
+        assertEquals(-0x280, player.getXSpeed(), "moving away preserves velocity");
+        assertTrue(player.getPushing(), "loc_1E06E sets push after the grounded squash-edge escape");
+
+        shell.snapshotPreUpdatePosition();
+        manager.processImmediateInlineSolidCheckpoint(shell, player, java.util.List.of());
+        assertSame(shell, manager.getRidingObject(player));
+        assertTrue(player.getPushing(), "the later shell ride preserves the earlier block's push");
     }
 
     @Test

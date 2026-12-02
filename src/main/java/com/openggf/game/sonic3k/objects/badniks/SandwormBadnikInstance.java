@@ -138,7 +138,8 @@ public final class SandwormBadnikInstance extends AbstractS3kBadnikInstance impl
     }
 
     /** loc_8EBE2 warning and loc_8EC74 splash are independent self-expiring children. */
-    static final class SandEffect extends AbstractS3kBadnikInstance implements RewindRecreatable {
+    static final class SandEffect extends AbstractS3kBadnikInstance
+            implements RewindRecreatable, RomObjectCodePointerProvider {
         private boolean splash;
         private int routine;
         private int timer;
@@ -153,6 +154,12 @@ public final class SandwormBadnikInstance extends AbstractS3kBadnikInstance impl
             mappingFrame = splash ? 5 : 3;
         }
         @Override public SandEffect recreateForRewind(RewindRecreateContext context) { return new SandEffect(context.spawn(), false, 0, true); }
+        @Override public int romObjectCodePointerHighWord() {
+            // loc_8EBE2 (sonic3k.asm:195076-195112) and loc_8EC74
+            // (sonic3k.asm:195122-195127) keep the live sand effect in bank $0008.
+            // sub_13EFC can read this slot through a previous object's interact pointer.
+            return 0x0008;
+        }
         @Override protected void updateMovement(int vIntRunCount, PlayableEntity player) {
             if (routine == 0) { routine = 1; if (!splash) return; }
             if (routine == 1) {

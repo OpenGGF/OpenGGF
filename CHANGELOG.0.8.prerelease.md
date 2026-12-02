@@ -25,6 +25,12 @@ under the matching area heading; see the
 - **Collapsing bridges** keep their riders on the frame the bridge breaks.
   The following collapse-wave update releases each rider at the original boundary.
 
+- **Sandworm sand effects** supply their original slot code to Tails, so
+  his off-screen recovery can detect when the slot he remembers becomes empty.
+
+- **Sonic 3 & Knuckles invisible blocks** keep the original push response
+  when a grounded player slips sideways from under an edge.
+
 - **Hyper attacks** preserve a defeated enemy's contact until its explosion
   initializes, allowing the original rebound when Sonic also touches it.
 
