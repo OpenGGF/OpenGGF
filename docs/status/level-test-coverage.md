@@ -1235,9 +1235,14 @@ records the composed dependencies and title and level-start checks.
 
 The ARZ2 death-restart follow-up compares all 5,183 Seg14 rows without
 gameplay differences and checks that the published movie cursor advances
-once per pre-load fade pass. Restart art-publication timestamps and the
-following CNZ1 bumper route remain open in the continuous comparison.
+once per pre-load fade pass. Restart art-publication timestamps remain
+open in the continuous comparison.
 See the [trace record](trace-frontier-log.md#2026-12-02--kis2-arz2-death-restart-movie-row-ownership).
+
+The KiS2 results slide has a stock and lock-on duration control. In the
+continuous route, CNZ1 matches all 8,294 rows and CNZ2 matches the reel
+seed and cage release. The CNZ2 boss encounter remains open, and the
+run still waits for HTZ1. See the [trace record](trace-frontier-log.md#2026-12-02--kis2-act-results-slide-and-casino-night-reel-seed).
 
 FBZ integration verification (`f037a1218`, 2026-09-14): the full ordinary selection passes 20,281 tests with18 inspected skips and no failures/errors. Two structural-guard failures are unchanged from the baseline. This validates the implemented matrix obligations; the explicit strict replay prerequisite/SOZ entry and native SAT presentation gaps remain open. See the [completion record](../architecture/plans/2026-09-14-fbz-completion.md) for exact commands and limits.
 

@@ -126417,3 +126417,51 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
   -Dtest=TestKis2CompleteEmeraldRunChain,TestComparedInteriorRowDrive,TestRunChainSuppressedRowVint,TestTraceRunFrameDriver,TestGameLoopFreezeContractWiring \
   test -B
 ```
+
+## 2026-12-02 — KiS2 act results slide and Casino Night reel seed
+
+On the continuous KiS2 chain with L3's `4d25d3f8fc` composed, CNZ1
+matches all 8,294 gameplay rows. Both implementations allocate Obj3A on
+BK2 input 106418 and start sliding the master card on 106482. The engine
+finishes at 106497. The native card reaches its target at 106498 and runs
+each remaining results phase one row later, including the transition to
+`Pal_FadeToBlack` at 106883.
+
+KiS2's master row in `Obj3A_SubObjectMetadata`
+(docs/kis2disasm/s2.asm:29499-29505) changes the picture-space start to
+-88 pixels and the target to centre plus 24. At the 16-pixel step in
+`Obj34_MoveTowardsTargetPosition` (docs/kis2disasm/s2.asm:28796-28812),
+this takes 17 passes. Stock `Obj3A_SubObjectMetadata` (s2.asm:28158-28167)
+defines the existing 16-pass slide. The results object derives timing and
+name placement from its module's geometry. The focused control exercises
+both durations.
+
+The early results handoff shifts `Obj34_BackgroundOutInit`
+(docs/kis2disasm/s2.asm:28908-28926) to BK2 107050 in the engine
+instead of the native 107051. The routine calls `DeformBgLayer`, whose
+CNZ event dispatch seeds the reels in `SlotMachine_Routine1`
+(docs/kis2disasm/s2.asm:62623-62644). The engine samples `$A118`
+while the original samples `$A119`. At CNZ2 frame 6707, both use the
+correct lock-on table and produce target `$3242`. The difference in
+initial reel positions makes the engine finish with a no-match payout
+and eject Knuckles at frame 6888 with Y speed `$0400`. On this
+composition, the engine is still in CNZ2 when the old HTZ1 load wait
+expires at BK2 118746. The original initiates that load at 118624.
+
+With the lock-on slide, the engine advances on BK2 106883 and seeds the
+reels from `$A119` on 107051. CNZ2 compares all 11,564 rows. Its first
+gameplay divergence moves to the Obj51 body bounce at frame 9687
+(`x_speed` native `+$03E3`, engine `-$03E3`), and the strict field
+differences fall from 64,990 to 19,578. The engine reaches the boss area
+but still has no results object or HTZ1 load by BK2 118746. L3 published
+the boss timer fix in `b0edc5f986` after this composition was prepared.
+The run-chain handoff with that timer fix still needs verification.
+
+All 16 other segment reports, including the launch probe, match the
+composed baseline. The EHZ2-to-CPZ1 gap completes the Knuckles art transfer
+on BK2 59981, the native row, and the other three strict gap failures
+keep their existing timestamps, including the ARZ2 restart.
+The queued Java 25 `-Ptrace-replay` selection passes 172 of 173 tests,
+with this run chain as the sole failure. The selection includes the stock
+and lock-on results controls, native title exit, Casino Night bumpers,
+reels, and boss contacts, and the object lifecycle guard (35 cases).
