@@ -1079,7 +1079,8 @@ under the matching area heading; see the
   flow, including a boss clear into the next round. Continuous replay uses
   recorded disc-work completions to release prepared RunMMD loads at the exact
   physical BK2 row across disc-loading gaps. The V5 stream uses ISO file
-  identity, operation role, and run-local order. Stage identities
+  identity, operation role, and run-local order. Both disc work boundaries
+  service readiness independently of frame art callbacks. Stage identities
   distinguish Past, Present, and both Futures.
   Warp arrivals start with the original player's cleared animation and retain
   the saved rolling status.
