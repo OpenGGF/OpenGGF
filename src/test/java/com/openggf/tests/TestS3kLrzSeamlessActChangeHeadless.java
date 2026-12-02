@@ -135,6 +135,7 @@ class TestS3kLrzSeamlessActChangeHeadless {
         assertTrue(Sonic3kLevelTriggerManager.testBit(0, 0), "precondition: a trigger bit is set");
 
         // The production publication: Obj_Results' st (Events_fg_5) for a Lava Reef act 1 tally.
+        GameServices.gameState().setEndOfLevelActive(true);
         events.signalActTransition();
         assertNotEquals(0,
                 S3kRuntimeStates.currentLrz(GameServices.zoneRuntimeRegistry()).orElseThrow()
@@ -218,6 +219,8 @@ class TestS3kLrzSeamlessActChangeHeadless {
         assertTrue(maxXBefore > minXBefore,
                 "precondition: the arena bounds were not collapsed to a point, which would pin "
                         + "the camera and make the position assertion above unfalsifiable");
+        assertTrue(GameServices.gameState().isEndOfLevelActive(),
+                "loc_56CAA leaves the results owner active after the reload");
         assertNoEnemyResubmission(firstReloadModule);
         fixture.stepFrame(false, false, false, false, false);
         assertNoEnemyResubmission(firstReloadModule);

@@ -1867,6 +1867,12 @@ Act 2 layout and solids while keeping the resident enemy art.
 `TestS3kLrzSeamlessActChangeHeadless` checks the ordered direct entries
 and the reload's module submissions through the following dispatch.
 
+The same reload preserves the results and end-sign flags. The
+headless witness sets the live results flag before the handoff and
+checks it after the reload. The powered Knuckles segment keeps its
+ending pose through the rebase and reaches the later results-to-title
+handoff.
+
 ## Incoming crusher timer causal correction — 2026-10-29
 
 The [Act1 timer record](s3k-lrz-act1.md#native-crusher-timer-first-dispatch--2026-10-29)

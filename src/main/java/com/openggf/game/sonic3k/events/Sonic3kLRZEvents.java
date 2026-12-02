@@ -469,6 +469,9 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
                 .deactivateLevelNow(false)
                 .preserveMusic(true)
                 .preserveLevelGamestate(true)
+                // loc_56CAA (sonic3k.asm:115393-115416) keeps the live results
+                // and end-sign state through Load_Level.
+                .preserveEndOfLevelState(true)
                 // loc_56CAA allocates no Obj_TitleCard. loc_56BD2 already queued
                 // the act's secondary art and PLC before reaching this reload.
                 .showInLevelTitleCard(false)

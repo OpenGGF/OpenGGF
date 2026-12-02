@@ -126284,3 +126284,27 @@ class pass with the same production code. The two strict replay
 assertions are the remaining failures, with zero skips, execution
 errors or comparison warnings. Reports are in
 `target/l1-lrz-transition-resident-art`.
+
+## 2026-12-02 — S3K Lava Reef live results through the reload
+
+`loc_56CAA` (sonic3k.asm:115393-115416) retains the results and end-sign
+flags while it loads the next layout and collision table. Native
+results children are still live after the rebase. The Lava Reef
+transition request now preserves those flags so the end-sign owner
+keeps waiting for the results tally. The synchronous transition
+witness checks the live results flag on either side of the reload.
+
+Powered Knuckles LRZ2 advances from frame 5987 raw animation
+(`$13/$05`) to frame 6453 rings (89/0). Both runs complete the full
+comparison gate at 8,825 of 8,945 rows. Error groups fall from 329
+to 326. The change removes 3,684 field-row errors and adds 1,903
+from frame 6622 onward, all on already red rows. The ICZ2 control
+keeps all comparisons and field-row errors.
+
+The matched Java 25 composition uses `67af9fc7ce` with L2
+`dd1322c027`, L7 `be901d89cc` and `f810587b13`, L12
+`553046da74`, and the resident resource patch. All 79 focused
+cases pass, including both guards, the handoff and rewind cases,
+and the 60 S3K keep-green cases. The two strict replay failures
+have zero skips, execution errors or comparison warnings. Reports
+are in `target/l1-lrz-results-state`.

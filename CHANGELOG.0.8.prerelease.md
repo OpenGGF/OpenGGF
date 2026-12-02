@@ -79,7 +79,8 @@ under the matching area heading; see the
   fatal dispatch, preserving the timing of the signpost that follows.
 
 - **Lava Reef's Act 2 handoff** loads the secondary chunks and blocks in
-  cartridge order and keeps the enemy art already resident in Act 1.
+  cartridge order, keeps the enemy art already resident in Act 1, and
+  preserves the active results tally through the reload.
 
 - **Sky Sanctuary** now matches the cartridge's diagonal bridge release,
   rotating-platform jump, retracting-spring contact, arena-camera bounds and GHZ replica chain timing.
