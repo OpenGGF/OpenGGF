@@ -1262,6 +1262,29 @@ class TestSonic2ObjectBugFixes {
     }
 
     @Test
+    void nearbyOozLauncherDoesNotChangeRollWhenMonitorContactMisses() {
+        OOZLauncherObjectInstance.clearActiveLaunchers();
+        var monitor = new MonitorObjectInstance(
+                new ObjectSpawn(0x300, 0x380, Sonic2ObjectIds.MONITOR, 0, 0, false, 0), "Monitor");
+        var launcher = new OOZLauncherObjectInstance(
+                new ObjectSpawn(0x2D0, 0x360, Sonic2ObjectIds.OOZ_LAUNCHER, 0, 0, false, 0), "OOZLauncher");
+        monitor.snapshotPreUpdatePosition();
+        launcher.snapshotPreUpdatePosition();
+        ObjectManager manager = buildObjectManager(monitor, launcher);
+        TestablePlayableSprite sonic = ooz1LauncherReleaseMonitorPlayer();
+        sonic.setCentreX((short) 0x2B0);
+        sonic.setCentreY((short) 0x340);
+        sonic.endOfTick();
+        sonic.setAnimationId(Sonic2AnimationIds.ROLL.id());
+
+        com.openggf.level.objects.SolidObjectPassTestSupport.resolveSolidCheckpoints(manager, sonic, true);
+
+        assertTrue(sonic.getAir());
+        assertFalse(sonic.isOnObject());
+        assertEquals(Sonic2AnimationIds.ROLL.id(), sonic.getAnimationId());
+    }
+
+    @Test
     void monitorTopLandingStillRejectsOrdinaryRollingAirContactWithoutOozLauncherRelease() {
         OOZLauncherObjectInstance.clearActiveLaunchers();
         MonitorObjectInstance monitor = new MonitorObjectInstance(

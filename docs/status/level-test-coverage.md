@@ -164,9 +164,12 @@ Donor, viewport and contact rewind coverage remain open.
 S2 Oil Ocean has focused checks for a
 [popping lid's grounded edge push](../../src/test/java/com/openggf/level/objects/TestSolidObjectManager.java)
 and [touch suppression during Tails' deferred death fall](../../src/test/java/com/openggf/sprites/playable/TestSidekickCpuDespawnParity.java).
-The Act 1 replay compares the tail artwork triggered by the lid. The Act 2
-replay compares the death fall next to the boss. Both replays have later
-comparison gaps.
+The Act 1 complete-emerald replay passes through the lid's tail artwork and
+the airborne jump past a monitor after an oil launcher. The focused
+[monitor contact checks](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+cover the missed contact and the floor reset on a landing. The Act 2 replay
+matches the death fall and still diverges on the later boss rebound. Other
+routes and rewind through these contacts remain open.
 
 S2 Metropolis rotating platforms ($6E) have a
 [balance width check](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)

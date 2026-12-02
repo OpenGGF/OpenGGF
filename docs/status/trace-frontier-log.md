@@ -126003,3 +126003,63 @@ python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=$tests" test -B
 python3 tools/testing/maven_queue.py --normal -Dmse=off \
   '-Dtest=TestSolidObjectManager#oozPoppingLidSetsPushAtGroundedSquashEdgeWhileMovingAway' test -B
 ```
+
+## 2026-12-02 — S2 Oil Ocean monitor contact and Mystic Cave drawbridge
+
+Lane L6 on detached `bc7d91f0b9` with L5's `f2453c2424` carried emerald
+count and the stopped-timer source and palette witness from `ee69fb947a`.
+The test composition also applies L7's Obj81 width hunk from `d76714201d`
+and L3's Obj55 motion and laser hunk from `bba2c9b94b`. The production and
+test diff against the detached base hashes to SHA-256
+`9b8513f756f9789480d070923ff13eb144be364a43530037d673040ee2f6df20`.
+
+In OOZ1 the airborne player passes the monitor's proximity gate while missing
+its solid contact box. `SolidObject_Monitor_Sonic` (s2.asm:25617-25622)
+samples the current animation. The existing launcher contact admission now
+leaves the animation write to the floor reset on a landing. The focused witness
+keeps the player airborne in Roll, and the adjacent landing witness still
+reaches Walk through the normal solid checkpoint.
+
+In MCZ2 Tails approaches Obj81 slot $25 at ($1529,$0668). `Obj81_Init`
+(s2.asm:57063-57071) seeds the $08 width, and `loc_2A154`
+(s2.asm:57141-57149) widens it to $40 when lowering completes. The native
+landing gate reads that byte while the broader collision check still runs.
+L7's published source supplies the width lifetime. L5 has the standalone
+comparison packet for the subsequent Obj57 contact.
+
+| Segment | First mismatch before → after | Grouped errors | Rows |
+| --- | --- | ---: | ---: |
+| MCZ1 | 3,428 player animation $06/$05 → same | 9,128 → 9,128 | 6,213 |
+| MCZ2 | 4,464 Tails ground speed $0098/$0363 → 7,044 Sonic X speed −$00F0/+$00F0 | 16,787 → 4,481 | 8,610 |
+| OOZ1 | 8,258 player animation $02/$00 → green | 12,773 → 0 | 11,557 |
+| OOZ2 | 7,371 Tails Y speed −$06F0/+$06F0 → same | 3,669 → 3,669 | 8,591 |
+| MTZ1, MTZ2, MTZ3, DEZ1 | Green in both runs | 0 → 0 | 7,590 / 6,542 / 11,341 / 5,578 |
+
+All eight comparison gates completed. Against the previous L6 composed
+checkpoint, OOZ1 removed 115,342 affected field/frame pairs with zero additions.
+MCZ2 removed 71,699 pairs and added 4,599, beginning at frame 7,107, after the
+new frontier. The other comparison sets match the earlier checkpoint pair for
+pair. OOZ2 still has the rebound divergence with the published Obj55 hunk.
+
+```sh
+segments=TestS2CompleteEmeraldsSeg
+replays="${segments}18Mcz1SegmentTraceReplay,${segments}19Mcz2SegmentTraceReplay"
+replays="$replays,${segments}20Ooz1SegmentTraceReplay,${segments}21Ooz2SegmentTraceReplay"
+replays="$replays,${segments}22Mtz1SegmentTraceReplay,${segments}23Mtz2SegmentTraceReplay"
+replays="$replays,${segments}24Mtz3SegmentTraceReplay,${segments}28Dez1SegmentTraceReplay"
+focused=TestSonic2ObjectBugFixes,TestSonic2OOZBossPath,TestAbstractBossPaletteOwnership
+focused="$focused,TestSonic2SuperGlobalPalettePhase,TestOilSurfaceManager"
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  "-Dtest=$focused,$replays" \
+  -Dopenggf.surefire.reports=target/l6-resume-late-tests \
+  -Dopenggf.trace.reports=target/l6-resume-late-traces \
+  -Dtrace.context.diagnosticChars=full -Dtrace.context.diagnostics=all \
+  -Dtrace.context.rows=all -Dtrace.context.radius=24 test -B
+```
+
+Java 25 compiled the candidate, and the wrapper found the verified S2 ROM.
+Session 47993 passed 102 of 105 tests, including all 97 focused cases. The
+three failures are the retained replay assertions in the table. There were
+zero execution errors, skips or comparison warnings. Admission took about
+50 minutes in the machine queue and 162 seconds in the Maven queue. Maven
+reported 2 minutes 6 seconds of execution.

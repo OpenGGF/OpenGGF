@@ -355,7 +355,8 @@ under the matching area heading; see the
   preserves the running animation's progress. Landing on oil clears the
   fan tumble before the next player animation pass. A popping lid can set the
   push pose while Tails moves away along its lower edge. Tails no longer takes
-  another hit from the boss while falling after death.
+  another hit from the boss while falling after death. Airborne players keep
+  their roll animation when they pass a nearby monitor without landing on it.
 
 - **Sonic 2 Metropolis:** rotating platforms use their subtype width to decide
   when a rider balances at an edge. Spin tubes keep sampling the pad while
