@@ -365,6 +365,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
     private int escapeTimer;
     /** Hit reported by touch processing, published after the current ROM routine. */
     private boolean pendingMiniHit;
+    private boolean pendingEndBossDefeat;
     private int airAttackPhase;
     private int airAttackPatternCounter;
     private int airAttackPatternOffset;
@@ -447,6 +448,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         bossMusicPlayed = false;
         hit = false;
         pendingMiniHit = false;
+        pendingEndBossDefeat = false;
         floorImpactTriggered = false;
         renderTick = 0;
         swingHalfCyclesRemaining = SWING_HALF_CYCLES;
@@ -575,6 +577,13 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
 
         if (endBossMode) {
             updateEndBossRoutine(playerEntity);
+            // Obj_MGZEndBoss dispatches the active routine before
+            // MGZ2_SpecialCheckHit installs the defeat wait
+            // (sonic3k.asm:142785-142791,144439-144447,144476-144479).
+            if (pendingEndBossDefeat) {
+                pendingEndBossDefeat = false;
+                startEndBossDefeat();
+            }
         } else {
             switch (state.routine) {
                 case ROUTINE_START_DROP -> updateStartDrop();
@@ -1416,20 +1425,22 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
      */
     @Override
     public void onPlayerAttack(PlayableEntity playerEntity, TouchResponseResult result) {
-        if (state.invulnerable || pendingMiniHit || state.defeated || isInitialHiddenWait()) {
+        if (state.invulnerable || pendingMiniHit || pendingEndBossDefeat
+                || state.defeated || isInitialHiddenWait()) {
             return;
         }
         if (endBossMode) {
             state.hitCount = endBossCanBeKilled()
                     ? Math.max(0, state.hitCount - 1)
                     : Math.max(1, state.hitCount - 1);
+            if (state.hitCount == 0) {
+                pendingEndBossDefeat = true;
+                return;
+            }
             hit = true;
             state.invulnerable = true;
             state.invulnerabilityTimer = INVULNERABILITY_TIME;
             services().playSfx(Sonic3kSfx.BOSS_HIT.id);
-            if (state.hitCount == 0 && endBossCanBeKilled()) {
-                startEndBossDefeat();
-            }
             return;
         }
         pendingMiniHit = true;
@@ -1517,10 +1528,12 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
                 || state.routine == ROUTINE_CEILING_ESCAPE
                 || state.routine == ROUTINE_ESCAPE_WAIT
                 || pendingMiniHit
+                || pendingEndBossDefeat
                 || state.defeated
                 || state.invulnerable) {
-            // No collision while waiting to emerge, during the palette-flash
-            // i-frames, or once the ship has begun escaping into the ceiling.
+            // Touch_Enemy clears the hitbox (sonic3k.asm:20945-20958).
+            // MGZ2_SpecialCheckHit consumes that clear in the boss's
+            // dispatch (sonic3k.asm:144439-144447).
             return 0;
         }
         return BODY_COLLISION_FLAGS;
