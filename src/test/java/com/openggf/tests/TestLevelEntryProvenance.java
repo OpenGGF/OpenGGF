@@ -1,8 +1,12 @@
 package com.openggf.tests;
 
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.LevelEntryProvenance;
+import com.openggf.game.sonic3k.Sonic3kBootstrapResolver;
+import com.openggf.game.sonic3k.Sonic3kLoadBootstrap;
+import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.trace.TraceData;
@@ -116,6 +120,25 @@ class TestLevelEntryProvenance {
         assertEquals(0x1620, tails.getCentreX());
         assertEquals(0x3A7, tails.getCentreY());
         assertArrayEquals(history, fixture.sprite().copyYHistory());
+    }
+
+    @Test @RequiresRom(SonicGame.SONIC_3K)
+    void savedAiz1EntryLoadsWithoutThePlaneIntroWhenIntrosAreEnabled() {
+        var config = GameServices.configuration();
+        config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+        config.setConfigValue(SonicConfiguration.S3K_SKIP_INTROS, false);
+        fixture = HeadlessTestFixture.builder().withZoneAndAct(0, 0)
+                .withEntryProvenance(LevelEntryProvenance.POSITIONED_RETURN_SPAWN)
+                .startPosition((short) 0x1900, (short) 0x4C0).startPositionIsCentre()
+                .withFreshLevelStartLifecycle().build();
+
+        assertEquals(Sonic3kLoadBootstrap.Mode.SKIP_INTRO,
+                Sonic3kBootstrapResolver.resolve(0, 0).mode());
+        assertTrue(GameServices.level().getObjectManager()
+                .activeObjectsOfType(AizPlaneIntroInstance.class).isEmpty());
+        fixture.stepIdleFrames(1);
+        assertFalse(fixture.sprite().isObjectControlSuppressesMovement());
     }
 
     @Test @RequiresRom(SonicGame.SONIC_3K)

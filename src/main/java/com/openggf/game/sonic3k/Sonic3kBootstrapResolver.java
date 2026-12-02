@@ -5,6 +5,7 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.level.LevelEntryInitialization;
 
 /**
  * Resolves S3K bootstrap behavior for a zone/act using runtime configuration.
@@ -27,12 +28,14 @@ public final class Sonic3kBootstrapResolver {
             return Sonic3kLoadBootstrap.NORMAL; // Zone has no intro
         }
 
-        // ROM: LoadLevelLoadBlock selects the post-intro AIZ resource profile
-        // when Saved2_* state is live for a giant-ring special-stage return
-        // (sonic3k.asm:9763-9775). The return reload must not recreate the
-        // surfing intro just because the global skip-intros option is disabled.
+        // LoadLevelLoadBlock (sonic3k.asm:9737-9746) selects AIZ1's post-intro
+        // resources when Last_star_post_hit is set.
+        // SpawnLevelMainSprites (sonic3k.asm:8143-8158) skips installing the plane intro.
+        // A positioned return carries the same entry kind as a live reload.
         var levelManager = GameServices.levelOrNull();
-        if (levelManager != null && levelManager.hasBigRingReturn()) {
+        if (levelManager != null && (levelManager.hasBigRingReturn()
+                || (zone == Sonic3kZoneIds.ZONE_AIZ
+                    && LevelEntryInitialization.isDeclaredReturnEntry(levelManager)))) {
             return new Sonic3kLoadBootstrap(Sonic3kLoadBootstrap.Mode.SKIP_INTRO, null);
         }
 

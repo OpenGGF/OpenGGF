@@ -4,7 +4,7 @@ import java.nio.file.Path;
 
 /** Resolves read-only replay fixtures from an optional complete scratch fleet. */
 public final class TraceFixtureRoot {
-    private static final String OVERRIDE_PROPERTY = "openggf.trace.fixtureRoot";
+    static final String OVERRIDE_PROPERTY = "openggf.trace.fixtureRoot";
     private static final Path INSTALLED_ROOT = Path.of("src/test/resources/traces");
 
     private TraceFixtureRoot() {

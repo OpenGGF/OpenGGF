@@ -125832,3 +125832,100 @@ The witnesses distinguish these spans from the translated program's own
 waits. They do not derive a cycle cost from a frame delta. The remaining
 hardware-facing handoff still needs separate timing approval for exact
 continuous replay.
+
+### 2026-12-01 — Fixture root override authority guard
+
+The `f875283ace` replay baseline failed
+`TestTraceFixtureRootOverride.authorityGuardConfinesOverrideLiteralToTheTestFixtureResolver`
+because `4d038c1845` added the override property literal to
+`TestTraceReplayAttemptReports` when saving and clearing the caller's override.
+The attempt-report tests now use the resolver's package-private property name.
+The existing exact file-list assertion still enforces the literal's scope.
+
+On `bugfix/ai-trace-s3k-run-chain` from `a577d88513`,
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestTraceFixtureRootOverride,TestTraceReplayAttemptReports -Dopenggf.surefire.reports=target/l2-fixture-root-reports test -B`
+passed all nine tests with zero errors, failures or skips and the S3K ROM
+available. The prior failure was a source assertion with no trace frame or
+physics field.
+
+## 2026-12-01 — S3K tension bridge display-group rewind lifetime
+
+The bridge kept the Java object returned by its child helper when allocation
+failed. It also kept references to display groups removed independently of the
+bridge. Both paths left a captured field pointing outside the managed object
+graph. `sub_38756` (sonic3k.asm:75608-75611) initializes the display object only
+after a successful allocation, and `loc_3884E` (sonic3k.asm:75703-75709)
+owns normal group deletion. The bridge now records admitted groups, detaches
+them on manager removal or unmatched rewind reconstruction, and clears its
+links when it unloads. Live display slots round-trip through strict validation.
+
+Base `a577d88513`, branch `bugfix/ai-trace-s3k-bridge-rewind`. All four added
+cases reproduced the reference-closure error on the base: zero or one slot
+available, and retirement of either display group with the bridge still active.
+
+| Standalone replay | Fleet baseline `f875283ace` | Checkpoint candidate |
+| --- | --- | --- |
+| `TestS3kSonicTailsIcz2SegmentTraceReplay` | Reference closure error at 1799, 1,799 compared rows | Gate complete, 6,282 compared / 6,401 planned. 1,724 grouped errors, first remaining mismatch at 483, `y` $0948 / $094B. |
+| `TestS3kSonicTailsLrzSegmentTraceReplay` | Reference closure error at 10060, 10,047 compared rows | Gate complete, 38,813 compared / 38,885 planned. 5,272 grouped errors, first remaining mismatch at 4630, `status_byte` $0001 / $0021. |
+
+All grouped error spans match the saved baseline across the common prefix,
+clipped at the former crash. The completed suffix exposes further comparisons.
+These are standalone comparison gates. Both parity assertions still fail.
+
+Validation used Java 25 and the verified S3K ROM. The queued command was
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments
+-Dsurefire.forkCount=1 -Dopenggf.headless.gl=surfaceless-egl
+-Dtrace.print.summary=true
+-Dopenggf.surefire.reports=target/l1-bridge-checkpoint/surefire
+-Dopenggf.trace.reports=target/l1-bridge-checkpoint/trace
+-Dtest=<classes below> test -B`, with DISPLAY and WAYLAND_DISPLAY unset.
+**93 tests, 2 parity assertion failures, 0 errors, 0 skips.** All 91 focused
+cases passed.
+
+- The two standalone replay classes in the table.
+- `TestS3kTensionBridgeObject`, `TestIcz2ColdCubeBridgeRoute`,
+  `TestRewindArchitectureGuard`, `TestRemainingRewindTailInventory`,
+  `TestRewindHarnessCoverageRatchet`.
+- `TestEHZBossWheelOrphanAfterSiblingDestroy` and
+  `TestS3kBadnikChildGraphRewind#turboSpikerCaptureIgnoresShellAfterDynamicChildRemoval+turboSpikerTrailRetiresWhenLaunchedShellUnloads`.
+- Keep-green: `TestS3kAiz1SkipHeadless`, `TestSonic3kLevelLoading`,
+  `TestSonic3kBootstrapResolver`, `TestSonic3kDecodingUtils`.
+
+## AIZ1 saved-return bootstrap — 2026-12-01
+
+Fleet L8 branched from `a577d88513`. The archived fleet baseline at `f875283ace`
+uses identical gameplay and trace sources for these cases. The intervening
+commit changes route planning. The candidate ran with JDK 25 and verified ROMs:
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments "-Dtest=TestS3kSonicTailsAiz*SegmentTraceReplay,TestS3kAizZoneSliceTraceReplay,TestS3kSonicTailsPachinko*BonusTraceReplay" -Dopenggf.surefire.reports=target/surefire-l8-base test -B
+```
+
+- `TestS3kSonicTailsAiz2SegmentTraceReplay` advances from trace row 84
+  `x_speed` (ROM `$0511`, engine `$0000`) to row 93 `status_byte`
+  (ROM `$00`, engine `$20`). Both runs compare 4,015 rows and report zero
+  warnings. Eight error spans began before row 93 in the archive and zero
+  do in the candidate. The grouped error total rises from 1,069 to 1,204
+  after the restored prefix reaches a different collision.
+- `LoadLevelLoadBlock` (`sonic3k.asm:9737-9746`) selects the post-intro
+  resources, and `SpawnLevelMainSprites` (`sonic3k.asm:8143-8158`) bypasses
+  the plane actor on a saved return. The AIZ1 bootstrap now uses the admitted
+  return provenance already supplied before loading.
+- The new frontier is the AIZ rock at `$1D00,$04A9`. In row 93, Sonic is at
+  its exact padded left edge `$1CDD`. The engine sets the push bit, then
+  zeroes his speed at row 94. The rock was destroyed before the giant-ring
+  return. `loc_1B6CA` (`sonic3k.asm:37469-37486`) retains the object table
+  when `Respawn_table_keep` is set. The captured entry includes that flag
+  without the retained placement bytes.
+- The nine selected tests finished with seven existing failures, zero
+  execution errors and zero skips. The other eight comparison reports equal
+  the archive, including the green opening AIZ and third Pachinko segments.
+  This checkpoint advances the saved-return prefix and leaves the rest of
+  the route under investigation.
+
+The focused regression and keep-green selection passed 62 tests with zero
+failures, errors or skips using the verified ROMs and surfaceless EGL:
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Dopenggf.headless.gl=surfaceless-egl "-Dtest=TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestAiz2ForestRingCameraGeneration,TestLevelEntryProvenance#savedAiz1EntryLoadsWithoutThePlaneIntroWhenIntrosAreEnabled" -Dopenggf.surefire.reports=target/surefire-l8-keep-green test -B
+```
