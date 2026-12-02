@@ -59,6 +59,17 @@ Lane C’s three canonical run fixtures include approved recorded stage readines
 The headless run test requires the readiness stream and compares the entire
 movie at its physical BK2 rows.
 
+The canonical USA [opening-return run](../../../src/test/resources/traces/scd/runs/opening-return/run_manifest.json)
+compares 1,801 TITLEM rows across two visits and consumes the physical BK2
+cursor from row 1332 through movie end at 9019. Its three qualified
+disc-work completions are OPEN_M at 3105, the first whole OPN.STM bank at
+3255, and returning TITLEM at 8901. Normal play ends the film three rows
+early. One row belongs to later drive bank delivery and two to sub-CPU
+peer and PCM completion. BizHawk 2.11's main-CPU execute hooks cannot
+separate the two peer rows between buffer synchronization and transfer
+scheduling. The film span remains provenance.
+[Known discrepancies](../../status/known-discrepancies.md#sonic-cd-hardware-timings-not-modelled)
+
 Lane B provides `CdStageReplaySession.prepare(trace, moviePath, host)` for a standalone V5 CD stage. Open the disc through the host's `HostedGameMedia` and keep it open for the gameplay session. Preparation validates stage metadata, the BK2 hash when declared, the entire physical input span and the lost-V-INT stream. Call `prepareStageLoad(loadHost, source)` on the module that owns the imminent load, load `session.level()` through production, then call `validateLoadedStage()` before consuming row zero. The load supplies the first main-loop iteration.
 
 Lane F can attach a `RecordingFrameDriver` to `session.movie()` at `session.movieOffset()` and pass its main-loop, setup-only, VBlank and input-only callbacks to `step(...)`. Lane D can use the same step or use `prepareNextRow()` and `commitRow(row, input)` around its production scheduling. The row admits a main loop, one VBlank, or input consumption alone for load row zero and unserviced VBlank. A retried preparation returns the same row. Both consumers can publish committed rows through `LiveTraceComparator.forCdStage(...)` and `acceptCdStageRow(row)`. The physical row remains the HUD cursor, and `currentComparisonFrame()` exposes the selected completed sample. Rewind requires restoring engine and movie-driver input-edge state together before calling `rewindAfterRestore(nextRow)` and repositioning the comparator.
