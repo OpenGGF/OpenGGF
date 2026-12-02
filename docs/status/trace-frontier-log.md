@@ -126077,3 +126077,57 @@ All 164 focused tests pass. The strict chain assertion reproduces all
 29 diagnostic report payloads byte for byte, with zero execution errors
 or skips in the selection. The chain records 27 gap receipts and seven
 remaining gap assertions.
+
+## 2026-12-02 - Sonic 2 Sky Chase chain roster and same-act restart
+
+The complete-emerald replay on the L5 branch through `6e0f4732d7`, with the
+published Oil Ocean changes and L4 `2895f154ad` composed locally, completed
+Sky Chase's first 4,707-row segment with 28,927 errors. The first mismatch
+was `sidekick_present` at frame 0 (ROM 0, engine 1). The chain stopped before
+admitting the second segment at BK2 221811. An earlier composition had
+admitted the second segment with Sonic at `$0111` instead of `$0136`
+and entered another title card at BK2 222048.
+
+`Level_ClrRam` (s2.asm:4806-4809) clears both player slots.
+`InitPlayers` (s2.asm:5177-5196) leaves the second slot and its dust empty
+in Sky Chase, Wing Fortress and Death Egg. Production assembly now
+retires the CPU actor before binding objects and art. It keeps the
+selected team and readmits the follower on a later eligible load.
+The paired ROM witness failed at the Sky Chase registration on its
+control and passed both roster tests with the change. Tails-alone still
+fills the main slot.
+
+`LevelSizeLoad` (s2.asm:14665-14688) clears the resize routine on
+reentry. `InitCam_SCZ` (s2.asm:15090-15093) clears the background
+position. The engine previously retained the prior descent velocity
+`(-1,+1)` across a same-act death reload. It now resets the Sky Chase
+scroll owner so `LevEvents_SCZ_Routine1` (s2.asm:21842-21846) selects
+`(+1,0)` before the leading object pass.
+
+A matched production `GameLoop` probe followed a same-act death reload,
+the actual title release and the original BK2 input from row 221809.
+The control reproduced `$0111` at frame 0 and reached another title
+card at probe frame 240. The candidate matches native Sonic and camera
+positions, rings and alive state on all 97 sampled rows through frame
+260, including frame 238. A separate unit witness fails on the control's
+leftward velocity, then passes with the reset and checks both camera
+axes. The probes use the original ROM and controller input. The strict
+chain still has to admit the second segment on its physical boundary.
+
+With both fixes the composed `-Ptrace-replay` chain advances the first
+Sky Chase mismatch from frame 0 to frame 3330 (`y_speed`, `$0108` versus
+`-$0108`). The segment retains 7,431 errors over its 4,707 rows. The
+other 32 chain report payloads match the composed control byte for byte.
+The observer still sees a locked title at source row 221810. The chain
+rejects admission at cursor 221811. During the death fade the source
+loop already advances the movie cursor, then the chain's boundary wait
+advances it again. The normal control and candidate have this same
+earlier admission failure.
+
+The focused Maven selection ran 11 tests with eight passing, three
+assertion failures and zero skips or execution errors. The roster, Sky
+Chase riding, and competition controls pass. The two standalone Sky
+Chase failures reproduce byte for byte with the original profile in the
+same composition (Seg25 f3330 and Seg26 f2877, both vertical-speed
+signs). Wing Fortress stays green across all 9,667 rows, and its report
+also matches the control.
