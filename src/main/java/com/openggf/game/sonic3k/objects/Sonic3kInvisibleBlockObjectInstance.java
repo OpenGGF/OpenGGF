@@ -104,6 +104,14 @@ public class Sonic3kInvisibleBlockObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean allowsObjectControlledSolidContacts() {
+        // loc_1EC6C (sonic3k.asm:42726-42734), loc_1F45E (sonic3k.asm:43345-43354)
+        // and loc_1F606 (sonic3k.asm:43512-43521) call SolidObjectFull2.
+        // loc_1DFFE (sonic3k.asm:41483-41487) admits positive control and rejects bit 7.
+        return true;
+    }
+
+    @Override
     public boolean usesInclusiveRightEdge() {
         // Every S3K invisible-block variant calls SolidObjectFull2. Its X
         // entry gate rejects with bhi, so relX == width * 2 is still a valid

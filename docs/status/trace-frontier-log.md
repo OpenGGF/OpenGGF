@@ -126208,3 +126208,30 @@ After refreshing that test, ordinary
 `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay`
 with the signed invisible-block change passed all 205 selected tests.
 This includes all 38 manager rewind cases and 60 S3K keep-green cases.
+
+## 2026-12-02 — CNZ2 invisible block separates the cylinder-held sidekick
+
+At f16532, level clock $4094 and BK2 input 148402, native cylinder s6
+moves Tails to $14B6. The following Obj_InvisibleBlock s10 calls
+SolidObjectFull2 from loc_1EC6C (sonic3k.asm:42726-42734). Its loc_1DFFE
+sign test accepts object_control $03 (sonic3k.asm:41483-41487).
+loc_1E06E subtracts one pixel and sets the grounded push bits
+(sonic3k.asm:41533-41545). Tails ends the row at $14B5 with the
+cylinder control still active.
+
+On the matched held composition using L8's placed-ring and grounded
+squash-edge changes, the existing provider's signed contact admission
+removes 83 field/row mismatches and introduces zero. It clears 27 X,
+27 status and 29 delayed CPU held-input rows. The first disagreement
+moves from f16532 Tails X $14B5/$14B6 to f29806 Sonic animation $00/$08.
+Both arms complete the same 36,495/36,644 comparison gate with zero
+warnings. The independent object change passes all fourteen maintained
+completion cases. Its directed witness checks the actual CNZ2 placement
+with positive control and with bit 7 set.
+
+The Java 25 standard Maven qualification with the preceding camera
+checkpoint passed 205 tests, including all fourteen completion cases,
+the directed traversal checks and the invisible hurt variants. The
+release primary and zone-slice comparator payloads are byte-identical
+to the baseline, with complete gates of 42,242 and 39,878 compared rows.
+The run had zero failures, errors or skips.

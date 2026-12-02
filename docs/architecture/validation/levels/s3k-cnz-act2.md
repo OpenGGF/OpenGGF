@@ -472,3 +472,13 @@ check in `TestS3kCnzAct1EventFlow` observes the end-of-title handoff,
 the first whole-pixel max-X step and the same updates after restoring a
 fractional checkpoint. The maintained 14 completion cases pass with
 the camera change alone. The existing cold-route gaps still apply.
+
+## Cylinder rider contact with the invisible block — 2026-12-02
+
+`TestS3kCnzDirectedTraversalHeadless#cnzInvisibleBlockSeparatesCylinderHeldTailsButRejectsBit7Control`
+uses the native CNZ2 block placement and the production solid checkpoint.
+It verifies that positive control admits the grounded side separation and
+publishes push while Tails retains control and stays grounded. With bit 7
+set the same overlap leaves his position and push state alone. The
+directed traversal, invisible-block and hurt-variant checks cover the
+affected local contact rules. Cold route gaps remain in the act matrix.

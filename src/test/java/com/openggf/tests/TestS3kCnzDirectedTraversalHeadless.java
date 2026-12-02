@@ -9,6 +9,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.CnzCannonInstance;
 import com.openggf.game.sonic3k.objects.CnzCylinderInstance;
+import com.openggf.game.sonic3k.objects.Sonic3kInvisibleBlockObjectInstance;
 import com.openggf.game.sonic3k.objects.CorkFloorObjectInstance;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.ObjectManager;
@@ -496,6 +497,45 @@ public class TestS3kCnzDirectedTraversalHeadless {
         assertTrue(player.isJumping(), "CNZ cylinder should mark the rider as jumping when they jump out");
         assertTrue(player.getAir(), "CNZ cylinder should release the rider into the air");
         assertTrue(player.getYSpeed() != 0, "CNZ cylinder should impart the ROM release Y speed");
+    }
+
+    @Test
+    void cnzInvisibleBlockSeparatesCylinderHeldTailsButRejectsBit7Control() throws Exception {
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_CNZ, 1)
+                .build();
+        fixture.camera().setX((short) 0x13CE);
+        fixture.camera().setY((short) 0x0ACC);
+        AbstractPlayableSprite sidekick = ensureCnzSidekick();
+        sidekick.setCentreX((short) 0x14B6);
+        sidekick.setCentreY((short) 0x0B30);
+        sidekick.setAir(false);
+        sidekick.setRenderFlagOnScreen(true);
+        sidekick.setPushing(false);
+        sidekick.setXSpeed((short) 0);
+        sidekick.setYSpeed((short) 0);
+        sidekick.setGSpeed((short) 0);
+        ObjectControlState.nativeBit7FullControl().applyTo(sidekick);
+
+        var level = GameServices.level();
+        var blockSpawn = level.getCurrentLevel().getObjects().stream()
+                .filter(spawn -> spawn.objectId() == 0x28 && spawn.x() == 0x14D0 && spawn.y() == 0x0B08)
+                .findFirst().orElseThrow();
+        var manager = level.getObjectManager();
+        var block = manager.createDynamicObject(() ->
+                new Sonic3kInvisibleBlockObjectInstance(blockSpawn));
+        block.snapshotPreUpdatePosition();
+        manager.processImmediateInlineSolidCheckpoint(block, fixture.sprite(), List.of(sidekick));
+        assertEquals(0x14B6, sidekick.getCentreX() & 0xFFFF);
+        assertFalse(sidekick.getPushing(), "loc_1DFFE rejects an object-control byte with bit 7 set");
+
+        ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(sidekick);
+        manager.processImmediateInlineSolidCheckpoint(block, fixture.sprite(), List.of(sidekick));
+        assertEquals(0x14B5, sidekick.getCentreX() & 0xFFFF,
+                "loc_1E06E separates the held sidekick against the invisible block");
+        assertTrue(sidekick.getPushing());
+        assertTrue(sidekick.isObjectControlled());
+        assertFalse(sidekick.getAir());
     }
 
     @Test

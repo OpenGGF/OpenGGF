@@ -26,7 +26,8 @@ under the matching area heading; see the
   Trace replay now compares complete gameplay rows where a Tails animation
   restart publishes the same sprite mapping twice.
   Cylinders preserve their last native rider update when they leave the
-  camera's object range.
+  camera's object range. Invisible blocks can separate a cylinder-held
+  rider sideways while the cylinder retains control.
   The spiral tube preserves controller history and separate pad locks while
   it carries riders.
   Tails can duck while slowing down during a movement lock and returns to
