@@ -348,6 +348,34 @@ class TestSonic2ObjectBugFixes {
     }
 
     @Test
+    void steamSpringReleasesItsPushLatchAfterRising() {
+        SteamSpringObjectInstance spring = new SteamSpringObjectInstance(
+                new ObjectSpawn(0x0140, 0x0400, Sonic2ObjectIds.STEAM_SPRING, 0, 0, false, 0));
+        spring.setServices(new StubObjectServices());
+        ObjectManager manager = buildSingleObjectManager(spring);
+        TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        player.setGameRulesForTest(GameRules.SONIC_2);
+
+        spring.update(0, player);
+        player.setCentreX((short) (spring.getX() - spring.getSolidParams().halfWidth() + 1));
+        player.setCentreY((short) spring.getY());
+        player.setAir(false);
+        player.setXSpeed((short) 0x0080);
+        spring.snapshotPreUpdatePosition();
+        com.openggf.level.objects.SolidObjectPassTestSupport.resolveSolidCheckpoints(manager, player, true);
+        assertTrue(player.getPushing());
+
+        int oldY = spring.getY();
+        spring.update(1, player);
+        assertEquals(oldY - 8, spring.getY());
+        player.setCentreX((short) (spring.getX() - spring.getSolidParams().halfWidth() - 1));
+        spring.snapshotPreUpdatePosition();
+        com.openggf.level.objects.SolidObjectPassTestSupport.resolveSolidCheckpoints(manager, player, true);
+
+        assertFalse(player.getPushing(), "The same Obj42 slot still owns the push bit after rising");
+    }
+
+    @Test
     void arzBossPillarKeepsSolidLatchInItsMovingSstSlot() {
         ARZBossPillar pillar = new ARZBossPillar(
                 new ObjectSpawn(0x2B70, 0x0510, Sonic2ObjectIds.ARZ_BOSS, 0x04, 1, false, 0),

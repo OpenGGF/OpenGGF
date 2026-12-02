@@ -575,6 +575,11 @@ object's solid pass. Composed stock campaign replays cover all three acts.
 The stock Act 1 level-select route and the locked-on Act 3 campaign segment
 retain the documented comparison differences.
 
+[Metropolis steam piston contact checks](trace-frontier-log.md#2026-12-02--metropolis-steam-piston-push-latch)
+cover releasing a push after a height change and retaining Knuckles' animation
+cursor through the following tumble. The locked-on Act 2 campaign segment
+still differs at a later conveyor landing.
+
 Assertion/allocation follow-up (2026-10-22): [bounded evidence](../architecture/validation/2026-10-22-native-gap-assertions.md) distinguishes the repaired HTZ1/CNZ1 local assertions, direct DEZ2 cold-entry contract and shared S2 capsule allocation/dispatch checks from whole-act completion. The per-act capsule table records inherited production contact/route, width/donor/team, lifecycle, rewind and native presentation gaps. The old DEZ comparison matched zero rows; its historical seeded diagnostic is not cold-route evidence.
 
 S3K narrow object fidelity (2026-10-22): the [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#cutscene-floor-contacts--2026-10-22)

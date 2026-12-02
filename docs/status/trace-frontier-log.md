@@ -126081,3 +126081,35 @@ same cog source. All three stock level-select traces and all 75 focused
 object, profile and rewind cases pass. The lane without the upstream
 composition retains the KiS2 MTZ3 row 4486 mapping difference, with 8,665
 groups across the complete 13,804-row gate. No tests skipped or errored.
+
+## 2026-12-02 — Metropolis steam piston push latch
+
+On exact published L3–L7 composition `6e66eae336e798`, KiS2 MTZ2 first
+differs at row 4382, where the native push mapping is $CF and the engine
+publishes $CE. Native Obj42 slot 28 receives a push at ($1540,$0130)
+on row 4234 and clears it as the piston lowers on row 4251. The engine
+keyed the push bit by the moving spawn coordinates. Its read-only
+observer shows the same piston admitting the push at V-int $05D6 and
+releasing the old bit at $0627 after returning to the original height.
+
+`loc_26688` (s2.asm:52508-52527) reads the same slot's status byte
+before and after the solid calls. `loc_26708` (s2.asm:52550-52554) and
+`loc_2673C` (s2.asm:52573-52577) change its position without changing
+that byte. Obj42 now uses the existing instance-owned latch policy.
+The focused piston-height witness fails on the parent and passes with
+the policy. Native KiS2 animates its tumble with cursor 1 from row 4312
+to 4381 and reads that cursor in `SAnim_Do2` on row 4382. The stale
+engine solid release wrote the Walk/Run pair and made the next
+animation dispatch reset the cursor to 0 on row 4316.
+
+The matched candidate on top of `e3df367291` advances MTZ2 to row
+9540, Y $04EE/$04F1. Over all 11,893 rows it removes seven field-row
+differences and adds none, reducing 280 grouped errors to 278. All
+six stock replay reports and the cog candidate's MTZ3 report are
+byte-identical. All 80 focused object checks pass in this comparison.
+The ordinary lane command `python3 tools/testing/maven_queue.py -Dmse=off
+-Ptrace-replay -Dtest=<selection> test -B` passes all three stock
+level-select leaves and 76 focused cases. The lane without the upstream
+composition retains the earlier MTZ2 row 2766 X difference with 5,446
+groups over its full gate. Neither qualification had execution errors,
+bootstrap errors, comparison warnings or skips.
