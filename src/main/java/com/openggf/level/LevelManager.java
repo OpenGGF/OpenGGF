@@ -1429,8 +1429,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             if (advanceVblankClock) {
                 objectManager.update(camera.getX(), playable, sidekicks, frameCounter, false);
             } else {
-                com.openggf.level.objects.ObjectManagerInternalAccess.runTitleReleaseObjectPass(
-                        objectManager, camera.getX(), playable, sidekicks, frameCounter);
+                com.openggf.level.objects.ObjectManagerInternalAccess.runObjectPassAfterVBlank(
+                        objectManager, camera.getX(), playable, sidekicks, frameCounter, false);
             }
         }
 

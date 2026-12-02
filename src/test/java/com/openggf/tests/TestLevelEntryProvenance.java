@@ -14,6 +14,8 @@ import com.openggf.trace.TraceReplayBootstrap;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -86,6 +88,37 @@ class TestLevelEntryProvenance {
                 observed.metadata().levelEntryPlacementSource());
         assertEquals(LevelEntryProvenance.NATIVE_LEVEL_START,
                 TraceReplayBootstrap.entryProvenanceForTraceReplay(observed));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ssz, 0", "ddz, 1"})
+    @RequiresRom(SonicGame.SONIC_3K)
+    void standaloneFreshAssemblyDispatchesLateZoneStartupObjects(String segment, int act) throws Exception {
+        var trace = TraceData.load(Path.of(
+                "src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds").resolve(segment));
+        var meta = trace.metadata();
+        TraceReplaySessionBootstrap.prepareConfiguration(trace, meta);
+        fixture = HeadlessTestFixture.builder().withZoneAndAct(meta.zoneId(), act)
+                .withHardwareReadinessAdmissionPolicy(trace.hardwareTimingSchedule().hasRecordedInput()
+                        ? com.openggf.game.timing.HardwareReadinessAdmissionPolicy.RECORDED
+                        : com.openggf.game.timing.HardwareReadinessAdmissionPolicy.LIVE)
+                .withEntryProvenance(TraceReplayBootstrap.entryProvenanceForTraceReplay(trace))
+                .startPosition(meta.startX(), meta.startY()).startPositionIsCentre()
+                .withFreshLevelStartLifecycle().build();
+
+        TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+        TraceReplaySessionBootstrap.applyBootstrap(trace, fixture, -1);
+
+        // These owners execute in loc_6468's uncounted assembly, before LevelLoop.
+        assertEquals(0, GameServices.level().getFrameCounter());
+        switch (segment) {
+            case "ssz" -> assertTrue(fixture.sprite().isControlLocked(), "DEZ1's loc_44A26 locks P1");
+            case "ddz" -> {
+                assertEquals(0x800, fixture.sprite().getGSpeed(), "loc_5D8BC installs the ending pose speed");
+                assertTrue(GameServices.sprites().getRegisteredSidekicks().isEmpty(), "loc_5D8BC clears P2");
+            }
+            default -> throw new AssertionError(segment);
+        }
     }
 
     @Test @RequiresRom(SonicGame.SONIC_3K)

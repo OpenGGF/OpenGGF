@@ -60,6 +60,21 @@ class TestTraceSegmentCarriedStateResolution {
         }
     }
 
+    @Test
+    void s2FamilyDeathRestartLeavesRingsToTheNativeReload() throws Exception {
+        Path run = Path.of("src/test/resources/traces/kis2/runs/kis2-full-run-all-emeralds");
+        Path checkpoint = TraceFixtureRoot.resolve(run.resolve("seg14_arz2"));
+        Path fresh = TraceFixtureRoot.resolve(run.resolve("seg27_scz1"));
+
+        var resumed = TraceSegmentCarriedStateImport.resolve(checkpoint,
+                TraceMetadata.load(checkpoint.resolve("metadata.json")));
+        var restarted = TraceSegmentCarriedStateImport.resolve(fresh,
+                TraceMetadata.load(fresh.resolve("metadata.json")));
+
+        assertNull(resumed.ringCount(), "checkpoint restart uses the live checkpoint bank");
+        assertNull(restarted.ringCount(), "start-table restart carries no rings");
+    }
+
     private static int select(TraceSegmentCarriedState s) {
         return S3kSpecialStageSelection.selectStage(s.specialStageCursor(),
                 s.superEmeraldStageSet(), s.emeraldStates(),

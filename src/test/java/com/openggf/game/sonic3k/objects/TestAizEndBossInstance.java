@@ -255,7 +255,10 @@ class TestAizEndBossInstance {
         services.withGameState(new GameStateManager());
 
         AizEndBossInstance boss = buildBoss(services);
+        assertEquals(0, boss.getCollisionFlags());
         invokeNoArg(boss, "onEmergeComplete");
+        assertEquals(0x16, boss.getCollisionFlags(),
+                "AIZEndBoss_Reveal makes the boss hittable before the next object dispatch");
 
         for (int frame = 0; frame < 19; frame++) {
             invokeNoArg(boss, "updateRevealed");

@@ -5,6 +5,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
@@ -51,6 +52,7 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
     private static final int COLLISION_SIZE_ASTERON_SPIKE = 0x18; // From ObjA4_SubObjData2: collision_flags=$98
     private static final int COLLISION_SIZE_NEBULA_BOMB = 0x0B; // From Obj99_SubObjData: collision_flags=$8B
     private static final int COLLISION_SIZE_CLUCKER_SHOT = 0x18; // From ObjAD_SubObjData3: collision_flags=$98
+    private static final int TURTLOID_SHOT_INITIAL_MAPPING = 6;
     private static final int[] AQUIS_BULLET_FRAMES = {5, 6, 7, 6};
     private static final int GRAVITY_COCONUT = 0x20; // Obj98_CoconutFall
     private static final int GRAVITY_SPINY_SPIKE = 0x20; // From disassembly +$20 per frame
@@ -140,6 +142,8 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
                 // Obj9A_SubObjData2: collision_flags=$98 -> HURT (0x80) + size 0x18
                 this.gravity = 0;
                 this.collisionSizeIndex = COLLISION_SIZE_STINGER; // 0x18
+                this.animFrame = TURTLOID_SHOT_INITIAL_MAPPING;
+                this.loadSubObjectInitPending = true;
             }
             case NEBULA_BOMB -> {
                 // Obj99_SubObjData: collision_flags=$8B -> HURT (0x80) + size 0x0B
@@ -217,6 +221,16 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
             loadSubObjectInitPending = false;
             return;
         }
+        boolean turtloidShot = type == ProjectileType.TURTLOID_SHOT;
+        // Obj98_Init (s2.asm:74790-74791) loads the set on-screen bit from
+        // Obj9A_SubObjData2 without a display pass. After the first movement
+        // replaces mapping 6, Obj98_Main (s2.asm:74794-74799) reads the bit
+        // retained from BuildSprites before advancing again.
+        if (turtloidShot && animFrame != TURTLOID_SHOT_INITIAL_MAPPING
+                && !isWithinSolidContactBounds()) {
+            ObjectLifetimeOps.deleteNoRespawn(this);
+            return;
+        }
         boolean usesRomRangeUnload = type == ProjectileType.BUZZER_STINGER
                 || type == ProjectileType.OCTUS_BULLET
                 || type == ProjectileType.AQUIS_BULLET;
@@ -241,7 +255,7 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
         currentX = motionState.x;
         currentY = motionState.y;
 
-        if (!usesRomRangeUnload && !isOnScreen(projectileScreenMargin())) {
+        if (!turtloidShot && !usesRomRangeUnload && !isOnScreen(projectileScreenMargin())) {
             setDestroyed(true);
         }
 
@@ -267,6 +281,8 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
                 }
             }
             animFrame = cluckerAnimIndex;
+        } else if (turtloidShot) {
+            animFrame = 4 + ((vIntRunCount >> 2) & 1);
         } else {
             animFrame = ((vIntRunCount >> 2) & 1);
         }
@@ -320,6 +336,11 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
     @Override
     public int getY() {
         return currentY;
+    }
+
+    @Override
+    public int getOnScreenHalfWidth() {
+        return type == ProjectileType.TURTLOID_SHOT ? 4 : super.getOnScreenHalfWidth();
     }
 
     @Override
@@ -387,9 +408,11 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
                 forceHighPriority = true;
                 break;
             case TURTLOID_SHOT:
+                if (animFrame == TURTLOID_SHOT_INITIAL_MAPPING) {
+                    return; // Obj98_Init returns without calling DisplaySprite.
+                }
                 renderer = renderManager.getRenderer(Sonic2ObjectArtKeys.TURTLOID);
-                // Turtloid shot animation: Ani_TurtloidShot = dc.b 1, 4, 5, $FF
-                frame = 4 + animFrame;
+                frame = animFrame;
                 break;
             case NEBULA_BOMB:
                 renderer = renderManager.getRenderer(Sonic2ObjectArtKeys.NEBULA);

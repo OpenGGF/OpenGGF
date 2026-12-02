@@ -72,24 +72,24 @@ final class GameLoopPlcLifecycle {
     }
 
     /** Palette-fade rows publish VBlank work before the fade and iteration body. */
-    static void runLogicalIteration(PlcFrameLifecycleCoordinator lifecycle,
+    static <T> T runLogicalIteration(PlcFrameLifecycleCoordinator lifecycle,
                                     GameplayModeContext context, Runnable updateFade,
-                                    Function<PlcLifecycleFrame, Void> body) {
-        runLogicalIteration(lifecycle, context, false, updateFade, body);
+                                    Function<PlcLifecycleFrame, T> body) {
+        return runLogicalIteration(lifecycle, context, false, updateFade, body);
     }
 
     /** Captures the outgoing held loop before a fade callback can replace it. */
-    static void runLogicalIteration(PlcFrameLifecycleCoordinator lifecycle,
+    static <T> T runLogicalIteration(PlcFrameLifecycleCoordinator lifecycle,
                                     GameplayModeContext context, boolean sourceGameplayHeld,
-                                    Runnable updateFade, Function<PlcLifecycleFrame, Void> body) {
-        runLogicalIteration(lifecycle, context, sourceGameplayHeld, updateFade, body, frame -> { });
+                                    Runnable updateFade, Function<PlcLifecycleFrame, T> body) {
+        return runLogicalIteration(lifecycle, context, sourceGameplayHeld, updateFade, body, frame -> { });
     }
 
-    static void runLogicalIteration(PlcFrameLifecycleCoordinator lifecycle,
+    static <T> T runLogicalIteration(PlcFrameLifecycleCoordinator lifecycle,
                                     GameplayModeContext context, boolean sourceGameplayHeld,
-                                    Runnable updateFade, Function<PlcLifecycleFrame, Void> body,
+                                    Runnable updateFade, Function<PlcLifecycleFrame, T> body,
                                     java.util.function.Consumer<PlcLifecycleFrame> beforeFade) {
-        lifecycle.runLogicalIteration(
+        return lifecycle.runLogicalIteration(
                 frame -> {
                     if (frame.isOwnedBy(PlcLifecyclePhase.PALETTE_FADE)) {
                         var source = LevelFrameContext.from(context);

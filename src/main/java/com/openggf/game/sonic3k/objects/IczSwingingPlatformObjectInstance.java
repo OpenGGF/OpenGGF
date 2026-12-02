@@ -144,44 +144,45 @@ public class IczSwingingPlatformObjectInstance extends AbstractObjectInstance
     }
 
     private void updateSwing() {
-        if (xFlip) {
-            swingVelocity = sign16(swingVelocity + SWING_ACCEL);
-            angleAccumulator = sign16(angleAccumulator + swingVelocity);
-            // loc_8ADE6 uses unsigned word comparisons, including on the
-            // negative velocity: bhs does not compare its absolute magnitude.
-            if (releaseOnSwing && (angleAccumulator & 0xFFFF) <= (-RELEASE_LIMIT & 0xFFFF)
-                    && (swingVelocity & 0xFFFF) >= RELEASE_MIN_SPEED) {
-                releaseFromChain();
-                return;
-            }
-            if (angleAccumulator <= -SWING_LIMIT) {
-                return;
-            }
-            if (angleAccumulator < 0 || swingVelocity < 0) {
-                moveCircular();
-                return;
-            }
+        swingVelocity = sign16(swingVelocity + (xFlip ? SWING_ACCEL : -SWING_ACCEL));
+        int sum = (angleAccumulator & 0xFFFF) + (swingVelocity & 0xFFFF);
+        boolean carry = sum > 0xFFFF;
+        // loc_8AD40 (sonic3k.asm:188995-189014) and loc_8ADCA
+        // (sonic3k.asm:189050-189069) test the word addition's carry before
+        // committing the angle or checking detachment. On a rightward swing
+        // a negative return velocity without carry has crossed below zero.
+        // The mirrored swing returns when its nonnegative velocity carries.
+        if (xFlip ? swingVelocity >= 0 && carry : swingVelocity < 0 && !carry) {
             resetSwing();
             return;
         }
 
-        swingVelocity = sign16(swingVelocity - SWING_ACCEL);
-        angleAccumulator = sign16(angleAccumulator + swingVelocity);
+        angleAccumulator = sign16(sum);
+        int angleWord = angleAccumulator & 0xFFFF;
+        if (xFlip) {
+            // loc_8ADE6 uses unsigned word comparisons, including on the
+            // negative velocity: bhs does not compare its absolute magnitude.
+            if (releaseOnSwing && angleWord <= (-RELEASE_LIMIT & 0xFFFF)
+                    && (swingVelocity & 0xFFFF) >= RELEASE_MIN_SPEED) {
+                releaseFromChain();
+                return;
+            }
+            if (angleWord > (-SWING_LIMIT & 0xFFFF)) {
+                moveCircular();
+            }
+            return;
+        }
+
         // loc_8AD5C has the same unsigned velocity test. A positive low-speed
         // outbound swing can detach when its velocity first turns negative.
-        if (releaseOnSwing && (angleAccumulator & 0xFFFF) >= RELEASE_LIMIT
+        if (releaseOnSwing && angleWord >= RELEASE_LIMIT
                 && (swingVelocity & 0xFFFF) >= RELEASE_MIN_SPEED) {
             releaseFromChain();
             return;
         }
-        if (angleAccumulator >= SWING_LIMIT) {
-            return;
-        }
-        if (angleAccumulator > 0 || swingVelocity > 0) {
+        if (angleWord < SWING_LIMIT) {
             moveCircular();
-            return;
         }
-        resetSwing();
     }
 
     private void moveCircular() {

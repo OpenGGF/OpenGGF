@@ -391,6 +391,13 @@ public class MCZDrawbridgeObjectInstance extends AbstractObjectInstance
         return !isDestroyed();
     }
 
+    @Override
+    public boolean suppressesObjectEdgeBalance() {
+        // Obj81_Init (s2.asm:57063-57071) sets no_balancing on the parent.
+        // Obj01_NotRight (s2.asm:36573-36589) checks that bit before the width.
+        return true;
+    }
+
     /**
      * ROM: Obj81 calls plain JmpTo22_SolidObject (docs/s2disasm/s2.asm:57000).
      * A top-landing reaches SolidObject_Landed via SolidObject_TopBottom, whose

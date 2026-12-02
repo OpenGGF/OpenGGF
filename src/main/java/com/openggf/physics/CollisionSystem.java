@@ -4,6 +4,7 @@ import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.GameServices;
 import com.openggf.game.GroundMode;
+import com.openggf.game.internal.PlayerStageRoutines;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.snapshot.CollisionSystemSnapshot;
 import com.openggf.game.rules.CollisionRules;
@@ -1253,7 +1254,11 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
         // (scddisasm src/Level/_Objects/Sonic/Main.asm:2339-2345).
         boolean keepRollState = rules != null && rules.landing().ceilingSteepLandingKeepsRollState();
         if (!keepRollState && sprite.getRolling() && (!sprite.getPinballMode() || !preservePinballRoll)) {
-            if (rules != null && rules.landing().landingRollClearUsesCurrentYRadiusDelta()) {
+            var module = sprite.currentGameModule();
+            if (module != null && module.getPhysicsProvider() instanceof PlayerStageRoutines routines
+                    && routines.clearRollingOnTerrainLanding(sprite)) {
+                publishWalkOnRollClearedLanding(sprite);
+            } else if (rules != null && rules.landing().landingRollClearUsesCurrentYRadiusDelta()) {
                 int oldYRadius = sprite.getYRadius();
                 int centreX = sprite.getCentreX();
                 int centreY = sprite.getCentreY();

@@ -9,6 +9,7 @@ import com.openggf.level.objects.TouchCategoryDecodeMode;
 import com.openggf.level.objects.TouchOverlapStopPolicy;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseResult;
+import com.openggf.sprites.playable.Knuckles;
 import com.openggf.sprites.playable.Sonic;
 import com.openggf.level.objects.TouchShieldDeflectCapability;
 import org.junit.jupiter.api.Test;
@@ -65,6 +66,26 @@ class TestCrawlBadnikInstance {
         crawl.update(0, sonic);
 
         assertEquals(0x97, crawl.getCollisionFlags());
+    }
+
+    @Test
+    void airborneGlideWithJumpingSetUsesHurtCollisionInsteadOfRadialBounce() throws Exception {
+        CrawlBadnikInstance crawl = new CrawlBadnikInstance(
+                new ObjectSpawn(0x0180, 0x00A0, 0xC8, 0, 0, false, 0));
+        crawl.setServices(new TestObjectServices());
+        forceState(crawl, "ATTACKING", "WALKING");
+        Knuckles knuckles = new Knuckles("knuckles", (short) 0x0170, (short) 0x00AB);
+        knuckles.setAir(true);
+        knuckles.setJumping(true);
+        knuckles.setAnimationId(0x20); // KiS2 Glide
+        knuckles.setXSpeed((short) 0x03D0);
+
+        crawl.onTouchResponse(knuckles, new TouchResponseResult(0x17, 8, 8, TouchCategory.SPECIAL), 0);
+        crawl.update(0, knuckles);
+
+        assertEquals(0x97, crawl.getCollisionFlags());
+        assertEquals(0x03D0, knuckles.getXSpeed());
+        assertEquals(0, knuckles.getYSpeed());
     }
 
     @Test

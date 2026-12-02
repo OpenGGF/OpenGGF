@@ -279,7 +279,6 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         if (act == 0) {
             updateAct1ScreenEvent();
             updateAct1BackgroundEvent();
-            publishBackground();
         } else if (act == 1) {
             appliedScreenShakeOffset = screenShake.offset();
             // MHZ2_ScreenEvent (sonic3k.asm:112488-112492) consumes last setup.
@@ -398,6 +397,7 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
 
     private void updateAct1BackgroundEvent() {
         if (!actTransitionFlag) {
+            publishBackground();
             return;
         }
 
@@ -411,10 +411,14 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
                 camera.getMinX(), ACT1_TO_ACT2_TRANSITION_OFFSET_X);
         int postTransitionMaxX = offsetCameraBoundWord(
                 camera.getMaxX(), ACT1_TO_ACT2_TRANSITION_OFFSET_X);
+        var level = levelManager();
+        initializeBackgroundAtLoad();
         var handoff = seamlessTransitionResourceHandoffs().register(
-                new MhzActTransitionHandoff(levelManager().getCurrentLevel(), this,
-                        new LoopCarry((loopActualCameraX + ACT1_TO_ACT2_TRANSITION_OFFSET_X) & 0xFFFF, loopAdjustedCameraX)));
-        levelManager().requestSeamlessTransition(
+                new MhzActTransitionHandoff(level.getCurrentLevel(), this, loopAdjustedCameraX));
+        // MHZ1_BackgroundEvent (sonic3k.asm:112320-112349) clears the switches,
+        // swaps resources and rebases X in the same ScreenEvents dispatch.
+        com.openggf.game.sonic3k.Sonic3kLevelTriggerManager.reset();
+        level.applySynchronousScreenEventTransition(
                 SeamlessLevelTransitionRequest.builder(
                                 SeamlessLevelTransitionRequest.TransitionType.RELOAD_TARGET_LEVEL)
                         .targetZoneAct(Sonic3kZoneIds.ZONE_MHZ, 1)
@@ -445,9 +449,14 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
                         .postTransitionMaxX(postTransitionMaxX)
                         .postTransitionMinXTarget(postTransitionMinX)
                         .postTransitionMaxXTarget(postTransitionMaxX)
+                        .postTransitionMinY(camera.getMinY())
+                        .postTransitionMaxY(camera.getMaxY())
+                        .postTransitionMinYTarget(camera.getMinYTarget())
+                        .postTransitionMaxYTarget(camera.getMaxYTarget())
                         .playerOffset(ACT1_TO_ACT2_TRANSITION_OFFSET_X, 0)
                         .cameraOffset(ACT1_TO_ACT2_TRANSITION_OFFSET_X, 0)
                         .build());
+        level.markSynchronousSeamlessTransitionBoundary();
     }
 
     private static int offsetCameraBoundWord(short value, int offset) {
@@ -478,9 +487,8 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
 
     private void updateAct2ScreenEvent() {
         if (eventRoutine == 0) {
-            // loc_5545A returns the foreground to loc_54DB0 after arena redraw.
-            // Wait for this capsule's results, then re-enter loc_54DBE so its
-            // Events_fg_4 ship request can be consumed on the next dispatch.
+            // loc_54DB0 (sonic3k.asm:112507-112513) retains the foreground
+            // state until the title card or Act 2 results publish completion.
             if (gameStateOrNull() != null && gameState().isEndOfLevelFlag()) {
                 eventRoutine = ACT2_INITIAL_ROUTINE;
             }
@@ -1680,7 +1688,17 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
     public int nearBgCameraX() { return nearBgCameraX; }
     public int endBossArenaTallSupportX() { return endBossArenaTallSupportX; }
     public int endBossArenaSpikeX(int index) { return endBossArenaSpikeX[index]; }
+    void restoreAct1Transition(int adjustedCameraX) {
+        // Load_Level leaves the foreground routine unchanged. loc_54DB0
+        // (sonic3k.asm:112507-112513) waits before updating Act 2 bounds.
+        eventRoutine = 0;
+        // MHZ1_BackgroundEvent sets Events_fg_0 to the rebased camera and
+        // leaves Events_fg_1 at the previous adjusted position (112342-112355).
+        restoreLoopCarry(new LoopCarry(camera().getXCopy() & 0xFFFF, adjustedCameraX));
+    }
+
     public record LoopCarry(int actualX, int adjustedX) { }
+
     public void restoreLoopCarry(LoopCarry carry) {
         loopScrollInitialized = true;
         loopActualCameraX = carry.actualX();

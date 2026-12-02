@@ -1,6 +1,7 @@
 package com.openggf.sprites.managers;
 
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.control.InputHandler;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
@@ -10,6 +11,7 @@ import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.session.SessionManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.Sonic;
+import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.sprites.playable.Tails;
 import com.openggf.sprites.playable.Knuckles;
 import com.openggf.tests.FullReset;
@@ -17,6 +19,7 @@ import com.openggf.tests.SingletonResetExtension;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -64,6 +67,35 @@ class TestMainDeathVerticalWrap {
     @MethodSource("shippedMainPaths")
     void rosterDispatchAlsoPreservesTheNativeDeathRowCrossing(Case row) {
         checkRawDeathMotion(row, true);
+    }
+
+    @Test
+    void s3kCpuDeathMarkerRetainsUnwrappedYUntilNextControlDispatch() {
+        var leader = boot(new Case("s3k", "sonic", 3918 + 0x100, true));
+        leader.setCentreX((short) 192);
+        leader.setCentreY((short) 4014);
+        var tails = new Tails("tails_p2", (short) 0, (short) 0);
+        tails.setCpuControlled(true);
+        var cpu = new SidekickCpuController(tails, leader);
+        tails.setCpuController(cpu);
+        tails.setCentreX((short) 160);
+        tails.setCentreY((short) 4180);
+        var sprites = GameServices.sprites();
+        sprites.addSprite(leader);
+        sprites.addSprite(tails, "tails");
+        assertTrue(tails.applyPitDeath());
+        var input = new InputHandler();
+
+        sprites.update(input);
+
+        assertFalse(tails.getDead());
+        assertEquals(SidekickCpuController.State.CATCH_UP_FLIGHT, cpu.getState());
+        assertEquals(0x7F00, tails.getCentreX());
+        assertEquals(-7, tails.getCentreY(), "loc_157C8 still owns the marker tick");
+
+        sprites.update(input);
+
+        assertEquals(0x0FF9, tails.getCentreY(), "loc_1388C wraps the following control tick");
     }
 
     private void checkRawDeathMotion(Case row, boolean rosterDispatch) {

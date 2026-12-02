@@ -910,10 +910,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			return;
 		}
 		SidekickCpuController cpu = sprite.getCpuController();
-		if (sprite.isCpuControlled()
-				&& sprite.getDead()
-				&& cpu != null
-				&& cpu.deadFallBypassesScreenYWrapValue()) {
+		if (sprite.isCpuControlled() && cpu != null && cpu.deadFallBypassesScreenYWrapValue()) {
 			// S2 Obj02_Dead and the S3K Tails dead path run dead-fall movement directly,
 			// without the normal Screen_Y_wrap_value mask used by control/hurt paths.
 			return;
@@ -2223,7 +2220,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			// Medium speed: accelerate by 4 (only if not turning)
 			byte prop = sprite.getDoubleJumpProperty();
 			if ((prop & 0x7F) == 0) {
-				gSpeed += 4;
+				// KiS2 Knuckles_GlideSpeedControl (docs/kis2disasm/s2.asm:38912-38931)
+				// and S3K Knuckles_Move_Glide (sonic3k.asm:31652-31671) add
+				// another $8 on this branch while Super or Hyper.
+				gSpeed += sprite.isSuperSonic() ? 12 : 4;
 			}
 		}
 		sprite.setGSpeed((short) gSpeed);
@@ -5052,7 +5052,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		boolean clearsRolling = sprite.getRolling() && !skipLandingRollClear;
 		if (clearsRolling) {
 			if (timedChargeMovesEnabled()) com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager); // CD Player_ResetOnFloor .LandSound (Sonic/Main.asm:2322-2325)
-			if (movementRules != null && movementRules.landing().landingRollClearUsesCurrentYRadiusDelta()) {
+			PlayerStageRoutines routines = stageRoutinesOrNull();
+			if (routines != null && routines.clearRollingOnTerrainLanding(sprite)) {
+				// The stage routine restored standing radii and position.
+			} else if (movementRules != null && movementRules.landing().landingRollClearUsesCurrentYRadiusDelta()) {
 				int oldCentreY = sprite.getCentreY();
 				int oldYRadius = sprite.getYRadius();
 				sprite.setRolling(false);
@@ -5069,11 +5072,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				}
 				sprite.setCentreYPreserveSubpixel((short) (oldCentreY + radiusDelta));
 			} else {
-				PlayerStageRoutines routines = stageRoutinesOrNull();
-				if (routines == null || !routines.clearRollingOnTerrainLanding(sprite)) {
-					sprite.setRolling(false);
-					sprite.setY((short) (sprite.getY() - sprite.getRollHeightAdjustment()));
-				}
+				sprite.setRolling(false);
+				sprite.setY((short) (sprite.getY() - sprite.getRollHeightAdjustment()));
 			}
 			// Retail S1 writes id_Walk inside Sonic_ResetOnFloor's Status_Roll
 			// branch before the word-only Y lift. Object/platform landings call

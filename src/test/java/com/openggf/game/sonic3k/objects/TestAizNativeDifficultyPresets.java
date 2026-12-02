@@ -36,6 +36,43 @@ class TestAizNativeDifficultyPresets {
     @AfterEach void reset() { GraphicsManager.getInstance().resetState(); }
 
     @Test
+    void stockShotUsesNativeCountdownInitAndConstantBombVelocity() throws Exception {
+        var h = new Harness("sonic");
+        var boss = h.bossWithArms();
+        var propeller = h.live(AizEndBossPropellerChild.class).getFirst();
+        invoke(boss, "onHoverComplete");
+
+        propeller.update(1, null);
+        for (int tick = 2; tick <= 5; tick++) {
+            propeller.update(tick, null);
+            assertTrue(h.live(AizEndBossFlameChild.class).isEmpty());
+        }
+        propeller.update(6, null);
+        var flame = h.live(AizEndBossFlameChild.class).getFirst();
+
+        flame.update(6, null);
+        assertFalse(flame.publishesTouchResponseListEntryThisFrame());
+        for (int tick = 7; tick < 46; tick++) {
+            flame.update(tick, null);
+            assertTrue(h.live(AizEndBossBombChild.class).isEmpty());
+            assertTrue(flame.publishesTouchResponseListEntryThisFrame());
+        }
+        flame.update(46, null);
+        assertTrue(flame.isDestroyed());
+        var bomb = h.live(AizEndBossBombChild.class).getFirst();
+        int spawnY = bomb.getY();
+
+        bomb.update(46, null);
+        assertEquals(spawnY, bomb.getY());
+        assertFalse(bomb.publishesTouchResponseListEntryThisFrame());
+        for (int tick = 47; tick <= 54; tick++) {
+            bomb.update(tick, null);
+            assertEquals(spawnY + 4 * (tick - 46), bomb.getY());
+            assertTrue(bomb.publishesTouchResponseListEntryThisFrame());
+        }
+    }
+
+    @Test
     void alternatingArmsPresentTwentyFourWarningsAndKeepNativeCharacterShotCounts() throws Exception {
         for (String character : List.of("sonic", "tails", "knuckles")) {
             var h = new Harness(character);
@@ -68,8 +105,8 @@ class TestAizNativeDifficultyPresets {
             assertArrayEquals(new int[] {24, 24}, warningPresentations, character);
             verify(h.renderer, times(48)).drawFrameIndex(anyInt(), anyInt(), anyInt(), anyBoolean(), anyBoolean());
             assertEquals(character.equals("knuckles")
-                    ? List.of("31:0", "79:1", "80:0", "128:1")
-                    : List.of("31:0", "79:1"), shots, character);
+                    ? List.of("29:0", "77:0", "77:1", "125:1")
+                    : List.of("29:0", "77:1"), shots, character);
             invoke(boss, "onHoverComplete");
             assertEquals(1, boss.leadingArm(), "the next native fire commitment alternates its lead");
             invoke(boss, "onFireTimerExpired");
