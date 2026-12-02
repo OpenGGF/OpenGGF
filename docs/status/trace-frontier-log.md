@@ -125928,11 +125928,15 @@ their carried-entry diagnostics.
 | HPZ22, LRZ3 continuation | f0 rings 233/0. First movement mismatch remains f769 | 380 → 389 | 1,991/2,132 |
 | HPZ222, LRZ3 checkpoint return | f935 Tails X fraction $0000/$0C00. 7,992 later field/row pairs removed and 18,572 added starting at f1699 | 2,281 → 2,051 | 14,592/14,850 |
 
-The previous matched startup run with the inherited bank had zero DEZ238
-divergences and left HPZ22 byte-identical. The two newly exposed ring
-mismatches come from the required predecessor bank. HPZ22 adds only ring
-differences while removing none. Its LRZ3 object ownership witness and the
-DEZ3 start-table and first-movement witnesses pass.
+The carried-state ruling caused two standalone comparison losses:
+
+- **DEZ238** went from green to f0 rings 163 expected, 0 actual.
+- **Fresh Lava Reef (HPZ22)** gained an f0 rings mismatch of 233 expected,
+  0 actual. Its first movement mismatch was still f769 at this checkpoint.
+
+The prior comparisons used a sampled Act 3 bank. Both ring mismatches now
+remain open until the live predecessor supplies the bank. The LRZ3 object
+ownership witness and the DEZ3 start-table and first-movement witnesses pass.
 
 The run passed 166 of 181 tests. The 15 failures are strict trace assertions,
 with zero errors and zero skips. All eight entry provenance checks, all 12
