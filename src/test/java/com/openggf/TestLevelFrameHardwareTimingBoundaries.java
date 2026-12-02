@@ -26,6 +26,7 @@ import com.openggf.trace.timing.HardwareTimingSchedule;
 import com.openggf.trace.timing.TraceHardwareTimingBoundaryObserver;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
@@ -47,19 +48,20 @@ import static org.mockito.Mockito.when;
 
 class TestLevelFrameHardwareTimingBoundaries {
 
-    @Test
-    void stageLoadEntryServicesReadinessWithoutFrameArtCallbacks() {
+    @ParameterizedTest
+    @EnumSource(value = HardwareServiceBoundary.class, names = {"DISC_PROGRAM_ENTRY", "DISC_DATA_READY"})
+    void discWorkServicesReadinessWithoutFrameArtCallbacks(HardwareServiceBoundary expected) {
         var art = mock(RuntimeArtCoordinator.class);
         var timing = new HardwareTimingService();
         var observed = new ArrayList<HardwareServiceBoundary>();
 
         HardwareBoundaryDispatch.serviceBoundary(
-                HardwareServiceBoundary.STAGE_LOAD_ENTRY, art, timing, boundary -> {
+                expected, art, timing, boundary -> {
                     assertEquals(boundary, timing.capture().lastServicedBoundary());
                     observed.add(boundary);
                 });
 
-        assertEquals(List.of(HardwareServiceBoundary.STAGE_LOAD_ENTRY), observed);
+        assertEquals(List.of(expected), observed);
         verifyNoInteractions(art);
     }
 

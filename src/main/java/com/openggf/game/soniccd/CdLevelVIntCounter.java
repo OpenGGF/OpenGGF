@@ -20,7 +20,7 @@ import java.util.function.Supplier;
  * of them.
  *
  * <p>Production (no trace): the load is submitted to the session's hardware timing service as one
- * {@code SCD_STAGE_LOAD} job ({@link CdLoadTiming#stageLoad}), and the V-INTs the normal-play load-time profile holds
+ * {@code CD_LEVEL_INIT} job ({@link CdLoadTiming#stageLoad}), and the V-INTs the normal-play load-time profile holds
  * it for become the base: under {@code FAST} or {@code PROFILED} the emulator-measured count for this stage file and
  * entry ({@code load-time-profiles/soniccd-v1.json}), under {@code NONE} or with no manifest entry 0 (the base before
  * this mechanism existed). Every stage load, including a death restart and a time-warp arrival, starts from that

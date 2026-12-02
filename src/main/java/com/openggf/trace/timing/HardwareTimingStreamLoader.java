@@ -60,35 +60,36 @@ public final class HardwareTimingStreamLoader {
     }
 
     /** CD run roots use the same V5 grammar in absolute physical movie rows. */
-    public static HardwareTimingSchedule loadStageEntries(Path runDirectory, TraceRunManifest manifest)
+    public static HardwareTimingSchedule loadDiscWork(Path runDirectory, TraceRunManifest manifest)
             throws IOException {
         Path path = TraceFiles.resolve(runDirectory, FILE_NAME);
         if (path == null) return HardwareTimingSchedule.empty();
         if (!"scd".equals(manifest.game())) {
-            throw rejected(path, "stage readiness requires a Sonic CD run manifest");
+            throw rejected(path, "disc work requires a Sonic CD run manifest");
         }
         var last = manifest.segments().getLast();
         var schedule = loadVersion(path, Math.addExact(last.bk2FrameOffset(), last.traceFrameCount()), true);
-        var loads = manifest.transitions().stream()
-                .filter(transition -> !"special_results".equals(transition.entryKind()))
-                .toList();
-        if (schedule.edges().size() != loads.size()) {
-            throw rejected(path, "expected one stage readiness edge for each disc program load");
-        }
+        int first = manifest.segments().getFirst().bk2FrameOffset();
         for (int i = 0; i < schedule.edges().size(); i++) {
             var edge = schedule.edges().get(i);
-            var transition = loads.get(i);
-            int destination = manifest.segments().get(transition.toSegment()).bk2FrameOffset();
-            if (edge.ordinal() != i || edge.rawFrame() < transition.modeChangeBk2Frame()
-                    || edge.rawFrame() > destination) {
-                throw rejected(path, "stage readiness outside its load phase at ordinal " + i);
+            if (edge.ordinal() != i || edge.rawFrame() < first) {
+                throw rejected(path, "disc work outside its run window or nonconsecutive ordinal " + edge.ordinal());
+            }
+        }
+        for (var transition : manifest.transitions()) {
+            if ("special_results".equals(transition.entryKind())) continue;
+            int start = transition.modeChangeBk2Frame();
+            int end = manifest.segments().get(transition.toSegment()).bk2FrameOffset();
+            if (schedule.edges().stream().noneMatch(edge -> edge.boundary() == HardwareServiceBoundary.DISC_PROGRAM_ENTRY
+                    && start <= edge.rawFrame() && edge.rawFrame() <= end)) {
+                throw rejected(path, "missing disc program entry in [" + start + ", " + end + "]");
             }
         }
         return schedule;
     }
 
     private static HardwareTimingSchedule loadVersion(
-            Path timingPath, int traceFrameCount, boolean stageEntries)
+            Path timingPath, int traceFrameCount, boolean discRun)
             throws IOException {
         if (traceFrameCount < 0) {
             throw rejected(timingPath, "trace_frame_count must not be negative");
@@ -107,12 +108,12 @@ public final class HardwareTimingStreamLoader {
             if (line.isEmpty() || !line.equals(line.trim())) {
                 throw rejected(timingPath, "line " + (index + 1) + " must be one compact JSON event");
             }
-            HardwareCompletionEdge edge = parseEdge(timingPath, index + 1, line, stageEntries);
-            boolean stageKind = edge.kind() == HardwareWorkKind.SCD_STAGE_LOAD;
-            boolean stageBoundary = edge.boundary() == HardwareServiceBoundary.STAGE_LOAD_ENTRY;
-            if (stageEntries != stageKind || stageKind != stageBoundary) {
+            HardwareCompletionEdge edge = parseEdge(timingPath, index + 1, line, discRun);
+            boolean discKind = edge.kind() == HardwareWorkKind.DISC_WORK;
+            boolean discBoundary = edge.boundary().isDiscWork();
+            if (discRun != discKind || discKind != discBoundary) {
                 throw rejected(timingPath, "line " + (index + 1)
-                        + " requires a matching CD run-root stage_load_entry kind and boundary");
+                        + " requires a matching CD run-root disc_work kind and boundary");
             }
             if ((edge.kind() == HardwareWorkKind.KOS_DECOMPRESSION_QUEUE
                     || edge.kind() == HardwareWorkKind.NEMESIS_PLC_QUEUE)
@@ -140,15 +141,15 @@ public final class HardwareTimingStreamLoader {
                 throw rejected(timingPath, "events must use canonical ordering");
             }
         }
-        if (!stageEntries) return new HardwareTimingSchedule(edges);
+        if (!discRun) return new HardwareTimingSchedule(edges);
         return HardwareTimingSchedule.withAdmissionPolicies(edges, Map.of(
-                HardwareWorkKind.SCD_STAGE_LOAD, com.openggf.game.timing.HardwareReadinessAdmissionPolicy.RECORDED,
+                HardwareWorkKind.DISC_WORK, com.openggf.game.timing.HardwareReadinessAdmissionPolicy.RECORDED,
                 HardwareWorkKind.KOS_MODULE_QUEUE, com.openggf.game.timing.HardwareReadinessAdmissionPolicy.LIVE,
                 HardwareWorkKind.KOS_DECOMPRESSION_QUEUE, com.openggf.game.timing.HardwareReadinessAdmissionPolicy.LIVE,
                 HardwareWorkKind.NEMESIS_PLC_QUEUE, com.openggf.game.timing.HardwareReadinessAdmissionPolicy.LIVE));
     }
 
-    private static HardwareCompletionEdge parseEdge(Path timingPath, int lineNumber, String line, boolean stageEntries)
+    private static HardwareCompletionEdge parseEdge(Path timingPath, int lineNumber, String line, boolean discRun)
             throws IOException {
         JsonNode node;
         try (JsonParser parser = MAPPER.getFactory().createParser(line)) {
@@ -177,8 +178,8 @@ public final class HardwareTimingStreamLoader {
         }
         requireText(timingPath, lineNumber, node, "event", EVENT_NAME);
         int rawFrame = requireInt(timingPath, lineNumber, node, "raw_frame");
-        HardwareServiceBoundary boundary = parseBoundary(timingPath, lineNumber, requireText(timingPath, lineNumber, node, "boundary", null), stageEntries);
-        HardwareWorkKind kind = parseKind(timingPath, lineNumber, requireText(timingPath, lineNumber, node, "kind", null), stageEntries);
+        HardwareServiceBoundary boundary = parseBoundary(timingPath, lineNumber, requireText(timingPath, lineNumber, node, "boundary", null), discRun);
+        HardwareWorkKind kind = parseKind(timingPath, lineNumber, requireText(timingPath, lineNumber, node, "kind", null), discRun);
         long ordinal = requireOrdinal(timingPath, lineNumber, node);
         String fingerprint = requireText(timingPath, lineNumber, node, "submission_fingerprint", null);
         if (!FINGERPRINT.matcher(fingerprint).matches()) {

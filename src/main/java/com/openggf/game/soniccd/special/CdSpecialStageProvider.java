@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd.special;
 
+import com.openggf.game.soniccd.CdDiscWork;
+import com.openggf.game.timing.DiscWorkRole;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.ResultsScreen;
@@ -112,12 +114,13 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
         session = new CdSpecialStageSession(assets, entry, GameServices.graphics().getProjectionWidth());
         var runtime = SessionManager.getCurrentGameplayMode();
         if (visit == null && pendingCampaignLoad && runtime != null
-                && runtime.hardwareTiming().admissionPolicyFor(HardwareWorkKind.SCD_STAGE_LOAD)
+                && runtime.hardwareTiming().admissionPolicyFor(HardwareWorkKind.DISC_WORK)
                 == HardwareReadinessAdmissionPolicy.RECORDED) {
             // SPCmd_LoadSpecStage (SPX.asm:1468-1494) loads both programs before
             // the first startup fade wait (scddisasm/src/Special Stage/Main.asm:162-166).
             var program = disc.get().assets().entry(CdNativeFile.SPECMAIN);
-            entryLoad = runtime.hardwareTiming().submit(CdLoadTiming.stageEntry(program));
+            entryLoad = runtime.hardwareTiming().submit(
+                    CdDiscWork.resolve(program, DiscWorkRole.RUN_MMD).preparedDiscWorkSubmission());
         }
         activeVisit = visit;
         renderer.reset();
@@ -133,7 +136,7 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
         if (session == null) return;
         if (entryLoad != null) {
             var runtime = SessionManager.getCurrentGameplayMode();
-            runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.STAGE_LOAD_ENTRY);
+            runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_PROGRAM_ENTRY);
             if (!runtime.hardwareTiming().isReady(entryLoad)) return;
             runtime.hardwareTiming().claim(entryLoad);
             entryLoad = null;
@@ -254,7 +257,7 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
         if (result == null || !result.showsResults()) return false;
         if (resultsSetup != null) throw new IllegalStateException("SPMM results setup is already pending");
         try {
-            var program = disc.get().programEntryFingerprint(CdNativeFile.SPECMAIN);
+            var program = disc.get().residentResultsProgramFingerprint();
             resultsSetup = new CdSpecialStageResultsSetup(resultsSetupOrdinal++,
                     CdSpecialStageResultsSetup.fingerprint(program), prepareResults(result));
             return true;
