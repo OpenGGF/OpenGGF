@@ -19,7 +19,9 @@ import com.openggf.game.soniccd.special.CdSpecialStageResults;
 import com.openggf.game.soniccd.special.CdSpecialStageResultsSetup;
 import com.openggf.game.soniccd.special.CdSpecialStageProvider;
 import com.openggf.game.soniccd.special.CdSpecialStageSession;
+import com.openggf.game.soniccd.backupram.CdBackupRamHost;
 import com.openggf.game.soniccd.media.CdHostedMedia;
+import com.openggf.game.soniccd.program.CdSceneCoordinator;
 import com.openggf.game.soniccd.timetravel.CdTimeZone;
 import com.openggf.game.timing.DiscWorkRole;
 import com.openggf.game.timing.HardwareServiceBoundary;
@@ -69,6 +71,7 @@ public final class CdRunReplaySession {
     }
     private final HardwareTimingSchedule readiness;
     private final SpecialResultsSetupTimingPort resultsSetupTiming;
+    private final CdBackupRamHost startupBackupRam;
     private CdSpecialStageProvider resultsSetupOwner;
     private HardwareTimingReplayPort readinessPort;
     private GameplayModeContext readinessRuntime;
@@ -77,11 +80,12 @@ public final class CdRunReplaySession {
 
     private CdRunReplaySession(TraceRunManifest manifest, List<Program> programs,
                                HardwareTimingSchedule readiness, SpecialResultsSetupTimingPort resultsSetupTiming,
-                               Bk2Movie movie) {
+                               Bk2Movie movie, CdBackupRamHost startupBackupRam) {
         this.manifest = manifest;
         this.programs = List.copyOf(programs);
         this.readiness = readiness;
         this.resultsSetupTiming = resultsSetupTiming;
+        this.startupBackupRam = startupBackupRam;
         this.movie = movie;
         this.firstLevelIndex = programs.getFirst().title() == null ? 0 : 1;
         this.movieRow = manifest.segments().getFirst().bk2FrameOffset();
@@ -108,6 +112,7 @@ public final class CdRunReplaySession {
         CdStageReplaySession previousLevel = null;
         Bk2Movie movieInputs = null;
         String movieSha256 = null;
+        CdBackupRamHost startupBackupRam = null;
         for (TraceRunManifest.Segment member : manifest.segments()) {
             Path directory = root.resolve(member.dir()).toRealPath();
             if (!directory.startsWith(root) || directory.equals(root)) {
@@ -135,6 +140,16 @@ public final class CdRunReplaySession {
                 throw new IOException("Sonic CD run segment has no source BK2 hash: " + member.dir());
             }
             if (movieSha256 == null) movieSha256 = stageMovieSha256;
+            if (previousLevel == null) {
+                var hash = JSON.readTree(directory.resolve("metadata.json").toFile()).get("source_bk2_saveram_sha256");
+                if (hash != null && (!hash.isTextual() || !hash.textValue().matches("[0-9a-f]{64}"))) {
+                    throw new IOException("Invalid Sonic CD movie SaveRAM SHA-256");
+                }
+                startupBackupRam = CdBk2SaveStart.read(movie, hash == null ? null : hash.textValue()).orElse(null);
+                if (startupBackupRam != null && !programs.isEmpty() && programs.getFirst().title() != null) {
+                    throw new IOException("Recorded Sonic CD New Game title requires a blank movie start");
+                }
+            }
             TraceData trace = TraceData.load(directory);
             var stage = CdStageReplaySession.prepare(trace, movie, host);
             if (movieInputs == null) movieInputs = stage.movie();
@@ -164,7 +179,10 @@ public final class CdRunReplaySession {
             programs.add(new Program(stage, null, returnedTimeStones, fadeTiming, null, null));
             previousLevel = stage;
         }
-        if (movieInputs == null) movieInputs = new Bk2MovieLoader().load(movie);
+        if (movieInputs == null) {
+            CdBk2SaveStart.read(movie, null);
+            movieInputs = new Bk2MovieLoader().load(movie);
+        }
         var last = manifest.segments().getLast();
         if (last.bk2FrameOffset() + last.traceFrameCount() != movieInputs.getFrameCount()) {
             throw new IOException("Sonic CD run must end on the final BK2 row");
@@ -173,7 +191,7 @@ public final class CdRunReplaySession {
         if (!readiness.hasRecordedInput()) {
             throw new IOException("Sonic CD continuous replay requires recorded disc work: " + root);
         }
-        return new CdRunReplaySession(manifest, programs, readiness, resultsSetupTiming, movieInputs);
+        return new CdRunReplaySession(manifest, programs, readiness, resultsSetupTiming, movieInputs, startupBackupRam);
     }
 
     /** Bind the prepared-load port before New Game or after standalone stage bootstrap. */
@@ -278,6 +296,22 @@ public final class CdRunReplaySession {
     public boolean isOpeningReturn() { return manifest.isCdOpeningReturn(); }
     public Bk2Movie movie() { return movie; }
     private boolean inTitle() { return programs.get(segment).title() != null; }
+    public boolean startsFromBackupRam() { return startupBackupRam != null; }
+
+    /** Attach the verified session save before IPX initializes the title or opens backup RAM. */
+    public void prepareFirstStageLoad(GameModule host, CdDiscDataSource disc) throws IOException {
+        if (startsAtTitle()) {
+            throw new IllegalStateException("A recorded title run owns its startup");
+        }
+        if (startupBackupRam == null) {
+            firstStage().prepareStageLoad(host, disc);
+            return;
+        }
+        // Continue runs the production LevelStart, including its clock clear and load services.
+        CdHostedMedia.requireUsa(disc);
+        host.getGameService(CdSceneCoordinator.class).attachBackupRamHost(startupBackupRam, 0);
+    }
+
     public int movieRow() { return movieRow; }
     public CdStageReplaySession stage() { return programs.get(segment).stage(); }
     public CdStageReplaySession destinationStage() { return nextProgram().stage(); }
