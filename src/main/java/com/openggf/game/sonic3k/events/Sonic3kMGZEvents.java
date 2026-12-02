@@ -22,6 +22,7 @@ import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.game.sonic3k.Sonic3kLevel;
+import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
@@ -2608,6 +2609,10 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
      */
     private void requestMgz2Transition() {
         transitionRequested = true;
+
+        // MGZ1BGE_Transition calls Clear_Switches before Load_Level
+        // (sonic3k.asm:106358-106371). The reload creates the new tile animator.
+        Sonic3kLevelTriggerManager.reset();
 
         // The player is still in the signpost victory pose (objectControlled).
         // After the seamless reload lands in MGZ Act 2, the level event manager

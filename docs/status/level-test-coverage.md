@@ -265,6 +265,10 @@ and [MGZ2 launcher contact](../architecture/validation/levels/s3k-mgz-act2.md#pa
 have focused object-pass witnesses and later standalone frontiers. The continuous
 Sonic+Tails route still diverges in Marble Garden before Carnival Night.
 
+The [MGZ2 switch reset](../architecture/validation/levels/s3k-mgz-act2.md#switch-reset-at-the-seamless-act-2-reload-2026-12-02)
+covers the preparation and reload edges. The continuous Sonic+Tails run now
+admits Carnival Night and reaches the later IceCap admission boundary.
+
 ## Shared act-reload shield ownership
 
 The 2026-11-02 shield continuity regression

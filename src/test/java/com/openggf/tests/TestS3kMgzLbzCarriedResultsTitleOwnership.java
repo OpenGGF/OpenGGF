@@ -8,6 +8,7 @@ import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
+import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
 import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
@@ -73,6 +74,30 @@ class TestS3kMgzLbzCarriedResultsTitleOwnership {
                 false);
 
         verifyCarriedResultsLifecycle(route);
+    }
+
+    @Test
+    void mgzClearsTheSourceSwitchesWhenThePreparedActReloadCommits() {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(Sonic3kZoneIds.ZONE_MGZ, 0).build();
+        var level = GameServices.level();
+        var sourceObjects = level.getObjectManager();
+        Sonic3kLevelTriggerManager.setBit(0xB, 0);
+        Sonic3kLevelTriggerManager.setBit(0xF, 7);
+        int[] sourceSwitches = Sonic3kLevelTriggerManager.snapshot().triggers();
+
+        armProductionTransition(Sonic3kZoneIds.ZONE_MGZ);
+        fixture.stepFrame(false, false, false, false, false);
+        assertEquals(0, level.getCurrentAct(), "the result flag only starts preparing the target");
+        assertArrayEquals(sourceSwitches, Sonic3kLevelTriggerManager.snapshot().triggers(),
+                "the source keeps its switches while the target art is pending");
+
+        for (int pass = 0; level.getCurrentAct() == 0 && pass < 600; pass++) {
+            fixture.stepFrame(false, false, false, false, false);
+        }
+        assertEquals(1, level.getCurrentAct(), "the zone event commits the actual Act 2 load");
+        assertNotSame(sourceObjects, level.getObjectManager());
+        assertArrayEquals(new int[sourceSwitches.length], Sonic3kLevelTriggerManager.snapshot().triggers(),
+                "MGZ1BGE_Transition runs Clear_Switches before Act 2 placement");
     }
 
     @Test

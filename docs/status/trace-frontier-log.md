@@ -125947,3 +125947,50 @@ the ordinary campaign driver without gameplay writes.
 Reports are under `target/l2-exit-launcher-fix-reports` and
 `target/l2-exit-launcher-fix-traces`. The temporary startup overlay and
 diagnostic test are outside the checkpoint.
+
+## 2026-12-02 — Marble Garden clears switches at the Act 2 reload
+
+`MGZ1BGE_Transition` calls `Clear_Switches` before `Load_Level`
+(`sonic3k.asm:106358-106371,104330-104338`). The destination reload
+already creates a fresh tile animator for the counters cleared by the
+same ROM routine. The MGZ event now clears its own switch table when
+it commits the prepared reload.
+
+In the unmodified continuous campaign the Act 1 head sets switch `$B`
+at BK2 108491. It stays `$01` across the production Act 2 load at 113864.
+The Act 2 trigger platform at X `$38A0` enters 128 pixels high at
+Y `$0854` and misses Sonic's side contact at BK2 128103. The native
+platform stays at `$08D4` until the Act 2 dash trigger writes its byte.
+Sonic then follows the spring and landing that reach the end-boss arena.
+The engine's route before correction stops outside that arena, so
+Carnival Night has no production load to admit at BK2 131870.
+
+The focused MGZ results and title test exercises the real reload
+with two nonzero source switch slots. It checks that preparation
+preserves the source slots and the actual manager swap clears them.
+The parent fails the destination assertion for switch `$B`.
+
+The queued `-Ptrace-segments,trace-replay` candidate on `ecf98ef820` with
+the exact local L8 boot overlay cleared switch `$B` on the same BK2 113864
+reload row. The platform was at `$08D4` through the f27207 contact.
+Continuous segment 16 advanced from that Sonic-X difference to f28339
+(Tails Y, ROM `$06FF` / engine `$06FE`), and its errors fell from 69,928
+to 15,467. All nine previous level reports are byte-identical. The
+production chain admits CNZ at BK2 131870, compares its complete segment,
+and stops at the IceCap admission boundary at BK2 168515. CNZ first
+differs at f2695 (Tails X, `$0FF5` / `$0FFA`) in this lane composition.
+
+Standalone MGZ still first differs at f19312 on Sonic's push bit.
+Its full comparison gate ends with 109 groups instead of 760, across
+30,814 compared rows instead of 30,830. The difference removes 75,832
+field-and-frame pairs and adds 27 late Y-speed pairs from f29853 to
+f30807. The previously inaccessible boss route and its exit retain
+comparison work. Both standalone reports have zero comparison
+warnings and bootstrap errors.
+
+The focused selection passed 112 of 114 checks, including the new reload
+witness, carried results, zone event and KOS rewind, and all 60 keep-green
+cases. The two remaining assertions are the standalone MGZ replay and
+the campaign. There were zero execution errors or skips. Reports are
+under `target/l2-mgz-switch-reset-reports` and
+`target/l2-mgz-switch-reset-traces`.

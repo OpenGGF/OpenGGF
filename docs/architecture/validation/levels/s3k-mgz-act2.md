@@ -232,3 +232,12 @@ standalone comparison matches the launcher's five contact rows and first
 differs on Sonic's push bit at frame 19312. The continuous campaign still
 misses the end-boss arena after a later trigger-platform divergence.
 [Replay commands and residuals](../../../status/trace-frontier-log.md#2026-12-01--hydrocity-cutscene-exit-bounds-and-marble-garden-launcher-contact).
+
+## Switch reset at the seamless Act 2 reload (2026-12-02)
+
+`TestS3kMgzLbzCarriedResultsTitleOwnership` checks that switches survive
+preparation and are clear in the newly loaded act. The live Sonic+Tails
+campaign confirms the destination switch value and the trigger-platform
+position before contact. It completes MGZ and admits Carnival Night,
+with later MGZ comparator differences and the full route still open.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-02--marble-garden-clears-switches-at-the-act-2-reload).

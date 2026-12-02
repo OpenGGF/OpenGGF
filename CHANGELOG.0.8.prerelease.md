@@ -398,6 +398,9 @@ under the matching area heading; see the
   position its launcher just published. Autonomous tops retain their own
   pre-movement contact position.
 
+- **Marble Garden Act 2 reload:** switches from the first act clear before the
+  new layout loads, so its trigger platforms wait for their own switches.
+
 - **Frame interpolation background continuity:** vertical camera movement no longer
   mistakes parallax band crossings for horizontal teleports. The previous frozen
   scroll phase is composed at the current vertical view before comparing horizontal
