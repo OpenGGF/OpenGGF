@@ -125998,3 +125998,38 @@ aligns level iteration 1 and Sonic at (64, 1899). Production still observes
 22 V-INTs since stage reset and native observes 48. C4 has the exact
 initialization interrupt observations for its shared admission investigation.
 The opening return introduces no demo-initialization timing input.
+
+## 2026-12-02 — Sonic CD deferred stage clock
+
+The deferred R52A handoff installed a 47-service profile before the host
+fade. The host then advanced the prepared stage clock 21 times and the
+first gameplay service advanced it once more, reaching 69 at BK2 row 7318.
+The stage owner now establishes its clock alongside that first service.
+The optional SaveRAM Quartz witness reaches 48 at row 7318 against native
+47. Its first ring-count divergence moves from BK2 row 9323 to 9327.
+The ordinary profile still estimates hardware-dependent initialization time.
+
+The profiled act-clear control compares the deferred R12A first service with
+a cold load using the same profile. Unmodified production reached 66 against
+45. The candidate passes the same check at BK2 row 6948. Canonical CD run
+chains, including the boss clear, and strict R11A/R51A passed in the focused
+Maven selection. The selection completed 468 tests with zero failures,
+errors, or skips.
+
+Both frontier selections used the stage-clock candidate and the exact
+develop baseline `9cf21c24216f5581f163c5a0c3e9c638ae2dedf0`. With the USA
+disc configured, the command for each local fixture root was
+`python3 tools/testing/maven_queue.py -Dmse=off -Dopenggf.headless.gl=surfaceless-egl -Dtest=TestSonicCdFixtureFrontier -Dsoniccd.fixtures.root=<root> test -B`.
+
+| Root | Matched fixtures | Matched rows | Earliest difference |
+| --- | ---: | ---: | --- |
+| rehost-fixtures | 70 | 57,049 | None |
+| rehost-long | 28 | 149,633 | None |
+
+Every fixture verdict and row count matches by identity. Both selections
+finished green on both trees, with zero execution errors or skips.
+
+Change-based smoke used
+`python3 tools/testing/run_categories.py --base 9cf21c24216f5581f163c5a0c3e9c638ae2dedf0 --workers 2 --headless-gl surfaceless-egl --run`.
+Both batches completed, for 1,075 tests with zero failures, errors or skips.
+The bounded selection deferred 1,069 classes.

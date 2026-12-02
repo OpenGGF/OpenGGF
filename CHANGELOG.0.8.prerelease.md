@@ -646,7 +646,9 @@ under the matching area heading; see the
   follow measured emulator timings under `gameplay.loadTimeSimulation`
   (`FAST` and `PROFILED`; `NONE` starts the clock at 0); trace replay admits
   the V-INTs the console dropped, under two timing-contract extensions the
-  owner approved on 2026-11-13. A checkpoint or time-warp load uses the graphics list
+  owner approved on 2026-11-13. A deferred stage load establishes its object clock with
+  its first gameplay service so the host fade cannot count the load window twice.
+  A checkpoint or time-warp load uses the graphics list
   selected by its stage program when looking up measured timings. The capture tools can film Sonic CD
   by trace name, catalog index or path. Video export and no-GL `--verify` use
   the same stage replay and comparison as the headless tests. `--no-hud` hides
