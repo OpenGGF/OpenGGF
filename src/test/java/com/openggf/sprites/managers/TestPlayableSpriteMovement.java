@@ -4,6 +4,7 @@ import com.openggf.camera.Camera;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
+import com.openggf.game.PhysicsProfile;
 import com.openggf.game.ShieldType;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
@@ -26,6 +27,7 @@ import com.openggf.physics.FrameCollisionPlan;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.physics.TerrainCollisionManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.Knuckles;
 import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.sprites.playable.Sonic;
 import com.openggf.sprites.playable.Tails;
@@ -37,6 +39,8 @@ import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Isolated;
 import com.openggf.physics.Direction;
@@ -197,6 +201,38 @@ public class TestPlayableSpriteMovement {
         }
 
         @Test
+        public void s3kPoweredSonicUsesSingleBalancePoseAtPrecariousTerrainEdge() throws Exception {
+                setGameRulesForTest(GameRules.SONIC_3K);
+                mockSprite.setAir(false);
+                mockSprite.setOnObject(false);
+                mockSprite.setAngle((byte) 0);
+                mockSprite.setGSpeed((short) 0);
+                mockSprite.setDirection(Direction.RIGHT);
+                Sensor left = new Sensor(mockSprite, Direction.DOWN, (byte) -9, (byte) 19, true) {
+                        @Override
+                        protected SensorResult doScan(short dx, short dy) {
+                                return new SensorResult((byte) 3, (byte) 16, 0, Direction.DOWN);
+                        }
+                };
+                Sensor right = new Sensor(mockSprite, Direction.DOWN, (byte) 9, (byte) 19, true) {
+                        @Override
+                        protected SensorResult doScan(short dx, short dy) {
+                                return new SensorResult((byte) 3, (byte) 16, 0, Direction.DOWN);
+                        }
+                };
+                mockSprite.setGroundSensors(new Sensor[]{left, right});
+                setMovementField("latchedNextTilt", 3);
+                setMovementField("latchedTilt", 0);
+                mockSprite.applyExternalPhysicsProfile(PhysicsProfile.SONIC_3K_SONIC_INIT);
+                invokeUpdateBalanceState(manager);
+                assertEquals(2, mockSprite.getBalanceState(), "ordinary Sonic uses the precarious pose");
+
+                mockSprite.applyExternalPhysicsProfile(PhysicsProfile.SONIC_3K_SUPER_SONIC);
+                invokeUpdateBalanceState(manager);
+                assertEquals(1, mockSprite.getBalanceState(), "loc_1126E selects powered Sonic's single pose");
+        }
+
+        @Test
         public void fbzMagneticPlatformSonicBalanceUsesNativeWidthBoundary() throws Exception {
                 GameModuleRegistry.setCurrent(new Sonic3kGameModule());
                 setGameRulesForTest(GameRules.SONIC_3K);
@@ -242,6 +278,47 @@ public class TestPlayableSpriteMovement {
                 invokeUpdateBalanceState(tailsMovement);
                 assertEquals(Direction.LEFT, tails.getDirection());
                 assertTrue(tails.getBalanceState() != 0);
+        }
+
+        @Test
+        public void s3kKnucklesKeepsOneBalanceScriptAndRestartsItWhenTurning() throws Exception {
+                GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+                FbzMagneticPlatformObjectInstance platform = addMagneticPlatformForBalance();
+                ObjectManager objects = GameServices.level().getObjectManager();
+                for (PhysicsProfile profile : List.of(
+                                PhysicsProfile.SONIC_3K_KNUCKLES, PhysicsProfile.SONIC_3K_SUPER_KNUCKLES)) {
+                        Knuckles knuckles = new Knuckles("knuckles", (short) 0, (short) 0);
+                        setGameRulesForTest(knuckles, GameRules.SONIC_3K);
+                        knuckles.applyExternalPhysicsProfile(profile);
+                        knuckles.setCentreX((short) 0x2523);
+                        knuckles.setCentreY((short) 0x054A);
+                        knuckles.setAir(false);
+                        knuckles.setAngle((byte) 0);
+                        knuckles.setGSpeed((short) 0);
+                        knuckles.setDirection(Direction.RIGHT);
+                        knuckles.setAnimationId(5);
+                        knuckles.setAnimationFrameIndex(1);
+                        knuckles.setAnimationTick(9);
+                        objects.forceRidingObjectForBootstrap(knuckles, platform);
+
+                        var movement = new PlayableSpriteMovement(knuckles);
+                        invokeUpdateBalanceState(movement);
+
+                        assertEquals(Direction.LEFT, knuckles.getDirection());
+                        assertEquals(6, knuckles.getAnimationId());
+                        assertEquals(6, knuckles.getAnimationManager().captureRewindState().lastAnimationId());
+                        assertEquals(4, knuckles.getAnimationFrameIndex());
+                        assertEquals(0, knuckles.getAnimationTick());
+                        assertEquals(1, knuckles.getBalanceState());
+
+                        knuckles.setAnimationFrameIndex(5);
+                        knuckles.setAnimationTick(3);
+                        invokeUpdateBalanceState(movement);
+
+                        assertEquals(1, knuckles.getBalanceState());
+                        assertEquals(5, knuckles.getAnimationFrameIndex());
+                        assertEquals(3, knuckles.getAnimationTick());
+                }
         }
 
         private FbzMagneticPlatformObjectInstance addMagneticPlatformForBalance() throws Exception {
@@ -1227,7 +1304,44 @@ public class TestPlayableSpriteMovement {
         }
 
         @Test
-        public void s3kSpindashReleaseChecksBoundaryBeforePublishingReleaseVelocity() throws Exception {
+        void s3kTailsReleasesAtHisNativePoweredChargeTier() throws Exception {
+                GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+                Camera camera = GameServices.camera();
+                camera.setMinX((short) 0);
+                camera.setMaxX((short) 0x400);
+                camera.setMaxY((short) 0x400);
+
+                for (boolean powered : new boolean[] {false, true}) {
+                        var tails = new Tails("tails", (short) 0x100, (short) 0x100);
+                        setGameRulesForTest(tails, GameRules.SONIC_3K);
+                        var controller = new Sonic3kSuperStateController(tails);
+                        tails.setSuperStateController(controller);
+                        if (powered) {
+                                controller.initializeEndingSuperTails();
+                                assertTrue(controller.isSuperTailsFormActive());
+                        }
+                        tails.setGroundSensors(new Sensor[] {
+                                fixedSensor(tails, Direction.DOWN, (byte) 0, (byte) 0),
+                                fixedSensor(tails, Direction.DOWN, (byte) 0, (byte) 0)
+                        });
+                        tails.setDirection(Direction.LEFT);
+                        tails.setAir(false);
+                        tails.setSpindash(true);
+                        tails.setSpindashCounter((short) 0x057B);
+
+                        new PlayableSpriteMovement(tails).handleMovement(
+                                false, false, false, false, false, false, false, false);
+
+                        assertFalse(tails.getSpindash());
+                        // word_1530E and word_15320 (sonic3k.asm:28827-28846)
+                        // select entry 5 from the high byte of the charge.
+                        assertEquals(powered ? -0x0C80 : -0x0A80, tails.getGSpeed());
+                }
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {9, 2})
+        public void s3kSpindashReleaseChecksBoundaryBeforePublishingReleaseVelocity(int previousAnimation) throws Exception {
                 GameModuleRegistry.setCurrent(new Sonic3kGameModule());
                 setGameRulesForTest(GameRules.SONIC_3K);
                 Camera camera = GameServices.camera();
@@ -1239,7 +1353,9 @@ public class TestPlayableSpriteMovement {
                                 .setDuckAnimId(8)
                                 .setSpindashAnimId(9)
                                 .setRollAnimId(2));
-                mockSprite.setAnimationId(9);
+                mockSprite.setAnimationId(previousAnimation);
+                mockSprite.setAnimationFrameIndex(2);
+                mockSprite.setAnimationTick(4);
                 mockSprite.setGroundSensors(rightEdgeFloorSensors(mockSprite));
                 mockSprite.setCeilingSensors(new Sensor[] {
                                 fixedSensor(mockSprite, Direction.UP, (byte) 0, (byte) 0),
@@ -1266,6 +1382,11 @@ public class TestPlayableSpriteMovement {
                         events.verifyNoMoreInteractions();
                 }
 
+                assertEquals(2, mockSprite.getAnimationId());
+                assertEquals(2, mockSprite.getAnimationFrameIndex(),
+                                "release itself leaves the previously published animation cursor");
+                assertEquals(4, mockSprite.getAnimationTick(),
+                                "the animator owns any timer restart on the next dispatch");
                 assertEquals(rightBoundary, mockSprite.getCentreX() & 0xFFFF,
                                 "SonicKnux_Spindash reaches Player_LevelBound while x_vel is still zero");
                 assertEquals(0, mockSprite.getXSpeed(),
@@ -4796,13 +4917,8 @@ public class TestPlayableSpriteMovement {
         // ========================================
 
         /**
-         * Test that getSpeedForThreshold() uses gSpeed as fallback ONLY when xSpeed is zero.
-         * This is CRITICAL for loop traversal - during loop transitions, xSpeed can be
-         * zero due to velocity decomposition even when gSpeed is non-zero.
-         *
-         * ROM uses raw velocity bytes directly (s2.asm:42727 mvabs.b instruction).
-         * No fallback to gSpeed - the fix is to ensure xSpeed/ySpeed are always
-         * set correctly when gSpeed is set (e.g., immediately after spindash release).
+         * AnglePos reads the signed high velocity byte, including when live velocity
+         * is zero and the player has stored inertia (s2.asm:42727 mvabs.b).
          */
         @Test
         public void testSpeedThresholdUsesRawVelocityNoFallback() throws Exception {
@@ -4820,7 +4936,6 @@ public class TestPlayableSpriteMovement {
                 assertEquals(0, threshold, "Should use xSpeed directly per ROM behavior");
 
                 // This gives positiveThreshold = min(0 + 4, 14) = 4
-                // The fix for spindash is to ensure xSpeed is set BEFORE this check
                 int positiveThreshold = Math.min(threshold + 4, 14);
                 assertEquals(4, positiveThreshold, "Attachment threshold is 4 pixels with zero xSpeed");
         }
@@ -4904,43 +5019,40 @@ public class TestPlayableSpriteMovement {
                 assertEquals(8, threshold3, "Should use xSpeed high byte");
         }
 
-        /**
-         * Test that spindash velocity calculation sets xSpeed from gSpeed immediately.
-         * This is critical for ground attachment threshold calculation.
-         *
-         * Bug fix: Before this fix, xSpeed was 0 during doAnglePos() after spindash release,
-         * causing threshold to be only 4 pixels (0+4) and Sonic to falsely become airborne.
-         * Now xSpeed is set from gSpeed before any ground checks, giving proper threshold.
-         */
-        @Test
-        public void testSpindashVelocityCalculation() throws Exception {
-                // Test that xSpeed is correctly calculated from gSpeed at angle 0
-                short gSpeed = 0x0900;  // Typical spindash speed (2304 subpixels = 9 pixels/frame)
-                mockSprite.setGSpeed(gSpeed);
-                mockSprite.setAngle((byte) 0);  // Flat ground
-                mockSprite.setGroundMode(GroundMode.GROUND);
+        @org.junit.jupiter.params.ParameterizedTest
+        @org.junit.jupiter.params.provider.ValueSource(ints = {6, 16})
+        void spindashReleaseProbesDropWithLiveVelocity(int drop) throws Exception {
+                GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+                Sonic sonic = new Sonic("sonic", (short) 0, (short) 0);
+                setGameRulesForTest(sonic, GameRules.SONIC_3K);
+                sonic.setCentreX((short) 0x180);
+                sonic.setCentreY((short) 0x100);
+                sonic.setGroundSensors(new Sensor[] {
+                        fixedSensor(sonic, Direction.DOWN, (byte) 0, (byte) drop),
+                        fixedSensor(sonic, Direction.DOWN, (byte) 0, (byte) drop)
+                });
+                sonic.setAir(false);
+                sonic.setSpindash(true);
+                sonic.setXSpeed((short) 0);
+                sonic.setYSpeed((short) 0);
+                sonic.setDirection(Direction.RIGHT);
+                var collision = new CollisionSystem(new TerrainCollisionManager());
+                installRuntimeCollisionSystem(collision);
+                GameServices.camera().setMinX((short) 0);
+                GameServices.camera().setMaxX((short) 0x7FFF);
+                GameServices.camera().setMaxY((short) 0x7FFF);
 
-                // Simulate the velocity calculation that happens in doReleaseSpindash:
-                // xSpeed = (gSpeed * cos(angle)) >> 8
-                // At angle 0, cos = 256, so xSpeed = gSpeed
-                int hexAngle = mockSprite.getAngle() & 0xFF;
-                short calculatedXSpeed = (short) ((gSpeed * TrigLookupTable.cosHex(hexAngle)) >> 8);
-                mockSprite.setXSpeed(calculatedXSpeed);
+                new PlayableSpriteMovement(sonic, collision, GameServices.gameState())
+                        .handleMovement(false, false, false, false, false, false, false, false);
 
-                // xSpeed should match gSpeed on flat ground
-                assertEquals(gSpeed, mockSprite.getXSpeed(), "xSpeed should equal gSpeed on flat ground (angle 0)");
-
-                // Verify threshold is now correct
-                Method thresholdMethod = PlayableSpriteMovement.class.getDeclaredMethod("getSpeedForThreshold");
-                thresholdMethod.setAccessible(true);
-                int threshold = (int) thresholdMethod.invoke(manager);
-
-                // With xSpeed = 0x0900 = 2304, threshold = 2304 >> 8 = 9
-                assertEquals(9, threshold, "Threshold should reflect spindash speed");
-
-                // positiveThreshold = min(9 + 4, 14) = 13 pixels - ample for ground attachment
-                int positiveThreshold = Math.min(threshold + 4, 14);
-                assertTrue(positiveThreshold >= 10, "Ground attachment threshold should be >= 10 pixels");
+                assertFalse(sonic.getSpindash());
+                assertTrue(sonic.getRolling());
+                assertTrue(sonic.getAir(), "live zero X velocity allows only four pixels of floor drop");
+                assertEquals(0x800, sonic.getGSpeed(), "release writes the launch inertia");
+                assertEquals(0, sonic.getXSpeed(), "release keeps the live X velocity after losing support");
+                assertEquals(0, sonic.getYSpeed());
+                assertEquals(0x180, sonic.getCentreX());
+                assertEquals(0x105, sonic.getCentreY(), "release shifts the rolling radius by five pixels");
         }
 
         /**
@@ -4954,7 +5066,7 @@ public class TestPlayableSpriteMovement {
                 mockSprite.setAngle((byte) 0x20);  // ~45 degrees
                 mockSprite.setGroundMode(GroundMode.GROUND);
 
-                // Calculate velocities as done in doReleaseSpindash
+                // Decompose inertia as the regular rolling movement does
                 int hexAngle = mockSprite.getAngle() & 0xFF;
                 short xSpeed = (short) ((gSpeed * TrigLookupTable.cosHex(hexAngle)) >> 8);
                 short ySpeed = (short) ((gSpeed * TrigLookupTable.sinHex(hexAngle)) >> 8);

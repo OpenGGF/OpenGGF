@@ -22,8 +22,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.stream.Stream;
 
@@ -100,9 +100,9 @@ class TestMainDeathVerticalWrap {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"sonic", "tails"})
-    void sonic2KillAllowsScrollUntilTheFirstDeadPlayerDispatch(String character) {
-        var player = boot(new Case("s2", character, 0, true));
+    @CsvSource({"s2,sonic", "s2,tails", "s3k,sonic", "s3k,tails", "s3k,knuckles"})
+    void killAllowsScrollUntilTheFirstDeadPlayerDispatch(String game, String character) {
+        var player = boot(new Case(game, character, 0, true));
         var camera = GameServices.camera();
         camera.setFocusedSprite(player);
         camera.setX((short) 0x200);
@@ -112,11 +112,11 @@ class TestMainDeathVerticalWrap {
 
         assertTrue(player.applyCrushDeath());
         camera.updatePosition();
-        assertEquals(0x204, camera.getX(), "the kill pass still executes ScrollHoriz");
+        assertEquals(0x204, camera.getX(), "the kill pass still scrolls");
 
         var movement = new PlayableSpriteMovement(player, null, GameServices.gameState());
         movement.handleMovement(false, false, false, false, false, false, false, false);
-        assertTrue(camera.getFrozen(), "CheckGameOver locks scrolling on its first dead dispatch");
+        assertTrue(camera.getFrozen(), "the dead player routine owns the scroll lock");
         player.setCentreX((short) (0x204 + 164));
         camera.updatePosition();
         assertEquals(0x204, camera.getX());

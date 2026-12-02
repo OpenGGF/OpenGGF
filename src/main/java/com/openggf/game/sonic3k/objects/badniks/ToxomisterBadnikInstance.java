@@ -37,7 +37,7 @@ import java.util.List;
  * sprite at {@code y +- $18} -- the sign taken from {@code render_flags} bit 1, the placement's
  * Y flip -- and then runs {@code sub_8FF72}.
  *
- * <p>{@code sub_8FF72} plays {@code sfx_EnemyBreath}, creates the cloud through
+ * <p>{@code sub_8FF72} plays {@code sfx_EnemyBreath}, creates the cloud after the body through
  * {@code ChildObjDat_90040} at {@code (-$C, 8)} and keeps its address in {@code $44(a0)}.
  * {@code loc_8FD76} then does one thing: watch that address. The moment the cloud raises
  * {@code status} bit 7 -- any of its three endings -- the body waits {@code $1F} frames
@@ -64,6 +64,7 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x0280);
     /** {@code dc.b 8,8,1,$18}. */
     private static final int HALF_SIZE = 8;
+    private static final int WAIT_OFFSCREEN_HALF_SIZE = 0x20;
     private static final int MAPPING_FRAME = 1;
     private static final int COLLISION_FLAGS = 0x18;
     /** {@code moveq #$18,d1}, negated when {@code render_flags} bit 1 is set. */
@@ -76,7 +77,9 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
     /** {@code andi.b #7,d0} on {@code (V_int_run_count+3)} (sub_8FF5A). */
     private static final int FACING_PERIOD_MASK = 7;
 
-    /** ROM {@code render_flags(a0)} bit 7 as {@code Obj_WaitOffscreen} reads it. */
+    private boolean waitOffscreenSubmitted;
+    private boolean waitOffscreenReleased;
+    private boolean placeholderRenderedOnscreen;
     private boolean awake;
     /** ROM {@code render_flags(a0)} bit 0: {@code Change_FlipX} sets it toward the player. */
     private boolean facingRight;
@@ -117,13 +120,19 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        // Obj_WaitOffscreen (sonic3k.asm:180362-180393).
+        // Obj_WaitOffscreen queues Map_Offscreen with $20 extents. loc_85B02
+        // restores the saved code pointer and returns before Obj_Toxomister
+        // resumes on the following dispatch (sonic3k.asm:180362-180393).
+        // A detached widescreen pose probe has no Render_Sprites pass.
+        if (!waitOffscreenReleased && !ObjectConstructionContext.isProbeConstruction()) {
+            waitOffscreenSubmitted = true;
+            waitOffscreenReleased = placeholderRenderedOnscreen;
+            return;
+        }
         if (!awake) {
-            awake = isOnScreen();
-            if (!awake) {
-                return;
-            }
+            awake = true;
             breathe();
+            faceNearestPlayer(vIntRunCount, playerEntity);
             return;
         }
         if (rebreathTimer >= 0) {
@@ -174,8 +183,10 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
         playSfx(Sonic3kSfx.ENEMY_BREATH.id);
         final int x = (getCentreX() + (facingRight ? -CLOUD_OFFSET_X : CLOUD_OFFSET_X)) & 0xFFFF;
         final int y = (getCentreY() + CLOUD_OFFSET_Y) & 0xFFFF;
-        ToxomisterCloudInstance created = spawnFreeChild(() -> new ToxomisterCloudInstance(x, y));
-        if (created == null) {
+        // sub_8FF72 (sonic3k.asm:196978-196986) reaches CreateChild10_NormalAdjusted
+        // (177330-177348), which allocates after the body in touch-list order.
+        ToxomisterCloudInstance created = spawnChild(() -> new ToxomisterCloudInstance(x, y));
+        if (created == null || created.getSlotIndex() < 0 || created.isDestroyed()) {
             return;
         }
         created.attachTo(this);
@@ -306,6 +317,14 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
     @Override
     public int getOnScreenHalfHeight() {
         return HALF_SIZE;
+    }
+
+    @Override
+    public void refreshPostCameraRenderState() {
+        if (waitOffscreenSubmitted && !waitOffscreenReleased) {
+            placeholderRenderedOnscreen = isWithinRenderSpriteBounds(
+                    WAIT_OFFSCREEN_HALF_SIZE, WAIT_OFFSCREEN_HALF_SIZE);
+        }
     }
 
     @Override

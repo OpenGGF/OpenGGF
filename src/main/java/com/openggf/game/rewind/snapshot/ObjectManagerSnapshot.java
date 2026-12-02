@@ -333,7 +333,9 @@ public record ObjectManagerSnapshot(
             List<ObjectRefId> currentCollisionBuildObjectIds,
             boolean usePreviousCollisionList,
             int currentCollisionBuildCursor,
-            CollisionBuildStage collisionBuildStage
+            CollisionBuildStage collisionBuildStage,
+            List<AttractedRingTouchEntry> previousAttractedRingEntries,
+            List<AttractedRingTouchEntry> currentAttractedRingEntries
     ) {
         public CollisionResponseState {
             previousCollisionObjectIds = previousCollisionObjectIds == null
@@ -342,6 +344,21 @@ public record ObjectManagerSnapshot(
                     ? List.of() : List.copyOf(currentCollisionBuildObjectIds);
             collisionBuildStage = collisionBuildStage == null
                     ? CollisionBuildStage.IDLE : collisionBuildStage;
+            previousAttractedRingEntries = previousAttractedRingEntries == null
+                    ? List.of() : List.copyOf(previousAttractedRingEntries);
+            currentAttractedRingEntries = currentAttractedRingEntries == null
+                    ? List.of() : List.copyOf(currentAttractedRingEntries);
+        }
+
+        public CollisionResponseState(
+                List<ObjectRefId> previousCollisionObjectIds,
+                List<ObjectRefId> currentCollisionBuildObjectIds,
+                boolean usePreviousCollisionList,
+                int currentCollisionBuildCursor,
+                CollisionBuildStage collisionBuildStage) {
+            this(previousCollisionObjectIds, currentCollisionBuildObjectIds,
+                    usePreviousCollisionList, currentCollisionBuildCursor, collisionBuildStage,
+                    List.of(), List.of());
         }
 
         public CollisionResponseState(
@@ -360,6 +377,9 @@ public record ObjectManagerSnapshot(
                     List.of(), List.of(), false, 0, CollisionBuildStage.IDLE);
         }
     }
+
+    /** A subsystem-owned SST at its original position among ordinary publishers. */
+    public record AttractedRingTouchEntry(int slot, int precedingObjects) { }
 
     public enum CollisionBuildStage {
         IDLE,

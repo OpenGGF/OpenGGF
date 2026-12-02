@@ -16,6 +16,13 @@ import java.util.function.Supplier;
 
 /** Internal native gameplay seams; deliberately outside the creator API. */
 public final class ObjectManagerInternalAccess {
+    public static void publishAttractedRingTouchSlot(ObjectManager manager, int slot) {
+        if (manager != null) manager.publishAttractedRingTouchSlot(slot);
+    }
+
+    public static boolean usesRetainedTouchResponseList(ObjectManager manager) {
+        return manager != null && manager.touchUsesPreviousCollisionResponseList();
+    }
     /** Whether dynamic allocations can interleave with the current object-slot dispatch. */
     public static boolean isDispatchingObjectSlots(ObjectManager manager) {
         return manager.isDispatchingObjectSlots();

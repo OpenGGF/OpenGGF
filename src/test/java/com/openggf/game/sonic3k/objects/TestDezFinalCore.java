@@ -4,8 +4,11 @@ import com.openggf.game.GameServices;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.palette.PaletteWrite;
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState;
 import com.openggf.level.objects.*;
+import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.playable.SuperState;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
@@ -100,5 +103,43 @@ class TestDezFinalCore {
         assertEquals(7,restored.getCollisionProperty()); assertEquals(0,restored.getCollisionFlags());
         for(int pass=0;pass<32;pass++) restored.update(pass,null);
         assertEquals(0x16,restored.getCollisionFlags()); assertEquals(0x56C,restored.getX());
+    }
+
+    @Test
+    void stoppedTimerRestartsAirborneRollInTheSamePlayerPass() {
+        var fixture = boot();
+        var sonic = fixture.sprite();
+        var controller = sonic.getSuperStateController();
+        var level = GameServices.level().getLevelGamestate();
+        fixture.stepIdleFrames(1); // Complete the entry pass before arranging the airborne pose.
+        level.resumeTimer();
+        sonic.setDebugMode(false);
+        controller.debugActivate();
+        for (int tick = 0; tick < 30; tick++) {
+            controller.update();
+        }
+        assertEquals(SuperState.SUPER, controller.getState());
+
+        int roll = Sonic3kAnimationIds.ROLL.id();
+        NativePositionOps.writeXPosResetSubpixel(sonic, 0xE0);
+        NativePositionOps.writeYPosResetSubpixel(sonic, 0x50);
+        sonic.setAir(true);
+        sonic.setJumping(true);
+        sonic.setRolling(true);
+        sonic.setYSpeed((short) -0x300);
+        sonic.setAnimationId(roll);
+        sonic.setAnimationFrameIndex(5);
+        sonic.setAnimationTick(0);
+        sonic.setMappingFrame(0x96);
+        sonic.getAnimationManager().publishPreviousAnimationId(roll);
+
+        level.pauseTimer();
+        fixture.stepIdleFrames(1);
+
+        assertEquals(SuperState.NORMAL, controller.getState());
+        assertEquals(roll, sonic.getAnimationId());
+        assertEquals(0x96, sonic.getMappingFrame());
+        assertEquals(1, sonic.getAnimationFrameIndex());
+        assertEquals(1, sonic.getInvincibleFrames());
     }
 }

@@ -627,7 +627,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     protected void executeInitialProcessSprites() {
         new InitialProcessSpritesExecutor().execute(
                 gameModule, spriteManager, objectManager, camera, zoneFeatureProvider,
-                animatedPatternManager, frameCounter);
+                animatedPatternManager, frameCounter, () -> setInitialControllerPollPrimed(true));
     }
 
     InitialProcessSpritesExecutor.PresentationTail consumeNativeInitialObjectPass() {
@@ -635,7 +635,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         boolean consumed = consumePendingInitialProcessSpritesPass(() ->
                 tail[0] = new InitialProcessSpritesExecutor().executeObjectsOnly(
                         gameModule, spriteManager, objectManager, camera, zoneFeatureProvider,
-                        animatedPatternManager, frameCounter));
+                        animatedPatternManager, frameCounter, () -> setInitialControllerPollPrimed(true)));
         if (!consumed) throw new IllegalStateException("Native initial objects have no lifecycle authority");
         return tail[0];
     }
@@ -5004,7 +5004,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     public RewindSnapshottable<?> levelTransitionRewindSnapshottable() {
-        return new LevelTransitionRewindAdapter(transitions, freshLevelTransitionBoundary);
+        return new LevelTransitionRewindAdapter(transitions, freshLevelTransitionBoundary, this);
     }
 
     /** Returns the rewind adapter for the history-dependent persistent Plane B nametable. */

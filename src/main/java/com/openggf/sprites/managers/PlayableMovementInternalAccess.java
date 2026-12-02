@@ -16,4 +16,8 @@ public final class PlayableMovementInternalAccess {
     public static void publishKnucklesGlidePose(AbstractPlayableSprite player, int turnAngle) {
         PlayableSpriteMovement.publishKnucklesGlidePose(player, turnAngle);
     }
+
+    public static void advanceAirborneFlipAngle(AbstractPlayableSprite player, boolean forwardWhileMovingLeft) {
+        PlayableSpriteMovement.advanceAirborneFlipAngle(player, forwardWhileMovingLeft);
+    }
 }

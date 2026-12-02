@@ -257,7 +257,10 @@ public class IczSwingingPlatformObjectInstance extends AbstractObjectInstance
 
     private void updateSliding() {
         int nextVel = sign16(xVel + slideAcceleration);
-        if (((xVel ^ nextVel) & 0x8000) != 0 || nextVel == 0) {
+        // loc_8AE62 (sonic3k.asm:189115-189137) changes dispatch on a
+        // sign change. A positive velocity may reach zero and still take
+        // the movement path once before its next sum turns negative.
+        if (((xVel ^ nextVel) & 0x8000) != 0) {
             xVel = 0;
             phase = Phase.STOPPED;
             return;
@@ -311,13 +314,13 @@ public class IczSwingingPlatformObjectInstance extends AbstractObjectInstance
     @Override
     public int getPieceLandingHalfWidth(int pieceIndex) {
         // SolidObjectFull's loc_1E154 re-reads each child SST's width_pixels:
-        // word_8B158 publishes $20 for the lower trigger, while word_8B15E
-        // publishes $30 for the adjusted upper solid. These are independent of
+        // word_8B158 (sonic3k.asm:189497-189499) publishes $20 for the lower trigger.
+        // word_8B15E publishes $30 for the adjusted upper solid. Both differ from
         // the broad d1 values ($2B/$0F) passed into the initial overlap check.
         if (pieceIndex == PIECE_UPPER) {
             return 0x30;
         }
-        return phase == Phase.IDLE ? 0x20 : LOWER_PARAMS.halfWidth();
+        return 0x20;
     }
 
     @Override
@@ -353,7 +356,9 @@ public class IczSwingingPlatformObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean isSolidFor(PlayableEntity player) {
-        return !isDestroyed() && phase != Phase.STOPPED;
+        // loc_8AEA0 (sonic3k.asm:189140-189161) keeps the halted body
+        // and its child slots alive. Their SolidObjectFull calls continue.
+        return !isDestroyed();
     }
 
     @Override

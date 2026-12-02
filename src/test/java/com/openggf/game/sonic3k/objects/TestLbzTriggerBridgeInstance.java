@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.Camera;
 import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kPlcArtRegistry;
@@ -7,11 +8,17 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.SolidObjectPassTestSupport;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PlaceholderObjectInstance;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StubObjectServices;
+import com.openggf.sprites.playable.Tails;
 import com.openggf.tools.Sonic3kObjectProfile;
+
+import java.util.List;
 import com.openggf.tests.SingletonResetExtension;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -145,6 +152,45 @@ class TestLbzTriggerBridgeInstance {
 
         assertEquals(0x7FFF, bridge.getX(), "loc_2609E also moves the replaced closing piece off-screen");
         assertEquals(0x17, bridge.currentMappingFrameForTest());
+    }
+
+    @Test
+    void retainedInvisibleBridgeOmitsSolidPassAndKeepsTheRider() {
+        Camera camera = new Camera();
+        camera.setXCopy((short) 0x14C0);
+        camera.setYCopy((short) 0x0360);
+        ObjectManager manager = new ObjectManager(List.of(),
+                new ZoneForTestRegistry(Sonic3kZoneIds.ZONE_LBZ), 0,
+                null, null, null, camera, new StubObjectServices());
+        manager.reset(0x14C0);
+        var bridge = manager.createDynamicObject(() -> new LbzTriggerBridgeInstance(new ObjectSpawn(
+                0x1500, 0x0380, Sonic3kObjectIds.LBZ_TRIGGER_BRIDGE, 0x40, 0, false, 0)));
+        assertNotNull(bridge);
+
+        Tails tails = new Tails("tails", (short) 0, (short) 0);
+        tails.setCentreX((short) bridge.getX());
+        tails.setCentreY((short) (bridge.getY() - tails.getYRadius() - 5));
+        tails.setAir(true);
+        tails.setYSpeed((short) 0x100);
+        manager.refreshPostCameraRenderState();
+        assertTrue(bridge.isWithinSolidContactBounds(), "precondition: prior pass published a visible bridge");
+        manager.update(0x14C0, tails, List.of(), 1, false, true, true);
+        assertTrue(manager.isRidingObject(tails, bridge), "precondition: Tails lands on the bridge");
+
+        camera.setXCopy((short) 0x157A);
+        manager.refreshPostCameraRenderState();
+        assertFalse(bridge.isWithinSolidContactBounds());
+        tails.setCentreX((short) 0x156A);
+        SolidObjectPassTestSupport.resolveSolidCheckpoints(manager, tails);
+
+        assertTrue(manager.isRidingObject(tails, bridge));
+        assertTrue(tails.isOnObject());
+        assertFalse(tails.getAir());
+
+        camera.setXCopy((short) 0x14C0);
+        manager.refreshPostCameraRenderState();
+        SolidObjectPassTestSupport.resolveSolidCheckpoints(manager, tails);
+        assertFalse(manager.isRidingObject(tails, bridge), "visible bridge runs the ordinary width recheck");
     }
 
     @Test

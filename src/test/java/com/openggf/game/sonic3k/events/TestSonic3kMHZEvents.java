@@ -11,11 +11,16 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.MhzShipPropellerInstance;
 import com.openggf.game.sonic3k.objects.MhzShipSequenceControllerInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossArenaHelperInstance;
+import com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance;
+import com.openggf.game.sonic3k.resources.S3kKosDecompressionDescriptor;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState;
 import com.openggf.game.sonic3k.scroll.SwScrlMhz;
+import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
 import com.openggf.level.SeamlessLevelTransitionRequest;
@@ -885,7 +890,19 @@ class TestSonic3kMHZEvents {
         camera.setX((short) 0x3E00);
         camera.setFrozen(false);
 
+        var art = S3kRuntimeArtCoordinator.current();
+        int previousDirectCount = art.directQueue().physicalQueueSize();
+        var previousArchives = pendingModuleSources(art);
+
         events.update(1, 1);
+
+        var directEntries = art.directQueue().capture().entries().stream().skip(previousDirectCount)
+                .map(entry -> entry.descriptor()).toList();
+        assertEquals(List.of(
+                new S3kKosDecompressionDescriptor(0x1A30E8, 1148, 0xFFFF2280, 2432),
+                new S3kKosDecompressionDescriptor(0x1A1B36, 891, 0xFFFF9B28, 1016)), directEntries);
+        assertEquals(List.of(0x1A1EB6),
+                pendingModuleSources(art).stream().skip(previousArchives.size()).toList());
 
         assertTrue(events.isEndBossCustomLayoutQueued(),
                 "MHZ2 BackgroundEvent loc_5528A should queue MHZ_Custom_Layout and custom chunk/block/art loads");
@@ -895,6 +912,45 @@ class TestSonic3kMHZEvents {
                 "loc_55312 should not queue ArtKosM_MHZEndBossPillar until Camera_X_pos reaches $3F00");
         assertFalse(camera.getFrozen(),
                 "Scroll_lock should remain clear when loc_55312 branches to loc_55486 below the arena threshold");
+    }
+
+    @Test
+    void endBossEnqueuesNativeBodyArchiveOnceAfterCameraAdmission() {
+        HeadlessTestFixture.builder().withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 1)
+                .startPosition((short) 0x3700, (short) 0x02C0).startPositionIsCentre().build();
+        var camera = GameServices.camera();
+        camera.setY((short) 0x0280);
+        var manager = GameServices.level().getObjectManager();
+        var boss = manager.createDynamicObject(() -> new MhzEndBossInstance(new ObjectSpawn(
+                0x3CD0, 0x0324, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0)));
+        var art = S3kRuntimeArtCoordinator.current();
+        var previousArchives = pendingModuleSources(art);
+        camera.setX((short) 0x3A9F);
+        boss.update(0, null);
+        assertEquals(previousArchives, pendingModuleSources(art));
+
+        camera.setX((short) 0x3AA0);
+        boss.update(1, null);
+        var submitted = GameServices.hardwareTiming().pendingHandles().stream()
+                .filter(handle -> handle.kind() == HardwareWorkKind.KOS_MODULE_QUEUE)
+                .skip(previousArchives.size())
+                .map(art.moduleQueue()::descriptor)
+                .toList();
+        assertEquals(1, submitted.size());
+        assertEquals(0x16A104, submitted.getFirst().sourceAddress());
+        assertEquals(0x7D80, submitted.getFirst().destinationAddress());
+        assertEquals(2, submitted.getFirst().moduleCount());
+
+        boss.update(2, null);
+        assertEquals(List.of(0x16A104),
+                pendingModuleSources(art).stream().skip(previousArchives.size()).toList());
+    }
+
+    private static List<Integer> pendingModuleSources(S3kRuntimeArtCoordinator art) {
+        return GameServices.hardwareTiming().pendingHandles().stream()
+                .filter(handle -> handle.kind() == HardwareWorkKind.KOS_MODULE_QUEUE)
+                .map(handle -> art.moduleQueue().descriptor(handle).sourceAddress())
+                .toList();
     }
 
     @Test
@@ -923,7 +979,7 @@ class TestSonic3kMHZEvents {
 
     @Test
     void act2BackgroundEventRoutine8AppliesRomCustomChunkBlockAndArtLoads() throws IOException {
-        HeadlessTestFixture.builder()
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
                 .withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 1)
                 .startPosition((short) 0x3700, (short) 0x0400)
                 .startPositionIsCentre()
@@ -957,6 +1013,15 @@ class TestSonic3kMHZEvents {
 
         events.update(1, 1);
         GameServices.level().flushQueuedLayoutMutations();
+
+        assertFalse(chunkMatchesRawWords(level, chunkIndex, customBlocks16x16),
+                "Block_table stays unchanged until its direct FIFO job completes");
+        assertFalse(blockMatchesRawWords(level, blockIndex, customChunks128x128),
+                "Chunk_table stays unchanged until its direct FIFO job completes");
+        assertFalse(patternPixelsMatch(level.getPattern(Sonic3kConstants.MHZ_CUSTOM_ART_TILE), expectedPattern),
+                "The pattern stays unchanged until its module DMA completes");
+
+        fixture.stepIdleFrames(24);
 
         assertChunkMatchesRawWords(level, chunkIndex, customBlocks16x16,
                 "loc_5528A should queue MHZ_16x16_Custom_Kos to Block_table+$B28");

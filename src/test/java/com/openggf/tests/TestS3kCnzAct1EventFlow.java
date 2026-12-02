@@ -479,12 +479,13 @@ class TestS3kCnzAct1EventFlow {
         Sonic3kLevelEventManager manager =
                 (Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider();
         manager.initLevel(Sonic3kZoneIds.ZONE_CNZ, 1);
+        var camera = GameServices.camera();
 
-        GameServices.camera().setMinX((short) 0x01E0);
-        GameServices.camera().setMaxX((short) 0x0260);
-        GameServices.camera().setMinY((short) 0x0580);
-        GameServices.camera().setMaxY((short) 0x1000);
-        GameServices.camera().setMaxYTarget((short) 0x1000);
+        camera.setMinX((short) 0x01E0);
+        camera.setMaxX((short) 0x0260);
+        camera.setMinY((short) 0x0580);
+        camera.setMaxY((short) 0x1000);
+        camera.setMaxYTarget((short) 0x1000);
 
         manager.requestCnzPostTransitionRelease();
 
@@ -492,7 +493,7 @@ class TestS3kCnzAct1EventFlow {
             updateCnzProductionSlots(manager);
         }
 
-        assertEquals(0x0260, GameServices.camera().getMaxX() & 0xFFFF,
+        assertEquals(0x0260, camera.getMaxX() & 0xFFFF,
                 "Change_Act2Sizes must wait on the in-level title-card End_of_level_flag, not elapsed frames");
 
         // Title-card publication occurs after CNZ's retained EndSignControl slot.
@@ -502,14 +503,16 @@ class TestS3kCnzAct1EventFlow {
             updateCnzProductionSlots(manager);
         }
 
-        assertEquals(0x0260, GameServices.camera().getMaxX() & 0xFFFF,
+        assertEquals(0x0260, camera.getMaxX() & 0xFFFF,
                 "Change_Act2Sizes allocates Obj_IncLevEndXGradual in a later slot; its "
                         + "first three $4000 updates retain only fractional state "
                         + "(Obj_EndSignControlDoStart, sonic3k.asm:180511-180515)");
 
+        var eventCheckpoint = manager.capture();
+        var cameraCheckpoint = camera.capture();
         updateCnzProductionSlots(manager);
 
-        assertEquals(0x0261, GameServices.camera().getMaxX() & 0xFFFF,
+        assertEquals(0x0261, camera.getMaxX() & 0xFFFF,
                 "The later-slot gradual worker publishes its first whole pixel on its fourth own entry "
                         + "(Obj_IncLevEndXGradual, sonic3k.asm:178250-178260)");
 
@@ -517,10 +520,22 @@ class TestS3kCnzAct1EventFlow {
             updateCnzProductionSlots(manager);
         }
 
-        assertEquals(0x0266, GameServices.camera().getMaxX() & 0xFFFF,
+        assertEquals(0x01E0, camera.getMinX() & 0xFFFF,
+                "Child1_Act2LevelSize (sonic3k.asm:180699-180706) keeps the live minimum X");
+        assertEquals(0x0266, camera.getMaxX() & 0xFFFF,
                 "Obj_IncLevEndXGradual keeps its full 16.16 object accumulator in $30(a0) and "
                         + "applies the swapped high word each frame; it is not a delta-only "
                         + "fractional carry (Obj_IncLevEndXGradual, sonic3k.asm:178250-178260)");
+
+        manager.restore(eventCheckpoint);
+        camera.restore(cameraCheckpoint);
+        for (int i = 0; i < 5; i++) {
+            updateCnzProductionSlots(manager);
+        }
+
+        assertEquals(0x01E0, camera.getMinX() & 0xFFFF);
+        assertEquals(0x0266, camera.getMaxX() & 0xFFFF,
+                "Restoring the fractional worker phase must replay the same max-X updates");
     }
 
     private static void updateCnzProductionSlots(Sonic3kLevelEventManager manager) {

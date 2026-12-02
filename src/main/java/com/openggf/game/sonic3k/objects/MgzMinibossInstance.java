@@ -675,7 +675,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
         ObjectLifetimeOps.deleteNoRespawn(this);
         var flow = ObjectConstructionContext.construct(services(), () -> new S3kBossDefeatSignpostFlow(
                 state.x, services().currentAct(), S3kBossDefeatSignpostFlow.CleanupAction.NONE,
-                0, 0, 1));
+                0, 0, 0, 1, false, false, true));
         ObjectLifetimeOps.addReplacementAtTransferredSlot(services().objectManager(), flow, slot);
         flow.retainChildDrawHeader(retainedHeader);
         flow.beginNativeReplacement(slot);

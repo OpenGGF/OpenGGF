@@ -16,20 +16,106 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- **Death Egg act 1 and the Sonic 3 & Knuckles ending** dispatch their startup
-  objects before the first gameplay tick when a standalone replay resets
-  object placement.
+- **Death Egg's miniboss arms** use their native sprite width for edge
+  balance. **Sky Sanctuary's carrier and solid clouds** expose their
+  live object identities to Tails' off-screen recovery check.
+- **Sonic 3 & Knuckles** lets the camera follow the player's final movement
+  on the fatal hit. Scrolling locks when the dead player routine runs.
+
+- **Death Egg act 1 and the Sonic 3 & Knuckles ending** keep the objects
+  installed by the level loader through their first dispatch in standalone
+  replays. The ending queues its banner art at the credits scroll and drains
+  reunion rings every 61 player ticks.
+
+- **Death Egg's final arena** uses the cartridge's start positions while the
+  floor supports initialize. The boss then places Sonic and Tails at the
+  entrance before their first forced step.
+
+- **Standalone Sonic 3 & Knuckles replays** carry the prior level's Act 3
+  rings when the recording observes its ring persistence flag. The
+  destination screen event applies the bank at the native boundary.
+
+- **Standalone cartridge replays** recover the V-blank counter's high word
+  from the segment's position in an uninterrupted power-on recording. Late
+  level entries retain the native clock epoch for objects that use it.
+
+- **Sonic 3 & Knuckles** updates Super reversion before the player animates,
+  so a stopped timer restarts the roll animation on the same frame.
+
+- **Lava Reef's boss approach** clears Tails' inputs during the autoscroll
+  flash and registers missile contact after impact. The boss arena keeps
+  the original lava surface through startup and recognizes it during
+  Tails' offscreen recovery. Collapsing bridges keep their rider contacts
+  through the breakup frame and release airborne riders on the fragment's
+  next update. Floating arena platforms dismount riders as they break against
+  the boss, and the title card queues the arena's teleporter art.
+- **Sonic 3 & Knuckles checkpoint stars** follow the cartridge's bonus
+  orbit and begin accepting contact at the native orbital position.
+- **Sky Sanctuary** uses the eased arena boundary for Tails' next update.
+  Mecha Sonic's entrance queues its extra art through the level's deferred
+  art loader.
 
 - **Sonic 3 & Knuckles** preserves Tails' signed vertical position through his
   final death tick. The next control tick applies the normal level wrap.
 
 - IceCap's swinging platforms return beneath their chain anchors after short swings,
-  and riders on ice cubes use the original balance width.
+  and their solid platforms stay active after a detached swing stops sliding.
+  Riders on ice cubes use the original balance width. New landings keep
+  the lower swinging platform's original width, including the push state
+  when a landing just outside that width is rejected. Star Pointer sets up
+  its orbiting points on the cartridge's initialization pass. Penguinator
+  can hurt players once it initializes its patrol. The camera
+  samples movement before the ice-slide acceleration, and arena frost
+  captures riders in its native slot order as its animation enters the
+  active range and holds its slot until its delete dispatch. Path-follow
+  platforms reset their push timer when
+  Player 1 releases the horizontal buttons.
 
 - Native riders regain movement at the end of automatic tunnels. Sonic's
   landing animation can replace his Super transformation pose on the same frame.
+  Super Sonic's palette fade releases movement before the next object pass,
+  keeping late solid contacts out of the transformation frame.
+
+- Tails can fly back to Super Sonic when the native catch-up timer allows it.
+
+- Launch Base Act 2's linked boss platforms carry riders as they swing.
+  The spike balls initialize before their first movement, and rewind can
+  capture Tails' control lock after the launch boss retires. The launch
+  restores Tails before allocating the lock helper, which retires when the
+  lock is cleared. The turret's defeat explosions start immediately,
+  restoring the original timing of nearby spilled rings. The boss-following
+  explosions continue until the launch walk, restoring the original timing
+  of Sonic and Tails looking up. A fresh level load resets the previous
+  level's look-up camera bias, and Launch Base's trigger bridge keeps its
+  riders latched while its solid check is offscreen.
+  Super Sonic's ring clock pauses during the Launch Base cup's hurt dispatch.
+  Speed shoes replace the current movement speeds when the monitor awards
+  them during Super.
+
+- Launch Base Orbinauts allocate their orbs after the placeholder appears,
+  preserving the cartridge's rolling-drum handoff order. Tube elevators keep
+  riders at the original height on the frame they regain control.
+
+- Releasing a spindash keeps the current velocity until rolling movement.
+  In Flying Battery, a spike's left face clears stored inertia even at zero X velocity.
+  The vertical wire cage follows the cartridge's Player 2 capture check
+  when a new Player 1 cage pose changes the art footprint. Airborne riders
+  uncurl before the cage seats them. Wire cages stay
+  available when the camera moves vertically out of view. Flying Battery's
+  elevators can also clear stored ground speed during a left-side stop.
+  The upright spikes can still hurt a standing Tails below the viewport.
+
+- IceCap's triggered collapsing bridges stay retired when the camera returns,
+  preserving the original order of the path platform and its breakable walls.
+  Placed freezer clouds use the original capture bounds.
+
+- Super and Hyper Sonic use the original single balance pose at ledges in
+  Sonic 3 & Knuckles.
 
 - **Mushroom Hill Act 1** queues the miniboss body and log art on arena setup.
+  Tree chips initialize on their birth pass and can hit players after their
+  first movement pass.
+  The defeated miniboss keeps its object slot for the signpost controller.
   The Act 2 handoff rebases the players and camera during the results frame
   and holds the arena's vertical bounds until the carried title card finishes.
 
@@ -40,8 +126,20 @@ under the matching area heading; see the
 - **Mushroom Hill's mushroom caps** restart their bounce animation when a
   rider is still standing as the previous bounce cycle ends.
 
-- **Mushroom Hill's Act 1 miniboss flames** respect Flame Shield immunity.
+- **Mushroom Hill's Act 1 miniboss flames** respect Flame Shield immunity and
+  emit the original drifting leaves. The leaves occupy object slots during the
+  fight, preserving the order of the miniboss camera release.
 
+- **Mushroom Hill's Act 2 press and switch** retire on their own object passes
+  while the player carriers finish their lifts independently.
+
+- **Mushroom Hill Act 2** submits the end-boss terrain and body art through
+  the runtime decompression queues, preserving the order of Starpost and
+  arena art loads.
+
+- **Mushroom Hill Act 2** preserves the end boss's fractional position at the
+  arena anchor and retains the logical pad on the first locked walkoff pass.
+  The walkoff and ship also use the native helper that clears Tails’ logical pad.
 - **Mushroom Hill's falling mushroom platforms** start their drop timer on
   landing and carry riders down until terrain causes them to detach.
 
@@ -50,7 +148,32 @@ under the matching area heading; see the
 
 - **Carnival Night** keeps the miniboss arena camera bounds through the Act 2
   reload and starts opening the camera on the next object pass after the
-  title-card handoff.
+  title-card handoff while retaining the live left bound.
+  The first Act 2 Knuckles cutscene begins easing its
+  camera bounds as Knuckles leaves, and its camera workers survive rewind.
+  Cutscene buttons release their object slots at the native range boundary,
+  preserving the allocation order for later objects and spilled rings.
+  Trace replay now compares complete gameplay rows where a Tails animation
+  restart publishes the same sprite mapping twice.
+  Cylinders preserve their last native rider update when they leave the
+  camera's object range. Invisible blocks can separate a cylinder-held
+  rider sideways while the cylinder retains control.
+  The spiral tube preserves controller history and separate pad locks while
+  it carries riders.
+  Tails can duck while slowing down during a movement lock and returns to
+  his walking animation when Down and both horizontal directions are clear.
+  The miniboss's open-coil sparks start drawing and hurting on their first
+  active update. The post-defeat scroll starts slowing on the pass that
+  reaches alignment and hands off on the pass after reaching its
+  final offset. The Act 2 boss's four arms carry their own magnetic hazards
+  alongside the two fixed fields. Rewind preserves each field's parent,
+  collision centre and lifetime.
+
+- **Sonic 3 & Knuckles path markers** apply collision and sprite priority
+  changes from their loaded object slots.
+
+- Hidden Palace's Super Emerald sanctuary submits its Small Emerald and
+  teleporter art in the cartridge's order during scene setup.
 
 - **Mutator Lab for Sonic CD** opens on the verified USA disc and starts a fresh
   Palmtree Panic run. It exposes ordinary-level pacing, player presentation,
@@ -63,16 +186,54 @@ under the matching area heading; see the
   `GameplayCaptureTool --interactive-pacing --interpolation` films the same
   renderer at 60 fps.
 
-- **Angel Island Act 1 saved returns** select the post-intro resources and
-  skip the plane cutscene.
 - Sonic 2 and Sonic 3 & Knuckles retain the terrain wall correction on
   the frame a spindash releases.
+
+- **Angel Island Act 1 saved returns and star-post restarts** select the
+  post-intro resources and skip the plane cutscene.
+
+- **Sandopolis Act 2's Hyudoro capsule** lets players land on the full
+  top surface measured by the original game's collision routine.
+
+- **Sandopolis' Act 2 fade-in** uses the retained level clock, releasing
+  player controls on the original frame after the camera scroll.
+
+- **Collapsing bridges** keep their riders on the frame the bridge breaks.
+  The following collapse-wave update releases each rider at the original boundary.
+
+- **Sandworm sand effects** supply their original slot code to Tails, so
+  his off-screen recovery can detect when the slot he remembers becomes empty.
+
+- **Tails collects placed rings while riding Sandopolis rappel wires** when
+  the object's control permits his touch scan.
+
+- **Leftward jumps into deep ceiling overlaps** in Sonic 3 & Knuckles use
+  the original right-wall check, preserving the player's vertical position.
+
+- **Rockn shells** clear ground speed on a left-side hit even when terrain
+  has already stopped horizontal movement.
+
+- **Sandworm bodies** keep their slots through the original off-screen
+  retirement sequence, so Tails begins recovery when the delete marker appears.
+
+- **Sonic 3 & Knuckles invisible blocks** keep the original push response
+  when a grounded player slips sideways from under an edge.
+
+- **Hyper attacks** preserve a defeated enemy's contact until its explosion
+  initializes, allowing the original rebound when Sonic also touches it.
 
 - **Pachinko orbs** leave the board's active object slots when the camera
   moves past their vertical range, freeing the slots for later objects.
   Magnet orbs release riders into normal airborne roll. Flippers set the
   original roll position on contact and release riders as soon as they ride
   off the edge.
+  Attracted rings and item orbs share the slot-ordered touch scan. An earlier
+  orb can delay the ring pickup until the next frame.
+  Flippers preserve the logical pad and expose their native ride identity
+  to Tails. Triangle bumpers can bounce Tails outside the viewport.
+  The energy trap claims its original slot before layout objects load.
+  Triangle bumpers, flippers and platforms leave the board at the native
+  vertical boundary.
 
 - **Lava Reef doors** clear the player’s pushing state when an opening door moves out of contact.
 
@@ -140,6 +301,58 @@ under the matching area heading; see the
 - **IceCap ice fragments** keep their object slots until the cartridge would
   free them. Spilled rings use the resulting object slots for their floor checks.
 
+- **Eggman monitors in Sonic 3 & Knuckles** roll back the player's vertical
+  movement before an accepted hit and knock the player away from the contents.
+
+- **Fresh level starts in Sonic 3 & Knuckles** follow the cartridge's first
+  controller poll. Holding action buttons into the Gumball bonus stage no
+  longer triggers a jump on entry.
+
+- **Sandopolis spawning sand blocks** seat landing players with their incoming
+  collision radius before the standing pose is restored.
+
+- **IceCap’s end boss** starts easing the arena camera on the cartridge's
+  lock dispatch. Its moving lower platform uses the refreshed surface for
+  landings and rides. The end capsule checks for a grounded player before
+  that dispatch's solid contact. Ending poses keep existing capsule riders
+  standing at their current positions. The results exit restores both
+  animation bytes and resets the script before control resumes.
+
+- **Upright end capsules** apply Tails' victory pose during the capsule's own
+  update and clear the body's push before the solid pass. The button keeps its
+  own contact state.
+
+- **IceCap tension platforms** use the player's incoming collision radius on
+  landing and the rider's current radius during continued rides.
+
+- **Super Tails** uses his cartridge spindash release speeds. Super Tails and
+  powered Knuckles keep their native run animation thresholds on transformation
+  and rewind. Knuckles uses his native balance script in both forms and
+  resumes at the correct frame when turning toward an edge.
+
+- **Lava Reef's collapsing slabs** preserve existing riders on the pass that
+  starts the collapse, release the spawn for reuse, and play the collapse sound
+  once. They resume catching players on the following pass. The rock crusher
+  starts moving the left camera bound on its second dispatch and restores
+  Fireworm and Iwamodoki art when it retires.
+
+- **Lava Reef hazards** follow the cartridge's object order. A Toxomister wakes
+  when its wider waiting sprite reaches the screen edge and gives its cloud a
+  slot after its body. Fireball launchers can fire when their sprite still
+  crosses the screen edge. Fireworm heads start moving on the dispatch after
+  they set their initial direction. Iwamodoki keeps its surface solid for the
+  full cartridge fuse before releasing riders, and its fragments initialize
+  collision before their first movement dispatch.
+  Sinking rocks start rising as soon as their last rider transfers to
+  another object. The miniboss spends the active slam countdown on its
+  fatal dispatch, preserving the timing of the signpost that follows.
+  Breaking a rock from the side ends Knuckles' active glide on that dispatch.
+
+- **Lava Reef's Act 2 handoff** loads the secondary chunks and blocks in
+  cartridge order, keeps the enemy art already resident in Act 1, and
+  preserves the active results tally through the reload. The retained title
+  card resets rings and the timer when its pieces finish moving.
+
 - **Sky Sanctuary** now matches the cartridge's diagonal bridge release,
   rotating-platform jump, retracting-spring contact, arena-camera bounds and GHZ replica chain timing.
 
@@ -149,11 +362,29 @@ under the matching area heading; see the
 - **Hydrocity's Mega Chopper** counts new directional presses while attached.
   Releasing one direction while holding the other no longer counts toward escape.
 
+- **Knuckles in Hydrocity** starts Act 1 on the cartridge's second falling
+  pose and keeps his slide animation on the frame he leaves the floor in Act 2.
+
 - **Death Egg gravity teleporters** apply the native release offset according
   to whether the midpoint gravity write changed direction.
 
 - **Death Egg retracting springs** honor the collision path selected by their
   subtype. Retail placements keep the rider's current path.
+
+- **Death Egg gravity tubes** clear the previous tumble when they catch an
+  airborne rider, including when two tubes hand the rider off in one pass.
+
+- **Death Egg's gravity room** advances the rider's tumble as the turbine
+  moves them.
+
+- **Death Egg's transport** gives Tails the eased lower boundary before his
+  next movement pass.
+
+- **Sky Sanctuary's swinging carriers** use the cartridge's arm position
+  and keep a caught rider standing while the bar controls their movement.
+
+- **Sky Sanctuary's flat breakaway bridges** shrink beneath standing riders
+  without carrying them horizontally.
 
 - **Knuckles in Sonic 3 & Knuckles** falls out of a glide when he rebounds
   from a successful boss hit, including the finishing hit.
@@ -604,10 +835,53 @@ under the matching area heading; see the
   and his palette keeps cycling through the white exit fade.
 
 - **Sky Sanctuary Act 1:** distant EggRobos grow into view using the cartridge's
-  scaled fly-by art.
+  scaled fly-by art. The small Death Egg's art loads when Knuckles leaves
+  the arrival beam.
 
 - **Hydrocity Zone Act 2:** the boss turbine starts the rising water platform
+  on the correct frame, so rolling Tails lands at the original height. The
+  water column can lift Super Sonic and players with the invincibility power
+  once their hurt timer has expired. A throw leaves the player free to switch
+  out of Roll on landing. The platform still seats players under positive
+  object control before the spray runs, and the spray throws both players
+  on the boss-defeat pass. A dying player's old pushing pose clears when
+  a solid block or spinning column moves beyond its contact bounds.
+  Releasing a spindash preserves an already-running Roll animation.
+  Sonic stays seated on the opened capsule through the victory pose.
+  Saved returns reserve the
+  title card's object slots before placement, and spinning columns use their
+  original anchor to retire. This preserves bridge and wall contact order. Sonic and
+  Tails resume their animation from the correct frame after a spinning
+  column releases them.
+
+- **Hydrocity Act 2 cutscene exit:** Knuckles uses the previous render pass to
+  leave the scene. Two gradual camera workers restore the vertical and
+  horizontal bounds in their original order.
+
+- **Hydrocity miniboss results:** the retained signpost controller restores
+  Sonic and Tails to Wait in the original object order. The separate pad
+  controller locks input before the restore and starts the underwater
+  carriers when the title finishes.
+
+- **Marble Garden Zone Act 1:** the retained results object waits for its
+  title-card children to leave before the signpost starts the Act 2 camera
+  expansion.
+- **Marble Garden Act 2 launcher:** the passive top seats riders from the
+  position its launcher just published. Autonomous tops retain their own
+  pre-movement contact position.
+
+- **Marble Garden Act 2 reload:** switches from the first act clear before the
+  new layout loads, so its trigger platforms wait for their own switches.
+  Adjacent trigger platforms resolve contact in live object order, so the
+  side contact only sets pushing after the player has landed.
+
+- **Marble Garden Act 2 collapse:** Tails keeps his Wait pose at the edge of a
+  falling rock carrier.
   on the correct frame, so rolling Tails lands at the original height.
+  Repeated fan cycles retain the spin-down timer, so the water spray begins
+  pushing Knuckles at the same point as on the cartridge. The descending
+  platform keeps its last moved height, and the capsule preserves Knuckles'
+  ending pose when the solid check runs after results start.
 
 - **Frame interpolation background continuity:** vertical camera movement no longer
   mistakes parallax band crossings for horizontal teleports. The previous frozen
@@ -1129,6 +1403,9 @@ under the matching area heading; see the
   An object-system reset (the trace-replay start, among others) dropped the
   ring slots' link to the object pass. The link now survives resets. This
   regressed in 0.7.
+
+- **Carnival Night lightning hazards:** The Lightning Shield protects the
+  player from the miniboss's coil sparks and Sparkle's electric attacks.
 
 - **Keyboard in the Create Room form:** the room-access form claimed the
   keyboard for typing whenever it was open, which hid the arrow keys from its

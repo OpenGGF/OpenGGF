@@ -599,6 +599,15 @@ an unreviewed third-party type. Before publication, removals, narrowing changes,
 record-shape changes, and unannotation require intentional candidate review and a
 pin rewrite; after publication they require an explicit compatibility decision.
 
+## Level event provider candidate migration
+
+The unpublished 0.7.0 candidate removes
+`LevelEventProvider.restoreEventOwnedObjectsAfterPlacementReset()` and its mod
+wrapper. Mods that implemented or called this method should remove the override
+or call and rebuild against the candidate. Native level startup keeps the
+installed event objects through the first dispatch. The normalized 0.7
+signature pin removes the method.
+
 ## Game contract candidate migration
 
 The reviewed unpublished 0.7 candidate intentionally moves the complete annotated

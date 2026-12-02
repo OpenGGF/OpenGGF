@@ -60,6 +60,12 @@ public class PlayableSpriteAnimation {
         lastAnimationId = nativePrevAnimId;
     }
 
+    void initializePreviousAnimationIdIfUnset() {
+        if (lastAnimationId < 0) {
+            lastAnimationId = 0;
+        }
+    }
+
     public PlayableSpriteAnimation(AbstractPlayableSprite sprite) {
         this.sprite = sprite;
     }

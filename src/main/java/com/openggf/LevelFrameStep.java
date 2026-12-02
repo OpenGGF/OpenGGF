@@ -14,6 +14,7 @@ import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame;
 import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.timing.HardwareServiceBoundary;
+import com.openggf.level.LevelControllerPoll;
 import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelForegroundPlane;
@@ -518,6 +519,7 @@ public final class LevelFrameStep {
                 }
                 wrapper.wrap("physics", spriteUpdate);
             }
+            if (phase == PlcLifecyclePhase.ORDINARY_LEVEL) LevelControllerPoll.finish(levelManager);
 
             LevelEventProvider fixedSlotEvents = context.levelEventProvider();
             if (!objectsFrozen && fixedSlotEvents != null) {
@@ -550,8 +552,11 @@ public final class LevelFrameStep {
                     levelManager.updateObjectPositionsPostPhysicsWithoutTouches(afterExecBeforePlacement, false);
                 }
             });
-        } else if (levelManager.getObjectManager() != null) {
-            levelManager.getObjectManager().advanceVblaCounter();
+        } else {
+            if (phase == PlcLifecyclePhase.ORDINARY_LEVEL) LevelControllerPoll.finish(levelManager);
+            if (levelManager.getObjectManager() != null) {
+                levelManager.getObjectManager().advanceVblaCounter();
+            }
         }
 
         // 4. Camera scroll + dynamic level events, in ROM order.

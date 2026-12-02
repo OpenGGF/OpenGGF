@@ -4,6 +4,7 @@ import com.openggf.game.AbstractLevelInitProfile;
 import com.openggf.game.InitStep;
 import com.openggf.game.InitialProcessSpritesLifecycle;
 import com.openggf.game.LevelLoadContext;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.game.SidekickSpawnOffset;
 import com.openggf.game.StaticFixup;
 import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
@@ -26,6 +27,7 @@ import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
         implements com.openggf.game.internal.LevelMotionPresentation, com.openggf.game.internal.QueuedPatternDmaPublication,
         com.openggf.game.internal.SpriteTablePublication,
+        com.openggf.game.internal.InitialLevelControllerPriming,
         com.openggf.game.internal.InitialLevelScrollPreparation,
         com.openggf.game.internal.NativeFreshLevelLoadProfile {
     private final Sonic3kLevelEventManager levelEventManager;
@@ -603,7 +605,17 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
             "S3K: SpawnLevelMainSprites_SpawnPlayers — Tails at player_pos - $20, +4 Y",
             () -> {
                 SidekickSpawnOffset offset = sidekickSpawnOffset();
-                GameServices.level().spawnSidekicks(offset.xOffset(), offset.yOffset());
+                var level = GameServices.level();
+                level.spawnSidekicks(offset.xOffset(), offset.yOffset());
+                var world = level.getWorldSession();
+                var sprites = GameServices.sprites();
+                var leader = sprites.getMainPlayable();
+                // Structural binding leaves start/continuation physics to the
+                // existing load owners. The first native writer sets the bank.
+                if (leader != null) PlayableSpriteInternalAccess.bindNativeSpeedOwner(leader, world);
+                for (var follower : sprites.getSidekicks()) {
+                    PlayableSpriteInternalAccess.bindNativeSpeedOwner(follower, world);
+                }
             });
     }
 

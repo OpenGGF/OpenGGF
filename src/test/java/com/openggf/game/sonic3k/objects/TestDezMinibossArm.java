@@ -137,6 +137,17 @@ class TestDezMinibossArm {
         f.parent.status=0x80; f.game.stepIdleFrames(1);
         assertFalse(f.manager.hasObjectStandingBit(player,arm)); assertFalse(player.isOnObject()); assertTrue(player.getAir());
     }
+
+    @Test
+    void balanceUsesTheArmAttributeWidthInsteadOfItsSolidExtent() {
+        var fixture = boot(-1);
+        fixture.game.stepIdleFrames(32);
+        var arm = fixture.manager.activeObjectsOfType(DezMinibossArm.class).getFirst();
+
+        assertEquals(0x18, arm.getBalanceWidthPixels(), "word_7EF70 initializes width_pixels");
+        assertEquals(0x23, arm.getSolidParams().halfWidth(), "loc_7EBF2 keeps the wider solid extent");
+    }
+
     private List<String> rows(Fixture f,int count) {
         var result=new ArrayList<String>();
         for(int i=0;i<count;i++) {

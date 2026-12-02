@@ -6,6 +6,7 @@ import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameOverExit;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.game.sonic3k.runtime.SszZoneRuntimeState;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.TestEnvironment;
@@ -13,6 +14,7 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Native terminal entry is tested independently of the incoming final fight. */
@@ -32,6 +34,38 @@ class TestS3kPostCredits {
         S3kEndingCoordinator.beginPostCredits(TestEnvironment.objectServices());
         var owner=GameServices.level().getObjectManager().activeObjectsOfType(S3kPostCreditsObjectInstance.class).getFirst();
         owner.update(0,fixture.sprite());return owner;
+    }
+
+    @Test void creditsQueueLogoBeforeTheTerminalBannerAppears() {
+        var config = SonicConfigurationService.getInstance();
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(13, 1).build();
+        var services = TestEnvironment.objectServices();
+        var state = S3kEndingCoordinator.state(services);
+        state.initializeProgress(7, 7);
+        S3kEndingCoordinator.beginCredits(services);
+        long firstCreditJob = GameServices.hardwareTiming().capture().nextOrdinals()
+                .getOrDefault(HardwareWorkKind.KOS_MODULE_QUEUE, 0L);
+
+        assertEquals(2, state.credits().routine());
+        assertFalse(S3kEndingCoordinator.updateCredits(services));
+        assertEquals(4, state.credits().routine());
+        var expected = List.of(S3kEndingResources.AND_KNUCKLES, S3kEndingResources.S3_BANNER);
+        assertEquals(expected, submittedModuleSources(firstCreditJob));
+
+        S3kEndingCoordinator.beginPostCredits(services);
+        var terminal = services.objectManager().activeObjectsOfType(S3kPostCreditsObjectInstance.class).getFirst();
+        terminal.update(0, fixture.sprite());
+        assertEquals(expected, submittedModuleSources(firstCreditJob), "banner consumes already-queued art");
+    }
+
+    private static List<Integer> submittedModuleSources(long firstOrdinal) {
+        return GameServices.hardwareTiming().capture().jobs().stream()
+                .filter(job -> job.handle().kind() == HardwareWorkKind.KOS_MODULE_QUEUE
+                        && job.handle().ordinal() >= firstOrdinal)
+                .map(job -> job.romSourceAddress())
+                .toList();
     }
     @Test void chaosKnucklesHoldsNativeBannerThenFadesAndRequestsSegaTitle(){
         var fixture=boot();var owner=start(fixture,7,0);

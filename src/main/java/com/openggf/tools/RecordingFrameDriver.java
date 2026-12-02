@@ -20,6 +20,7 @@ import com.openggf.game.TitleCardProvider;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame;
 import com.openggf.game.resources.PlcLifecyclePhase;
+import com.openggf.level.LevelControllerPoll;
 import com.openggf.level.LevelManager;
 import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -623,6 +624,10 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
                 bk2StartIndex > 0 ? movie.getFrame(bk2StartIndex - 1) : null;
     }
 
+    public Bk2Movie recordedMovie() {
+        return bk2Movie;
+    }
+
     public boolean hasBk2Movie() {
         return bk2Movie != null;
     }
@@ -645,7 +650,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
 
         LevelFrameResult result =
                 stepFrame(RecordedInputSnapshots.fromBk2(frameInput, previousInput), () -> {
-                    applyP1ActionPressEdge(currentBk2Index);
+                    applyLevelPollP1ActionPressEdge(currentBk2Index);
                     beforeGameplay.run();
                 }, true);
         if (result != LevelFrameResult.SETUP_ONLY) {
@@ -681,7 +686,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         LevelFrameResult result = stepFrame(
                 RecordedInputSnapshots.fromBk2(
                         driveInput, pollBaseline), () -> {
-                    applyP1ActionPressEdge(currentBk2Index - 1);
+                    applyLevelPollP1ActionPressEdge(currentBk2Index - 1);
                     beforeGameplay.run();
                 }, true);
         if (result != LevelFrameResult.SETUP_ONLY) {
@@ -690,6 +695,11 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         }
 
         return validationMask;
+    }
+
+    private void applyLevelPollP1ActionPressEdge(int bk2Index) {
+        // Fresh level assembly primes the pad before the first native poll.
+        if (!LevelControllerPoll.isPrimed(levelManager)) applyP1ActionPressEdge(bk2Index);
     }
 
     private void applyP1ActionPressEdge(int bk2Index) {

@@ -91,6 +91,37 @@ class TestS3kIczSwingingPlatformObject {
     }
 
     @Test
+    void slidingPlatformRetainsBothSolidChildrenAfterStopping() throws Exception {
+        var platform = new IczSwingingPlatformObjectInstance(new ObjectSpawn(
+                0x1200, 0x0700, Sonic3kObjectIds.ICZ_SWINGING_PLATFORM, 2, 0, false, 0));
+        var rider = mock(PlayableEntity.class);
+        Field phase = IczSwingingPlatformObjectInstance.class.getDeclaredField("phase");
+        phase.setAccessible(true);
+        for (Object value : phase.getType().getEnumConstants()) {
+            if (((Enum<?>) value).name().equals("SLIDING")) {
+                phase.set(platform, value);
+            }
+        }
+        setInt(platform, "xVel", 0x10);
+        setInt(platform, "slideAcceleration", -0x10);
+
+        platform.update(1, rider);
+
+        assertTrue(platform.isSolidFor(rider),
+                "loc_8AE62 still executes both solid children when the velocity sum equals zero");
+        assertEquals("SLIDING", ((Enum<?>) phase.get(platform)).name());
+        assertEquals(0x1200, platform.getX());
+
+        platform.update(2, rider);
+
+        assertEquals("STOPPED", ((Enum<?>) phase.get(platform)).name());
+        assertTrue(platform.isSolidFor(rider),
+                "loc_8AEA0 keeps the children and both solid callbacks active");
+        assertEquals(2, platform.getPieceCount());
+        assertEquals(0x1200, platform.getX());
+    }
+
+    @Test
     void hFlipMirrorsAdjustedUpperSolidPiece() {
         IczSwingingPlatformObjectInstance platform = new IczSwingingPlatformObjectInstance(
                 new ObjectSpawn(0x1200, 0x0700, Sonic3kObjectIds.ICZ_SWINGING_PLATFORM, 0, 1, false, 0));
@@ -107,8 +138,10 @@ class TestS3kIczSwingingPlatformObject {
         when(player.getXSpeed()).thenReturn((short) 0x1000);
 
         platform.onPieceContact(0, player, standingContact(), 0);
-        assertEquals(0x2B, platform.getPieceLandingHalfWidth(0),
-                "the armed child keeps its broad continued-contact window while its standing bit owns the rider");
+        assertEquals(0x20, platform.getPieceLandingHalfWidth(0),
+                "a fresh landing still reads the lower child width_pixels after arming");
+        assertEquals(0x2B, platform.getPieceParams(0).halfWidth(),
+                "the armed child still passes the wider d1 to SolidObjectFull");
         platform.update(1, player);
 
         assertEquals(0x1200, platform.getX(),
@@ -117,6 +150,8 @@ class TestS3kIczSwingingPlatformObject {
         platform.update(2, player);
 
         assertTrue(platform.getX() > 0x1200);
+        assertEquals(0x20, platform.getPieceLandingHalfWidth(0),
+                "swing movement leaves the lower child width_pixels intact");
         verify(player).setXSpeed((short) 0x0800);
         verify(player).setGSpeed((short) 0x0800);
     }

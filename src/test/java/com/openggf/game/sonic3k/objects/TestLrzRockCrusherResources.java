@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.Camera;
 import com.openggf.data.compression.KosinskiReader;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.S3kSpriteDataLoader;
@@ -11,12 +12,18 @@ import com.openggf.game.timing.HardwareServiceBoundary;
 import com.openggf.game.timing.HardwareTimingService;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.level.objects.ObjectServices;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.resources.KosinskiModuleQueue;
+import com.openggf.physics.ObjectTerrainUtils;
+import com.openggf.physics.TerrainCheckResult;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -38,6 +45,66 @@ class TestLrzRockCrusherResources {
         crusher.update(2, null);
         assertEquals(1, physical.queuedArchives().stream()
                 .filter(a -> a.archiveAddress() == 0x16F928).count());
+    }
+
+    @Test
+    void cleanupRestoresBothEnemyArchivesThroughTheGlobalQueue() throws Exception {
+        HeadlessTestFixture.builder().withZoneAndAct(9, 0).build();
+        var levelManager = GameServices.level();
+        var rom = TestEnvironment.objectServices().rom();
+        var camera = new Camera();
+        camera.setX((short) 0xE40);
+        camera.setY((short) 0x680);
+        var timing = new HardwareTimingService();
+        var coordinator = new S3kRuntimeArtCoordinator(timing);
+        var physical = new KosinskiModuleQueue();
+        var services = new TestObjectServices() {
+            @Override public S3kRuntimeArtCoordinator runtimeArtCoordinator() { return coordinator; }
+            @Override public HardwareTimingService hardwareTiming() { return timing; }
+        }.withIsolatedObjectManager().withCamera(camera).withRom(rom)
+                .withLevelManager(levelManager).withKosinskiModuleQueue(physical);
+        var crusher = new LrzRockCrusherObjectInstance(new ObjectSpawn(
+                0xE40, 0x700, 0x9C, 0, 0, false, 0));
+        crusher.setServices(services);
+        crusher.update(0, null);
+        camera.setMaxY(camera.getMaxYTarget());
+        camera.setX((short) crusher.cameraTargetX());
+        crusher.update(1, null);
+        assertEquals(2, crusher.routine());
+
+        try (var terrain = mockStatic(ObjectTerrainUtils.class)) {
+            terrain.when(() -> ObjectTerrainUtils.checkFloorDist(anyInt(), anyInt(), anyInt()))
+                    .thenReturn(new TerrainCheckResult(0, (byte) 0, 0));
+            crusher.update(2, null);
+        }
+        assertEquals(4, crusher.routine());
+
+        int tick = 3;
+        while (crusher.routine() != 8 && tick < 300) {
+            crusher.update(tick++, null);
+        }
+        assertEquals(8, crusher.routine());
+        for (int pass = 0; pass < 0x80; pass++) {
+            crusher.update(tick++, null);
+        }
+        assertEquals(0xBF, crusher.timer());
+        for (int pass = 0; pass < 0xBF; pass++) {
+            crusher.update(tick++, null);
+        }
+        assertFalse(crusher.isDestroyed());
+        assertEquals(List.of(0x16F928), physical.queuedArchives().stream()
+                .map(KosinskiModuleQueue.ArchiveState::archiveAddress).toList());
+        assertEquals(1, timing.pendingHandles().size());
+
+        crusher.update(tick, null);
+
+        assertTrue(crusher.isDestroyed());
+        assertEquals(List.of(0x16F928, 0x16F332, 0x16F4E4), physical.queuedArchives().stream()
+                .map(KosinskiModuleQueue.ArchiveState::archiveAddress).toList());
+        assertEquals(List.of(0xA5C0, 0xA240, 0xA600), physical.queuedArchives().stream()
+                .map(KosinskiModuleQueue.ArchiveState::destinationVramBytes).toList());
+        assertEquals(List.of(0x16F928, 0x16F332, 0x16F4E4), timing.pendingHandles().stream()
+                .map(coordinator.moduleQueue()::descriptor).map(d -> d.sourceAddress()).toList());
     }
 
     @Test void nativeQueueUploadsEveryPixelAndClaimsItsOwnPreparedJob() throws Exception {

@@ -36,12 +36,12 @@ historically; current campaign act certification pending.
 | --- | --- | --- |
 | ENTRY | `TestSonic3kMHZEvents.act2ScreenInitLoadsGreenSeasonForLowerEarlyStart` and autumn/gold start cases; incoming MHZ1 retains production fixed SST ownership. | Both real entry paths, player/camera/control and configuration cross-product. |
 | OBJECT | Shared MHZ traversal/badnik families plus act-specific end-arena supports/spikes. `TestS3kMhzCutsceneGraphRewind.mhz2LiftChildRestoresFreshWithCapturedPlayerReference` covers carried-player identity. | Act-specific placement/subtype coverage and native/team/donor interaction evidence. |
-| EVENT | Season-region transition/boundary cases in `TestSonic3kMHZEvents`; custom plane/art stages reviewed against `loc_5528A..loc_55486`. | Current live terrain/palette/event threshold and negative-authority evidence. |
+| EVENT | Season-region and custom terrain publication cases in `TestSonic3kMHZEvents`. `loc_5528A` submits chunks and blocks before the pattern archive. The initial layout copy leaves those assets unchanged until their queued work completes. | Current live terrain/palette/event threshold and negative-authority evidence. |
 | CAMERA | End-arena repeat/clamp, explicit object repeat participation and pillar scroll table are exercised by event cases. | Native and wide lock/containment/release, both visible edges, replay around changes. |
-| BOSS | `TestMhzBossObjects` checks initial camera gate, native palette/hit flash, weather-machine signals, rise/escape and `mhzEndBossGrabWaitTimerRequestsFlyingBatteryAndDeletesBoss`. | Current full encounter from controller input, allocation-pressure and phase breadth. |
+| BOSS | `TestMhzBossObjects` checks initial camera gate, native palette/hit flash, weather-machine signals, rise/escape and `mhzEndBossGrabWaitTimerRequestsFlyingBatteryAndDeletesBoss`. The dash-wait and fatal-hit walkoff cases cover both retained position fractions, retained pad held/press bits after rewind, and the explicit neutral write when the helper stops Sonic. | Current full encounter from controller input, allocation-pressure and phase breadth. |
 | LIFE | Fresh runtime resets and existing object recreation are component evidence only. | Checkpoint/death/restart, world reset/persistence and team restoration. |
-| LOAD | `act2BackgroundEventWaitsForEndBossSignalBeforeRestoreRedraw`, final redraw cleanup and FBZ request; ROM-backed layout/chunk/block/art pipeline reviewed historically. | Readiness/restore reconciliation and actual next playable FBZ state across breadth. |
-| REWIND | `TestS3kMhzEndBossGraphRewind.mhzEndBossInvisibleControllersRestoreFreshRelinkParentAndPreserveFlags`, visual/weather/head/spike/hit-proxy helpers and arena helper tests. | Full live graph/attack/hit/defeat replay, world mutation, camera and load spots. |
+| LOAD | `act2BackgroundEventWaitsForEndBossSignalBeforeRestoreRedraw`, final redraw cleanup and FBZ request. `endBossEnqueuesNativeBodyArchiveOnceAfterCameraAdmission` covers the body archive source, destination and admission gate. | Readiness/restore reconciliation and actual next playable FBZ state across breadth. |
+| REWIND | `TestS3kMhzEndBossGraphRewind.mhzEndBossInvisibleControllersRestoreFreshRelinkParentAndPreserveFlags`, visual/weather/head/spike/hit-proxy helpers and arena helper tests. `TestMhz1CutsceneObjects.mhz2OffscreenRetirementRestoresPaletteAndLeavesCarrierIndependent` covers switch retirement for both slot orders while the player carrier remains independent. | Full live graph/attack/hit/defeat replay, world mutation, camera and load spots. |
 | PRESENT | Normal/boss `SwScrlMhz` paths, season palette selection, ROM animation and custom arena visual helpers. | Current native references and rendered width-sensitive gameplay; tests of fields alone do not establish pixels. |
 | ROUTE | Headless final grab-wait completion requests FBZ1 with immediate level deactivation. | Direct and incoming representative production routes through all mandatory interactions. |
 | ORACLE | Original audit cites debris/child allocation, directional velocity, flicker and deferred deletion routines; source review identified no further Sonic/Tails feature gap. | Re-run applicable regressions with current evidence and honor trace exclusion. |
@@ -1627,3 +1627,13 @@ surface on the next pass. `TestS3kMhzMushroomCapRewind` exercises restored
 riders and bounce state. The standalone Sonic/Tails MHZ9 replay observes
 the corrected Tails support and launch. Broader route, donor/team, viewport
 and native pixel coverage remain open.
+## Upright capsule ending pose (2026-12-02)
+
+The capsule runs `Check_TailsEndPose` before its own solid pass and clears its
+body's push bits when it assigns the ending pose. The separately dispatched
+button retains its own push. `TestS3kUprightCapsuleEndingPose` seeds a real body
+latch, checks when Player 2 enters the pose, then runs the solid pass and
+verifies that Victory survives. The MHZ9 replay exercises the boss-to-capsule
+handoff from recorded input. MHZ5, MHZ6 and the Mushroom Hill zone slice are
+matched controls. The [trace record](../../../status/trace-frontier-log.md)
+contains the comparison counts and the remaining MHZ9 frontier.

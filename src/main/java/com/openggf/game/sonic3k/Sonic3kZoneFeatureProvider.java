@@ -1189,8 +1189,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
 
     @Override
     public void updateAfterObjectExecution(AbstractPlayableSprite player, int cameraX, int zoneIndex) {
-        if (player == null || player.getDead()
-                || (zoneIndex != Sonic3kZoneIds.ZONE_HCZ && zoneIndex != Sonic3kZoneIds.ZONE_ICZ)) {
+        if (player == null || player.getDead() || zoneIndex != Sonic3kZoneIds.ZONE_HCZ) {
             return;
         }
         var levelManager = GameServices.levelOrNull();
@@ -1198,16 +1197,9 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         if (GameServices.module().getLevelEventProvider()
                 instanceof Sonic3kLevelEventManager mgr) {
             mgr.ensureZoneRuntimeStateInstalled();
-            if (zoneIndex == Sonic3kZoneIds.ZONE_HCZ) {
-                var events = mgr.getHczEvents();
-                if (events != null) {
-                    events.updateSlideTerrainAfterPlayablePhysics(act, player);
-                }
-            } else {
-                var events = mgr.getIczEvents();
-                if (events != null) {
-                    events.updateSlideTerrainAfterPlayablePhysics(act, player);
-                }
+            var events = mgr.getHczEvents();
+            if (events != null) {
+                events.updateSlideTerrainAfterPlayablePhysics(act, player);
             }
         }
     }
