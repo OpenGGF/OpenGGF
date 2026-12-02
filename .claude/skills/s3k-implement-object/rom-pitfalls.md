@@ -2805,6 +2805,14 @@ it, and verify a later load observes the remembered state.
 every layout record at `docs/skdisasm/sonic3k.asm:37553-37696`; the Camera-Y
 loader sets bit 7 and writes `respawn_addr(a1)` at lines 37741-37758.
 
+When a break routine transforms a placed object into debris in its own
+slot, preserve the placement address until that fragment retires.
+`AIZLRZEMZRock_SpawnDebrisPieces` (sonic3k.asm:44561-44611) reuses the
+original slot. `Clear_SpriteRingMem` (sonic3k.asm:37988-38002) can clear
+the respawn bit through a live slot's address when entering a special
+stage. `Delete_Current_Sprite` (sonic3k.asm:36148-36164) clears only the
+slot, leaving the bit set if retirement occurs before entry.
+
 **Originating commit.** `<pending: S3K all-entry respawn persistence milestone>`.
 
 ---

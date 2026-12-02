@@ -126122,3 +126122,42 @@ With Java 25 and the verified ROM, 78 of 79 tests pass. The sole assertion is
 the remaining Tails handoff. The Sonic+Tails SOZ1, SOZ2 and AIZ opening traces,
 the forest-loop check, and the AIZ startup and decoding controls pass. There
 are zero execution errors and zero skips.
+
+## 2026-12-02 — Tails Full Chain AIZ rock return
+
+The first fragment of a breakable rock retains the placed slot and respawn
+address. `AIZLRZEMZRock_SpawnDebrisPieces` (`sonic3k.asm:44561-44611`)
+reuses the parent's slot. `Clear_SpriteRingMem` (`sonic3k.asm:37988-38002`)
+can clear the bit through a live fragment's address at special-stage
+entry. `Delete_Current_Sprite` (`sonic3k.asm:36148-36164`) leaves the
+bit set when the fragment retires before the entry.
+
+`TestS3kTailsFullChainRunChain` and its read-only observer clear all
+67,150 physics differences in segment 6 (`aiz_4`), starting with
+row 101 X `$193B/$1939`. They now see the giant-ring handoff at BK2
+row 32367 and reach HCZ. The earliest later comparison is segment 8
+(`aiz_5`) row 6633 animation `$13/$20`. Its first physics mismatch
+is row 7606 X `$4AF5/$4AF7`, with 1,561 physics differences. Segment 9
+(`hcz`) starts with Y `$0024/$0020`, reports 46,024 physics differences,
+and misses its giant-ring boundary. The recorded AIZ2 and AIZ4
+Sonic+Tails standalone failures retain their predecessor-dependent first
+errors and 1,204 and 1,421 groups, respectively, with identical differing
+frame and field pairs.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+  '-Dtest=TestS3kTailsFullChainRunChain,TestL8CampaignObservations#tailsLiveRockAndReturn,TestAizLrzRockPlayerParticipation,TestPersistentRespawnDestroyLatchRoundTrip,TestS3kSelfContainedTransientRewind,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsAiz4SegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestAiz2ForestRingCameraGeneration,TestS3kAizZoneSliceTraceReplay' \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dopenggf.surefire.reports=target/l8-campaign-rock/surefire \
+  -Dopenggf.trace.reports=target/l8-campaign-rock/trace test -B
+```
+
+The Java 25 qualification used `961236a6b8` with the authored Java
+patches to `792bc63d38`, L8 `1d63987af3` and `19239131da`, and the
+rock candidate. The observer was local to the qualification. Of 87
+tests, 83 pass. The two chain assertions and two parked standalone
+assertions account for all four failures. There are zero execution
+errors, skips or comparator warnings. All lifecycle, rewind and
+startup controls pass. The AIZ opening matches 2,290 rows and the
+full AIZ zone slice matches 26,041 rows. Maven took 2m38s after about
+34 minutes waiting for the machine and 223 seconds for Maven admission.
