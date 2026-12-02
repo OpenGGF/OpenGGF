@@ -513,6 +513,8 @@ under the matching area heading; see the
 - **Death Egg's Act 1 miniboss arms** can be rewound while falling as debris
   after the encounter ends.
 
+- **Mecha Sonic** uses the full V-blank counter to seed his attack choices.
+
 - **Knuckles in Sonic 3 & Knuckles** falls out of a glide when he rebounds
   from a successful boss hit, including the finishing hit.
 

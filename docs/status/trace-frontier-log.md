@@ -136527,3 +136527,20 @@ replay assertions as the parent. All nine AIZ/HCZ reports, the LBZ
 segment and the green LBZ slice were byte-identical to the parent.
 The FBZ plane, capsule, transition and rewind checks and all 61 required
 S3K cases passed. The run had zero execution errors and zero skips.
+
+### Mecha's longword RNG seed and Sky Sanctuary Act 2 inputs, 2026-12-02
+
+`loc_7B2DC` (sonic3k.asm:164276-164282) copies the full `V_int_run_count`
+to `RNG_seed`. The Mecha entry witness also exercises a counter with bit 31
+set. Both original SSZ2 tapes die on the verified ROM at input 2939, matching
+the engine with the width corrected. Controller-only replacements for both
+fights and the ending were verified on the same ROM from the power-on
+campaign inlet and the clock-aligned level-select inlet. The route's
+[qualification](../architecture/validation/levels/s3k-ssz-act2.md#full-mecha-seed-and-controller-only-route-qualification-2026-12-02)
+records the milestone rows and the scripted landing difference.
+
+With the published entry clock composed, HPZ3 reaches f2294 Tails mapping
+`$AD/$AF`, from f985 player Y speed `−$0400/$0000`. Its error groups fall
+from 287 to 15 in the full 3,937-row replay gate. The comparator counts
+3,791 rows on the parent and 3,774 with the corrected seed. It removes 55,516
+field/row mismatches and adds 3,014 starting at f2343.

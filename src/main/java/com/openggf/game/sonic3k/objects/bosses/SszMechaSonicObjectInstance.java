@@ -499,12 +499,10 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
 
     /** {@code loc_7B2DC} and, for act 1, {@code loc_7B308} and {@code loc_7B35A}. */
     private void runInit(int vIntRunCount) {
-        // move.l (V_int_run_count).w,(RNG_seed).w. Declared clock seed: the ROM reseeds the
-        // shared generator from the frame counter here, so the landing choice at loc_7B484 is a
-        // function of when the fight started. The clock this reads is V_int_run_count, not
-        // Level_frame_counter and not the executed-frame count.
+        // loc_7B2DC (sonic3k.asm:164276-164282) copies the full V_int_run_count
+        // longword into RNG_seed before the landing choice at loc_7B484.
         if (services().rng() != null) {
-            services().rng().seedFromFrameCounter(vIntRunCount);
+            services().rng().setSeed(Integer.toUnsignedLong(vIntRunCount));
         }
         super.state.hitCount = HIT_COUNT;
         collisionFlags = COLLISION_BY_FRAME[0];
