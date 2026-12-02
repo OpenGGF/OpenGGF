@@ -1,5 +1,7 @@
 package com.openggf.level.objects;
 
+import com.openggf.camera.Camera;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.mutators.PlayableAudioEvents;
 import org.junit.jupiter.api.AfterEach;
@@ -1130,6 +1132,52 @@ public class TestSolidObjectManager {
                 "S3K offscreen SolidObject_TestClearPush writes Walk to anim");
         assertEquals(1, player.getAnimationManager().captureRewindState().lastAnimationId(),
                 "the offscreen release writes Run to the adjacent prev_anim byte");
+    }
+
+    @Test
+    public void sonic3kDyingSolidPushReleasesWhenTheVerticalBoundsMiss() {
+        var module = new Sonic3kGameModule();
+        GameModuleRegistry.setCurrent(module);
+        int objectY = 100;
+        int halfHeight = 8;
+        var object = new ProfileBackedSolidObject(100, objectY,
+                SolidObjectParams.of(16, halfHeight, halfHeight),
+                SolidRoutineProfile.fullSolid(false, true, true));
+        var camera = new Camera(SonicConfigurationService.createStandalone());
+        var services = new TestObjectServices().withGameModule(module).withCamera(camera);
+        ObjectManager manager = buildManager(object, services);
+
+        var player = new TestPlayableSprite((short) 0, (short) 0);
+        player.useGameRules(GameRules.SONIC_3K);
+        player.setWidth(20);
+        player.setHeight(20);
+        player.setAir(false);
+        player.setXSpeed((short) 0x100);
+        player.setCentreX((short) 85);
+        player.setCentreY((short) 81);
+        manager.update(0, player, List.of(), 0, false, true, false);
+        assertTrue(manager.hasObjectPushingBit(player));
+
+        // Kill_Character leaves the object's push bit set. Dying rejects the
+        // overlapping solid, but a bounds miss reaches loc_1E0A2 first.
+        player.setDead(true);
+        player.setAir(true);
+        player.setPushing(false);
+        player.setAnimationId(0x18);
+        int firstOverlappingY = objectY - halfHeight - player.getYRadius() - 4;
+        player.setCentreX((short) 116); // SolidObjectFull2 includes the exact right edge.
+        player.setCentreY((short) firstOverlappingY);
+        manager.update(0, player, List.of(), 1, false, true, false);
+        assertEquals(0x18, player.getAnimationId());
+        assertTrue(manager.hasObjectPushingBit(player));
+
+        player.setCentreY((short) (firstOverlappingY - 1));
+        manager.update(0, player, List.of(), 2, false, true, false);
+        assertFalse(manager.hasObjectPushingBit(player));
+        assertEquals(0, player.getAnimationId());
+        assertEquals(1, player.getAnimationManager().captureRewindState().lastAnimationId());
+        assertEquals(firstOverlappingY - 1, player.getCentreY());
+        assertTrue(player.getDead());
     }
 
     @Test
@@ -2906,6 +2954,10 @@ public class TestSolidObjectManager {
     }
 
     private ObjectManager buildManager(ObjectInstance instance) {
+        return buildManager(instance, null);
+    }
+
+    private ObjectManager buildManager(ObjectInstance instance, ObjectServices services) {
         ObjectRegistry registry = new ObjectRegistry() {
             @Override
             public ObjectInstance create(ObjectSpawn spawn) {
@@ -2923,7 +2975,9 @@ public class TestSolidObjectManager {
             }
         };
 
-        ObjectManager objectManager = new ObjectManager(List.of(), registry, 0, null, null);
+        ObjectManager objectManager = services == null
+                ? new ObjectManager(List.of(), registry, 0, null, null)
+                : new ObjectManager(List.of(), registry, 0, null, null, null, services.camera(), services);
         objectManager.reset(0);
         objectManager.addDynamicObject(instance);
         return objectManager;

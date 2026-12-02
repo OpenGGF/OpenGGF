@@ -269,6 +269,10 @@ The [MGZ2 switch reset](../architecture/validation/levels/s3k-mgz-act2.md#switch
 covers the preparation and reload edges. The continuous Sonic+Tails run now
 admits Carnival Night and reaches the later IceCap admission boundary.
 
+The [HCZ2 solid contacts](../architecture/validation/levels/s3k-hcz2.md#dying-player-and-water-platform-contacts-2026-12-02)
+and [MGZ2 collapse-carrier edge pose](../architecture/validation/levels/s3k-mgz-act2.md#collapse-carrier-edge-pose-2026-12-02)
+have focused object tests and standalone Sonic+Tails replay comparisons.
+
 ## Shared act-reload shield ownership
 
 The 2026-11-02 shield continuity regression

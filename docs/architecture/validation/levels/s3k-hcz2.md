@@ -1392,3 +1392,18 @@ The Sonic+Tails HCZ4 replay checks the resulting Walk animation and the first
 two mapping frames after Tails lands. Camera, viewport and alternate team
 coverage retain the limits above.
 [Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-column-release-and-marble-garden-platform-order).
+
+## Dying player and water platform contacts (2026-12-02)
+
+`TestSolidObjectManager#sonic3kDyingSolidPushReleasesWhenTheVerticalBoundsMiss`
+checks Full2's inclusive X edge, its retained in-bounds push and the animation
+write on a vertical miss. The HCZ3 standalone comparison exercises the
+moving vertical block after L8's startup correction. Wider contact families
+and alternate team coverage retain the limits above.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-solid-contact-and-marble-garden-collapse-pose).
+
+`TestHczEndBossWaterColumnControlPolicy` exercises the rising platform's
+positive-control landing, the later spray throw, and the final active pass
+on either descent or defeat. `TestS3kHczEndBossGraphRewind` checks the exact
+restored spray-to-platform reference. The HCZ4 standalone segment matches
+the positive-control landing and the defeat throw.

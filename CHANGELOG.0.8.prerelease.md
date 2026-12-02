@@ -379,9 +379,12 @@ under the matching area heading; see the
   on the correct frame, so rolling Tails lands at the original height. The
   water column can lift Super Sonic and players with the invincibility power
   once their hurt timer has expired. A throw leaves the player free to switch
-  out of Roll on landing. Saved returns reserve the title card's
-  object slots before placement, and spinning columns use their original
-  anchor to retire. This preserves bridge and wall contact order.
+  out of Roll on landing. The platform still seats players under positive
+  object control before the spray runs, and the spray throws both players
+  on the boss-defeat pass. A dying player's old pushing pose clears when
+  a solid block moves beyond its contact bounds. Saved returns reserve the
+  title card's object slots before placement, and spinning columns use their
+  original anchor to retire. This preserves bridge and wall contact order.
 
 - **Hydrocity Act 2 cutscene exit:** Knuckles uses the previous render pass to
   leave the scene. Two gradual camera workers restore the vertical and
@@ -403,6 +406,9 @@ under the matching area heading; see the
   new layout loads, so its trigger platforms wait for their own switches.
   Adjacent trigger platforms resolve contact in live object order, so the
   side contact only sets pushing after the player has landed.
+
+- **Marble Garden Act 2 collapse:** Tails keeps his Wait pose at the edge of a
+  falling rock carrier.
 
 - **Frame interpolation background continuity:** vertical camera movement no longer
   mistakes parallax band crossings for horizontal teleports. The previous frozen

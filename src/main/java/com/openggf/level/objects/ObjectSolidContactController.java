@@ -1011,7 +1011,7 @@ public final class ObjectSolidContactController {
                     : null;
         }
         if (player.getDead()) {
-            clearDyingPlayerNativeSolidPush(player, instance);
+            clearDyingPlayerNativeSolidPush(player, instance, registers);
             if (!clearDeadPlayerStaleStandingBit(player, instance)) {
                 clearDeadPlayerOffscreenPush(player, instance);
             }
@@ -3419,13 +3419,14 @@ public final class ObjectSolidContactController {
         }
     }
 
-    private void clearDyingPlayerNativeSolidPush(PlayableEntity player, ObjectInstance instance) {
+    private void clearDyingPlayerNativeSolidPush(PlayableEntity player, ObjectInstance instance,
+            SolidEntryRegisters registers) {
         var initialDispatch = InitialObjectDispatchController.currentReservation(objectManager);
         var services = objectManager.services();
         var module = services == null ? null : services.gameModule();
         var policy = module == null ? null : module.getGameService(
                 com.openggf.game.internal.DyingSolidPushPolicy.class);
-        if (policy == null || !policy.clearsPushOnDyingSolidPass()
+        if (policy == null || !contactState.hasObjectPushingBit(player, instance)
                 || !(instance instanceof SolidObjectProvider provider)) return;
         var profile = InitialObjectDispatchController.afterCallback(initialDispatch, provider.getSolidRoutineProfile());
         if (profile.topSolidOnly() || profile.monitorSolidity()
@@ -3434,9 +3435,16 @@ public final class ObjectSolidContactController {
                 || !InitialObjectDispatchController.afterCallback(initialDispatch, provider.isSolidFor(player))
                 || suppressesSolidPassThisFrame(instance, player)
                 || shouldSkipOffscreenSidekickFullSolid(player, instance, profile)) return;
+        if (!policy.clearsPushOnDyingSolidPass()
+                && !(policy.checksFullSolidBoundsBeforeDyingRejection()
+                    && missesDyingFullSolidBounds(player, instance, provider, profile, registers))) {
+            return;
+        }
         // S1 Solid_Collision takes Solid_NoCollision in REV00, even on-screen;
         // REV01 takes Solid_Debug and leaves the push latch untouched
         // (_incObj/sub SolidObject.asm:185-190,253-263; FixBugs=0).
+        // S3K Full2's bounds miss branches to the same kind of release, at
+        // loc_1E0A2 (sonic3k.asm:41557-41568).
         if (contactState.clearObjectPushingBit(player, instance)) {
             publishSolidPushReleaseAnimationWord(player, instance);
             player.setPushing(false);
@@ -3445,6 +3453,43 @@ public final class ObjectSolidContactController {
                 InitialObjectDispatchController.requireCurrent(initialDispatch);
             }
         }
+    }
+
+    private boolean missesDyingFullSolidBounds(PlayableEntity player, ObjectInstance instance,
+            SolidObjectProvider provider, SolidRoutineProfile profile, SolidEntryRegisters registers) {
+        // SolidObjectFull2_1P takes the standing branch first (sonic3k.asm:41110-41129).
+        if (!profile.bypassesOffscreenSolidGate() || !profile.inclusiveRightEdge()
+                || provider instanceof MultiPieceSolidProvider
+                || contactState.hasObjectStandingBit(player, instance)
+                || contactState.isPlayerRiding(player, instance)) {
+            return false;
+        }
+        var initialDispatch = InitialObjectDispatchController.currentReservation(objectManager);
+        SolidObjectParams params = registers.params(
+                InitialObjectDispatchController.afterCallback(initialDispatch, provider.getSolidParams()));
+        if (params == null) {
+            return false;
+        }
+        boolean retainedPosition = InitialObjectDispatchController.afterCallback(initialDispatch,
+                provider.usesPreUpdatePositionForSolidContact(player));
+        int anchorX = InitialObjectDispatchController.afterCallback(initialDispatch,
+                retainedPosition ? instance.getPreUpdateX() : instance.getX()) + params.offsetX();
+        int anchorY = InitialObjectDispatchController.afterCallback(initialDispatch,
+                retainedPosition ? instance.getPreUpdateY() : instance.getY()) + params.offsetY();
+
+        // SolidObject_cont tests its word X and masked Y before the dying
+        // routine check at loc_1DFFE (sonic3k.asm:41439-41487).
+        int halfWidth = params.halfWidth();
+        if (((player.getCentreX() - anchorX + halfWidth) & 0xFFFF) > 2 * halfWidth) {
+            return true;
+        }
+        int deltaY = player.getCentreY() - anchorY;
+        if (isReverseGravityActive(player)) {
+            deltaY = -deltaY;
+        }
+        int top = params.airHalfHeight() + player.getYRadius();
+        int bottom = params.airHalfHeight() + getSolidTopYRadius(player);
+        return ((deltaY + 4 + top) & 0xFFF) >= top + bottom;
     }
 
     private void clearDeadPlayerOffscreenPush(PlayableEntity player, ObjectInstance instance) {

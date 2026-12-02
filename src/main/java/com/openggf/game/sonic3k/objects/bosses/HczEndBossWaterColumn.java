@@ -12,8 +12,8 @@ import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.RewindRecreateContext;
+import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
-import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.boss.AbstractBossChild;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -84,7 +84,7 @@ import java.util.logging.Logger;
  * <p>Solid top: ROM uses SolidObjectTop with d1=0x1F, d2=0x0C, d3=0x0C.
  *
  * <p>Suction (sub_6B9AC): horizontal push at 0x20000 subpixels when player is
- * below water level + 8 and near column X. Applied by spray child, replicated here.
+ * below water level + 8 and near column X. Applied by the spray child in its own slot.
  *
  * <p>Grab (sub_6B9E2): player within Y-zone table (word_6BAC2) and 32px H —
  * lock object_control, forced float animation.
@@ -328,19 +328,27 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
             return;
         }
 
-        if (boss.isDefeatSignal() && routine != ROUTINE_DETACHED_FALL) {
-            beginDefeatDetach(player);
-        }
-
+        int entryRoutine = routine;
         switch (routine) {
             case ROUTINE_INIT     -> updateInit();
             case ROUTINE_ANIMATE  -> updateAnimate();
             case ROUTINE_RISE     -> updateRiseDescend(player);
-            case ROUTINE_HOLD     -> updateHold(player);
+            case ROUTINE_HOLD     -> updateHold();
             case ROUTINE_DESCEND  -> updateRiseDescend(player);
             case ROUTINE_PLATFORM -> updatePlatform(player);
             case ROUTINE_DETACHED_FALL -> updateDetachedFall();
             default               -> { }
+        }
+
+        if (entryRoutine != ROUTINE_PLATFORM && entryRoutine != ROUTINE_DETACHED_FALL) {
+            if (solidActive) {
+                checkpointAll();
+            }
+            // HCZEndBossPlatform_Main resolves SolidObjectTop before checking
+            // defeat (sonic3k.asm:141154-141164). The fall starts on the next dispatch.
+            if (boss.isDefeatSignal()) {
+                beginDefeatDetach(player);
+            }
         }
     }
 
@@ -458,7 +466,7 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
     }
 
     private void spawnWaterSprayChild() {
-        spawnChild(() -> new HczEndBossWaterSprayChild(boss));
+        spawnChild(() -> new HczEndBossWaterSprayChild(boss, this));
     }
 
     // =========================================================================
@@ -492,11 +500,6 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
 
         // Solid platform active during rise/descend
         solidActive = true;
-
-        // Suction (replicated from spray child sub_6B9AC + sub_6B9E2)
-        if (risingAtEntry) {
-            applySuction(player);
-        }
     }
 
     /**
@@ -579,7 +582,7 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
      * ROM loc_6B336: Animate_Raw. Check boss $38 bit 3 (propellerActive).
      * If set → hold. If clear → transition to DESCEND (loc_6B34A).
      */
-    private void updateHold(PlayableEntity player) {
+    private void updateHold() {
         // Track turbine position
         currentX = turbine.getCurrentX();
         xFixed = currentX << 8;
@@ -589,11 +592,6 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
         tickColumnAnimation();
 
         solidActive = true;
-
-        // HCZEndBossColumn_Idle runs its last interaction, then observes
-        // the parent's release bit on this pass (sonic3k.asm:141297-141310).
-        // The next pass is ReleaseMove and performs no player interaction.
-        applySuction(player);
 
         // Check boss propeller state (ROM: btst #3,$38(a1))
         if (!boss.isPropellerActive()) {
@@ -609,9 +607,6 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
             if (boss.getState().xVel < 0) {
                 xVel = -xVel;
             }
-
-            // ROM loc_6BB1E: release any grabbed players on descent start
-            releaseAllGrabbedPlayers(player);
 
             LOG.fine("HCZ Water Column: propeller stopped, entering DESCEND");
         }
@@ -633,6 +628,7 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
      */
     private void updatePlatform(PlayableEntity player) {
         solidActive = true;
+        checkpointAll(getX());
         tickColumnAnimation();
 
         platformWait--;
@@ -652,11 +648,7 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
     private void beginDefeatDetach(PlayableEntity player) {
         routine = ROUTINE_DETACHED_FALL;
         solidActive = false;
-        xVel = 0;
         yVel = 0x100;
-        xFixed = currentX << 8;
-        yFixed = currentY << 8;
-        releaseAllGrabbedPlayers(player);
         displaceRidingPlayers(player);
     }
 
@@ -706,47 +698,53 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
     // =========================================================================
 
     /**
-     * ROM: the spray child calls sub_6B9E2 (grab/carry), sub_6B9AC (horizontal
-     * suction), and sub_6B916 (animation update) each frame.
-     * We replicate the grab/carry and suction here inline.
+     * HCZEndBossColumn_Idle (sonic3k.asm:141296-141310) runs in its own slot
+     * after the solid call in HCZEndBossPlatform_Main (sonic3k.asm:141154-141164).
+     * It uses the position retained by the spray and the parent's live height.
      */
-    private void applySuction(PlayableEntity player) {
-        // Spray Y position for grab zone calculations
-        int sprayY = getSprayY();
+    boolean updateSprayPlayers(PlayableEntity player, int sprayX, int sprayY) {
+        applySuction(player, sprayX, sprayY);
+        if (!isWaterChildShutdownActive()) {
+            return false;
+        }
+        releaseAllGrabbedPlayers(player);
+        return true;
+    }
 
+    private void applySuction(PlayableEntity player, int sprayX, int sprayY) {
         NativePlayerSlots slots = nativePlayerSlots(player);
         // HCZEndBossColumn_ProcessPlayers retains the selected range pointer;
         // PushHeldPlayer consumes one word even when its top check releases P1
         // (sonic3k.asm:141861-141874,141920-141925). FixBugs=0 retains that
         // P2 range shift; independently resetting the range would fix the ROM bug.
         boolean consumedRangeWord = slots.p1() != null
-                && applyGrabAndCarry(slots.p1(), 0, sprayY, 0);
+                && applyGrabAndCarry(slots.p1(), 0, sprayX, sprayY, 0);
         if (slots.p2() != null) {
-            applyGrabAndCarry(slots.p2(), 1, sprayY, consumedRangeWord ? 1 : 0);
+            applyGrabAndCarry(slots.p2(), 1, sprayX, sprayY, consumedRangeWord ? 1 : 0);
         }
         // HCZEndBossColumn_PushPlayersFromWater initializes d2 once, then
         // retains each negation across P1/P2 (sonic3k.asm:141825-141854).
         int displacement = 2;
         if (slots.p1() != null) {
-            displacement = applySuctionTo(slots.p1(), displacement);
+            displacement = applySuctionTo(slots.p1(), sprayX, displacement);
         }
         if (slots.p2() != null) {
-            applySuctionTo(slots.p2(), displacement);
+            applySuctionTo(slots.p2(), sprayX, displacement);
         }
         for (AbstractPlayableSprite extension : extendedParticipants(player, slots)) {
-            applyGrabAndCarry(extension, -1, sprayY, 0);
-            applySuctionTo(extension, 2);
+            applyGrabAndCarry(extension, -1, sprayX, sprayY, 0);
+            applySuctionTo(extension, sprayX, 2);
         }
     }
 
     /** Native d2 is an in/out displacement, including on the equality path. */
-    private int applySuctionTo(AbstractPlayableSprite sprite, int displacement) {
+    private int applySuctionTo(AbstractPlayableSprite sprite, int sprayX, int displacement) {
         // HCZEndBossColumn_PushPlayerFromWater (sonic3k.asm:141841-141854):
         // skipped participants leave d2 unchanged; only x > column negates it.
         if (sprite.isObjectControlled() || sprite.getCentreY() <= getWaterLevelY() + 8) {
             return displacement;
         }
-        if (sprite.getCentreX() > currentX) {
+        if (sprite.getCentreX() > sprayX) {
             displacement = -displacement;
         }
         sprite.shiftX(displacement);
@@ -758,7 +756,7 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
      *
      * <p>Flow:
      * <ol>
-     *   <li>If boss defeated → release (sub_6BB02)</li>
+     *   <li>If the platform has detached on defeat, throw either native player.</li>
      *   <li>If player dead/dying or invulnerable → displace off + clear</li>
      *   <li>If player NOT object-controlled → range check → initial grab (sub_6BADA)</li>
      *   <li>If player IS object-controlled AND is grabbed by us → carry (loc_6BA6C)</li>
@@ -766,15 +764,16 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
      *       Otherwise push toward center, apply velocity, move up 2px.</li>
      * </ol>
      *
-     * @param isPlayer1 true for main player, false for sidekick
+     * @param playerIndex native player slot, or -1 for an engine extension
      * @param sprayY    precomputed spray Y position for this frame
      */
-    private boolean applyGrabAndCarry(AbstractPlayableSprite sprite, int playerIndex, int sprayY, int rangeWordOffset) {
+    private boolean applyGrabAndCarry(AbstractPlayableSprite sprite, int playerIndex, int sprayX, int sprayY, int rangeWordOffset) {
         boolean isGrabbed = isGrabbed(sprite, playerIndex);
 
-        // ROM: btst #7,status(a3) — if boss defeated, release
-        if (boss.isDefeatSignal()) {
-            if (isGrabbed) {
+        // HCZEndBossColumn_ProcessPlayer tests the platform's status bit 7
+        // before checking hurt, routine or grab (sonic3k.asm:141879-141890).
+        if (routine == ROUTINE_DETACHED_FALL) {
+            if (playerIndex >= 0 || isGrabbed) {
                 releasePlayer(sprite, playerIndex);
             }
             return false;
@@ -809,7 +808,7 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
                 return false;
             }
             // We own this player — go to carry logic (loc_6BA6C)
-            doCarry(sprite, playerIndex, sprayY, rangeWordOffset);
+            doCarry(sprite, playerIndex, sprayX, sprayY, rangeWordOffset);
             return true;
         }
 
@@ -831,7 +830,7 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
 
         // ROM: x range check: sub.w d2,d0; addi.w #$10,d0; cmpi.w #$20,d0
         int spriteX = sprite.getCentreX();
-        int hDist = currentX - spriteX + GRAB_H_DIST;
+        int hDist = sprayX - spriteX + GRAB_H_DIST;
         if (hDist < 0 || hDist >= (GRAB_H_DIST * 2)) {
             return false;
         }
@@ -840,7 +839,7 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
         doInitialGrab(sprite, playerIndex);
 
         // Immediately enter carry logic this frame (ROM falls through to loc_6BA6C)
-        doCarry(sprite, playerIndex, sprayY, rangeWordOffset);
+        doCarry(sprite, playerIndex, sprayX, sprayY, rangeWordOffset);
         return true;
     }
 
@@ -907,7 +906,7 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
      *   subq.w #2,y_pos(a2)
      * </pre>
      */
-    private void doCarry(AbstractPlayableSprite sprite, int playerIndex, int sprayY, int rangeWordOffset) {
+    private void doCarry(AbstractPlayableSprite sprite, int playerIndex, int sprayX, int sprayY, int rangeWordOffset) {
         int idx = Math.min(segmentCount, GRAB_ZONES.length - 1);
         int spriteY = sprite.getCentreY();
 
@@ -920,7 +919,7 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
 
         // ROM: horizontal distance check — release if outside ±$12
         int spriteX = sprite.getCentreX();
-        int hDist = spriteX - currentX;  // ROM: sub.w x_pos(a0),d0
+        int hDist = spriteX - sprayX;  // ROM: sub.w x_pos(a0),d0
         if (hDist <= -CARRY_H_RANGE || hDist >= CARRY_H_RANGE) {
             releasePlayer(sprite, playerIndex);
             return;
@@ -1104,8 +1103,12 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
     private record NativePlayerSlots(AbstractPlayableSprite p1, AbstractPlayableSprite p2) {
     }
 
-    /** Compute the spray child's Y position for this frame. */
-    private int getSprayY() {
+    int getSprayHeight() {
+        return segmentCount;
+    }
+
+    /** Refresh the spray Y after its interaction when the parent's height changes. */
+    int getSprayY() {
         int waterY = getWaterLevelY();
         int offsetIdx = Math.min(segmentCount, SPRAY_Y_OFFSETS.length - 1);
         return waterY + SPRAY_Y_OFFSETS[offsetIdx];
@@ -1146,8 +1149,20 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
     }
 
     @Override
+    public boolean allowsObjectControlledSolidContacts() {
+        // loc_1E45A tests the sign of object_control (sonic3k.asm:42044-42060).
+        // The spray's positive control byte still permits a fresh platform landing.
+        return true;
+    }
+
+    @Override
     public boolean isTopSolidOnly() {
         return true;
+    }
+
+    @Override
+    public SolidExecutionMode solidExecutionMode() {
+        return SolidExecutionMode.MANUAL_CHECKPOINT;
     }
 
     @Override

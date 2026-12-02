@@ -251,3 +251,12 @@ landing pass. The Sonic+Tails standalone segment and the older zone slice
 exercise the two orders on their original movies. Other layout, team and
 viewport combinations retain the limits above.
 [Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-column-release-and-marble-garden-platform-order).
+
+## Collapse-carrier edge pose (2026-12-02)
+
+`TestSonic3kMgz2CollapseEvents` covers the shared edge-balance rule on the
+collapsing carrier and its existing delete threshold. The original
+Sonic+Tails standalone movie checks Wait on the carrier. Continuous
+campaign timing and the wider route, team and viewport obligations remain
+open.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-solid-contact-and-marble-garden-collapse-pose).

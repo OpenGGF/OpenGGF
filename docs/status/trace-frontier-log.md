@@ -126050,3 +126050,54 @@ for this handoff. Runtime timing authority remains with the dedicated port.
 
 Reports are under `target/l2-hcz4-mgz-contacts-reports` and
 `target/l2-hcz4-mgz-contacts-traces`.
+
+## 2026-12-02 — Hydrocity solid contact and Marble Garden collapse pose
+
+Hydrocity's rising end-boss platform calls `SolidObjectTop` before the
+separate spray child executes `HCZEndBossColumn_Idle`
+(sonic3k.asm:141154-141164,141296-141310). `loc_1E45A`
+(sonic3k.asm:42044-42060) permits a new landing with positive object control.
+At HCZ4 frame 2054, the platform seats Sonic at `$0768` before the spray
+tests its top bound and throws him. The platform resolves its last solid
+contact before its defeat handoff. The spray tests its own platform's
+defeat flag before either player's hurt or capture state, then applies
+water pressure once more. The fall and spray release begin on the next
+dispatch. `HCZEndBossPlatform_CheckParentDefeated`
+(sonic3k.asm:142126-142134), `HCZEndBossColumn_ProcessPlayer`
+(sonic3k.asm:141879-141890) and `HCZEndBossColumn_ThrowPlayer`
+(sonic3k.asm:141976-141982) own these writes.
+
+With L8's startup correction, the HCZ3 replay reaches frame 1413,
+where the vertical hurt block retains a push latch from before Tails
+died. Native `SolidObject_cont` (sonic3k.asm:41439-41487) checks
+the word X and masked Y bounds before its dying routine gate. At the
+first out-of-bounds row, `loc_1E0A2` (sonic3k.asm:41557-41568)
+clears the latch and writes the Walk/Run word. The existing mapping
+mismatch at frame 1416 becomes the first residual.
+
+Marble Garden's falling carrier sets its status sign bit at `loc_51818`
+(sonic3k.asm:107007-107016). Tails publishes Wait before the sign test
+in `loc_14A16` (sonic3k.asm:27847-27872), which skips the edge-balance
+check. The standalone replay has the same V-int count as the original
+movie at both frames 28339 and 28615. The continuous campaign's
+interrupt-masked rows remain a dedicated hardware-timing finding.
+
+Matched standalone comparisons:
+
+| Replay | Parent first difference | Candidate first difference | Compared rows | Groups | Field and row pairs removed / added |
+| --- | --- | --- | ---: | ---: | ---: |
+| `TestS3kSonicTailsHcz4SegmentTraceReplay` | f2054 X `$40D8/$40D9` | f2438 mapping `$97/$96` | 3542 / 3687 | 239 → 51 | 14513 / 0 |
+| `TestS3kSonicTailsHcz3SegmentTraceReplay` with L8's startup patch | f1413 Tails animation `$00/$18` | f1416 mapping `$07/$08` | 5386 / 5393 | 10 → 15 | 154 / 0 |
+| `TestS3kSonicTailsMgzSegmentTraceReplay` | f28615 Tails animation `$05/$06` | f29755 Tails X `$3D14/$3D16` | 30814 / 30973 | 108 → 106 | 26 / 0 |
+
+On the plain lane parent HCZ3 first differs at f210 on Sonic Y
+`$068A/$068B`. L8's separately delivered startup correction is a
+measurement dependency for the HCZ3 bounds witness.
+
+The named Java 25 selection under `-Ptrace-segments,trace-replay` passed
+223 of 228 tests. The five comparison assertions are the three listed
+residuals, HCZ2 at frame 9021 and the maintained Hydrocity slice at
+frame 10532. The latter two reports are identical to their parents.
+The maintained Marble Garden slice and release replay, campaign prefix,
+reference closure, object and rewind checks, and all 60 S3K keep-green
+cases passed. All tests ran with zero skips and execution errors.
