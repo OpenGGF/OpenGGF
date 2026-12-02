@@ -411,6 +411,8 @@ under the matching area heading; see the
   timer edges publish through a game-neutral handler lifecycle; real-intro and
   independent last-offset rewind witnesses cover the publication boundaries.
 
+- S3K headless capture and route planning preserve the camera set by the
+  native level load before player placement.
 - **Sonic 3 & Knuckles** places solo Tails four pixels below the ROM
   start-table position when assembling a fresh level.
 - **Mushroom Hill Act 2** keeps its entry camera bound until the title
