@@ -75,7 +75,23 @@ public final class FbzWireCageObjectInstance extends AbstractObjectInstance impl
                 updateHorizontal(player, index);
             }
         }
-        if (!isOnScreen(0x180) && !anyHeld()) setDestroyedByOffscreen();
+    }
+
+    @Override
+    public boolean checksOutOfRangeAfterRoutine() {
+        return true;
+    }
+
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        return true;
+    }
+
+    @Override
+    public boolean isCustomOutOfRange(int cameraX) {
+        // Delete_Sprite_If_Not_In_Range (sonic3k.asm:37341-37358) uses
+        // the coarse horizontal window after both player passes.
+        return isCoarseXOutOfRange(spawn.x(), cameraX, coarseXCullRange());
     }
 
     private static int playerArtEnd(AbstractPlayableSprite player) {
@@ -253,7 +269,6 @@ public final class FbzWireCageObjectInstance extends AbstractObjectInstance impl
         if(objectManager!=null)objectManager.releaseRidingObject(p,this);
     }
 
-    private boolean anyHeld() { for(int i=0;i<participants.size();i++)if(participants.flag(i,2))return true;return false; }
     int rangePixels() { return rangePixels; }
     boolean verticalMode() { return verticalMode; }
     ObjectPlayerParticipationPolicy participationPolicy() {

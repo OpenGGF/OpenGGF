@@ -529,6 +529,26 @@ class TestFbzWireCages {
                 "Obj_FBZWireCageStationary also occupies ROM bank $0003");
     }
 
+    @Test
+    void wireCageKeepsItsSlotWhenTheCameraMovesVerticallyAway() {
+        TestSprite primary = new TestSprite("sonic");
+        var cage = new FbzWireCageObjectInstance(spawn(0x6F, 0xA6));
+        cage.setServices(new PlayersServices(primary, List.of()));
+
+        com.openggf.level.objects.AbstractObjectInstance.updateCameraBounds(
+                0x0F80, 0x0A80, 0x10C0, 0x0B60, 0);
+        try {
+            cage.update(0, primary);
+            assertFalse(cage.isDestroyed());
+            assertTrue(cage.checksOutOfRangeAfterRoutine());
+            assertTrue(cage.usesCustomOutOfRangeCheck());
+            assertFalse(cage.isCustomOutOfRange(0x0F80));
+            assertTrue(cage.isCustomOutOfRange(0x1300));
+        } finally {
+            com.openggf.level.objects.AbstractObjectInstance.resetCameraBoundsForTests();
+        }
+    }
+
     @ParameterizedTest
     @CsvSource({
             "0x72, NONE, false",

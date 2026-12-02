@@ -818,3 +818,12 @@ Player 2 height window and standing bit after a changed Player 1 pose,
 the unchanged-pose height limit, and the negative object-control
 rejection. The Sonic+Tails segment observes Player 2's capture,
 despawn, and re-entry.
+
+## Wire cage horizontal lifetime (2026-12-02)
+
+`TestFbzWireCages#wireCageKeepsItsSlotWhenTheCameraMovesVerticallyAway`
+checks the lifetime with an empty cage outside the vertical viewport.
+`Delete_Sprite_If_Not_In_Range` (sonic3k.asm:37341-37358) tests the coarse
+horizontal distance after player processing. The replay moves the camera
+far enough vertically to exercise the retained cage and Sonic's return
+into its capture range.

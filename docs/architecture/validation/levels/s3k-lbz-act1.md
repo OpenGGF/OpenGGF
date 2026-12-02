@@ -163,3 +163,11 @@ continued rider. `loc_25FFE` (sonic3k.asm:51743-51761) calls
 the rider latched, and a subsequent visible pass checks the collision
 width again. The Sonic+Tails segment observes the offscreen secondary
 rider.
+
+## Super ring clock during cup ejection (2026-12-02)
+
+`TestSonic3kSuperStateRewind#ordinarySuperRingClockWaitsThroughTheHurtLandingPass`
+checks that an active Super form retains its ring counter during a hurt
+dispatch. `loc_122BE` (sonic3k.asm:24479-24506) omits ordinary powered
+control, including when that pass lands. The live Sonic+Tails segment
+covers the cup's ejection and the ring count before normal control resumes.

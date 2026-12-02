@@ -859,3 +859,13 @@ level-event order. `LevelLoop` (sonic3k.asm:7916-7932) samples the
 pre-slide inertia during `DeformBgLayer`. The water handler's tail
 then calls the IceCap slide routine, which publishes the updated
 inertia for the next player dispatch.
+
+## Path-follow platform input gate (2026-12-02)
+
+`TestS3kIczPathFollowPlatformObject#pushContactWithoutHorizontalInputResetsTheActivationCounter`
+separates the platform's retained push contact from the current pad
+input. `loc_89FF2` (sonic3k.asm:187535-187550) clears the activation
+counter if Player 1 releases both horizontal directions. After a new
+full hold, the stock direction check starts movement away from the
+nearest native player. The Sonic+Tails segment exercises the released
+input at a still-active side contact.

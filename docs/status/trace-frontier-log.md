@@ -126126,3 +126126,63 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dopenggf.trace.reports=target/trace-l11-next-full \
   -Dtrace.print.summary=true test -B
 ```
+
+## 2026-12-02 — L11 path platform input, Super hurt clock and wire cage lifetime
+
+The IceCap path-follow platform begins moving after the retained push
+and the horizontal pad have both qualified for 16 dispatches.
+`loc_89FF2` (sonic3k.asm:187535-187550) clears the counter without
+horizontal input. In the earlier report, the platform moved from
+($56D0,$042E) to ($56CF,$042F) at frame 7336 while Sonic stood still,
+breaking the side contact. The object-local input gate keeps the
+platform parked and retains the matching push pose.
+
+After the Launch Base cup ejection, Sonic enters the hurt dispatch at
+`loc_122BE` (sonic3k.asm:24479-24506). That dispatch bypasses
+`SonicKnux_SuperHyper`, including the pass that lands. The previous
+engine advanced the Super clock from 2 through 0 and drained a ring
+on frame 3403. The S3K controller now preserves the counter across the
+hurt pass and continues its palette work.
+
+Flying Battery's wire cage finishes its player updates with
+`Delete_Sprite_If_Not_In_Range` (sonic3k.asm:37341-37358). That tail
+tests coarse horizontal distance. At frame 16063, the native cage
+still occupies slot 11 after Sonic and the camera travel below it.
+Sonic re-enters its capture window and reaches ($0A18,$05EC).
+The engine now retains the cage over that vertical excursion.
+
+| Replay | Prior first error | Candidate first error | Grouped errors | Compared / planned rows | Field/row pairs removed / added |
+| --- | --- | --- | --- | --- | --- |
+| ICZ Sonic+Tails segment | f7336 `player_animation_id` ($05/$00) | f8087 `x` ($5BA5/$5BA9) | 1,287 → 1,963 | 17,947 / 18,043 | 78,289 / 24,942 |
+| LBZ Sonic+Tails segment | f3403 `rings` (54/53) | f4238 `tails_x` ($1658/$1659) | 6,635 → 6,975 | 32,581 / 32,740 | 22,800 / 15,396 |
+| FBZ Sonic+Tails segment | f16063 `x` ($0A18/$0A17) | f21815 `tails_g_speed` ($0000/$00F0) | 4,216 → 1,714 | 33,712 / 33,834 | 279,627 / 44,843 |
+| ICZ slice | f23337 `tails_y` ($0676/$0677) | Unchanged | 771 → 771 | 25,245 / 25,393 | 0 / 0 |
+| LBZ slice | Green | Green | 0 → 0 | 46,057 / 46,244 | 0 / 0 |
+
+The paired reports use `e9aa694b95` and the same L1
+`a46c646a08` bridge and `72e835248e` arena prerequisites. The
+IceCap slice still has the early-slot frost discrepancy. On frame
+23337, the native puff in slot 21 freezes Tails before bottom
+solid slot 28 can carry him. The engine carries him one pixel
+first, then applies the freeze on 23338. L1 has the slot-level
+evidence for that follow-up.
+
+All eight reports reach their full comparison gate with unchanged
+row totals and auxiliary coverage. AIZ, HCZ, HCZ2 and both slices
+have identical comparison payloads. New pairs occur only on
+already divergent rows. The timing summaries remove one
+`hardware_timing.pending_submissions` entry from ICZ f18037
+and add one in FBZ f33813.
+
+The normal queued Java 25 run used the verified locked-on ROM.
+It passed 261 of 266 tests, including all 60 required S3K cases.
+The five remaining assertions are all replay comparisons.
+There were zero execution errors, comparison warnings, or skips.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsIczSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kIczZoneSliceTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kIczPathFollowPlatformObject,TestS3kIcz1PathFollowPlatformHeadless,TestSonic3kSuperStateRewind,TestSonic3kTransformationPalettePhase,TestSonic3kEndingSuperState,TestLbzCupElevatorInstance,TestFbzWireCages,TestFbzWireCageStationaryRomDplcs,TestS3kIczEndBossObject,TestS3kTensionBridgeObject,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay' \
+  -Dopenggf.surefire.reports=target/surefire-l11-frontiers \
+  -Dopenggf.trace.reports=target/trace-l11-frontiers \
+  -Dtrace.print.summary=true test -B
+```

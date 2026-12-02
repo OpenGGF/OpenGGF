@@ -172,7 +172,15 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             debugDeactivate();
             return;
         }
-        super.update();
+        // loc_122BE (sonic3k.asm:24479-24506) bypasses the ordinary
+        // powered control routine, even on the pass that lands from hurt.
+        // The active powered palette still advances in AnPal_Load.
+        if (!doomsdayForm && getState() == SuperState.SUPER && player.getHurtAtFrameStart()) {
+            updateSuperPalette();
+            updatePostRevertEffects();
+        } else {
+            super.update();
+        }
         if (isSuperTailsFormActive() && player instanceof Tails) {
             LevelManager levelManager = player.currentLevelManagerIfAvailable();
             ensureSuperTailsFlickies(

@@ -22,7 +22,9 @@ under the matching area heading; see the
   when a landing just outside that width is rejected. Star Pointer sets up
   its orbiting points on the cartridge's initialization pass. The camera
   samples movement before the ice-slide acceleration, and arena frost
-  captures riders on the pass when its animation enters the active range.
+  from a later slot captures riders on the pass when its animation enters
+  the active range. Path-follow platforms reset their push timer when
+  Player 1 releases the horizontal buttons.
 
 - Native riders regain movement at the end of automatic tunnels. Sonic's
   landing animation can replace his Super transformation pose on the same frame.
@@ -44,11 +46,13 @@ under the matching area heading; see the
   of Sonic and Tails looking up. A fresh level load resets the previous
   level's look-up camera bias, and Launch Base's trigger bridge keeps its
   riders latched while its solid check is offscreen.
+  Super Sonic's ring clock pauses during the Launch Base cup's hurt dispatch.
 
 - Releasing a spindash keeps the current velocity until rolling movement.
   In Flying Battery, a spike's left face clears stored inertia even at zero X velocity.
   The vertical wire cage follows the cartridge's Player 2 capture check
-  when a new Player 1 cage pose changes the art footprint.
+  when a new Player 1 cage pose changes the art footprint. Wire cages stay
+  available when the camera moves vertically out of view.
 
 - Super and Hyper Sonic use the original single balance pose at ledges in
   Sonic 3 & Knuckles.
