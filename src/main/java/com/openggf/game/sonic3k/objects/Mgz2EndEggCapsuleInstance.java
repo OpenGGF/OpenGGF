@@ -24,12 +24,18 @@ public class Mgz2EndEggCapsuleInstance extends AbstractS3kFloatingEndEggCapsuleI
         super(initialX, initialY, "MGZ2EndEggCapsule");
     }
 
+    private Mgz2EndEggCapsuleInstance(int x, int y, boolean routeInitPending) {
+        super(x, y, "MGZ2EndEggCapsule", routeInitPending);
+    }
+
     private Mgz2EndEggCapsuleInstance() {
         this(0, 0);
     }
 
     public static Mgz2EndEggCapsuleInstance createForCamera(int cameraX, int cameraY) {
-        return new Mgz2EndEggCapsuleInstance(cameraX + X_OFFSET, cameraY + Y_START_OFFSET);
+        // loc_86592 initializes from the live camera before loc_8662A begins patrol
+        // on the following dispatch (sonic3k.asm:181627-181641,181684-181708).
+        return new Mgz2EndEggCapsuleInstance(cameraX + X_OFFSET, cameraY + Y_START_OFFSET, true);
     }
 
     @Override
@@ -85,7 +91,7 @@ public class Mgz2EndEggCapsuleInstance extends AbstractS3kFloatingEndEggCapsuleI
     @Override
     protected AbstractObjectInstance createResultsScreen() {
         return new Mgz2ResultsScreenObjectInstance(
-                getPlayerCharacter(), services().currentAct(), isSonicActivelyCarriedByTails());
+                getPlayerCharacter(), services().currentAct());
     }
 
     @Override

@@ -914,6 +914,11 @@ under the matching area heading; see the
   platform keeps its last moved height, and the capsule preserves Knuckles'
   ending pose when the solid check runs after results start.
 
+- **Marble Garden Act 2 end sequence:** the drilling boss finishes its movement
+  before defeat, and the floating capsule initializes before it starts patrol.
+  Airborne Tails can press the button after leaving a solid. Results art queues
+  on the results object's first update while Tails is carrying Sonic.
+
 - **Frame interpolation background continuity:** vertical camera movement no longer
   mistakes parallax band crossings for horizontal teleports. The previous frozen
   scroll phase is composed at the current vertical view before comparing horizontal

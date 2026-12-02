@@ -135096,3 +135096,52 @@ loses 42,951 field-row differences and gains 44,881 beginning at frame
 their prior results exactly. Of 132 tests, 126 passed and six reached
 their existing strict replay assertions. There were no skips or
 execution errors. Reports are in `target/l1-dec03-fireworm-checkpoint`.
+
+## 2026-12-02 — Marble Garden boss, capsule and results dispatch
+
+`Obj_MGZEndBoss` (sonic3k.asm:142785-142791) runs its active movement
+routine before `MGZ2_SpecialCheckHit` installs the defeat wait
+(144439-144447, 144476-144479). `loc_86592` (181627-181641) initializes the
+floating capsule from the live camera and admits its children. Patrol
+begins on the subsequent dispatch. This aligns the separate button's
+solid position at the standalone first difference, f29755.
+
+On release f35117, the airborne Tails is moving upward and inside the
+button's range. `loc_86770` (181835-181858) switches the child to the
+pressed routine and sets the parent's opening bit. A retained interact
+number can point at an empty slot after departure. The folded engine
+button waits for a later support dispatch only when the player has an
+active ride. The parent opens on the following dispatch.
+
+`sub_86984` (182042-182063) admits results during flight carry. The native
+results owner is allocated in a lower slot than the capsule on the two
+maintained routes. `Obj_LevelResultsInit` (62557-62593) submits the three
+archives on its first dispatch. The original carry-specific wait was
+compensating for one early allocation. Correcting the press restores first
+submission at release f35184 and zone slice f38519.
+
+| Replay | Parent first difference | Candidate first difference | Compared / planned |
+| --- | --- | --- | ---: |
+| `TestS3kMgzTraceReplay` | Green | Green | 35,861 / 35,912 |
+| `TestS3kMgzZoneSliceTraceReplay` | Green | Green | 39,183 / 39,398 |
+| `TestS3kSonicTailsMgzSegmentTraceReplay` | f29755 Tails X `$3D14/$3D16` | Green | 30,814 / 30,973 |
+
+The three complete gates retain their compared rows, field inventory and
+advertised auxiliary coverage. The continuous campaign's masked MGZ
+f28339 V-int rows remain a hardware timing finding.
+
+The isolated qualification started from the Java and test sources of
+`7dff873d31`. Java 25 resolved the verified locked-on ROM. All 277 focused
+cases passed with zero failures, errors or skips. The selection includes
+HCZ4, the shared results and AIZ capsule controls, MGZ and AIZ rewind
+graphs, and all four S3K keep-green classes. Separate matched replay arms
+also compare the exact upright capsule from `85a700517a` alongside the
+floating-capsule change. The two new witnesses fail on the parent and
+pass with the candidate.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay,trace-segments \
+  '-Dtest=TestS3kMgzTraceReplay,TestS3kMgzZoneSliceTraceReplay,TestS3kSonicTailsMgzSegmentTraceReplay,TestMgzDrillingRobotnikInstance,TestSonic3kMgz2EndBossEvents,TestMgzEndBossHandoffHeadless,TestS3kResultsKosQueueAndChildren,TestAiz2BossEndSequenceObjects,TestS3kSelfContainedTransientRewind,TestS3kAizEndBossGraphRewind,TestS3kMgzMechanismGraphRewind,TestS3kSonicTailsHcz4SegmentTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.trace.reports=target/l2-mgz-capsule-traces \
+  -Dopenggf.surefire.reports=target/l2-mgz-capsule-reports test -B
+```
