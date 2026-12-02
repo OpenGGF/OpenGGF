@@ -80,6 +80,12 @@ under the matching area heading; see the
 - **Death Egg gravity tubes** clear the previous tumble when they catch an
   airborne rider, including when two tubes hand the rider off in one pass.
 
+- **Death Egg's gravity room** advances the rider's tumble as the turbine
+  moves them.
+
+- **Sky Sanctuary's swinging carriers** use the cartridge's arm position
+  and keep a caught rider standing while the bar controls their movement.
+
 - **Knuckles in Sonic 3 & Knuckles** falls out of a glide when he rebounds
   from a successful boss hit, including the finishing hit.
 

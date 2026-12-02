@@ -126255,3 +126255,60 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments "-Dtest=$selecti
   -Dopenggf.surefire.reports=target/l12/dez-tube-landing/surefire \
   -Dopenggf.trace.reports=target/l12/dez-tube-landing/traces test -B
 ```
+
+### Death Egg turbine and Sky Sanctuary swinging carrier, 2026-12-02
+
+The turbine applies `Player_JumpAngle` after movement and before terrain
+collision at `loc_49730` (sonic3k.asm:95984-95991). The call reaches
+`Player_JumpFlip` (sonic3k.asm:24000-24061), which advances or reverses
+the secondary angle using inertia and the sign of `flip_type`. The
+engine now shares the byte advance and wrap operation with ordinary
+airborne movement. The room supplies the native S3K signed-byte input.
+The normal airborne caller keeps its existing direction rule.
+
+In the swinging carrier, `loc_461A8` (sonic3k.asm:92141-92155) places
+the rider bar's slot word in the low half of the arm's X position.
+`loc_46234` (sonic3k.asm:92182-92194) reads that full X longword and
+clears the fraction of Y. At angle `$FF`, the eight segments contribute
+127.5 pixels to X. The allocated bar's slot contributes the fraction
+that places the tip at `$1260`. Before the correction it landed at
+`$125F`, placing Tails one pixel inside the bar's standable width.
+`SolidObjectFull_1P` (sonic3k.asm:41061-41085) also keeps an already
+seated rider with the bar's positive control byte.
+The floor ejection at `loc_4639A` clears `Status_OnObj` in the same
+pass as it releases control and throws the player
+(sonic3k.asm:92303-92331). Releasing the engine ride latch alone
+had left the player standing for the subsequent movement pass.
+
+The new component cases exercise the turbine's signed and wrapping
+tumble steps, the bar-slot fraction, seated support and floor ejection.
+On the `cbf98ee91e` baseline, the SSZ directory's Death Egg replay
+advances from f12407 mapping `$32/$31` to f17852 animation `$06/$05`
+and drops from 3,002 to 2,965 error groups. It removes 1,646
+field/row pairs, with no additions, at the 39,988/40,049 gate.
+
+HPZ2's Sky Sanctuary replay advances from the f926 first non-ring error
+at X `$1260/$125F` to f1212 Tails ground speed `-$0600/-$05F4`. At the
+same 4,208/4,352 gate, 1,035 error groups fall to 790. The correction
+removes 33,214 field/row pairs and adds 7,341 from f1212 on rows
+with pre-existing non-ring divergences. The f119 retained-ring-table
+mismatch stays at 150/151. Later ring totals still reflect the
+standalone replay's own traversal.
+
+The focused Maven run used `-Dmse=off -Ptrace-segments` and the seven
+replays below, the two cold-route checks, gravity-room and gravity-tube
+checks, carrier checks, player movement checks, the signature guard and
+the four required S3K checks. It passed 353 of 359 tests. The six
+failures are the expected strict trace assertions. There were zero
+errors or skips. DDZ, DEZ238, HPZ22, HPZ222 and HPZ3 produced
+byte-identical comparisons against the corresponding baseline reports.
+
+| Replay | Rows compared/planned | Error groups before → after |
+| --- | ---: | ---: |
+| SSZ | 39,988 / 40,049 | 3,002 → 2,965 |
+| HPZ2 | 4,208 / 4,352 | 1,035 → 790 |
+| DDZ | 14,825 / 14,825 | 0 → 0 |
+| DEZ238 | 5,118 / 5,181 | 432 → 432 |
+| HPZ22 | 1,991 / 2,132 | 42 → 42 |
+| HPZ222 | 14,592 / 14,850 | 2,619 → 2,619 |
+| HPZ3 | 3,791 / 3,937 | 287 → 287 |
