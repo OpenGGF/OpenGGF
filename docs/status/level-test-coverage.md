@@ -571,18 +571,18 @@ character, donor, team and viewport matrix remain explicit inherited gaps.
 
 [Metropolis cog side-stop checks](trace-frontier-log.md#2026-12-02--metropolis-cog-left-face-stop)
 exercise a penetrating left-face contact and an exact-edge contact in the
-object's solid pass. Composed stock campaign replays cover all three acts.
-The stock Act 1 level-select route and the locked-on Act 3 campaign segment
-retain the documented comparison differences.
+object's solid pass. Composed stock campaign and level-select replays cover
+all three acts.
 
 [Metropolis steam piston contact checks](trace-frontier-log.md#2026-12-02--metropolis-steam-piston-push-latch)
 cover releasing a push after a height change and retaining Knuckles' animation
-cursor through the following tumble. The locked-on Act 2 campaign segment
-still differs at a later conveyor landing.
+cursor through the following tumble.
 
 [Metropolis boss decoy facing checks](trace-frontier-log.md#2026-12-02--metropolis-boss-decoy-facing)
 cover the loose orb's settled animation frame and its first horizontal bounce
-step. The locked-on Act 3 campaign segment still differs at a later rebound.
+step. The [laser pause check](trace-frontier-log.md#2026-12-02--metropolis-boss-laser-pause)
+exercises the last paused update and preserves the boss body position and hover
+phase. The composed KiS2 Metropolis campaign segments pass in all three acts.
 
 [Explosion slot lifetime checks](trace-frontier-log.md#2026-12-02--explosion-slot-lifetime)
 exercise camera range retirement through the Sonic 2 object manager and verify

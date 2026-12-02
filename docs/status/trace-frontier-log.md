@@ -126163,3 +126163,34 @@ The same comparison includes the published Obj64 rider correction from
 `f6c8a5d142` in both arms. All six stock Sonic 2 Metropolis routes, Sonic
 1 GHZ1 and LZ3, and the Sonic 3 & Knuckles Sonic-and-Tails AIZ and HCZ
 segments stay green. The KiS2 MTZ3 report stays unchanged at row 12655.
+
+## 2026-12-02 — Metropolis boss laser pause
+
+The Obj54 body fires at KiS2 MTZ3 row 12617 at ($2BCE,$044A),
+with a pause of $10 and a hover phase of $88. The native capture holds
+that body position and phase until the pause ends on row 12633. The
+engine advances the phase to $C8 during the same 16 passes. At the end
+of row 12654 the native body Y is $0466 and the engine body Y is $046C,
+so only the engine body touches Knuckles on row 12655. The native hit
+lands on row 12656 when the scan sees the body Y of $0468.
+
+`Obj54_MainSubE` (s2.asm:67636-67641) decrements the pause timer and
+branches to `Obj54_Display`. The port preserves the displayed position
+and hover phase through the last paused update. A focused witness
+holds the body at $0468 with a base Y of $046C, verifies the unchanged
+phase, and checks that the timer reaches zero.
+
+The KiS2 MTZ3 replay clears all 534 grouped errors and 3,850 differing
+frame/field pairs across 13,804 rows. The eight other Metropolis replays
+stay green in the matched comparison with L3's Obj64 rider correction
+and the shared explosion lifetime correction in both arms.
+
+The remeasurement on bundle tip `c3f80b3698` with the explosion and laser
+pause fixes passed all nine strict comparisons. Each entry is the number
+of rows compared with zero errors.
+
+| Metropolis act | KiS2 campaign | Stock S2 campaign | Stock S2 level select |
+| --- | ---: | ---: | ---: |
+| 1 | 11,358 | 7,590 | 10,134 |
+| 2 | 11,893 | 6,542 | 12,811 |
+| 3 | 13,804 | 11,341 | 15,705 |

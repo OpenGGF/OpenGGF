@@ -89,6 +89,25 @@ class TestS2MTZBossGraphRewind {
     }
 
     @Test
+    void laserPauseHoldsTheDisplayedBodyAndItsFloatPhase() {
+        var boss = MtzGraph.spawn(Harness.create().objectManager(), BOSS_SPAWN).boss();
+        writeBooleanField(boss, "initDispatchPending", false);
+        writeIntField(boss, "divePauseTimer", 1);
+        writeIntField(boss, "bossXFixed", 0x2BD0 << 16);
+        writeIntField(boss, "bossYFixed", 0x046C << 16);
+        writeIntField(boss, "sineCount", 0);
+        boss.getState().routine = 0x0E;
+        boss.getState().x = 0x2BD0;
+        boss.getState().y = 0x0468;
+
+        boss.updateBossLogic(1, new Knuckles("knuckles", (short) 0x2BD6, (short) 0x048B));
+
+        assertEquals(0x0468, boss.getY(), "the firing pause keeps the displayed body Y");
+        assertEquals(0, readIntField(boss, "sineCount"));
+        assertEquals(0, readIntField(boss, "divePauseTimer"));
+    }
+
+    @Test
     void looseOrbPublishesNativeFacingWhenItsSettledFrameIsEmitted() {
         Harness harness = Harness.create();
         MtzGraph graph = MtzGraph.spawn(harness.objectManager(), BOSS_SPAWN);

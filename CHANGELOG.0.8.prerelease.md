@@ -170,6 +170,9 @@ under the matching area heading; see the
 - **Metropolis boss decoys** update their facing when the breakaway animation
   advances. This sends the loose decoys along the cartridge's bounce path.
 
+- **The Metropolis boss** holds its body position and hover phase during the
+  pause after firing a laser. This restores the timing of Knuckles' final hit.
+
 - **Explosions** keep their object slot until their animation finishes, even
   after the camera scrolls past them.
 
