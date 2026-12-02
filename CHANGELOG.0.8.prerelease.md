@@ -1078,6 +1078,8 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Flappy Tails** cuts its Angel Island pillars and ground from floor with open sky behind the grass. They no longer carry a block of dark hollow-tree wall above the surface.
+
 - Stageplay routes can qualify a single hit or a named hit phase on a target.
 
 - Sonic CD trace tooling can record consecutive stage programs from one native
