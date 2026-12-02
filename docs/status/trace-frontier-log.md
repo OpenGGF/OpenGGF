@@ -126113,3 +126113,27 @@ level-select leaves and 76 focused cases. The lane without the upstream
 composition retains the earlier MTZ2 row 2766 X difference with 5,446
 groups over its full gate. Neither qualification had execution errors,
 bootstrap errors, comparison warnings or skips.
+
+## 2026-12-02 — Metropolis boss decoy facing
+
+At KiS2 MTZ3 row 11616 the native loose orb in slot 25 overlaps Knuckles
+at ($2AE4,$0481). The engine scans the same orb at ($2B02,$0481),
+outside the touch box. Both orbs settle at X $2AF3.8000, then drift
+one pixel per odd bounce angle in opposite directions.
+
+`Obj53_BreakAway` (s2.asm:68118-68138) calls `Obj53_FaceLeader` before
+animation. `Obj53_FaceLeader` (s2.asm:68206-68215) writes the render
+flip. `Anim_Next` (s2.asm:30442-30451) copies the orientation bits
+from status when it publishes a mapping frame, clearing that render
+flip for the orb. The port now clears its flip on each such publication
+and the existing collision scanner applies the rebound. A focused
+object witness fails on the parent at the first horizontal bounce step
+and passes with the ROM's frame publication.
+
+On `6e66eae336` with `e3df367291` and `e63fa68d43`, the first MTZ3
+difference moves to row 12655, Y speed -$0478/+$0478. All 13,804 rows
+were compared, with 1,154 grouped errors reduced to 534. The first new
+field differences are on row 12655. The five green stock controls
+stay green. Stock Act 1 level select retains the independently attributed
+Obj64 difference at row 1268 in the composition and passes on the lane
+branch. KiS2 MTZ2 remains at row 9540.

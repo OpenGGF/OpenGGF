@@ -167,6 +167,9 @@ under the matching area heading; see the
   Clearing that contact when the player leaves preserves the animation phase
   on a later launch.
 
+- **Metropolis boss decoys** update their facing when the breakaway animation
+  advances. This sends the loose decoys along the cartridge's bounce path.
+
 - **Sonic 3 & Knuckles character routes:** the upper route in Marble Garden Act 2
   activates its rising terrain for any character and keeps the player and rings visible. Tails starts IceCap Act 1
   beside the wall and rebounds from it, and Knuckles' ascent near the end of
