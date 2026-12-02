@@ -624,6 +624,10 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
                 bk2StartIndex > 0 ? movie.getFrame(bk2StartIndex - 1) : null;
     }
 
+    public Bk2Movie recordedMovie() {
+        return bk2Movie;
+    }
+
     public boolean hasBk2Movie() {
         return bk2Movie != null;
     }

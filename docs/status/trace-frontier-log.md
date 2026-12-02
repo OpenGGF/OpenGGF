@@ -133445,3 +133445,72 @@ byte-identical comparisons against the corresponding baseline reports.
 | HPZ22 | 1,991 / 2,132 | 42 → 42 |
 | HPZ222 | 14,592 / 14,850 | 2,619 → 2,619 |
 | HPZ3 | 3,791 / 3,937 | 287 → 287 |
+
+### Standalone V-blank clock reconstruction, 2026-12-02
+
+Section 4 now derives the existing standalone entry base from the
+row-zero low word and the completed position of that sample in its
+validated power-on BK2. The manifest offset identifies input row
+`F`. The observation occurs at completed frame `F + 1`, delivering
+the bound before the bootstrap subtracts the first driven V-blank.
+
+The native HPZ3 arm at offset 465,044 reads `$000711E0`. Its
+first recorded row contains `$11E1`, yielding the same pre-row
+base. MHZ6 at offset 263,465 reads `$FFF5` on row zero, which
+reconstructs to `$0003FFF5`. Advancing 185 V-blanks reaches the
+native RNG seed `$000400AE` sampled by `loc_75220`
+(sonic3k.asm:155704-155725). The positive cases use the original
+BK2 and trace rows. The wrap, impossible observation, absent-offset,
+savestate and continuous-run tests exercise the other entry paths.
+
+The paired clock-reader selection on `1dd9d29ad6` produced 21
+byte-identical comparator JSON files, including green DDZ. Both
+arms passed nine of 22 cases. Twelve were inherited strict assertions.
+The second nested Slots case encounters the same inherited wrong-ROM
+catalogue error on both arms. L10's `cab30cd71c` corrects the test
+fixture's per-leaf ROM declaration.
+
+The measured readers and controls were Sonic 1 Marble 3, Labyrinth
+3, Scrap Brain 1–3, and Final Zone, covering low bits and relative
+object deadlines. Sonic 2 Chemical Plant 1/2, Aquatic Ruin 1/2 and
+Casino Night 1/2 cover the spiral and Grounder cadence and the Slots
+clock latches. Sonic 3 & Knuckles covered HPZ3, MHZ6 and its ZoneSlice,
+both SSZ replay forms, DDZ, Gumball 2, Pachinko 2 and nested Slots.
+Those cases cover native RNG readers, low-bit readers and bonus
+fixtures that already record a full clock.
+
+On the more recent lane tip `2648cb43d7` with the rings commit,
+HPZ3's live row-zero clock changes from `$000011E1` to
+`$000711E1`. At f402 it is `$00071373`, matching the native
+observation. The current Mecha RNG bridge still masks the seed to
+`$1373` where `loc_7B2DC` (sonic3k.asm:164275-164282)
+uses the longword. The HPZ3 report remains byte-identical at
+f985, with 287 groups and 3,791 of 3,937 rows compared.
+
+Composed with L10's `aa10439ed9`, the clock alone leaves both
+MHZ6 and the MHZ ZoneSlice reports byte-identical. Adding L10's
+held seed-and-carrier pair produces the native f185 RNG seed
+`$000400AE` and f2070 RNG `$29B82FBE`. MHZ6's carriers use
+slots 25/26 and move to `$07DC/$07E0` at f2452, as observed
+in the ROM. This clears the pair's former f2451–2452
+regression and preserves the original 12 groups and f4454
+frontier across the 4,442/4,516 comparison gate. The carrier
+parent still occupies s10 versus native s9.
+
+The ZoneSlice has a standalone metadata offset without a
+containing segment manifest. Its clock stays on the original
+path. The held pair moves its frontier from f12114 camera X
+to f12846 Tails held input and removes 50 camera field/row
+pairs. It adds two animation IDs at f14027 and 29 subsequent
+mapping-frame pairs because the carrier draft moves the first
+pose write from allocation to the child's own dispatch.
+The complete 28,004/28,156 comparison gate is unchanged.
+These results are byte-identical to L10's earlier held-pair
+ZoneSlice report.
+
+The queued Java 25 `-Dmse=off -Ptrace-segments,trace-replay-r7`
+qualification passed 137 of 149 cases. All 60 required S3K cases
+and the seven clock witnesses passed. The twelve failures are
+inherited strict trace assertions, with no execution errors or
+skips. Its 21 comparator reports match the paired run byte for
+byte. The bundle 3 full run is the integration check.
