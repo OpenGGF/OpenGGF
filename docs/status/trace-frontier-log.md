@@ -126100,3 +126100,110 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
   -Dopenggf.surefire.reports=target/l12/hpz22-collapse/surefire \
   -Dopenggf.trace.reports=target/l12/hpz22-collapse/traces test -B
 ```
+
+## 2026-12-02 — Hidden Palace load boundary and Lava Reef bonus stars
+
+Fleet L12 on `4fbb60b3e0`.
+
+### Mushroom Hill to Hidden Palace
+
+The Lava Reef Act 3 entry (`loc_63C14`, sonic3k.asm:131250-131259)
+and the Hidden Palace shrine restart (`loc_618AC`, sonic3k.asm:128469-128476)
+both bypass the title card at `loc_62B6`. `loc_62FE` clears the entry flag
+and proceeds with the level load (sonic3k.asm:7762-7787). The shrine path
+runs the white fade, then services the terrain queue from `loc_6310`
+and `loc_7870` (sonic3k.asm:9772-9780) before assembling the player
+and sidekick at `loc_6468` (sonic3k.asm:7880-7887).
+
+The MHZ6 comparison on L10's `b7ed7a60f8` reaches the full gate at
+4,442/4,516 rows with 12 error groups. At f4454 the ROM has already
+selected Hidden Palace and published its start coordinates, but Sonic
+has routine `$00`, Tails is absent and the gameplay counter is zero.
+The V-int clock advances from `$115A` to `$115B`. Eight terrain
+decompression completions follow at f4458–4498 before player assembly.
+The engine already has routine `$02` on f4454. The titleless start
+currently uses synchronous initialization. This transition needs a real
+resumable titleless load that can service the native terrain wait and
+admit independently observed load phases. MHZ1, MHZ2, MHZ3, MHZ4, MHZ7
+and MHZ8 reach the same routine mismatch. The load and timing code has
+no change for this finding.
+
+### Lava Reef bonus approach
+
+`loc_2D50A` advances the orbit angle, looks up the integer sine and cosine,
+and increments the invitation's age before scaling its position.
+`loc_2D53A` masks the negated phase with `#7` before the logical shifts
+(sonic3k.asm:61974-62024). The old negative Java value was sign-extended
+through each shift. At angle `$054A` the native folded phase is `6`, and
+the signed Y contribution is `-2`. The previous implementation gave `-4`
+and admitted Sonic when the star was two pixels too close.
+
+HPZ22's first non-ring error moves from f1980 P1 Y fraction `$C000/$6000`
+to f2004 P1 X `$0000/$09B0`, with 1,991/2,132 compared rows at the full
+gate. The comparison goes from 52 to 42 error groups and removes 18
+field/row pairs. The standalone's f0 bank still reads 233/0. With the
+earned local rings, its invitation selects Slots. The native predecessor
+bank selects Pachinko at f1981 through `loc_2D4CA` (sonic3k.asm:61931-61972).
+The remaining exit needs both the predecessor route and the live bonus
+loop. L10's `a3bf2b6263` and `46030d052e` consume the pending bonus request.
+An isolated composition on the standalone bank enters the wrong bonus
+family and stalls its title queue.
+
+The first-pass scale and phase folding witnesses fail on the parent and
+pass with the corrected orbit. The offline component selection passed
+22/22, including the existing bonus-entry and rewind cases. The complete
+HPZ222 and DEZ238 payloads match their previous frontiers. DDZ stays green.
+
+The queued Java 25 verification passed 103/107 cases. The four failures
+are the strict HPZ22, HPZ222, HPZ3 and DEZ238 comparisons. All five reached
+their comparison gates. There were zero execution errors or skips and no
+comparison warnings. All 60 required startup, loading and decoding cases,
+the eight entry provenance cases, both two-width SSZ2 route tests, and the
+eight bonus portal pilot cases passed. DDZ's green report and the HPZ222,
+HPZ3 and DEZ238 reports are identical to the parent. Maven took 2m25s after
+about 45 minutes in the machine queue and 402 seconds in the Maven queue.
+
+```bash
+selection=TestS3kSonicTailsHpz3SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestS3kSonicTailsDez238SegmentTraceReplay
+selection+=,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+selection+=,TestS3kSszAct2ColdFight,TestS3kSszAct2FinalFight,TestLevelEntryProvenance
+selection+=,TestS3kStarPostBonusOrbit,TestAizInvitationTransitionOutcome,TestMutatorStageAdmission,TestCheckpointStarpostGraphRewind
+selection+=,TestS3kBonusPortalMechanismProducts#shortPortalAndMechanismPilotsLoadAndReturnThroughRealBoundaries+shortSlotInteriorReplayUsesTheActualPortalAndReturn
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments "-Dtest=$selection" \
+  -Dopenggf.surefire.reports=target/l12/lava-reef-star-orbit/surefire \
+  -Dopenggf.trace.reports=target/l12/lava-reef-star-orbit/traces test -B
+```
+
+### Separate startup and boss findings
+
+In HPZ222 the native checkpoint start still has the title owner and
+children in slots 8–12. The loader places the first arena objects in
+slots 13–15. When the title retires, the next placements fill 8–10,
+so the boss in 11 creates the stream in 15 and the first platform in 16.
+The standalone positioned replay clears the title graph while reanchoring
+the camera. Its stream later takes slot 8 and places the platform in 9.
+That platform reads the previous drift clock at `sub_79F14`
+(sonic3k.asm:162321-162335), before the boss's increment at
+`loc_798B8` (sonic3k.asm:161746-161750). At f1692, the native platform
+has X `$0A7E.A600` and speed `$015E`. The engine has `$0A7E.48`
+and `$015C`, so it is one pixel short at f1693. Testing L2's
+`0517905cbf` title selection and reinstall logic with the existing Act 3
+bypass preserved advances the full HPZ222 gate to f2043 Tails X
+`$0A75/$0A73`. The first platform executes after the boss in that experiment.
+Preserving the title while using the eager placement refresh leaves the
+frontier at f1693. The pending initial placement pass also needs to own
+the correctly delayed placements.
+
+For HPZ3, BizHawk 2.11 directly sampled `V_int_run_count` at the
+original segment-arm callback at BK2 465044. The longword is
+`$000711E0`. The next service produces `$000711E1`, and Mecha's
+native seed at f402 is `$00071373`. Standalone replay with that
+structural sample and the pad's stationary explosion controller reaches
+f2294 Tails mapping frame `$AD/$AF` at the full gate, with 15 error
+groups instead of 287. Its 17 fewer compared rows were diagnostics for
+unmatched completions. The full-width seed also changes the battle in
+both maintained SSZ2 controller routes. Their original inputs die at
+f2939 on both widths. A controller-only repair at the same entry clock
+reaches first defeat at input 3096 and Super-phase control at 3894 at
+both 320 and 800 pixels. The Super fight, ending and related route
+products still need qualification before that draft lands.
