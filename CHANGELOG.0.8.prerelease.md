@@ -384,6 +384,7 @@ under the matching area heading; see the
   on the boss-defeat pass. A dying player's old pushing pose clears when
   a solid block or spinning column moves beyond its contact bounds.
   Releasing a spindash preserves an already-running Roll animation.
+  Sonic stays seated on the opened capsule through the victory pose.
   Saved returns reserve the
   title card's object slots before placement, and spinning columns use their
   original anchor to retire. This preserves bridge and wall contact order.

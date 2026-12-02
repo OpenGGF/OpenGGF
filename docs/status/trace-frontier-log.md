@@ -126139,3 +126139,33 @@ controls. Both retained Hydrocity comparison reports are identical to
 the parent. A separate matched check with only the Hydrocity changes
 kept the two maintained Marble Garden reports byte-identical to their
 green parents, at 35,861 and 39,183 compared rows.
+
+## 2026-12-02 — Hydrocity capsule standing through the victory pose
+
+`TestS3kSonicTailsHcz4SegmentTraceReplay` advances from f2676 `air` (0/1)
+to green. Both runs reach the complete comparison gate and cover 3,542 of
+3,687 planned rows. The candidate removes all 1,602 differing field and row
+pairs with zero additions and zero comparison warnings.
+
+At f2676, the upright capsule advances to routine $06 and
+`Set_PlayerEndingPose` (sonic3k.asm:182073-182083) writes signed player
+control. `Obj_EggCapsule` (sonic3k.asm:181592-181603) still dispatches its
+body solid. `loc_1E1CA` (sonic3k.asm:41712-41727) keeps the existing standing
+bit and returns before changing the rider position. The HCZ capsule now uses
+its ending-pose owners to preserve that established ride. The focused test
+checks the standing latch, ride identity, grounded status and preserved Y.
+
+The candidate was measured on `fc80c92ebd` with only the capsule and its
+witness changed. Java 25 resolved the verified S3K ROM using the ordinary
+wrapper. The following selection ran 115 cases with 113 passing and zero
+errors or skips. The HCZ zone slice and HCZ2 segment preserve byte-identical
+reports at f10532 and f9021 respectively. Boss graph and terminal ownership,
+Stageplay capsule release, transient rewind, the campaign prefix, reference
+closure and the keep-green selectors pass.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay \
+  '-Dtest=TestS3kSonicTailsHcz4SegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kHczZoneSliceTraceReplay,TestHczEndBossInstance,TestHczEndBossTerminalOwnership,TestS3kHczEndBossGraphRewind,TestStageplayCapsuleControlRelease,TestS3kSelfContainedTransientRewind,TestS3kReplayReferenceClosureIntegration,TestS3kSonicTailsCompleteEmeraldRunPrefix,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.trace.reports=target/l2-hcz-capsule-traces \
+  -Dopenggf.surefire.reports=target/l2-hcz-capsule-reports test -B
+```

@@ -3029,3 +3029,7 @@ simultaneous AIZ1 hollow-tree ride, new direction presses with overlapping
 inputs during HCZ1 Mega Chopper capture, and DEZ2 collision path selection
 with synthetic spring subtypes. The DEZ2 cartridge placements all use
 subtype $02. Existing team, width, donor and route obligations still apply.
+
+The [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#capsule-ride-during-the-victory-pose-2026-12-02)
+records the capsule's retained body ride during its ending pose and the
+Sonic+Tails replay that reaches the handoff.

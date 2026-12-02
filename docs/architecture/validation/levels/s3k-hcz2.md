@@ -1420,3 +1420,13 @@ from the spindash pose. The HCZ4 comparison exercises the retained timer
 and the following roll at full speed. Wider team and viewport obligations
 retain the limits above.
 [Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-animation-restarts).
+
+## Capsule ride during the victory pose (2026-12-02)
+
+`TestHczEndBossInstance#capsuleResultsKeepTheExistingBodyRideWithoutCarryingSonic`
+exercises the opened capsule's results wait with Sonic already riding the
+body. The solid pass retains the native standing bit and ride identity at
+the position set before the signed ending pose. The Sonic+Tails HCZ4
+replay covers this handoff during its ordinary boss and capsule sequence.
+Wider team and viewport obligations retain the limits above.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-capsule-standing-through-the-victory-pose).
