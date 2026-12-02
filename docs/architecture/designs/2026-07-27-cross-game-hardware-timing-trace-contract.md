@@ -633,7 +633,11 @@ independently selected by production New Game (`NewGame`, CD Initial
 Program/IPX.asm:162–176). The same RunMMD identity, run-local ordinal and
 first routine-$08 service boundary release only the prepared stage load.
 Neither timing stream imports observed gameplay, timer values or CDDA
-state. Attract demo entry and title return require separate approval.
+state. The 2026-12-02 disc-work and stage-load-count
+sections govern attract demo entry and title return. Demo playback stays
+production-owned: timing releases only the matching prepared demo stage and
+returning TITLEM at their first services, and supplies no demo controls or
+selection.
 
 ### 2026-08-20 coverage status: contract, implementation, fixtures
 

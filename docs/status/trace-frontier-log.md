@@ -127520,9 +127520,63 @@ completion before its first $08 on the observed row. This verifies the
 handoff and the stage spans. The BIOS and TITLEM prefix has no comparison
 member in this run.
 
-Both captures are identical across all 11 files and stay in scratch for
-owner approval. Only their root timing stream differs from the earlier
-full witness. The installed canonical fixture set has no Quartz payload.
+Both captures are identical across all 11 files. Only their root timing
+stream differs from the earlier full witness. The owner approved the
+exact bytes on 2026-12-02; the entry below records their installation.
+
+## 2026-12-02 - Sonic CD Quartz Continue installed as a canonical run
+
+`src/test/resources/traces/scd/runs/quartz-full` holds the 11 approved
+files byte for byte. On develop `acefd65f1d` plus the fixture,
+`TestSonicCdRunChain` passes 17 of 17 and `TestTraceCatalogRunDiscovery`
+13 of 13 with the USA disc, zero skips. Both members compare through the
+final movie row 9697. Three fixture-backed controls fail the replay: R52A's
+count changed from 23 to 24 fails its first stage clock at BK2 7318, R52A's
+readiness edge moved from 7318 to 7317 fails run-plan binding at ordinal 1,
+and R51A without its first lost V-INT (row 1369) fails the completed V-INT
+counter at BK2 3582.
+BK2 rows before 2212 are consumed as physical input but not compared, as
+the run has no native observation member for the BIOS and title prefix.
+
+## 2026-12-02 — Sonic CD DEMO11A attract round trip
+
+On baseline `dfc84f4ef9`, the production witness takes the recorded
+24 routine-zero initialization interrupts at BK2 row 11012. The first
+completed clock is 48. The existing completed-clock comparison passes
+at row 11143 with an absolute value of 179. Row 11142 was sampled before
+VInt_Done and uses the existing mid-handler rule. The demo is built with
+DEMO=1 from the Palmtree Panic Act 1 Present source, which includes
+Level/Main.asm.
+
+The first compared difference in the executed production witness was
+camera X at BK2 row 13097, native 4447 and engine 4449.
+Level_MainLoop (Level/Main.asm:397-406) checks tape exhaustion immediately
+after RunObjects and branches to LevelStart before scroll. With the
+branch restored, the last object pass preserves camera X at 4447. The
+witness consumes 2,025 gameplay iterations and 61 VBlank-only rows.
+The returning title is independently prepared at row 13121. Its verified
+TITLEM RunMMD release is at the first native armed service on row 13258.
+The title witness continues through the final BK2 row 14099.
+
+The existing three-row opening-film drive/sub-CPU discrepancy remains
+documented. The demo count and returning title use the existing timing
+streams, and the BK2 pad remains distinct from the disc-owned demo tape.
+
+TraceChaser `81aa6a8` (merged as `747c8533`) captured the movie twice from
+the verified USA disc, with identical bytes. The owner approved the 16
+files, now the canonical `scd/runs/attract-demo` run. Headless replay
+follows them from BK2 row 1332 through 14099 with no divergence. It
+compares the title service counter and armed routine in all three titles.
+In the demo it compares the level iteration on every row, the V-INT clock
+where the native row advanced it, and player, camera and ring state on
+completed level rows. The film, the program gaps and the aux events are
+not compared. An altered load count (first clock at 11012), an altered
+demo identity, a returning-title edge moved one row and an altered
+returning-title counter each fail the replay.
+
+The matched fixture frontiers on candidate `4cc44585a3` and develop
+`4e4952e135` are identical by identity and green: 70 in `rehost-fixtures`
+(57,049 rows) and 28 in `rehost-long` (149,633 rows).
 
 ## 2026-12-01 — KiS2 Super reversion before animation
 

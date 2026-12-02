@@ -74,6 +74,21 @@ class TestTraceCatalogRunDiscovery {
     }
 
     @Test
+    void discoversCanonicalAttractDemoWithItsLocalMovie() {
+        Path traces = Path.of("src/test/resources/traces");
+        Path directory = traces.resolve("scd/runs/attract-demo");
+        var runs = TraceCatalog.scan(traces).stream()
+                .filter(TraceEntry::isRun)
+                .filter(entry -> directory.equals(entry.runDir()))
+                .toList();
+
+        assertEquals(1, runs.size());
+        TraceEntry run = runs.getFirst();
+        assertTrue(run.runManifest().isCdAttractDemo());
+        assertEquals(directory.resolve("attract-demo.bk2"), run.bk2Path());
+    }
+
+    @Test
     void discoversCanonicalBossClearWithItsLocalMovie() {
         Path traces = Path.of("src/test/resources/traces");
         Path directory = traces.resolve("scd/runs/boss-to-next-round");
@@ -87,6 +102,24 @@ class TestTraceCatalogRunDiscovery {
         assertEquals("scd", run.gameId());
         assertEquals(directory.resolve("boss-to-next-round.bk2"), run.bk2Path());
         assertEquals(List.of("R11A", "R12A", "R13D", "R31A"),
+                run.runManifest().segments().stream().map(TraceRunManifest.Segment::stageFile).toList());
+    }
+
+    @Test
+    void discoversCanonicalQuartzContinueWithItsLocalMovie() {
+        Path traces = Path.of("src/test/resources/traces");
+        Path directory = traces.resolve("scd/runs/quartz-full");
+        var runs = TraceCatalog.scan(traces).stream()
+                .filter(TraceEntry::isRun)
+                .filter(entry -> directory.equals(entry.runDir()))
+                .toList();
+
+        assertEquals(1, runs.size());
+        TraceEntry run = runs.getFirst();
+        assertEquals("scd", run.gameId());
+        assertEquals("quartz-full", run.runManifest().runId());
+        assertEquals(directory.resolve("quartz-continue.bk2"), run.bk2Path());
+        assertEquals(List.of("R51A", "R52A"),
                 run.runManifest().segments().stream().map(TraceRunManifest.Segment::stageFile).toList());
     }
 

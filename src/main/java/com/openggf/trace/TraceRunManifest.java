@@ -48,7 +48,7 @@ public record TraceRunManifest(
     public static final Set<String> SEGMENT_KINDS = Set.of("level", "special_stage", "bonus_stage", "special_stage_results", "title_screen");
     public static final Set<String> ENTRY_KINDS =
         Set.of("giant_ring", "starpost_special", "starpost_bonus", "stage_exit",
-            "death_restart", "level_advance", "time_warp", "special_results", "new_game", "opening_return");
+            "death_restart", "level_advance", "time_warp", "special_results", "new_game", "opening_return", "demo_entry", "demo_return");
 
     public TraceRunManifest {
         terminalAdmissionRuns = terminalAdmissionRuns == null ? null : List.copyOf(terminalAdmissionRuns);
@@ -439,7 +439,7 @@ public record TraceRunManifest(
             for (int i = 0; i < transitions.size(); i++) {
                 Transition t = transitions.get(i);
                 if (!ENTRY_KINDS.contains(t.entryKind())
-                        || Set.of("time_warp", "special_results", "new_game", "opening_return").contains(t.entryKind()) && !"scd".equals(game)) {
+                        || Set.of("time_warp", "special_results", "new_game", "opening_return", "demo_entry", "demo_return").contains(t.entryKind()) && !"scd".equals(game)) {
                     throw new IllegalStateException(
                         "Transition " + i + " has unknown entry_kind '" + t.entryKind() + "'");
                 }
@@ -470,13 +470,19 @@ public record TraceRunManifest(
                 && "opening_return".equals(transitions.getFirst().entryKind());
     }
 
+    public boolean isCdAttractDemo() {
+        return "scd".equals(game) && transitions != null
+                && transitions.stream().map(Transition::entryKind).toList()
+                        .equals(List.of("opening_return", "demo_entry", "demo_return"));
+    }
+
     private void validateCdStageRun() {
         if (segments.size() < 2 || transitions == null || transitions.size() != segments.size() - 1
                 || !dynamicArtGapTransitions.isEmpty() || terminalAdmissionRuns != null
                 || expectedMovieEndMode != ExpectedMovieEndMode.UNSPECIFIED) {
             throw new IllegalStateException("Sonic CD stage run requires only adjacent stage transitions");
         }
-        boolean openingReturn = isCdOpeningReturn();
+        boolean openingReturn = isCdOpeningReturn() || isCdAttractDemo();
         if (!Set.of("level", "title_screen").contains(segments.getFirst().kind())
                 || !openingReturn && !"level".equals(segments.getLast().kind())) {
             throw new IllegalStateException("Invalid Sonic CD program endpoints");
@@ -507,6 +513,10 @@ public record TraceRunManifest(
                 case "opening_return" -> "title_screen".equals(segment.kind()) && "title_screen".equals(destination.kind());
                 case "new_game" -> "title_screen".equals(segment.kind()) && "level".equals(destination.kind())
                         && "R11A".equals(destination.stageFile());
+                case "demo_entry" -> isCdAttractDemo() && "title_screen".equals(segment.kind())
+                        && "level".equals(destination.kind()) && "DEMO11A".equals(destination.stageFile());
+                case "demo_return" -> isCdAttractDemo() && "level".equals(segment.kind())
+                        && "DEMO11A".equals(segment.stageFile()) && "title_screen".equals(destination.kind());
                 case "level_advance", "time_warp" -> "level".equals(segment.kind()) && "level".equals(destination.kind());
                 case "giant_ring" -> "level".equals(segment.kind()) && "special_stage".equals(destination.kind());
                 case "special_results" -> "special_stage".equals(segment.kind())
