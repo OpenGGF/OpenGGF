@@ -1142,6 +1142,7 @@ public class TestTouchResponseManager {
         when(player.hasShield()).thenReturn(true);
         when(player.getShieldType()).thenReturn(shield);
         setupTableSize(0x12, 16, 16);
+        spark.update(0, player);
         objectManager.addDynamicObject(spark);
 
         objectManager.update(0, player, List.of(), 1);

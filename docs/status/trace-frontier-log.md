@@ -126152,3 +126152,34 @@ and zone-slice comparisons are green at complete gates of 42,242 and
 with a Lightning Shield and passes with the correction. Fire, basic,
 and unflagged-contact controls pass. The standalone f12406 observation
 depends on the held timed-spark and rebound changes.
+
+## 2026-12-02 — CNZ open-coil spark and post-defeat scroll dispatch
+
+Obj_CNZMinibossSparks installs its animation and returns from setup
+before the first active draw and touch dispatch (sonic3k.asm:145393-145415).
+The held standalone replay had the children initialized on f12794. The
+setup and active-update witness exposes the early engine publication,
+and the rewind checks retain the publication state on recreation.
+
+After defeat, loc_52062 runs the first deceleration on the aligned pass
+(sonic3k.asm:107849-107860). Obj_CNZMinibossScrollWait3 checks the entering
+offset before adding velocity (sonic3k.asm:107892-107902). In the held
+standalone composition those changes clear the Y differences at f13672
+and f13717. The arena witnesses exercise each boundary independently.
+The first deceleration advances alignment by a pass in the maintained
+320 input. The final check restores the handoff by consuming a pass.
+The final check alone leaves six completion cases without their required
+released-CNZ2 observation. The complete scroll change passes all fourteen
+cases on its own, as does the open-coil spark change on its own.
+
+On `6baa5f5670` plus these changes, the Java 25
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay`
+selection passed 262 tests with zero failures, errors or skips. It includes
+all 14 completion cases, all 27 CNZ release cases, the CNZ zone slice,
+the arena, touch, top and animation witnesses, the two spark rewind
+checks and the four S3K keep-green selectors. The release primary and
+zone-slice comparator payloads match the parent byte for byte at
+42,242 and 39,878 compared rows, both with complete gates and zero
+comparison errors or warnings. The maintained route inputs and
+assertions are unchanged. The timed sparks, body rebound, top collision
+and closed-coil relay remain in scratch.

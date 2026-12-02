@@ -337,3 +337,19 @@ reaches hurt with a Lightning Shield. `TestS3kCnz1MinibossCompletionEdge`
 passed all 14 maintained viewport, roster and rewind cases. Other native
 timed-spark and cold-route gaps remain tracked in the
 [trace frontier log](../../../status/trace-frontier-log.md).
+
+## Open-coil spark and post-defeat scroll dispatch — 2026-12-02
+
+`TestCnzMinibossTopPhysics#openCoilSparkAppliesSidekickHurtKnockback`
+checks the setup return and the first active collision publication.
+`TestCnzMinibossAnimationArt` checks electricity animation and draw order.
+The two spark cases in `TestScalarOnlyCodecDeletion` cover identity and
+publication after rewind. `TestS3kCnzMinibossArenaHeadless` checks the
+first deceleration on the aligned dispatch and the final handoff on the
+dispatch after reaching the threshold.
+
+These changes passed all 14 maintained completion cases together and
+preserved both strict CNZ comparator reports. The open-coil spark and
+the two-phase scroll correction also passed the route suite individually.
+Cold starts and the native timing of the other miniboss mechanics
+remain open. See the dated [trace frontier log](../../../status/trace-frontier-log.md).

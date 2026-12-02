@@ -30,6 +30,10 @@ under the matching area heading; see the
   it carries riders.
   Tails can duck while slowing down during a movement lock and returns to
   his walking animation when Down and both horizontal directions are clear.
+  The miniboss's open-coil sparks start drawing and hurting on their first
+  active update. The post-defeat scroll starts slowing on the pass that
+  reaches alignment and hands off on the pass after reaching its
+  final offset.
 
 - **Sonic 3 & Knuckles path markers** apply collision and sprite priority
   changes from their loaded object slots.
