@@ -55,9 +55,22 @@ Each lane has a single writer for the paths below. Use isolated worktrees, the q
 
 ## Status
 
-Lane C’s three canonical run fixtures include approved recorded stage readiness.
-The headless run test requires the readiness stream and compares the entire
-movie at its physical BK2 rows.
+Lane C's canonical campaign runs include approved recorded stage readiness.
+The headless run test requires the readiness stream and compares the stages
+at their physical BK2 rows through movie end.
+
+The canonical USA [boss-clear run](../../../src/test/resources/traces/scd/runs/boss-to-next-round/run_manifest.json)
+starts comparison at R11A on BK2 row 2388. Recorded `RunMMD` disc-work
+completions admit R12A at 6948, R13D at 11625 and R31A at 15059. Replay
+compares through the final BK2 row 15599. The fixture-backed negative
+control moves only the R31A completion one row earlier and rejects it
+during verified run-plan binding at ordinal 2. All four stage V-INT
+timing streams are observed and empty.
+
+The Quartz Continue movies remain scratch evidence. Before proposing
+a Quartz fixture, its saved-run test must compare the completed V-INT
+clock absolutely, including at stage entry, and the full movie must
+replay exactly.
 
 The canonical USA [opening-return run](../../../src/test/resources/traces/scd/runs/opening-return/run_manifest.json)
 compares 1,801 TITLEM rows across two visits and consumes the physical BK2
