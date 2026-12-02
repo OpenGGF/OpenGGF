@@ -1155,3 +1155,20 @@ all six panels, the gate crossing and the return of player control.
 the CD movement routine keeps its rolling radii at the direct floor contact.
 These checks start in the turbine area. Cold donated Act 1 and wider donated
 viewports remain open.
+
+## Miniboss arm debris after root retirement
+
+The arm's `loc_7EC3C` (sonic3k.asm:169164-169168) releases its riders
+before `loc_849D8` (sonic3k.asm:178212-178218) installs
+`Obj_FlickerMove` (sonic3k.asm:179086-179102). That routine moves, draws
+and retires the arm without using its active-phase link to the root or
+its cross-link. The engine drops both Java references at conversion
+and retains the live spikes' links to their own debris arms.
+
+The ROM-backed arm witness captures and restores both debris arms and
+their spikes after root removal, then compares three forward passes.
+The active linking, partial allocation, carry, defeat and spike
+culling witnesses still apply. With the fresh-entry pad correction,
+the solo Tails SSZ replay passes through the same DEZ1 encounter and
+reaches all 23,249 planned rows. Variant, donor and full-route
+coverage retain their existing obligations.

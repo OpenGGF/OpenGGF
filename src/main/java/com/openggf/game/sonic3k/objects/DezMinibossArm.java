@@ -137,6 +137,10 @@ final class DezMinibossArm extends DezMinibossSprite implements S3kTopSolidProvi
             status|=0x80; debris=true;
             xVelocity=(short)romWord(0x852F4+spawn.subtype()*2);
             yVelocity=(short)romWord(0x852F6+spawn.subtype()*2);
+            // loc_849D8 (sonic3k.asm:178212-178218) installs Obj_FlickerMove.
+            // The arm no longer reads the encounter's links in that routine.
+            parent=null;
+            crossLink=null;
         } else if (carryX) services().solidExecution().resolveSolidNowAll();
         else services().solidExecution().solidWithD4(getX());
         visible=true;
