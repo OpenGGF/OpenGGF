@@ -841,6 +841,36 @@ public class TestSolidObjectManager {
     }
 
     @Test
+    void fullSolidLandingMissPublishesPushPreservationOnlyOnApply() throws Exception {
+        GameModuleRegistry.setCurrent(new Sonic2GameModule());
+        TestSolidObject object = new TestSolidObject(100, 100, new SolidObjectParams(16, 8, 8), false, 8);
+        ObjectSolidContactController contacts = buildManager(object).solidContacts();
+        TestPlayableSprite player = createStandingProbePlayer();
+        player.useGameRules(GameRules.SONIC_2);
+        // Two pixels into the native top window, even outside the narrower top width.
+        player.setCentreY((short) (100 - 8 - player.getYRadius() - 4 + 2));
+
+        var resolve = ObjectSolidContactController.class.getDeclaredMethod("resolveContact",
+                PlayableEntity.class, int.class, int.class, int.class, int.class,
+                SolidRoutineProfile.class, boolean.class, ObjectInstance.class, boolean.class);
+        resolve.setAccessible(true);
+        var preservePush = ObjectSolidContactController.class.getDeclaredField("lastContactMissPreservesPushLatch");
+        preservePush.setAccessible(true);
+
+        for (boolean outsideLandingWidth : new boolean[]{false, true}) {
+            player.setCentreX((short) (outsideLandingWidth ? 110 : 100));
+            player.setYSpeed((short) (outsideLandingWidth ? 0x10 : -0x10));
+            preservePush.setBoolean(contacts, false);
+
+            resolve.invoke(contacts, player, 100, 100, 16, 8, object.getSolidRoutineProfile(), false, object, false);
+            assertFalse(preservePush.getBoolean(contacts), "A geometry probe has no SolidObject_Miss effect");
+
+            resolve.invoke(contacts, player, 100, 100, 16, 8, object.getSolidRoutineProfile(), false, object, true);
+            assertTrue(preservePush.getBoolean(contacts), "An applied landing miss retains the push latch");
+        }
+    }
+
+    @Test
     public void preservedMultiPieceRidingPushDoesNotPublishReleaseAnimationWord() {
         GameModuleRegistry.setCurrent(new Sonic2GameModule());
         SolidObjectParams params = new SolidObjectParams(16, 8, 8);

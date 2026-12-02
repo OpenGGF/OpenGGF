@@ -68,7 +68,8 @@ under the matching area heading; see the
   slide in Knuckles in Sonic 2.
 
 - Full solids preserve their push state when a rising player reaches the
-  landing check and continues past it.
+  landing check and continues past it. Geometry probes leave that push state
+  unchanged.
 
 - Cartridge object placement follows the ROM's stored record order, so an
   out-of-range entry holds the records behind it until the camera reaches it.

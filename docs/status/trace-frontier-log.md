@@ -125856,3 +125856,28 @@ SOZ patch over the unmodified lane tip, without cross-lane source overlays.
 It passed 260 of 263 tests, including all 60 S3K keep-green cases. Only the
 three named replay comparisons remained red, with zero execution errors or
 skips. All three comparison interval sets matched the diagnostics above.
+
+## 2026-12-02 — Full-solid push retention on applied misses
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `b5854529a9`. In Sonic 1,
+both width and rising velocity reject through `Solid_Miss`
+(`docs/s1disasm/_incObj/sub SolidObject.asm:316-340`). Stock Sonic 2
+takes `SolidObject_Miss` on the rising branch (docs/s2disasm/s2.asm:35615-35632).
+S3K's width branch reaches the same return-only tail at `loc_1E198`
+(sonic3k.asm:41651-41661,41680-41682). Those branches keep the existing
+push bit during an actual solid dispatch. The Java geometry probes now
+leave the per-dispatch result untouched. The S3K lift branch and earlier
+push-clear exits keep their native behavior.
+
+This agrees with the apply-only width guard in L11 `6ea8805efa`. A
+read-only three-way merge of the controller against that commit's parent
+incorporates both guards and retains the earlier-piece and per-piece
+latch handling. The focused test reaches both miss branches with and
+without applying contacts. It fails on the preceding lane tip and
+passes with the two guards.
+
+A matched diagnostic held the rest of the lane build fixed and swapped
+only the collision-controller class from before `d76714201d` to the
+candidate. The four Sonic 1 replays remain green to their full gates:
+GHZ1 3,905 rows, GHZ3 9,678, LZ2 10,173, and SBZ2 9,594. Neither arm
+reports errors, warnings or skips.

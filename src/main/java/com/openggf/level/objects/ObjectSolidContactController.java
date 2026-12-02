@@ -3124,7 +3124,9 @@ public final class ObjectSolidContactController {
                 // ROM loc_1E154 branches to loc_1E198 here. Unlike the ordinary
                 // no-overlap path at loc_1E0A2, this does not call sub_1E0C2, so
                 // a previously set native pushing bit remains authoritative.
-                lastContactMissPreservesPushLatch = true;
+                if (apply) {
+                    lastContactMissPreservesPushLatch = true;
+                }
                 return null;
             }
             if (upwardVelocity && !s3kAlwaysLifts) {
@@ -3133,8 +3135,10 @@ public final class ObjectSolidContactController {
                 // the object's push latch (s2.asm:35615-35616,35630-35632;
                 // _incObj/sub SolidObject.asm:327-340). The earlier overlap and
                 // top-depth rejections still go through the push-clear tail.
-                lastContactMissPreservesPushLatch = !sticky && !topSolidOnly;
-                return null;
+                if (apply && !sticky && !topSolidOnly) {
+                    lastContactMissPreservesPushLatch = true;
+                }
+                return null; // SolidObject_Miss
             }
 
             if (apply) {
