@@ -258,6 +258,10 @@ under the matching area heading; see the
   ring is kept. Both tally sequences play blips in phase with the results
   loop's V-int counter.
 
+- **Sonic 1 and Sonic 2 FM audio:** duration-only commands after a rest
+  keep the channel at rest, removing stray beeps in Sonic 2's Special Stage
+  music.
+
 - **Sonic 1 and 2 extra-life audio:** a jingle that plays over silence now
   keeps sound effects blocked for the cartridge's full fade-in hold. Sonic 1
   music fades finish with the original global stop even when no song is
