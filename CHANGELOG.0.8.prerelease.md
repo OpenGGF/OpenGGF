@@ -409,6 +409,9 @@ under the matching area heading; see the
   timer edges publish through a game-neutral handler lifecycle; real-intro and
   independent last-offset rewind witnesses cover the publication boundaries.
 
+- **Mushroom Hill Act 2** keeps its entry camera bound until the title
+  card that follows the Act 1 results finishes. Sonic can advance when
+  the signpost controller opens the bound.
 - **Mushroom Hill screen events:** the end boss now starts the original timed
   horizontal shake at its final escape threshold, applied once to foreground,
   sprites and render bounds through the native camera copy. Background loop, animation
@@ -489,6 +492,8 @@ under the matching area heading; see the
   can raise lives past 249 and wrap from 255 to 0, where a living Sonic can
   still pause. Dying with 129 or more lives triggers Game Over, as on the disc.
   Live rewind starts a fresh timeline after each time warp or act load.
+  The Metallic Madness Act 2 Present attract demo plays past Bigbom’s first
+  appearance and returns to the title when Start is pressed.
   In-level fades preserve later rewind history when older frames expire.
   Special-stage rewind reaches the first frame after the reveal.
   The FM loader also accepts verified Japanese and European discs
@@ -520,6 +525,8 @@ under the matching area heading; see the
   from the verified USA disc. Completing the good ending in Visual Mode opens
   a read-only Thank You disc preview. D.A. Garden plays disc music and can
   show a still view of Little Planet in the Present while music continues.
+  The title-idle opening observes the disc program's screen-off wait before
+  playback and before returning to the title.
   The stage-select Comin' Soon row opens an OpenGGF
   contact sheet of tiles from the verified USA disc. Back returns to the title.
   Held-key live rewind works inside special stages, including the three-frame
@@ -1078,6 +1085,12 @@ under the matching area heading; see the
   distinguish Past, Present, and both Futures.
   Warp arrivals start with the original player's cleared animation and retain
   the saved rolling status.
+
+- Sonic CD trace tooling can capture the title's first serviced VSync through
+  New Game and into Palmtree Panic Act 1. Headless replay can compare the title
+  and first stage at their physical movie rows, including title lag and the
+  production stage-load boundary.
+  The trace suite includes a native USA movie covering this boundary.
 
 - Sonic CD campaign capture recognizes giant-ring entry, special-stage gameplay
   and results, and the return to the next act. The trace suite includes the

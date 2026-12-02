@@ -195,9 +195,13 @@ public final class DezEndBossInstance extends DezEndBossSprite implements SpawnR
         if(xVelocity>=0?getX()>=0x3598:getX()<=0x3488) xVelocity=(short)-xVelocity;
     }
     private void defeat() {
-        // Wait_NewDelay inherits $2E from the active attack routine, including negative values.
+        // loc_7FC0A (sonic3k.asm:170813-170814) jumps to BossDefeated_StopTimer,
+        // which falls through to BossDefeated (180905-180918) and resets $2E.
+        timer=0x3F;
         codePointer=0x85694; status|=0x80; runtime().setBossSignals(runtime().bossSignals()|1);
         spawnChild(()->new DezMinibossExplosionController(getX(),getY(),0));
+        // loc_7FBD6 (sonic3k.asm:170802-170814) uses AllocateObject. The
+        // lowest free slot may already have passed in the current sprite walk.
         spawnFreeChild(DezEndBossEscape.GravityClearer::new);
         services().levelGamestate().pauseTimer(); services().gameState().addScore(1000);
     }
