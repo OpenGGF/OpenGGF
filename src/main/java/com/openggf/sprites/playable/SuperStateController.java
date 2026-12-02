@@ -5,6 +5,7 @@ import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.LevelState;
 import com.openggf.game.ModApi;
 import com.openggf.game.PhysicsProfile;
+import com.openggf.game.internal.NativeSuperReversionPolicy;
 import com.openggf.game.internal.NativeSuperStateBeforeAnimation;
 import com.openggf.graphics.RenderContext;
 import com.openggf.level.Level;
@@ -284,6 +285,10 @@ public abstract class SuperStateController {
     protected abstract void updateSuperPalette();
     protected abstract void onRevertStarted();
 
+    private boolean preservesActiveObjectControlOnRevert() {
+        return this instanceof NativeSuperReversionPolicy policy && policy.preservesActiveObjectControl();
+    }
+
     /** S2 transforms automatically during a jump; S3K overrides for explicit re-press activation. */
     protected boolean usesAutomaticJumpTrigger() {
         return true;
@@ -519,7 +524,7 @@ public abstract class SuperStateController {
             // transition (SupSonAni_Transform, s2.asm:38819).
             int animationId = player.getForcedAnimationId();
             if (animationId >= 0) player.setAnimationId(animationId);
-        } else {
+        } else if (state != SuperState.SUPER || !preservesActiveObjectControlOnRevert()) {
             ObjectControlState.none().applyTo(player);
         }
         player.setForcedAnimationId(-1);

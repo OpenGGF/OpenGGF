@@ -4,6 +4,7 @@ import com.openggf.audio.GameMusic;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
 import com.openggf.game.PhysicsProfile;
+import com.openggf.game.internal.NativeSuperReversionPolicy;
 import com.openggf.game.internal.NativeSuperStateBeforeAnimation;
 import com.openggf.game.palette.PaletteWrite;
 import com.openggf.game.palette.PaletteWriteSupport;
@@ -22,7 +23,7 @@ import com.openggf.sprites.playable.SuperStateInternalAccess;
  * Runtime palette bytes come from the chip, never the reference tree.
  */
 public final class Kis2SuperStateController extends SuperStateController
-        implements NativeSuperStateBeforeAnimation {
+        implements NativeSuperStateBeforeAnimation, NativeSuperReversionPolicy {
     // Verified against c336fed's binary palette assets in the lock-on dump.
     static final int CYCLE_ADDRESS = 0x301EE0;
     static final int REVERT_ADDRESS = 0x301F1C;
@@ -126,6 +127,12 @@ public final class Kis2SuperStateController extends SuperStateController
             paletteTimer = 14;
         }
         applyPalette(displayedFrame, false);
+    }
+
+    @Override public boolean preservesActiveObjectControl() {
+        // Sonic_RevertToNormal (docs/kis2disasm/s2.asm:40225-40242)
+        // leaves obj_control with its current owner.
+        return true;
     }
 
     @Override protected void onRevertStarted() {

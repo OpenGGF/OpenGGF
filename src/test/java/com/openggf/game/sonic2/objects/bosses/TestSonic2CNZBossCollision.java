@@ -4,6 +4,7 @@ import com.openggf.camera.Camera;
 import com.openggf.debug.DebugOverlayManager;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rules.GameRules;
+import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -34,6 +35,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -92,6 +94,41 @@ class TestSonic2CNZBossCollision {
 
         assertEquals(7, boss.getCollisionProperty(),
                 "BossCollision_CNZ reads the body collision byte after the electric hurt check");
+    }
+
+    @Test
+    void obj51RetainsTheShippedFirstHitTimerAndSoundGate() throws Exception {
+        Sonic2CNZBossInstance boss = initializedCnzBoss();
+        AbstractPlayableSprite player = mock(AbstractPlayableSprite.class);
+        StubObjectServices services = spy(new StubObjectServices());
+        boss.setServices(services);
+
+        boss.update(0, player);
+        assertEquals(0x80, boss.getState().invulnerabilityTimer);
+        assertEquals(0x0F, boss.getCollisionFlags());
+
+        boss.onPlayerAttack(player, null);
+        boss.update(1, player);
+        assertEquals(7, boss.getCollisionProperty());
+        assertEquals(0x7F, boss.getState().invulnerabilityTimer);
+        assertEquals(0, boss.getCollisionFlags());
+        verify(services, never()).playSfx(Sonic2Sfx.BOSS_HIT.id);
+
+        for (int pass = 2; pass < 128; pass++) {
+            boss.update(pass, player);
+        }
+        assertEquals(1, boss.getState().invulnerabilityTimer);
+        assertEquals(0, boss.getCollisionFlags());
+        boss.update(128, player);
+        assertEquals(0, boss.getState().invulnerabilityTimer);
+        assertEquals(0x0F, boss.getCollisionFlags());
+
+        boss.onPlayerAttack(player, null);
+        boss.update(129, player);
+        assertEquals(6, boss.getCollisionProperty());
+        assertEquals(0x2F, boss.getState().invulnerabilityTimer);
+        assertEquals(0, boss.getCollisionFlags());
+        verify(services).playSfx(Sonic2Sfx.BOSS_HIT.id);
     }
 
     @Test

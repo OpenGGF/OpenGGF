@@ -130464,3 +130464,344 @@ field differences are on row 12655. The five green stock controls
 stay green. Stock Act 1 level select retains the independently attributed
 Obj64 difference at row 1268 in the composition and passes on the lane
 branch. KiS2 MTZ2 remains at row 9540.
+## 2026-12-02 — Casino Night boss first-hit timer
+
+The shipped branch of `Obj51_Init` (s2.asm:66594-66619) writes
+`$80` via `mainspr_height`, an alias of the hit timer. The collision
+byte stays enabled until the first hit. `loc_31CDC` and `loc_31D24`
+(s2.asm:66896-66933) decrease the hit count, retain the existing timer,
+and omit the ordinary hit sound while the timer is seeded. The
+focused witness fails on the parent at the seed ($80 / $00). It
+checks collision availability before the first hit, the silent hit
+and $7F countdown, the $01 to $00 reactivation at collision byte $0F,
+and ordinary hit sound and $2F duration on the second hit.
+
+The exact timer candidate on L3 `f6c8a5d142`, with L4's generic
+Obj98 slice from `2895f154ad`, L5 `6e0f4732d7`, L6 `ccd8676214`, and
+L7 `74ad655e93`, advances KiS2 CNZ2 from frame 9687 `x_speed`
+(+$03E3 / −$03E3) to frame 11091 `queue.s2_nemesis_plc.busy` (true /
+false). The paired replay compares all 11,564 rows. Error groups fall
+from 1,171 to 8, all in the remaining results art queue observations.
+It removes 15,730 mismatched field/row pairs and adds 40 later queue
+pairs beginning at frame 11150. The stock CNZ2 level-select replay
+matches all 12,083 rows and its comparator report is byte-identical
+to the parent.
+
+The Java 25 qualification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=<five replay classes and three focused classes>" test -B`.
+It passed 144 of 145 cases. The only assertion is the remaining
+KiS2 CNZ2 results-art queue observation above, which is byte-identical
+to the matched diagnostic. The 17 boss cases, 88 scanner cases,
+and 35 lifecycle guards all pass. Stock CNZ2 campaign (13,045 rows),
+stock MCZ2 level select (10,959), and KiS2 MTZ1 (11,358) are also green.
+All five strict comparison gates complete, with zero skips,
+execution errors, comparison warnings, or bootstrap warnings.
+
+The KiS2 disassembly was read from the local `docs/kis2disasm`
+checkout and is unpinned. The stock S2 references above are pinned.
+
+## 2026-12-02 — Casino Night capsule animal dispatch
+
+`loc_3F2FC` (s2.asm:85035-85054) allocates the original eight
+capsule animals and writes their raw wait words. `loc_3F3A8`
+(s2.asm:85096-85117) draws the random X offset only after a successful
+allocation. Each child's first `Obj28_InitRandom` dispatch
+(s2.asm:24596-24637) selects an animal variant and enters
+`Obj28_Prison` without decrementing the wait. The capsule now defers
+that draw to the child's own slot.
+
+The native KiS2 frame 10807 burst creates seven earlier slots
+(18–24) and one later slot (27) around capsule body slot 26.
+The later slot draws on the allocation pass and receives Bear.
+The earlier slots draw on the next pass. The engine previously drew
+all eight values in allocation order, assigning Bear to slot 18
+instead of the native Flicky despite matching the seed sequence.
+The +$0200 Bear is still visible at frame 11091 at $2C4A. Native
+Flicky moves at +$0300 and the slot retires earlier.
+
+Native's last animal is the later Flicky in slot 32. It reaches
+$2C5C at frame 11089 with the on-screen bit already clear, then
+deletes on frame 11090. This matches `Obj28_Fly` (s2.asm:24690-24718),
+which consumes the cached render flag. The next `loc_3F406` pass
+(s2.asm:85129-85140) sees no Obj28 and calls `Load_EndOfAct`
+(s2.asm:34848-34862) to submit results art. Both engine and ROM
+retire the slot 32 Flicky on that pass. The engine's later results
+submission instead follows the extra time spent by slot 18 Bear.
+
+All Sonic 2 and KiS2 capsule zones use the Obj3E producer. The
+dedicated Sonic 1 capsule uses `Sonic1AnimalsObjectInstance`.
+The S3K upright, floating and Hydrocity capsules use the existing
+explicit-variant constructor of the shared class. Flying Battery's
+special console capsule uses its separate object path. The retimed
+selection is an explicit option of the S2 producer. The KiS2
+disassembly is a local, unpinned checkout.
+
+The matched slot-order witness fails on the eager parent and passes
+with the deferred selection. It checks one later-slot draw on the
+allocation pass, the earlier-slot draw the next pass, and each
+animal's first decrement of its unchanged raw wait.
+
+KiS2 CNZ2 advances from frame 11091 `queue.s2_nemesis_plc.busy`
+(true / false) to fully green. All 11,564 rows compare. The change
+removes eight error groups and 148 mismatched field/row pairs with
+zero added. The stock capsule controls remain byte-identical to the
+parent in CNZ2 campaign and level select (13,045 and 12,083 rows),
+ARZ2 level select (7,809), and MTZ3 level select (15,705).
+The matched S1 capsule, S2 animal release and rewind, and S3K
+freed-animal controls pass all 16 cases in both arms. Two additional
+S3K controls exercise the shared constructor through the floating
+capsule and a full session snapshot round trip. Both pass in both arms.
+
+Queued Java 25 qualification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=<five replay classes and eight focused classes>" test -B`.
+All five strict replay gates completed with zero errors, warnings,
+bootstrap issues, or skips. The run passed 66 of 67 cases. Its only
+failure was the source inventory treating the shortened private
+wait method signature as a new caller for the old deletion. The
+final patch preserves the original signature. The focused rerun
+passed 37 of 37 cases, including all lifecycle guards, the slot-order
+witness, and the full KiS2 CNZ2 replay with a byte-identical report.
+## 2026-12-02 — KiS2 act results slide and Casino Night reel seed
+
+On the continuous KiS2 chain with L3's `4d25d3f8fc` composed, CNZ1
+matches all 8,294 gameplay rows. Both implementations allocate Obj3A on
+BK2 input 106418 and start sliding the master card on 106482. The engine
+finishes at 106497. The native card reaches its target at 106498 and runs
+each remaining results phase one row later, including the transition to
+`Pal_FadeToBlack` at 106883.
+
+KiS2's master row in `Obj3A_SubObjectMetadata`
+(docs/kis2disasm/s2.asm:29499-29505) changes the picture-space start to
+-88 pixels and the target to centre plus 24. At the 16-pixel step in
+`Obj34_MoveTowardsTargetPosition` (docs/kis2disasm/s2.asm:28796-28812),
+this takes 17 passes. Stock `Obj3A_SubObjectMetadata` (s2.asm:28158-28167)
+defines the existing 16-pass slide. The results object derives timing and
+name placement from its module's geometry. The focused control exercises
+both durations.
+
+The early results handoff shifts `Obj34_BackgroundOutInit`
+(docs/kis2disasm/s2.asm:28908-28926) to BK2 107050 in the engine
+instead of the native 107051. The routine calls `DeformBgLayer`, whose
+CNZ event dispatch seeds the reels in `SlotMachine_Routine1`
+(docs/kis2disasm/s2.asm:62623-62644). The engine samples `$A118`
+while the original samples `$A119`. At CNZ2 frame 6707, both use the
+correct lock-on table and produce target `$3242`. The difference in
+initial reel positions makes the engine finish with a no-match payout
+and eject Knuckles at frame 6888 with Y speed `$0400`. On this
+composition, the engine is still in CNZ2 when the old HTZ1 load wait
+expires at BK2 118746. The original initiates that load at 118624.
+
+With the lock-on slide, the engine advances on BK2 106883 and seeds the
+reels from `$A119` on 107051. CNZ2 compares all 11,564 rows. Its first
+gameplay divergence moves to the Obj51 body bounce at frame 9687
+(`x_speed` native `+$03E3`, engine `-$03E3`), and the strict field
+differences fall from 64,990 to 19,578. The engine reaches the boss area
+but still has no results object or HTZ1 load by BK2 118746. L3 published
+the boss timer fix in `b0edc5f986` after this composition was prepared.
+The run-chain handoff with that timer fix still needs verification.
+
+All 16 other segment reports, including the launch probe, match the
+composed baseline. The EHZ2-to-CPZ1 gap completes the Knuckles art transfer
+on BK2 59981, the native row, and the other three strict gap failures
+keep their existing timestamps, including the ARZ2 restart.
+The queued Java 25 `-Ptrace-replay` selection passes 172 of 173 tests,
+with this run chain as the sole failure. The selection includes the stock
+and lock-on results controls, native title exit, Casino Night bumpers,
+reels, and boss contacts, and the object lifecycle guard (35 cases).
+## 2026-12-02 — S2 Tornado advances into Wing Fortress and Death Egg
+
+The stock campaign reached the correct Wing Fortress load at BK2 229442.
+The ordinary zone/act path published an `ORDINARY` receipt and let the
+headless loop run gameplay during the recorded title interval. The
+strict chain rejected that receipt and stopped at BK2 229542.
+
+`ObjB2_SCZ_Finished` (s2.asm:78988-78991) selects Wing Fortress and
+ends the level. `ObjB2_Start_DEZ` (s2.asm:79312-79319) does the same for
+Death Egg. These native requests now carry their advance intent through
+the existing fade callback and publish the level-advance receipt
+with the destination's title-card load. The pending request retains
+that intent across rewind, and an ordinary request replaces it.
+
+The verified REV01 movie releases the Wing Fortress title on input row
+229618 and the Death Egg title on input row 239442. With the classified
+loads, the chain compares Wing Fortress from BK2 229619 and Death Egg
+from BK2 239443. The isolated change compares all 9,667 Wing Fortress
+rows and all 5,578 Death Egg rows. Death Egg's gameplay report has zero
+differences.
+
+The Wing Fortress chain exposed an X fraction mismatch after the grabber
+had attached Sonic. On frame 8262 the native `$E600` fraction became
+`$0000` in the engine and stayed cleared for 1,405 rows.
+`loc_3ACF2` (s2.asm:79375-79382) clears both velocities and writes only
+the integer X position. The grabber now preserves the fraction.
+
+The strict late art gaps remain visible. The Sky Chase to Wing Fortress
+gap publishes one outgoing completion at BK2 229475 where the ROM
+publishes it at 229454. At the next exit the engine sets the inactive
+flag one object pass early. Native input 239286 still runs the source
+level and publishes mapping frame `$51` before the title load, while the
+engine has already stopped the source level. That gap lacks the two
+outgoing transfer edges.
+
+The prior report of 181,986 gameplay rows counted the failed exit's
+duplicate close of the second Sky Chase observer. The distinct
+pre-advance coverage is 174,375 rows across 26 gameplay segments.
+The new receipts extend coverage to all 189,620 rows across 28
+gameplay segments.
+
+The grabber witness fails on the parent with a zero horizontal fraction
+and passes with the word write. With the corrected grabber, the final
+composition matches every Wing Fortress and Death Egg gameplay row.
+A separate Oil Ocean Act 1 difference in that composition first appears
+at frame 10031. Reverting the two Oil Ocean launcher sources in isolation
+reproduces the same complete report. The matched named-advance control
+without the late lane changes completed Oil Ocean before reaching the
+two new destinations.
+
+The first observed Wing Fortress docking phase difference occurs at BK2
+236788. The native plane advances from its wait phase one pass later.
+`ObjB2_Wait_for_plane` (s2.asm:79143-79154) checks the background X word
+against `$380`. The direct background-word comparison remains open.
+
+The Java 25 Maven run passed 205 focused tests with no skips. The
+composed replay also passed all 20 selected standalone comparisons
+with no skips, including the three stock Metropolis level selects
+and the three complete-emerald Metropolis segments with L3's Obj64 fix.
+
+## 2026-12-02 — Stock Sonic 2 campaign art-gap audit
+
+A cold BizHawk 2.11 GPGX replay of the verified stock REV01 ROM and
+original complete-emerald BK2 reproduced all 122 recorded ledger
+edges across the 14 flagged windows. The rows, order, transfer IDs,
+edge ordinals, owners and request bytes matched the recorder. Raw
+native DMA queue state exposed six false completions in that ledger.
+`Level` clears the command buffer before the title loop
+(s2.asm:4857-4858). In each case the first title callback saw the
+queue pointer at the buffer start and `ProcessDMAQueue` had no commands
+to transfer (s2.asm:1772-1790). The recorder's
+`S2DynamicArtObserver.OnProcessDmaQueue` completes pending software
+ledger entries whenever the routine runs, including after that clear.
+
+### Stock Sonic 2 art-gap classifications
+
+The bundle composition `c3f80b3698` reaches all 28 gameplay segments
+and compares all 189,620 rows. The strict chain reports 14 failing art
+windows out of 34. The table names physical BK2 rows and separates
+the cause of each reported difference.
+
+| Boundary | Classification | Evidence |
+| --- | --- | --- |
+| SS4 → EHZ2 | Load timing | The initial Sonic and Tails `$01` batches submit at 46347 in the ROM and 46348 in the engine. Both complete at 46349. |
+| SS5 → EHZ2 | Load timing | The same initial batches submit at 57004 and 57005. Both complete at 57006. |
+| SS6 → CPZ2 | Load timing | The same initial batches submit at 82295 and 82296. Both complete at 82297. |
+| SS7 → ARZ1 | Load timing | The same initial batches submit at 101663 and 101664. Both complete at 101665. |
+| CNZ2 → HTZ1 | Load timing | The same initial batches submit at 138875 and 138876. Both complete at 138877. |
+| MCZ2 → OOZ1 | Load timing and recorder gap | The recorder reports a Sonic `$04` completion on the empty queue at 170293. The destination release uses the last isolated census row, 170433, in place of the load's 170407 submission. |
+| OOZ1 → OOZ2 | Load timing, recorder gap and upstream gameplay fallout | The recorder reports a Tails `$5F` completion on the empty queue at 182026. The clean gameplay control matches the recorded sequence. The current divergent route retires `$5F` earlier and adds `$5E`. Both engine arms batch destination work at 182166 in place of the native 182140 first submission. |
+| OOZ2 → MTZ1 | Load timing, recorder gap and inherited ledger drift | The recorder reports a Sonic `$06` completion on the empty queue at 190793. The first destination batch submits at 190917 in the ROM and 190936 in the engine. Five extra transfer IDs carry forward from OOZ1. |
+| MTZ1 → MTZ2 | Inherited engine ledger drift | Edge identities, ordering and times match after following the extra OOZ1 allocations. Transfer IDs are +5 and edge ordinals +10. |
+| MTZ2 → MTZ3 | Load timing and inherited ledger drift | The first destination batch submits at 205418 in the ROM and 205437 in the engine. The five extra transfer IDs carry forward from OOZ1. |
+| MTZ3 → SCZ1 | Recorder gap and inherited engine ledger drift | The recorder reports a Sonic `$41` completion on the empty queue at 216820. The other source completions and destination `$01/$10` pairs match in order and time. IDs are +5 and ordinals +10 from OOZ1. |
+| SCZ1 → SCZ1 restart | Inherited engine ledger drift | All four edges match in order and time. IDs are +5 and ordinals +10 from OOZ1. |
+| SCZ1 → WFZ1 | Engine ordering, recorder gap and inherited ledger drift | Both submit outgoing Sonic `$99` at 229420. The first native title callback is 229454, where the recorder reports completion on an empty queue. The extra engine reveal fade delays title service until 229475. |
+| WFZ1 → DEZ1 | Engine ordering, recorder gap and load timing | The native source dispatches on 239286 and submits Sonic `$51`. The engine ends the source pass early and misses that submission. The recorder reports completion on an empty queue at 239320. Destination `$01` submits at 239416 and 239417, with completion at 239418 in both arms. |
+
+The initial $01 submission cases arise during the synchronous work
+between the title-card's two loops. `Level_TtlCard` and `InitPlayers`
+(s2.asm:4913-4946) delimit this interval, and `Vint_TitleCard`
+(s2.asm:1005-1058) owns the subsequent queue service. The run census
+describes main-loop admission. It does not identify the exact point
+inside the synchronous load that queued the player's art. Its last
+isolated lag row can also follow the actual load by several title passes.
+The strict assertions remain in place for load timing and recorder gaps.
+
+The named Tornado advance now reveals the destination palette when the
+outgoing fade finishes, as `Level_LoadPal` does before `Level_TtlCard`
+(s2.asm:4879-4924). The first Sky Chase → Wing Fortress title interrupt
+is serviced on BK2 229454. Both named exit tests exercise the outgoing
+fade and the immediate destination title reveal.
+### KiS2 Wing Fortress boss and exit gameplay (2026-12-02)
+
+At f10066 Java had already accepted the hit while ObjC5 was still in the
+native shooter descent. `ObjC5_CaseOpeningAnim` and `ObjC5_CaseClosingAnim`
+(s2.asm:81510-81518,81624-81628) change the animation and display. The
+following `AnimateSprite` pass publishes the first mapping and the script
+reads the `$FA` end code after the last mapping's full duration
+(s2.asm:30422-30451,30499-30503,82214-82215). `ObjC5_CaseStartOver`
+(s2.asm:81630-81633) calls `ObjC5_CaseXSpeed` on the same dispatch.
+With those changes the native case becomes hittable and takes the third
+hit on the same passes in Java and the ROM.
+
+The lock-on Tornado clears logical input as Knuckles drops past Y `$0540`
+and starts the wait only when grounded
+(`ObjB2_Wait_Leader_position`, docs/kis2disasm/s2.asm:82300-82319).
+The Tornado writes the three speed words at the ledge while Super is active.
+The lock-on plane approach uses the native `$0380` scroll threshold and
+`$20` jump preparation timer. Its jump continuations write the held input
+byte. The standing result follows the moving `ObjB2_Align_plane` checkpoint
+(docs/kis2disasm/s2.asm:82354-82426,82468-82493,82714-82722). When the last
+ring drains at f13226, `Sonic_RevertToNormal`
+(docs/kis2disasm/s2.asm:40225-40242) preserves the grabber's object control.
+
+KiS2 WFZ1 now matches all 14,347 gameplay rows with zero warnings. The
+strict error groups fall from 10,788 to 9,311. KiS2 SCZ26 and SCZ27
+continue to match all 1,644 and 7,638 gameplay rows, respectively.
+All three strict comparisons still show the missing Tails pilot transfer
+at f2. The stock WFZ level-select and campaign comparisons remain green.
+
+## 2026-12-02 — Explosion slot lifetime
+
+KiS2 MTZ2 loses a conveyor landing at row 9540 because its platform
+runs one fewer update at birth. Slot 22 still holds an Obj27 explosion
+in the native object pass at row 9411. The engine releases it when
+the camera crosses the coarse unload edge, while the explosion is on
+animation frame 4 with two ticks left. The next Obj6C parent takes
+that earlier slot for a child and allocates its landing platform in
+slot 27. Native allocation puts that platform in slot 44, where it
+executes during the parent's birth pass.
+
+`loc_38A44` (s2.asm:76490-76494) changes the Asteron into Obj27 in
+the same slot. `Obj27_Main` (s2.asm:46737-46747) draws the explosion
+until frame 5 deletes it. The Sonic 1 `ExItem_Animate` and Sonic 3
+& Knuckles `loc_1E66E` (sonic3k.asm:42244-42253) use the same
+animation-owned lifetime. The explosion now opts out of the shared
+camera range check. The focused test scrolls the camera past an
+active explosion, then checks the slot both before and after expiry.
+
+The matched MTZ2 replay with that lifetime rule runs green across all
+11,893 rows, removing 278 error groups and 3,121 field-row differences.
+The same comparison includes the published Obj64 rider correction from
+`f6c8a5d142` in both arms. All six stock Sonic 2 Metropolis routes, Sonic
+1 GHZ1 and LZ3, and the Sonic 3 & Knuckles Sonic-and-Tails AIZ and HCZ
+segments stay green. The KiS2 MTZ3 report stays unchanged at row 12655.
+
+## 2026-12-02 — Metropolis boss laser pause
+
+The Obj54 body fires at KiS2 MTZ3 row 12617 at ($2BCE,$044A),
+with a pause of $10 and a hover phase of $88. The native capture holds
+that body position and phase until the pause ends on row 12633. The
+engine advances the phase to $C8 during the same 16 passes. At the end
+of row 12654 the native body Y is $0466 and the engine body Y is $046C,
+so only the engine body touches Knuckles on row 12655. The native hit
+lands on row 12656 when the scan sees the body Y of $0468.
+
+`Obj54_MainSubE` (s2.asm:67636-67641) decrements the pause timer and
+branches to `Obj54_Display`. The port preserves the displayed position
+and hover phase through the last paused update. A focused witness
+holds the body at $0468 with a base Y of $046C, verifies the unchanged
+phase, and checks that the timer reaches zero.
+
+The KiS2 MTZ3 replay clears all 534 grouped errors and 3,850 differing
+frame/field pairs across 13,804 rows. The eight other Metropolis replays
+stay green in the matched comparison with L3's Obj64 rider correction
+and the shared explosion lifetime correction in both arms.
+
+The remeasurement on bundle tip `c3f80b3698` with the explosion and laser
+pause fixes passed all nine strict comparisons. Each entry is the number
+of rows compared with zero errors.
+
+| Metropolis act | KiS2 campaign | Stock S2 campaign | Stock S2 level select |
+| --- | ---: | ---: | ---: |
+| 1 | 11,358 | 7,590 | 10,134 |
+| 2 | 11,893 | 6,542 | 12,811 |
+| 3 | 13,804 | 11,341 | 15,705 |

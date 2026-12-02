@@ -254,6 +254,14 @@ signpost. Wing Fortress's catapult checks cover the jump pass, the next
 pass after contact clears, and the stored standing mask after rewind.
 Other approach timings and continuous-run entry remain open.
 
+Wing Fortress exercises the laser case opening script and restart through
+[graph and rewind checks](../../src/test/java/com/openggf/game/sonic2/objects/bosses/TestS2WfzBossGraphRewind.java).
+Both stock WFZ replays and the KiS2 replay cover the boss fight. The KiS2
+Tornado checks cover the airborne input lock, the scripted jump and profile
+restoration through rewind. The campaign compares the exit through the
+grabber hold and Super ring exhaustion. The missing f2 pilot transfer
+remains a recording coverage gap.
+
 S2 Competition monitor outcomes (2026-11-09): eight cold-title EHZ1 fixtures
 exercise P1 breaking for all eight outcomes and hold the award for six seconds.
 The [bounded matrix](../architecture/plans/2026-11-07-s2-competition-parity.md#question-mark-monitor-outcomes-2026-11-09)
@@ -710,18 +718,23 @@ character, donor, team and viewport matrix remain explicit inherited gaps.
 
 [Metropolis cog side-stop checks](trace-frontier-log.md#2026-12-02--metropolis-cog-left-face-stop)
 exercise a penetrating left-face contact and an exact-edge contact in the
-object's solid pass. Composed stock campaign replays cover all three acts.
-The stock Act 1 level-select route and the locked-on Act 3 campaign segment
-retain the documented comparison differences.
+object's solid pass. Composed stock campaign and level-select replays cover
+all three acts.
 
 [Metropolis steam piston contact checks](trace-frontier-log.md#2026-12-02--metropolis-steam-piston-push-latch)
 cover releasing a push after a height change and retaining Knuckles' animation
-cursor through the following tumble. The locked-on Act 2 campaign segment
-still differs at a later conveyor landing.
+cursor through the following tumble.
 
 [Metropolis boss decoy facing checks](trace-frontier-log.md#2026-12-02--metropolis-boss-decoy-facing)
 cover the loose orb's settled animation frame and its first horizontal bounce
-step. The locked-on Act 3 campaign segment still differs at a later rebound.
+step. The [laser pause check](trace-frontier-log.md#2026-12-02--metropolis-boss-laser-pause)
+exercises the last paused update and preserves the boss body position and hover
+phase. The composed KiS2 Metropolis campaign segments pass in all three acts.
+
+[Explosion slot lifetime checks](trace-frontier-log.md#2026-12-02--explosion-slot-lifetime)
+exercise camera range retirement through the Sonic 2 object manager and verify
+that the last animation step releases the slot. The KiS2 Metropolis Act 2
+segment covers the resulting conveyor birth and landing order.
 
 Assertion/allocation follow-up (2026-10-22): [bounded evidence](../architecture/validation/2026-10-22-native-gap-assertions.md) distinguishes the repaired HTZ1/CNZ1 local assertions, direct DEZ2 cold-entry contract and shared S2 capsule allocation/dispatch checks from whole-act completion. The per-act capsule table records inherited production contact/route, width/donor/team, lifecycle, rewind and native presentation gaps. The old DEZ comparison matched zero rows; its historical seeded diagnostic is not cold-route evidence.
 
@@ -1368,6 +1381,12 @@ hurt contact. The electrical overlap regression exercises the ordinary boss
 body scan in the same pass. Stock CNZ2 and MCZ2 level-select replays also
 cover the shared scanner. See the
 [Casino Night boss verification](trace-frontier-log.md#2026-12-02--casino-night-boss-electrical-and-body-contacts).
+The first-hit witness also covers the retained timer, silent first hit,
+collision reactivation and ordinary later-hit feedback. See the
+[timer comparison](trace-frontier-log.md#2026-12-02--casino-night-boss-first-hit-timer).
+The KiS2 CNZ2 capsule now matches the results-art window. The
+allocation witness covers animals on both sides of the capsule slot.
+See the [capsule animal verification](trace-frontier-log.md#2026-12-02--casino-night-capsule-animal-dispatch).
 
 OOZ1 covers the vertical fan's return from glide to normal
 movement, including the angle-word reset shared with S3K. OOZ2 covers wall
@@ -1448,8 +1467,8 @@ records the composed dependencies and title and level-start checks.
 
 The ARZ2 death-restart follow-up compares all 5,183 Seg14 rows without
 gameplay differences and checks that the published movie cursor advances
-once per pre-load fade pass. Restart art-publication timestamps and the
-following CNZ1 bumper route remain open in the continuous comparison.
+once per pre-load fade pass. Restart art-publication timestamps remain
+open in the continuous comparison.
 See the [trace record](trace-frontier-log.md#2026-12-02--kis2-arz2-death-restart-movie-row-ownership).
 
 The KiS2 Hill Top forced-spin replay exercises a glide interrupted by Obj84.
@@ -1463,6 +1482,11 @@ Chemical Plant Act 2 Grabber ascent, Aquatic Ruin Act 1 glide monitor break,
 and Aquatic Ruin Act 2 full-solid rising top miss. The corresponding
 standalone replay segments exercise the original route witnesses. Full-act
 rewind, continuous chain, viewport, donor and team coverage remain open.
+
+The KiS2 results slide has a stock and lock-on duration control. In the
+continuous route, CNZ1 matches all 8,294 rows and CNZ2 matches the reel
+seed and cage release. The CNZ2 boss encounter remains open, and the
+run still waits for HTZ1. See the [trace record](trace-frontier-log.md#2026-12-02--kis2-act-results-slide-and-casino-night-reel-seed).
 
 FBZ integration verification (`f037a1218`, 2026-09-14): the full ordinary selection passes 20,281 tests with18 inspected skips and no failures/errors. Two structural-guard failures are unchanged from the baseline. This validates the implemented matrix obligations; the explicit strict replay prerequisite/SOZ entry and native SAT presentation gaps remain open. See the [completion record](../architecture/plans/2026-09-14-fbz-completion.md) for exact commands and limits.
 
@@ -3353,3 +3377,9 @@ MCZ2 drawbridge signed object control (2026-12-02): a direct object contact
 test distinguishes the vine switch's positive control from the bit-7 veto.
 Stock level select remains green, and the KiS2 route advances past underside
 contact when composed with the L6 spike-width and airborne landing fixes.
+The [Sky Chase and Wing Fortress advance checks](trace-frontier-log.md#2026-12-02--s2-tornado-advances-into-wing-fortress-and-death-egg)
+cover named Tornado exits through the production fade and title, an
+ordinary warp control, and the pending request after rewind. The
+Wing Fortress hold witness checks position and both velocities without
+discarding the player's horizontal fraction. Other teams and viewports
+and the strict late dynamic-art edges remain open.

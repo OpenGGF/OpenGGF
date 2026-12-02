@@ -7,6 +7,14 @@ import com.openggf.game.internal.NativeLevelLoadPhaseAdmission;
 public final class NativeLevelLoadAccess {
     private NativeLevelLoadAccess() { }
 
+    public static void requestNamedLevelAdvance(LevelManager level, int zone, int act) {
+        level.getTransitions().requestNamedLevelAdvance(zone, act);
+    }
+
+    public static boolean isRequestedLevelAdvance(LevelManager level) {
+        return level.getTransitions().isRequestedLevelAdvance();
+    }
+
     /** Return from a blocking palette routine after its final counted interrupt. */
     public static void finishBlockingLevelReveal(LevelManager manager) {
         var lifecycle = com.openggf.game.GameServices.plcFrameLifecycleOrNull();

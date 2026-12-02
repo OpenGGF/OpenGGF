@@ -83,6 +83,8 @@ under the matching area heading; see the
   Dynamic objects keep updating after P1 dies in two-player Competition.
 - Sonic 2 and Knuckles in Sonic 2 pause the HUD timer during locked title-card
   passes, preserving the original clock when gameplay begins or resumes.
+- Knuckles in Sonic 2 uses the original name-card slide in act results,
+  preserving the timing of the next act's title card.
 
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
@@ -118,6 +120,11 @@ under the matching area heading; see the
 
 - **Sonic 2 moving crates** keep their riders in place while the cartridge's
   visibility check skips a carry step.
+
+- **Sonic 2** recognizes the Tornado's exits into Wing Fortress and Death Egg
+  as act advances. The destination title card appears after the outgoing fade.
+  The Wing Fortress grabber preserves Sonic's horizontal subpixel position
+  while he hangs.
 
 - **Sonic 2** leaves the CPU sidekick slot empty in Sky Chase, Wing Fortress,
   and Death Egg. The selected team returns when a later level supports it.
@@ -291,6 +298,12 @@ under the matching area heading; see the
 
 - **Metropolis boss decoys** update their facing when the breakaway animation
   advances. This sends the loose decoys along the cartridge's bounce path.
+
+- **The Metropolis boss** holds its body position and hover phase during the
+  pause after firing a laser. This restores the timing of Knuckles' final hit.
+
+- **Explosions** keep their object slot until their animation finishes, even
+  after the camera scrolls past them.
 
 - **Sonic 3 & Knuckles character routes:** the upper route in Marble Garden Act 2
   activates its rising terrain for any character and keeps the player and rings visible. Tails starts IceCap Act 1
@@ -556,7 +569,9 @@ under the matching area heading; see the
   catapults release riders when their platform contact ends. In Knuckles in
   Sonic 2, horizontal propellers release the glide pose when the wind catches
   Knuckles, and a signpost can revert Super Knuckles during a glide without
-  interrupting the pose.
+  interrupting the pose. The Wing Fortress laser case opens on the cartridge's
+  animation schedule. The lock-on Tornado sequence uses Knuckles' scripted
+  inputs and preserves the grabber's hold when Super runs out.
 
 - **Sonic 2 and Knuckles in Sonic 2:** the player collects placed rings
   before checking for enemy or boss contact. Rings collected on a damage
@@ -1178,6 +1193,12 @@ under the matching area heading; see the
 
 - **S2 Casino Night boss:** an overlapping electrical check no longer hides
   the vehicle body from an invulnerable player's attack.
+  The first hit now uses the shipped countdown and stays silent while
+  later hits use the normal boss-hit sound.
+
+- **S2 end-of-act capsules:** animals choose their variants on their own
+  object pass. Casino Night results begin after the last animal clears
+  at the expected time in Knuckles in Sonic 2.
 
 - **S2 Casino Night bumpers:** a successful static bumper bounce clears the
   jump latches while keeping the player curled. Knuckles can no longer begin

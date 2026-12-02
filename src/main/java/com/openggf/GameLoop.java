@@ -1724,7 +1724,8 @@ public class GameLoop {
             if (levelManager.consumeZoneActRequest()) {
                 userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
                 startZoneActFade(levelManager.getRequestedZone(), levelManager.getRequestedAct(),
-                        levelManager.getRequestedMusicId());
+                        levelManager.getRequestedMusicId(),
+                        com.openggf.level.NativeLevelLoadAccess.isRequestedLevelAdvance(levelManager));
                 levelIterationAdmission.finishPlaybackBoundary(
                         false, playbackDebugManager, userRecordingControls);
                 updateNonGameplayAudio(doFrameStep);
@@ -3089,6 +3090,10 @@ public class GameLoop {
      * Starts the fade-to-black transition for a specific zone/act.
      */
     private void startZoneActFade(int zone, int act, int postLoadMusicId) {
+        startZoneActFade(zone, act, postLoadMusicId, false);
+    }
+
+    private void startZoneActFade(int zone, int act, int postLoadMusicId, boolean levelAdvance) {
         boolean white = GameLoopPlcLifecycle.usesWhiteLevelEntry(GameServices.module(), zone, act);
         LOGGER.info("Starting fade-to-" + (white ? "white" : "black") + " for zone " + zone + " act " + act);
 
@@ -3106,13 +3111,13 @@ public class GameLoop {
 
         com.openggf.level.LevelReloadPreparationAccess.prepareZoneEntry(levelManager, zone, act);
         GameLoopPlcLifecycle.startToLevelEntry(resolveGameplayModeContext(), fadeManager, white,
-                () -> doZoneAct(zone, act, postLoadMusicId));
+                () -> doZoneAct(zone, act, postLoadMusicId, levelAdvance));
     }
 
     /**
      * Actually loads the specified zone/act after fade-to-black completes.
      */
-    private void doZoneAct(int zone, int act, int postLoadMusicId) {
+    private void doZoneAct(int zone, int act, int postLoadMusicId, boolean levelAdvance) {
         boolean restoreSanctuaryOrigin =
                 levelManager.isSanctuaryOriginRestorePending(zone, act);
         try (var caller = com.openggf.level.NativeLevelLoadAccess.beginModeSwitchLoad(levelManager, zone, act)) {
@@ -3134,7 +3139,10 @@ public class GameLoop {
             // Only a title owner that models the native fresh title/terrain loop
             // (S3K Level/loc_6310-loc_64DC) holds players behind the title card.
             // Other games place the destination players and reset counters now.
-            if (restoreSanctuaryOrigin
+            if (levelAdvance) {
+                TraceSessionLauncher.runLevelAdvanceLoad(
+                        () -> levelManager.loadZoneAndActWithTitleCard(zone, act));
+            } else if (restoreSanctuaryOrigin
                     || !(getTitleCardProviderLazy()
                             instanceof com.openggf.game.internal.FreshLevelTitleBoundaryPublication)) {
                 levelManager.loadZoneAndAct(zone, act);
@@ -3152,7 +3160,11 @@ public class GameLoop {
         } catch (IOException e) {
             throw new RuntimeException("Failed to load zone " + zone + " act " + act, e);
         }
-        finishZoneActPublication(zone, act, postLoadMusicId, restoreSanctuaryOrigin, false);
+        if (levelAdvance) {
+            // Level_LoadPal uses PalLoad_Now before Level_TtlCard (s2.asm:4879-4924).
+            fadeManager.clearOverlayForImmediatePaletteLoad();
+        }
+        finishZoneActPublication(zone, act, postLoadMusicId, restoreSanctuaryOrigin, levelAdvance);
     }
 
     private void finishZoneActPublication(int zone, int act, int postLoadMusicId,

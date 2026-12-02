@@ -740,9 +740,10 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
     private void updateSubELaserDive() {
         // ROM: pause timer check
         if (divePauseTimer > 0) {
+            // Obj54_MainSubE (s2.asm:67636-67641) takes Obj54_Display
+            // during the firing pause, preserving position and sine phase.
             divePauseTimer--;
-            state.x = getBossX();
-            state.y = getBossY() + applyFloat();
+            displayOnly();
             return;
         }
 

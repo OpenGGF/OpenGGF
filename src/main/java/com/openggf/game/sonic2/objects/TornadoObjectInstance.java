@@ -122,11 +122,14 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     // WFZ end constants (routine 6)
     // ------------------------------------------------------------------------
 
+    private static final int KNUCKLES_WFZ_LOCK_Y = 0x540;
     private static final int WFZ_WAIT_PLAYER_Y = 0x5EC;
     private static final int WFZ_WAIT_FRAMES = 0x40;
     private static final int WFZ_LEADER_EDGE_X = 0x2E30;
-    private static final int WFZ_PLANE_WAIT_BG_X = 0x37E;
+    private static final int STOCK_WFZ_PLANE_WAIT_BG_X = 0x37E;
+    private static final int KNUCKLES_WFZ_PLANE_WAIT_BG_X = 0x380;
     private static final int WFZ_PREPARE_TO_JUMP_FRAMES = 0x30;
+    private static final int KNUCKLES_WFZ_PREPARE_TO_JUMP_FRAMES = 0x20;
     private static final int WFZ_JUMP_TIMER_NORMAL = 0x38;
     private static final int WFZ_JUMP_TIMER_SUPER = 0x28;
     private static final int WFZ_LANDED_WAIT_FRAMES = 0x100;
@@ -302,14 +305,23 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     private boolean blinkerMiscBit;
     private TornadoObjectInstance thrusterFollowerChild;
 
+    // Captured on rewind so a dynamic object recreated from a stock prototype
+    // retains the dispatch profile selected by its original registry.
+    private boolean wfzTornadoUsesKnucklesExit;
+
     public TornadoObjectInstance(ObjectSpawn spawn) {
-        this(spawn, null);
+        this(spawn, false);
     }
 
-    private TornadoObjectInstance(ObjectSpawn spawn, TornadoObjectInstance parent) {
+    public TornadoObjectInstance(ObjectSpawn spawn, boolean wfzTornadoUsesKnucklesExit) {
+        this(spawn, null, wfzTornadoUsesKnucklesExit);
+    }
+
+    private TornadoObjectInstance(ObjectSpawn spawn, TornadoObjectInstance parent, boolean wfzTornadoUsesKnucklesExit) {
         super(spawn, "Tornado");
         this.subtype = spawn.subtype() & 0xFF;
         this.parent = parent;
+        this.wfzTornadoUsesKnucklesExit = wfzTornadoUsesKnucklesExit;
 
         this.currentX = spawn.x();
         this.currentY = spawn.y();
@@ -341,9 +353,9 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         int rewindSubtype = rewindSpawn.subtype() & 0xFF;
         if (isParentLinkedChildSubtype(rewindSubtype)) {
             TornadoObjectInstance liveParent = nearestLiveTornadoParent(ctx);
-            return liveParent == null ? null : new TornadoObjectInstance(rewindSpawn, liveParent);
+            return liveParent == null ? null : new TornadoObjectInstance(rewindSpawn, liveParent, liveParent.wfzTornadoUsesKnucklesExit);
         }
-        return new TornadoObjectInstance(rewindSpawn);
+        return new TornadoObjectInstance(rewindSpawn, wfzTornadoUsesKnucklesExit);
     }
 
     private static boolean isParentLinkedChildSubtype(int subtype) {
@@ -675,7 +687,9 @@ public class TornadoObjectInstance extends AbstractObjectInstance
             if (playerX >= SCZ_PLAYER_FINISH_X) {
                 if (!sczTransitionRequested) {
                     services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
-                    services().requestZoneAndAct(Sonic2ZoneConstants.ZONE_WFZ, 0, true);
+                    // ObjB2_SCZ_Finished (s2.asm:78988-78991) ends the act and selects WFZ.
+                    com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
+                            services(), Sonic2ZoneConstants.ZONE_WFZ, 0);
                     sczTransitionRequested = true;
                 }
             } else {
@@ -791,7 +805,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
             case 0x0A -> wfzLandedOnPlane(player);
             case 0x0C -> wfzApproachingShip(player);
             case 0x0E -> wfzJumpToShip(player);
-            case 0x10 -> wfzDockOnDez();
+            case 0x10 -> wfzDockOnDez(player);
             default -> {
                 // Unknown state.
             }
@@ -799,11 +813,19 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     }
 
     private void wfzWaitLeaderPosition(AbstractPlayableSprite player) {
-        if (player.getCentreY() < WFZ_WAIT_PLAYER_Y) {
+        // KiS2 ObjB2_Wait_Leader_position (docs/kis2disasm/s2.asm:82300-82319)
+        // locks and clears input on approach, then waits for the player to land.
+        if (wfzTornadoUsesKnucklesExit && player.getCentreY() >= KNUCKLES_WFZ_LOCK_Y) {
+            applyTeamScriptInput(player, 0, true);
+            player.clearLogicalInputState();
+        }
+        if (player.getCentreY() < WFZ_WAIT_PLAYER_Y || (wfzTornadoUsesKnucklesExit && player.getAir())) {
             return;
         }
 
-        applyTeamScriptInput(player, 0, true);
+        if (!wfzTornadoUsesKnucklesExit) {
+            applyTeamScriptInput(player, 0, true);
+        }
         leaderWaitCounter++;
         if (leaderWaitCounter < WFZ_WAIT_FRAMES) {
             return;
@@ -838,8 +860,15 @@ public class TornadoObjectInstance extends AbstractObjectInstance
             teamPlayer.setYSpeed((short) 0);
             teamPlayer.setGSpeed((short) 0);
         });
-        // ObjB2_Move_Leader_edge (s2.asm:79137-79139) writes only Sonic_Speeds.
-        if (player.getClass() == com.openggf.sprites.playable.Sonic.class) {
+        // ObjB2_Move_Leader_edge (docs/kis2disasm/s2.asm:82354-82364)
+        // writes max, acceleration and deceleration, even with Super active.
+        if (wfzTornadoUsesKnucklesExit) {
+            var profile = player.getPhysicsProfile();
+            if (profile != null) {
+                player.applyExternalPhysicsProfile(profile.toBuilder()
+                        .movement(0xC, 0x80, profile.friction(), 0x600, profile.jump()).build());
+            }
+        } else if (player.getClass() == com.openggf.sprites.playable.Sonic.class) {
             com.openggf.sprites.playable.PlayableSpriteInternalAccess.publishNativeSpeedWords(player, 0x600, 0xC, 0x80);
         }
         applyTeamWaitingAnimation(player);
@@ -847,7 +876,10 @@ public class TornadoObjectInstance extends AbstractObjectInstance
 
     private void wfzWaitForPlane(AbstractPlayableSprite player) {
         int bgX = getWfzBgXOffset();
-        if (bgX < WFZ_PLANE_WAIT_BG_X) {
+        // ObjB2_Wait_for_plane (docs/kis2disasm/s2.asm:82367-82380) tests
+        // $380. Preserve stock's existing background phase adjustment.
+        int waitBgX = wfzTornadoUsesKnucklesExit ? KNUCKLES_WFZ_PLANE_WAIT_BG_X : STOCK_WFZ_PLANE_WAIT_BG_X;
+        if (bgX < waitBgX) {
             applyTeamWaitingAnimation(player);
             return;
         }
@@ -862,12 +894,14 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     private void wfzPrepareToJump(AbstractPlayableSprite player) {
         applyTeamWaitingAnimation(player);
         scriptTimer++;
-        if (scriptTimer == WFZ_PREPARE_TO_JUMP_FRAMES) {
+        // ObjB2_Prepare_to_jump (docs/kis2disasm/s2.asm:82382-82400)
+        // shortens the lock-on wait and publishes A before the first jump pass.
+        int prepareFrames = wfzTornadoUsesKnucklesExit
+                ? KNUCKLES_WFZ_PREPARE_TO_JUMP_FRAMES : WFZ_PREPARE_TO_JUMP_FRAMES;
+        if (scriptTimer == prepareFrames) {
             routineSecondary = 8;
             jumpTimer = player.isSuperSonic() ? WFZ_JUMP_TIMER_SUPER : WFZ_JUMP_TIMER_NORMAL;
-            // ObjB2_Prepare_to_jump writes Ctrl_1_Logical here, after Sonic's player step
-            // has already run for this frame (docs/s2disasm/s2.asm:79007-79023).
-            applyTeamScriptInput(player, 0, true);
+            applyTeamScriptInput(player, wfzTornadoUsesKnucklesExit ? INPUT_JUMP : 0, true);
         }
 
         alignPlaneAndSolid();
@@ -877,24 +911,31 @@ public class TornadoObjectInstance extends AbstractObjectInstance
 
     private void wfzJumpToPlane(AbstractPlayableSprite player) {
         scriptTimer++;
-        if (jumpTimer >= 0) {
+        int previousJumpTimer = jumpTimer--;
+        if ((wfzTornadoUsesKnucklesExit ? jumpTimer : previousJumpTimer) >= 0) {
             applyTeamScriptInput(player, INPUT_RIGHT | INPUT_JUMP, true);
+            if (wfzTornadoUsesKnucklesExit) {
+                // ObjB2_Jump_to_plane writes the held byte only (docs/kis2disasm/s2.asm:82404-82417).
+                player.suppressNextJumpPress();
+            }
         } else {
             applyTeamScriptInput(player, 0, true);
         }
-        jumpTimer--;
 
+        if (wfzTornadoUsesKnucklesExit) {
+            // ObjB2_Align_plane moves and resolves SolidObject before the
+            // new standing bit is read (docs/kis2disasm/s2.asm:82417-82426,82714-82722).
+            alignPlaneAndSolid();
+        }
         solidActive = true;
         if (checkpoint(player).standingNow()) {
             routineSecondary = 0x0A;
             jumpTimer = 0x20;
             applyJumpToPlaneLayoutPatch();
         }
-
-        // The engine reaches this state with the Tornado already at the ROM
-        // frame's visible plane position. Resolve the manual landing checkpoint
-        // there, then advance ObjB2 for the next frame's Landed_on_plane state.
-        alignPlaneAndSolid();
+        if (!wfzTornadoUsesKnucklesExit) {
+            alignPlaneAndSolid();
+        }
         renderThisFrame = true;
     }
 
@@ -912,6 +953,9 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         // (docs/s2disasm/s2.asm:79047-79071).
         forEachTeamPlayer(player, this::placePlayerOnWfzPlane);
         alignPlaneAndSolid();
+        if (wfzTornadoUsesKnucklesExit) {
+            checkpoint(player);
+        }
         renderThisFrame = true;
     }
 
@@ -932,15 +976,19 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     }
 
     private void wfzJumpToShipCommon(AbstractPlayableSprite player) {
-        // ROM writes Ctrl_1_Logical from ObjB2_Jump_to_ship after Sonic's player
-        // step for that frame has already run (docs/s2disasm/s2.asm:79075-79089).
-        // Engine forced input persists into the next player step, so latch it one
-        // ObjB2 tick later than the ROM counter compare.
-        boolean jumpingToShip = scriptTimer > WFZ_JUMP_TO_SHIP_START && scriptTimer < WFZ_JUMP_TO_SHIP_END;
-        if (jumpingToShip) {
-            applyTeamScriptInput(player, INPUT_JUMP, true);
+        if (wfzTornadoUsesKnucklesExit) {
+            // ObjB2_Approaching_ship publishes A held and pressed at $437.
+            // ObjB2_Jump_to_ship then writes only the held byte (docs/kis2disasm/s2.asm:82468-82493).
+            if (scriptTimer <= WFZ_JUMP_TO_SHIP_START) {
+                applyTeamScriptInput(player, scriptTimer == WFZ_JUMP_TO_SHIP_START ? INPUT_JUMP : 0, true);
+            } else if (scriptTimer < WFZ_JUMP_TO_SHIP_END) {
+                applyTeamScriptInput(player, INPUT_JUMP, true);
+                player.suppressNextJumpPress();
+            }
         } else {
-            applyTeamScriptInput(player, 0, true);
+            // Preserve the stock transition from waiting animation to scripted jump.
+            boolean jumpingToShip = scriptTimer > WFZ_JUMP_TO_SHIP_START && scriptTimer < WFZ_JUMP_TO_SHIP_END;
+            applyTeamScriptInput(player, jumpingToShip ? INPUT_JUMP : 0, true);
         }
 
         if (scriptTimer >= WFZ_SPAWN_EXTRA_CHILDREN_AT && !spawnedWfzDockChildren) {
@@ -953,17 +1001,19 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         }
 
         boolean keepPlayerOnPlane = scriptTimer <= WFZ_JUMP_TO_SHIP_START + 1;
-        if (keepPlayerOnPlane) {
+        if (!wfzTornadoUsesKnucklesExit && keepPlayerOnPlane) {
             forEachTeamPlayer(player, this::placePlayerOnWfzPlane);
         }
-        wfzDockOnDez();
+        wfzDockOnDez(player);
     }
 
-    private void wfzDockOnDez() {
+    private void wfzDockOnDez(AbstractPlayableSprite player) {
         if (scriptTimer >= WFZ_START_DEZ_AT) {
             if (!dezTransitionRequested) {
                 services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
-                services().requestZoneAndAct(Sonic2ZoneConstants.ZONE_DEZ, 0, true);
+                // ObjB2_Start_DEZ (s2.asm:79312-79319) selects DEZ and ends the act.
+                com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
+                        services(), Sonic2ZoneConstants.ZONE_DEZ, 0);
                 dezTransitionRequested = true;
             }
             return;
@@ -983,6 +1033,9 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         }
 
         alignPlaneAndSolid();
+        if (wfzTornadoUsesKnucklesExit) {
+            checkpoint(player);
+        }
         renderThisFrame = true;
     }
 
@@ -1022,10 +1075,10 @@ public class TornadoObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        // loc_3ACF2: keep player attached while hanging.
+        // loc_3ACF2 (s2.asm:79375-79382) seats Sonic with a word write.
         player.setXSpeed((short) 0);
         player.setYSpeed((short) 0);
-        NativePositionOps.writeXPosResetSubpixel(player, currentX - 0x10);
+        NativePositionOps.writeXPosPreserveSubpixel(player, currentX - 0x10);
     }
 
     private void catchPlayerWithInvisibleGrabber(AbstractPlayableSprite player) {
@@ -1503,13 +1556,18 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     }
 
     private void applyWaitingAnimation(AbstractPlayableSprite player) {
-        // ObjB2 writes the combined mapping/anim state before setting
-        // duration=$0100: mapping_frame=1, anim_frame=0, anim=prev_anim=Wait
-        // (docs/s2disasm/s2.asm, ObjB2 waiting-player helpers).
-        player.setMappingFrame(1);
         player.setAnimationId(Sonic2AnimationIds.WAIT);
-        player.getAnimationManager().publishPreviousAnimationId(Sonic2AnimationIds.WAIT.id());
-        player.setAnimationFrameIndex(0);
+        if (wfzTornadoUsesKnucklesExit) {
+            // ObjB2_Waiting_animation (docs/kis2disasm/s2.asm:82570-82590)
+            // restarts the next animation dispatch without writing the current mapping.
+            player.getAnimationManager().publishPreviousAnimationId(Sonic2AnimationIds.WALK.id());
+            player.setXSpeed((short) 0);
+            player.setYSpeed((short) 0);
+        } else {
+            player.setMappingFrame(1);
+            player.getAnimationManager().publishPreviousAnimationId(Sonic2AnimationIds.WAIT.id());
+            player.setAnimationFrameIndex(0);
+        }
         player.setAnimationTick(1);
     }
 
@@ -1724,7 +1782,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     private TornadoObjectInstance spawnTornadoChild(int childSubtype, int x, int y) {
         ObjectSpawn childSpawn = new ObjectSpawn(
                 x, y, Sonic2ObjectIds.TORNADO, childSubtype, spawn.renderFlags(), false, spawn.rawYWord());
-        return spawnChild(() -> new TornadoObjectInstance(childSpawn, this));
+        return spawnChild(() -> new TornadoObjectInstance(childSpawn, this, wfzTornadoUsesKnucklesExit));
     }
 
     private void applyJumpToPlaneLayoutPatch() {

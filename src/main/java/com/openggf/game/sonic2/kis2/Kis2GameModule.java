@@ -25,6 +25,7 @@ import com.openggf.game.sonic2.objects.FlipperObjectInstance;
 import com.openggf.game.sonic2.Sonic2WaterDataProvider;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic2.continuescreen.Sonic2ContinueScreenProvider;
+import com.openggf.game.sonic2.objects.ResultsScreenObjectInstance.NativeNameSlide;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.slotmachine.CNZSlotMachineManager;
 import com.openggf.level.Pattern;
@@ -65,6 +66,10 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     // loc_315780 (docs/kis2disasm/s2.asm:38234-38246) arms Sonic_Dust when air_left >= 12.
     // Obj08_SkidDust (docs/kis2disasm/s2.asm:45930-45957) allocates even underwater.
     private static final GlideLandingDustPolicy GLIDE_LANDING_DUST = new GlideLandingDustPolicy(true);
+
+    // Obj3A_SubObjectMetadata (docs/kis2disasm/s2.asm:29499-29505) places
+    // the master name at screen X -88 and moves it to the centre plus 24.
+    private static final NativeNameSlide RESULTS_NAME_SLIDE = new NativeNameSlide(-88, 160 + 24);
 
     /** Which lock-on windows the module reads. */
     enum Fidelity {
@@ -151,7 +156,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     @Override
     public com.openggf.level.objects.ObjectRegistry createObjectRegistry() {
         if (objectRegistry == null) objectRegistry = new com.openggf.game.sonic2.objects.Sonic2ObjectRegistry(
-                new com.openggf.game.sonic2.Sonic2ObjectBehaviorProfile(true, true, true, true, true, true));
+                new com.openggf.game.sonic2.Sonic2ObjectBehaviorProfile(true, true, true, true, true, true, true));
         return objectRegistry;
     }
 
@@ -278,6 +283,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
             });
         }
         if (type == GlideLandingDustPolicy.class) return type.cast(GLIDE_LANDING_DUST);
+        if (type == NativeNameSlide.class) return type.cast(RESULTS_NAME_SLIDE);
         // These inherited rules do not probe the optional chip or initialize special stages.
         if (type == com.openggf.game.internal.BadnikChainPolicy.class
                 || type == com.openggf.game.internal.StageRingTouchOrder.class) {
