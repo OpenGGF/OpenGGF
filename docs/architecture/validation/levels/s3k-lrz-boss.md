@@ -676,11 +676,14 @@ releases both locks at `loc_78FAE` (sonic3k.asm:161009-161014).
 the gameplay and visual-direction release paths.
 
 `LRZ3_BackgroundInit` (sonic3k.asm:119492-119498) allocates the lava surface
-before sprite placement. The placement-reset witness checks that the same
-slot is recreated while the existing camera and screen state are retained.
+before sprite placement.
+`TestLevelEntryProvenance#standaloneFreshAssemblyDispatchesLateZoneStartupObjects`
+checks that cold standalone replay retains the same lava object from level load
+through the initial dispatch.
 
 Both standalone Sonic+Tails segments reach their comparison gates. The
-first outstanding comparison is frame 769 in `hpz22` and frame 935 in
-`hpz22_2`. Normal continuation, other teams and the remaining Tails
-movement divergence retain their existing scope.
-[Trace measurements](../../../status/trace-frontier-log.md#2026-12-01--lava-reef-autoscroll-and-lava-placement)
+`hpz22` replay needs a live predecessor for its opening ring bank, and
+its first movement difference is frame 769. The `hpz22_2` checkpoint
+return first differs at frame 935. Other teams and the continuous route
+remain open.
+[Trace measurements](../../../status/trace-frontier-log.md#2026-12-02--s3k-standalone-startup-retains-the-level-load).

@@ -2999,6 +2999,9 @@ subtype $02. Existing team, width, donor and route obligations still apply.
 The Sonic+Tails regression covers the assembly pass at
 [Death Egg act 1](../architecture/validation/levels/s3k-dez-act1.md#standalone-entry-assembly-2026-12-01)
 and [the ending](../architecture/validation/levels/s3k-ending.md#standalone-entry-assembly-2026-12-01).
+It also checks that the same lava surface stays active at the
+[Lava Reef boss approach](../architecture/validation/levels/s3k-lrz-boss.md#autoscroll-controller-and-lava-placement-2026-12-01)
+through startup.
 The measurements cover native viewport startup. Route parity and the rest of
 each act's character, viewport and lifecycle matrix remain tracked separately.
 

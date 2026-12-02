@@ -125878,3 +125878,71 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay-r7 
   -Dopenggf.surefire.reports=target/l12/dez-native-reversion \
   -Dopenggf.trace.reports=target/l12/dez-native-reversion-traces test -B
 ```
+
+## 2026-12-02 — S3K standalone startup retains the level load
+
+A S3K start-table load already places the team, sets the camera and installs
+background and intro objects before the first sprite pass. Replaying the
+declared comparison-row coordinates recentered the camera and cleared that
+object graph. A synthetic S3K replay prelude also reset placement independently.
+The standalone bootstrap now keeps the native load and consumes its pending
+setup pass once, as at `loc_6468` (sonic3k.asm:7880-7887). Both event restore
+hooks and the DEZ3 position rewrite are gone. `Get_LevelSizeStart` owns DEZ3's
+start-table position (`loc_1BE7A`, sonic3k.asm:38196-38213).
+`DEZ3_ScreenInit` allocates the supports and boss before dispatch
+(sonic3k.asm:120291-120338), and the boss owns the ensuing move to the arena
+entrance (`loc_7FDE2`, sonic3k.asm:171048-171069).
+
+The standalone import supplies only the emerald count on these native
+start-table loads. Earlier special-stage outcomes reconstruct which emeralds
+the player holds. Act 3 rings and timer belong to the predecessor's live exit
+and the ordinary destination screen event. For the Sonic+Tails DEZ3 fixture,
+segment 59 (`ssz`, actual Death Egg) enters with zero rings and ends with 163
+in the recording. Its 1,091,297 auxiliary rows contain no ring acquisition
+event with a placement identity, such as the `loc_EAC6` branch that marks the
+collected ring's status word (sonic3k.asm:18545-18551). The physics stream has
+284 sampled ring-count changes. Those counts lack the identity and cause of
+each award or loss.
+The engine predecessor has yet to reach the final arena with the earned bank.
+The same isolated-entry limitation applies to the 233-ring LRZ3 continuation.
+
+The new `TestLevelEntryProvenance` assertions fail before retiring the bank
+import with actual values 233 and 163, then pass on the final source. The LRZ3
+case also checks the same lava instance stays active through both bootstrap
+phases. The bank lifecycle test exercises a production request and load, then
+checks one-shot consumption and rewind. Twelve focused scratch checks passed
+with zero skips. The candidate also deletes one signature from the unpublished
+0.7 Mod API for the retired level-event callback.
+
+The queued run used Java 25 and the verified locked-on ROM over
+`553046da74` plus the startup and carry correction. All comparison gates
+completed with zero trace warnings or bootstrap errors. The AIZ/HCZ controls
+matched all 14 earlier comparison payloads. Two report files changed only in
+their carried-entry diagnostics.
+
+| Segment | First mismatch | Grouped errors before → after | Compared rows |
+| --- | --- | ---: | ---: |
+| DDZ ending | Green, identical report | 0 → 0 | 14,825/14,825 |
+| DEZ238 | f0 rings 163/0. First non-ring mismatch f2759 Y speed | 0 → 432 | 5,118/5,181 |
+| SSZ directory, Death Egg | f4198 mapping $0031/$0036. Seventeen later field/row pairs removed | 3,036 → 3,030 | 39,988/40,049 |
+| HPZ22, LRZ3 continuation | f0 rings 233/0. First movement mismatch remains f769 | 380 → 389 | 1,991/2,132 |
+| HPZ222, LRZ3 checkpoint return | f935 Tails X fraction $0000/$0C00. 7,992 later field/row pairs removed and 18,572 added starting at f1699 | 2,281 → 2,051 | 14,592/14,850 |
+
+The previous matched startup run with the inherited bank had zero DEZ238
+divergences and left HPZ22 byte-identical. The two newly exposed ring
+mismatches come from the required predecessor bank. HPZ22 adds only ring
+differences while removing none. Its LRZ3 object ownership witness and the
+DEZ3 start-table and first-movement witnesses pass.
+
+The run passed 166 of 181 tests. The 15 failures are strict trace assertions,
+with zero errors and zero skips. All eight entry provenance checks, all 12
+Mod API signature checks, and all four required S3K test classes passed.
+The Maven run took 3m10s after 12 minutes waiting for the machine and
+roughly six minutes waiting for the Maven slot.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay-r7 \
+  '-Dtest=TestS3kSonicTailsDez238SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestS3kSonicTailsSszSegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kKnucklesSuperAiz*SegmentTraceReplay,TestS3kKnucklesSuperHcz*SegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestLevelEntryProvenance,TestDezFinalScreenEntry,TestDezFinalCore,TestLrzAutoscrollGraphHeadless,TestMhzPollenLevelInit,TestS3kBonusTraceInitialSetup,TestS3kEndingFreshLevelTerrainWait,TestTraceSegmentCarriedStateResolution,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestIczSnowboardArtLoader,TestModApiSignatureSurface,TestLevelContinuationCarry' \
+  -Dopenggf.surefire.reports=target/l12/s4-native-strict \
+  -Dopenggf.trace.reports=target/l12/s4-native-strict-traces test -B
+```

@@ -314,13 +314,13 @@ class TestDezFinalScreenEntry {
                 GameServices.level().getZoneFeatureProvider()).centerNativeArenaCamera());
     }
 
-    @Test void positionedFreshAssemblyUsesRomStartBeforeForcingArenaEntry() {
+    @Test void nativeFreshAssemblyPreservesRomStartBeforeForcingArenaEntry() {
         var config = SonicConfigurationService.getInstance();
         config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
         config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
         var fixture = HeadlessTestFixture.builder()
                 .withZoneAndAct(Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA, 0)
-                .withEntryProvenance(LevelEntryProvenance.POSITIONED_FRESH_SPAWN)
+                .withEntryProvenance(LevelEntryProvenance.NATIVE_LEVEL_START)
                 .startPosition((short) 0x30, (short) 0xCD).startPositionIsCentre()
                 .withFreshLevelStartLifecycle().build();
         var level = GameServices.level();
@@ -328,8 +328,8 @@ class TestDezFinalScreenEntry {
         var sonic = fixture.sprite();
         var tails = GameServices.sprites().getRegisteredSidekicks().getFirst();
         assertFalse(state().screenInitApplied());
-        assertEquals(0x30, sonic.getCentreX());
-        assertEquals(0xCD, sonic.getCentreY());
+        assertEquals(0x60, sonic.getCentreX());
+        assertEquals(0x70, sonic.getCentreY());
         assertTrue(level.consumePendingInitialProcessSpritesPass());
         assertTrue(state().screenInitApplied());
         assertEquals(2, manager.activeObjectsOfType(DezFinalArenaFloor.class).size());

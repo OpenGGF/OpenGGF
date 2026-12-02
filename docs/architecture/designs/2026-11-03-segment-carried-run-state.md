@@ -301,17 +301,14 @@ live counters, predecessor physics rows nor destination identity can fill a
 gap. Timer conversion preserves the exact bank, without Saved's second
 decrement or forced frame59.
 
-The existing entry importer installs this bank once into
-`LevelContinuationCarry` at the already-loaded standalone entry. It submits no
-second load and does not write live counters. The ordinary destination screen
-event remains the sole one-shot consumer, and the existing transition snapshot
-captures pending and consumed states for rewind. This does not repair or certify
-earlier cold-load/title scheduling; continuous production transitions retain
-their existing request/load/title-bypass owner. No trace state is applied after
-entry. The protected bootstrap and seven fresh-computed player fields are
-unchanged. Focused tests cover complete/absent/invalid/zero banks, same-destination
-Saved returns, Saved2 water, one-shot consumption, rewind and the four S3K
-keepgreens. Trace comparisons remain bounded and the larger routes remain red.
+The December 1 carried-state ruling makes the recorded Act 3 bank comparison
+data. The live predecessor's exit creates the bank in `LevelContinuationCarry`.
+The destination event consumes it once, and the transition snapshot captures
+its lifecycle for rewind. A cold start-table replay allows the emerald count
+and reconstructs per-emerald state from earlier stage outcomes. The replay
+requires an engine-derived predecessor to reproduce carried rings and time.
+`TestLevelEntryProvenance` exercises the cold DEZ3 and LRZ3 entries and
+`TestLevelContinuationCarry` exercises the live bank lifecycle.
 
 Player velocity, position fractions, animation and routine fields remain
 outside this bank. Level clears player object RAM at loc_60DE

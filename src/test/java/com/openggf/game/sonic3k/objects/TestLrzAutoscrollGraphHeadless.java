@@ -211,34 +211,6 @@ class TestLrzAutoscrollGraphHeadless {
     }
 
     @Test
-    void preludePlacementResetRestoresLavaWithoutReinitializingTheScreen() {
-        var fixture = HeadlessTestFixture.builder().withZoneAndAct(22, 0)
-                .withFreshLevelStartLifecycle().build();
-        var manager = GameServices.level().getObjectManager();
-        var events = GameServices.module().getLevelEventProvider();
-        var state = S3kRuntimeStates.currentLrz(GameServices.zoneRuntimeRegistry()).orElseThrow();
-        assertTrue(state.bossAct().initialized());
-        var before = manager.activeObjectsOfType(LrzBossLavaSurfaceObjectInstance.class).getFirst();
-        int originalSlot = before.getSlotIndex();
-        int cameraX = fixture.camera().getX();
-        int cameraY = fixture.camera().getY();
-        byte[] screenState = state.captureBytes();
-
-        manager.resetForPreludeHydration(fixture.camera().getX());
-        assertTrue(manager.activeObjectsOfType(LrzBossLavaSurfaceObjectInstance.class).isEmpty());
-        events.restoreEventOwnedObjectsAfterPlacementReset();
-        var restored = manager.activeObjectsOfType(LrzBossLavaSurfaceObjectInstance.class).getFirst();
-        assertNotSame(before, restored);
-        assertEquals(originalSlot, restored.getSlotIndex());
-        assertEquals(cameraX, fixture.camera().getX());
-        assertEquals(cameraY, fixture.camera().getY());
-        assertArrayEquals(screenState, state.captureBytes());
-
-        events.restoreEventOwnedObjectsAfterPlacementReset();
-        assertEquals(java.util.List.of(restored), manager.activeObjectsOfType(LrzBossLavaSurfaceObjectInstance.class));
-    }
-
-    @Test
     void bonusReturnInitializesTheCheckpointArenaBeforeTheCameraSnap() throws Exception {
         HeadlessTestFixture.builder().withZoneAndAct(22, 0).withFreshLevelStartLifecycle().build();
         var level = GameServices.level();

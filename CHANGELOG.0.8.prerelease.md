@@ -16,10 +16,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- **Death Egg act 1 and the Sonic 3 & Knuckles ending** dispatch their startup
-  objects before the first gameplay tick when a standalone replay resets
-  object placement. The ending queues its banner art at the credits scroll
-  and drains reunion rings every 61 player ticks.
+- **Death Egg act 1 and the Sonic 3 & Knuckles ending** keep the objects
+  installed by the level loader through their first dispatch in standalone
+  replays. The ending queues its banner art at the credits scroll and drains
+  reunion rings every 61 player ticks.
 
 - **Death Egg's final arena** uses the cartridge's start positions while the
   floor supports initialize. The boss then places Sonic and Tails at the
@@ -29,7 +29,7 @@ under the matching area heading; see the
   so a stopped timer restarts the roll animation on the same frame.
 
 - **Lava Reef's boss approach** clears Tails' inputs during the autoscroll
-  flash and restores the lava surface when placement is rebuilt.
+  flash and keeps the original lava surface through startup.
 - **Sky Sanctuary** uses the eased arena boundary for Tails' next update.
 
 - **Sonic 3 & Knuckles** preserves Tails' signed vertical position through his

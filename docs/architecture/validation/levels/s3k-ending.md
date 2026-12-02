@@ -1101,8 +1101,8 @@ compared with the cartridge and none has an established cause:
 ## Standalone entry assembly (2026-12-01)
 
 `TestLevelEntryProvenance#standaloneFreshAssemblyDispatchesLateZoneStartupObjects`
-checks the Sonic+Tails ending entry after the placement reset. The rescue
-director dispatch precedes LevelLoop, establishes the player's `$0800`
+checks that the Sonic+Tails ending entry retains its rescue director from
+level load. The director's dispatch precedes LevelLoop, establishes the player's `$0800`
 ground speed and retires the sidekick. The trace fixture names this ending
 segment `ddz`.
 [Trace results](../../../status/trace-frontier-log.md#2026-12-01--late-zone-startup-dispatch).

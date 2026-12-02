@@ -268,8 +268,8 @@ public final class TraceReplayBootstrap {
      *
      * <p>S3K replay never selects an object prelude from trace identity or
      * metadata. Fresh loads publish production setup authority through the
-     * level lifecycle; represented complete-run state discards that authority
-     * before restoration.
+     * level lifecycle, including when a complete-run segment is replayed
+     * standalone.
      */
     public static int levelObjectTitleCardPreludeFramesForTraceReplay(TraceData trace) {
         int s1PreludeFrames = resolveS1LevelStartObjectPreludeFrames(trace);
@@ -476,10 +476,10 @@ public final class TraceReplayBootstrap {
      *       production load places the body from the same start table
      *       ({@code LevelSizeLoad}, s2.asm:14774-14792) and the prelude replays
      *       the frames up to row 0, so the production load owns placement.</li>
-     *   <li>Start table without a prelude (S3K level/bonus segments): a fresh
-     *       post-{@code SpawnPlayers} body. {@code Get_LevelSizeStart} derives
-     *       the camera from that placement (loc_1BE5E/loc_1BF74,
-     *       sonic3k.asm:38195-38316).</li>
+     *   <li>S3K start table: the production load owns the body and camera
+     *       before the initial object pass ({@code Get_LevelSizeStart},
+     *       sonic3k.asm:38195-38316). The recorded position can already reflect
+     *       the work of that pass and remains comparison data.</li>
      *   <li>S3K restore: {@code Load_Starpost_Settings} restores the saved
      *       position and then branches to the same camera derivation
      *       (loc_1BE46, sonic3k.asm:38186-38192), and SpawnLevelMainSprites
@@ -503,13 +503,20 @@ public final class TraceReplayBootstrap {
             return com.openggf.game.session.LevelEntryProvenance.UNCLASSIFIED_ENTRY;
         }
         if (!source.isRestore()) {
-            return meta.hasNativePreludeBootstrap()
+            return meta.hasNativePreludeBootstrap() || "s3k".equals(meta.game())
                     ? com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START
                     : com.openggf.game.session.LevelEntryProvenance.POSITIONED_FRESH_SPAWN;
         }
         return "s3k".equals(meta.game())
                 ? com.openggf.game.session.LevelEntryProvenance.POSITIONED_RETURN_SPAWN
                 : com.openggf.game.session.LevelEntryProvenance.UNCLASSIFIED_ENTRY;
+    }
+
+    /** A cold standalone S3K entry whose cartridge load reads the start table. */
+    public static boolean hasStandaloneS3kStartTableEntry(TraceData trace) {
+        TraceMetadata meta = trace.metadata();
+        return "s3k".equals(meta.game()) && meta.levelEntryPlacementSource() == LevelEntryPlacementSource.START_TABLE
+                && replaySeedTraceIndexForTraceReplay(trace) == 0 && !hasRecordedPreLevelPrefix(trace);
     }
 
     public static boolean shouldApplyMetadataStartPositionForTraceReplay(TraceData trace) {

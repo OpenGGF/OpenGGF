@@ -73,7 +73,6 @@ import com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss2Instance;
 import com.openggf.camera.Camera;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.NativePlayableRoutine;
@@ -807,26 +806,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             return;
         }
         var objects = GameServices.level().getObjectManager();
-        var leader = GameServices.sprites().getMainPlayable();
-        if (leader != null && !hasSavedPlayerReturnState()) {
-            // loc_1BE7A (sonic3k.asm:38196-38213) reads the character's ROM start table.
-            // The supports must see that position before the boss moves the players to the
-            // entrance. A positioned fresh entry can already be at that later position.
-            int[] start = readRomPlayerStartLocation();
-            if (start != null) {
-                // loc_6B42 (sonic3k.asm:8415-8422) lowers solo Tails by four pixels.
-                int soloTailsOffset = getPlayerCharacter() == PlayerCharacter.TAILS_ALONE ? 4 : 0;
-                NativePositionOps.writeXPosResetSubpixel(leader, start[0]);
-                NativePositionOps.writeYPosResetSubpixel(leader, start[1] + soloTailsOffset);
-                // loc_6AB8 (sonic3k.asm:8384-8402) sets Player_2 from the table position.
-                if (objects.getObjectServices().playerQuery().nativeP2OrNull()
-                        instanceof AbstractPlayableSprite sidekick) {
-                    var offset = GameServices.module().getLevelInitProfile().sidekickSpawnOffset();
-                    NativePositionOps.writeXPosResetSubpixel(sidekick, start[0] + offset.xOffset());
-                    NativePositionOps.writeYPosResetSubpixel(sidekick, start[1] + offset.yOffset());
-                }
-            }
-        }
         // DEZ3_ScreenInit (sonic3k.asm:120291-120338) allocates both supports and the
         // boss before loc_6468 (sonic3k.asm:7881-7889) dispatches their first routines.
         DezFinalScreenEvents.initializeObjectsAndCamera(objects, state);
@@ -1352,78 +1331,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         releaseCompleteRunSegmentStartupLatchesAfterTitleCard();
     }
 
-    /**
-     * Complete-run trace bootstrap entry point. Retained as the name the trace
-     * replay bootstrap calls; the body is the generalised placement-reset
-     * override so both paths restore the same event-owned objects.
-     */
-    public void restoreCompleteRunSegmentObjectsAfterPreludeReset() {
-        restoreEventOwnedObjectsAfterPlacementReset();
-    }
-
-    @Override
-    public void restoreEventOwnedObjectsAfterPlacementReset() {
-        // MHZ level setup installs Obj_MHZ_Pollen_Spawner in fixed dynamic
-        // object RAM (sonic3k.asm:7824). Trace/title-card prelude setup resets
-        // the engine placement manager after level initialization, which clears
-        // dynamic objects; rebuild this level-owned controller before executing
-        // those prelude object frames so its Random_Number cadence remains native.
-        installFixedDynamicObjects(currentZone);
-        if (currentZone == Sonic3kZoneIds.ZONE_SOZ && currentAct == 0
-                && !hasSavedPlayerReturnState() && !bootstrap.isSkipIntro()) spawnSozFallingIntro(true);
-        if (currentZone == Sonic3kZoneIds.ZONE_AIZ && currentAct == 0 && aizEvents != null) {
-            aizEvents.restoreIntroObjectAfterPreludeReset();
-        }
-        if (currentZone == Sonic3kZoneIds.ZONE_ICZ && currentAct == 0 && iczEvents != null) {
-            if (getPlayerCharacter() == PlayerCharacter.TAILS_ALONE) {
-                if (!hasSavedPlayerReturnState()) {
-                    iczEvents.restoreTailsIntroAfterPlacementReset();
-                }
-            } else {
-                iczEvents.restoreSnowboardIntroPostPreludeReset(GameServices.camera().getFocusedSprite());
-            }
-        }
-        if (currentZone == Sonic3kZoneIds.ZONE_LBZ && currentAct == 0) {
-            spawnLbz1GroundLaunchIntroForSetupPrelude();
-        }
-        if (lrzEvents != null) {
-            lrzEvents.restoreBossLavaSurfaceAfterPlacementReset();
-        }
-        if (currentZone == Sonic3kZoneIds.ZONE_FBZ && fbzEvents != null) {
-            fbzEvents.restoreOutdoorMotionAfterPlacementReset();
-        }
-        if (!hasSavedPlayerReturnState() && usesLevelIntroPlayerRun()) {
-            // SpawnLevelMainSprites loc_69AE (sonic3k.asm:8288-8292).
-            spawnLevelIntroPlayerRun();
-        }
-        if (endingEvents != null && currentZone == Sonic3kZoneIds.ZONE_INTRO_ENDING && currentAct == 1) {
-            endingEvents.restoreRescueDirectorAfterPlacementReset();
-        }
-        if (currentZone == Sonic3kZoneIds.ZONE_DDZ) {
-            restoreDdzFlightControllerAfterPlacementReset();
-        }
-    }
-
-    /**
-     * A placement reset cleared the {@code DDZ_ScreenInit} allocation before its first dispatch:
-     * restart the Doomsday runtime words and allocate the flight controller again.
-     */
-    private void restoreDdzFlightControllerAfterPlacementReset() {
-        if (!GameServices.hasRuntime() || GameServices.levelOrNull() == null
-                || GameServices.levelOrNull().getObjectManager() == null) {
-            return;
-        }
-        boolean present = GameServices.level().getObjectManager().getActiveObjects().stream()
-                .anyMatch(object -> object instanceof com.openggf.game.sonic3k.objects.DdzFlightControllerObjectInstance
-                        && !object.isDestroyed());
-        if (present) {
-            return;
-        }
-        GameServices.zoneRuntimeRegistry().install(new com.openggf.game.sonic3k.runtime.DdzZoneRuntimeState(
-                currentAct, getPlayerCharacter()));
-        allocateDdzFlightController();
-    }
-
     private void releaseIczStartupObjectControlAfterTitleCard() {
         AbstractPlayableSprite player = GameServices.camera().getFocusedSprite();
         if (player == null) {
@@ -1544,15 +1451,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
      * target does not follow a positioned harness start.
      */
     private int[] romPlayerStartLocation() {
-        int[] start = readRomPlayerStartLocation();
-        if (start != null) {
-            return start;
-        }
-        var leader = GameServices.sprites().getMainPlayable();
-        return leader == null ? null : new int[]{leader.getCentreX() & 0xFFFF, leader.getCentreY() & 0xFFFF};
-    }
-
-    private int[] readRomPlayerStartLocation() {
         var level = GameServices.levelOrNull();
         if (level != null && level.getGame() instanceof com.openggf.game.DynamicStartPositionProvider provider) {
             try {
@@ -1561,10 +1459,11 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
                     return start;
                 }
             } catch (java.io.IOException ignored) {
-                // No ROM table position is available.
+                // Fall through to the registered player's load position.
             }
         }
-        return null;
+        var leader = GameServices.sprites().getMainPlayable();
+        return leader == null ? null : new int[]{leader.getCentreX() & 0xFFFF, leader.getCentreY() & 0xFFFF};
     }
 
     private void spawnLevelIntroPlayerRun() {
@@ -1580,25 +1479,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             if (start != null) {
                 intro.captureStartTarget(start[0], start[1]);
             }
-        }
-    }
-
-    private void spawnLbz1GroundLaunchIntroForSetupPrelude() {
-        ObjectManager objectManager = GameServices.level().getObjectManager();
-        if (objectManager == null) {
-            return;
-        }
-        for (ObjectInstance object : objectManager.getActiveObjects()) {
-            if (object instanceof Lbz1GroundLaunchIntroInstance intro && !intro.isDestroyed()) {
-                intro.applyInitialHoldForNativeSetupPass();
-                return;
-            }
-        }
-        ObjectSpawn spawn = new ObjectSpawn(0, 0, 0, 0, 0, false, 0);
-        Lbz1GroundLaunchIntroInstance intro =
-                objectManager.createDynamicObject(() -> new Lbz1GroundLaunchIntroInstance(spawn));
-        if (intro != null) {
-            intro.applyInitialHoldForNativeSetupPass();
         }
     }
 

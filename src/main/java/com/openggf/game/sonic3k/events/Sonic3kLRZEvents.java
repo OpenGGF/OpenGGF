@@ -218,17 +218,9 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
         refreshPlaneFull();
     }
 
-    public void restoreBossLavaSurfaceAfterPlacementReset() {
-        var lrz = state();
-        if (lrz != null && lrz.zoneIndex() == Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ
-                && lrz.actIndex() == 0 && lrz.bossAct().initialized()) {
-            allocateBossLavaSurface();
-        }
-    }
-
     private void allocateBossLavaSurface() {
         // LRZ3_BackgroundInit (sonic3k.asm:119492-119498) allocates Obj_59FC4
-        // before Load_Sprites. A placement rebuild clears that owner.
+        // before Load_Sprites.
         var objects = levelManager().getObjectManager();
         if (objects != null && objects.activeObjectsOfType(
                 com.openggf.game.sonic3k.objects.LrzBossLavaSurfaceObjectInstance.class).isEmpty()) {

@@ -106,17 +106,16 @@ then `loc_7FDE2` (sonic3k.asm:171048-171069) moves both players to the
 entrance. `sub_7FE68` (sonic3k.asm:171104-171108) first advances them in
 the following gameplay loop.
 
-`TestDezFinalScreenEntry.positionedFreshAssemblyUsesRomStartBeforeForcingArenaEntry`
-checks this order from a declared positioned fresh spawn. It checks the
-ROM-origin follower history, the boss-owned positions and speeds, the
-first grounded advance and the subsequent rewind replay. The ordinary
-positioned entry path can still initialize the screen on its first
-gameplay update.
+`TestDezFinalScreenEntry.nativeFreshAssemblyPreservesRomStartBeforeForcingArenaEntry`
+checks this order through the native level load. It checks the leader's cartridge
+position before the screen initializes, the ROM-origin follower history, the
+boss-owned positions and speeds, the first grounded advance and the subsequent
+rewind replay.
 
-All 15 screen-entry cases and the other focused checks passed. The
-[standalone trace result](../../../status/trace-frontier-log.md#2026-12-01--death-egg-final-arena-start-table)
-records the exact selection and the remaining animation span. Broader fleet
-composition and the other teams' final-arena traces remain open.
+All 15 screen-entry cases passed. Standalone DEZ238 lacks its predecessor's
+163 rings under the carried-state ruling. Broader fleet composition and the
+other teams' final-arena traces remain open.
+[Standalone comparison](../../../status/trace-frontier-log.md#2026-12-02--s3k-standalone-startup-retains-the-level-load).
 
 ## Execution evidence
 

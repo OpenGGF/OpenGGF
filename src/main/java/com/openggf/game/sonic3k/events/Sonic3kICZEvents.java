@@ -438,11 +438,6 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
                 () -> new IczTailsIntroInstance(spawn), 5) != null;
     }
 
-    public void restoreTailsIntroAfterPlacementReset() {
-        introSpawned = false;
-        spawnTailsIntro();
-    }
-
     public boolean shouldEnterIntroSidekickDormantMarker(AbstractPlayableSprite sidekick) {
         return sidekick != null && activeAct == 0 && hasSonicSnowboardIntroPlayerMode();
     }
@@ -451,12 +446,6 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
         if (snowboardIntro != null && !snowboardIntro.isDestroyed()) {
             snowboardIntro.primePostStartupWaitForBoardHandoff(player);
         }
-    }
-
-    public void restoreSnowboardIntroPostPreludeReset(AbstractPlayableSprite player) {
-        introSpawned = false;
-        snowboardIntro = null;
-        spawnSonicSnowboardIntro();
     }
 
     /**
