@@ -204,6 +204,32 @@ class TestLrzAutoscrollGraphHeadless {
         }
     }
 
+    @Test
+    void strikeMissileRegistersTouchOnlyAfterItsImpactDispatch() throws Exception {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(22, 0).build();
+        var manager = GameServices.level().getObjectManager();
+        var parent = manager.createDynamicObject(() -> new LrzAutoscrollObjectInstance(
+                new com.openggf.level.objects.ObjectSpawn(0x108, 0x358, 0, 0, 0, false, 0)));
+        var child = manager.createDynamicObject(() -> new LrzAutoscrollObjectInstance(
+                new com.openggf.level.objects.ObjectSpawn(0x108, 0x340, 0, 0, 0, false, 0)));
+        setField(child, "code", 0x791D4);
+        setField(child, "parent", parent);
+
+        child.update(0, fixture.sprite());
+        assertEquals(0x92, child.getCollisionFlags());
+        assertFalse(child.publishesTouchResponseListEntryThisFrame());
+        child.update(1, fixture.sprite());
+        assertEquals(0x791FE, field(child, "code"));
+        assertFalse(child.publishesTouchResponseListEntryThisFrame());
+        child.update(2, fixture.sprite());
+        assertEquals(0x79266, field(child, "code"));
+        assertEquals(0x91, child.getCollisionFlags());
+        assertFalse(child.publishesTouchResponseListEntryThisFrame());
+
+        child.update(3, fixture.sprite());
+        assertTrue(child.publishesTouchResponseListEntryThisFrame());
+    }
+
     private void setField(Object object, String name, Object value) throws Exception {
         var field = object.getClass().getDeclaredField(name);
         field.setAccessible(true);

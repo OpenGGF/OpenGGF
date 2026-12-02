@@ -14,6 +14,7 @@ import com.openggf.game.sonic3k.objects.CorkFloorObjectInstance;
 import com.openggf.game.sonic3k.objects.FbzDezPlayerLauncherObjectInstance;
 import com.openggf.game.sonic3k.objects.DoorObjectInstance;
 import com.openggf.game.sonic3k.objects.Mhz1CutsceneButtonInstance;
+import com.openggf.game.sonic3k.objects.LrzBossLavaSurfaceObjectInstance;
 import com.openggf.game.sonic3k.objects.MhzCurledVineObjectInstance;
 import com.openggf.game.sonic3k.objects.PachinkoFlipperObjectInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kSpringObjectInstance;
@@ -1271,6 +1272,28 @@ class TestSidekickCpuDespawnParity {
         assertEquals(SidekickCpuController.State.CATCH_UP_FLIGHT, controller.getState());
         assertEquals((short) 0x7F00, tails.getCentreX());
         assertEquals(0, controller.getDiagnosticInteractId());
+    }
+
+    @Test
+    void s3kOffscreenLavaSurfaceIsReadAtTheNativeInteractPointer() {
+        TestableSprite sonic = new TestableSprite("sonic");
+        TestableSprite tails = new TestableSprite("tails_p2");
+        tails.useGameRules(GameRules.SONIC_3K);
+        tails.setCpuControlled(true);
+        tails.setCentreX((short) 0xA40);
+        tails.setCentreY((short) 0x601);
+        tails.setAir(false);
+        SidekickCpuController controller = new SidekickCpuController(tails, sonic);
+        controller.hydrateFromRomCpuState(6, 0, 31, 0x0007, false, 0, 0);
+        tails.setLatchedSolidObject(0x00, new LrzBossLavaSurfaceObjectInstance());
+        tails.setOnObject(true);
+        tails.setRenderFlagOnScreen(false);
+
+        controller.update(0);
+
+        assertEquals(SidekickCpuController.State.CATCH_UP_FLIGHT, controller.getState());
+        assertEquals(0x7F00, tails.getCentreX());
+        assertEquals(0x0007, controller.getDiagnosticInteractId());
     }
 
     @Test

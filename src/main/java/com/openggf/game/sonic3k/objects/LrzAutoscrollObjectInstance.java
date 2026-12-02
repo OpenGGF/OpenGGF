@@ -36,6 +36,7 @@ public final class LrzAutoscrollObjectInstance extends AbstractObjectInstance
     private int code = 0x78F50, timer, routine, subtype, dx, dy, savedX, savedY;
     private int art, priority, width, height, collision;
     private boolean visible, displayed, renderOnScreen, nativeStatus7, pendingDelete, swingDown, impact, flicker;
+    private boolean publishedTouch;
     private long flashArt = -1, debrisArt = -1, missileArt = -1;
     private transient S3kRawAnimation raw;
 
@@ -63,6 +64,7 @@ public final class LrzAutoscrollObjectInstance extends AbstractObjectInstance
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         visible = false;
+        publishedTouch = false;
         if (pendingDelete) {
             ObjectLifetimeOps.expireDynamic(this);
             return;
@@ -210,8 +212,11 @@ public final class LrzAutoscrollObjectInstance extends AbstractObjectInstance
                 parent = null;
             }
             case 0x79266 -> {
-                if (expired())
+                if (expired()) {
                     goDelete();
+                } else {
+                    publishedTouch = true;
+                }
             }
             case 0x79278 -> {
                 attributes(0x795E4);
@@ -235,6 +240,9 @@ public final class LrzAutoscrollObjectInstance extends AbstractObjectInstance
                     // independent. Unlike the unused ROM word, retain no dead Java owner.
                     parent = null;
                 }
+                // The callback can change the code, but loc_79304 still reaches Draw_And_Touch_Sprite
+                // on this pass (sonic3k.asm:161275-161291).
+                publishedTouch = true;
                 draw();
             }
             case 0x79334 -> {
@@ -553,6 +561,13 @@ public final class LrzAutoscrollObjectInstance extends AbstractObjectInstance
     public int getOnScreenHalfHeight() {
         return height;
     }
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // loc_791FE draws the falling missile, and loc_7921A only prepares its impact
+        // collision byte. loc_79266 enrolls it on the subsequent update (sonic3k.asm:161206-161240).
+        return publishedTouch;
+    }
+
     @Override
     public int getCollisionFlags() {
         return collision;

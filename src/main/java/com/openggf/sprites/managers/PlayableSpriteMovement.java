@@ -1460,6 +1460,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	 * have it advanced by the later animation pass.
 	 */
 	private void advanceAirborneFlipAngle() {
+		advanceAirborneFlipAngle(sprite, sprite.isFlipTurned());
+	}
+
+	static void advanceAirborneFlipAngle(AbstractPlayableSprite sprite, boolean forwardWhileMovingLeft) {
 		int flipAngle = sprite.getFlipAngle();
 		int flipSpeed = sprite.getFlipSpeed();
 		if (flipAngle == 0 || flipSpeed == 0) {
@@ -1470,7 +1474,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// fallback when inertia is zero.
 		boolean movingLeft = sprite.getGSpeed() < 0;
 		int flipsRemaining = sprite.getFlipsRemaining();
-		if (!movingLeft || sprite.isFlipTurned()) {
+		if (!movingLeft || forwardWhileMovingLeft) {
 			int newAngle = flipAngle + flipSpeed;
 			if (newAngle > 0xFF) {
 				flipsRemaining--;

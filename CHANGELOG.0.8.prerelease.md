@@ -33,8 +33,17 @@ under the matching area heading; see the
   so a stopped timer restarts the roll animation on the same frame.
 
 - **Lava Reef's boss approach** clears Tails' inputs during the autoscroll
-  flash and keeps the original lava surface through startup.
+  flash and registers missile contact after impact. The boss arena keeps
+  the original lava surface through startup and recognizes it during
+  Tails' offscreen recovery. Collapsing bridges keep their rider contacts
+  through the breakup frame and release airborne riders on the fragment's
+  next update. Floating arena platforms dismount riders as they break against
+  the boss, and the title card queues the arena's teleporter art.
+- **Sonic 3 & Knuckles checkpoint stars** follow the cartridge's bonus
+  orbit and begin accepting contact at the native orbital position.
 - **Sky Sanctuary** uses the eased arena boundary for Tails' next update.
+  Mecha Sonic's entrance queues its extra art through the level's deferred
+  art loader.
 
 - **Sonic 3 & Knuckles** preserves Tails' signed vertical position through his
   final death tick. The next control tick applies the normal level wrap.
@@ -308,6 +317,15 @@ under the matching area heading; see the
 
 - **Death Egg retracting springs** honor the collision path selected by their
   subtype. Retail placements keep the rider's current path.
+
+- **Death Egg gravity tubes** clear the previous tumble when they catch an
+  airborne rider, including when two tubes hand the rider off in one pass.
+
+- **Death Egg's gravity room** advances the rider's tumble as the turbine
+  moves them.
+
+- **Sky Sanctuary's swinging carriers** use the cartridge's arm position
+  and keep a caught rider standing while the bar controls their movement.
 
 - **Knuckles in Sonic 3 & Knuckles** falls out of a glide when he rebounds
   from a successful boss hit, including the finishing hit.

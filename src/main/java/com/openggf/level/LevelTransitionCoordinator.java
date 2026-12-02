@@ -482,7 +482,12 @@ public class LevelTransitionCoordinator {
     }
 
     boolean isDeclaredNativeStart() {
-        return loadedDeclaredEntry == com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START;
+        return loadedDeclaredEntry == com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START
+                || isDeclaredTitlelessContinuation();
+    }
+
+    boolean isDeclaredTitlelessContinuation() {
+        return loadedDeclaredEntry == com.openggf.game.session.LevelEntryProvenance.NATIVE_TITLELESS_CONTINUATION;
     }
 
     /** Whether the loaded level was declared a star-post, bonus or special-stage return. */

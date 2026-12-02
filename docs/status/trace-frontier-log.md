@@ -133018,6 +133018,9 @@ been green and reported 163 expected, 0 actual at f0. Fresh Lava Reef
 (HPZ22) reported 233 expected, 0 actual at f0. The December 2
 rings-only amendment below supersedes those entry losses.
 
+The LRZ3 object-ownership witness and the DEZ3 start-table and first-
+movement witnesses passed at that checkpoint.
+
 The run passed 166 of 181 tests. The 15 failures are strict trace assertions,
 with zero errors and zero skips. All eight entry provenance checks, all 12
 Mod API signature checks, and all four required S3K test classes passed.
@@ -133080,3 +133083,365 @@ DDZ and all fourteen AIZ/HCZ comparator JSON reports are byte-identical.
 The larger grouped counts arise after the entry improvements, as subsequent
 pickups and damage change with live rings. The HPZ22 base omits the
 subsequent dispatch and object corrections measured in the composition above.
+
+## 2026-12-02 — Lava Reef collision registration and Mecha Sonic art
+
+Fleet L12 on `39fda578c0`. The Lava Reef strike missile in `loc_791FE`
+(sonic3k.asm:161206-161213) draws while falling. The impact routine
+`loc_7921A` (sonic3k.asm:161216-161233) changes the collision byte.
+`loc_79266` (sonic3k.asm:161236-161239) publishes the object to the
+collision list on its next update. The headless graph test checks the
+draw, impact and first enrolled update separately.
+
+When Tails falls out of the camera while standing on the LRZ3 lava, the CPU
+compares the interacting object's code word in `sub_13EFC`
+(sonic3k.asm:26856-26875). The surface's `loc_59FDC` routine starts with
+the word `$0005` (`Obj_59FC4`, sonic3k.asm:119897-119904). The lava object
+now exposes that word to the existing interaction projection. The regression
+checks entry into catch-up flight through the ordinary CPU update.
+
+Mecha Sonic's `loc_7B35A` (sonic3k.asm:164308-164315) queues the two
+`ArtKosM_MechaSonicExtra` modules from `$17F738` for tile `$041C`.
+Both acts now submit that job through the ROM-backed art coordinator.
+The test checks the source, destination and module count and that the
+following object update leaves one submission.
+
+The separate read-only HPZ column probe on `39fda578c0` observed the first
+RNG divergence at f191. `loc_659CC` (sonic3k.asm:133807-133820) copies the
+full V-int count into the RNG seed. The native seed is `$0006D3AC`, while
+standalone replay's low-word timing base supplies `$0000D3AC`. Both runs
+initialize the column at `($1158,$0A78)` on level tick 2113. At f2253 the
+native column is at `$0A71` and the engine column is at `$0A79`. This shifts
+the first solid contact by three updates. The fixture has no longword V-int
+entry observation in its metadata.
+
+HPZ2 still needs the prior collection and live retention of SSZ ring 163
+at `($15B4,$00EC)`. Its predecessor's sampled count rises from `$28` to
+`$29` near the ring at f7329, and the recording lacks a placement-indexed
+pickup event. `sub_EB1A` (sonic3k.asm:18599-18616) keeps the native ring
+table when the return sets `Respawn_table_keep`. The replay's extra pickup
+at f119 makes its count 151 where the recording has 150.
+
+The matched preflight compiled the six touched classes over the exact S4
+build and ran three new focused witnesses and three complete comparisons.
+All three witnesses passed and all comparison gates completed.
+
+| Segment | First affected comparison before → after | Grouped errors before → after | Compared rows |
+| --- | --- | ---: | ---: |
+| HPZ22 | f769 Tails X speed → f810 P1 status $0E/$06. Missing predecessor rings remain at f0 | 389 → 53 | 1,991/2,132 |
+| HPZ222 | f935 Tails X fraction → f1633 air 1/0 | 2,051 → 1,993 | 14,592/14,850 |
+| HPZ3 | f410 unmatched module completion → f985 Y speed -$0400/$0000 | 288 → 287 | 3,791/3,937 |
+
+HPZ22 removes 12,915 divergent field/row pairs and adds none. HPZ222
+removes 14,322 and adds 2,895 later pairs from f1692. HPZ3 resolves one
+unmatched completion without adding any divergent pairs. The verified
+timing admission consumes the completion at the recorded boundary, with
+one fewer compared row at the same complete gate.
+
+The separate Mecha spawn and debris selection passed 33 distinct cases.
+The donor case initially failed before boot because the scratch launch
+omitted its required S1 ROM property. It passed when rerun with the
+verified ROM path from the queued run.
+
+The queued Java 25 run passed 168 of 173 cases. All 167 component cases,
+including the four required S3K keep-green classes, passed. The five
+remaining strict replay assertions account for every failure. There were
+zero execution errors, skips or trace warnings, and all six comparisons
+reached their gates. DDZ is green and its 14,825-row report is identical.
+HPZ and HPZ2 reports are identical to their respective controls.
+The Maven run took 2m11s after 59 minutes in the machine queue and
+317 seconds in the Maven queue.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kSonicTailsHpzSegmentTraceReplay,TestS3kSonicTailsHpz2SegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsHpz3SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestLrzAutoscrollGraphHeadless,TestLrzBossLavaSurface,TestSszAct2MechaEntry,TestS3kSszTeleporterPads,TestSidekickCpuDespawnParity,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils' \
+  -Dopenggf.surefire.reports=target/l12/hpz-after-s4 \
+  -Dopenggf.trace.reports=target/l12/hpz-after-s4-traces test -B
+```
+
+## 2026-12-02 — Lava Reef bridge and arena platform breakup
+
+Fleet L12 on `3db3828554`. The standard collapsing bridge reaches the
+fragment creation branch from `loc_209A0` (sonic3k.asm:45193-45194).
+That dispatch runs without the intact bridge's top-solid helper. The
+engine keeps the jumping player's standing state until fragment zero
+checks it in `Check_CollapsePlayerRelease` (sonic3k.asm:45394-45428).
+The focused witness checks the player and object bits on both passes.
+
+For an arena platform that breaks against the boss, `sub_79FFE`
+(sonic3k.asm:162424-162438) creates debris, marks the platform for its
+next-pass deletion and dismounts both native riders on the current pass.
+`Displace_PlayerOffObject` (sonic3k.asm:180142-180159) sets airborne and
+clears standing without moving either rider. The witnesses exercise
+that release, limited debris allocation and rewind across the retained slot.
+
+The arena checkpoint's title owner also submits `ArtKosM_Teleporter` at
+tile `$52E`. `LoadEnemyArt` (sonic3k.asm:64321-64350) remaps zone `$16`
+to the `PLCKosM_Pachinko` entry (sonic3k.asm:64482-64484). The ROM archive
+at `$17588A` matches both recorded completion fingerprints at f35 and f36.
+With that submission missing, the later boss modules occupied the preceding
+ordinals and the replay exhausted the FIFO when the corrected fight reached
+the results screen. Adding the native submission restores the full gate.
+The title regression checks its pending work, source and destination.
+
+Fresh Act 3 continuations use the titleless entry branch instead.
+`loc_62B6` (sonic3k.asm:7762-7767) checks `Act3_flag` before creating the
+title owner. Standalone replay classifies that branch from the recorder's
+first PreLevel observation and takes the ordinary title bypass. This keeps
+the checkpoint's teleporter job out of the fresh continuation and leaves
+the counter bank with the predecessor's live exit. The tests check both
+fresh titleless entries and the distinct Lava Reef checkpoint title tail.
+
+| Segment | First affected comparison before → after | Grouped errors before → after | Compared rows |
+| --- | --- | ---: | ---: |
+| HPZ22 | f810 P1 status `$0E/$06` → f1980 P1 Y fraction `$C000/$6000` | 53 → 52 | 1,991/2,132 |
+| HPZ222 | f1633 P1 air `1/0` → f1693 P1 X `$0A80/$0A7F` | 1,993 → 2,619 | 14,592/14,850 |
+
+HPZ22 removes one field/row pair and adds none. The f0 ring mismatch
+of 233/0 remains. HPZ222 removes 104,301 field/row pairs and adds 4,143
+later pairs from f1962. DDZ remains green. DEZ238 and HPZ3 match their
+baselines, with the DEZ238 ruling-driven 163/0 bank still open. L2's
+composed chain reaches the IceCap admission gap at BK2 168515. It has
+yet to reach either Act 3 bank.
+
+HPZ3's f985 hurt mismatch is downstream of Mecha's landing branch.
+`loc_7B2DC` (sonic3k.asm:164276-164281) seeds the full native V-int
+longword `$00071373` at f402. The engine seeds `$00001373`.
+`loc_45AB0` (sonic3k.asm:91481-91488) launches the stationary explosion
+controller. Its successful child allocations draw 31 RNG values over
+f428–f518. The engine's single generic explosion does not draw RNG.
+Native landing words `$325A` and `$B8EF` select short then long.
+The second long landing turns Mecha through `loc_7B520`
+(sonic3k.asm:164443-164447), placing his hurt child to the right on f985.
+Standalone replay still needs a directly recorded full entry clock and
+one-time admission under the hardware timing contract. The replay has
+only the low word, and currently the recorder emits a longword for bonus
+entries alone.
+
+The queued Java 25 run passed 98 of 102 cases. All five comparison gates
+completed. The four remaining failures are the strict HPZ22, HPZ222, HPZ3
+and DEZ238 assertions. The run had zero execution errors, skips or trace
+warnings. All 60 required startup, loading and decoding cases passed,
+along with 37 bridge and arena cases. Supplemental checks passed the eight
+entry provenance cases, the skipped-title isolation guard, and both Mod API
+pin checks. The Maven run took 2m11s after about 58 minutes in the machine
+queue and 222 seconds in the Maven queue.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kCollapsingBridgeParity,TestS3kLrzBossPlatformsHeadless,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsHpz3SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestS3kSonicTailsDez238SegmentTraceReplay' \
+  -Dopenggf.surefire.reports=target/l12/hpz22-collapse/surefire \
+  -Dopenggf.trace.reports=target/l12/hpz22-collapse/traces test -B
+```
+
+## 2026-12-02 — Hidden Palace load boundary and Lava Reef bonus stars
+
+Fleet L12 on `4fbb60b3e0`.
+
+### Mushroom Hill to Hidden Palace
+
+The Lava Reef Act 3 entry (`loc_63C14`, sonic3k.asm:131250-131259)
+and the Hidden Palace shrine restart (`loc_618AC`, sonic3k.asm:128469-128476)
+both bypass the title card at `loc_62B6`. `loc_62FE` clears the entry flag
+and proceeds with the level load (sonic3k.asm:7762-7787). The shrine path
+runs the white fade, then services the terrain queue from `loc_6310`
+and `loc_7870` (sonic3k.asm:9772-9780) before assembling the player
+and sidekick at `loc_6468` (sonic3k.asm:7880-7887).
+
+The MHZ6 comparison on L10's `b7ed7a60f8` reaches the full gate at
+4,442/4,516 rows with 12 error groups. At f4454 the ROM has already
+selected Hidden Palace and published its start coordinates, but Sonic
+has routine `$00`, Tails is absent and the gameplay counter is zero.
+The V-int clock advances from `$115A` to `$115B`. Eight terrain
+decompression completions follow at f4458–4498 before player assembly.
+The engine already has routine `$02` on f4454. The titleless start
+currently uses synchronous initialization. This transition needs a real
+resumable titleless load that can service the native terrain wait and
+admit independently observed load phases. MHZ1, MHZ2, MHZ3, MHZ4, MHZ7
+and MHZ8 reach the same routine mismatch. The load and timing code has
+no change for this finding.
+
+### Lava Reef bonus approach
+
+`loc_2D50A` advances the orbit angle, looks up the integer sine and cosine,
+and increments the invitation's age before scaling its position.
+`loc_2D53A` masks the negated phase with `#7` before the logical shifts
+(sonic3k.asm:61974-62024). The old negative Java value was sign-extended
+through each shift. At angle `$054A` the native folded phase is `6`, and
+the signed Y contribution is `-2`. The previous implementation gave `-4`
+and admitted Sonic when the star was two pixels too close.
+
+HPZ22's first non-ring error moves from f1980 P1 Y fraction `$C000/$6000`
+to f2004 P1 X `$0000/$09B0`, with 1,991/2,132 compared rows at the full
+gate. The comparison goes from 52 to 42 error groups and removes 18
+field/row pairs. The standalone's f0 bank still reads 233/0. With the
+earned local rings, its invitation selects Slots. The native predecessor
+bank selects Pachinko at f1981 through `loc_2D4CA` (sonic3k.asm:61931-61972).
+The remaining exit needs both the predecessor route and the live bonus
+loop. L10's `a3bf2b6263` and `46030d052e` consume the pending bonus request.
+An isolated composition on the standalone bank enters the wrong bonus
+family and stalls its title queue.
+
+The first-pass scale and phase folding witnesses fail on the parent and
+pass with the corrected orbit. The offline component selection passed
+22/22, including the existing bonus-entry and rewind cases. The complete
+HPZ222 and DEZ238 payloads match their previous frontiers. DDZ stays green.
+
+The queued Java 25 verification passed 103/107 cases. The four failures
+are the strict HPZ22, HPZ222, HPZ3 and DEZ238 comparisons. All five reached
+their comparison gates. There were zero execution errors or skips and no
+comparison warnings. All 60 required startup, loading and decoding cases,
+the eight entry provenance cases, both two-width SSZ2 route tests, and the
+eight bonus portal pilot cases passed. DDZ's green report and the HPZ222,
+HPZ3 and DEZ238 reports are identical to the parent. Maven took 2m25s after
+about 45 minutes in the machine queue and 402 seconds in the Maven queue.
+
+```bash
+selection=TestS3kSonicTailsHpz3SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestS3kSonicTailsDez238SegmentTraceReplay
+selection+=,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+selection+=,TestS3kSszAct2ColdFight,TestS3kSszAct2FinalFight,TestLevelEntryProvenance
+selection+=,TestS3kStarPostBonusOrbit,TestAizInvitationTransitionOutcome,TestMutatorStageAdmission,TestCheckpointStarpostGraphRewind
+selection+=,TestS3kBonusPortalMechanismProducts#shortPortalAndMechanismPilotsLoadAndReturnThroughRealBoundaries+shortSlotInteriorReplayUsesTheActualPortalAndReturn
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments "-Dtest=$selection" \
+  -Dopenggf.surefire.reports=target/l12/lava-reef-star-orbit/surefire \
+  -Dopenggf.trace.reports=target/l12/lava-reef-star-orbit/traces test -B
+```
+
+### Separate startup and boss findings
+
+In HPZ222 the native checkpoint start still has the title owner and
+children in slots 8–12. The loader places the first arena objects in
+slots 13–15. When the title retires, the next placements fill 8–10,
+so the boss in 11 creates the stream in 15 and the first platform in 16.
+The standalone positioned replay clears the title graph while reanchoring
+the camera. Its stream later takes slot 8 and places the platform in 9.
+That platform reads the previous drift clock at `sub_79F14`
+(sonic3k.asm:162321-162335), before the boss's increment at
+`loc_798B8` (sonic3k.asm:161746-161750). At f1692, the native platform
+has X `$0A7E.A600` and speed `$015E`. The engine has `$0A7E.48`
+and `$015C`, so it is one pixel short at f1693. Testing L2's
+`0517905cbf` title selection and reinstall logic with the existing Act 3
+bypass preserved advances the full HPZ222 gate to f2043 Tails X
+`$0A75/$0A73`. The first platform executes after the boss in that experiment.
+Preserving the title while using the eager placement refresh leaves the
+frontier at f1693. The pending initial placement pass also needs to own
+the correctly delayed placements.
+
+For HPZ3, BizHawk 2.11 directly sampled `V_int_run_count` at the
+original segment-arm callback at BK2 465044. The longword is
+`$000711E0`. The next service produces `$000711E1`, and Mecha's
+native seed at f402 is `$00071373`. Standalone replay with that
+structural sample and the pad's stationary explosion controller reaches
+f2294 Tails mapping frame `$AD/$AF` at the full gate, with 15 error
+groups instead of 287. Its 17 fewer compared rows were diagnostics for
+unmatched completions. The full-width seed also changes the battle in
+both maintained SSZ2 controller routes. Their original inputs die at
+f2939 on both widths. A controller-only repair at the same entry clock
+reaches first defeat at input 3096 and Super-phase control at 3894 at
+both 320 and 800 pixels. The Super fight, ending and related route
+products still need qualification before that draft lands.
+
+### Death Egg Act 1 gravity tube handoff, 2026-12-02
+
+On the Sonic+Tails `ssz` segment, Sonic leaves the wide tube at
+`($0EC0,$0780)` and mounts the narrower tube at `($0E40,$0740)` in
+the same object pass. The exit at `loc_48FBA` sets the airborne bit
+(sonic3k.asm:95308-95323). The receiving tube calls `RideObject_SetRide`,
+which runs `Player_TouchFloor` for an airborne arrival. The floor
+routine clears the tumble state before `loc_48F6E` installs the new
+tube's flip type (sonic3k.asm:42067-42088,24405-24414,95272-95293).
+The engine had kept the old angle `$74` through the handoff. The next
+animation pass read that angle and selected `$36` instead of `$31`.
+
+The tube now performs the tumble reset on the airborne catch. The
+component witness reproduces the exit and catch within one pass and
+checks the next animation frame. A grounded mount keeps its angle.
+Against `c46f89248b`, the strict standalone comparison advances from
+f4198 mapping `$31/$36` to f12407 mapping `$32/$31` at the same
+39,988/40,049 comparison gate. The correction removes 52 divergent
+field/row pairs and reduces 3,030 error groups to 3,002.
+
+The new first split occurs in the gravity room. `loc_49730` calls
+`Player_JumpAngle`, which continues into `Player_JumpFlip` even when
+the primary angle is zero (sonic3k.asm:95984-95991,24000-24061).
+The room updates the primary angle in the engine. Its tumble angle
+stays at `$01` after capture, so its mapping stays at `$31`. Six
+native increments of `$04` account for the recorded `$32` on f12407.
+
+The HPZ2 comparison on `c46f89248b` shows only the retained ring
+table mismatch at f119. Its first separate mismatch comes at f926
+when the Sky Sanctuary swinging carrier catches its riders. The
+standalone ring-table dependency stays with predecessor gameplay.
+
+The queued Java 25 selection passed 142 of 147 cases, including both
+new witnesses and all 60 required S3K loading, bootstrap and decoding
+cases. All six segments reached their comparison gates. The five
+remaining strict trace assertions produced no execution errors, skips
+or comparison warnings. DDZ is green, and its report and those for
+DEZ238, HPZ22, HPZ222 and HPZ2 match the parent byte for byte.
+
+```bash
+selection=TestS3kSonicTailsSszSegmentTraceReplay,TestS3kSonicTailsHpz2SegmentTraceReplay,TestS3kSonicTailsHpz22SegmentTraceReplay,TestS3kSonicTailsHpz222SegmentTraceReplay,TestS3kSonicTailsDdzSegmentTraceReplay,TestS3kSonicTailsDez238SegmentTraceReplay
+selection+=,TestS3kDezGravityTubeHeadless,TestS3kDezGravityTubeAnimation,TestS3kDezGravityTubeRouteHeadless,TestS3kDezGravityTubeInteractWord,TestS3kReverseGravityDezCorridor
+selection+=,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments "-Dtest=$selection" \
+  -Dopenggf.surefire.reports=target/l12/dez-tube-landing/surefire \
+  -Dopenggf.trace.reports=target/l12/dez-tube-landing/traces test -B
+```
+
+### Death Egg turbine and Sky Sanctuary swinging carrier, 2026-12-02
+
+The turbine applies `Player_JumpAngle` after movement and before terrain
+collision at `loc_49730` (sonic3k.asm:95984-95991). The call reaches
+`Player_JumpFlip` (sonic3k.asm:24000-24061), which advances or reverses
+the secondary angle using inertia and the sign of `flip_type`. The
+engine now shares the byte advance and wrap operation with ordinary
+airborne movement. The room supplies the native S3K signed-byte input.
+The normal airborne caller keeps its existing direction rule.
+
+In the swinging carrier, `loc_461A8` (sonic3k.asm:92141-92155) places
+the rider bar's slot word in the low half of the arm's X position.
+`loc_46234` (sonic3k.asm:92182-92194) reads that full X longword and
+clears the fraction of Y. At angle `$FF`, the eight segments contribute
+127.5 pixels to X. The allocated bar's slot contributes the fraction
+that places the tip at `$1260`. Before the correction it landed at
+`$125F`, placing Tails one pixel inside the bar's standable width.
+`SolidObjectFull_1P` (sonic3k.asm:41061-41085) also keeps an already
+seated rider with the bar's positive control byte.
+The floor ejection at `loc_4639A` clears `Status_OnObj` in the same
+pass as it releases control and throws the player
+(sonic3k.asm:92303-92331). Releasing the engine ride latch alone
+had left the player standing for the subsequent movement pass.
+
+The new component cases exercise the turbine's signed and wrapping
+tumble steps, the bar-slot fraction, seated support and floor ejection.
+On the `cbf98ee91e` baseline, the SSZ directory's Death Egg replay
+advances from f12407 mapping `$32/$31` to f17852 animation `$06/$05`
+and drops from 3,002 to 2,965 error groups. It removes 1,646
+field/row pairs, with no additions, at the 39,988/40,049 gate.
+
+HPZ2's Sky Sanctuary replay advances from the f926 first non-ring error
+at X `$1260/$125F` to f1212 Tails ground speed `-$0600/-$05F4`. At the
+same 4,208/4,352 gate, 1,035 error groups fall to 790. The correction
+removes 33,214 field/row pairs and adds 7,341 from f1212 on rows
+with pre-existing non-ring divergences. The f119 retained-ring-table
+mismatch stays at 150/151. Later ring totals still reflect the
+standalone replay's own traversal.
+
+The focused Maven run used `-Dmse=off -Ptrace-segments` and the seven
+replays below, the two cold-route checks, gravity-room and gravity-tube
+checks, carrier checks, player movement checks, the signature guard and
+the four required S3K checks. It passed 353 of 359 tests. The six
+failures are the expected strict trace assertions. There were zero
+errors or skips. DDZ, DEZ238, HPZ22, HPZ222 and HPZ3 produced
+byte-identical comparisons against the corresponding baseline reports.
+
+| Replay | Rows compared/planned | Error groups before → after |
+| --- | ---: | ---: |
+| SSZ | 39,988 / 40,049 | 3,002 → 2,965 |
+| HPZ2 | 4,208 / 4,352 | 1,035 → 790 |
+| DDZ | 14,825 / 14,825 | 0 → 0 |
+| DEZ238 | 5,118 / 5,181 | 432 → 432 |
+| HPZ22 | 1,991 / 2,132 | 42 → 42 |
+| HPZ222 | 14,592 / 14,850 | 2,619 → 2,619 |
+| HPZ3 | 3,791 / 3,937 | 287 → 287 |

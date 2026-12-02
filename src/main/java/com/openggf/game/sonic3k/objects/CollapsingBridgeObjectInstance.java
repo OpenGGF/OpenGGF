@@ -1150,7 +1150,7 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
         player.setOnObject(false);
         player.setPushing(false);
         // Check_CollapsePlayerRelease writes prev_anim=1 after clearing the
-        // standing bits (sonic3k.asm:45389-45423). This intentionally restarts
+        // standing bits (sonic3k.asm:45394-45428). This intentionally restarts
         // an unchanged Roll animation on the following player slot.
         player.getAnimationManager().publishPreviousAnimationId(1);
         try {

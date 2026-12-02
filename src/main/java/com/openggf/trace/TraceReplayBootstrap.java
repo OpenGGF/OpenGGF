@@ -502,6 +502,12 @@ public final class TraceReplayBootstrap {
             return com.openggf.game.session.LevelEntryProvenance.UNCLASSIFIED_ENTRY;
         }
         if (!source.isRestore()) {
+            // First PreLevel observes the entry branch before loc_62FE clears Act3_flag.
+            // Select only the titleless start type (loc_62B6, sonic3k.asm:7762-7783).
+            // The carried-state importer handles separately approved standalone rings.
+            if (meta.observedTitlelessAct3Entry()) {
+                return com.openggf.game.session.LevelEntryProvenance.NATIVE_TITLELESS_CONTINUATION;
+            }
             return meta.hasNativePreludeBootstrap() || "s3k".equals(meta.game())
                     ? com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START
                     : com.openggf.game.session.LevelEntryProvenance.POSITIONED_FRESH_SPAWN;
