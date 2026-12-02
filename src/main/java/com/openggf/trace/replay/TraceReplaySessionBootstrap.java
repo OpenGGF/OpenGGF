@@ -491,7 +491,7 @@ public final class TraceReplaySessionBootstrap {
     }
 
     /**
-     * Builds a standalone S2-family return or Tornado entry through the
+     * Builds a standalone S2-family Tornado entry through the
      * production title owner. The locked passes between Obj01_Init and
      * Level_MainLoop record the player before the dynamic object slots move it
      * (s2.asm:5004-5008, 5060-5066, 36201-36250).
@@ -501,44 +501,22 @@ public final class TraceReplaySessionBootstrap {
             throws IOException {
         var metadata = trace.metadata();
         if (!"s2".equals(metadata.game()) || !metadata.hasNativePreludeBootstrap()
+                || metadata.levelEntryPlacementSource() != LevelEntryPlacementSource.START_TABLE
                 || TraceReplayBootstrap.requiresFreshLevelLoadForTraceReplay(trace)
                 || TraceReplayBootstrap.replaySeedTraceIndexForTraceReplay(trace) != 0) {
             return null;
         }
         var level = fixture.gameplayMode().getLevelManager();
-        Integer post = TraceSegmentCarriedStateImport.s2SpecialStageReturnPost(trace);
-        if (post == null) {
-            if (metadata.levelEntryPlacementSource() != LevelEntryPlacementSource.START_TABLE) {
-                return null;
-            }
-            var tornado = findRideStartTornado(level.getObjectManager());
-            if (tornado == null || !tornado.isRideStartPreludeObject()) {
-                return null;
-            }
+        var tornado = findRideStartTornado(level.getObjectManager());
+        if (tornado == null || !tornado.isRideStartPreludeObject()) {
+            return null;
         }
-        int zone = level.getCurrentZone();
-        int act = level.getCurrentAct();
-        if (post != null) {
-            TraceSegmentCarriedStateImport.prepareS2CheckpointPlacement(level, post);
-            level.setResultsReturnCardOwnedByCaller(true);
-            try {
-                level.loadCurrentLevel();
-            } finally {
-                level.setResultsReturnCardOwnedByCaller(false);
-            }
-        } else {
-            level.loadZoneAndActWithTitleCard(zone, act);
-        }
+        level.loadZoneAndActWithTitleCard(level.getCurrentZone(), level.getCurrentAct());
 
         var loop = loopFactory.get();
         TraceSegmentCarriedState carried =
-                TraceSegmentCarriedStateImport.importAtSegmentEntry(trace, fixture.sprite());
-        if (post != null) {
-            level.consumeTitleCardRequest();
-            loop.enterTitleCard(zone, act);
-        } else {
-            loop.step();
-        }
+                TraceSegmentCarriedStateImport.importS2EmeraldsAtNativeSegmentEntry(trace);
+        loop.step();
         if (loop.getCurrentGameMode() != GameMode.TITLE_CARD) {
             throw new IllegalStateException("S2 standalone title card did not start");
         }

@@ -25,11 +25,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TestS2NativeEntryHistory {
     @ParameterizedTest
     @CsvSource({
-            "s2, s2-sonic-tails-complete-emeralds, seg7_ehz2, 0, 1",
             "s2, s2-sonic-tails-complete-emeralds, seg25_scz1, 8, 0",
             "s2, s2-sonic-tails-complete-emeralds, seg26_scz1, 8, 0",
             "s2, s2-sonic-tails-complete-emeralds, seg27_wfz1, 9, 0",
-            "kis2, kis2-full-run-all-emeralds, seg8_ehz2, 0, 1",
             "kis2, kis2-full-run-all-emeralds, seg26_scz1, 8, 0",
             "kis2, kis2-full-run-all-emeralds, seg27_scz1, 8, 0",
             "kis2, kis2-full-run-all-emeralds, seg28_wfz1, 9, 0"

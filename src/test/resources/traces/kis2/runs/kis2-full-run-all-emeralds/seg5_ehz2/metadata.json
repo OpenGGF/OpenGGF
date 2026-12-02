@@ -11,7 +11,6 @@
   "start_y": "0x02B0",
   "level_entry_placement_source": "start_table",
   "last_star_post_hit": 0,
-  "level_entry_ram": {"saved_last_star_pole_hit": 3, "saved_x_pos": 8832, "saved_y_pos": 364, "saved_ring_count": 121, "saved_timer": 77881, "saved_art_tile": 1920, "saved_solid_bits": 3085, "saved_camera_x_pos": 8662, "saved_camera_y_pos": 272, "saved_camera_bg_x_pos": 0, "saved_camera_bg_y_pos": 0, "saved_camera_bg2_x_pos": 0, "saved_camera_bg2_y_pos": 0, "saved_camera_bg3_x_pos": 0, "saved_camera_bg3_y_pos": 0, "saved_water_level": 0, "saved_water_routine": 0, "saved_water_move": 0, "saved_extra_life_flags": 2, "saved_camera_max_y_pos": 800, "saved_dynamic_resize_routine": 0, "life_count": 5, "extra_life_flags": 2, "ring_count": 151, "timer": 133905, "camera_x_pos": 698351616, "camera_y_pos": 42991616, "camera_x_pos_p2": 568328192, "camera_y_pos_p2": 17563648},
   "characters": ["knuckles"],
   "main_character": "knuckles",
   "sidekicks": [],

@@ -4,14 +4,11 @@ import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.ShieldType;
-import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.specialstage.S3kRunEmeraldLedger;
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageSelection;
-import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
-import com.openggf.trace.LevelEntryPlacementSource;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceEvent;
 import com.openggf.trace.TraceFiles;
@@ -105,58 +102,14 @@ public final class TraceSegmentCarriedStateImport {
         return carried;
     }
 
-    /** Identifies the post that armed a standalone S2-family special-stage return. */
-    public static Integer s2SpecialStageReturnPost(TraceData trace) {
-        var metadata = trace.metadata();
-        if (!"s2".equals(metadata.game()) || !metadata.hasNativePreludeBootstrap()
-                || metadata.levelEntryPlacementSource() != LevelEntryPlacementSource.STARPOST_RESTORE
-                || metadata.lastStarPostHit() == null || metadata.lastStarPostHit() <= 0) {
-            return null;
-        }
-        var run = trace.sourceDirectory().flatMap(dir -> locateRun(dir, metadata)).orElse(null);
-        if (run == null || !"s2".equals(run.manifest().game())) {
-            return null;
-        }
-        var exit = inboundTransition(run.manifest(), run.segmentIndex());
-        if (exit == null || !"stage_exit".equals(exit.entryKind())) {
-            return null;
-        }
-        var arm = inboundTransition(run.manifest(), exit.fromSegment());
-        if (arm == null || !"starpost_special".equals(arm.entryKind())
-                || !metadata.lastStarPostHit().equals(arm.lastStarPostHit())) {
-            return null;
-        }
-        var origin = run.manifest().segments().get(arm.fromSegment());
-        var destination = run.manifest().segments().get(run.segmentIndex());
-        return "level".equals(origin.kind()) && "level".equals(destination.kind())
-                && Objects.equals(origin.zoneId(), destination.zoneId())
-                && Objects.equals(origin.act(), destination.act())
-                ? arm.lastStarPostHit() : null;
-    }
-
-    static void prepareS2CheckpointPlacement(LevelManager level, int post) {
-        // Obj79_SaveData writes the post's authored x_pos/y_pos to Saved_*.
-        // Obj79_LoadData restores the player from that pair, and LevelSizeLoad
-        // derives the new camera (s2.asm:44734-44739, 44776-44779, 14774-14814).
-        List<ObjectSpawn> posts = level.getCurrentLevel().getObjects().stream()
-                .filter(spawn -> spawn.objectId() == Sonic2ObjectIds.CHECKPOINT
-                        && spawn.subtype() == post)
-                .toList();
-        if (posts.size() != 1) {
-            throw new IllegalStateException("S2 special-stage return needs one ROM star post " + post);
-        }
-        var spawn = posts.getFirst();
-        var camera = GameServices.camera();
-        int cameraX = Math.clamp(spawn.x() - 0xA0, 0, camera.getMaxX());
-        int cameraY = Math.clamp(spawn.y() - 0x60, 0, camera.getMaxY());
-        level.getCheckpointState().restoreFromSaved(spawn.x(), spawn.y(), cameraX, cameraY, post);
-    }
-
     /** At a native-placement standalone entry, only import the S2-family run counter. */
-    static void importS2EmeraldsAtNativeSegmentEntry(TraceData trace) {
-        if ("s2".equals(trace.metadata().game())) {
-            applyS2EmeraldCount(resolve(trace));
+    static TraceSegmentCarriedState importS2EmeraldsAtNativeSegmentEntry(TraceData trace) {
+        if (!"s2".equals(trace.metadata().game())) {
+            return null;
         }
+        var carried = resolve(trace);
+        applyS2EmeraldCount(carried);
+        return carried;
     }
 
     private static void applyS2EmeraldCount(TraceSegmentCarriedState carried) {

@@ -3,7 +3,6 @@ package com.openggf.trace;
 import com.openggf.game.GameServices;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.trace.replay.TraceReplayFixture;
-import com.openggf.trace.replay.TraceSegmentCarriedStateImport;
 
 import java.util.List;
 
@@ -488,9 +487,8 @@ public final class TraceReplayBootstrap {
      *   <li>S2/KiS2 restore: {@code Obj79_LoadData} (s2.asm:44776-44812) also
      *       returns to the shared camera derivation, but the native-prelude
      *       S2 boot replays its title card from a start-table production load,
-     *       and the captured replay-start coordinates are post-prelude.
-     *       A standalone special-stage return with an identified ROM star
-     *       post is prepared separately through the production title owner.</li>
+     *       and no published S2 fixture yet shows the recorded body is the
+     *       post-spawn origin. It keeps the unclassified setup.</li>
      * </ul>
      */
     static com.openggf.game.session.LevelEntryProvenance recordedEntryPlacementProvenance(
@@ -518,7 +516,6 @@ public final class TraceReplayBootstrap {
         return entryProvenanceForTraceReplay(trace).isPositioned()
                 && replaySeedTraceIndexForTraceReplay(trace) == 0
                 && !hasRecordedPreLevelPrefix(trace)
-                && TraceSegmentCarriedStateImport.s2SpecialStageReturnPost(trace) == null
                 && !isS2TornadoRideStartMetadataCandidate(trace);
     }
 

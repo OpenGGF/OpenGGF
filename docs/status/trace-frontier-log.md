@@ -127224,3 +127224,12 @@ the stock ARZ2 replay, the solid-ordering and carry-state tests, and all
 comparison and identical intervals. Cold Seg14 compared all 5,183 rows
 and reported 12 ring-only intervals, starting at frame 0 (7 expected,
 0 actual).
+
+## 2026-12-02 — Bundle 2 standalone carry scope
+
+The integration retains the observed start-table selector for the native
+KiS2 history cases and the engine-owned Tornado title pass. It removes the
+new raw entry RAM from those fixtures and defers the standalone special-stage
+checkpoint placement that constructed a saved bank. The Tornado prelude
+applies only the manifest emerald count. Death-restart rings come from the
+existing native clear or a checkpoint earned in the preceding gameplay.
