@@ -119,6 +119,12 @@ public interface PlayerStageRoutines {
     /** Whether this dispatch reaches the native midair ability branch. */
     default boolean allowsMidairAbility(AbstractPlayableSprite player) { return true; }
 
+    /** Whether the player's current status mode dispatches a retained glide state. */
+    default boolean allowsGlideMovement(AbstractPlayableSprite player) { return true; }
+
+    /** Whether the wall-grab ledge fit reloads the player's top solidity bit. */
+    default boolean wallGrabLedgeUsesTopSolidity() { return false; }
+
     /** Applies the native unconditional horizontal cap inside the air-steering branch. */
     default boolean alwaysCapsAirSpeed(AbstractPlayableSprite player) { return false; }
 

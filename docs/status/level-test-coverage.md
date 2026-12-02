@@ -195,9 +195,13 @@ the range boundary remain open.
 The S2 Death Egg Robot ($C7) has an
 [initial head contact check](../../src/test/java/com/openggf/tests/TestDEZDeathEggRobot.java),
 an [object graph rewind check](../../src/test/java/com/openggf/game/sonic2/objects/bosses/TestS2DeathEggRobotGraphRewind.java),
-and an early contact comparison in the Death Egg complete-emerald replay.
-Rewind across the rise-to-fight boundary, other teams and complete encounter
-comparison remain open.
+and focused forearm wind-up and travel checks in the graph class. The stock and
+KiS2 standalone complete-emerald replays compare the ordinary fight route.
+Mid-fight rewind and other teams remain open.
+
+S2 Sky Chase Nebula bombs have [slot-order and fall checks](../../src/test/java/com/openggf/game/sonic2/objects/badniks/TestNebulaBadnikInstance.java).
+The KiS2 restart and stock level-select replays compare the first eligible
+touch. Bomb rewind and additional player configurations remain open.
 
 S2 Competition monitor outcomes (2026-11-09): eight cold-title EHZ1 fixtures
 exercise P1 breaking for all eight outcomes and hold the award for six seconds.
@@ -1271,6 +1275,11 @@ non-attacking ability states, the active boss-hit glide exit, and its multi-spri
 and S3K exceptions. The chain now compares all EHZ2 and CPZ1 rows, with remaining
 art/queue and CPZ1 movement differences recorded in that investigation.
 These checks do not certify full-act or special-stage gameplay rewind.
+
+The KiS2 Hill Top forced-spin replay exercises a glide interrupted by Obj84.
+Focused checks cover the airborne-roll dispatch and the replacement of its
+glide pose. Wing Fortress exercises a rejected wall grab where the ledge probe
+uses the top solidity bit. Other layouts and wall-grab rewind remain open.
 
 FBZ integration verification (`f037a1218`, 2026-09-14): the full ordinary selection passes 20,281 tests with18 inspected skips and no failures/errors. Two structural-guard failures are unchanged from the baseline. This validates the implemented matrix obligations; the explicit strict replay prerequisite/SOZ entry and native SAT presentation gaps remain open. See the [completion record](../architecture/plans/2026-09-14-fbz-completion.md) for exact commands and limits.
 

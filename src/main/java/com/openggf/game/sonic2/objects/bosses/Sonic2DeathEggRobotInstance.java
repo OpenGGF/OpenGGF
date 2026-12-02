@@ -1873,21 +1873,20 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
 
             Sonic2DeathEggRobotInstance boss = (Sonic2DeathEggRobotInstance) parent;
 
-            // Check if punch was triggered
-            if (!punching) {
+            if (punching) {
+                updatePunch(player);
+            } else {
                 boolean triggered = isFront ? boss.consumeFrontPunchTrigger()
                         : boss.consumeBackPunchTrigger();
                 if (triggered) {
+                    // loc_3DAAC (s2.asm:83307-83317) and loc_3DD00 (s2.asm:83589-83599)
+                    // arm the wind-up and return before its first move.
                     punching = true;
                     punchPhase = 0;
                     punchTimer = 0x10;
                     savedY = currentY;
                     punchYVel = 0;
                 }
-            }
-
-            if (punching) {
-                updatePunch(player);
             }
             updateDynamicSpawn();
         }
@@ -1922,7 +1921,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                         services().playSfx(Sonic2Sfx.SPINDASH_RELEASE.id);
                     } else {
                         punchYVel += 0x20;
-                        currentY += (punchYVel >> 8);
+                        movePunch();
                     }
                 }
                 case 2 -> { // Travel
@@ -1934,8 +1933,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                         int dy = savedY - currentY;
                         punchYVel = dy << 3;
                     } else {
-                        currentX += (punchXVel >> 8);
-                        currentY += (punchYVel >> 8);
+                        movePunch();
                     }
                 }
                 case 4 -> { // Return
@@ -1945,11 +1943,19 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                         punchXVel = 0;
                         punchYVel = 0;
                     } else {
-                        currentX += (punchXVel >> 8);
-                        currentY += (punchYVel >> 8);
+                        movePunch();
                     }
                 }
             }
+        }
+
+        private void movePunch() {
+            // loc_3DACC (s2.asm:83320-83324), loc_3DB32 (s2.asm:83360-83363)
+            // and loc_3DB5A (s2.asm:83376-83379) call ObjectMove (s2.asm:30191-30204),
+            // retaining both subpixel words.
+            xFixed += (long) punchXVel << 8;
+            yFixed += (long) punchYVel << 8;
+            syncFromFixed();
         }
     }
 

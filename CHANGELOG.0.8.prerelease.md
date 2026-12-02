@@ -367,7 +367,15 @@ under the matching area heading; see the
   aim at the closer player by horizontal distance.
 
 - **Sonic 2 Death Egg:** the Death Egg Robot's head becomes vulnerable when the
-  body finishes rising.
+  body finishes rising. Its forearms retain fractional movement during punch
+  wind-up, travel and return.
+
+- **Knuckles in Sonic 2:** forced-spin triggers hand off from gliding to Roll.
+  Wall grabs use the top collision bit when checking for a ledge.
+
+- **Sonic 2 Sky Chase:** Nebula bombs allocate after the bomber's slot, so they
+  can initialize their hitbox on the frame they spawn. They advance using the
+  incoming fall speed before gravity takes effect.
 
 - **Sonic 2 Chemical Plant Act 2:** the visible water surface and underwater
   palette split now bob at the same height where Sonic enters the water.

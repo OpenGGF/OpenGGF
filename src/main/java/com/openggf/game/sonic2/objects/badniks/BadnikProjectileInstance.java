@@ -227,19 +227,22 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
             return;
         }
 
-        // Apply gravity if enabled
-        if (applyGravity) {
-            yVelocity += gravity;
-        }
-
-        // Update position using 16.8 fixed-point (matches ObjectMove in s2.asm:29969-29982)
         motionState.x = currentX;
         motionState.y = currentY;
         motionState.xVel = xVelocity;
         motionState.yVel = yVelocity;
-        SubpixelMotion.moveSprite2(motionState);
+        if (applyGravity && type == ProjectileType.NEBULA_BOMB) {
+            // Obj98_NebulaBombFall (s2.asm:74804-74806) calls ObjectMoveAndFall
+            // (30164-30178), which advances by the incoming Y speed.
+            SubpixelMotion.moveSprite(motionState, gravity);
+            motionState.yVel = (short) motionState.yVel;
+        } else {
+            if (applyGravity) motionState.yVel += gravity;
+            SubpixelMotion.moveSprite2(motionState);
+        }
         currentX = motionState.x;
         currentY = motionState.y;
+        yVelocity = motionState.yVel;
 
         if (!usesRomRangeUnload && !isOnScreen(projectileScreenMargin())) {
             setDestroyed(true);

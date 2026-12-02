@@ -126154,3 +126154,114 @@ on the timer-only control. All four passed in the final selection.
 
 The final run waited about 31 minutes for the machine and 459 seconds for
 Maven admission. Maven reported 2 minutes 24 seconds of execution.
+
+## 2026-12-02 — KiS2 Hill Top, Death Egg and Tornado gameplay frontiers
+
+The matched standalone baseline is `6e66eae336`, composed from L3
+`2fa24128e2`, L4 `2895f154ad`, L5 `6e0f4732d7`, L6 `ccd8676214` and L7
+`74ad655e93`. The six KiS2 leaves reached all 50,244 comparison rows with
+clean bootstrap on the verified lock-on ROM. The stock campaign and
+level-select controls use the verified stock REV01 cartridge.
+
+- **HTZ1, frame 1548.** Obj84's `loc_212C4` (`docs/kis2disasm/s2.asm:50114-50126`)
+  sets Roll at the end of the preceding pass while retaining
+  `double_jump_flag=1`. `Obj01_Control` (`docs/kis2disasm/s2.asm:37853-37857`) dispatches
+  on Air and Roll. `Obj01_MdAir` (`docs/kis2disasm/s2.asm:38126-38136`) can dispatch glide
+  but `Obj01_MdJump` (`docs/kis2disasm/s2.asm:39042-39053`) runs ordinary air control.
+  The native player lands with Roll mapping `$9A`. Java's glide branch and
+  retained glide pose both needed to yield to the native status and animation.
+- **DEZ1, frame 3209.** Native slot 28 advances from (`$075B`,`$0168.0000`) to
+  (`$0753`,`$0168.8000`) over the object pass. Java scanned its forearm at
+  (`$0753`,`$0156`) and killed Knuckles. The trigger routines
+  `loc_3DAAC` (`s2.asm:83307-83317`) and `loc_3DD00` (`s2.asm:83589-83599`)
+  initialize the wind-up and return. Its movement calls `ObjectMove`
+  (`s2.asm:30191-30204`) during wind-up, travel and return. The Java arm now
+  retains the fractions in its existing subpixel coordinates.
+- **WFZ1, frame 589.** `Knuckles_BeginClimb` (`docs/kis2disasm/s2.asm:38251-38275`)
+  uses the wall bit for the two wall probes. `.checkFloorCommon` invokes
+  `ChkFloorEdge_Part3` (`docs/kis2disasm/s2.asm:47293-47307`), which reloads the top bit.
+  The native diagnostic records bit `$0C` and distance `$19`, outside the
+  native `[0,12)` ledge window. Java used the wall bit for the ledge and
+  erroneously entered the Wall Climb pose.
+- **SCZ1 restart, frame 803.** `loc_37850` (`s2.asm:74948-74962`) allocates
+  the Nebula bomb after the current slot. The native player sees the bomb's
+  initialized `$8B` collision flags on its next pass. Changing allocation
+  alone exposed an existing fall-order error in the stock level-select
+  replay. The native bomb is at Y `$0062` at the end of frame 2889 and
+  `$0067` at the end of frame 2890. Java scanned `$0067` on frame 2890,
+  hurting one frame early. `Obj98_NebulaBombFall` (`s2.asm:74804-74806`)
+  calls `ObjectMoveAndFall` (`s2.asm:30164-30178`), which moves with the old
+  Y speed. The bomb now follows that order in both cartridges.
+- **SCZ1 first entry, frame 1499.** The Turtloid shot is born at
+  (`$0796`,`$006A`) on frame 1487, exactly at the exclusive screen margin.
+  `Obj98_Init` (`s2.asm:74790-74791`) delegates to `LoadSubObject`
+  (`s2.asm:72823-72841`), which loads the set render bit and returns before
+  submitting a sprite. The native shot moves to `$0795` on frame 1488.
+  Java's first visibility refresh cleared the seeded bit and the shot
+  retired before moving. The dependent patch preserves the init bit until
+  the first display pass on top of L4's Obj98 lifetime change.
+
+The read-only BizHawk 2.11 GPGX run replays the original complete-emeralds
+movie through 247,626 inputs. It confirms both accepted pilot DMA calls on
+row 2 of each of the three Tornado segments. `ObjB2_Animate_Pilot`
+(`docs/kis2disasm/s2.asm:82918-82945`) passes mapping `$01` via `$333DA4` to
+`LoadTailsDynPLC_Part2` (`docs/kis2disasm/s2.asm:44803-44829`, `$317640`). It queues
+96 words from `$264320` to `$F400` and 96 from `$2643E0` to `$F4C0`.
+TraceChaser's `bizhawk-headless/src/Recording/DynamicArtRomProfile.cs`
+only assigns the lock-on pilot hook to the Knuckles direct entry. These
+three strict failures remain at frame 2. The source measurements leave the
+comparator, recorder, fixtures and pilot art path intact.
+
+| KiS2 segment | First gameplay mismatch, native/Java | Strict errors before → after | Rows |
+| --- | --- | ---: | ---: |
+| 17 HTZ1 | f1548 Y `$0372/$0376` → f3363 Y speed `$0000/-$0A80` | 4,694 → 2,438 | 8,911 |
+| 18 HTZ2 | Green on both arms | 0 → 0 | 8,373 |
+| 29 DEZ1 | f3209 X speed `-$03DF/$0000` → green | 2,923 → 0 | 9,331 |
+| 28 WFZ1 | f589 Y `$0481/$0488` → f1101 animation `$0F/$20` | 8,759 → 7,177 | 14,347 |
+| 27 SCZ1 | f803 X speed `-$0200/$0000` → f6197 rings `3/4` | 5,723 → 5,335 | 7,638 |
+| 26 SCZ1 | f1499 X speed `$0000/$0402` → all gameplay rows match | 1,041 → 986 | 1,644 |
+
+All 17 strict gates completed. The stock HTZ1, HTZ2, both SCZ1, WFZ1 and
+DEZ1 campaign leaves are green, along with the HTZ1, SCZ1, WFZ1 and DEZ1
+level-select controls. Stock HTZ2 level select retains the exact baseline
+3,597 grouped errors over 10,166 rows starting at f8410 X speed
+`-$02B2/+$02B2`. The paired Nebula allocation and motion corrections keep
+the SCZ1 level-select control green through 7,629 rows. The final suite
+passes all 336 focused cases and 348 of 353 selected cases overall, with
+zero execution errors, skips or trace warnings. The five remaining
+assertions are the four KiS2 leaves with strict comparison errors and the
+inherited stock HTZ2 level-select case.
+
+The queued Java 25 command and selected focused classes were:
+
+```sh
+kis2=TestKis2CompleteEmeraldsSeg
+s2=TestS2CompleteEmeraldsSeg
+names=()
+for leaf in 17Htz1 18Htz2 26Scz1 27Scz1 28Wfz1 29Dez1; do
+  names+=("$kis2${leaf}SegmentTraceReplay")
+done
+for leaf in 16Htz1 17Htz2 25Scz1 26Scz1 27Wfz1 28Dez1; do
+  names+=("$s2${leaf}SegmentTraceReplay")
+done
+for leaf in Htz Htz2 Scz Wfz DezEnding; do
+  names+=("TestS2${leaf}LevelSelectTraceReplay")
+done
+names+=(TestKis2MovementRules TestKis2PhysicsProvider TestForcedSpinObjectInstance
+  TestForcedSpinMultiSidekick TestGlideWallGrabTerrain TestKnucklesGlideCollisionContract
+  TestKnucklesGlidePreludeContract TestS2DeathEggRobotGraphRewind TestDEZDeathEggRobot
+  TestTornadoObjectInstance TestS2TornadoGraphRewind TestNebulaBadnikInstance
+  TestObj98ProjectileLifetime TestTurtloidBadnikInstance)
+selector=$(IFS=,; printf '%s' "${names[*]}")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=$selector" \
+  -Dopenggf.surefire.reports=target/l6-kis2-qualification-final-surefire \
+  -Dopenggf.trace.reports=target/l6-kis2-qualification-final-traces \
+  -Dtrace.context.diagnosticChars=full -Dtrace.context.diagnostics=all \
+  -Dtrace.context.rows=all -Dtrace.context.radius=20 -Dtrace.print.summary=true test -B
+```
+
+The qualified production and test delta over `6e66eae336` has SHA-256
+`7f9ff7fbea794c748e9c2fdb88c9629bedbc986f487dcb2a68646d6301efb46e`.
+Machine admission took about 37 minutes, Maven slot admission took 97 seconds,
+and Maven reported 2 minutes 32 seconds. The Turtloid init-latch change is
+carried as a separate dependency patch for L4's `2895f154ad` Obj98 source.
