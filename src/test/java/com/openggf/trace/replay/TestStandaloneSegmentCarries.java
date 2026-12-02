@@ -130,7 +130,8 @@ class TestStandaloneSegmentCarries {
     void runChainBonusStageKeepsItsLiveRings() throws Exception {
         var trace = boot(S3K + "gumball", 0x13, 0);
         GameServices.level().getLevelGamestate().setRings(7);
-        TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(trace, fixture, false);
+        // Only the standalone start import writes rings; the entry hands on the live count.
+        TraceReplaySessionBootstrap.applyBonusStageEntry(trace);
         assertEquals(7, rings());
     }
 
