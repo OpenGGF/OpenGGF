@@ -1097,7 +1097,10 @@ under the matching area heading; see the
   New Game and into Palmtree Panic Act 1. Headless replay can compare the title
   and first stage at their physical movie rows, including title lag and the
   production stage-load boundary.
-  The trace suite includes a native USA movie covering this boundary.
+  The trace suite includes a native USA movie covering this boundary. Opening-return
+  traces can also compare two title visits across the natural opening film,
+  using verified program entry and first-bank readiness. Deferred level loads
+  preserve the frame count established by the active game's first iteration.
 
 - Sonic CD campaign traces can begin with a verified internal backup-RAM
   image in the BK2. Replay lets Continue select the stage and keeps save

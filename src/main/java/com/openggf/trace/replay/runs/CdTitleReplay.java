@@ -66,6 +66,8 @@ final class CdTitleReplay {
         return new CdTitleReplay(title.bk2FrameOffset(), rows);
     }
 
+    int movieOffset() { return offset; }
+
     String compare(int bk2Row, long counter, int routine) {
         Observation expected = observations.get(bk2Row - offset);
         if (expected.counter() != counter || expected.routine() != routine) {

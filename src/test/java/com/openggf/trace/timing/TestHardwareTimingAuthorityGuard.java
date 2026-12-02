@@ -655,7 +655,9 @@ class TestHardwareTimingAuthorityGuard {
                 "class T { void load() { HardwareTimingStreamLoader.loadDiscWork(dir, manifest); } }"));
         assertDetected(scanCdDiscWorkAccess("com/openggf/game/soniccd/CdLevelVIntCounter.java",
                 "class T { void tick() { runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_PROGRAM_ENTRY); } }"));
-        assertDetected(scanCdDiscWorkAccess("com/openggf/game/soniccd/CdFmvScreen.java",
+        assertDetected(scanCdDiscWorkAccess("com/openggf/game/soniccd/fmv/CdFmvStreamer.java",
+                "class T { void tick() { runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_DATA_READY); } }"));
+        assertDetected(scanCdDiscWorkAccess("com/openggf/game/soniccd/title/CdTitleScreen.java",
                 "class T { void tick() { runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_DATA_READY); } }"));
         assertDetected(scanCdDiscWorkAccess("com/openggf/trace/TraceBinder.java",
                 "class T { void load() { work.preparedDiscWorkSubmission(); } }"));
@@ -672,10 +674,17 @@ class TestHardwareTimingAuthorityGuard {
                     Pattern.compile("\\b(?:loadDiscWork|installDiscWork|discWorkOnly|verifyDiscWorkRow|discWorkDue)\\s*\\("),
                     " reaches CD run readiness outside its timing port and run coordinator"));
         }
-        if (!Set.of("com/openggf/game/soniccd/SonicCdLevelInitProfile.java",
-                "com/openggf/game/soniccd/special/CdSpecialStageProvider.java").contains(relative)) {
+        String opening = "com/openggf/game/soniccd/fmv/CdFmvScreen.java";
+        if (!relative.equals(opening)) {
             violations.addAll(scanAccess(relative, code,
-                    Pattern.compile("\\bserviceHardwareTimingBoundary\\s*\\(\\s*(?:HardwareServiceBoundary\\.)?(?:DISC_PROGRAM_ENTRY|DISC_DATA_READY)"),
+                    Pattern.compile("\\bserviceHardwareTimingBoundary\\s*\\(\\s*(?:HardwareServiceBoundary\\.)?DISC_DATA_READY"),
+                    " services the first disc bank outside its production owner"));
+        }
+        if (!Set.of("com/openggf/game/soniccd/SonicCdLevelInitProfile.java",
+                "com/openggf/game/soniccd/special/CdSpecialStageProvider.java",
+                opening, "com/openggf/game/soniccd/title/CdTitleScreen.java").contains(relative)) {
+            violations.addAll(scanAccess(relative, code,
+                    Pattern.compile("\\bserviceHardwareTimingBoundary\\s*\\(\\s*(?:HardwareServiceBoundary\\.)?DISC_PROGRAM_ENTRY"),
                     " services disc work outside the production owner"));
             if (!relative.equals("com/openggf/game/soniccd/CdDiscWork.java")) {
                 violations.addAll(scanAccess(relative, code, Pattern.compile("\\bpreparedDiscWorkSubmission\\s*\\("),

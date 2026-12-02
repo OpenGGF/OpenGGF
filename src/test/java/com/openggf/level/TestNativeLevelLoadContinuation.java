@@ -4,8 +4,10 @@ import com.openggf.data.RomByteReader;
 import com.openggf.game.GameModule;
 import com.openggf.game.InitStep;
 import com.openggf.game.LevelInitProfile;
+import com.openggf.game.LevelLoadCause;
 import com.openggf.game.LevelLoadContext;
 import com.openggf.game.LevelLoadMode;
+import com.openggf.game.internal.LoadedLevelFrameCounter;
 import com.openggf.game.internal.NativeFreshLevelLoadProfile;
 import com.openggf.game.internal.NativeLevelLoadInputs;
 import com.openggf.game.internal.NativeLevelLoadPhaseAdmission;
@@ -86,6 +88,25 @@ class TestNativeLevelLoadContinuation {
         fixture.attempt.resume(phase -> NativeLevelLoadPhaseAdmission.Decision.RESUME);
         assertEquals(1, executed.get()); assertTrue(fixture.attempt.isComplete());
         verifyNoInteractions(nativeProfile);
+    }
+
+    @Test void deferredCompletionRetainsTheHostFirstIteration() {
+        var fixture = fixture(new NativeLevelLoadPlan(List.of(
+                NativeLevelLoadPlan.Section.waitFor(() -> false))), mock(NativeFreshLevelLoadProfile.class));
+        when(fixture.module.getGameService(LoadedLevelFrameCounter.class))
+                .thenReturn(new LoadedLevelFrameCounter(1));
+        var manager = mock(LevelManager.class);
+        when(manager.activeGameModule()).thenReturn(fixture.module);
+        var context = new LevelLoadContext();
+        var controller = new NativeLevelLoadController();
+        controller.pending = new NativeLevelLoadController.PendingLoad(
+                fixture.attempt, context, 0, LevelLoadMode.FULL, null);
+
+        assertTrue(controller.deferRuntimeCompletion(manager, context, LevelLoadMode.FULL,
+                LevelLoadCause.FULL_LEVEL_ASSEMBLY));
+        controller.pending.completion.run();
+
+        assertEquals(1, manager.frameCounter);
     }
 
     @Test void failedPreparationCannotRetryItsPartialWrites() {
