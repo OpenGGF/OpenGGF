@@ -134,6 +134,12 @@ test for any downstream object handoff that depends on parent/child ordering.
 validates its parent slot before display/delete
 (`docs/s2disasm/s2.asm:60567-60616,60637-60652`).
 
+Once both slots match, let the ball's own dispatch read the current
+player position. An early Obj3D slot can feed a same-pass capture. A
+later slot can move the player into range for the next ball dispatch.
+Qualify both orders before retiring a compensation. `Obj3D_MoveCharacter`
+(s2.asm:51182-51196) and `loc_252F0` (s2.asm:51309-51321).
+
 **Originating commit.** `fix(s2): advance OOZ1 launcher-ball slot order`.
 
 ---
@@ -3013,6 +3019,16 @@ uses after-current allocation (`docs/s2disasm/s2.asm:48359-48365`).
 **Originating commit.** `0cba2f7e` S2 CPZ1 BlueBalls init cadence:
 `TestS2CpzLevelSelectTraceReplay` advances f4547 -> green.
 
+**Placed objects that fall through.** `Obj64_Init` enters its movement
+routine on the first slot dispatch after placement. Leave its Y at the
+layout position when the loader materializes it. Test the first dispatch
+and a later cycle independently. At the bottom, the timer expiry starts
+extension in that pass. At the top, the timer expiry changes phase and
+retraction begins on the next pass. The two checks catch separate placement
+and repeated-cycle errors.
+`Obj64_Init` (docs/s2disasm/s2.asm:52705-52735) and `loc_26A0C`
+(docs/s2disasm/s2.asm:52781-52805) own these transitions.
+
 ---
 
 ## P70 -- After-current linked children may need parent-owned lifetime
@@ -3290,37 +3306,25 @@ before returning (`docs/s2disasm/s2.asm:64429-64469`). Movement is separate in
 
 ---
 
-## P77 -- Pre-decrement countdown seeds may need Java off-by-one adjustment
+## P77 -- Preserve position fractions before diagnosing a timer offset
 
-**Pattern.** Some S2 object states write a timer literal, then a later routine
-uses `subq.w #1,timer` / `bmi.s` to transition. The literal includes the state
-entry frame and the pre-decrement sample, not just the number of later Java
-updates that should remain in the state.
+Obj4A_Init calls ObjectMoveAndFall, then corrects only the integer word of
+`y_pos`. The fractional byte influences the first visible displacement
+later, even though the integer landing position is correct.
 
-**Engine symptom.** Moving object position is correct in broad terms but
-reaches a pixel or touch overlap one object pass late. In OOZ1, Obj4A Octus
-descended one frame late, so Sonic's rolling hit at f6639 missed the enemy and
-the bounce arrived after the ROM frame.
+When a collision is one object pass early or late, compare the position
+before the player touch scan and follow the full fixed-point movement from
+its last floor correction. Count the timer entry and expiry dispatches
+separately. Obj4A seeds 60 at the apex, then its negative-expiry countdown
+takes 61 later hover dispatches. Its rise begins 33 dispatches after its
+inclusive $80 horizontal detection. Both behaviors are visible in stock
+OOZ1. The older 59 seed (introduced by `cf2608003`) compensated for losing
+the floor fraction in one stock bounce.
 
-**What to check / fix.**
-1. Count the state-entry frame and first decrement frame before copying a ROM
-   timer literal into a Java state constant.
-2. If the Java state machine stores the literal after the entry frame has
-   already returned and decrements only on later updates, seed `literal - 1` or
-   otherwise model the ROM pre-decrement transition so movement starts on the
-   same object pass.
-3. Keep the fix object-local and routine-driven. Do not compensate with a
-   trace frame, route, or zone exception.
-
-**ROM citation.** Obj4A writes `#60` to `objoff_2C`, `Obj4A_Hover`
-pre-decrements and branches on negative, then `Obj4A_MoveDown` starts descent
-with `addi.w #$10,y_vel` before `ObjectMove`
-(`docs/s2disasm/s2.asm:60456-60480`). `TouchResponse` then reads object
-`x_pos`, `y_pos`, and `collision_flags` in the player slot
-(`docs/s2disasm/s2.asm:85036-85096`).
-
-**Originating commit.** `cf2608003` S2 OOZ1 Octus hover countdown:
-`TestS2OozLevelSelectTraceReplay` advances f6639 -> f7467.
+`Obj4A_Init` (s2.asm:60497-60519), `ObjectMoveAndFall`
+(s2.asm:30164-30177), and `Obj4A_WaitForCharacter` through `Obj4A_Hover`
+(s2.asm:60540-60586). See the
+[stock and lock-on comparisons](../../../docs/status/trace-frontier-log.md#2026-12-01--oil-ocean-octus-floor-fraction-and-rise-timing).
 
 ---
 
@@ -3901,6 +3905,10 @@ Read every routine's proximity call: `loc_3D2A6` (s2.asm:82505-82517) runs
 `loc_3D416` during each nonnegative pause countdown pass, including zero.
 Sharing the walking proximity helper preserves its saved prior routine;
 turning at zero or omitting the paused check changes the later touch category.
+`ObjC8_Init` (s2.asm:82476-82487) returns before the walking pass. Taking one
+leftward `$20` step early can leave a whole-pixel error after Crawl stops to
+raise its shield. That changes whether the player reaches the collision box
+on the same pass.
 Validate both phases and compare the already-clean trace prefix, not only the
 later successful kill. See the [handoff audit](../../../docs/architecture/audits/2026-11-06-s2-crawl-enemy-handoff.md).
 
@@ -3924,3 +3932,29 @@ Retire the object's native standing bit and OnObject on its release branch,
 using the existing owner-scoped ride-release operation; the removed tail can
 no longer supply that cleanup (loc_2AF7A, s2.asm:58326-58334). Exercise a real
 cooldown landing and offscreen release, not only ordinary capture and launch.
+
+## Read indexed ROM data from the executing program's bank (2026-12-01)
+
+At the inclusive right edge of a mirrored slope, `SlopedSolid_cont`
+complements and adds 16-bit words before shifting the result to `$7FFF`.
+This is a real ROM read beyond the nominal table length. Compare the
+table operand in each supported program. Obj86's stock and KiS2 slope
+tables agree within bounds while their `$7FFF` bytes differ. The
+lock-on module selects the table bank so the flipper's ordinary
+sample logic can preserve the original arithmetic.
+`Obj86_UpwardsType` (docs/kis2disasm/s2.asm:61630-61648) and
+`SlopedSolid_cont` (docs/kis2disasm/s2.asm:36917-36945).
+
+## Sample moving projectile hitboxes at the player-slot boundary (2026-12-01)
+
+TouchResponse reads the object coordinates from the last completed
+object pass before the projectile moves again. If a snapshot is taken
+at that boundary, sample the current coordinates. Reusing the previous
+pre-update snapshot puts the hitbox one motion step behind the sprite.
+For Obj55, keep the fractional word of `Boss_Y_pos` across integer
+phase writes, and track the spike orbit's sprite position separately.
+Check both stock and lock-on replays when a phase shift exposes an
+existing projectile-order error.
+`Touch_CheckCollision` (s2.asm:85222-85252),
+`Obj55_Laser_Main` (s2.asm:69004-69012), and
+`Obj55_Main_Init` (s2.asm:68408-68421).

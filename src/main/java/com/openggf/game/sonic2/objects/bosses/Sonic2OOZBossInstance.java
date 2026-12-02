@@ -152,7 +152,8 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         state.x = MAIN_X;
         state.y = MAIN_START_Y;
         state.xFixed = state.x << 16;
-        state.yFixed = state.y << 16;
+        // Obj55_Main_Init (s2.asm:68408-68421) writes only the high word.
+        setBossYHighWord(MAIN_START_Y);
         state.xVel = 0;
         state.yVel = -0x80;
         state.routineSecondary = MAIN_SURFACE;
@@ -320,7 +321,8 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         state.x = MAIN_X;
         state.y = SHOOTER_START_Y;
         state.xFixed = state.x << 16;
-        state.yFixed = state.y << 16;
+        // Obj55_LaserShooter_Init (s2.asm:68640-68651) retains the low word.
+        setBossYHighWord(SHOOTER_START_Y);
         state.xVel = 0;
         state.yVel = -0x80;
         state.routineSecondary = SHOOTER_RISE;
@@ -419,7 +421,8 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         state.x = rightSide ? SPIKE_RIGHT_X : SPIKE_LEFT_X;
         state.y = SPIKE_Y;
         state.xFixed = state.x << 16;
-        state.yFixed = state.y << 16;
+        // Obj55_SpikeChain_Init (s2.asm:68863-68876) retains the low word.
+        setBossYHighWord(SPIKE_Y);
         state.xVel = 0;
         state.yVel = 0;
         state.routineSecondary = 0x02;
@@ -553,8 +556,10 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
 
     @Override
     public void snapshotTouchResponseState() {
-        // Touch_Boss reads Obj55's object RAM before Obj55's next movement/write-back pass.
-        if (touchCollisionSnapshotReady) {
+        // Touch_CheckCollision (s2.asm:85222-85252) reads the laser's live
+        // x_pos and y_pos in the player slot, before Obj55_Laser_Main moves it
+        // (s2.asm:69004-69012). Capture the position its last pass left there.
+        if (touchCollisionSnapshotReady && bossSubtype != SUB_LASER) {
             touchCollisionX = super.getPreUpdateX();
             touchCollisionY = super.getPreUpdateY();
         } else {
@@ -631,7 +636,8 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         state.x = baseX + xOffset;
         state.y = SPIKE_Y + yOffset;
         state.xFixed = state.x << 16;
-        state.yFixed = state.y << 16;
+        // Obj55_SpikeChain_Move and Obj55_SpikeChain_Rotate
+        // (s2.asm:68915-68947) leave Boss_Y_pos intact.
         for (int i = 0; i < childSpriteCount && i < MAX_CHILD_SPRITES; i++) {
             int childAngle = (angle - (0x06 * (i + 1))) & 0xFF;
             int childXOffset = (TrigLookupTable.cosHex(childAngle) * 0x68) >> 8;

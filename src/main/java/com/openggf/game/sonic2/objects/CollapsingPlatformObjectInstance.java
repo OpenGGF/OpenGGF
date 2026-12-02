@@ -21,7 +21,6 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
 import com.openggf.level.render.SpritePieceRenderer;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 import java.util.logging.Logger;
@@ -183,13 +182,9 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if (isDestroyed()) {
             return;
         }
-
-        SolidCheckpointBatch batch = services().solidExecution().resolveSolidNowAll();
-        boolean standingThisFrame = hasStandingContact(batch);
 
         // ROM: Obj1F_FragmentFall - collapsed parent falls with gravity, then
         // deletes when render_flags.on_screen is clear
@@ -227,6 +222,7 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
         // Only fragment 0 has stood_on_flag=1 so only it calls PlatformObject.
         if (inFragmentPhase) {
             if (fragmentPhaseDelay > 0) {
+                SolidCheckpointBatch batch = services().solidExecution().resolveSolidNowAll();
                 fragmentPhaseDelay--;
                 // ROM: sub_10B36 (s2.asm:23848-23855) clears only
                 // Status_OnObj and Status_Push when the parent-fragment
@@ -243,7 +239,8 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        // ROM: Obj1F_Main — check stood_on_flag and delay_counter
+        // Obj1F_Main (s2.asm:23812-23827) enters Obj1F_CreateFragments
+        // before reaching PlatformObject on the expiry pass.
         if (stoodOnFlag) {
             if (delayCounter <= 0) {
                 collapse();
@@ -254,12 +251,10 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
 
         // ROM Obj1F_Main reads status(a0) before PlatformObject writes the
         // current frame's standing bits (docs/s2disasm/s2.asm:23815-23827).
-        // The manual checkpoint already knows the current contact, so consume
-        // the previous-frame contact here to keep the collapse timer aligned.
         if (standingContactLastFrame) {
             stoodOnFlag = true;
         }
-        standingContactLastFrame = standingThisFrame;
+        standingContactLastFrame = hasStandingContact(services().solidExecution().resolveSolidNowAll());
     }
 
     @Override

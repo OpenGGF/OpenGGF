@@ -1076,11 +1076,55 @@ under the matching area heading; see the
 - **S2 Crawl:** paused proximity includes its zero countdown pass, Super Sonic
   selects ordinary enemy contact, and accepted enemy attacks retire through the
   shared touch owner. Shield rebound requires the Roll animation, so a gliding
-  Knuckles takes the shield hit. The Sonic+Tails chain advances from CNZ2 to HTZ2;
-  later route errors and the special-stage return timing differences remain open.
+  Knuckles takes the shield hit. Crawl initializes before moving or testing
+  proximity, correcting the timing of its next hit in the Knuckles route.
+  The Sonic+Tails chain advances from CNZ2 to HTZ2, with later route errors
+  and special-stage return timing differences still open.
 
 - **Knuckles in Sonic 2 angled landings:** Knuckles now applies the cartridge's
   vertical position correction when his collision radius returns to standing size.
+
+- **Knuckles in Sonic 2 Oil Ocean:** vertical fans end Knuckles' glide and
+  start the fan tumble. While falling from a released glide, Knuckles now
+  keeps his ground speed when he hits a wall. Collapsing platforms keep
+  their riders supported on the pass that creates fragments.
+
+- **S2 Oil Ocean oil surface:** landing from a roll still publishes Walk.
+  Landing already unrolled preserves Slide and other animations that the
+  native floor-reset tail does not replace.
+
+- **S2 Oil Ocean Octus:** Octus carries its fractional position through
+  the floor snap and uses the native hover timer and activation range.
+  It rises and collides at the original positions in both games.
+
+- In **S2 Oil Ocean**, launcher balls can catch a player moved into range
+  earlier in the same object pass. The same slot rule applies in Knuckles
+  in Sonic 2.
+
+- **S2 Oil Ocean boss:** the vehicle carries its vertical fraction between
+  phases, and each laser hitbox uses the position from its last completed
+  object pass. The same corrections apply in Knuckles in Sonic 2.
+
+- **Knuckles in Sonic 2 Metropolis spring walls:** the bounce ends Knuckles'
+  glide and gives him back his normal airborne steering on the next pass.
+
+- **S2 Metropolis twin stompers:** the first extension starts on the first
+  object pass. Later extensions start as soon as the lower wait expires.
+  Riders follow the new surface height on the same pass that it retracts.
+
+- **Knuckles in Sonic 2 Casino Night reels:** with the lock-on dump, the slot
+  machine reads its fallback reel target from the original lock-on table.
+
+- **Knuckles in Sonic 2 Casino Night flippers:** mirrored flippers use the
+  lock-on program's slope data at the right edge, where Knuckles could
+  previously enter the push animation without touching the flipper.
+
+- **S2 Casino Night boss:** an overlapping electrical check no longer hides
+  the vehicle body from an invulnerable player's attack.
+
+- **S2 Casino Night bumpers:** a successful static bumper bounce clears the
+  jump latches while keeping the player curled. Knuckles can no longer begin
+  a glide from the jump that ended at the bumper.
 
 - **Knuckles' lives name in Knuckles in Sonic 2:** without the optional lock-on
   dump, the "K.T.E" name beside his HUD head was green. The stand-in Sonic &

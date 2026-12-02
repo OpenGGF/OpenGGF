@@ -128391,3 +128391,664 @@ frame 10532. The latter two reports are identical to their parents.
 The maintained Marble Garden slice and release replay, campaign prefix,
 reference closure, object and rewind checks, and all 60 S3K keep-green
 cases passed. All tests ran with zero skips and execution errors.
+
+## 2026-12-01 — KiS2 Crawl dispatch, Oil Ocean glide and Metropolis ring spill
+
+Lane L3, `bugfix/ai-trace-kis2-late-segments`, based on `3bcfc0d2e8`.
+Local verification composed L5's carried Emerald_count commit `f2453c2424`
+as `b19cd9bc09`. The source checkpoint contains only L3 changes.
+
+Casino Night 2's Crawl calls `ObjC8_Init` on its first dispatch. The
+init routine restores the canonical badnik state and returns before walking
+or checking proximity. Previously the engine moved one pass early, froze
+one pixel closer to Knuckles when it attacked, and published hurt contact
+one pass before the cartridge. The check now exercises the init-only
+dispatch, ordinary movement and the later proximity response independently.
+[KiS2 ObjC8_Init](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L85734-L85745).
+
+In Oil Ocean 1, `Knuckles_BeginGlide` clears angle and flip angle as one
+word. Later in the object pass, `loc_2A990` clears the glide routine,
+sets Walk and starts the vertical fan's tumble with zero Y speed and inertia
+one. The already selected mapping remains valid for that pass. The KiS2
+fan behavior does the same, and the glide-entry word clear also applies to
+S3K per `Knux_Test_For_Glide` (sonic3k.asm:32614-32624).
+[KiS2 glide-entry reset](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L40125-L40134).
+[KiS2 vertical fan](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L61139-L61152).
+
+In Oil Ocean 2, `Knuckles_FallingFromGlide` uses
+`Knuckles_DoLevelCollision2`. The wall branch clears X velocity and leaves
+inertia at `$0464`. The generic airborne path copied Y speed `$01F8` into
+inertia. The KiS2 fall routine now uses the existing glide collision probe
+path and consumes its floor-contact flag to reset the player and exit the fall.
+[KiS2 Knuckles_FallingFromGlide](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L38362-L38405).
+[KiS2 glide wall branch](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L40706-L40713).
+
+The matched Metropolis 1 slot observer found the earlier projectile
+lifetime difference at the ring spill. At frame 2419 the cartridge still
+holds Asteron's Spike in slot 41; the old engine freed it on its previous
+movement pass. At frame 2420 the native spill owner claims slot 42 and its
+first mirrored child occupies newly freed lower slot 41, which has already
+missed its movement pass. With that slot prematurely free, the engine
+put the owner in 41 and advanced the child in 42. At frame 2526 native
+ring coordinates are `$08BE,$010C`; the extra movement yields
+`$08BF,$0112` and misses Knuckles on the next touch pass by one pixel.
+`Obj98_Main` now checks the previously published on-screen bit before
+moving, with native width four and standard approximate Y bounds.
+The object manager still performs the native horizontal range check
+after movement.
+[KiS2 Obj98_Main](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L78006-L78011).
+[KiS2 ObjA4_SubObjData2](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L78075-L78076).
+[KiS2 BuildSprites_ApproxYCheck](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L32125-L32134).
+
+Queued Java 25 verification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=$(cat target/kis2-late-qualified-selectors.txt)" -Dtrace.context.diagnosticChars=full -Dopenggf.surefire.reports=target/surefire-kis2-late-qualified -Dopenggf.trace.reports=target/trace-kis2-late-qualified test -B`.
+The selector was KiS2 Complete Emeralds segment replay classes 15, 16 and
+21–25 plus `TestCrawlBadnikInstance`, `TestFanObjectInstance`,
+`TestAsteronBadnikInstance`, `TestKnucklesGlidePreludeContract`,
+`TestKnucklesGlideCollisionContract`, `TestKnucklesWallClimbVerticalContract`,
+`TestKis2MovementRules`, `TestTraceSegmentCarriedEmeraldCount`,
+`TestS3kAiz1SkipHeadless`, `TestSonic3kLevelLoading`,
+`TestSonic3kBootstrapResolver` and `TestSonic3kDecodingUtils`.
+The wrapper located all required ROMs. All 317 focused cases passed. Seven
+replay assertions still failed after complete comparison gates. All reports
+had zero bootstrap errors, comparison warnings, execution errors or skips.
+Maven took 2 minutes 5 seconds after about 49 minutes of machine admission
+and 125 seconds of repository admission.
+
+| Segment | Compared rows | Error groups before → after | Changed frame/field pairs removed / added | First error before → after |
+| --- | ---: | ---: | ---: | --- |
+| 15 CNZ1, composed control | 8,294 | 3,969 → 3,969 | 0 / 0 | 4798 `x_speed` `$040C/$0404` → same |
+| 16 CNZ2 | 11,564 | 5,108 → 4,202 | 88,773 / 11,410 | 689 `x_speed` → 6886 `cnz_slot.slot3_routine` `$00/$04` |
+| 21 OOZ1 | 12,332 | 5,633 → 6,497 | 50,371 / 9,394 | 699 `player_animation_id` → 3106 `air` `0/1` |
+| 22 OOZ2 | 15,141 | 1,412 → 825 | 17,362 / 1,746 | 1661 `g_speed` → 5574 `rings` `28/38` |
+| 23 MTZ1 | 11,358 | 6,672 → 6,672 | 318 / 0 | 2527 `rings` → 2792 `x_speed` `-$07E8/-$0800` |
+| 24 MTZ2 | 11,893 | 5,446 → 5,943 | 18,849 / 4,670 | 2766 `x` `$0635/$063B` → same |
+| 25 MTZ3 | 13,804 | 8,665 → 5,980 | 35,663 / 15,781 | 4486 `dynamic_art.edge[0].mapping_frame` `$56/$A1` → same |
+
+The CNZ1 control advanced from 4551 `camera_y` after the local count
+import. The next comparison needs L7's published Super glide speed
+checkpoint `be901d89cc` as well. CNZ2's third reel selects Eggman from
+the KiS2 `SlotSequence1` overflow byte at `$325AE0`. The engine
+selects Bar using the stock address path. OOZ1 next differs when
+`Obj1F_Main` creates fragments before its usual solid checkpoint.
+OOZ2's ring monitor allocates its contents into already-passed slot 31
+on the cartridge and a later dispatch slot in the engine. MTZ1 next
+differs after the spring-wall contact. MTZ3 still awaits L6's separate
+`Obj6E` balance-width change.
+
+The rejected `Obj64` experiment brought its steady cycle from 198 to
+197 passes but advanced the first extension into the creation pass.
+It introduced new contacts at MTZ2 frame 2765 and MTZ3 frame 2251 and
+was removed before this verification. The cartridge's placed objects
+hold base Y when created at MTZ2 frame 2172 and MTZ3 frame 2054, with
+extension beginning on the next dispatch. A follow-up needs to exercise
+that manager boundary and retain the stock MTZ3 control.
+
+## 2026-12-01 — KiS2 spring-wall glide release, collapse dispatch and reel targets
+
+Lane L3, `bugfix/ai-trace-kis2-late-segments`, based on `8491bac910`.
+
+In Metropolis 1, Knuckles hits the flipped `Obj66` spring wall in slot
+18 at `$0A88,$0140`. The native and engine bounce agree at frame 2791
+(`x_vel=y_vel=-$0800`, inertia -1). The lock-on routine clears
+`double_jump_flag` after selecting Walk, and the next player pass applies
+normal airborne right acceleration to reach `-$07E8`. The old engine
+retained glide control and kept `-$0800`. The KiS2 registry enables the
+object's glide cancellation and releases engine ability-owned animation
+without replacing the already selected mapping or changing the ability
+property or roll-jump state.
+[KiS2 Obj66 spring-wall exit](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L56663-L56682).
+
+At Oil Ocean 1 frame 3106 the player travels past the `$40` width of
+`Obj1F` on the same object pass that creates fragments. `Obj1F_Main`
+branches to `Obj1F_CreateFragments` before reaching `PlatformObject`.
+The player remains on the parent until the next pass runs
+`Obj1F_Fragment` and checks his position. The Java object now makes its
+manual checkpoint in the intact or solid-fragment routine that uses it.
+[KiS2 Obj1F_Main and fragment dispatch](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L24408-L24462).
+
+In Casino Night 2, `SlotMachine_Routine3` at V-int `$BB55` reaches
+the probability table's sentinel and reads `SlotSequence1+$1F`.
+The unmasked index is the shipped program's addressing behavior. The
+program's `lea` operand names lock-on address `$325AC1`, where the read
+returns `$32` and packs target `$3242`. The stock table yields `$7F`.
+After the first two reels settle, frame 6886's third reel waits for Eggman
+on the cartridge, while the old engine started approaching Bar. The KiS2
+zone feature provider supplies the chip byte source; stock and tier-one
+defaults still use the base ROM path.
+[KiS2 SlotMachine_Routine3](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L62684-L62716).
+
+The L3-only gate ran under Java 25 using
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=$(cat target/kis2-object-next-selectors.txt)" -Dtrace.context.diagnosticChars=full -Dopenggf.surefire.reports=target/surefire-kis2-object-next -Dopenggf.trace.reports=target/trace-kis2-object-next test -B`.
+The selector includes the seven KiS2 Complete Emeralds leaves 15, 16, and
+21–25 and eight nearby classes. The focused cases cover both spring-wall
+registries, the collapsing-platform fragment graph and routine cutover,
+the lock-on reel fallback, and stock CNZ RNG, scheduling and competition
+pictures. The wrapper found all required ROMs. All 87 focused cases
+passed. All seven trace assertions still have differences and reached
+their complete comparison gates, with zero errors in the test harness
+or bootstrap, zero comparison warnings and zero skips. Machine admission
+took about 34 minutes, repository admission took 54 seconds, and Maven
+took 2 minutes 5 seconds.
+
+| Segment | Compared rows | Groups before → after | First error before → after |
+| --- | ---: | ---: | --- |
+| 15 CNZ1, without L5 | 8,294 | 3,848 → 3,848 | 4551 `camera_y` → same |
+| 16 CNZ2 | 11,564 | 4,202 → 1,425 | 6886 third-reel routine → 9303 pending dynamic art |
+| 21 OOZ1, with L5 | 12,332 | 6,497 → 6,494 | 3106 `air` → 3782 `g_speed` `$040C/$0404` |
+| 22 OOZ2, with L5 and L6 | 15,141 | 825 → 824 | 5574 `rings` → 13617 `y_speed` `-$03A8/+$03A8` |
+| 23 MTZ1 | 11,358 | 6,672 → 3,957 | 2792 `x_speed` → 7338 `g_speed` at a Super transformation |
+| 24 MTZ2, without L5 | 11,893 | 5,446 → 5,446 | 2766 `x` → same |
+| 25 MTZ3, with L5 and L6 | 13,804 | 5,980 → 5,006 | 4486 mapping frame → 6487 `x_speed` `-$040C/-$0404` |
+
+The CNZ2 change removes 41,440 divergent frame-and-field comparisons
+and adds 2,635 from its next frontier. The Metropolis spring change
+removes 60,870 such differences and adds 8,240 from its next frontier.
+CNZ1, MTZ2 and MTZ3's uncomposed error lists are identical to the earlier
+uncomposed controls. OOZ1's L3-only gate reaches the omitted Emerald_count
+transform at frame 3044. The package-local control adds the two L5
+replay classes at the head of the classpath, using the same verified ROM
+and compiled L3 candidate. That run removes four frame-and-field
+errors and adds none. Its new 3782 mismatch also reaches L7's Super
+glide speed change. MTZ1's new frame 7338 is the corresponding
+Super activation at 68 rings.
+
+The local OOZ2 and MTZ3 slot observations include L5's earlier compiled
+replay state and the six runtime classes from L6 commit `8f4f435aa3`.
+In OOZ2, the cartridge keeps the `Obj43` pair placed at
+`$0DC0,$04B0` through frame 5003. The early retirement displaced the
+two launchers and the later fan and monitors. L6 restores the spike
+lifetime and puts the second monitor at slot 36. Its contents go into
+already-passed slot 31, delaying the first rise and the award to the
+native dispatch. Before composition, all slots 16–35 stayed occupied
+through the engine's monitor dispatch during the touch, so moving
+allocation from the touch response to that dispatch would still
+have picked slot 36. The initial OOZ2 ring award needs L6's
+checkpoint. MTZ3 reaches a separate published Super glide speed fix
+in L7 commit `be901d89cc`. These dependency commits stay off the L3
+branch.
+
+The native stock level-select MTZ3 control corroborates the open
+`Obj64` proposal. Slot 26 materializes at base height on frame 1443.
+Starting movement on dispatch at 1444 and repeating after 197 passes
+predicts the observed extension at 1641 and the first retract at
+1740. The worktree retains the draft outside branch scope pending
+actual stock and KiS2 engine control runs.
+
+## 2026-12-01 — Metropolis twin-stomper first dispatch and cycle
+
+Lane L3, `bugfix/ai-trace-kis2-late-segments`, based on `3c50cbd911`.
+
+`Obj64_Init` falls through to the movement routine on the object's first
+dispatch. Sonic 2 runs objects before the placement loader, so a newly
+placed stomper keeps its stored Y until the next pass. Previously the
+Java constructor advanced the movement twice during placement. At the
+bottom of the cycle, `loc_26A0C` reloads the timer and falls through
+to `loc_26A1E` for the first extension step. The upper wait changes
+direction and starts retraction on the following pass.
+[S2 Obj64 initialization and movement](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L52705-L52813).
+
+In KiS2 MTZ2, the observed restarts for slot 19's stomper at
+`$0680,$0194` are frames 2370, 2567 and 2764. The 197-pass cycle
+puts the first dispatch at 2173. The native head is at `$01AC` on
+contact frame 2766.
+The stock MTZ3 route independently exercises slot 26 at
+`$0620,$05A0`: frame 1443 materialization, 1444 first dispatch, 1641
+next extension and 1740 first retraction of that cycle. A prior draft
+that advanced motion once in the constructor put the KiS2 stomper
+one pass ahead, including MTZ2 frame 2765 and MTZ3 frame 2251.
+
+The focused object fixture moves the camera to admit the stomper
+through normal placement, observes base Y before dispatch and then
+checks the first extension and the next extension 197 passes later.
+
+The queued gate used Java 25 and the verified ROMs from the catalogue.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=TestKis2CompleteEmeraldsSeg23Mtz1SegmentTraceReplay,TestKis2CompleteEmeraldsSeg24Mtz2SegmentTraceReplay,TestKis2CompleteEmeraldsSeg25Mtz3SegmentTraceReplay,TestS2Mtz3LevelSelectTraceReplay,TestSonic2ObjectBugFixes,TestObjectPlacementManager,TestS2ColocatedObjectPlacement,TestMTZSpringWallObjectInstance" -Dtrace.context.diagnosticChars=full -Dopenggf.surefire.reports=target/surefire-kis2-obj64 -Dopenggf.trace.reports=target/trace-kis2-obj64 test -B
+```
+
+| Replay | Rows compared | Error groups before → after | First error before → after |
+| --- | ---: | ---: | --- |
+| KiS2 MTZ1 | 11,358 | 3,957 → 3,957 | 7338 `g_speed` unchanged |
+| KiS2 MTZ2 | 11,893 | 5,446 → 5,133 | 2766 `x` `$0635/$063B` → 3649 `x_speed` `$0212/$0400` |
+| KiS2 MTZ3 | 13,804 | 8,665 → 8,665 | 4486 `dynamic_art.edge[0].mapping_frame` unchanged |
+| Stock MTZ3 level select | 15,705 | 0 → 0 | Green |
+
+All 87 focused tests passed. The stock control and three KiS2 replays reached
+their full comparison gates with zero skips, bootstrap errors or comparison
+warnings. The three KiS2 assertions account for Maven's failure exit. MTZ1
+and MTZ3 reports match their parent reports. MTZ2 removes 1,896 divergent
+frame-and-field pairs and adds 179 later ones. At 3649 the native player
+transforms with 54 rings while the engine continues gliding. This run
+uses the lane source without L5's carried `Emerald_count` import.
+
+The machine admission took about 37 minutes. Maven admission took
+391 seconds, and the build and test execution took 2 minutes 1 second.
+
+## 2026-12-01 — KiS2 Casino Night flipper slope-table address
+
+Lane L3, `bugfix/ai-trace-kis2-late-segments`, based on `f169db779b`.
+
+On frame 9302 Knuckles reaches the mirrored vertical flipper in slot 24
+at `$29B8,$06A8`. The `$23)-pixel horizontal difference lands exactly on
+the valid right edge of `SlopedSolid_cont`. Its word complement and
+addition produce `$FFFF`, which the logical shift turns into table index
+`$7FFF`. The lock-on `Obj86_UpwardsType` instruction at `$324926` loads the
+idle slope table at `$324B5E`. The indexed byte is signed `$08` in this
+program. In stock REV01 the corresponding program byte is signed `$D8`
+or -40. Java used that stock byte and let this pass raise the push bit.
+The next animation pass held mapping `$0E` where the cartridge advanced
+to `$0F` and queued the matching transfer.
+[KiS2 Obj86](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L61630-L61648).
+[KiS2 SlopedSolid_cont](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L36917-L36945).
+
+The KiS2 module supplies the three chip table addresses through the
+flipper's sample reader. Stock and tier-one installations read their
+cartridge's slope tables. The ROM witness follows the same reader through each
+module, checks the native operand, and compares the first table's
+ordinary and mirrored-edge sample.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=TestKis2CompleteEmeraldsSeg16Cnz2SegmentTraceReplay,TestS2Cnz2LevelSelectTraceReplay,TestKis2FlipperSlope,TestFlipperRollOwnership,TestS2FlipperGraphRewind,TestKis2SlotArt,TestKis2ChainServiceLookup" -Dtrace.context.diagnosticChars=full -Dopenggf.surefire.reports=target/surefire-kis2-cnz-flipper -Dopenggf.trace.reports=target/trace-kis2-cnz-flipper test -B
+```
+
+| Replay | Compared rows | Groups before → after | First error before → after |
+| --- | ---: | ---: | --- |
+| KiS2 CNZ2 | 11,564 | 1,425 → 1,341 | 9303 pending dynamic art → 9447 `g_speed` `$0000/$0400` |
+| Stock CNZ2 level select | 12,083 | 0 → 0 | Green |
+
+All ten focused tests passed. Both replays reached their full comparison
+gates with zero skips, bootstrap errors or comparison warnings. The sole
+Maven assertion was KiS2 CNZ2's remaining route mismatch. The change removes
+241 divergent frame-and-field pairs and adds 68 later ones. At frame 9447 the
+native player begins the Super activation with 52 rings. The lane run lacks
+L5's carried `Emerald_count` import. Machine admission took about 53 minutes,
+repository admission took 97 seconds, and Maven took 1 minute 55 seconds.
+
+### Oil Ocean boss follow-up held by the stock control
+
+With L5's `f2453c2424` and the six runtime classes from L6's
+`8f4f435aa3` in a local class overlay, KiS2 OOZ2 reaches 13617
+`y_speed` (`-$03A8/+$03A8`). The second boss dive begins from
+`$0290.C000` in native state. The reconstruction of the surface, wait and
+dive positions agrees with all 170 samples after the second main init
+when the starting fraction is `$4000`. Zero gives 16 differing
+Y samples. The cartridge's three phase initializers write the high word
+of `Boss_Y_pos`, and the spike orbit updates the object display position
+while that global position holds.
+[KiS2 main vehicle](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L71562-L71658).
+[KiS2 spike-chain init and orbit](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L72017-L72105).
+
+A fraction-preservation draft makes all 15,141 KiS2 rows match and
+passes the regression covering the three phase transitions. The
+matched stock level-select replay passes all 13,317 rows on the
+parent and with only L5/L6. The fraction draft alone regresses it
+to frame 11601 `tails_x_speed`, with 1,466 groups. At the end of 11600
+the patched laser and the native laser both have X `$29C8`. Java's
+touch snapshot uses the older `$29C4`, one horizontal step behind.
+The older sample worked with the prior boss model because that model
+advanced the laser one pass early. Laser initialization also
+takes an older parent sample, yielding Y `$025D` against native
+`$025E`. The fraction-only draft is held pending qualification of
+the laser's parent read and touch snapshot.
+
+## 2026-12-01 — Oil Ocean boss phase fraction and laser collision position
+
+Lane L3, `bugfix/ai-trace-kis2-late-segments`, based on `562280b895`.
+Qualification composed L5 `f2453c2424` and the six runtime classes from
+L6 `8f4f435aa3` locally.
+
+`Obj55_Main_Init`, `Obj55_LaserShooter_Init` and
+`Obj55_SpikeChain_Init` replace the integer word of `Boss_Y_pos`.
+The spike chain's orbit writes the object position and leaves that global
+value intact. Preserve the low word through those phase transitions so
+the next surface and dive integrate the native starting fraction.
+[S2 main init](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L68408-L68421).
+[S2 shooter init](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L68640-L68651).
+[S2 spike init and orbit](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L68863-L68947).
+
+`Touch_CheckCollision` reads the projectile's position in the player
+slot before `Obj55_Laser_Main` moves it. Record subtype `$08`'s live
+coordinate at that boundary. With the fraction correction, native and
+Java slot 21 both end stock frame 11600 at X `$29C8`. The older Java
+snapshot read `$29C4` at 11601, which misses Tails. The new regression
+advances a laser four pixels and observes that position on the next
+player touch snapshot. The parent regression instead reads the
+launch position. The fractional-state test observes the low word
+across spike-chain, laser-shooter and main phases.
+[S2 Touch_CheckCollision](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L85222-L85252).
+[S2 Obj55_Laser_Main](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L69004-L69012).
+
+The stock replays delimit the remaining initialization difference.
+Immediate first-free slot dispatch regresses stock at frame 10130.
+The delayed child's live or single frame-start parent read regresses
+frame 10340. A first-pass body init also shifts an earlier stock
+rebound. The qualified correction samples the laser position for
+the player slot. Native laser initialization and the parent's raw
+coordinates remain open for a separately qualified change.
+
+Queued Java 25 verification used this eight-class selection.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestKis2CompleteEmeraldsSeg22Ooz2SegmentTraceReplay,TestS2Ooz2LevelSelectTraceReplay,TestSonic2OOZBossPath,TestSonic2OOZBossLaserSound,TestSonic2OOZEvents,TestSonic2BossPlcProducerCoverage,TestOilSurfaceManager,TestOOZPlacedObjectGaps' \
+  -Dtrace.context.diagnosticChars=full \
+  -Dopenggf.surefire.reports=target/surefire-kis2-ooz-laser \
+  -Dopenggf.trace.reports=target/trace-kis2-ooz-laser test -B
+```
+
+Stock OOZ2 matched all 13,317 rows. KiS2 OOZ2 advanced from frame
+13617 `y_speed` (-$03A8/+$03A8, 824 groups) to all 15,141 rows
+matching. Both comparison gates closed with zero bootstrap
+errors or warnings. Maven passed all 68 cases with zero skips.
+The selection also exercised Obj55 path and sound, zone events,
+boss PLC producers, and oil and placed-object coverage using
+the matching L6 focused tests. Maven took 1m56s after 107s of
+repository admission wait and 2,565s of machine admission wait.
+The dependency sources and paired L6 tests were local verification
+inputs. The checkpoint contains the Obj55 changes and their tests.
+
+## 2026-12-01 — Casino Night bumper jump latch
+
+Lane L3, based on `bba2c9b94b`. At frame 6180, static angled bumper 32
+at ($1AA0,$06E0) accepts Knuckles and writes Y velocity +$0A00. The
+common bounce tail `loc_177FA` publishes airborne status and clears
+`jumping`, `rolljumping` and pushing. Java carried both jump latches
+through the bounce, which admitted a glide four frames later. Clear
+those latches after a successful bounce and return directly when the
+diagonal test rejects contact. A rejected rectangular candidate still
+ends that native bumper scan. Knuckles remains curled on a successful
+bounce. The tests cover the accepted bounce and rejected triangle.
+[S2 loc_177FA](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L32869-L32878).
+
+Standalone KiS2 CNZ1 advanced from frame 6184 `y_speed`
+(+$0AE0/+$0CE0, 2,542 groups) to matching all 8,294 rows.
+Matched stock CNZ1 runs before and after the change both compared
+all 9,469 rows successfully. These observations are standalone gates.
+
+## 2026-12-01 — Oil Ocean oil-surface landing animation
+
+Lane L3, based on `bba2c9b94b`. At frame 5960 unrolled Knuckles lands
+on the Obj07 oil surface while displaying Slide. `PlatformObject_ChkYRange`
+enters `RideObject_SetRide` and calls `Sonic_ResetOnFloor_Part2`; the
+Walk byte is written in the unroll branch. The floor-reset tail
+normalizes Hang2, and KiS2 additionally normalizes glide-family raw
+animation IDs. Let an already-unrolled landing run that tail, so it
+retains Slide and its already-displayed mapping. A focused landing
+witness checks both fields. The shared floor-reset API, stock provider,
+and Obj07 tumble clear are the same scoped changes as L6 `1d03d70db9`,
+carried here so this lane builds on its own.
+[Stock RideObject_SetRide](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L35986-L36030).
+[Stock Sonic_ResetOnFloor_Part2/3](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L38121-L38154).
+
+Standalone KiS2 OOZ1 advanced from frame 5960 raw animation
+(`$1B`/`$00`) to frame 7749 `y_speed` (+$0720/-$0720), with
+5,348 -> 4,318 groups over the full 12,332-row gate. Stock OOZ1
+matched all 11,019 rows before and after the change. The new
+frontier is one-pass-early contact with Octus. The player slot's
+expected Octus position comes from frame 7748.
+
+The two checkpoints were qualified together with L5, L6 and L7
+runtime source deltas composed locally. The dependencies are
+recorded in the 2026-12-01 fleet ledger. Java 25 command follows.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestKis2CompleteEmeraldsSeg15Cnz1SegmentTraceReplay,TestKis2CompleteEmeraldsSeg21Ooz1SegmentTraceReplay,TestKis2CompleteEmeraldsSeg22Ooz2SegmentTraceReplay,TestS2CnzLevelSelectTraceReplay,TestS2OozLevelSelectTraceReplay,TestS2Ooz2LevelSelectTraceReplay,TestCNZBumperManager,TestSonic2NativeCNZBumpers,TestCNZNativeBumperRom,TestOilSurfaceManager,TestS2OozBadnikParity,TestKis2ChainServiceLookup' \
+  -Dtrace.context.diagnosticChars=full \
+  -Dopenggf.surefire.reports=target/surefire-kis2-cnz-ooz \
+  -Dopenggf.trace.reports=target/trace-kis2-cnz-ooz test -B
+```
+
+Of 68 cases, 67 passed. The only assertion failure was the
+planned KiS2 OOZ1 frontier. All six replay gates reached their
+full row counts. Bootstrap errors, bootstrap warnings and skips
+were zero. Stock OOZ2 and composed KiS2 OOZ2 matched 13,317 and
+15,141 rows. The command took 2m13s after 584s of repository
+admission wait and 1,826s of machine wait.
+
+## 2026-12-01 — Oil Ocean Octus floor fraction and rise timing
+
+`Obj4A_Init` falls using the fixed-point movement helper, then adds the
+floor distance to the integer Y word. Both observed Octus instances
+land on the fourth init pass, after velocities $00, $38, $70 and $A8
+leave a fractional byte of $50 in 16:8 units. Keep that fraction.
+Native KiS2 slot 29 leaves frame 7748 at Y $0549. Java with the
+fraction cleared used $0548, aligning its hitbox top exactly with
+the player hitbox bottom at frame 7749. The corrected Octus is hit
+on the native frame 7750.
+[Stock Obj4A_Init](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L60497-L60519).
+[Stock ObjectMoveAndFall](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L30164-L30177).
+
+Restore the hover seed of 60 and the inclusive signed horizontal
+detection edge. Stock slot 36's complete rise and descent through
+frame 6638 matches all 112 sampled native positions with the retained
+fraction and the ROM hover seed. Fraction alone shifts the first
+stock bounce to frame 6638, and restoring the hover seed without the
+fraction misses the native frame 6639 bounce. At the later stock
+Octus, slot 16 sees the player at X $2868 on frame 9024, exactly $80
+from the object at $27E8, and first rises on frame 9057 after the
+33-dispatch delay. A strict range delays the rise and misses the
+native frame 9081 bounce. The three focused witnesses separately
+cover the fractional rise, hover expiry, and both signed range edges.
+[Stock Obj4A_WaitForCharacter through Obj4A_Hover](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L60540-L60586).
+
+KiS2 OOZ1 advances from frame 7749 `y_speed` (+$0720/-$0720,
+4,318 groups) to frame 10610 `y` ($04C0/$04CC, 1,077 groups).
+All 12,332 rows compare; the next mismatch is rider placement at
+Obj48 slot 28. The lower KiS2 Obj3D slot 27 moves the existing rider
+from $04D4 to $04CC before Obj48 runs. The fixed stock route instead
+has Obj48 slot 28 and Obj3D slot 30. The Java crossing veto suppresses
+capture on the KiS2 pass. Stock OOZ1, stock OOZ2 and composed KiS2 OOZ2
+match 11,019, 13,317 and 15,141 rows respectively.
+
+The citation checker covers the pinned stock S2 references.
+The local `docs/kis2disasm` checkout has no repository pin, so
+the checker cannot verify the KiS2 labels and line ranges.
+
+The December 2 rerun tested the staged Octus source and witness on
+`3f2ee491aa` with the same L5, L6 and L7 runtime composition as the
+two preceding checkpoints. The carried-state delta imports only the
+S2 family's emerald count at standalone entry.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestKis2CompleteEmeraldsSeg21Ooz1SegmentTraceReplay,TestKis2CompleteEmeraldsSeg22Ooz2SegmentTraceReplay,TestS2OozLevelSelectTraceReplay,TestS2Ooz2LevelSelectTraceReplay,TestS2OozBadnikParity,TestOilSurfaceManager' \
+  -Dtrace.context.diagnosticChars=full \
+  -Dopenggf.surefire.reports=target/surefire-kis2-octus-resume \
+  -Dopenggf.trace.reports=target/trace-kis2-octus-resume test -B
+```
+
+Java 25 ran 28 cases in 1m02s. All 24 focused cases and three replay
+controls passed. The only assertion failure was the later KiS2 OOZ1
+launcher frontier. All four comparison gates reached their full row
+counts with zero skips, comparison warnings or bootstrap issues.
+
+## 2026-12-02 — Oil Ocean launcher slot handoff
+
+On `d3cd542ab1`, the Obj48 ball rejected a character moved into its
+capture box by Obj3D earlier in the same object pass. Stock S2
+`Obj3D_MoveCharacter` writes the player's fixed-point position before
+returning. Obj48 `loc_252F0` checks the player's live coordinates
+against the 32-pixel capture box. It snaps the player and publishes
+the control and velocity writes during that slot. Inspection of the
+local KiS2 listing shows the same reads and writes. The KiS2 listing
+is unpinned and outside automated citation verification.
+[Stock Obj3D_MoveCharacter](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L51182-L51196).
+[Stock Obj48 loc_252F0](https://github.com/sonicretro/s2disasm/blob/34fc7f130a96db171e1a1c43e28e0bad81cd6ca7/s2.asm#L51309-L51373).
+
+| Route | Obj3D and Obj48 slots in ROM and engine | Crossing and capture |
+| --- | --- | --- |
+| Stock OOZ1 | Obj48 28, Obj3D 30 | At f9342 the ball checks Y $04D2 before the launcher moves the player to $04CA. It captures at f9343. |
+| KiS2 OOZ1 | Obj3D 27, Obj48 28 | At f10610 the launcher moves the player from Y $04D4 to $04CC. The ball sees the new position and snaps to Y $04C0 during the same pass. |
+
+The former delay compensated for stock slot order at an earlier
+engine revision. The shared capture now uses the live position during
+its slot. The focused witness dispatches both orders through the
+actual object updates. The launcher-first case fails on the parent
+at Y $008A versus expected $0080. The ball-first case passes there,
+and both cases pass with the correction.
+
+The matched local comparison composed the same L5, L6 and L7 sources
+as the Octus verification. KiS2 OOZ1 moves from f10610 `y` ($04C0/$04CC,
+1,077 groups) to all 12,332 rows matching. KiS2 OOZ2 matches all 15,141
+rows. Stock OOZ1 and OOZ2 level-select replays match all 11,019 and
+13,317 rows. The stock complete-emerald segments retain their exact
+baseline reports, covering all 11,557 and 8,591 rows. The inherited
+divergences in this composition begin at OOZ1 f3900 pending art
+(28,053 groups) and OOZ2 f6078 Tails X speed (4,485 groups).
+
+Queued Java 25 verification on the same source composition used
+this focused command.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestKis2CompleteEmeraldsSeg21Ooz1SegmentTraceReplay,TestKis2CompleteEmeraldsSeg22Ooz2SegmentTraceReplay,TestS2OozLevelSelectTraceReplay,TestS2Ooz2LevelSelectTraceReplay,TestS2CompleteEmeraldsSeg20Ooz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg21Ooz2SegmentTraceReplay,TestSonic2ObjectBugFixes,TestOOZLauncherObjectInstance,TestLauncherBallObjectInstance,TestS2LauncherGraphRewind,TestObjectPhysicsStandardizationGuard' \
+  -Dtrace.context.diagnosticChars=full \
+  -Dopenggf.surefire.reports=target/surefire-kis2-ooz-launcher \
+  -Dopenggf.trace.reports=target/trace-kis2-ooz-launcher test -B
+```
+
+The run passed 127 of 130 cases with zero skips or execution errors.
+All six replay gates completed with zero comparison warnings or
+bootstrap issues. All four stock JSON reports match their baselines
+byte for byte. Both KiS2 stages passed. All 89 object and launcher
+rewind cases passed. The lifecycle guard flagged the Asteron raw
+delete call in the pending Obj98 work. Maven took 2m13s after 528s
+of repository admission wait.
+
+The full 35-case guard also ran with the parent launcher source and
+lifecycle inventory restored over the identical local composition.
+It passed 34 cases and reported the same sole violation at
+`BadnikProjectileInstance.update` (two raw deletion calls, one
+baseline entry). The launcher patch updates the existing lifecycle
+entry to follow its private method signature after removing the
+unused clock argument. L4's generic Obj98 work owns the Asteron
+deletion call.
+
+## 2026-12-02 — Obj98 projectile visibility replaces the Asteron-only rule
+
+The Asteron-specific change from `8491bac910` is removed from L3. Pair
+this change with L4's shared Obj98 rule in `2895f154ad`. `Obj98_Init`
+(s2.asm:74790-74791) loads the initial render flag. `Obj98_Main`
+(s2.asm:74794-74799) reads the bit set by the previous sprite build, then
+deletes an off-screen projectile before movement. The rule covers all
+native Obj98 variants. The Asteron test still exercises a camera move
+that would re-admit the spike if the object checked current bounds.
+
+The matched Java 25 comparison used L3 `2fa24128e2`, L5 `6e0f4732d7`,
+L6 `ccd8676214`, and L7 `74ad655e93`. The candidate substituted the
+projectile implementation and lifecycle inventory from `2895f154ad`.
+All seven strict replay reports were byte-identical between the
+Asteron-specific and shared implementations, with complete comparison
+gates and no bootstrap errors or comparison warnings.
+
+| Replay | Compared rows | Result in both arms |
+| --- | ---: | --- |
+| KiS2 CNZ2 Seg16 | 11,564 | Frame 9581 `y_speed` −$0AE2 / +$0AE2 |
+| KiS2 MTZ1 Seg23 | 11,358 | All rows match, including the Asteron ring spill |
+| KiS2 MTZ2 Seg24 | 11,893 | Frame 4382 `dynamic_art.edge[0].mapping_frame` $CF / $CE |
+| KiS2 MTZ3 Seg25 | 13,804 | Frame 7288 `g_speed` $0000 / −$02C0 |
+| Stock MTZ1 level select | 10,134 | Frame 1268 `y` $00A4 / $00AC |
+| Stock MTZ2 level select | 12,811 | All rows match |
+| Stock MTZ3 level select | 15,705 | All rows match |
+
+`TestObjectPhysicsStandardizationGuard` passes 35 of 35 cases with the
+shared rule. The former arm failed the raw lifecycle inventory check
+for the extra Asteron deletion. All nine Asteron cases, all seven
+shared projectile cases and the Turtloid projectile visibility case
+pass with the substitution. The same scope ran through
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=<matched replay and object classes>" test -B`.
+Maven reproduced all seven byte-identical reports. It ran 59 cases
+with 55 passes and the four inherited replay assertions in the table,
+zero execution errors, and zero skips. Maven took 2 minutes 13 seconds
+after machine and repository admission.
+
+The lock-on disassembly in `docs/kis2disasm` is a local, unpinned
+checkout. The KiS2 citations in the preceding lane checkpoints have no
+repository pin to verify against. The stock S2 routines above use the
+pinned `docs/s2disasm` source.
+
+## 2026-12-02 — Casino Night boss electrical and body contacts
+
+`BossCollision_CNZ` (s2.asm:85954-85972) calls the electrical overlap as
+a subroutine, then reads the vehicle's body collision byte. The Obj51
+touch provider now uses the supplemental hurt continuation from L5
+`6e0f4732d7`. An invulnerable player can overlap the current and still
+reach the body check. The regression drives that overlap through the
+production scanner and observes one hit on the vehicle. It fails on the
+parent with eight hit points and passes with seven.
+
+On the L3 `69f56f59aa` composition with L4's generic Obj98 slice from
+`2895f154ad`, L5 `6e0f4732d7`, L6 `ccd8676214` and L7
+`74ad655e93`, KiS2 CNZ2 advances from frame 9581 `y_speed`
+(−$0AE2 / +$0AE2) to frame 9687 `x_speed` (+$03E3 / −$03E3).
+The full 11,564 rows compare. Error groups fall from 1,439 to 1,171.
+The change removes 5,195 mismatched field/row pairs and adds 2,077
+later pairs beginning at frame 9697. The stock CNZ2 level-select replay
+matches all 12,083 rows and its comparator report is byte-identical
+to the parent.
+
+The ordinary Java 25 qualification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=<four replay classes and three focused classes>" test -B`.
+All 139 focused cases passed across `TestSonic2CNZBossCollision`,
+`TestTouchResponseManager`, and `TestObjectPhysicsStandardizationGuard`.
+Stock MCZ2 matches all 10,959 rows and KiS2 MTZ1 all 11,358 rows.
+The KiS2 CNZ2 replay is the sole assertion failure in 143 cases.
+All four gates completed with zero execution errors, skips, and
+bootstrap or comparison warnings. Maven took 2 minutes 27 seconds
+after machine and repository admission.
+
+The lock-on source equivalent of `BossCollision_CNZ` was read from
+the local `docs/kis2disasm` checkout. It is unpinned. The stock S2
+citation above uses the repository's pinned disassembly.
+
+## 2026-12-02 — Metropolis twin-stomper continued ride uses live Y
+
+`loc_26A50` (s2.asm:52808-52812) writes the stomper's live `y_pos`
+before `Obj64_Main` (s2.asm:52732-52753) calls `SolidObject`. Only
+the previous X goes on the stack for horizontal carry. The continuing
+ride calls `MvSonicOnPtfm` (s2.asm:35641-35661), which reads the new
+object Y and subtracts the solid ground radius and the player's
+Y radius. The local KiS2 disassembly has the equivalent routines.
+The KiS2 checkout is unpinned, and the stock S2 citations use the
+repository pin.
+
+L7's source bisect found stock MTZ1 green on both develop and
+`3c50cbd911`. The stock level-select replay first fails at frame 1268
+after `f169db779b` corrects Obj64's object-pass motion. The old
+`7eb8e0f824` ride override still used pre-update Y `$00CC`, producing
+rider Y `$00AC`. The native object has already retracted to `$00C4`,
+giving rider Y `$00A4` after subtracting `$0D` and `$13`. The corrected
+occupancy witness checks both object coordinates, Sonic's exact
+seat and the retained standing state on that pass.
+
+Both arms use L3 `4d25d3f8fc`, the L4 `2895f154ad` Obj98 slice,
+L5 `6e0f4732d7`, L6 `ccd8676214`, and L7 `74ad655e93` with its
+published Cog and Steam Spring sources through `e63fa68d43`.
+The parent witness reports expected 164 and actual 172 on the live
+seat. The patch passes both that witness and the MTZ3 side-contact
+clearing witness. All 35 lifecycle guards pass.
+
+| Replay | Compared rows | Result |
+| --- | ---: | --- |
+| Stock MTZ1 level select | 10,134 | Green. Removes 34,792 groups and 277,215 mismatched field/row pairs. |
+| Stock MTZ2 level select | 12,811 | Green. |
+| Stock MTZ3 level select | 15,705 | Green. |
+| Stock MTZ1 campaign | 7,590 | Green. |
+| Stock MTZ2 campaign | 6,542 | Green. |
+| Stock MTZ3 campaign | 11,341 | Green. |
+| KiS2 MTZ1 | 11,358 | Green. |
+| KiS2 MTZ2 | 11,893 | Unchanged frame 9540 `y`, $04EE / $04F1, 278 groups. |
+| KiS2 MTZ3 | 13,804 | Unchanged frame 11616 `y_speed`, −$00D0 / +$00D0, 1,154 groups. |
+
+Eight reports are byte-identical to the parent. All nine complete
+their full strict gates with zero comparison or bootstrap warnings,
+zero skips, and no added mismatched field/row pairs.
+Java 25 qualification ran through
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=<nine MTZ leaves, two occupancy methods, object bug fixes, lifecycle guard>" test -B`.
+The result is 111 of 114 cases with the two trace assertions above and
+one Cog fixture setup exception. The selected Cog test needs the
+pre-existing on-screen setup from L6 `25b0064323`, whose test-only
+hunk was absent from the production-file composition used by Maven.

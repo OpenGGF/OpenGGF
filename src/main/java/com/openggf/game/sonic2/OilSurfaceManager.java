@@ -9,6 +9,7 @@ import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.level.LevelManager;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableNativeFloorReset;
 import com.openggf.sprites.playable.SidekickCpuController;
 
 import java.util.IdentityHashMap;
@@ -259,10 +260,13 @@ public class OilSurfaceManager {
                 // Obj07 (s2.asm:50166-50200) calls PlatformObject_SingleCharacter;
                 // PlatformObject_ChkYRange falls into RideObject_SetRide and
                 // ResetOnFloor_Part2 (s2.asm:35968-36030) on airborne arrival.
-                com.openggf.sprites.playable.PlayableNativeFloorReset.resetChain(player);
+                PlayableNativeFloorReset.resetChain(player);
                 boolean wasHurt = player.isHurt();
                 state.standingOnOil = true;
                 clearAirForOilSupport(player);
+                // ResetOnFloor_Part3 clears tumble before the next animation pass
+                // (s2.asm:38142-38154,41033-41052).
+                PlayableNativeFloorReset.clearTumbleOnLanding(player);
                 player.setOnObject(true);
                 latchOilSupport(player);
 
@@ -301,11 +305,15 @@ public class OilSurfaceManager {
                     player.setY((short) (player.getY() - player.getRollHeightAdjustment()));
                 }
 
-                // HurtStop owns the raw Hurt byte through this post-player Obj07
-                // landing row; its next player dispatch publishes Walk. Ordinary
-                // fresh landings still take ResetOnFloor_Part2's Walk write.
+                // RideObject_SetRide calls Sonic_ResetOnFloor_Part2
+                // (s2.asm:35986-36030,38128-38154). The Walk write is part
+                // of unrolling. The later floor-reset tail handles Hang2.
                 if (!wasHurt) {
-                    player.setAnimationId(Sonic2AnimationIds.WALK);
+                    if (wasRolling) {
+                        player.setAnimationId(Sonic2AnimationIds.WALK);
+                    } else {
+                        PlayableNativeFloorReset.applyLandingAnimation(player);
+                    }
                 }
             }
         }

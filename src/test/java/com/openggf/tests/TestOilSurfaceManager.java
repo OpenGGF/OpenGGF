@@ -71,6 +71,24 @@ public class TestOilSurfaceManager {
     }
 
     @Test
+    void oilLandingClearsTumbleWithoutRepublishingTheMapping() {
+        sprite.setFlipAngle(0x80);
+        sprite.setFlipTurned(true);
+        sprite.setFlipsRemaining(7);
+        sprite.setLookDelayCounter((short) 8);
+        sprite.setMappingFrame(0x65);
+
+        landOnOilSurface();
+
+        assertTrue(manager.isStandingOnOil());
+        assertEquals(0, sprite.getFlipAngle());
+        assertFalse(sprite.isFlipTurned());
+        assertEquals(0, sprite.getFlipsRemaining());
+        assertEquals(0, sprite.getLookDelayCounter());
+        assertEquals(0x65, sprite.getMappingFrame());
+    }
+
+    @Test
     public void jumpReleaseClearsOilSupport() {
         landOnOilSurface();
         assertTrue(manager.isStandingOnOil());
@@ -226,6 +244,18 @@ public class TestOilSurfaceManager {
         assertEquals(0x0299, sprite.getCentreY() & 0xFFFF,
                 "PlatformObject_ChkYRange skips routine >= 6 before snapping y_pos");
         assertEquals(0x0620, sprite.getYSpeed() & 0xFFFF);
+    }
+
+    @Test
+    void unrolledOilLandingRetainsTheSlideAnimation() {
+        sprite.setAnimationId(Sonic2AnimationIds.SLIDE);
+        sprite.setMappingFrame(0x8C);
+
+        landOnOilSurface();
+
+        assertTrue(sprite.isOnObject());
+        assertEquals(Sonic2AnimationIds.SLIDE.id(), sprite.getAnimationId());
+        assertEquals(0x8C, sprite.getMappingFrame());
     }
 
     private void landOnOilSurface() {

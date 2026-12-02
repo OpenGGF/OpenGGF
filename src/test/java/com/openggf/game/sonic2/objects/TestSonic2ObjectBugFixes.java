@@ -12,6 +12,8 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.DamageCause;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.solid.ObjectSolidExecutionContext;
+import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -34,16 +36,20 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.mock;
@@ -150,68 +156,48 @@ class TestSonic2ObjectBugFixes {
                         + "movement through obj_control.");
     }
 
-    @Test
-    void oozLauncherBallDefersCaptureWhenObj3DJustMovedPlayerIntoRange() throws Exception {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void oozLauncherBallCapturesAtItsSlotWhenThePlayerIsInRange(boolean entryLauncherRunsFirst)
+            throws Exception {
         TestEnvironment.resetAll();
-        OOZLauncherObjectInstance.clearActiveLaunchers();
         LauncherBallObjectInstance.clearActiveCaptures();
         ObjectSpawn launcherSpawn = new ObjectSpawn(0x0100, 0x0130,
                 Sonic2ObjectIds.OOZ_LAUNCHER, 0x01, 0, false, 0);
         ObjectSpawn ballSpawn = new ObjectSpawn(0x0100, 0x0080,
                 Sonic2ObjectIds.LAUNCHER_BALL, 0x00, 0, false, 0);
-        TestablePlayableSprite player = new TestablePlayableSprite("sonic",
-                (short) launcherSpawn.x(), (short) (launcherSpawn.y() - 0x10));
+        TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
         player.setGameRulesForTest(GameRules.SONIC_2);
-        player.setAnimationId(Sonic2AnimationIds.ROLL.id());
-        player.setGSpeed((short) 0x0800);
-        player.setYSpeed((short) -0x0800);
-        player.setAir(true);
-        player.setOnObject(true);
+        player.setCentreX((short) launcherSpawn.x());
+        player.setCentreY((short) (launcherSpawn.y() - 8));
 
-        OOZLauncherObjectInstance launcher = new OOZLauncherObjectInstance(launcherSpawn, "OOZLauncher");
+        var constructor = OOZLauncherObjectInstance.class.getDeclaredConstructor(
+                ObjectSpawn.class, String.class, boolean.class);
+        constructor.setAccessible(true);
+        OOZLauncherObjectInstance launcher = constructor.newInstance(launcherSpawn, "OOZLauncher", true);
         LauncherBallObjectInstance ball = new LauncherBallObjectInstance(ballSpawn, "LauncherBall");
         StubObjectServices services = new StubObjectServices()
                 .withPlayerQuery(new ObjectPlayerQuery(() -> player, () -> List.of()));
         launcher.setServices(services);
         ball.setServices(services);
+        launcher.update(0, player);
+        assertEquals(-0x0800, player.getYSpeed());
 
-        Method proximity = OOZLauncherObjectInstance.class.getDeclaredMethod(
-                "processProximityDetection", AbstractPlayableSprite.class);
-        proximity.setAccessible(true);
-        assertEquals(2, proximity.invoke(launcher, player));
-        Method stateFor = OOZLauncherObjectInstance.class.getDeclaredMethod(
-                "stateFor", AbstractPlayableSprite.class);
-        stateFor.setAccessible(true);
-        Object launcherState = stateFor.invoke(launcher, player);
-        Field launcherStateField = launcherState.getClass().getDeclaredField("launcherState");
-        launcherStateField.setAccessible(true);
-        launcherStateField.setInt(launcherState, 2);
         player.setCentreY((short) 0x0092);
-        player.setYSpeed((short) -0x0800);
-
-        Method updateInvisibleLauncher = OOZLauncherObjectInstance.class.getDeclaredMethod(
-                "updateInvisibleLauncher", int.class, AbstractPlayableSprite.class);
-        updateInvisibleLauncher.setAccessible(true);
-        updateInvisibleLauncher.invoke(launcher, 9342, player);
-        assertEquals(0x008A, player.getCentreY() & 0xFFFF,
-                "Obj3D_MoveCharacter moves with the old y_vel before Obj48's next successful capture "
-                        + "(docs/s2disasm/s2.asm:51176-51188).");
-
-        ball.update(9342, player);
-
-        assertEquals(0x008A, player.getCentreY() & 0xFFFF,
-                "Obj48 loc_252F0 reads the position at its own slot pass; if Obj3D just crossed "
-                        + "from outside to inside the 32px box later in the frame, capture waits "
-                        + "until the next pass (docs/s2disasm/s2.asm:51306-51315).");
-        assertEquals(0xF800, player.getYSpeed() & 0xFFFF);
+        if (!entryLauncherRunsFirst) {
+            ball.update(1, player);
+            assertEquals(0x0092, player.getCentreY() & 0xFFFF);
+        }
+        launcher.update(1, player);
+        assertEquals(0x008A, player.getCentreY() & 0xFFFF);
         assertEquals(0x0800, player.getGSpeed() & 0xFFFF);
 
-        ball.update(9343, player);
+        ball.update(entryLauncherRunsFirst ? 1 : 2, player);
 
-        assertEquals(ballSpawn.y(), player.getCentreY() & 0xFFFF,
-                "The next Obj48 detection pass captures once the pre-pass position is already inside.");
+        assertEquals(ballSpawn.y(), player.getCentreY() & 0xFFFF);
         assertEquals(0, player.getYSpeed());
         assertEquals(0x1000, player.getGSpeed() & 0xFFFF);
+        assertSame(ball, player.getLatchedSolidObjectInstance());
     }
 
     @Test
@@ -867,22 +853,32 @@ class TestSonic2ObjectBugFixes {
     }
 
     @Test
-    void mtzTwinStompersPrimeRomMainTicksBeforeFirstContactFrame() throws Exception {
-        MTZTwinStompersObjectInstance stomper = new MTZTwinStompersObjectInstance(
-                new ObjectSpawn(0x0620, 0x05A0, Sonic2ObjectIds.MTZ_TWIN_STOMPERS, 0x01, 0, false, 0),
-                "MTZTwinStompers");
-        stomper.setServices(new StubObjectServices());
+    void mtzTwinStomperMovesOnDispatchAndRestartsAfterItsNativeCycle() {
+        var spawn = new ObjectSpawn(0x0290, 0x05A0, Sonic2ObjectIds.MTZ_TWIN_STOMPERS, 0x01, 0, false, 0);
+        var camera = mock(Camera.class);
+        var services = new com.openggf.level.objects.TestObjectServices().withCamera(camera);
+        var objects = new ObjectManager(List.of(spawn), new Sonic2ObjectRegistry(), 0,
+                null, null, null, camera, services);
+        services.withDirectObjectManager(objects);
+        objects.enableExecThenLoadPlacement();
+        objects.reset(0);
+        assertTrue(objects.getActiveObjects().isEmpty());
 
-        assertEquals(0x05A8, stomper.getY(),
-                "Obj64 must enter the engine contact window with the ROM's first two main ticks consumed");
-        assertEquals(8, intField(stomper, "extension"));
-        assertEquals(0x5A, intField(stomper, "timer"));
+        objects.update(0, null, List.of(), 0, false);
+        when(camera.getX()).thenReturn((short) 0x80);
+        objects.postCameraPlacementUpdate(0x80);
+        var stomper = (MTZTwinStompersObjectInstance) objects.getActiveObjects().iterator().next();
 
-        stomper.update(0, new TestablePlayableSprite("sonic", (short) 0x0600, (short) 0x05F0));
+        assertEquals(0x05A0, stomper.getY());
+        objects.update(0x80, null, List.of(), 1, false);
+        assertEquals(0x05A8, stomper.getY());
 
-        assertEquals(0x05B0, stomper.getY(),
-                "The following Obj64_Main dispatch continues the ROM 8 px/tick extension cadence");
-        assertEquals(0x10, intField(stomper, "extension"));
+        for (int pass = 2; pass <= 197; pass++) {
+            objects.update(0x80, null, List.of(), pass, false);
+        }
+        assertEquals(0x05A0, stomper.getY());
+        objects.update(0x80, null, List.of(), 198, false);
+        assertEquals(0x05A8, stomper.getY());
     }
 
     @Test
@@ -912,6 +908,44 @@ class TestSonic2ObjectBugFixes {
                 "ObjB3 ObjectMove should apply the negative fractional carry on the first frame");
         assertEquals(0xC000, motionState.xSub,
                 "ObjB3 must preserve the ROM 16.16 low word instead of truncating it to 8 bits");
+    }
+
+    @Test
+    void collapsingPlatformDefersItsNextSolidCallUntilTheFragmentRoutine() throws Exception {
+        var player = new TestablePlayableSprite("knuckles", (short) 0, (short) 0);
+        player.setAir(false);
+        player.setOnObject(true);
+        ObjectSolidExecutionContext solid = mock(ObjectSolidExecutionContext.class);
+        StubObjectServices services = new StubObjectServices() {
+            @Override
+            public ObjectSolidExecutionContext solidExecution() {
+                return solid;
+            }
+        };
+        var platform = ObjectConstructionContext.construct(services,
+                () -> new CollapsingPlatformObjectInstance(
+                        new ObjectSpawn(0x0110, 0x0200, Sonic2ObjectIds.COLLAPSING_PLATFORM, 0, 0, false, 0),
+                        "CollapsPform"));
+        platform.setServices(services);
+        setBooleanField(platform, "stoodOnFlag", true);
+        setIntField(platform, "delayCounter", 0);
+        when(solid.resolveSolidNowAll()).thenAnswer(call -> {
+            player.setOnObject(false);
+            player.setAir(true);
+            return new SolidCheckpointBatch(platform, Map.of());
+        });
+
+        platform.update(0, player);
+
+        verify(solid, never()).resolveSolidNowAll();
+        assertTrue(player.isOnObject());
+        assertFalse(player.getAir());
+
+        platform.update(1, player);
+
+        verify(solid).resolveSolidNowAll();
+        assertFalse(player.isOnObject());
+        assertTrue(player.getAir());
     }
 
     @Test

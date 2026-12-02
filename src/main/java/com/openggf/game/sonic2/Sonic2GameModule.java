@@ -74,6 +74,7 @@ import com.openggf.level.objects.PlaneSwitcherConfig;
 import com.openggf.level.objects.TouchResponseTable;
 import com.openggf.level.Palette;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableNativeFloorReset;
 import com.openggf.sprites.playable.Sonic;
 import com.openggf.sprites.playable.SuperStateController;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -371,6 +372,14 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         return new Sonic2ZoneArtProvider();
     }
 
+    private static void resetFloorAnimation(AbstractPlayableSprite player) {
+        // Sonic_ResetOnFloor_Part3 and Tails_ResetOnFloor_Part3
+        // (s2.asm:38142-38154,41033-41052) replace Hang2 with Walk.
+        if (player.getAnimationId() == Sonic2AnimationIds.HANG2.id()) {
+            player.setAnimationId(Sonic2AnimationIds.WALK);
+        }
+    }
+
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
@@ -378,6 +387,9 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         if (type == com.openggf.game.internal.ProfileSuperHostRules.class)
             return type.cast(new com.openggf.game.internal.ProfileSuperHostRules(false, false, 0, com.openggf.game.GameId.S2));
         if (type == com.openggf.game.internal.BadnikChainPolicy.class) return type.cast(badnikChain);
+        if (type == PlayableNativeFloorReset.AnimationPolicy.class) {
+            return type.cast((PlayableNativeFloorReset.AnimationPolicy) Sonic2GameModule::resetFloorAnimation);
+        }
         if (type == com.openggf.game.arena.RaceSwapApplier.class) return type.cast(raceSwaps);
         if (type == com.openggf.game.resources.PlayerArtTransferPlan.class) {
             return type.cast(new com.openggf.game.resources.PlayerArtTransferPlan(java.util.Map.of(

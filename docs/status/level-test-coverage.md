@@ -1310,6 +1310,76 @@ and S3K exceptions. The chain now compares all EHZ2 and CPZ1 rows, with remainin
 art/queue and CPZ1 movement differences recorded in that investigation.
 These checks do not certify full-act or special-stage gameplay rewind.
 
+Standalone CNZ2 now covers Crawl's initialization-to-walk boundary before
+hurt contact. The electrical overlap regression exercises the ordinary boss
+body scan in the same pass. Stock CNZ2 and MCZ2 level-select replays also
+cover the shared scanner. See the
+[Casino Night boss verification](trace-frontier-log.md#2026-12-02--casino-night-boss-electrical-and-body-contacts).
+
+OOZ1 covers the vertical fan's return from glide to normal
+movement, including the angle-word reset shared with S3K. OOZ2 covers wall
+collision during a fall from glide. MTZ1 covers the ring spill affected by
+Asteron spike retirement. Tests for the shared Obj98 lifetime rule cover
+all seven badnik projectile variants, including Asteron's retained visibility.
+These are focused object and
+movement contracts with native standalone comparisons through each original
+frontier. Track remaining mismatches in the
+[frontier log](trace-frontier-log.md#2026-12-01--kis2-crawl-dispatch-oil-ocean-glide-and-metropolis-ring-spill).
+Full-act lifecycle, viewport, donor, team and rewind coverage remain open.
+
+The follow-up checks the MTZ1 spring-wall glide exit through the stock and
+lock-on registries, the OOZ1 parent-to-fragment solid checkpoint, and the CNZ2
+fallback target through the KiS2 ROM and zone provider. Local composition
+with the S2 object-lifetime checkpoint also exercises the OOZ2 monitor and
+the MTZ3 balance boundary. See the
+[follow-up verification](trace-frontier-log.md#2026-12-01--kis2-spring-wall-glide-release-collapse-dispatch-and-reel-targets)
+for remaining mismatches and composition limits.
+
+The Metropolis twin-stomper checks cover placement before the first
+movement, the repeated extension and the KiS2 MTZ2 glide contact. Stock
+MTZ3 matches its full level-select replay. The KiS2 MTZ2 comparison reaches
+the later Super activation and leaves the remaining route open. See the
+[Metropolis verification](trace-frontier-log.md#2026-12-01--metropolis-twin-stomper-first-dispatch-and-cycle).
+The continuing-rider witness observes the retraction and live seat
+in stock MTZ1. Stock and KiS2 standalone replays cover all three acts.
+See the [live rider Y comparison](trace-frontier-log.md#2026-12-02--metropolis-twin-stomper-continued-ride-uses-live-y)
+for the selected routes and remaining KiS2 frontiers.
+
+The Casino Night flipper checks cover the exact mirrored right edge in
+both stock and lock-on data, flipper roll ownership, and graph rewind.
+The KiS2 CNZ2 comparison reaches the later Super activation. See the
+[flipper verification](trace-frontier-log.md#2026-12-01--kis2-casino-night-flipper-slope-table-address).
+
+The static bumper checks cover the jump latch after an accepted bounce and
+the rejected triangle's preserved state. Both stock and KiS2 CNZ1
+standalone comparisons pass. See the
+[bumper verification](trace-frontier-log.md#2026-12-01--casino-night-bumper-jump-latch).
+
+Oil Ocean Act 1 oil-surface checks cover landing from Roll, unrolled Slide,
+and post-player tumble reset while retaining the current mapping. The
+stock standalone comparison passes. KiS2 advances to the Octus contact.
+See the
+[oil-landing verification](trace-frontier-log.md#2026-12-01--oil-ocean-oil-surface-landing-animation).
+
+Octus checks exercise the fractional fall and rise, the hover expiry,
+and both exact horizontal detection edges. Stock OOZ1 and OOZ2 and
+composed KiS2 OOZ2 match their standalone traces. KiS2 OOZ1 reaches the
+Obj3D-to-Obj48 capture. See the
+[Octus verification](trace-frontier-log.md#2026-12-01--oil-ocean-octus-floor-fraction-and-rise-timing).
+
+The launcher handoff checks both orders of the Obj3D and Obj48 slots. Both
+KiS2 Oil Ocean standalone acts and the stock level-select replays match
+across their full comparison gates. The stock campaign controls still
+carry their earlier route discrepancies in this composition. See the
+[launcher verification](trace-frontier-log.md#2026-12-02--oil-ocean-launcher-slot-handoff).
+
+Oil Ocean Act 2 boss coverage exercises the fixed-point phase transitions
+and the laser contact snapshot through a movement pass. The stock
+level-select and locally composed KiS2 standalone replays complete their
+full comparisons. Separate laser initialization and parent-coordinate
+differences remain open. See the
+[Oil Ocean verification](trace-frontier-log.md#2026-12-01--oil-ocean-boss-phase-fraction-and-laser-collision-position).
+
 FBZ integration verification (`f037a1218`, 2026-09-14): the full ordinary selection passes 20,281 tests with18 inspected skips and no failures/errors. Two structural-guard failures are unchanged from the baseline. This validates the implemented matrix obligations; the explicit strict replay prerequisite/SOZ entry and native SAT presentation gaps remain open. See the [completion record](../architecture/plans/2026-09-14-fbz-completion.md) for exact commands and limits.
 
 FBZ hanging-handle follow-up (2026-09-14): both act matrices now track invisible

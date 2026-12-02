@@ -57,6 +57,12 @@ public class FlipperObjectInstance extends BoxObjectInstance
 
     private static final int TYPE_VERTICAL = 0;
     private static final int TYPE_HORIZONTAL = 1;
+    /** Reads a slope sample using the active program's table addresses. */
+    @FunctionalInterface
+    public interface SlopeTableReader {
+        int read(int curve, int sampleIndex);
+    }
+
     private static final int SLOPE_CURVE_0_ROM_ADDR = 0x2B3C6;
     private static final int SLOPE_CURVE_1_ROM_ADDR = 0x2B3EA;
     private static final int SLOPE_CURVE_2_ROM_ADDR = 0x2B40E;
@@ -495,6 +501,11 @@ public class FlipperObjectInstance extends BoxObjectInstance
             return (int) (byte) slopeData[sampleIndex];
         }
         try {
+            var module = services().gameModule();
+            var slopeReader = module == null ? null : module.getGameService(SlopeTableReader.class);
+            if (slopeReader != null) {
+                return slopeReader.read(mappingFrame % 3, sampleIndex);
+            }
             return (int) services().rom().readByte(address(services().rom(), currentSlopeCurveRomAddress()) + sampleIndex);
         } catch (IOException | RuntimeException e) {
             return null;

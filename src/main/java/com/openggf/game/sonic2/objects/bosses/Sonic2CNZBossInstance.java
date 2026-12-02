@@ -15,6 +15,7 @@ import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.level.objects.SupplementalHurtTouchRegions;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -41,7 +42,8 @@ import java.util.List;
  * - 8: Bounce/settle after defeat
  * - A: Flee off-screen
  */
-public class Sonic2CNZBossInstance extends AbstractBossInstance implements SpawnRewindRecreatable, ObjectVisualFacing.Source {
+public class Sonic2CNZBossInstance extends AbstractBossInstance
+        implements SpawnRewindRecreatable, ObjectVisualFacing.Source, SupplementalHurtTouchRegions {
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // This routine owns bit 0: its target/turn and escape code set it for logical right.
         return (state.renderFlags & 1) != 0 ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT;
@@ -853,8 +855,8 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance implements Spawn
         if (bossCollisionRoutine == COLLISION_LOWER) {
             // ROM: player-slot Touch_Boss runs before Obj51 updates this frame;
             // use the previous object-slot x/y, not the post-update diagnostic position.
-            // BossCollision_CNZ checks y_pos+$28 with d1=$80010,
-            // then falls through to the Obj51 collision_flags byte.
+            // BossCollision_CNZ (s2.asm:85954-85972) checks y_pos+$28 with
+            // d1=$80010, then reads the Obj51 body collision_flags byte.
             electricRegion = new TouchResponseProvider.TouchRegion(
                     touchCollisionX,
                     touchCollisionY + 0x28,
