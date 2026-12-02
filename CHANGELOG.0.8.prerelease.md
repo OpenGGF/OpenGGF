@@ -33,7 +33,8 @@ under the matching area heading; see the
 
 - **Standalone Sonic 3 & Knuckles replays** carry the prior level's Act 3
   rings when the recording observes its ring persistence flag. The
-  destination screen event applies the bank at the native boundary.
+  destination screen event applies the bank at the native boundary. Gumball,
+  Pachinko and Slots keep the rings of the level they were opened from.
 
 - **Standalone cartridge replays** recover the V-blank counter's high word
   from the segment's position in an uninterrupted power-on recording. Late

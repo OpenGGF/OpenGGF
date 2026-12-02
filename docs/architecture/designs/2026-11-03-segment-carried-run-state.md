@@ -157,7 +157,7 @@ was added.
 
 | import | verdict |
 |---|---|
-| `applyBonusStageEntry` rings (row 0) | **Moved.** Ring_count survives the bonus reload, so it is carried. The source is now the manifest's `rings_before`, written by the import; the bonus entry only hands the imported count to the provider as its saved count. Rings import only on S3K returns and bonus entries and on KiS2 special-stage returns; stock S2 clears them. |
+| `applyBonusStageEntry` rings (row 0) | **Moved.** Ring_count survives the bonus reload, so it is carried. The source is now the manifest's `rings_before`, written by the import, on the start-table entry the bonus stages use; the bonus entry only hands the imported count to the provider as its saved count. Rings import only on S3K returns and bonus entries and on KiS2 special-stage returns; stock S2 clears them. |
 | `seedSegmentEntrySolidBits` (row-0 path bits) | **Moved** under the import. These are carried `Saved_solid_bits`/`Saved2_solid_bits`. |
 | `seedSegmentEntryVelocity` (row-0 angle, `anim`, `prev_anim`, `mapping_frame`) | **Removed.** These are not carried state. `Level` clears `Object_RAM` on every load (loc_60DE, sonic3k.asm:7649-7651), so row 0 holds what `SpawnLevelMainSprites` and frame 0 compute. The method's comment claimed they "survive the load"; the clear contradicts it. Measured: with the seed removed, the full `-Ptrace-replay-r7` and `-Ptrace-segments` profiles were identical in every class (status, error count, first error) to the same tree with the seed kept. The engine already computes these values. |
 

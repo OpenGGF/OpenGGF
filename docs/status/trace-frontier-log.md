@@ -134850,3 +134850,10 @@ selection.
 KiS2 return began with no rings. The standalone import now applies the recorded
 count once when the game's checkpoint rule keeps it. The run chain never reaches
 the import.
+
+## 2026-12-02 — Standalone bonus-stage entry rings
+
+`loc_2D4CA` (sonic3k.asm:61959-61971) saves the level's `Ring_count` and each bonus
+stage reloads it. Standalone Gumball, Pachinko and Slots segments start from the start
+table, and that path imported only emeralds, so every cold bonus segment failed on
+rings at row zero. The path now also imports the recorded count, once.

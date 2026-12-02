@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** ROM-saved values a standalone segment imports once; run-chain destinations keep their own. */
 class TestStandaloneSegmentCarries {
     private static final String KIS2 = "kis2/runs/kis2-full-run-all-emeralds/";
+    private static final String S3K = "s3k/runs/s3k-sonic-tails-complete-emeralds/";
     private static final String S2 = "s2/runs/s2-sonic-tails-complete-emeralds/";
 
     private TraceReplaySessionBootstrap.ConfigSnapshot saved;
@@ -76,6 +77,25 @@ class TestStandaloneSegmentCarries {
 
         TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(trace, fixture, false);
 
+        assertEquals(7, rings());
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void bonusStageKeepsTheLevelsRings() throws Exception {
+        var trace = boot(S3K + "gumball", 0x13, 0);
+        TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+        assertEquals(146, rings());
+        TraceReplaySessionBootstrap.applyBonusStageEntry(trace);
+        assertEquals(146, rings(), "the provider receives the imported count");
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void runChainBonusStageKeepsItsLiveRings() throws Exception {
+        var trace = boot(S3K + "gumball", 0x13, 0);
+        GameServices.level().getLevelGamestate().setRings(7);
+        TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(trace, fixture, false);
         assertEquals(7, rings());
     }
 

@@ -136,8 +136,9 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     /**
-     * Imports the emerald count at a standalone start-table load.
-     * The per-emerald state comes from the run's earlier stage outcomes.
+     * Imports the emerald count at a standalone start-table load, and the rings
+     * a bonus stage keeps. The per-emerald state comes from the run's earlier
+     * stage outcomes.
      */
     static TraceSegmentCarriedState importEmeraldProgressAtNativeS3kStart(TraceData trace) {
         var located = trace.sourceDirectory().flatMap(dir -> locateRun(dir, trace.metadata()));
@@ -146,6 +147,9 @@ public final class TraceSegmentCarriedStateImport {
         }
         RunContext run = located.get();
         int target = run.segmentIndex();
+        if ("bonus_stage".equals(run.manifest().segments().get(target).kind())) {
+            applyBonusStageRings(resolve(trace));
+        }
         Integer count = latestChaosEmeraldCount(run.manifest(), target);
         var ledger = S3kRunEmeraldLedger.fold(run.manifest(), run.runDir(), target);
         boolean derived = ledger.consistent() && (count == null || count == ledger.chaosEmeraldCount());
@@ -164,6 +168,19 @@ public final class TraceSegmentCarriedStateImport {
             NativeGameStateOps.restoreEmeraldCount(GameServices.gameState(), count);
         }
         return carried;
+    }
+
+    /**
+     * loc_2D4CA (sonic3k.asm:61959-61971) saves the level's Ring_count as it
+     * opens a bonus stage. Each stage reloads it: loc_6A8A (sonic3k.asm:8375-8382)
+     * for Pachinko, loc_4BA32 (sonic3k.asm:98781-98786) for Slots and, for Gumball
+     * Obj_GumballMachine (sonic3k.asm:127467-127469).
+     */
+    private static void applyBonusStageRings(TraceSegmentCarriedState carried) {
+        var level = GameServices.levelOrNull();
+        if (carried.ringCount() != null && level != null && level.getLevelGamestate() != null) {
+            level.getLevelGamestate().setRings(carried.ringCount());
+        }
     }
 
     /**
