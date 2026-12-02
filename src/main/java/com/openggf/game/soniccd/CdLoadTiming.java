@@ -3,7 +3,6 @@ package com.openggf.game.soniccd;
 import com.openggf.data.cd.Iso9660FileSystem;
 import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.timing.HardwareServiceBoundary;
-import com.openggf.game.timing.HardwareSubmissionFingerprint;
 import com.openggf.game.timing.HardwareTimingService;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
@@ -39,14 +38,8 @@ public final class CdLoadTiming {
      */
     public static HardwareWorkSubmission stageLoad(Iso9660FileSystem.Entry stageFile, int plcList) {
         Objects.requireNonNull(stageFile, "stageFile");
-        return new HardwareWorkSubmission(HardwareWorkKind.SCD_STAGE_LOAD, (int) stageFile.extentBlock(),
+        return new HardwareWorkSubmission(HardwareWorkKind.CD_LEVEL_INIT, (int) stageFile.extentBlock(),
                 (int) stageFile.size(), plcList, 0, "LoadLevelData", 0, false, new Ready());
-    }
-
-    /** Disc program identity for a prepared RunMMD continuation at stage entry. */
-    public static HardwareWorkSubmission stageEntry(Iso9660FileSystem.Entry stageFile) {
-        return new HardwareWorkSubmission(HardwareWorkKind.SCD_STAGE_LOAD, (int) stageFile.extentBlock(),
-                (int) stageFile.size(), 0, 0, HardwareSubmissionFingerprint.CD_STAGE_ENTRY_VARIANT, 0, false, new Ready());
     }
 
     /**
@@ -170,7 +163,7 @@ public final class CdLoadTiming {
     }
 
     /** Work the engine has already done when it submits it (boundary-driven, so the budget scheduler skips it). */
-    private static final class Ready implements HardwareWorkPreparation {
+    static final class Ready implements HardwareWorkPreparation {
         private static final byte[] NO_PAYLOAD = new byte[0];
 
         @Override public boolean stepOneWorkUnit() { return false; }

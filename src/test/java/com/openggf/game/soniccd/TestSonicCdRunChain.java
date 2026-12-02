@@ -232,7 +232,7 @@ class TestSonicCdRunChain {
                 HostedGameMedia.of(activeModule).declareRunPastTrace(activeModule);
                 activeModule.onNewGameFromTitle(GameServices.gameState());
             }
-            replay.installStageReadiness(com.openggf.game.session.SessionManager.getCurrentGameplayMode());
+            replay.installDiscWork(com.openggf.game.session.SessionManager.getCurrentGameplayMode());
             try (var ignored = RecordedInputOwnership.acquire(loop.getInputHandler())) {
                 var binder = savedRun ? new TraceBinder(ToleranceConfig.DEFAULT)
                         : CdStageTraceComparison.binder();
@@ -348,7 +348,7 @@ class TestSonicCdRunChain {
                         System.out.println("First Sonic CD level mismatch: " + firstMismatch);
                     }
                 }
-                replay.verifyStageReadinessComplete();
+                replay.verifyDiscWorkComplete();
                 assertEquals(movieInputs.getFrameCount(), replay.movieRow());
                 assertNull(firstMismatch, "Sonic CD run comparison mismatch");
                 System.out.printf("%s verified destination entry and consumed %d BK2 rows after cold launch%n",

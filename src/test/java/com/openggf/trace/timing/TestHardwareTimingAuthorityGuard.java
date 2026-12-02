@@ -643,21 +643,25 @@ class TestHardwareTimingAuthorityGuard {
     }
 
     @Test
-    void cdStageReadinessStaysInTheRunCoordinatorAndPreparedLoadBoundary() throws IOException {
+    void cdDiscWorkStaysInTheRunCoordinatorAndPreparedWorkBoundary() throws IOException {
         var violations = new ArrayList<String>();
         for (var source : productionSources()) {
-            violations.addAll(scanCdStageReadinessAccess(source.relativePath(), source.content()));
+            violations.addAll(scanCdDiscWorkAccess(source.relativePath(), source.content()));
         }
         assertEquals(List.of(), violations);
-        assertDetected(scanCdStageReadinessAccess("com/openggf/GameLoop.java",
-                "class T { void step() { observer.stageLoadEntryOnly(); } }"));
-        assertDetected(scanCdStageReadinessAccess("com/openggf/trace/TraceBinder.java",
-                "class T { void load() { HardwareTimingStreamLoader.loadStageEntries(dir, manifest); } }"));
-        assertDetected(scanCdStageReadinessAccess("com/openggf/game/soniccd/CdLevelVIntCounter.java",
-                "class T { void tick() { runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.STAGE_LOAD_ENTRY); } }"));
+        assertDetected(scanCdDiscWorkAccess("com/openggf/GameLoop.java",
+                "class T { void step() { observer.discWorkOnly(); } }"));
+        assertDetected(scanCdDiscWorkAccess("com/openggf/trace/TraceBinder.java",
+                "class T { void load() { HardwareTimingStreamLoader.loadDiscWork(dir, manifest); } }"));
+        assertDetected(scanCdDiscWorkAccess("com/openggf/game/soniccd/CdLevelVIntCounter.java",
+                "class T { void tick() { runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_PROGRAM_ENTRY); } }"));
+        assertDetected(scanCdDiscWorkAccess("com/openggf/game/soniccd/CdFmvScreen.java",
+                "class T { void tick() { runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_DATA_READY); } }"));
+        assertDetected(scanCdDiscWorkAccess("com/openggf/trace/TraceBinder.java",
+                "class T { void load() { work.preparedDiscWorkSubmission(); } }"));
     }
 
-    private static List<String> scanCdStageReadinessAccess(String relative, String source) {
+    private static List<String> scanCdDiscWorkAccess(String relative, String source) {
         var code = stripCommentsAndStrings(source);
         var violations = new ArrayList<String>();
         if (!Set.of("com/openggf/trace/replay/runs/CdRunReplaySession.java",
@@ -665,14 +669,18 @@ class TestHardwareTimingAuthorityGuard {
                 "com/openggf/trace/timing/TraceHardwareTimingBoundaryObserver.java",
                 "com/openggf/trace/timing/HardwareTimingReplayPort.java").contains(relative)) {
             violations.addAll(scanAccess(relative, code,
-                    Pattern.compile("\\b(?:loadStageEntries|stageLoadEntryOnly|verifyStageEntryRow|stageEntryDue)\\s*\\("),
+                    Pattern.compile("\\b(?:loadDiscWork|installDiscWork|discWorkOnly|verifyDiscWorkRow|discWorkDue)\\s*\\("),
                     " reaches CD run readiness outside its timing port and run coordinator"));
         }
         if (!Set.of("com/openggf/game/soniccd/SonicCdLevelInitProfile.java",
                 "com/openggf/game/soniccd/special/CdSpecialStageProvider.java").contains(relative)) {
             violations.addAll(scanAccess(relative, code,
-                    Pattern.compile("\\bserviceHardwareTimingBoundary\\s*\\(\\s*(?:HardwareServiceBoundary\\.)?STAGE_LOAD_ENTRY"),
-                    " services CD stage entry outside the prepared load"));
+                    Pattern.compile("\\bserviceHardwareTimingBoundary\\s*\\(\\s*(?:HardwareServiceBoundary\\.)?(?:DISC_PROGRAM_ENTRY|DISC_DATA_READY)"),
+                    " services disc work outside the production owner"));
+            if (!relative.equals("com/openggf/game/soniccd/CdDiscWork.java")) {
+                violations.addAll(scanAccess(relative, code, Pattern.compile("\\bpreparedDiscWorkSubmission\\s*\\("),
+                        " submits disc work outside the production owner"));
+            }
         }
         return violations;
     }

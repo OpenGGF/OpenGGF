@@ -3563,8 +3563,17 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// S3K uses movingCrouchThreshold ($100) as the roll speed threshold;
 		// below that speed, down enters crouch (handled in updateCrouchState).
 		PlayerMovementRules movementRules = playerMovementRulesOrNull();
-		int rollThreshold = (movementRules != null && movementRules.groundPose().movingCrouchThreshold() > 0)
-				? movementRules.groundPose().movingCrouchThreshold() : minStartRollSpeed;
+		int movingCrouchThreshold = movementRules == null ? 0 : movementRules.groundPose().movingCrouchThreshold();
+		// Player_ChkWalk (sonic3k.asm:23281-23285) and Tails' loc_14FAA
+		// (sonic3k.asm:28521-28525) clear Duck when Down and both horizontal
+		// buttons are clear. Roll owns this write even on a slope or during move_lock.
+		if (movingCrouchThreshold > 0 && !inputDown && !inputRawLeft && !inputRawRight
+				&& sprite.getAnimationProfile() instanceof ScriptedVelocityAnimationProfile profile
+				&& profile.getDuckAnimId() >= 0 && sprite.getAnimationId() == profile.getDuckAnimId()
+				&& profile.getWalkAnimId() >= 0) {
+			sprite.setAnimationId(profile.getWalkAnimId());
+		}
+		int rollThreshold = movingCrouchThreshold > 0 ? movingCrouchThreshold : minStartRollSpeed;
 		if (Math.abs(gSpeed) < rollThreshold) return;
 		// ROM roll-entry tests the held controller bits directly, not the
 		// move_lock-filtered left/right movement inputs. In S3K, move_lock only

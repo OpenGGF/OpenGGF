@@ -22,6 +22,9 @@ under the matching area heading; see the
   `GameplayCaptureTool --interactive-pacing --interpolation` films the same
   renderer at 60 fps.
 
+- **Angel Island Act 1 saved returns** select the post-intro resources and
+  skip the plane cutscene.
+
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
   details to inspect comparison discrepancies. The trace library includes
@@ -40,7 +43,8 @@ under the matching area heading; see the
   Sonic 3 & Knuckles starts that omit the title presentation.
 
 - **Sonic 3 & Knuckles tension bridges** draw from their own display objects and
-  preserve those objects’ slots through rewind.
+  preserve live display slots through rewind, even when the object table fills
+  or a display group retires early.
 
 - **IceCap ice fragments** keep their object slots until the cartridge would
   free them. Spilled rings use the resulting object slots for their floor checks.
@@ -408,6 +412,8 @@ under the matching area heading; see the
 - **Mushroom Hill Act 2** keeps its entry camera bound until the title
   card that follows the Act 1 results finishes. Sonic can advance when
   the signpost controller opens the bound.
+- **Sonic 3 & Knuckles** clears Duck when Down is released on a slope,
+  so the next jump press takes the cartridge's normal jump path.
 - **Mushroom Hill screen events:** the end boss now starts the original timed
   horizontal shake at its final escape threshold, applied once to foreground,
   sprites and render bounds through the native camera copy. Background loop, animation
@@ -1077,10 +1083,11 @@ under the matching area heading; see the
 - Sonic CD trace tooling can record consecutive stage programs from one native
   BK2 and compare their boundaries against the engine's production campaign
   flow, including a boss clear into the next round. Continuous replay uses
-  recorded stage-entry readiness to compare at the exact physical BK2 row
-  across disc-loading gaps. The disc-load boundary services this readiness
-  independently of frame art callbacks. Stage identities distinguish Past,
-  Present, and both Futures.
+  recorded disc-work completions to release prepared RunMMD loads at the exact
+  physical BK2 row across disc-loading gaps. The V5 stream uses ISO file
+  identity, operation role, and run-local order. Both disc work boundaries
+  service readiness independently of frame art callbacks. Stage identities
+  distinguish Past, Present, and both Futures.
   Warp arrivals start with the original player's cleared animation and retain
   the saved rolling status.
 
@@ -1799,6 +1806,9 @@ under the matching area heading; see the
   keep carried-entry provenance and disagreements, and list retained per-frame
   result fields, separate from completion. Replay guidance routes segment
   diagnosis through the correct lane, movie and report owners.
+  The attempt-report tests reuse the fixture resolver's override property name,
+  preserving the guard that keeps the property literal confined to the resolver
+  and its direct test.
 
 - **Fresh-level admission:** named phases expose title completion, initial
   boundary publication and player assembly while preserving their existing

@@ -3311,6 +3311,28 @@ public class TestPlayableSpriteMovement {
         }
 
         @Test
+        public void s3kReleasingDownOnSteepGroundClearsDuckBeforeNextJump() throws Exception {
+                setGameRulesForTest(GameRules.SONIC_3K);
+                mockSprite.setAnimationProfile(new ScriptedVelocityAnimationProfile()
+                                .setWalkAnimId(0).setDuckAnimId(8).setSpindashAnimId(9));
+                mockSprite.setAnimationId(8);
+                mockSprite.setAngle((byte) 0xD4);
+                mockSprite.setGSpeed((short) 13);
+                setInputState(false, false, false, false, false);
+
+                Method startRoll = PlayableSpriteMovement.class.getDeclaredMethod("doCheckStartRoll");
+                startRoll.setAccessible(true);
+                startRoll.invoke(manager);
+                assertEquals(0, mockSprite.getAnimationId(), "Player_ChkWalk writes Walk even on a steep slope");
+
+                setInputState(false, false, false, false, true);
+                setMovementField("inputJumpPress", true);
+                Method checkSpindash = PlayableSpriteMovement.class.getDeclaredMethod("doCheckSpindash");
+                checkSpindash.setAccessible(true);
+                assertFalse((boolean) checkSpindash.invoke(manager), "the next A press is available to Sonic_Jump");
+        }
+
+        @Test
         public void s3kMovingCrouchUsesPreSlopeRepelGroundSpeed() throws Exception {
                 setGameRulesForTest(GameRules.SONIC_3K);
                 mockSprite.setAir(false);

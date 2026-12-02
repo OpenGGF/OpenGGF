@@ -29,8 +29,8 @@ public final class HardwareBoundaryDispatch {
      * Traverses {@code boundary} in the canonical production order.
      *
      * <p>{@code PRE_MAIN_LOOP} notifies the observer ahead of the coordinator's
-     * post-service step. {@code STAGE_LOAD_ENTRY} services prepared load
-     * readiness and notifies the observer without running frame art callbacks.
+     * post-service step. The two disc work boundaries service prepared disc
+     * readiness and notify the observer without running frame art callbacks.
      */
     public static void serviceBoundary(
             HardwareServiceBoundary boundary,
@@ -46,7 +46,7 @@ public final class HardwareBoundaryDispatch {
 
         boolean servicesRuntimeArt = switch (boundary) {
             case VINT_SERVICE, POST_OBJECTS, PRE_MAIN_LOOP -> true;
-            case STAGE_LOAD_ENTRY -> false;
+            case DISC_PROGRAM_ENTRY, DISC_DATA_READY -> false;
         };
         if (servicesRuntimeArt) {
             runtimeArtCoordinator.beforeTimingService(boundary);
