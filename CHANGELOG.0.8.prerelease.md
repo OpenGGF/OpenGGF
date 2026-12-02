@@ -34,9 +34,10 @@ under the matching area heading; see the
 
 - Launch Base Act 2's linked boss platforms carry riders as they swing.
   The spike balls initialize before their first movement, and rewind can
-  capture Tails' control lock after the launch boss retires. The turret's
-  defeat explosions start immediately, restoring the original timing of
-  nearby spilled rings.
+  capture Tails' control lock after the launch boss retires. The launch
+  restores Tails before allocating the lock helper, which retires when the
+  lock is cleared. The turret's defeat explosions start immediately,
+  restoring the original timing of nearby spilled rings.
 
 - Super and Hyper Sonic use the original single balance pose at ledges in
   Sonic 3 & Knuckles.

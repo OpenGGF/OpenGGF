@@ -311,8 +311,13 @@ initialization and the first movement in both slot-admission paths.
 
 `TestLbzFinalBoss1GraphRewind` captures and restores the P2 control helper
 after the boss retires. `loc_72BBC` (sonic3k.asm:152201-152214) allocates the
-helper independently, and the zone slice passes its first projectile hit
-and the finale rewind boundary. Wider route and presentation obligations
+helper independently. The graph tests cover restoration under slot
+exhaustion, the one-time positive lock and idle-timer clear, logical input
+clearing while held, raw input clearing and slot retirement on external
+unlock, and immediate deletion without P2. The zone slice passes its first
+projectile hit and the finale rewind boundary. Its recorded slot 5 enters
+`loc_863D6` on frame 44451 with the positive lock and disappears on frame
+46111 when the lock reads zero. Wider route and presentation obligations
 remain open.
 
 ## Turret explosion timing and spilled rings (2026-12-01)

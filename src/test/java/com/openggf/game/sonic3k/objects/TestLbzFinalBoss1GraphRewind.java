@@ -8,6 +8,7 @@ import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.rewind.RewindSnapshotDiff;
 import com.openggf.game.rewind.identity.ObjectRefId;
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance;
 import com.openggf.game.sonic3k.runtime.LbzZoneRuntimeState;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
@@ -19,6 +20,9 @@ import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PlaceholderObjectInstance;
 import com.openggf.level.objects.StubObjectServices;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.sprites.playable.Tails;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
@@ -245,33 +249,102 @@ class TestLbzFinalBoss1GraphRewind {
 
     @Test
     @RequiresRom(SonicGame.SONIC_3K)
-    void launchSidekickLockRestoresAfterBossRetirement() throws Exception {
+    void launchSidekickLockFollowsNativeDispatchesAfterBossRetirement() throws Exception {
         Harness h = new Harness();
         Tails sidekick = new Tails("tails", (short) 0x44A0, (short) 0x0780);
         h.sidekicks.add(sidekick);
+        SidekickCpuController cpu = new SidekickCpuController(sidekick);
+        cpu.setController2SignedLocked(true);
+        setCpuWord(cpu, "controlCounter", 479);
         var boss = h.allocateBoss();
         h.advance(1, 1);
         boss.forceSonicFinalePhaseForTest(LbzFinalBoss1Instance.FinalePhase.POST_RESULTS_DELAY);
         boss.forceFinaleTimerForTest(0);
         h.advance(2, 1);
-        var helper = h.manager.activeObjectsOfType(AbstractObjectInstance.class).stream()
-                .filter(instance -> "LBZFinalBoss1TailsCpuRelease".equals(instance.getName()))
-                .findFirst().orElseThrow();
+        assertEquals(0, cpu.getDiagnosticControlCounter(), "loc_863C0 clears the idle timer");
+        assertFalse(cpu.isController2SignedLocked(), "loc_863C0 replaces the earlier negative lock with +1");
+        var helper = h.manager.activeObjectsOfType(S3kNativeP2LockInstance.class).getFirst();
         ObjectRefId helperId = h.id(helper);
         for (var child : List.copyOf(h.manager.activeObjectsOfType(LbzFinalBoss1Instance.BossChild.class))) {
-            if (child != helper) {
-                h.manager.removeDynamicObject(child);
-            }
+            h.manager.removeDynamicObject(child);
         }
         ObjectLifetimeOps.deleteNoRespawn(boss);
 
+        int direction = AbstractPlayableSprite.INPUT_RIGHT;
+        cpu.setController2Input(direction, direction);
+        setCpuWord(cpu, "controlCounter", 47);
+        setCpuWord(cpu, "diagnosticCtrl2HeldLatch", direction);
+        setCpuWord(cpu, "diagnosticCtrl2PressedLatch", direction);
         var snapshot = h.advance(3, 1).getFirst();
         assertTrue(sidekick.isControlLocked(), "the positive P2 lock survives the retiring boss");
+        assertEquals(47, cpu.getDiagnosticControlCounter(), "loc_863D6 leaves the idle timer alone");
+        assertEquals(0, cpu.getDiagnosticGeneratedHeldInput());
+        assertEquals(0, cpu.getDiagnosticGeneratedPressedInput());
+        assertTrue(cpu.isRawController2InputHeld(direction), "the hold clears only Ctrl_2_logical");
         assertDoesNotThrow(h.manager::validateRewindReferenceClosure);
         h.destructiveRestore(snapshot, boss);
         assertNotSame(helper, h.byId(helperId));
         assertTrue(h.manager.activeObjectsOfType(LbzFinalBoss1Instance.class).isEmpty());
         assertDoesNotThrow(h.manager::validateRewindReferenceClosure);
+
+        sidekick.setControlLocked(false);
+        setCpuWord(cpu, "diagnosticCtrl2HeldLatch", direction);
+        h.advance(4, 1);
+        assertFalse(sidekick.isControlLocked(), "loc_863D6 must honor another routine's unlock");
+        assertFalse(cpu.isRawController2InputHeld(direction), "loc_863E2 clears Ctrl_2");
+        assertEquals(direction, cpu.getDiagnosticGeneratedHeldInput(), "unlock leaves Ctrl_2_logical alone");
+        assertTrue(h.manager.activeObjectsOfType(S3kNativeP2LockInstance.class).isEmpty());
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void launchRestoresSidekickWhenNativeHelperAllocationFails() {
+        Harness h = new Harness();
+        Tails sidekick = new Tails("tails", (short) 0x44A0, (short) 0x0780);
+        h.sidekicks.add(sidekick);
+        var boss = h.allocateBoss();
+        h.advance(1, 1);
+        int fillers = h.objects.objectSlotLayout().dynamicSlotCount() - h.manager.getActiveObjects().size();
+        for (int index = 0; index < fillers; index++) {
+            assertNotNull(h.manager.createDynamicObject(() -> new PlaceholderObjectInstance(
+                    new ObjectSpawn(0x4480, 0x0680, 0, 0, 0, false, 0), "slot pressure")));
+        }
+        ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(sidekick);
+        sidekick.setAir(true);
+        sidekick.setAnimationId(Sonic3kAnimationIds.WALK);
+        sidekick.setAnimationFrameIndex(3);
+        sidekick.setAnimationTick(7);
+
+        boss.forceSonicFinalePhaseForTest(LbzFinalBoss1Instance.FinalePhase.POST_RESULTS_DELAY);
+        boss.forceFinaleTimerForTest(0);
+        h.advance(2, 1);
+
+        assertEquals(Sonic3kAnimationIds.WAIT.id(), sidekick.getAnimationId());
+        assertEquals(0, sidekick.getAnimationFrameIndex());
+        assertEquals(0, sidekick.getAnimationTick());
+        assertFalse(sidekick.getAir());
+        assertFalse(sidekick.isObjectControlled());
+        assertEquals(h.objects.objectSlotLayout().dynamicSlotCount(), h.manager.getActiveObjects().size());
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void launchLockDeletesItselfWhenPlayerTwoIsAbsent() {
+        Harness h = new Harness();
+        var boss = h.allocateBoss();
+        h.advance(1, 1);
+        int activeBeforeLaunch = h.manager.getActiveObjects().size();
+        boss.forceSonicFinalePhaseForTest(LbzFinalBoss1Instance.FinalePhase.POST_RESULTS_DELAY);
+        boss.forceFinaleTimerForTest(0);
+        h.advance(2, 1);
+        assertEquals(activeBeforeLaunch, h.manager.getActiveObjects().size(),
+                "loc_863C0 deletes its slot immediately if Player_2 has no routine");
+    }
+
+    private static void setCpuWord(SidekickCpuController cpu, String name, int value) throws Exception {
+        var field = SidekickCpuController.class.getDeclaredField(name);
+        field.setAccessible(true);
+        field.setInt(cpu, value);
     }
 
     private record Link(String type, ObjectRefId id, int slot, ObjectRefId boss, ObjectRefId segment) { }

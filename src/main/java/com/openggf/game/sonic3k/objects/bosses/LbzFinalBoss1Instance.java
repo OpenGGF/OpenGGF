@@ -19,6 +19,7 @@ import com.openggf.game.sonic3k.events.S3kTransitionWriteSupport;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.S3kBossExplosionChild;
 import com.openggf.game.sonic3k.objects.S3kBossExplosionController;
+import com.openggf.game.sonic3k.objects.S3kNativeP2LockInstance;
 import com.openggf.game.sonic3k.objects.S3kResultsScreenObjectInstance;
 import com.openggf.game.sonic3k.objects.SongFadeTransitionInstance;
 import com.openggf.game.sonic3k.resources.S3kKosModuleQueue;
@@ -773,15 +774,20 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         if (finaleTimer >= 0) {
             return;
         }
+        // loc_72BBC (sonic3k.asm:152201-152214) restores both players before AllocateObject.
         statusBits |= STATUS_HIT_SHIFT;
         restorePlayerForLaunch(player);
-        TailsCpuReleaseChild lock = spawnFreeChild(() -> new TailsCpuReleaseChild(
-                new ObjectSpawn(getCentreX(), getCentreY(), OBJECT_ID, 0, 0, false, 0)));
+        var sidekicks = services().playerQuery().sidekicks();
+        for (PlayableEntity sidekick : sidekicks) {
+            if (sidekick instanceof AbstractPlayableSprite sprite) {
+                restorePlayableForLaunch(sprite);
+            }
+        }
+        S3kNativeP2LockInstance lock = spawnFreeChild(S3kNativeP2LockInstance::new);
         if (lock.getSlotIndex() >= 0 && !lock.isDestroyed()) {
-            PlayableEntity main = mainPlayer();
-            for (var owned : visualControlOwners.players()) {
-                if (owned != main) {
-                    visualControlOwners.remove(owned);
+            for (PlayableEntity sidekick : sidekicks) {
+                if (sidekick instanceof AbstractPlayableSprite sprite) {
+                    visualControlOwners.remove(sprite);
                 }
             }
         }
@@ -2255,48 +2261,6 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
                     LbzFinalBossResultsScreenObjectInstance::new);
         }
 
-    }
-
-    /**
-     * loc_72BBC (sonic3k.asm:152201-152214) allocates an independent slot.
-     * loc_863C0 (sonic3k.asm:181445-181463) controls P2 without reading a boss.
-     */
-    private static final class TailsCpuReleaseChild extends AbstractObjectInstance
-            implements SpawnRewindRecreatable {
-
-        private TailsCpuReleaseChild(ObjectSpawn spawn) { super(spawn, "LBZFinalBoss1TailsCpuRelease"); }
-        private final PlayerControlOwners visualControlOwners = new PlayerControlOwners();
-        private boolean playerControlRestored;
-
-        @Override
-        public void releasePlayersForVisualDirection() {
-            releaseVisualControl(visualControlOwners);
-        }
-
-        @Override
-        public void update(int vIntRunCount, PlayableEntity player) {
-            PlayableEntity main = services().camera() == null ? null : services().camera().getFocusedSprite();
-            for (PlayableEntity candidate : services().playerQuery()
-                    .playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
-                if (candidate == main || !(candidate instanceof AbstractPlayableSprite sprite)) {
-                    continue;
-                }
-                if (!playerControlRestored) {
-                    restorePlayableForLaunch(sprite);
-                }
-                visualControlOwners.acquire(sprite).setControlLocked(true);
-                if (sprite.getCpuController() != null) {
-                    sprite.getCpuController().setController2SignedLocked(false);
-                    sprite.getCpuController().clearController2LogicalLatch();
-                }
-            }
-            playerControlRestored = true;
-        }
-
-        @Override
-        public void appendRenderCommands(List<GLCommand> commands) {
-            // Invisible control slot.
-        }
     }
 
     private abstract static class LaunchForegroundChild extends AbstractObjectInstance implements RewindRecreatable {

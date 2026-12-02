@@ -1018,7 +1018,7 @@ class TestLbzFinalBoss1Instance {
                         "DeathEggExplosionDebrisChild");
                 case RESULTS_SCREEN -> List.of("LbzFinalBossResultsScreenObjectInstance");
                 case P2_ENDING_POSE_WATCHER -> List.of("P2EndingPoseWatcherChild");
-                case TAILS_CPU_RELEASE -> List.of("TailsCpuReleaseChild");
+                case TAILS_CPU_RELEASE -> List.of("S3kNativeP2LockInstance");
                 case ENGINE_FLAME -> List.of("EngineFlameChild");
                 case EXPLOSION_SEQUENCER -> List.of("ExplosionSequencerChild");
                 case DEATH_EGG_MINIATURE -> List.of("DeathEggMiniatureChild");
