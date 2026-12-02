@@ -3,6 +3,9 @@ package com.openggf.trace.replay;
 import com.openggf.GameLoop;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.debug.playback.Bk2Movie;
+import com.openggf.debug.playback.Bk2SystemAction;
+import com.openggf.debug.playback.Bk2SystemActions;
 import com.openggf.game.BonusStageProvider;
 import com.openggf.game.BonusStageState;
 import com.openggf.game.BonusStageType;
@@ -33,9 +36,11 @@ import com.openggf.trace.TraceExecutionPhase;
 import com.openggf.trace.TraceFrame;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceReplayBootstrap;
+import com.openggf.trace.catalog.TraceCatalog;
 import com.openggf.trace.timing.HardwareTimingReplayPort;
 import com.openggf.trace.timing.HardwareTimingSchedule;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.logging.Logger;
@@ -266,6 +271,17 @@ public final class TraceReplaySessionBootstrap {
             TraceReplayFixture fixture,
             int preTraceOscOverride,
             boolean forceHardwareTimingReplay) {
+        return applyBootstrap(trace, fixture, preTraceOscOverride, forceHardwareTimingReplay,
+                fixture.recordedMovie());
+    }
+
+    static BootstrapResult applyBootstrap(
+            TraceData trace,
+            TraceReplayFixture fixture,
+            int preTraceOscOverride,
+            boolean forceHardwareTimingReplay,
+            Bk2Movie movie) {
+        int beforeRowZero = vblankCounterBeforeRowZero(trace, movie);
         installHardwareTimingReplay(trace, fixture, forceHardwareTimingReplay);
         int preTraceOsc = TraceReplayBootstrap.preTraceOscillationFramesForTraceReplay(
                 trace, preTraceOscOverride);
@@ -328,7 +344,7 @@ public final class TraceReplaySessionBootstrap {
                 var levelManager = gameplayMode.getLevelManager();
                 var camera = GameServices.cameraOrNull();
                 int cameraX = camera != null ? camera.getX() : 0;
-                objectManager.initVblaCounter(trace.initialVblankCounter() - zoneFeatureVblankOffset);
+                objectManager.initVblaCounter(beforeRowZero + 1 - zoneFeatureVblankOffset);
                 for (int i = 0; i < zoneFeaturePreludeFrames; i++) {
                     // V-blank-only row: see the exactly-one-tick-per-serviced-V-blank invariant on ObjectManager.vblaCounter.
                     objectManager.advanceVblaCounter();
@@ -338,8 +354,7 @@ public final class TraceReplaySessionBootstrap {
                             null, cameraX, levelManager.getFeatureZoneId());
                 }
             }
-            objectManager.initVblaCounter(
-                    trace.initialVblankCounter() - objectPreludeFrames - 1);
+            objectManager.initVblaCounter(beforeRowZero - objectPreludeFrames);
         }
         if (objectPreludeFrames > 0
                 && gameplayMode != null
@@ -460,7 +475,7 @@ public final class TraceReplaySessionBootstrap {
         // loc_6468 setup Animate_Tiles precedes any omitted LevelLoop handoff.
         // Submit animation work in that order, after the initial object owners.
         advanceAnimatedTilePreludeForTraceReplay(trace);
-        alignObjectVblankCounterForReplayStart(trace);
+        alignObjectVblankCounterForReplayStart(beforeRowZero);
         applyInitialRngSeedForReplay(trace.metadata());
         TraceReplayBootstrap.SnapshotReport snapshotReport =
                 TraceReplayBootstrap.reportPreTraceObjectSnapshots(trace);
@@ -478,9 +493,20 @@ public final class TraceReplaySessionBootstrap {
             TraceData trace,
             TraceReplayFixture fixture,
             boolean forceHardwareTimingReplay) {
+        return applyPreparedLevelBootstrap(trace, fixture, forceHardwareTimingReplay, null);
+    }
+
+    static BootstrapResult applyPreparedLevelBootstrap(
+            TraceData trace,
+            TraceReplayFixture fixture,
+            boolean forceHardwareTimingReplay,
+            Bk2Movie standaloneMovie) {
+        int beforeRowZero = standaloneMovie == null
+                ? vblankCounterBeforeRowZero(trace)
+                : vblankCounterBeforeRowZero(trace, standaloneMovie);
         installHardwareTimingReplay(trace, fixture, forceHardwareTimingReplay);
         primeLeaderJumpEdgeFromBk2Prelude(fixture);
-        alignObjectVblankCounterForReplayStart(trace);
+        alignObjectVblankCounterForReplayStart(beforeRowZero);
         applyInitialRngSeedForReplay(trace.metadata());
         TraceReplayBootstrap.SnapshotReport snapshotReport =
                 TraceReplayBootstrap.reportPreTraceObjectSnapshots(trace);
@@ -496,13 +522,12 @@ public final class TraceReplaySessionBootstrap {
      * recorded on row zero. A zero-valued trace intentionally seeds {@code -1}
      * rather than masking early, preserving the same first-tick invariant.
      */
-    static void alignObjectVblankCounterForReplayStart(TraceData trace) {
-        Objects.requireNonNull(trace, "trace");
+    private static void alignObjectVblankCounterForReplayStart(int beforeRowZero) {
         var level = GameServices.levelOrNull();
         if (level == null || level.getObjectManager() == null) {
             return;
         }
-        level.getObjectManager().initVblaCounter(vblankCounterBeforeRowZero(trace));
+        level.getObjectManager().initVblaCounter(beforeRowZero);
     }
 
     /**
@@ -516,6 +541,59 @@ public final class TraceReplaySessionBootstrap {
         return trace.initialVblankCounter() - 1;
     }
 
+    /**
+     * Recovers the high word only for an identified, uninterrupted power-on
+     * movie. Row zero observes the end of movie input row bk2_frame_offset.
+     * See the hardware timing contract, section 4, for the epoch and bound.
+     */
+    static int vblankCounterBeforeRowZero(TraceData trace, Bk2Movie movie) {
+        int legacyBase = vblankCounterBeforeRowZero(trace);
+        if (movie == null || trace.frameCount() == 0 || trace.getFrame(0).frame() != 0
+                || legacyBase < -1 || legacyBase >= 0xFFFF || trace.metadata().recordedVIntRunCount() != null) {
+            return legacyBase;
+        }
+        TraceMetadata meta = trace.metadata();
+        boolean genesisClock = switch (meta.game()) {
+            case "s1", "s2", "s3k" -> true;
+            case null, default -> false;
+        };
+        if (!genesisClock || meta.bk2FrameOffset() <= 0) {
+            return legacyBase;
+        }
+        Path runMovie = trace.sourceDirectory()
+                .map(dir -> TraceCatalog.resolveRunSegmentBk2(dir, meta)).orElse(null);
+        if (runMovie == null || movie.getSourcePath() == null
+                || !runMovie.toAbsolutePath().normalize().equals(movie.getSourcePath().toAbsolutePath().normalize())
+                || !isContinuousPowerOnPrefix(movie, meta.bk2FrameOffset())) {
+            return legacyBase;
+        }
+        return reconstructRowZeroVblankCounter(legacyBase + 1, meta.bk2FrameOffset()) - 1;
+    }
+
+    private static boolean isContinuousPowerOnPrefix(Bk2Movie movie, int rowZeroInput) {
+        var header = movie.getHeaderMetadata();
+        if (!"GEN".equals(header.get("Platform")) || rowZeroInput >= movie.getFrameCount()
+                || !"false".equalsIgnoreCase(header.getOrDefault("StartsFromSavestate", "false"))
+                || !"false".equalsIgnoreCase(header.getOrDefault("StartsFromSaveRam", "false"))) {
+            return false;
+        }
+        for (int row = 0; row <= rowZeroInput; row++) {
+            Bk2SystemAction action = Bk2SystemActions.at(movie, row);
+            if (action != Bk2SystemAction.NONE && (row != 0 || action != Bk2SystemAction.POWER)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static int reconstructRowZeroVblankCounter(int lowWord, int rowZeroInput) {
+        int completedFrames = Math.addExact(rowZeroInput, 1);
+        if (lowWord > completedFrames) {
+            throw new IllegalStateException("row-zero V-blank word 0x" + Integer.toHexString(lowWord)
+                    + " exceeds the " + completedFrames + " completed BK2 frames");
+        }
+        return completedFrames - ((completedFrames - lowWord) & 0xFFFF);
+    }
 
     public static void installHardwareTimingReplay(
             TraceData trace,

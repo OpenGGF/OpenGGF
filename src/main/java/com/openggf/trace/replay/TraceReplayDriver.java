@@ -168,6 +168,14 @@ public final class TraceReplayDriver {
      * clears the production title-card provider.
      */
     public void startPreparedLevel() throws Exception {
+        startPreparedLevel(StartOrigin.PREPARED_LEVEL);
+    }
+
+    public void startPreparedRunLevel() throws Exception {
+        startPreparedLevel(StartOrigin.PREPARED_RUN_LEVEL);
+    }
+
+    private void startPreparedLevel(StartOrigin origin) throws Exception {
         PlaybackDebugManager playback = GameServices.playbackDebug();
         if (loop.getCurrentGameMode() != GameMode.LEVEL) {
             throw new IllegalStateException(
@@ -177,11 +185,15 @@ public final class TraceReplayDriver {
                 || trace.hardwareTimingSchedule().hasRecordedInput()) {
             fixture.gameplayMode().activateRecordedHardwareAdmission();
         }
-        startPlayback(playback, StartOrigin.PREPARED_LEVEL);
+        startPlayback(playback, origin);
     }
 
     private enum StartOrigin {
-        DECLARED_POSITION, PRODUCTION_LOAD_CAMERA, PREPARED_LEVEL
+        DECLARED_POSITION, PRODUCTION_LOAD_CAMERA, PREPARED_LEVEL, PREPARED_RUN_LEVEL;
+
+        boolean isPrepared() {
+            return this == PREPARED_LEVEL || this == PREPARED_RUN_LEVEL;
+        }
     }
 
     private void startPlayback(
@@ -213,7 +225,7 @@ public final class TraceReplayDriver {
         // applyStartPositionAndGroundSnap, not after. A prepared visual
         // session instead adopts the production title-card state that already
         // owns its position and ground attachment.
-        if (origin != StartOrigin.PREPARED_LEVEL) {
+        if (!origin.isPrepared()) {
             if (TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace)
                     && !TraceReplaySessionBootstrap
                             .shouldPreserveFreshGroundedStatusUntilFirstDispatch(trace)) {
@@ -228,11 +240,12 @@ public final class TraceReplayDriver {
             TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(
                     trace, fixture, origin == StartOrigin.PRODUCTION_LOAD_CAMERA);
         }
-        TraceReplaySessionBootstrap.BootstrapResult boot = origin == StartOrigin.PREPARED_LEVEL
+        TraceReplaySessionBootstrap.BootstrapResult boot = origin.isPrepared()
                 ? TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(
-                        trace, fixture, forceHardwareTimingReplay)
+                        trace, fixture, forceHardwareTimingReplay,
+                        origin == StartOrigin.PREPARED_LEVEL ? movie : null)
                 : TraceReplaySessionBootstrap.applyBootstrap(
-                        trace, fixture, -1, forceHardwareTimingReplay);
+                        trace, fixture, -1, forceHardwareTimingReplay, movie);
 
         this.initialCursor = boot.replayStart().startingTraceIndex();
         TraceFrame previousDriveFrame = boot.replayStart().hasSeededTraceState()

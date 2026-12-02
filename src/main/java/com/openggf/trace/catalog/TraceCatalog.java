@@ -487,7 +487,12 @@ public final class TraceCatalog {
         return bk2s.size() == 1 ? bk2s.get(0) : null;
     }
 
-    /** A standalone segment borrows only the movie declared by its validated containing run. */
+    /** Resolves the verified movie and segment offset of a trace inside a complete run. */
+    public static Path resolveRunSegmentBk2(Path dir, TraceMetadata meta) {
+        Path containingRun = dir.getParent();
+        return containingRun == null ? null : resolveRunSegmentBk2(dir, meta, containingRun);
+    }
+
     private static Path resolveRunSegmentBk2(Path dir, TraceMetadata meta, Path containingRun) {
         try {
             TraceRunManifest manifest = TraceRunManifest.load(containingRun.resolve("run_manifest.json"));

@@ -135,6 +135,10 @@ public class HeadlessTestRunner {
         driver.setBk2Movie(movie, bk2FrameOffset);
     }
 
+    Bk2Movie recordedMovie() {
+        return driver.recordedMovie();
+    }
+
     public void installHardwareTimingReplayObserver(
             TraceHardwareTimingBoundaryObserver observer) {
         driver.installHardwareTimingReplayObserver(observer);
