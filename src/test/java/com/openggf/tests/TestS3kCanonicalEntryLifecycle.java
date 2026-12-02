@@ -4,6 +4,8 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.configuration.WidescreenAspect;
 import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.game.BonusStageState;
+import com.openggf.game.BonusStageTransitionCoordinator;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameServices;
 import com.openggf.game.MasterTitleScreen;
@@ -13,6 +15,7 @@ import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindDeterminismAuditor;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.level.LevelSceneActAccess;
 import com.openggf.level.Pattern;
 import com.openggf.sprites.art.PlayerSpriteArtProvider;
 import com.openggf.sprites.art.SpriteArtSet;
@@ -28,8 +31,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
+import java.util.OptionalInt;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -209,6 +214,57 @@ class TestS3kCanonicalEntryLifecycle {
         assertFalse(carrier.getAir(), "loc_13A5A makes the carrier airborne on CPU dispatch");
     }
 
+    @org.junit.jupiter.api.Test
+    void soloTailsMhzEntryOffsetsPlayerAfterTheNativeCameraSetup() throws IOException {
+        var row = new Entry(new Act("MHZ1", 7, 0), "tails", WidescreenAspect.NATIVE_4_3, "off");
+        var fixture = boot(row);
+        assertRomStart(row);
+        assertEquals(1284, fixture.sprite().getCentreY());
+        assertEquals(1184, fixture.camera().getY());
+        assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+        assertEquals(1284, fixture.sprite().getCentreY());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void soloTailsRestoresStarPostPositionBeforeApplyingSpawnOffset(boolean afterDeath) {
+        var fixture = boot(new Entry(new Act("HCZ2", 1, 1), "tails", WidescreenAspect.NATIVE_4_3, "off"));
+        var level = GameServices.level();
+        level.getCheckpointState().restoreFromSaved(0x35B0, 0x03E8, 0x3510, 0x0380, 1);
+        // Load_Starpost_Settings restores raw Saved Y (sonic3k.asm:61800-61860).
+        if (afterDeath) {
+            fixture.sprite().setDead(true);
+            level.restartCurrentLevelFromCheckpointAfterDeath();
+        } else {
+            level.loadCurrentLevel();
+        }
+        assertEquals(0x35B0, fixture.sprite().getCentreX());
+        assertEquals(0x03EC, fixture.sprite().getCentreY());
+    }
+
+    @Test
+    void soloTailsHczBonusReturnMatchesNativePostPlusFour() throws IOException {
+        var fixture = boot(new Entry(new Act("HCZ2", 1, 1), "tails", WidescreenAspect.NATIVE_4_3, "off"));
+        var level = GameServices.level();
+        var saved = new BonusStageState(0x0101, 0x0101, 0, 0, 1, 0, 0, 0,
+                0x35B0, 0x03E8, 0x3510, 0x0380, (byte) 12, (byte) 13, 0x0400, 0L);
+        // Native solo Tails hcz_3 starts at $35B0,$03EC after the gumball return.
+        new BonusStageTransitionCoordinator().prepareReturnLoad(() -> level, saved);
+        assertTrue(level.isBonusStageReturn());
+        level.loadZoneAndAct(1, 1);
+        assertEquals(0x35B0, fixture.sprite().getCentreX());
+        assertEquals(0x03EC, fixture.sprite().getCentreY());
+    }
+
+    @Test
+    void soloTailsKeepsExplicitSceneSpawnY() {
+        var fixture = boot(new Entry(new Act("MHZ1", 7, 0), "tails", WidescreenAspect.NATIVE_4_3, "off"));
+        var level = GameServices.level();
+        LevelSceneActAccess.prepareSpawn(level, OptionalInt.empty(), OptionalInt.of(1292));
+        level.loadCurrentLevel();
+        assertEquals(1292, fixture.sprite().getCentreY());
+    }
+
     private HeadlessTestFixture boot(Entry row) {
         config.clearSessionOverrides();
         // Apply the actual supported menu profile. No raw width, position, counters,
@@ -257,7 +313,8 @@ class TestS3kCanonicalEntryLifecycle {
         // set Tails' alternate starting point and the four-pixel spawn adjustment.
         assertEquals(iczTails ? 0x3780 : rom.read16BitAddr(address),
                 main.getCentreX() & 0xFFFF, "ROM start X");
-        int expectedY = iczArrival ? 0x660 : iczTails ? 0x1E4 : rom.read16BitAddr(address + 2);
+        int tableY = rom.read16BitAddr(address + 2) + (row.main().equals("tails") ? 4 : 0);
+        int expectedY = iczArrival ? 0x660 : iczTails ? 0x1E4 : tableY;
         assertEquals(expectedY, main.getCentreY() & 0xFFFF, "ROM start Y / native ScreenInit override");
     }
 
