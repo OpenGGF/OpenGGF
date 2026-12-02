@@ -179,6 +179,25 @@ class TestS2ReplayBootstrapTailsFrame0 {
         return spriteManager.getRegisteredSidekicks().getFirst();
     }
 
+    @Test
+    void retainedLevelBindsTheNewRosterToNativeSpeedWords() throws Exception {
+        var config = com.openggf.configuration.SonicConfigurationService.getInstance();
+        config.setConfigValue(com.openggf.configuration.SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setConfigValue(com.openggf.configuration.SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+        SharedLevel shared = SharedLevel.load(SonicGame.SONIC_2, Sonic2ZoneConstants.ZONE_CNZ, 0);
+        try {
+            var player = HeadlessTestFixture.builder().withSharedLevel(shared).build().sprite();
+            assertEquals(0xC, com.openggf.sprites.playable.PlayableSpriteInternalAccess.nativeAccelerationWord(player));
+            player.getSuperStateController().debugActivate();
+            assertEquals(0x30, player.getRunAccel());
+            player.giveSpeedShoes();
+            assertEquals(0x18, player.getRunAccel());
+            assertEquals(0xC00, player.getMax());
+        } finally {
+            shared.dispose();
+        }
+    }
+
     private static Path firstBk2(Path traceDir) throws Exception {
         try (var files = Files.list(traceDir)) {
             return files

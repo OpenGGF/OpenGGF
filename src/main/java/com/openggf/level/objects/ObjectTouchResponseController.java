@@ -747,9 +747,9 @@ final class ObjectTouchResponseController {
 
     /**
      * Unified multi-region touch check for both player and sidekick.
-     * Each region is checked separately; if any overlaps, the object is treated as
-     * overlapping with the first matching region's collision flags applied.
-     * One hit per object per frame is sufficient — returns after first overlapping region.
+     * Regions are checked in order using their own collision flags. The first
+     * ordinary overlap consumes the scan. Native supplemental hurt checks
+     * return to the next region.
      */
     private boolean processMultiRegionTouch(PlayableEntity player,
             int playerX, int playerY, int playerHeight,
@@ -835,7 +835,10 @@ final class ObjectTouchResponseController {
                     handleTouchResponse(player, instance, listener, result, profile, region.y());
                 }
             }
-            // ROM parity: ReactToItem ALWAYS exits on first overlap, even
+            if (category == TouchCategory.HURT && instance instanceof SupplementalHurtTouchRegions) {
+                continue;
+            }
+            // ROM parity: the ordinary region scan exits on first overlap, even
             // when the response is edge-trigger suppressed. Match the
             // single-region break-on-first-overlap behaviour.
             //

@@ -2,6 +2,7 @@ package com.openggf.sprites.playable;
 
 import com.openggf.tests.TestEnvironment;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.GameServices;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.PlayableEntity;
@@ -1993,6 +1994,7 @@ class TestSidekickCpuDespawnParity {
         tails.setGSpeed((short) 0);
         tails.setSpindash(false);
         tails.setPinballMode(false);
+        tails.setAnimationId(tails.resolveAnimationId(CanonicalAnimation.DUCK));
         tails.setRenderFlagOnScreen(false);
 
         sonic.setCentreX((short) 0x0200);
@@ -2006,9 +2008,13 @@ class TestSidekickCpuDespawnParity {
         assertEquals(SidekickCpuController.State.SPAWNING, controller.getState(),
                 "TailsCPU_CheckDespawn's timeout branch writes routine=2 via TailsCPU_Despawn");
         assertEquals((short) 0x4000, tails.getCentreX());
+        assertEquals(Direction.LEFT, tails.getDirection(),
+                "PANIC compares the warped X against Sonic's X");
         assertEquals(AbstractPlayableSprite.INPUT_DOWN, controller.getDiagnosticGeneratedHeldInput(),
                 "TailsCPU_Panic calls CheckDespawn with bsr; after TailsCPU_Despawn returns, "
                         + "the PANIC body still writes DOWN to Ctrl_2_Logical");
+        assertEquals(AbstractPlayableSprite.INPUT_DOWN, controller.getDiagnosticGeneratedPressedInput(),
+                "The marker has already set anim to Fly, so PANIC does not press jump");
     }
 
     @Test

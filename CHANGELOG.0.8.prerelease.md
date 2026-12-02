@@ -101,6 +101,26 @@ under the matching area heading; see the
 - **Sonic 2 Spiker** initializes before starting its patrol, preserving the
   original timing of drill throws and player contact.
 
+- **Sonic 2** Tails finishes the panic routine after warping offscreen.
+  Egg Prison body collisions use the native screen-edge visibility check,
+  and the Hill Top boss preserves the original timing of its ascent and
+  flamethrower hover.
+
+- **Sonic 2** keeps Hill Top's rising lava active during the earthquake
+  and reproduces the interrupted Super transformation that can occur after
+  the HUD timer stops in REV00 and REV01.
+
+- **Sonic 2 monitors** use the cartridge's edge threshold when a player
+  balances on top. A rolling player stays grounded when breaking a monitor
+  after leaving its solid contact.
+
+- **Sonic 2 moving crates** keep their riders in place while the cartridge's
+  visibility check skips a carry step.
+
+- **Sonic 2** leaves the CPU sidekick slot empty in Sky Chase, Wing Fortress,
+  and Death Egg. The selected team returns when a later level supports it.
+  Retrying Sky Chase resets the Tornado's direction and vertical scroll.
+
 - Preserve the native title-card owner and its four child slots during cold
   Sonic 3 & Knuckles starts that omit the title presentation.
 
@@ -501,6 +521,10 @@ under the matching area heading; see the
   original display orientation. The drawbridge skips edge balancing for
   riders, matching the cartridge. Swinging platforms use the same contact
   height when a player lands and while they ride.
+  The Act 2 boss completes its setup before
+  starting its descent, matching when the cartridge first allows contact.
+  Its drill checks return to the vehicle body check, so invulnerable Sonic
+  can still hit the body when he overlaps a drill.
 
 - **Sonic 2 Chemical Plant Act 2:** the visible water surface and underwater
   palette split now bob at the same height where Sonic enters the water.
@@ -1305,6 +1329,12 @@ under the matching area heading; see the
   emerald count into the level so Super transformations can occur on cue.
 
 - Stageplay routes can qualify a single hit or a named hit phase on a target.
+
+- Sonic 2 checkpoint replays use the ROM-loaded star post to place Tails
+  before the opening terrain adjustment.
+
+- Sonic 2 replay tests that reuse a loaded level initialize the new players’
+  native speed constants, preserving speed-shoes behavior during Super.
 
 - Sonic CD trace tooling can record consecutive stage programs from one native
   BK2 and compare their boundaries against the engine's production campaign

@@ -3241,3 +3241,53 @@ nearest-player throw targeting and scalar rewind with focused tests. The
 cover the recovered HTZ1 contact and the unchanged HTZ2 comparison. Inherited
 gaps include the later campaign transformations, route completion and the
 wider team, donor and viewport matrix.
+
+S2 Aquatic Ruin Act 2 and Hill Top Act 2 coverage now includes an Egg Prison
+body render-edge check at native width and a boss ascent-to-hover trajectory
+check alongside the existing object graph rewind cases. The
+[standalone segment comparisons](trace-frontier-log.md#2026-12-01--s2-panic-despawn-capsule-visibility-and-htz-hover)
+measure the observed Sonic and Tails route. Wider viewport, donor, team and
+continuous campaign coverage remain open.
+
+The [Hill Top Act 1 matrix](../architecture/validation/levels/s2-htz1-sonic.md)
+records the rising-lava range and contact checks. The
+[Hill Top replays](trace-frontier-log.md#2026-12-01--s2-stopped-timer-transformation-and-rising-lava-lifetime)
+also cover the Act 2 capsule's interrupted Super transformation. The
+focused Super test exercises the retained control lock through the
+native animation script's transition to Walk.
+
+The [Mystic Cave Act 1 continuous replay](trace-frontier-log.md#2026-12-01--s2-monitor-balance-in-the-continuous-mystic-cave-route)
+and the focused Super Sonic monitor test cover the original monitor edge
+threshold. The focused test checks both sides of that threshold through
+ordinary player dispatch. The MCZ2 transition and the wider viewport, donor
+and team matrix remain open.
+
+The [Mystic Cave crate carry check](trace-frontier-log.md#2026-12-01--s2-obj6a-render-bit-and-rider-carry)
+covers skipped and resumed carry at the lower screen boundary. The focused
+run includes the crate graph rewind, native display and MTZ object profile
+checks. The MCZ2 transition and the broader viewport, donor and team matrix
+remain open.
+
+The [Mystic Cave monitor break check](trace-frontier-log.md#2026-12-01--s2-monitor-break-reads-live-contact)
+covers active and departed standing and pushing contacts in the real object
+manager, native Player 2 contact release, and monitor rewind. That checkpoint
+verified the continuous comparison through MCZ1 and entry into MCZ2.
+
+The [Mystic Cave Act 2 boss dispatch check](trace-frontier-log.md#2026-12-02--s2-obj57-initial-dispatch-in-the-continuous-mystic-cave-route)
+covers the allocated and initialized phases, rewind on both sides of the
+first dispatch, and the first fractional descent step. The continuous
+Sonic and Tails route now reaches Oil Ocean Act 1 using the published
+spike and drawbridge fixes. The follow-up
+[drill and body checks](trace-frontier-log.md#2026-12-02--s2-obj57-drill-checks-return-to-the-body-check)
+cover the body hit and the next-slot scan after a drill-only overlap.
+With the published oil-landing and monitor changes, the same continuous
+run matches Mystic Cave Act 2 and Oil Ocean Act 1 through the load into
+Oil Ocean Act 2. The Act 2 exit and the wider viewport, donor and team
+matrix remain open.
+
+S2 Hill Top Act 2's boss hover coverage includes the initialization pass and
+the paused cosine during the flamethrower allocation attempt. The
+[stock level-select and complete-emerald replay checks](trace-frontier-log.md#2026-12-02--s2-hill-top-boss-hover-dispatch)
+exercise distinct contact timings. The existing boss graph rewind tests
+cover the parent and hazard links. Broader viewport, team and donor
+coverage remains open.

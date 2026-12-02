@@ -8,6 +8,7 @@ import com.openggf.graphics.GLCommand;
 import org.mockito.Mockito;
 import com.openggf.game.DamageCause;
 import com.openggf.game.rules.GameRules;
+import com.openggf.game.sonic2.objects.bosses.Sonic2MCZBossInstance;
 import com.openggf.game.sonic3k.objects.AizEndBossInstance;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -1227,6 +1228,62 @@ public class TestTouchResponseManager {
 
         assertFalse(spikes.wasTouched,
                 "S1 ReactToItem gates multi-region touch on obRender bit 7 just like single-region touch");
+    }
+
+    @Test
+    void mczBossDrillCheckStillAllowsVehicleHit() {
+        when(player.getGameRules()).thenReturn(GameRules.SONIC_2);
+        when(player.getCentreX()).thenReturn((short) 181);
+        when(player.getYRadius()).thenReturn((short) 14);
+        when(player.getAnimationId()).thenReturn(ObjectManager.ANIM_ROLL);
+        when(player.getRolling()).thenReturn(true);
+        when(player.getInvulnerable()).thenReturn(true);
+        when(player.getXSpeed()).thenReturn((short) -0x01D7);
+        when(player.getYSpeed()).thenReturn((short) 0x0070);
+        setupTableSize(4, 4, 16);
+        setupTableSize(0x0F, 24, 24);
+
+        Sonic2MCZBossInstance boss = placeMczBossForTouch();
+        objectManager.update(0, player, List.of(), 1);
+
+        assertEquals(7, boss.getCollisionProperty(),
+                "The vehicle body remains attackable after the overlapping drill check");
+        verify(player).setXSpeed((short) 0x01D7);
+        verify(player).setYSpeed((short) -0x0070);
+    }
+
+    @Test
+    void mczBossDrillOnlyOverlapDoesNotConsumeTheObjectScan() {
+        when(player.getGameRules()).thenReturn(GameRules.SONIC_2);
+        when(player.getCentreX()).thenReturn((short) 181);
+        when(player.getCentreY()).thenReturn((short) 100);
+        when(player.getYRadius()).thenReturn((short) 14);
+        when(player.getAnimationId()).thenReturn(ObjectManager.ANIM_ROLL);
+        when(player.getRolling()).thenReturn(true);
+        when(player.getInvulnerable()).thenReturn(true);
+        setupTableSize(4, 4, 16);
+        setupTableSize(0x0F, 24, 24);
+        setupTableSize(8, 8, 8);
+        Sonic2MCZBossInstance boss = placeMczBossForTouch();
+        MockAttackableEnemy nextObject = new MockAttackableEnemy(181, 100, 0x08);
+        objectManager.addDynamicObject(nextObject);
+
+        objectManager.update(0, player, List.of(), 1);
+
+        assertEquals(8, boss.getCollisionProperty(), "The player misses the body");
+        assertTrue(nextObject.wasAttacked, "The scanner reaches the slot after the boss");
+    }
+
+    private Sonic2MCZBossInstance placeMczBossForTouch() {
+        Sonic2MCZBossInstance boss = new Sonic2MCZBossInstance(
+                new ObjectSpawn(160, 136, 0x57, 0, 0, false, 136));
+        objectManager.addDynamicObject(boss);
+        boss.update(0, null);
+        boss.getState().x = 160;
+        boss.getState().y = 136;
+        boss.getState().xFixed = 160 << 16;
+        boss.getState().yFixed = 136 << 16;
+        return boss;
     }
 
     @Test

@@ -81,6 +81,7 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
     // SolidObject parameters for body (loc_3F278): d1=$2B, d2=$18, d3=$18
     private static final int BODY_HALF_WIDTH = 0x2B;  // 43 pixels
     private static final int BODY_HALF_HEIGHT = 0x18; // 24 pixels
+    private static final int BODY_RENDER_HALF_WIDTH = 0x20;
 
     // SolidObject parameters for button (loc_3F354): d1=$1B, d2=8, d3=8
     private static final int BUTTON_HALF_WIDTH = 0x1B;  // 27 pixels
@@ -485,10 +486,11 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
     }
 
     @Override
-    public int getBalanceWidthPixels() {
-        // Obj3E_ObjLoadData stores width_pixels=$20 for the body. The separate
-        // SolidObject call expands only collision d1 to $2B.
-        return 0x20;
+    public int getOnScreenHalfWidth() {
+        // Obj3E_ObjLoadData (s2.asm:84951-84955) stores width_pixels=$20.
+        // BuildSprites uses that width for the bit SolidObject reads on its
+        // next pass. The separate collision width d1 is $2B.
+        return BODY_RENDER_HALF_WIDTH;
     }
 
     @Override
@@ -937,7 +939,7 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
     // loc_3F228 (s2.asm:84973-84988): no Adjust2PArtPointer; body, button and lock have actual SSTs.
     @Override public ObjectSlot nativeDisplaySlot() {
         return isDestroyed() ? null : new ObjectSlot(0x3E,0x84,spawn.x()&0xFFFF,spawn.y()&0xFFFF,
-                32,0,new Mapping(0x3F436,bodyAnimFrame),0x2680,null);
+                BODY_RENDER_HALF_WIDTH,0,new Mapping(0x3F436,bodyAnimFrame),0x2680,null);
     }
 
 }
