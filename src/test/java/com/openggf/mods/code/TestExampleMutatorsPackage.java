@@ -47,6 +47,35 @@ class TestExampleMutatorsPackage {
         source.setAccessible(true);
         return unwrapOwned(source.get(handler));
     }
+
+    @Test
+    void cdDiscCaptureAppliesStartingRingsAndNoRings() throws Exception {
+        com.openggf.game.soniccd.CdTestMedia.usaCue();
+        var jar = com.openggf.tests.ExampleMutatorsPackage.build(temp);
+        assertEquals(37, cdCaptureRings(jar, false));
+        assertEquals(0, cdCaptureRings(jar, true), "No Rings takes precedence over a starting grant");
+    }
+
+    private int cdCaptureRings(Path jar, boolean noRings) throws Exception {
+        var args = new ArrayList<>(List.of("--game", "scd", "--zone", "ppz", "--act", "1",
+                "--mod", jar.toString(), "--mutator", "start-rings:rings=37",
+                "--no-video", "--out-dir", temp.resolve(noRings ? "no-rings" : "rings").toString()));
+        if (noRings) {
+            args.addAll(List.of("--mutator", "no-rings", "--frames", "210", "--capture-from", "209"));
+        } else {
+            var inputs = com.openggf.tools.InputLogAuthorTool.author(
+                    "120 -; 1 A; 300 -", temp.resolve("lab-start.txt"), "Sonic CD");
+            args.addAll(List.of("--title-screen", "--input", inputs.output().toString(), "--capture-from", "420"));
+        }
+        var capture = com.openggf.tools.GameplayCaptureTool.run(
+                com.openggf.tools.GameplayCaptureTool.Arguments.parse(args.toArray(String[]::new)));
+        var rows = Files.readAllLines(capture.stateCsv());
+        var columns = List.of(rows.getFirst().split(","));
+        var last = rows.getLast().split(",");
+        assertEquals("LEVEL", last[columns.indexOf("mode")]);
+        return Integer.parseInt(last[columns.indexOf("rings")]);
+    }
+
     @Test void sourceBuildsPackagesAndRegistersRomOnlyBoundedPolicies() throws Exception {
         var packagePath = com.openggf.tests.ExampleMutatorsPackage.build(temp);
         var classes = temp.resolve("classes");
@@ -61,20 +90,17 @@ class TestExampleMutatorsPackage {
                     "example-mutators:homing-attack","example-mutators:beta-flight","example-mutators:start-rings","example-mutators:start-time",
                     "example-mutators:start-score","example-mutators:start-lives",
                     "example-mutators:hungry-for-rings"),plan.mutators().keySet());
-            assertEquals(3,plan.explicitPatches().size());assertTrue(plan.objectFactories().isEmpty());
+            assertEquals(4,plan.explicitPatches().size());assertTrue(plan.objectFactories().isEmpty());
             assertEquals(List.of("s1","s2","s3k","scd"),plan.stockScenePlans().stream().map(ModRegistrationPlan::baseGameId).toList());
             for(var game:plan.stockScenePlans()) {
                 assertEquals(plan.mutators(),game.mutators());
-                if ("scd".equals(game.baseGameId())) {
-                    assertTrue(game.explicitPatches().isEmpty(), "cartridge-only Lab patches must not leak into CD");
-                    continue;
-                }
                 assertEquals(1,game.explicitPatches().size());
                 assertEquals(game.baseGameId(),game.explicitPatches().getFirst().baseGameId());
                 assertEquals(plan.mutators(),game.mutators());
                 com.openggf.game.GameModule nativeModule=switch(game.baseGameId()) {
                     case "s1" -> new com.openggf.game.sonic1.Sonic1GameModule();
                     case "s2" -> new com.openggf.game.sonic2.Sonic2GameModule();
+                    case "scd" -> new com.openggf.game.soniccd.SonicCdGameModule();
                     default -> new com.openggf.game.sonic3k.Sonic3kGameModule();
                 };
                 var config = GameServices.configuration();
@@ -110,9 +136,9 @@ class TestExampleMutatorsPackage {
 
                 config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE,"tails");
                 var declined=DevelopmentPatchLoader.fromJar(packagePath).apply(nativeModule);
-                if (nativeModule.getGameId().code().equals("s1")) {
+                if (nativeModule.getGameId() == GameId.S1 || nativeModule.getGameId() == GameId.SCD) {
                     assertSame(nativeModule.getTitleScreenProvider(),declined.getTitleScreenProvider(),
-                            "S1 has no native Tails art");
+                            "This host has no native Tails art");
                 } else {
                     GameModuleRegistry.setCurrent(declined);
                     SessionManager.openGameplaySession(nativeModule,declined,null);

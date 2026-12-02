@@ -1,5 +1,7 @@
 package com.openggf.tools;
 
+import com.openggf.game.GameMode;
+
 import com.openggf.capture.FfmpegEncoder;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.Bk2Movie;
@@ -76,10 +78,8 @@ public final class GameplayCaptureTool {
         com.openggf.game.GameModule hostedModule = HostedTraceCapture.hostedModule(arguments.game());
         com.openggf.game.internal.HostedGameMedia hostedMedia = hostedModule == null ? null
                 : com.openggf.game.internal.HostedGameMedia.of(hostedModule);
-        if (hostedMedia != null && (arguments.rom() != null || arguments.nativePcm()
-                || arguments.mod() != null)) {
-            throw new IllegalArgumentException(arguments.game() + " is hosted from its media: --rom, --native-pcm, "
-                    + "--mod do not apply");
+        if (hostedMedia != null && (arguments.rom() != null || arguments.nativePcm())) {
+            throw new IllegalArgumentException(arguments.game() + " is hosted from its media: --rom and --native-pcm do not apply");
         }
         Path romPath = hostedMedia != null ? null : arguments.rom() != null ? arguments.rom()
                 : TraceToolRomLocations.resolve(arguments.game(), GameServices.configuration(), Path.of(""));
@@ -144,7 +144,8 @@ public final class GameplayCaptureTool {
             }
             if (hostedSource != null) session.boot(hostedSource, hostedModule, zone, act, settings);
             else session.boot(romPath, zone, act, settings);
-            if (!arguments.mutators().isEmpty()) session.verifyRequestedMutators();
+            boolean verifyAfterTitleStart = arguments.titleScreen() && !arguments.mutators().isEmpty();
+            if (!verifyAfterTitleStart && !arguments.mutators().isEmpty()) session.verifyRequestedMutators();
             if (arguments.timerFrames() != null) session.declareTimer(arguments.timerFrames());
             if (nativePcm != null) nativePcm.endBoot();
             var audio = GameServices.audio();
@@ -169,6 +170,10 @@ public final class GameplayCaptureTool {
                     if (arguments.rewindPlan().active()) session.holdLiveRewind(arguments.rewindPlan().heldAt(frame));
                     if (presentationInput == null) session.step(input);
                     else session.stepPresentation(input, presentationInput);
+                    if (verifyAfterTitleStart && session.loop().getCurrentGameMode() == GameMode.LEVEL) {
+                        session.verifyRequestedMutators();
+                        verifyAfterTitleStart = false;
+                    }
                     if (arguments.audio()) {
                         if (presentationInput == null) session.loop().presentOuterFrame(false, false);
                         else com.openggf.Engine.presentOuterAudioFrame(session.loop(), false, false);
@@ -212,6 +217,7 @@ public final class GameplayCaptureTool {
                     }
                 }
             }
+            if (verifyAfterTitleStart) session.verifyRequestedMutators();
             if (arguments.audio()) {
                 Path raw=outDir.resolve("audio.pcm");
                 var format=new javax.sound.sampled.AudioFormat(sampleRate,16,2,true,false);

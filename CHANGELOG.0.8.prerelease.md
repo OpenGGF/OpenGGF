@@ -16,6 +16,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Mutator Lab for Sonic CD** opens on the verified USA disc and starts a fresh
+  Palmtree Panic run. It exposes ordinary-level pacing, player presentation,
+  gravity, starting counters, hunger and ring or monitor filters. The monitor
+  filter preserves time posts and CD-specific monitor contents.
+
 - **Game Speed smoothing:** Enable Display Interpolation to smooth motion at
   fractional Game Speed settings in levels, including at 60 Hz and under vsync.
   At 25% in NTSC, motion can trail the latest tick by up to about 67 ms.
