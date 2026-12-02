@@ -422,19 +422,11 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
         if (currentlyRidingThisMonitor) {
             return true;
         }
-        if (player.getAnimationId() == Sonic2AnimationIds.ROLL.id()
-                && hasNearbyOozLauncherResidueSource(player)) {
-            // Obj3D's off-screen release clears obj_control/on_object but does
-            // not write anim (docs/s2disasm/s2.asm:51159-51170). In the OOZ1
-            // monitor route, the ROM anim byte has already returned to Walk
-            // before Obj26 samples it, while the engine can still carry Obj3D's
-            // object-written Roll for the same airborne release. Treat only that
-            // live Obj3D release residue as the non-roll anim byte Obj26 sees;
-            // ordinary rolling jumps and LauncherBall captures still use Roll.
-            player.setAnimationId(Sonic2AnimationIds.WALK);
-            return true;
-        }
-        return player.getAnimationId() != Sonic2AnimationIds.ROLL.id();
+        // SolidObject_Monitor_Sonic (s2.asm:25617-25622) samples anim.
+        // Keep the existing launcher contact admission local to this predicate.
+        // An actual landing publishes its pose through the floor reset.
+        return player.getAnimationId() != Sonic2AnimationIds.ROLL.id()
+                || hasNearbyOozLauncherResidueSource(player);
     }
 
     private boolean hasNearbyOozLauncherResidueSource(AbstractPlayableSprite player) {

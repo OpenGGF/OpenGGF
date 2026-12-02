@@ -38,6 +38,21 @@ public final class Kis2PhysicsProvider implements PhysicsProvider, com.openggf.g
     }
 
     @Override
+    public boolean allowsGlideMovement(AbstractPlayableSprite player) {
+        // Obj01_Modes (docs/kis2disasm/s2.asm:37853-37889) selects the status mode
+        // first. Only Obj01_MdAir tests double_jump_flag (38126-38135). Obj01_MdJump
+        // (39042-39053) runs ordinary air control even after Obj84 forces a roll.
+        return player.getAir() && !player.getRolling();
+    }
+
+    @Override
+    public boolean wallGrabLedgeUsesTopSolidity() {
+        // Knuckles_BeginClimb.checkFloorCommon calls ChkFloorEdge_Part3
+        // (docs/kis2disasm/s2.asm:38327-38338, 47293-47307), which reloads d5.
+        return true;
+    }
+
+    @Override
     public boolean alwaysCapsAirSpeed(com.openggf.sprites.playable.AbstractPlayableSprite player) {
         // KiS2 c336fede Sonic_ChgJumpDir :39763-39796 retains the stock cap in demos.
         return demoMode.getAsBoolean();

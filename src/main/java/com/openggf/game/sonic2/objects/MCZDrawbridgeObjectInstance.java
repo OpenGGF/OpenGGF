@@ -193,6 +193,12 @@ public class MCZDrawbridgeObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public int getOutOfRangeReferenceX() {
+        // loc_2A1B4 (s2.asm:57176-57194) retires both slots against objoff_30.
+        return originalX;
+    }
+
+    @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if (isDestroyed()) {

@@ -38,22 +38,36 @@ public class TestOilSurfaceManager {
     }
 
     @Test
-    public void keepsOilSupportWhenAirFlagTemporarilySet() {
+    public void airborneRiderReleasesOilSupportWithZeroVerticalSpeed() {
         landOnOilSurface();
         assertTrue(manager.isStandingOnOil());
 
-        // Simulate movement step clearing support before oil update.
-        sprite.setAir(true);
         sprite.setOnObject(false);
-        sprite.setYSpeed((short) 0x20);
+        sprite.setAir(true);
+        int centreY = sprite.getCentreY();
         int before = manager.getSubmersion();
 
-        manager.update(sprite);
+        manager.updateSurface(sprite);
+
+        assertFalse(manager.isStandingOnOil());
+        assertTrue(sprite.getAir());
+        assertFalse(sprite.isOnObject());
+        assertEquals(centreY, sprite.getCentreY());
+        assertEquals(before - 1, manager.getSubmersion());
+    }
+
+    @Test
+    void continuedOilCarryPreservesThePlayersClearedOnObjectBit() {
+        landOnOilSurface();
+        sprite.setOnObject(false);
+
+        manager.updateSurface(sprite);
 
         assertTrue(manager.isStandingOnOil());
         assertFalse(sprite.getAir());
-        assertTrue(sprite.isOnObject());
-        assertEquals(before - 1, manager.getSubmersion());
+        assertFalse(sprite.isOnObject());
+        assertEquals(Sonic2Constants.OIL_SURFACE_Y - manager.getSubmersion() - sprite.getYRadius(),
+                sprite.getCentreY());
     }
 
     @Test

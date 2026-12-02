@@ -383,6 +383,11 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.internal.StageRingTouchOrder.class) {
+            // TouchResponse (s2.asm:85174-85185) and the lock-on TouchResponse
+            // (docs/kis2disasm/s2.asm:88424-88434) call Touch_Rings first.
+            return type.cast(com.openggf.game.internal.StageRingTouchOrder.BEFORE_OBJECTS);
+        }
         if (type == LevelDebugPlacementProvider.class) return type.cast(levelDebugPlacement);
         if (type == com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class) {
             // RunObjects (s2.asm:29805-29822) checks the primary routine before

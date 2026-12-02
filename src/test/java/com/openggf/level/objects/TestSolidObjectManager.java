@@ -16,9 +16,11 @@ import com.openggf.game.solid.PlayerSolidContactResult;
 import com.openggf.game.solid.SolidExecutionRegistry;
 import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.objects.EggPrisonObjectInstance;
 import com.openggf.game.sonic2.objects.MTZPlatformObjectInstance;
 import com.openggf.game.sonic2.objects.badniks.TurtloidBadnikInstance;
+import com.openggf.game.sonic2.objects.OOZPoppingPlatformObjectInstance;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
@@ -750,6 +752,30 @@ public class TestSolidObjectManager {
             assertFalse(player.getPushing(), "SolidObject_TestClearPush consumes the retained Obj6B bit");
             assertFalse(manager.hasObjectPushingBit(player));
         }
+    }
+
+    @Test
+    void oozPoppingLidSetsPushAtGroundedSquashEdgeWhileMovingAway() {
+        AbstractObjectInstance lid = new OOZPoppingPlatformObjectInstance(
+                new ObjectSpawn(100, 100, Sonic2ObjectIds.OOZ_POPPING_PLATFORM, 1, 0, false, 0), "OOZPoppingPform");
+        ObjectManager manager = buildManager(lid);
+        lid.snapshotPreUpdatePosition();
+        lid.captureNativeDisplayVisibility(true);
+        var player = new TestPlayableSprite((short) 0, (short) 0);
+        player.useGameRules(GameRules.SONIC_2);
+        player.setCentreX((short) 79);
+        player.setCentreY((short) 116);
+        player.setAir(false);
+        player.setXSpeed((short) -0xD8);
+        player.setGSpeed((short) -0xD8);
+
+        runObjectPass(manager, player);
+
+        assertEquals(65, player.getCentreX());
+        assertEquals(-0xD8, player.getXSpeed());
+        assertEquals(-0xD8, player.getGSpeed());
+        assertTrue(player.getPushing());
+        assertTrue(manager.hasObjectPushingBit(player));
     }
 
     @Test

@@ -130104,3 +130104,682 @@ with zero skips. Stock HTZ2, complete-emerald HTZ1 and complete-emerald
 HTZ2 matched all 10,166, 7,535 and 8,460 rows respectively. The focused
 selection also covered boss touch response, children, arena exit, art
 and graph rewind.
+
+## 2026-12-01 — S2 late-zone object ownership
+
+Lane L6, `bugfix/ai-trace-s2-late-zones` over `25b0064323`. The ROM
+object passes explained six independent Sonic/Tails complete-emerald
+frontiers.
+
+- **MCZ2.** loc_2A1B4 (s2.asm:57176-57194) retires Obj81 against its
+  stored hinge at $0278. The lowered collision centre $02C0 kept both
+  engine slots occupied at frame 853 and shifted subsequent allocations.
+  The native broken monitor's ring icon eventually took an already-passed
+  slot and first rose on the next pass. Hinge-based retirement restores
+  that allocation order and removes the single early ten-ring award.
+- **OOZ1.** Obj1F's sub_10B36 (s2.asm:23832-23855) can clear Tails'
+  on-object status while Obj07 retains its own standing bit.
+  PlatformObject_SingleCharacter (s2.asm:35737-35755) releases any
+  airborne rider and MvSonicOnPtfm (s2.asm:35641-35662) limits continued
+  carry to position. At frame 229 Tails leaves the oil with zero vertical
+  speed, keeping Y at $0746.
+- **OOZ2.** loc_23F0A (s2.asm:50018-50039) tests both Obj43 travel
+  endpoints against the loader's coarse camera coordinate
+  (ObjectsManager_Main, s2.asm:33032-33036). Preserving the pair through
+  the correct object-window boundary keeps the earlier slot occupied.
+  This restores the horizontal fan's dispatch after the elevator at
+  frame 2882.
+- **MTZ2.** Obj67 uses the player's own object-control bits at capture
+  (loc_271D0, s2.asm:53475-53510) and release (loc_272EE, s2.asm:53570-53580).
+  Obj01_Control (s2.asm:36232-36237) can still read the physical pad, and
+  Sonic_RecordPos (s2.asm:36341-36354) stores it in the follower history.
+  Setting the global control lock from the tube had held Right at frame 743.
+  Tails consumed that input 16 rows later during his push response.
+- **MTZ3.** Obj6E_Init (s2.asm:55064-55087) uses subtype width $28 for
+  the platform in this replay. Sharing the native width with the
+  stopped-rider balance check preserves Wait at frame 336.
+- **DEZ1.** loc_3DC46 (s2.asm:83495-83497) writes the head's collision
+  property. The body publishes collision flags through ObjC7_InitCollision
+  (s2.asm:83958-83982) after the rise. The head now honours the body's
+  collision phase, avoiding an early bounce at frame 1748.
+
+| Segment | First comparison disagreement before | After | Grouped errors | Compared rows |
+| --- | --- | --- | ---: | ---: |
+| MCZ2 | 2319 rings 23/33 | 2811 X speed -$0328/-$0370 | 24,411 → 24,410 | 8,610 |
+| OOZ1 | 229 Tails Y $0746/$0747 | 450 art edge 1 owner Sonic/Tails | 23,935 → 23,190 | 11,557 |
+| OOZ2 | 2882 X $1445/$1448 | 4547 X speed -$0212/-$01CA | 9,846 → 9,844 | 8,591 |
+| MTZ2 | 759 Tails ground speed $0000/$000C | 2409 art edge 0 present true/false | 21,569 → 20,187 | 6,542 |
+| MTZ3 | 336 animation $05/$0C | 3502 X speed $009E/$0056 | 31,987 → 31,972 | 11,341 |
+| DEZ1 | 1748 Y speed $0588/-$0588 | Pass | 2,315 → 0 | 5,578 |
+
+The base for MCZ2, OOZ and MTZ2 was `25b0064323`. MTZ3 and DEZ1 used the full
+fleet comparison at `f875283ace`. The intervening runtime edits address
+the test route planner and two Mystic Cave objects absent from these
+two native traces. Every baseline and candidate reached the full gate.
+MCZ2, OOZ2, MTZ2, MTZ3 and DEZ1 add zero expanded field-row disagreements.
+MTZ2 removes 10,811.
+OOZ1 removes 34,334 and adds 10,252. Its first remaining divergence was
+already present at frame 450, when Sonic publishes mapping $2E and its art
+submission in the ROM. The engine still has $2D and submits Tails' art.
+The changed art counters add disagreements from frame 451. The first
+non-art addition is Tails' held input at 3901 during an existing
+later movement cascade.
+
+At frame 450, OilSlides still reads the previous neutral logical pad
+and retains Sonic's left-facing status. Sonic_Move (s2.asm:36551-36565)
+then takes the sliding branch before reading the newly held Right.
+The engine's direction prelude runs before its sliding branch, so
+it can write the MoveRight animation restart on a pass that skips
+the turn. This is the next OOZ1 candidate.
+
+The next MCZ2, OOZ2, MTZ2 and MTZ3 disagreements coincide with the native Super
+transition, as do the unchanged MCZ1 frame 2294 and MTZ1 frame 2106
+frontiers. The lane leaves the shared Emerald_count import to L5.
+
+The first command measured the initial object candidate with the optional
+slot-occupancy observer. The second uses the ordinary replay path to
+repeat Oil Ocean and measure spin-tube input.
+
+```sh
+OGGF_SLOT_PROBE=1 OGGF_SLOT_PROBE_FULL=1 OGGF_SLOT_PROBE_OUT="$PWD/target/l6-local-candidate-slots" \
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS2CompleteEmeraldsSeg19Mcz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg20Ooz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg21Ooz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg24Mtz3SegmentTraceReplay,TestS2CompleteEmeraldsSeg28Dez1SegmentTraceReplay,TestOilSurfaceManager,TestTasS2OilHops,TestTasS2OilMomentum,TestSonic2ChainResetOwners,TestOOZPlacedObjectGaps,TestSonic2ObjectBugFixes,TestDEZDeathEggRobot,TestS2DeathEggRobotGraphRewind' \
+  -Dopenggf.surefire.reports=target/l6-local-candidate-tests \
+  -Dopenggf.trace.reports=target/l6-local-candidate-traces test -B
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS2CompleteEmeraldsSeg20Ooz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg21Ooz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg23Mtz2SegmentTraceReplay,TestOilSurfaceManager,TestTasS2OilHops,TestTasS2OilMomentum,TestMTZSpinTubeObjectInstance,TestSonic2ChainResetOwners' \
+  -Dopenggf.surefire.reports=target/l6-oil-tube-tests \
+  -Dopenggf.trace.reports=target/l6-oil-tube-traces test -B
+```
+
+Both commands found the verified ROM. The first ran 165 checks including
+the five replays. The four remaining replay assertions and one incorrect
+oil-test expectation were its only failures. The second ran 36 checks,
+including all 12 oil tests and both spin-tube tests. Its three remaining
+replay assertions were the only failures. It reproduced the two OOZ
+comparison bodies exactly. Across the two commands, all 162 distinct
+focused tests passed after correcting the oil-test expectation. Both runs
+had zero skips and zero execution errors. The 70 object tests include the
+Metropolis cog camera regression. MTZ3 was measured before adding Obj67
+and needs a combined run with the spin-tube change and L5's importer.
+
+## 2026-12-01 — S2 Oil Ocean slide animation and composed Super frontiers
+
+Lane L6 over `8f4f435aa3`. At OOZ1 frame 450, OilSlides still reads the
+previous neutral logical word while Sonic faces left and coasts right.
+Sonic_Move (s2.asm:36551-36565) follows the sliding traction branch and
+skips the MoveRight write to `prev_anim` (s2.asm:36946-36952).
+Tails_Move has the same sliding branch (s2.asm:39673-39685). The engine
+now skips the facing-change prelude when ordinary direction handling is
+bypassed. The regression checks that changing the pad during a slide
+preserves the previous animation byte.
+
+The measured checkout was detached `ed3b5eb417` plus the two slide
+files. This is an exact source cherry-pick of L5 `f2453c2424` onto
+`8f4f435aa3`, with both frontier-log entries preserved. The lane commit
+carries just the slide change. At the OOZ1 frame-450 witness there are
+seven rings, below Sonic_CheckGoSuper's threshold of 50
+(s2.asm:37456-37462). The first six Super witnesses and the full MTZ3
+rerun use the carried count together with the previously delivered
+object fixes and spin-tube input change.
+
+| Segment | Previous first error | Composed first error | Grouped errors | Rows | Field-row disagreements removed / added |
+| --- | --- | --- | ---: | ---: | ---: |
+| MCZ1 | 2294 art edge 1 present | 3428 animation $06/$05 | 15,262 → 9,128 | 6,213 | 87,451 / 14,892 |
+| MCZ2 | 2811 X speed | 3117 animation $00/$14 | 24,410 → 16,821 | 8,610 | 140,350 / 30,783 |
+| OOZ1 | 450 art edge 1 owner | 2896 outstanding art transfers | 23,190 → 30,825 | 11,557 | 109,684 / 70,704 |
+| OOZ2 | 4547 X speed | 6078 Tails X speed $0000/$0200 | 9,844 → 4,485 | 8,591 | 107,942 / 5,053 |
+| MTZ1 | 2106 X speed | 7023 outstanding art transfers | 24,019 → 1,949 | 7,590 | 185,154 / 3,012 |
+| MTZ2 | 2409 art edge 0 present | 5282 Tails X fraction $5000/$0C00 | 20,187 → 4,242 | 6,542 | 139,041 / 10,770 |
+| MTZ3 | 3502 X speed | Pass | 31,972 → 0 | 11,341 | 259,660 / 0 |
+| DEZ1 | Pass | Pass | 0 → 0 | 5,578 | 0 / 0 |
+
+MCZ1 and MTZ1 use the fleet baseline `f875283ace`. The other
+comparison bodies come from the preceding L6 checkpoint's two runs.
+MTZ3 previously ran with the Obj6E change before the spin-tube change.
+All eight replays reach the same full row gates. OOZ1's first added
+frame-and-field pair is at frame 4732, which is the native Super
+transition. The expanded count falls by 38,980 even as the later
+disagreements split into more grouped spans.
+
+OOZ1's next disagreement follows the oil landing at frame 2895. Both
+builds still have mapping $65 on that landing row. On the next player
+dispatch the ROM selects Walk mapping $0F and submits it. The engine
+holds $65. Obj07 reaches Sonic_ResetOnFloor_Part3 through
+RideObject_SetRide, and that tail clears the tumble fields. The engine
+oil manager's landing path omits those fields. Check the live flip byte
+before qualifying that separate change.
+
+The next MCZ2 disagreement occurs after falling from the vine onto
+Obj6A. The raw animation changes from Hang2 to Walk in the ROM, while
+both builds retain the mapping from their earlier animation dispatch.
+SolidObject_Landed (s2.asm:35615-35627) calls RideObject_SetRide, whose
+airborne arrival calls the reset tail (s2.asm:36016-36030).
+Sonic_ResetOnFloor_Part3 (s2.asm:38142-38154) clears Hang2 to Walk
+even on a non-rolling landing.
+
+In MTZ2, Tails takes the engine despawn branch one row after landing on
+an Obj6C conveyor. The native CPU diagnostic already retains interaction
+ID $6C before the landing. On the preceding rows the engine's latch is
+zero. Follow the upstream interaction pointer and slot lifetime before
+changing TailsCPU_CheckDespawn (s2.asm:39409-39446).
+
+```sh
+OGGF_SLOT_PROBE=1 OGGF_SLOT_PROBE_FULL=1 OGGF_SLOT_PROBE_OUT="$PWD/target/l6-composed-super-slots" \
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS2CompleteEmeraldsSeg18Mcz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg19Mcz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg20Ooz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg21Ooz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg22Mtz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg23Mtz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg24Mtz3SegmentTraceReplay,TestS2CompleteEmeraldsSeg28Dez1SegmentTraceReplay,TestPlayableSpriteMovement,TestPlayableSpriteAnimation,TestOilSurfaceManager,TestMTZSpinTubeObjectInstance,TestSonic2ObjectBugFixes,TestTraceSegmentCarriedEmeraldCount,TestSonic2SuperSpeedConstantOwnership' \
+  -Dopenggf.surefire.reports=target/l6-composed-super-tests \
+  -Dopenggf.trace.reports=target/l6-composed-super-traces \
+  -Dtrace.context.diagnosticChars=full -Dtrace.context.diagnostics=all \
+  -Dtrace.context.rows=all -Dtrace.context.radius=24 test -B
+```
+
+The wrapper found the verified Sonic 2 ROM. Java 25 ran 341 tests.
+All 333 focused checks and two replays passed. Six replay comparison
+assertions remained, with zero skips or execution errors.
+
+## 2026-12-01 — S2 object landing resets and Metropolis slot reuse
+
+Lane L6 over `1c4dd28859`, measured on detached `a7c0bdced7` with the
+landing and object fixes and a read-only MTZ2 observer. The detached
+commit is the exact source cherry-pick of L5 `f2453c2424`. The lane
+commit contains the four runtime fixes and their regression tests.
+
+- **MCZ2.** Sonic lands on Obj6A after releasing a vine. Native
+  SolidObject_Landed (s2.asm:35615-35627) and RideObject_SetRide
+  (s2.asm:36016-36030) reach the stock floor reset. The Sonic and Tails
+  reset tails (s2.asm:38142-38154,41033-41052) replace the raw Hang2
+  animation with Walk. This leaves the mapping already published
+  by that frame's player animation intact.
+- **OOZ1.** Obj07 lands Sonic on oil at frame 2895. The same reset
+  tails clear the fan tumble. The engine now clears that pose on
+  landing, and the following dispatch submits Walk mapping $0F.
+  The native Super transition is at frame 4732.
+- **MTZ2.** Obj68_Spike (s2.asm:53773-53782) uses the spike's
+  initial X in its range check. The slot now survives when the
+  extended tip crosses the right edge. Obj_GetOrientationToPlayer
+  (s2.asm:72962-72981) chooses the closer target by horizontal
+  distance. Selecting the closer Tails brings back the eight claw
+  allocations triggered by the Shellcracker's loc_3811C
+  (s2.asm:75716-75727). Together these reproduce the slot history
+  leading to the conveyor allocation in slot $25.
+
+The MTZ2 slot observer moves the first sampled occupancy discrepancy
+from 3486 to 4753, with 277 samples in each arm. The interaction
+observer shows the persisted slot $25 receiving Obj6C at gameplay
+counter $13FC. On Tails' return the native CPU snapshot reads the
+live conveyor ID $6C. Both the snapshot and the newly occupied ride
+are $6C when Tails lands in slot $28 at counter $1483. Retirement and
+nearest-player fixes account for the result through the existing
+TailsCPU_CheckDespawn compare (s2.asm:39409-39446).
+
+| Segment | Previous first mismatch | New first mismatch | Grouped errors | Compared rows |
+| --- | --- | --- | ---: | ---: |
+| MCZ2 | 3117 animation $00/$14 | 4012 art mapping $72/$C2 | 16,821 → 16,820 | 8,610 |
+| MTZ2 | 5282 Tails X fraction $5000/$0C00 | Pass | 4,242 → 0 | 6,542 |
+| OOZ1 | 2896 pending art | 3900 pending art | 30,825 → 28,053 | 11,557 |
+
+All seven replays reached their previous full gates with zero warnings.
+MCZ2, MTZ2 and OOZ1 removed 1, 25,283 and 8,341 frame-and-field
+disagreements respectively, with zero additions. MCZ1 and OOZ2
+reproduced their comparison results. MTZ3 and DEZ1 passed with
+11,341 and 5,578 compared rows. The recipe below reproduces the
+measurement with the temporary MTZ2 interaction observer installed.
+
+```sh
+OGGF_MTZ2_INTERACT_PROBE=1 OGGF_SLOT_PROBE=1 OGGF_SLOT_PROBE_FULL=1 \
+OGGF_SLOT_PROBE_OUT="$PWD/target/l6-landing-qualified-slots" \
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  '-Dtest=TestS2CompleteEmeraldsSeg18Mcz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg19Mcz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg20Ooz1SegmentTraceReplay,TestS2CompleteEmeraldsSeg21Ooz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg23Mtz2SegmentTraceReplay,TestS2CompleteEmeraldsSeg24Mtz3SegmentTraceReplay,TestS2CompleteEmeraldsSeg28Dez1SegmentTraceReplay,TestObjectSolidContactController,TestOilSurfaceManager,TestSonic2ObjectBugFixes,TestS2ConveyorNativePlayers,TestShellcrackerClawInstance,TestTasS2OilHops,TestTasS2OilMomentum' \
+  -Dopenggf.surefire.reports=target/l6-landing-qualified-tests \
+  -Dopenggf.trace.reports=target/l6-landing-qualified-traces \
+  -Dtrace.context.diagnosticChars=full -Dtrace.context.diagnostics=all \
+  -Dtrace.context.rows=all -Dtrace.context.radius=24 test -B
+```
+
+The wrapper found the verified Sonic 2 ROM. Java 25 ran 125 tests.
+All 118 focused tests passed, including the four new behavioral
+checks and the existing Metropolis cog regression. Three replays
+passed and four reported their remaining comparison assertions.
+There were zero execution errors or skips. The initial attempt
+stopped at a missing test import, which was corrected for this run.
+
+## 2026-12-01 — S2 spike balance, popping lid push and CPU death touch
+
+Lane L6 over `1d03d70db9` with the exact L5 `f2453c2424` cherry-pick
+at detached `453abbbadc`. The run also applies L5's stopped-timer Super
+source changes from `ee69fb947a`. Both dependencies were composed locally.
+
+- **MCZ2.** Obj36 at ($11C0,$07F0) has subtype $30. Obj36_Init
+  (s2.asm:29368-29377) sets its width byte to $40. The $0B allowance
+  belongs to the contact call in Obj36_Upright (s2.asm:29392-29402).
+  The stopped player at X=$11E1 remains inside the balance thresholds,
+  so the native Wait mapping is $72.
+- **OOZ1.** Obj33_Main (s2.asm:49732-49745) advances the lid before
+  calling SolidObject. Tails approaches its lower face with a
+  fourteen-pixel horizontal overlap and eleven-pixel vertical
+  overlap. SolidObject_Squash (s2.asm:35561-35569) routes him through
+  SolidObject_AtEdge (s2.asm:35433-35444), preserving his outward
+  velocity and setting Status_Push. Obj05_Main (s2.asm:41723-41765)
+  then sees the push bit and submits the $87 tail mapping.
+- **OOZ2.** The deferred Tails death fall owns the object routine at
+  frame 6078. The position advances to ($2946,$0299) with native
+  velocity (0,-$05E8). Obj02_Dead (s2.asm:41131-41137) continues
+  through position history, animation, DPLC and display. The
+  engine now preserves that dispatch through the playable touch gate.
+- **MTZ1.** L5's stopped-timer change lets Sonic enter the native
+  transformation and its immediate reversion at frame 7023. The HUD
+  timer gate at Sonic_CheckGoSuper (s2.asm:37456-37466) is conditional
+  on gameRevision >= 2. Sonic_Super (s2.asm:37506-37512) handles the
+  stopped timer in the retail REV01 control tail.
+
+| Segment | Previous first mismatch | New first mismatch | Grouped errors | Compared rows |
+| --- | --- | --- | ---: | ---: |
+| MCZ2 | 4012 art mapping $72/$C2 | 4464 Tails inertia $0098/$0363 | 16,820 → 16,787 | 8,610 |
+| OOZ1 | 3900 pending art | 8258 player animation $02/$00 | 28,053 → 12,773 | 11,557 |
+| OOZ2 | 6078 Tails X speed $0000/$0200 | 7371 Tails Y speed -$06F0/$06F0 | 4,485 → 3,669 | 8,591 |
+| MTZ1 | 7023 pending art | Pass with L5 | 1,949 → 0 | 7,590 |
+
+All eight replays reached their full comparison gates with zero trace
+warnings. MCZ1 reproduced its baseline. MTZ2, MTZ3 and DEZ1 passed.
+MCZ2 and MTZ1 removed 66 and 13,055 frame-and-field disagreements
+respectively, with zero additions. OOZ1 removed 104,953 and added
+3,729 after its new frontier. OOZ2 removed 7,585 and added 744 after
+its new frontier. The totals include art requests whose divergence
+continues through the affected suffix.
+
+The next MCZ2 disagreement is an early Tails landing on Obj81.
+The OOZ1 animation ID splits while the player mapping and status
+still match. In OOZ2 Tails retains both velocity components while the
+ROM reverses both next to the boss at matching positions.
+
+```sh
+segments=TestS2CompleteEmeraldsSeg
+tests="${segments}18Mcz1SegmentTraceReplay,${segments}19Mcz2SegmentTraceReplay"
+tests="$tests,${segments}20Ooz1SegmentTraceReplay,${segments}21Ooz2SegmentTraceReplay"
+tests="$tests,${segments}22Mtz1SegmentTraceReplay,${segments}23Mtz2SegmentTraceReplay"
+tests="$tests,${segments}24Mtz3SegmentTraceReplay,${segments}28Dez1SegmentTraceReplay"
+tests="$tests,TestSonic2ObjectBugFixes,TestSolidObjectManager,TestSidekickCpuDespawnParity"
+tests="$tests,TestOilSurfaceManager,TestOOZPlacedObjectGaps,TestSonic2SuperGlobalPalettePhase"
+tests="$tests,TestSonic2SuperTransformationStartEffects,TestTraceSegmentCarriedEmeraldCount"
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=$tests" \
+  -Dopenggf.surefire.reports=target/l6-lid-death-tests \
+  -Dopenggf.trace.reports=target/l6-lid-death-traces \
+  -Dtrace.context.diagnosticChars=full -Dtrace.context.diagnostics=all \
+  -Dtrace.context.rows=all -Dtrace.context.radius=24 test -B
+```
+
+The wrapper found the verified Sonic 2 ROM and ran Java 25. The full
+run reached eight replay gates. Four passed and four reached retained
+comparison assertions. In the focused checks, the first run exposed
+missing first-frame object and sensor setup in two new fixtures.
+The stopped-timer overlay also needed L5's matching palette test setup.
+With those setup changes the 272 focused cases passed across the
+original run and targeted reruns. Session 26709 verified the spike
+width, CPU death touch gate and four palette cases. Session 44803
+verified the lid through the real solid checkpoint. Both reruns had
+zero skips and execution errors in the passing cases.
+
+```sh
+tests='TestSonic2ObjectBugFixes#s2SpikesExposeNativeBalanceWidth'
+tests="$tests,TestSidekickCpuDespawnParity#s2DeferredCpuDeathFallSkipsThePlayableTouchPass"
+tests="$tests,TestSonic2SuperGlobalPalettePhase"
+python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=$tests" test -B
+python3 tools/testing/maven_queue.py --normal -Dmse=off \
+  '-Dtest=TestSolidObjectManager#oozPoppingLidSetsPushAtGroundedSquashEdgeWhileMovingAway' test -B
+```
+
+## 2026-12-02 — S2 Oil Ocean monitor contact and Mystic Cave drawbridge
+
+Lane L6 on detached `bc7d91f0b9` with L5's `f2453c2424` carried emerald
+count and the stopped-timer source and palette witness from `ee69fb947a`.
+The test composition also applies L7's Obj81 width hunk from `d76714201d`
+and L3's Obj55 motion and laser hunk from `bba2c9b94b`. The production and
+test diff against the detached base hashes to SHA-256
+`9b8513f756f9789480d070923ff13eb144be364a43530037d673040ee2f6df20`.
+
+In OOZ1 the airborne player passes the monitor's proximity gate while missing
+its solid contact box. `SolidObject_Monitor_Sonic` (s2.asm:25617-25622)
+samples the current animation. The existing launcher contact admission now
+leaves the animation write to the floor reset on a landing. The focused witness
+keeps the player airborne in Roll, and the adjacent landing witness still
+reaches Walk through the normal solid checkpoint.
+
+In MCZ2 Tails approaches Obj81 slot $25 at ($1529,$0668). `Obj81_Init`
+(s2.asm:57063-57071) seeds the $08 width, and `loc_2A154`
+(s2.asm:57141-57149) widens it to $40 when lowering completes. The native
+landing gate reads that byte while the broader collision check still runs.
+L7's published source supplies the width lifetime. L5 has the standalone
+comparison packet for the subsequent Obj57 contact.
+
+| Segment | First mismatch before → after | Grouped errors | Rows |
+| --- | --- | ---: | ---: |
+| MCZ1 | 3,428 player animation $06/$05 → same | 9,128 → 9,128 | 6,213 |
+| MCZ2 | 4,464 Tails ground speed $0098/$0363 → 7,044 Sonic X speed −$00F0/+$00F0 | 16,787 → 4,481 | 8,610 |
+| OOZ1 | 8,258 player animation $02/$00 → green | 12,773 → 0 | 11,557 |
+| OOZ2 | 7,371 Tails Y speed −$06F0/+$06F0 → same | 3,669 → 3,669 | 8,591 |
+| MTZ1, MTZ2, MTZ3, DEZ1 | Green in both runs | 0 → 0 | 7,590 / 6,542 / 11,341 / 5,578 |
+
+All eight comparison gates completed. Against the previous L6 composed
+checkpoint, OOZ1 removed 115,342 affected field/frame pairs with zero additions.
+MCZ2 removed 71,699 pairs and added 4,599, beginning at frame 7,107, after the
+new frontier. The other comparison sets match the earlier checkpoint pair for
+pair. OOZ2 still has the rebound divergence with the published Obj55 hunk.
+
+```sh
+segments=TestS2CompleteEmeraldsSeg
+replays="${segments}18Mcz1SegmentTraceReplay,${segments}19Mcz2SegmentTraceReplay"
+replays="$replays,${segments}20Ooz1SegmentTraceReplay,${segments}21Ooz2SegmentTraceReplay"
+replays="$replays,${segments}22Mtz1SegmentTraceReplay,${segments}23Mtz2SegmentTraceReplay"
+replays="$replays,${segments}24Mtz3SegmentTraceReplay,${segments}28Dez1SegmentTraceReplay"
+focused=TestSonic2ObjectBugFixes,TestSonic2OOZBossPath,TestAbstractBossPaletteOwnership
+focused="$focused,TestSonic2SuperGlobalPalettePhase,TestOilSurfaceManager"
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  "-Dtest=$focused,$replays" \
+  -Dopenggf.surefire.reports=target/l6-resume-late-tests \
+  -Dopenggf.trace.reports=target/l6-resume-late-traces \
+  -Dtrace.context.diagnosticChars=full -Dtrace.context.diagnostics=all \
+  -Dtrace.context.rows=all -Dtrace.context.radius=24 test -B
+```
+
+Java 25 compiled the candidate, and the wrapper found the verified S2 ROM.
+Session 47993 passed 102 of 105 tests, including all 97 focused cases. The
+three failures are the retained replay assertions in the table. There were
+zero execution errors, skips or comparison warnings. Admission took about
+50 minutes in the machine queue and 162 seconds in the Maven queue. Maven
+reported 2 minutes 6 seconds of execution.
+
+## 2026-12-02 — S2 Oil Ocean boss hit timer and Mystic Cave boss contact
+
+Lane L6 on `cbeed837c7` with L3's `bba2c9b94b` Obj55 source and two tests,
+L5's `9b0ef1d82e` Obj57 initializer source and witness, L5's `f2453c2424`
+carried emerald source and `ee69fb947a` stopped-timer source and palette witness,
+and the Obj81 width hunk from L7's `d76714201d`. The composed production and
+test diff against the base has SHA-256
+`2c847ff2c3bfd21270b817f8a5c60784ff64394f55c81ecf1e4d95057cb48dfe`.
+
+`Obj55_Main_Init` (s2.asm:68408-68433) restores the body hitbox and preserves
+`boss_invulnerable_time`. The original movie shows Obj55 slot $10 with timer
+$0F when Sonic attacks on frame 7,356. `Touch_Enemy` (s2.asm:85479-85501)
+consumes HP and clears collision, then `Boss_HandleHits` (s2.asm:61363-61389)
+uses the retained countdown and writes $0E. The hit status stays clear.
+Collision returns before Tails attacks on frame 7,371. With the countdown at
+zero, the new hit reloads $20 and the vehicle tail observes $1F after its
+first decrement. The native and engine hit journals agree on these values.
+
+The timer-only control resumed $10 and still missed the rebound. The initial
+Java dispatch had skipped the `Obj55_Init` (s2.asm:68371-68387) return,
+shortening the previous dive by one pass. Restoring that pass exposed the
+spike-chain hurt region's older position at frame 6,351. The native scan checks
+($299F,$023D), the position left by the prior object pass. Java had drawn it
+there while querying ($299D,$023E). `Touch_Boss_CheckCollision`
+(s2.asm:85368-85416) reads the coordinates left in the object slot. The boss
+now uses its ordinary frame-start collision snapshot. The previously selected
+vehicle routine still runs on a killing hit before the defeat dispatch begins.
+
+In MCZ2 the frame 7,089 snapshot at engine object-manager counter 7,112
+shows an invulnerable Sonic at ($21BF,$05FE). His touch box overlaps the right
+drill at ($21B4,$05F2) and the body at ($21A0,$0612). The left drill misses.
+The Java scan returns after the harmless drill overlap with velocity
+($FE29,$0070) and HP 7. `BossCollision_MCZ2` (s2.asm:85930-85949) returns
+live collision flags to `Touch_Boss_CheckCollision` (s2.asm:85368-85416),
+which can then reflect to ($01D7,$FF90). L5 owns the shared continuation
+and its Obj57 binding.
+
+A separate standalone arm on the timer-only compiled composition loaded
+L5's three published production blobs from `6e0f4732d7`. That arm cleared
+all 8,610 MCZ2 rows after the 7,089 frontier. The integrator should use
+that commit for the shared scanner. The L6 snapshot added no production
+scanner source. A separate MCZ1 arm used L5's `2d5293d03f` monitor width,
+`672ee3e9d4` crate gate and `ca001427c9` monitor break source. It cleared
+all 6,213 rows after the 3,428 frontier. Both diagnostic arms completed
+with zero skips and playback warnings.
+
+| Segment in the final Maven composition | First mismatch before → after | Grouped errors | Rows |
+| --- | --- | ---: | ---: |
+| MCZ1 | 3,428 player animation $06/$05 → same | 9,128 → 9,128 | 6,213 |
+| MCZ2 | 7,044 Sonic X speed −$00F0/+$00F0 → 7,089 Sonic Y speed −$0070/+$0070 | 4,481 → 4,292 | 8,610 |
+| OOZ1 | Green in both runs | 0 → 0 | 11,557 |
+| OOZ2 | 7,371 Tails Y speed −$06F0/+$06F0 → green | 3,669 → 0 | 8,591 |
+| MTZ1, MTZ2, MTZ3, DEZ1 | Green in both runs | 0 → 0 | 7,590 / 6,542 / 11,341 / 5,578 |
+
+All eight comparison gates completed. Relative to the prior L6 report set,
+OOZ2 removed 22,918 affected field/frame pairs with zero additions. MCZ2
+removed 1,156 and added 240 starting at frame 7,125, after the new frontier.
+All other comparison sets match pair for pair. The timer-only Maven control
+passed 140 of 143 tests and kept the OOZ2 mismatch at frame 7,371 with 3,182
+grouped errors.
+
+```sh
+segments=TestS2CompleteEmeraldsSeg
+replays="${segments}18Mcz1SegmentTraceReplay,${segments}19Mcz2SegmentTraceReplay"
+replays="$replays,${segments}20Ooz1SegmentTraceReplay,${segments}21Ooz2SegmentTraceReplay"
+replays="$replays,${segments}22Mtz1SegmentTraceReplay,${segments}23Mtz2SegmentTraceReplay"
+replays="$replays,${segments}24Mtz3SegmentTraceReplay,${segments}28Dez1SegmentTraceReplay"
+focused=TestSonic2OOZBossPath,TestSonic2OOZBossLaserSound,TestSonic2OOZEvents
+focused="$focused,TestSonic2BossPlcProducerCoverage,TestAbstractBossPaletteOwnership"
+focused="$focused,TestScalarOnlyCodecDeletion#s2BossControllersRoundTripPassedWithoutCodec"
+focused="$focused,TestTodo4_MCZBossCollision,TestSonic2ObjectBugFixes,TestSonic2SuperGlobalPalettePhase"
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  "-Dtest=$focused,$replays" \
+  -Dopenggf.surefire.reports=target/l6-obj55-final-tests \
+  -Dopenggf.trace.reports=target/l6-obj55-final-traces \
+  -Dtrace.context.diagnosticChars=full -Dtrace.context.diagnostics=all \
+  -Dtrace.context.rows=all -Dtrace.context.radius=24 test -B
+```
+
+Session 79440 used Java 25 and the verified stock S2 ROM. It passed 142 of
+144 tests, including all 136 focused cases. Only the two Mystic Cave replay
+assertions remained in that composition. There were zero execution errors,
+skips or comparison warnings. The same shared hit-handler change passed 23
+Sonic 1 Spring Yard and Sonic 3 & Knuckles Angel Island boss cases in the
+standalone diagnostic arm. The new timer and defeat witnesses failed on the
+predecessor. The cold initializer and spike-chain snapshot witnesses failed
+on the timer-only control. All four passed in the final selection.
+
+The final run waited about 31 minutes for the machine and 459 seconds for
+Maven admission. Maven reported 2 minutes 24 seconds of execution.
+
+## 2026-12-02 — KiS2 Hill Top, Death Egg and Tornado gameplay frontiers
+
+The matched standalone baseline is `6e66eae336`, composed from L3
+`2fa24128e2`, L4 `2895f154ad`, L5 `6e0f4732d7`, L6 `ccd8676214` and L7
+`74ad655e93`. The six KiS2 leaves reached all 50,244 comparison rows with
+clean bootstrap on the verified lock-on ROM. The stock campaign and
+level-select controls use the verified stock REV01 cartridge.
+
+- **HTZ1, frame 1548.** Obj84's `loc_212C4` (`docs/kis2disasm/s2.asm:50114-50126`)
+  sets Roll at the end of the preceding pass while retaining
+  `double_jump_flag=1`. `Obj01_Control` (`docs/kis2disasm/s2.asm:37853-37857`) dispatches
+  on Air and Roll. `Obj01_MdAir` (`docs/kis2disasm/s2.asm:38126-38136`) can dispatch glide
+  but `Obj01_MdJump` (`docs/kis2disasm/s2.asm:39042-39053`) runs ordinary air control.
+  The native player lands with Roll mapping `$9A`. Java's glide branch and
+  retained glide pose both needed to yield to the native status and animation.
+- **DEZ1, frame 3209.** Native slot 28 advances from (`$075B`,`$0168.0000`) to
+  (`$0753`,`$0168.8000`) over the object pass. Java scanned its forearm at
+  (`$0753`,`$0156`) and killed Knuckles. The trigger routines
+  `loc_3DAAC` (`s2.asm:83307-83317`) and `loc_3DD00` (`s2.asm:83589-83599`)
+  initialize the wind-up and return. Its movement calls `ObjectMove`
+  (`s2.asm:30191-30204`) during wind-up, travel and return. The Java arm now
+  retains the fractions in its existing subpixel coordinates.
+- **WFZ1, frame 589.** `Knuckles_BeginClimb` (`docs/kis2disasm/s2.asm:38251-38275`)
+  uses the wall bit for the two wall probes. `.checkFloorCommon` invokes
+  `ChkFloorEdge_Part3` (`docs/kis2disasm/s2.asm:47293-47307`), which reloads the top bit.
+  The native diagnostic records bit `$0C` and distance `$19`, outside the
+  native `[0,12)` ledge window. Java used the wall bit for the ledge and
+  erroneously entered the Wall Climb pose.
+- **SCZ1 restart, frame 803.** `loc_37850` (`s2.asm:74948-74962`) allocates
+  the Nebula bomb after the current slot. The native player sees the bomb's
+  initialized `$8B` collision flags on its next pass. Changing allocation
+  alone exposed an existing fall-order error in the stock level-select
+  replay. The native bomb is at Y `$0062` at the end of frame 2889 and
+  `$0067` at the end of frame 2890. Java scanned `$0067` on frame 2890,
+  hurting one frame early. `Obj98_NebulaBombFall` (`s2.asm:74804-74806`)
+  calls `ObjectMoveAndFall` (`s2.asm:30164-30178`), which moves with the old
+  Y speed. The bomb now follows that order in both cartridges.
+- **SCZ1 first entry, frame 1499.** The Turtloid shot is born at
+  (`$0796`,`$006A`) on frame 1487, exactly at the exclusive screen margin.
+  `Obj98_Init` (`s2.asm:74790-74791`) delegates to `LoadSubObject`
+  (`s2.asm:72823-72841`), which loads the set render bit and returns before
+  submitting a sprite. The native shot moves to `$0795` on frame 1488.
+  Java's first visibility refresh cleared the seeded bit and the shot
+  retired before moving. The dependent patch preserves the init bit until
+  the first display pass on top of L4's Obj98 lifetime change.
+
+The read-only BizHawk 2.11 GPGX run replays the original complete-emeralds
+movie through 247,626 inputs. It confirms both accepted pilot DMA calls on
+row 2 of each of the three Tornado segments. `ObjB2_Animate_Pilot`
+(`docs/kis2disasm/s2.asm:82918-82945`) passes mapping `$01` via `$333DA4` to
+`LoadTailsDynPLC_Part2` (`docs/kis2disasm/s2.asm:44803-44829`, `$317640`). It queues
+96 words from `$264320` to `$F400` and 96 from `$2643E0` to `$F4C0`.
+TraceChaser's `bizhawk-headless/src/Recording/DynamicArtRomProfile.cs`
+only assigns the lock-on pilot hook to the Knuckles direct entry. These
+three strict failures remain at frame 2. The source measurements leave the
+comparator, recorder, fixtures and pilot art path intact.
+
+| KiS2 segment | First gameplay mismatch, native/Java | Strict errors before → after | Rows |
+| --- | --- | ---: | ---: |
+| 17 HTZ1 | f1548 Y `$0372/$0376` → f3363 Y speed `$0000/-$0A80` | 4,694 → 2,438 | 8,911 |
+| 18 HTZ2 | Green on both arms | 0 → 0 | 8,373 |
+| 29 DEZ1 | f3209 X speed `-$03DF/$0000` → green | 2,923 → 0 | 9,331 |
+| 28 WFZ1 | f589 Y `$0481/$0488` → f1101 animation `$0F/$20` | 8,759 → 7,177 | 14,347 |
+| 27 SCZ1 | f803 X speed `-$0200/$0000` → f6197 rings `3/4` | 5,723 → 5,335 | 7,638 |
+| 26 SCZ1 | f1499 X speed `$0000/$0402` → all gameplay rows match | 1,041 → 986 | 1,644 |
+
+All 17 strict gates completed. The stock HTZ1, HTZ2, both SCZ1, WFZ1 and
+DEZ1 campaign leaves are green, along with the HTZ1, SCZ1, WFZ1 and DEZ1
+level-select controls. Stock HTZ2 level select retains the private control
+composition's 3,597 grouped errors over 10,166 rows starting at f8410 X speed
+`-$02B2/+$02B2`. The paired Nebula allocation and motion corrections keep
+the SCZ1 level-select control green through 7,629 rows. The final suite
+passes all 336 focused cases and 348 of 353 selected cases overall, with
+zero execution errors, skips or trace warnings. The five remaining
+assertions are the four KiS2 leaves with strict comparison errors and the
+stock HTZ2 level-select regression introduced by L5 in `fc9927cb57`. The
+archived develop run at `f875283ace` passed this case.
+
+The queued Java 25 command and selected focused classes were:
+
+```sh
+kis2=TestKis2CompleteEmeraldsSeg
+s2=TestS2CompleteEmeraldsSeg
+names=()
+for leaf in 17Htz1 18Htz2 26Scz1 27Scz1 28Wfz1 29Dez1; do
+  names+=("$kis2${leaf}SegmentTraceReplay")
+done
+for leaf in 16Htz1 17Htz2 25Scz1 26Scz1 27Wfz1 28Dez1; do
+  names+=("$s2${leaf}SegmentTraceReplay")
+done
+for leaf in Htz Htz2 Scz Wfz DezEnding; do
+  names+=("TestS2${leaf}LevelSelectTraceReplay")
+done
+names+=(TestKis2MovementRules TestKis2PhysicsProvider TestForcedSpinObjectInstance
+  TestForcedSpinMultiSidekick TestGlideWallGrabTerrain TestKnucklesGlideCollisionContract
+  TestKnucklesGlidePreludeContract TestS2DeathEggRobotGraphRewind TestDEZDeathEggRobot
+  TestTornadoObjectInstance TestS2TornadoGraphRewind TestNebulaBadnikInstance
+  TestObj98ProjectileLifetime TestTurtloidBadnikInstance)
+selector=$(IFS=,; printf '%s' "${names[*]}")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay "-Dtest=$selector" \
+  -Dopenggf.surefire.reports=target/l6-kis2-qualification-final-surefire \
+  -Dopenggf.trace.reports=target/l6-kis2-qualification-final-traces \
+  -Dtrace.context.diagnosticChars=full -Dtrace.context.diagnostics=all \
+  -Dtrace.context.rows=all -Dtrace.context.radius=20 -Dtrace.print.summary=true test -B
+```
+
+The qualified production and test delta over `6e66eae336` has SHA-256
+`7f9ff7fbea794c748e9c2fdb88c9629bedbc986f487dcb2a68646d6301efb46e`.
+Machine admission took about 37 minutes, Maven slot admission took 97 seconds,
+and Maven reported 2 minutes 32 seconds. The Turtloid init-latch change is
+carried as a separate dependency patch for L4's `2895f154ad` Obj98 source.
+
+
+### 2026-12-02 — KiS2 seesaw, propeller and Sky Chase ring order
+
+On composition `6e66eae336` with L6 `8079bd48a0` and the separate Obj98 init
+patch, these changes extend the same standalone comparisons.
+
+- **HTZ1 f3363.** Native Obj14 retains `$0A10` on the plank's landing row
+  f3267. `loc_21A38` (s2.asm:47545-47552) samples velocity from the clear
+  standing bits before the sloped-solid call. Java retained `$09D8` from
+  the prior row, so `Obj14_Ball_Main` (s2.asm:47612-47643) selected the
+  medium launch branch and hit the plank early. The native heavy ball is
+  still at `($0D3B.6000,$017C.8000)` on f3363 while Knuckles remains on the plank.
+- **WFZ1 f1101.** On f1100 a fresh glide clears the native angle word.
+  ObjB5 slot 32 then clears the glide flag and sets flip angle 1, flip count
+  `$7F` and Float2 `$0F` in `ObjB5_CheckPlayer`
+  (docs/kis2disasm/s2.asm:83181-83221). Knuckles' mapping stays `$C0` for
+  that contact row. Java now releases the glide animation override with the
+  flag, so it no longer restores Glide from the next row.
+- **SCZ1 restart f6197.** Native RAM entries `$E914/$E91A` at
+  `($0F60,$0558/$0570)` change from `$0000` to `$0504` on the f6058 Nebula
+  hit, although the HUD count falls from 1 to 0. `TouchResponse`
+  (s2.asm:85174-85185) in stock S2 and the lock-on routine
+  (docs/kis2disasm/s2.asm:88424-88434) call `Touch_Rings` before object
+  contact. Java previously left both entries uncollected and took the
+  `$0558` ring on f6197. The S2 host now orders the placed-ring pass first.
+
+| KiS2 segment | First gameplay mismatch, native/Java | Strict groups before → after | Rows |
+| --- | --- | ---: | ---: |
+| 17 HTZ1 | f3363 Y speed `$0000/-$0A80` → f8128 rings `63/53` | 2,438 → 2 | 8,911 |
+| 27 SCZ1 | f6197 rings `3/4` → gameplay green | 5,335 → 5,334 | 7,638 |
+| 28 WFZ1 | f1101 animation `$0F/$20` → f7192 X speed `$0030/$0000` | 7,177 → 7,461 | 14,347 |
+
+The first strict SCZ and WFZ mismatches remain the f2 pilot transfer. The
+WFZ animation change removes 3,484 divergent frame/field pairs and adds
+2,588, beginning with a dynamic-art edge ordinal at f1107.
+
+For stock HTZ2 level select, the isolated L3, L4, L6 and L7 source tips pass.
+L5's tip and `fc9927cb57` fail identically at f8410. Its parent
+`17745387ca` passes. An isolated replacement of the changed boss class in
+the composition reproduces both arms. On f8410 native
+`Touch_Boss_CheckCollision` (s2.asm:85368-85374) scans Obj52 at Y `$04FA`
+and reflects Sonic. Later in that pass `Obj52_Mobile_Hover`
+(s2.asm:64386-64392) uses cosine for phase `$AC` and publishes Y `$04FB`.
+The changed Java arm reaches that height on f8408 and misses the overlap
+on f8410. L5 owns the remaining Obj52 timing diagnosis.
+
+The Java 25 Maven queue run used `-Dmse=off -Ptrace-replay` with the 17
+standalone campaign and level-select controls and ten focused classes for
+the seesaw, propeller, touch order and ring state. All 17 strict comparisons
+ran to completion. All 180 focused cases passed. The replay selection
+passed 12 of 17, including all six stock campaign leaves and four other
+stock level-select controls. The five assertions were the known f8410
+stock HTZ2 regression, the remaining KiS2 HTZ1 ring count and the three
+pilot-transfer assertions. There were zero skipped cases and execution
+errors.
+
+### KiS2 Hill Top 1 completion and Wing Fortress catapult (2026-12-02)
+
+At f4041 in KiS2 Hill Top 1, `Obj94_CreateHead` and `loc_375CE`
+(s2.asm:74641-74667, docs/kis2disasm/s2.asm:77855-77879) allocate the
+five Rexon heads into the lowest free slots, including slots below the body.
+Java had allocated each after the body. The resulting placement order put
+the ring monitor's award icon before the monitor instead of after it.
+Native `Obj26_SpawnIcon` (s2.asm:25690-25700) allocates above the monitor
+on this route, so the icon dispatches on the same pass and awards the
+rings on f8128. The
+Rexon allocation change restores the icon's dispatch timing.
+
+At f8287, `Sonic_RevertToNormal` (docs/kis2disasm/s2.asm:40225-40230)
+writes Run to the previous-animation byte while the glide animation
+remains active. KiS2 now preserves that glide after the shared Super
+controller releases its animation override.
+
+At f7191 in Wing Fortress, `ObjC0_Main` (s2.asm:80889-80897) runs the
+catapult movement before `PlatformObject`. The movement reads the prior
+standing mask, then the platform pass clears it for the jumping rider.
+On f7192 Java had still carried the rider and cleared his X speed.
+The catapult now reuses the platform standing mask for transport and launch.
+
+| KiS2 segment | First gameplay mismatch, native/Java | Strict errors before → after | Rows |
+| --- | --- | ---: | ---: |
+| 17 HTZ1 | f8128 rings `63/53` → green | 2 → 0 | 8,911 |
+| 28 WFZ1 | f7192 X speed `$0030/$0000` → f10066 Y speed `$0230/-$0230` | 7,461 → 10,788 | 14,347 |
+
+The earlier WFZ increase from 7,177 to 7,461 groups contains 2,588 added
+dynamic-art frame/field pairs before f7192 on 991 already-red rows.
+It clears 3,484 pairs and adds no gameplay mismatches. The catapult change
+clears another 49,776 pairs and adds 10,032, beginning with art at f7248.
+All 3,867 additions before f10066 are art fields on previously red rows.
+The 11 later Tornado warnings start at f11397. The strict f2 transfer
+assertion remains pending a new recording.

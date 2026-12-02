@@ -30,6 +30,7 @@ import com.openggf.level.objects.SolidRoutineKind;
 import com.openggf.level.objects.SolidRoutineProfile;
 import com.openggf.level.objects.StubObjectServices;
 import com.openggf.level.objects.SubpixelMotion;
+import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -304,6 +305,17 @@ class TestSonic2ObjectBugFixes {
     }
 
     @Test
+    void loweredMczDrawbridgeRetiresAgainstItsHinge() throws Exception {
+        var bridge = new MCZDrawbridgeObjectInstance(
+                new ObjectSpawn(0x0278, 0x0500, Sonic2ObjectIds.MCZ_DRAWBRIDGE, 0, 0, false, 0),
+                "MCZDrawbridge");
+        setIntField(bridge, "collisionX", 0x0278 + 0x48);
+
+        assertFalse(S2ObjectWindowing.markObjGone(bridge.getX(), 0x0300));
+        assertTrue(S2ObjectWindowing.markObjGone(bridge.getOutOfRangeReferenceX(), 0x0300));
+    }
+
+    @Test
     void swingingPlatformUsesNativeHeightForBothLandingAndRiding() {
         SwingingPlatformObjectInstance platform = new SwingingPlatformObjectInstance(
                 new ObjectSpawn(0x0400, 0x0300, Sonic2ObjectIds.SWINGING_PLATFORM, 1, 0, false, 0),
@@ -380,6 +392,20 @@ class TestSonic2ObjectBugFixes {
         block.appendRenderCommands(new ArrayList<GLCommand>());
 
         verify(renderer).drawFrameIndex(4, 0x1800, 0x0500, false, false);
+    }
+
+    @Test
+    void extendedSpikyBlockSpikeRetiresAgainstItsOrigin() {
+        var spike = new SpikyBlockSpikeInstance(
+                new ObjectSpawn(0x1770, 0x0700, Sonic2ObjectIds.SPIKY_BLOCK, 0, 0, false, 0),
+                "SpikyBlock-Spike", 1, 0);
+        spike.setServices(new TestObjectServices());
+
+        spike.update(1, null);
+        spike.update(2, null);
+
+        assertEquals(0x1780, spike.getX());
+        assertFalse(S2ObjectWindowing.markObjGone(spike.getOutOfRangeReferenceX(), 0x1520));
     }
 
     @Test
@@ -675,6 +701,16 @@ class TestSonic2ObjectBugFixes {
     }
 
     @Test
+    void largeRotPformUsesSubtypeWidthForRiderBalance() {
+        LargeRotPformObjectInstance platform = new LargeRotPformObjectInstance(
+                new ObjectSpawn(0x0400, 0x0240, Sonic2ObjectIds.LARGE_ROT_PFORM, 0x10, 0, false, 0),
+                "LargeRotPform");
+
+        assertEquals(0x28, platform.getBalanceWidthPixels());
+        assertEquals(0x33, platform.getSolidParams().halfWidth());
+    }
+
+    @Test
     void mtzPlatformOutOfRangeUsesStoredBaseX() throws Exception {
         MTZPlatformObjectInstance platform = new MTZPlatformObjectInstance(
                 new ObjectSpawn(0x0BC0, 0x0630, Sonic2ObjectIds.MTZ_PLATFORM, 0x02, 1, false, 0x2630),
@@ -714,6 +750,16 @@ class TestSonic2ObjectBugFixes {
         assertEquals(0x20, widePlatform.getBalanceWidthPixels());
         assertEquals(0x10, narrowPlatform.getBalanceWidthPixels());
         assertFalse(widePlatform.suppressesObjectEdgeBalance());
+    }
+
+    @Test
+    void s2SpikesExposeNativeBalanceWidth() {
+        SpikeObjectInstance spikes = new SpikeObjectInstance(
+                new ObjectSpawn(0x100, 0x100, Sonic2ObjectIds.SPIKES, 0x30, 0, false, 0),
+                "Spikes");
+
+        assertEquals(0x40, spikes.getBalanceWidthPixels());
+        assertEquals(0x4B, spikes.getSolidParams().halfWidth());
     }
 
     @Test
@@ -1247,6 +1293,29 @@ class TestSonic2ObjectBugFixes {
                         + "(docs/s2disasm/s2.asm:51159-51170,25617-25623)");
         assertEquals(0x036E, sonic.getCentreY() & 0xFFFF);
         assertEquals(Sonic2AnimationIds.WALK.id(), sonic.getAnimationId());
+    }
+
+    @Test
+    void nearbyOozLauncherDoesNotChangeRollWhenMonitorContactMisses() {
+        OOZLauncherObjectInstance.clearActiveLaunchers();
+        var monitor = new MonitorObjectInstance(
+                new ObjectSpawn(0x300, 0x380, Sonic2ObjectIds.MONITOR, 0, 0, false, 0), "Monitor");
+        var launcher = new OOZLauncherObjectInstance(
+                new ObjectSpawn(0x2D0, 0x360, Sonic2ObjectIds.OOZ_LAUNCHER, 0, 0, false, 0), "OOZLauncher");
+        monitor.snapshotPreUpdatePosition();
+        launcher.snapshotPreUpdatePosition();
+        ObjectManager manager = buildObjectManager(monitor, launcher);
+        TestablePlayableSprite sonic = ooz1LauncherReleaseMonitorPlayer();
+        sonic.setCentreX((short) 0x2B0);
+        sonic.setCentreY((short) 0x340);
+        sonic.endOfTick();
+        sonic.setAnimationId(Sonic2AnimationIds.ROLL.id());
+
+        com.openggf.level.objects.SolidObjectPassTestSupport.resolveSolidCheckpoints(manager, sonic, true);
+
+        assertTrue(sonic.getAir());
+        assertFalse(sonic.isOnObject());
+        assertEquals(Sonic2AnimationIds.ROLL.id(), sonic.getAnimationId());
     }
 
     @Test

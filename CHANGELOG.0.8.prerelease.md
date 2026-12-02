@@ -526,6 +526,50 @@ under the matching area heading; see the
   Its drill checks return to the vehicle body check, so invulnerable Sonic
   can still hit the body when he overlaps a drill.
 
+  riders and unloads when its hinge leaves the object window. Swinging
+  platforms use the same contact height when a player lands and while they ride.
+  Landing on a solid after releasing a vine clears the hanging pose.
+  Spike platforms use their subtype width to decide when a rider balances.
+
+- **Sonic 2 Oil Ocean:** the oil surface releases riders as soon as they become
+  airborne. Sliding spike pairs stay active while either travel endpoint is
+  inside the cartridge's object window. Pressing a direction while sliding
+  preserves the running animation's progress. Landing on oil clears the
+  fan tumble before the next player animation pass. A popping lid can set the
+  push pose while Tails moves away along its lower edge. Tails no longer takes
+  another hit from the boss while falling after death. Airborne players keep
+  their roll animation when they pass a nearby monitor without landing on it.
+  The boss retains any remaining hit cooldown while it switches weapons and
+  resumes the countdown after the next hit.
+
+- **Sonic 2 Metropolis:** rotating platforms use their subtype width to decide
+  when a rider balances at an edge. Spin tubes keep sampling the pad while
+  carrying Sonic, so Tails receives the correct follower inputs. Block
+  spikes use their origin to decide when to unload, and Shellcrackers
+  aim at the closer player by horizontal distance.
+
+- **Sonic 2 Death Egg:** the Death Egg Robot's head becomes vulnerable when the
+  body finishes rising. Its forearms retain fractional movement during punch
+  wind-up, travel and return.
+
+- **Knuckles in Sonic 2:** forced-spin triggers hand off from gliding to Roll.
+  Wall grabs use the top collision bit when checking for a ledge.
+
+- **Sonic 2 Hill Top and Wing Fortress:** seesaws use the impact speed from
+  the landing frame, Rexon heads use the first free object slots, and launch
+  catapults release riders when their platform contact ends. In Knuckles in
+  Sonic 2, horizontal propellers release the glide pose when the wind catches
+  Knuckles, and a signpost can revert Super Knuckles during a glide without
+  interrupting the pose.
+
+- **Sonic 2 and Knuckles in Sonic 2:** the player collects placed rings
+  before checking for enemy or boss contact. Rings collected on a damage
+  frame now count toward the spill and stay collected.
+
+- **Sonic 2 Sky Chase:** Nebula bombs allocate after the bomber's slot, so they
+  can initialize their hitbox on the frame they spawn. They advance using the
+  incoming fall speed before gravity takes effect.
+
 - **Sonic 2 Chemical Plant Act 2:** the visible water surface and underwater
   palette split now bob at the same height where Sonic enters the water.
 

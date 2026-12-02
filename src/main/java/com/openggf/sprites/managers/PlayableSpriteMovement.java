@@ -496,6 +496,11 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		return provider instanceof PlayerStageRoutines routines ? routines : null;
 	}
 
+	private boolean allowsGlideMovement() {
+		PlayerStageRoutines routines = stageRoutinesOrNull();
+		return routines == null || routines.allowsGlideMovement(sprite);
+	}
+
 	/**
 	 * The stage routines every normal movement mode opens with: Sonic CD's
 	 * ObjSonic_Handle3DRamp, then the ObjSonic_TimeWarp slot (Main.asm:694-695,
@@ -852,7 +857,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// ROM: Knuckles_Glide dispatch — intercepts normal mode when in glide states
 		int glideState = sprite.getDoubleJumpFlag();
 		if (glideState >= 3 && glideState <= 5
-				&& sprite.getSecondaryAbility() == SecondaryAbility.GLIDE && !betaFlightOwns()) {
+				&& sprite.getSecondaryAbility() == SecondaryAbility.GLIDE && !betaFlightOwns()
+				&& allowsGlideMovement()) {
 			// Knux_Glide_Freespace / KiS2 GlideControl run the common prelude
 			// before sliding, climbing and ledge-handler early returns. Flags !=1
 			// take only Move_Glide's camera tail, not its active speed controls.
@@ -1163,7 +1169,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// Knuckles glide states 1-2 use custom physics
 		int glideState = sprite.getDoubleJumpFlag();
 		boolean inGlide = (glideState == 1 || glideState == 2)
-				&& sprite.getSecondaryAbility() == SecondaryAbility.GLIDE && !betaFlight;
+				&& sprite.getSecondaryAbility() == SecondaryAbility.GLIDE && !betaFlight
+				&& allowsGlideMovement();
 
 		if (inGlide && glideState == 1) {
 			// Active glide — custom physics replace normal airborne.
@@ -5545,6 +5552,11 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	}
 
 	private void updatePushingOnDirectionChange(boolean left, boolean right) {
+		// Sonic_Move and Tails_Move skip their direction writes while sliding
+		// (s2.asm:36551-36565,39673-39685).
+		if (sprite.isSliding()) {
+			return;
+		}
 		short gSpeed = sprite.getGSpeed();
 		// S2/S3K MoveLeft/MoveRight clear Status_Push only after the
 		// opposite-direction deceleration path is skipped. With positive

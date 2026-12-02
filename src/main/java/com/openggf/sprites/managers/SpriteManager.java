@@ -2460,7 +2460,10 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// collision, Animate_Tails and Draw_Sprite only; allowing another touch
 		// pass lets an already-hurt sidekick trigger SPECIAL objects such as the
 		// MGZ Spiker spring while the ROM cannot.
-		if (!hurtAtTickStart && !playable.getDead() && stageObjectCollisionEnabled(playable)) {
+		// Obj02_Dead (s2.asm:41131-41137) also owns the deferred CPU fall
+		// before the marker warp, which can run with the sprite's dead flag clear.
+		boolean deferredCpuDeath = cpuController != null && cpuController.isDeferredDespawnDeadFallContinuingThisFrame();
+		if (!hurtAtTickStart && !playable.getDead() && !deferredCpuDeath && stageObjectCollisionEnabled(playable)) {
 			levelManager.applyTouchResponses(playable);
 		}
 		levelManager.applyPlaneSwitchers(playable);

@@ -202,7 +202,9 @@ public class NebulaBadnikInstance extends AbstractBadnikInstance implements Rewi
     private void dropBomb() {
         bombDropped = true;
 
-        spawnFreeChild(() -> {
+        // loc_37850 (s2.asm:74948-74962) allocates after the bomber, so
+        // Obj98_Init can publish its collision flags in the same object pass.
+        spawnChild(() -> {
             BadnikProjectileInstance bomb = new BadnikProjectileInstance(
                     spawn,
                     BadnikProjectileInstance.ProjectileType.NEBULA_BOMB,

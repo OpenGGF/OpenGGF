@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.camera.Camera;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.PlayableEntity;
@@ -94,6 +95,30 @@ class TestOOZPlacedObjectGaps {
         assertEquals(0x0F58, intField(subtype0C, "minX"),
                 "Obj43_Init treats -$58 as unsigned $A8 for the travel span");
         assertEquals(0x10A8, intField(subtype0C, "maxX"));
+    }
+
+    @Test
+    void slidingSpikePairRetiresWhenBothEndpointsLeaveTheCoarseWindow() {
+        Camera camera = new Camera();
+        camera.setX((short) 0x1100);
+        var services = new TestObjectServices().withCamera(camera).withIsolatedObjectManager();
+        var parent = new SlidingSpikeObjectInstance(
+                new ObjectSpawn(0x1040, 0x0400, Sonic2ObjectIds.SLIDING_SPIKE, 0x0C, 0, false, 0),
+                "SlidingSpike");
+        parent.setServices(services);
+        var player = playerAt(0x1100, 0x0400);
+
+        parent.update(1, player);
+
+        var child = services.objectManager().getActiveObjects().iterator().next();
+        assertFalse(parent.isDestroyed(), "The right endpoint still lies in the $1080 coarse window");
+        assertFalse(child.isDestroyed());
+
+        camera.setX((short) 0x1180);
+        parent.update(2, player);
+
+        assertTrue(parent.isDestroyed());
+        assertTrue(child.isDestroyed(), "Obj43 retires both pieces on the parent's dispatch");
     }
 
     @Test

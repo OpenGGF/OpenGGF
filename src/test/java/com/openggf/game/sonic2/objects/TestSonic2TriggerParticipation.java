@@ -49,6 +49,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -300,14 +301,36 @@ class TestSonic2TriggerParticipation {
 
         launcher.update(0, main);
         main.setOnObject(false);
-        launcher.onSolidContactCleared(main, 1);
-
         launcher.update(1, main);
+        launcher.onSolidContactCleared(main, 1);
 
         assertTrue(main.getAir(),
                 "ObjC0 must launch from its latched standing bit before PlatformObject refreshes it");
         assertEquals(0xF380, main.getXSpeed() & 0xFFFF);
         assertEquals(0xFC00, main.getYSpeed() & 0xFFFF);
+    }
+
+    @Test
+    void speedLauncherStopsCarryingAfterItsPlatformTailClearsTheJumpingRider() {
+        TestablePlayableSprite main = player("sonic", 0x1000, 0x1000);
+        SpeedLauncherObjectInstance launcher = new SpeedLauncherObjectInstance(
+                new ObjectSpawn(0x1000, 0x1000, 0xC0, 8, 0, false, 0), "SpeedLauncher");
+        launcher.setServices(new QueryOnlyPlayerServices(main, List.of()));
+        launcher.onSolidContact(main, new SolidContact(true, false, false, true, false), 0);
+        launcher.update(1, main);
+
+        main.setAir(true);
+        main.setOnObject(false);
+        launcher.update(2, main);
+        int jumpX = main.getCentreX();
+        assertEquals(launcher.getX(), jumpX, "the routine reads the prior mask before the platform tail");
+        launcher.onSolidContactCleared(main, 2);
+
+        main.setXSpeed((short) 0x30);
+        launcher.update(3, main);
+        assertNotEquals(jumpX, launcher.getX());
+        assertEquals(jumpX, main.getCentreX());
+        assertEquals(0x30, main.getXSpeed());
     }
 
     @Test
@@ -327,6 +350,30 @@ class TestSonic2TriggerParticipation {
                 "ObjB5 adds the computed push to native y_pos, not sprite top-left bounds");
         assertEquals(Sonic2AnimationIds.FLOAT2.id(), tails.getAnimationId());
         assertEquals(0, tails.getYSpeed());
+    }
+
+    @Test
+    void kis2HorizontalPropellerReleasesTheGlidePoseWithoutReplacingItsPublishedMapping() {
+        OscillationManager.reset();
+        TestablePlayableSprite main = player("knuckles", 0x1000, 0x0FB0);
+        main.setDoubleJumpFlag(1);
+        main.setRollingJump(true);
+        main.setForcedAnimationId(0x20);
+        main.setAnimationId(0x20);
+        main.setAbilityMappingFrameControl(true);
+        main.setMappingFrame(0xC0);
+        HPropellerObjectInstance propeller = new HPropellerObjectInstance(
+                new ObjectSpawn(0x1000, 0x1000, 0xB5, 0x66, 0, false, 0), true);
+        propeller.setServices(new QueryOnlyPlayerServices(main, List.of()));
+
+        propeller.update(1, main);
+
+        assertEquals(0, main.getDoubleJumpFlag());
+        assertFalse(main.getRollingJump());
+        assertFalse(main.isObjectMappingFrameControl());
+        assertEquals(-1, main.getForcedAnimationId());
+        assertEquals(Sonic2AnimationIds.FLOAT2.id(), main.getAnimationId());
+        assertEquals(0xC0, main.getMappingFrame());
     }
 
     @Test
@@ -1209,6 +1256,30 @@ class TestSonic2TriggerParticipation {
 
         assertSame(tails, seesaw.getStandingPlayer2(),
                 "Seesaw has native P1/P2 standing bits, so P2 must come from ObjectPlayerQuery NATIVE_P1_P2");
+    }
+
+    @Test
+    void seesawLatchesLandingVelocityBeforeTheStandingBitIsSet() {
+        TestablePlayableSprite main = player("sonic", 0x0FD8, 0x1000);
+        main.setYSpeed((short) 0x0A10);
+        SeesawObjectInstance seesaw = new SeesawObjectInstance(
+                new ObjectSpawn(0x1000, 0x1000, 0x14, 0xFF, 0, false, 0), "Seesaw");
+        seesaw.setServices(new QueryOnlyPlayerServices(main, List.of())
+                .withCheckpointBatch(new SolidCheckpointBatch(seesaw, Map.of(main, standingContact()))));
+
+        seesaw.update(1, main);
+        assertSame(main, seesaw.getStandingPlayer1());
+        assertEquals(0x0A10, seesaw.getStoredPlayerYVel());
+
+        // The next plank pass sees the rider and tilts it. Its child then
+        // reads the stored speed while choosing the high impulse branch.
+        main.setYSpeed((short) 0);
+        seesaw.update(2, main);
+        var ball = new SeesawBallObjectInstance(0x1000, 0x1010, 0x1028, 0x1008, seesaw, false);
+        ball.update(2, main);
+        assertEquals(0x1026, ball.getCentreX());
+        assertEquals(0x0FEC, ball.getCentreY());
+        assertEquals(0x0A10, seesaw.getStoredPlayerYVel());
     }
 
     @Test

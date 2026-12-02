@@ -24,6 +24,7 @@ import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.game.PlayableEntity;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableNativeFloorReset;
 import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.sprites.playable.Tails;
@@ -3852,11 +3853,12 @@ public final class ObjectSolidContactController {
     private void applyObjectLandingState(PlayableEntity player, ObjectInstance instance) {
         var initialDispatch = InitialObjectDispatchController.currentReservation(objectManager);
         AbstractPlayableSprite playableSprite = player instanceof AbstractPlayableSprite sprite ? sprite : null;
+        boolean wasAirborne = player.getAir();
         // RideObject_SetRide (s2.asm:36016-36030) calls ResetOnFloor_Part2
         // only on airborne arrival; ordinary standing maintenance does not.
         // Object-specific pose retention does not bypass that native word write.
-        if (playableSprite != null && player.getAir())
-            com.openggf.sprites.playable.PlayableNativeFloorReset.resetChain(playableSprite);
+        if (playableSprite != null && wasAirborne)
+            PlayableNativeFloorReset.resetChain(playableSprite);
         boolean wasHurt = playableSprite != null && playableSprite.isHurt();
         int savedDoubleJumpFlag = player.getDoubleJumpFlag();
 
@@ -3887,11 +3889,10 @@ public final class ObjectSolidContactController {
                 // Sonic_ResetOnFloor_Part3 clears the full tumble state after
                 // ordinary platform landings. RideObject-only captures opt out
                 // through landingPreservesRolling because they never call it.
-                playableSprite.setFlipAngle(0);
-                playableSprite.setFlipType(0);
-                playableSprite.setFlipTurned(false);
-                playableSprite.setFlipsRemaining(0);
-                playableSprite.setLookDelayCounter((short) 0);
+                PlayableNativeFloorReset.clearTumbleOnLanding(playableSprite);
+                if (wasAirborne) {
+                    PlayableNativeFloorReset.applyLandingAnimation(playableSprite);
+                }
                 // loc_17B6A (sonic3k.asm:32894-32907), Knux_TouchFloor's
                 // non-rolling tail, also runs for ordinary object landings.
                 // Clear the raw glide animation after the player animation pass;
