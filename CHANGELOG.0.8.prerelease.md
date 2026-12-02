@@ -156,6 +156,10 @@ under the matching area heading; see the
   Sonic 2 and Sonic 3 & Knuckles. Sky Chase also lowers the live limit before
   moving the camera with the Tornado, matching the cartridge's update order.
 
+- **Death camera in Sonic 2 and Knuckles in Sonic 2:** scrolling continues
+  through the pass that kills the player. The first dead player update locks
+  the camera.
+
 - **Sonic 3 & Knuckles character routes:** the upper route in Marble Garden Act 2
   activates its rising terrain for any character and keeps the player and rings visible. Tails starts IceCap Act 1
   beside the wall and rebounds from it, and Knuckles' ascent near the end of

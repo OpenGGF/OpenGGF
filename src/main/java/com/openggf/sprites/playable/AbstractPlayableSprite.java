@@ -3156,9 +3156,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 // routine 4 (hurt) with routine 6 (dead). These are exclusive
                 // dispatch states, so hurt gravity must not survive the kill.
                 setHurt(false);
-                // Lock camera when dying - prevent following the falling corpse
-                // Only freeze camera for the main player, not for CPU sidekick
-                if (!cpuControlled) {
+                // Some player routines lock scrolling only when dispatching the corpse.
+                if (!cpuControlled && !PlayerStageHooks.locksCameraOnDeadPlayerDispatch(this)) {
                         currentCamera().setFrozen(true);
                 }
                 // The kill routine preserves the post-hit invulnerability timer;

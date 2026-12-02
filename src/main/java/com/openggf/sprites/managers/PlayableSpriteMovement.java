@@ -5831,6 +5831,11 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			return 0;
 		}
 
+		PlayerStageRoutines routines = stageRoutinesOrNull();
+		if (!sprite.isCpuControlled() && routines != null && routines.locksCameraOnDeadPlayerDispatch()) {
+			camera().setScrollLocked(true);
+		}
+
 		if (hasFallenPastDeathRestartRow()) {
 			PlayerMovementRules movementRules = playerMovementRulesOrNull();
 			if (movementRules != null && movementRules.levelBoundary() != null

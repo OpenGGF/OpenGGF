@@ -3011,10 +3011,14 @@ subtype $02. Existing team, width, donor and route obligations still apply.
 
 ARZ2 springboard standing (2026-12-02): the side-contact regression prevents
 Obj40 from arming on contact with its side. The standing-order sentinel
-exercises sequential native P1 and P2 contacts from above the slope. The
-KiS2 comparison advances past the launch at frame 963 to the death-pass
-camera difference. Broader ARZ2 route products remain open.
+exercises sequential native P1 and P2 contacts from above the slope.
 [Trace record](trace-frontier-log.md#2026-12-02--kis2-springboard-standing-and-native-checkpoint-path).
+
+ARZ2 death camera (2026-12-02): the stock Sonic and Tails witnesses cover
+scrolling on the kill pass and the lock on the first dead player dispatch.
+KiS2 Seg13 ARZ2 passes its full 1,998-row comparison. The cold Seg14 ring
+frontier and broader route obligations remain open.
+[Trace record](trace-frontier-log.md#2026-12-02--s2-death-camera-dispatch-and-kis2-standalone-follow-up).
 
 MCZ2 drawbridge signed object control (2026-12-02): a direct object contact
 test distinguishes the vine switch's positive control from the bit-7 veto.

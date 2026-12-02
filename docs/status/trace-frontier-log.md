@@ -125977,3 +125977,73 @@ assertions are the advanced Seg13 camera group, the unchanged Seg14 cold
 ring groups, and the unchanged ARZ1 lane-only f3146 speed mismatch.
 An isolated composition with L5's emerald source still passes all 4,591
 ARZ1 comparison rows. The queued run had zero skips or execution errors.
+
+## 2026-12-02 — S2 death camera dispatch and KiS2 standalone follow-up
+
+L7 on `bugfix/ai-trace-kis2-segments`, based on `815f03030f`.
+
+At ARZ2 frame 1800, Obj23 crushes Knuckles after he moves to X=$0EA4.
+The native camera had reached $0E00 on the prior row. The kill writes the
+player's death routine, and the same level pass still scrolls horizontally
+to $0E04. The first dead player dispatch calls `CheckGameOver`, locks
+scrolling, and keeps $0E04 through the end of the segment. `KillCharacter`
+(KiS2 `docs/kis2disasm/s2.asm:88972-88992`) leaves `Scroll_lock` alone.
+`Level_MainLoop` (`docs/kis2disasm/s2.asm:5415-5423`) calls
+`DeformBgLayer` after `RunObjects`; its `Scroll_lock` test precedes
+`ScrollHoriz` (`docs/kis2disasm/s2.asm:15749-15763`).
+`Obj01_Dead` and `CheckGameOver` (`docs/kis2disasm/s2.asm:41117-41139`)
+own the native lock write. Stock S2 follows the same sequence, including
+Tails Alone via `Obj02_CheckGameOver`.
+
+The S2 and KiS2 player providers select that death dispatch. The camera's
+existing scroll latch is captured by its rewind snapshot. The S2 competition
+lifecycle owns its own dead-slot dispatch. S1, S3K and Sonic CD retain their
+previous policies in this change.
+
+Cold KiS2 Seg4 EHZ1 starts after a special-stage return. The native entry
+snapshot shows Obj79 s23 at ($2280,$016C) with subtype 3 and animation $02.
+The paired manifest edges identify post 3 as the post that armed the
+special stage. `Obj79_LoadData` restores `Saved_Last_star_pole_hit` and
+`Obj79_Init`/`Obj79_CheckActivation` consider that post reached
+(`docs/kis2disasm/s2.asm:47974-47979,47797-47810,47826-47841`).
+In the cold replay a spurious Obj79 star at ($2263,$013D) touches the
+player at frame 155 and closes the art window. The native game mode stays
+$0C and both counters advance. The next engine art row starts a new window
+at zero. This identifies the predecessor checkpoint state as the cause of
+the reported art-frame frontier. The native checkpoint entry and its
+earned bank remain with L4.
+The earlier complete-chain run on the composed `ec890c28b7` already
+completed this EHZ1 segment without physics or animation errors,
+warnings, or bootstrap errors. It had the preceding gameplay.
+
+KiS2 MCZ2 uses the same composed L5 emerald-count source and L6 spike
+width and airborne floor reset as the previous 11,014-row check. The
+matched arm reproduces the 928 groups beginning at frame 9574. Adding
+L5 `9b0ef1d82e` leaves the reports' mismatch intervals unchanged.
+Adding the exact published scanner delta `6e0f4732d7` clears all
+11,014 rows, removing 10,285 field-frame differences with none added.
+`BossCollision_MCZ2` (`docs/kis2disasm/s2.asm:89231-89252`) runs
+both drill checks before returning the vehicle collision byte.
+`Touch_Boss_CheckCollision` (`docs/kis2disasm/s2.asm:88624-88673`)
+then tests the body. The native body hit reverses Knuckles' Y speed
+from -$03C8 to +$03C8 in `Touch_Enemy`
+(`docs/kis2disasm/s2.asm:88745-88773`). The old scanner stopped at
+the first drill overlap. Stock MCZ2 level select remains green over
+10,959 rows on all three inputs. KiS2 MCZ1 and ARZ1 also stay green
+over 7,009 and 4,591 rows with the local emerald prerequisite. The
+boss and scanner source belongs to the published L5 commits.
+
+Seg13 ARZ2 advances from frame 1800 to a clean 1,998-row gate.
+The exact parent replay contained one span with 198 camera-X
+differences. The candidate removes them all and adds none.
+The focused Sonic and Tails witnesses both fail on `815f03030f`
+at $0204/$0200 and both pass on the candidate. They also check that
+the first dead dispatch holds scrolling thereafter.
+
+The lane command was `python3 tools/testing/maven_queue.py -Dmse=off
+-Ptrace-replay -Dtest=<selection> test -B`. It passed 79 of 86 checks,
+including the 25 previously green S1, S2 and S3K replay leaves, with
+zero execution errors or skips. Four assertions reproduce the known
+uncomposed ARZ1, MCZ1, MCZ2 and cold EHZ1 comparisons. The three
+additional Competition-host cases stopped at the initial requirement
+for an unset display.
