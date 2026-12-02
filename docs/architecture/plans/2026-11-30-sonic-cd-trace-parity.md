@@ -67,9 +67,14 @@ control moves only the R31A completion one row earlier and rejects it
 during verified run-plan binding at ordinal 2. All four stage V-INT
 timing streams are observed and empty.
 
-The full Quartz Continue movie matches on the absolute completed V-INT
-clock with the approved stage-load counts. Its two identical captures
-remain in scratch for owner byte approval.
+The canonical USA [Quartz Continue run](../../../src/test/resources/traces/scd/runs/quartz-full/run_manifest.json)
+boots the production title from the movie's internal backup RAM, chooses
+Continue and compares R51A from BK2 row 2212 and R52A from 7318 through the
+final row 9697 on the absolute completed V-INT clock. Rows 0 to 2211 are
+consumed as physical input but not compared: the prefix has no native
+observation member. Fixture-backed controls fail on an altered R52A
+stage-load count, an R52A readiness edge one row early and a dropped R51A
+lost V-INT.
 
 The canonical USA [opening-return run](../../../src/test/resources/traces/scd/runs/opening-return/run_manifest.json)
 compares 1,801 TITLEM rows across two visits and consumes the physical BK2
@@ -281,19 +286,21 @@ TraceChaser `64c2144d` recorded identical full captures twice. R51A has 24
 routine-zero interrupts and R52A has 23. On OpenGGF `dfc84f4e` the
 approved count path matches the completed entry clocks of 48 and 47,
 the subsequent absolute completed V-INT samples, and all compared
-gameplay rows through BK2 9697. The 9327 ring difference is gone. The
-opt-in test consumes both recorded counts and all three lost-V-INT rows.
-Its full fixture stays in scratch until the owner approves the bytes.
+gameplay rows through BK2 9697. The 9327 ring difference is gone.
+`savedCampaignMovie` consumes both recorded counts and all three
+lost-V-INT rows. The owner approved the exact 11 files on 2026-12-02 and
+they are installed as `quartz-full`. The test requires the disc and that
+fixture by default; `-Dsoniccd.saved.run.directory` selects another local
+run.
 
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off \
-  '-Dtest=TestSonicCdRunChain#savedCampaignMovie' \
-  -Dsoniccd.saved.run.directory=/path/to/local/run test
+  '-Dtest=TestSonicCdRunChain#savedCampaignMovie*' test
 ```
 
 TraceChaser does not track BK2s. The OpenGGF binary hooks inspect outer
-paths and do not inspect a BK2's embedded backup-RAM bytes. Canonical
-publication still needs approval of the exact movie and trace inventory.
+paths and do not inspect a BK2's embedded backup-RAM bytes, so each
+backup-RAM movie needs owner approval of its exact bytes.
 
 ### Lane C special-stage excursion
 

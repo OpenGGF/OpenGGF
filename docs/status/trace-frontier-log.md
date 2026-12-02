@@ -127520,6 +127520,20 @@ completion before its first $08 on the observed row. This verifies the
 handoff and the stage spans. The BIOS and TITLEM prefix has no comparison
 member in this run.
 
-Both captures are identical across all 11 files and stay in scratch for
-owner approval. Only their root timing stream differs from the earlier
-full witness. The installed canonical fixture set has no Quartz payload.
+Both captures are identical across all 11 files. Only their root timing
+stream differs from the earlier full witness. The owner approved the
+exact bytes on 2026-12-02; the entry below records their installation.
+
+## 2026-12-02 - Sonic CD Quartz Continue installed as a canonical run
+
+`src/test/resources/traces/scd/runs/quartz-full` holds the 11 approved
+files byte for byte. On develop `acefd65f1d` plus the fixture,
+`TestSonicCdRunChain` passes 17 of 17 and `TestTraceCatalogRunDiscovery`
+13 of 13 with the USA disc, zero skips. Both members compare through the
+final movie row 9697. Three fixture-backed controls fail the replay: R52A's
+count changed from 23 to 24 fails its first stage clock at BK2 7318, R52A's
+readiness edge moved from 7318 to 7317 fails run-plan binding at ordinal 1,
+and R51A without its first lost V-INT (row 1369) fails the completed V-INT
+counter at BK2 3582.
+BK2 rows before 2212 are consumed as physical input but not compared, as
+the run has no native observation member for the BIOS and title prefix.
