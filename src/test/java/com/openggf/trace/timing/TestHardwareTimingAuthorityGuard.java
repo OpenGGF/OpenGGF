@@ -678,7 +678,7 @@ class TestHardwareTimingAuthorityGuard {
                     Pattern.compile("\\bserviceHardwareTimingBoundary\\s*\\(\\s*(?:HardwareServiceBoundary\\.)?(?:DISC_PROGRAM_ENTRY|DISC_DATA_READY)"),
                     " services disc work outside the production owner"));
             if (!relative.equals("com/openggf/game/soniccd/CdDiscWork.java")) {
-                violations.addAll(scanAccess(relative, code, Pattern.compile("\\bpreparedSubmission\\s*\\("),
+                violations.addAll(scanAccess(relative, code, Pattern.compile("\\bpreparedDiscWorkSubmission\\s*\\("),
                         " submits disc work outside the production owner"));
             }
         }
