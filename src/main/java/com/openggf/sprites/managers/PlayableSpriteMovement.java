@@ -1628,6 +1628,9 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		sprite.setYSpeed((short) ((postBoundaryGSpeed * TrigLookupTable.sinHex(hexAngle)) >> 8));
 
 		sprite.setRolling(true);
+		// The ROM's radius/status writes leave x_pos fixed. On walls the
+		// engine changes the sprite width, so anchor the centre before AnglePos.
+		sprite.setCentreXPreserveSubpixel(postBoundaryCentreX);
 
 		com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.SPINDASH_RELEASE, audioManager);
 		com.openggf.game.mutators.PlayableAudioEvents.spindashReleased(sprite);
@@ -1636,11 +1639,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		sprite.updateSensors(originalX, originalY);
 		doPublishedAnglePos();
 		if (!sprite.getAir()) {
-			// ROM's release path runs LevelBound + AnglePos but not SpeedToPos;
-			// the first rolling displacement happens on the next MdRoll frame.
-			// Keep the temporary velocity from moving the player horizontally
-			// through the engine's attachment pass.
-			sprite.setCentreXPreserveSubpixel(postBoundaryCentreX);
+			// Release runs AnglePos without SpeedToPos (loc_11D6C, sonic3k.asm:23826-23830;
+			// loc_1AD8C, s2.asm:37695-37698). Preserve its whole-pixel wall snap
+			// (loc_EE40, sonic3k.asm:18991-18997; loc_1E41A, s2.asm:43205-43210).
+			// Only restore the temporarily derived velocity.
 			sprite.setGSpeed(postBoundaryGSpeed);
 			sprite.setXSpeed(postBoundaryXSpeed);
 			sprite.setYSpeed(postBoundaryYSpeed);

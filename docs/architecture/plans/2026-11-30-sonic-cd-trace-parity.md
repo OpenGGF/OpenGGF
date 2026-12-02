@@ -225,8 +225,10 @@ reported a gameplay mismatch at BK2 row 9323
 clock was 48 in both with the earlier stage-only seed. R52A's first clock
 was 47 on native, 22 in the engine with `NONE` and 69 with `PROFILED`.
 Removing R51A event 1369 reported
-native 1417 and engine 1418 on BK2 row 3582. Moving only R52A readiness
-to BK2 row 7317 reported the early entry against native row 7318.
+native 1417 and engine 1418 on BK2 row 3582. Before the disc-work
+migration, moving only R52A readiness to BK2 row 7317 reported early LEVEL
+entry. With the verified `disc_work` plan, the same shift is rejected at
+ordinal 0 before the completion can be serviced.
 
 An opcode-checked native probe observed R52A clear its clock at `loc_201600`
 (`r5/main.asm:159-165`). The campaign serviced 21 routine-zero interrupts
