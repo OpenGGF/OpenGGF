@@ -5,6 +5,9 @@ import com.openggf.data.Rom;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.solid.ObjectSolidExecutionContext;
+import com.openggf.game.solid.SolidCheckpointBatch;
+import com.openggf.game.solid.SolidExecutionRegistry;
 import com.openggf.game.RuntimeArtCoordinator;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
@@ -1672,6 +1675,35 @@ class TestS3kIczEndBossObject {
     }
 
     @Test
+    void iczEggCapsuleWaitsForTheDispatchAfterLandingToStartResults() {
+        var capsule = new IczEndBossEggCapsuleInstance(0x4560, 0x06A3);
+        var services = new RecordingServices();
+        var player = mock(AbstractPlayableSprite.class);
+        when(player.getAir()).thenReturn(true);
+        capsule.setServices(services.withPlayerQuery(new ObjectPlayerQuery(() -> player, List::of)));
+        capsule.onPieceContact(1, player, new SolidContact(true, false, false, true, false), 1);
+        for (int pass = 1; pass <= 0x45; pass++) {
+            capsule.update(pass, player);
+        }
+
+        services.solidExecution = new ObjectSolidExecutionContext(SolidExecutionRegistry.inert(),
+                capsule, call -> {
+                    assertFalse(services.gameState.isEndOfLevelActive());
+                    when(player.getAir()).thenReturn(false);
+                    return new SolidCheckpointBatch(capsule, java.util.Map.of());
+                });
+        capsule.update(0x46, player);
+
+        assertFalse(services.gameState.isEndOfLevelActive(),
+                "sub_868F8 tests the incoming airborne state before the capsule seats the player");
+
+        services.solidExecution = ObjectSolidExecutionContext.inert();
+        capsule.update(0x47, player);
+        assertTrue(services.gameState.isEndOfLevelActive());
+        org.mockito.Mockito.verify(player).setAnimationId(Sonic3kAnimationIds.VICTORY);
+    }
+
+    @Test
     void iczEggCapsuleKeepsLevelStartLockedToCurrentCameraUntilResultsHandoff() {
         IczEndBossEggCapsuleInstance capsule = new IczEndBossEggCapsuleInstance(0x4560, 0x06A3);
         RecordingServices services = new RecordingServices();
@@ -2080,6 +2112,7 @@ class TestS3kIczEndBossObject {
         private final List<ObjectInstance> spawnedChildren = new ArrayList<>();
         private final ObjectManager objectManager;
         private final ObjectRenderManager renderManager = mock(ObjectRenderManager.class);
+        private ObjectSolidExecutionContext solidExecution = ObjectSolidExecutionContext.inert();
         private Level currentLevel;
         private int fadeOutCalls;
         private int lastMusicId;
@@ -2126,6 +2159,11 @@ class TestS3kIczEndBossObject {
         @Override
         public ObjectManager objectManager() {
             return objectManager;
+        }
+
+        @Override
+        public ObjectSolidExecutionContext solidExecution() {
+            return solidExecution;
         }
 
         @Override

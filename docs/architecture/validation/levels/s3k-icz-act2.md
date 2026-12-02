@@ -1,5 +1,13 @@
 # S3K IceCap Act 2 coverage matrix
 
+## End capsule's landing and results dispatch — 2026-12-02
+
+`Obj_EggCapsule` (sonic3k.asm:181592-181603) runs its capsule routine
+before its solid tail. The focused end-boss fixture seats Sonic at that
+tail and checks that results start on the next dispatch. The
+[recorded segment](../../../status/trace-frontier-log.md#2026-12-02--s3k-miniboss-and-capsule-dispatch)
+covers the landing through the separate results-pose mismatch.
+
 ## End boss camera and platform dispatch — 2026-12-01
 
 `Obj_ICZEndBoss` sets up the fade and destination rectangle on its first

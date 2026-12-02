@@ -126155,3 +126155,40 @@ rock unit, art, rewind and live route checks, the rewind architecture
 guard and all 60 S3K keep-green cases pass. There are zero skips,
 execution errors or trace warnings. Reports are in
 `target/l1-sinking-rock-final`.
+
+## 2026-12-02 — S3K miniboss and capsule dispatch
+
+The Lava Reef miniboss executes the `Obj_Wait` tail of `loc_7871A`
+(sonic3k.asm:160258-160266) after the fatal hit callback. The callback,
+`loc_78C60` (sonic3k.asm:160770-160779), installs `loc_787E0` as the
+continuation. The regression checks the positive timer and the
+zero-timer dispatch that calls this continuation immediately. The signpost
+starts on the native dispatch and sets Knuckles's raw victory animation
+at frame 5885.
+
+IceCap's upright egg capsule runs its routine before its solid tail in
+`Obj_EggCapsule` (sonic3k.asm:181592-181603). A player newly seated by
+that solid pass is eligible for results on the following capsule
+dispatch. The entry witness checks the landing and subsequent results
+allocation separately. CNZ, LBZ and MHZ capsule checks and the IceCap
+boss graph rewind pass.
+
+| Replay | First divergence before → after | Groups before → after | Compared / planned rows in both |
+| --- | --- | ---: | ---: |
+| `TestS3kKnucklesSuperLrz2SegmentTraceReplay` | 5885 `player_animation_id` ($0013/$0005) → 5894 `queue.s3k_kos_direct.active_source` (1820472/1808344) | 449 → 436 | 8,825 / 8,945 |
+| `TestS3kSonicTailsIcz2SegmentTraceReplay` | 5188 `x_speed` ($0030/$0000) → 5189 `y` ($0677/$0678) | 281 → 88 | 6,263 / 6,401 |
+
+The powered Knuckles report removes 13 divergent field/row pairs and
+adds zero. IceCap removes 3,032 and adds 305, all on previously divergent
+rows. Both gates complete with unchanged recorded field and auxiliary
+coverage. Both measurements include the door latch `dd1322c027`, powered
+glide `be901d89cc`, push delay `f810587b13` and ordinary Super reversion
+`553046da74`. The latter two changes retain both Super controller
+interfaces in the composed validation tree.
+
+Java 25 and the verified locked-on ROM ran under `maven_queue.py -Dmse=off
+-Ptrace-segments,trace-replay-r7` with 15 explicit selectors. All 311
+focused cases, including 60 S3K keep-green cases and both named guards,
+passed. The two replay assertions were the only failures. There were
+zero skips, execution errors or trace warnings. Reports are in
+`target/l1-native-results`.

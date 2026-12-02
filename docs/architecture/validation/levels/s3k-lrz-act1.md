@@ -111,6 +111,15 @@ jumps. Object and rewind tests seat riders through the manager's bootstrap API.
 The [R7 comparison](../../../status/trace-frontier-log.md#2026-12-02--s3k-lava-reef-sinking-rock-rider-transfer)
 records the observed contact and later route frontier.
 
+## Miniboss defeat during the slam wait (2026-12-02)
+
+The slam's hit callback can replace its native wait continuation.
+`loc_7871A` (sonic3k.asm:160258-160266) still runs the wait tail in that
+same dispatch. The component cases check both a positive timer and the
+underflow into the new callback. The
+[powered Knuckles replay](../../../status/trace-frontier-log.md#2026-12-02--s3k-miniboss-and-capsule-dispatch)
+checks the signpost timing through the victory pose.
+
 ## Sinking-rock art binding correction (2026-09-29)
 
 Base: `dfd74e9791f663279f097b3cb0a52c27f71b3936`, current `develop` worktree.

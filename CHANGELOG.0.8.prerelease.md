@@ -50,7 +50,8 @@ under the matching area heading; see the
 
 - **IceCap’s end boss** starts easing the arena camera on the cartridge's
   lock dispatch. Its moving lower platform uses the refreshed surface for
-  landings and rides.
+  landings and rides. The end capsule checks for a grounded player before
+  that dispatch's solid contact.
 
 - **IceCap tension platforms** use the player's incoming collision radius on
   landing and the rider's current radius during continued rides.
@@ -70,7 +71,8 @@ under the matching area heading; see the
   sprite still crosses the screen edge, and Fireworm heads start moving on
   the dispatch after they set their initial direction.
   Sinking rocks start rising as soon as their last rider transfers to
-  another object.
+  another object. The miniboss spends the active slam countdown on its
+  fatal dispatch, preserving the timing of the signpost that follows.
 
 - **Sky Sanctuary** now matches the cartridge's diagonal bridge release,
   rotating-platform jump, retracting-spring contact, arena-camera bounds and GHZ replica chain timing.
