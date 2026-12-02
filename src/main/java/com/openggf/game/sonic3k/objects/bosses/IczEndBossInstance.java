@@ -814,19 +814,15 @@ public final class IczEndBossInstance extends AbstractBossInstance
         for (int index = 0; index < participants.size(); index++) {
             PlayableEntity candidate = participants.get(index);
             if (candidate instanceof AbstractPlayableSprite sprite && canFrostCapture(sprite, child)) {
-                boolean beforeBottomSolid = child.nativeSlot >= 0
-                        && child.nativeSlot < bottomStructuralChildSlot();
-                // Native children at/after the bottom structural child run
-                // after its SolidObjectFull call, so their sub_8A9C6 capture
-                // belongs to this pass. The folded boss updates these children
-                // before the manager reaches their native slots, so a
-                // transition into the active animation range is still observed
-                // during the same native pass once the solid child has been
-                // culled. While that checkpoint is live, retain the native
-                // pre/post-solid promotion used by the earlier arena phase.
-                boolean currentSolidCheckpoint = bottomStructuralChildSlot() < 0
-                        ? !beforeBottomSolid
-                        : child.captureWasActiveBeforeUpdate && !beforeBottomSolid;
+                int bottomSlot = bottomStructuralChildSlot();
+                boolean beforeBottomSolid = child.nativeSlot >= 0 && child.nativeSlot < bottomSlot;
+                // loc_7205E / loc_72092 (sonic3k.asm:151054-151086) animate
+                // first, then test the new raw offset. A puff in a later SST
+                // sees its new active range after the current bottom solid.
+                // Without a later slot, preserve the existing folded fallback.
+                boolean currentSolidCheckpoint = !beforeBottomSolid
+                        && (bottomSlot < 0 || child.nativeSlot > bottomSlot
+                                || child.captureWasActiveBeforeUpdate);
                 if (index < 2) {
                     queueFrostCapture(index, sprite, child.x, child.nativeSlot,
                             beforeBottomSolid, currentSolidCheckpoint);

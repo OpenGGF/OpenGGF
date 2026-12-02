@@ -126062,3 +126062,67 @@ comparison payloads match the December 1 results above. The run passed
 FBZ boss rewind, Stageplay release, and graph probe classification
 classes. Six residual replay assertions reached their full comparison
 gates, with zero execution errors, skips, or comparison warnings.
+
+## 2026-12-02 — L11 camera handoff, trigger bridge, wire cage and IceCap frost
+
+`Get_LevelSizeStart` (sonic3k.asm:38108-38134) sets the vertical
+tracking bias to $60 before the first camera move. Reusing the Launch
+Base finale's look-up bias shifted the first Marathon Hill load row
+up by two pixels. The S3K camera initializer now resets that word.
+`loc_25FFE` (sonic3k.asm:51743-51761) calls `SolidObjectFull2` only
+while the trigger bridge retains its render sign bit. Omitting the
+whole hidden pass preserves Tails's existing ride. The next visible
+pass tests the solid width again.
+
+In Flying Battery, the shipped `FixBugs=0` branch at `loc_3A0B0`
+(sonic3k.asm:77773-77791) receives the end of the newly selected
+primary art span and an exhausted loop count after a nonempty art
+load. It checks Player 2 with those bounds and aliases the standing
+bit. On frame 15977, Sonic's new pose $72 uses 16 tiles and leaves
+the end at $D200. The engine now matches the recorded second-player
+capture and the following CPU despawn. The parameterized witness also
+covers the unchanged pose and the control sign gate.
+
+`LevelLoop` (sonic3k.asm:7916-7932) calls the camera and screen
+events before the water handler's terrain step. The native camera
+read at IceCap segment frame 6000 sees inertia $07FE. The slide then
+increases it to the recorded row-end value $083E. The IceCap slice
+also reaches the late-slot frost case. `loc_7205E`
+(sonic3k.asm:151054-151065) animates before checking the active
+range. Puff slot 43 reaches raw offset 4 after bottom solid slot
+28, so the freeze and allocation after the puff belong to that
+same dispatch. Slot 48 initializes at ($4443,$066F) on frame 23328
+and first moves on 23329.
+
+The paired reports compare the committed `6345a84d29` runtime with
+this candidate. Both IceCap slice runs use L1's `a46c646a08`
+(tension bridge rewind) and `72e835248e` (arena entry and platform
+dispatch) source/test hunks in the qualification worktree.
+
+| Replay | Prior first error | Candidate first error | Grouped errors | Compared / planned rows | Field/row pairs removed / added |
+| --- | --- | --- | --- | --- | --- |
+| LBZ slice | f46193 `camera_y` ($04A0/$049E) | Green | 1 → 0 | 46,057 / 46,244 | 1 / 0 |
+| FBZ Sonic+Tails segment | f15977 `tails_x` ($0A1D/$0A0E) | f16063 `x` ($0A18/$0A17) | 4,158 → 4,216 | 33,712 / 33,834 | 14,888 / 8,256 |
+| ICZ slice | f23328 `air` (1/0) | f23337 `tails_y` ($0676/$0677) | 760 → 771 | 25,245 / 25,393 | 8,895 / 1,440 |
+| ICZ Sonic+Tails segment | f6000 `camera_y` ($039E/$039F) | f7336 `player_animation_id` ($05/$00) | 1,288 → 1,287 | 17,947 / 18,043 | 1 / 0 |
+| LBZ Sonic+Tails segment | f2835 `tails_air` (0/1) | f3403 `rings` (54/53) | 7,010 → 6,635 | 32,581 / 32,740 | 22,682 / 17,125 |
+
+All eight replay gates complete with identical compared-row totals and
+advertised auxiliary coverage. AIZ and HCZ remain green. HCZ2's
+existing 26 groups and full comparison payload are identical. All
+added pairs are downstream on already divergent rows. FBZ first adds
+a pair at f16641, the ICZ slice at f23595, and the LBZ segment at
+f5379.
+
+Java 25 and the verified locked-on ROM ran the named `-Ptrace-segments`
+selection below. It passed 206 of 211 tests including the four
+required S3K test selectors (60 cases). Five strict replay assertions
+remain, with zero comparison warnings, execution errors, or skips.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  '-Dtest=TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kIczZoneSliceTraceReplay,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestSonic3kLevelStartCamera,TestLbzTriggerBridgeInstance,TestFbzWireCages,TestFbzWireCageStationaryRomDplcs,TestSonic3kIczSlideTerrain,TestS3kIczEndBossObject,TestS3kTensionBridgeObject,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay' \
+  -Dopenggf.surefire.reports=target/surefire-l11-next-full \
+  -Dopenggf.trace.reports=target/trace-l11-next-full \
+  -Dtrace.print.summary=true test -B
+```

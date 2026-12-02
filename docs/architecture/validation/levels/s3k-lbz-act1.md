@@ -153,3 +153,13 @@ dispatch. The complete-emerald Sonic and Tails segment also matches the
 smashing-pillar contact window through row 2174. The existing viewport,
 donor, roster and full-route obligations remain open. See the
 [replay results](../../../status/trace-frontier-log.md#2026-12-01--l11-launch-base-super-palette-release).
+
+## Trigger bridge retained visibility (2026-12-02)
+
+`TestLbzTriggerBridgeInstance#retainedInvisibleBridgeOmitsSolidPassAndKeepsTheRider`
+publishes the retained render bit and checks real solid dispatch for a
+continued rider. `loc_25FFE` (sonic3k.asm:51743-51761) calls
+`SolidObjectFull2` only with the retained bit set. A hidden pass keeps
+the rider latched, and a subsequent visible pass checks the collision
+width again. The Sonic+Tails segment observes the offscreen secondary
+rider.

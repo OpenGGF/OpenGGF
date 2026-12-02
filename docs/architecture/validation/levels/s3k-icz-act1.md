@@ -850,3 +850,12 @@ checks the narrow landing rejection on the same piece that established
 the push, then on its sibling. The Sonic+Tails standalone segment exercises
 two rejected landings with the push state retained and its release when Sonic
 leaves the broad overlap.
+
+## Ice slide after camera sampling (2026-12-02)
+
+`TestSonic3kIczSlideTerrain#slideAccelerationRunsAfterCameraSamplesGroundSpeed`
+uses the ROM-backed slide block and observes the actual camera and
+level-event order. `LevelLoop` (sonic3k.asm:7916-7932) samples the
+pre-slide inertia during `DeformBgLayer`. The water handler's tail
+then calls the IceCap slide routine, which publishes the updated
+inertia for the next player dispatch.

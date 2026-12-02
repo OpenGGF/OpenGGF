@@ -24,6 +24,11 @@ Replay and component checks also cover
 and [IceCap push state at the landing edge](../architecture/validation/levels/s3k-icz-act1.md#swing-platform-push-at-the-landing-edge-2026-12-01).
 Focused checks also cover [Launch Base defeat explosions and launch sequencing](../architecture/validation/levels/s3k-lbz-act2.md#defeat-explosions-and-launch-sequencer-2026-12-01)
 and [Flying Battery's spindash drop-off beside spikes](../architecture/validation/levels/s3k-fbz-act1.md#spindash-release-at-a-drop-off-2026-12-01).
+Replay and component checks exercise the [Launch Base trigger bridge](../architecture/validation/levels/s3k-lbz-act1.md#trigger-bridge-retained-visibility-2026-12-02),
+[Marathon Hill camera handoff](../architecture/validation/levels/s3k-lbz-act2.md#fresh-camera-at-the-marathon-hill-handoff-2026-12-02),
+[Flying Battery vertical cage](../architecture/validation/levels/s3k-fbz-act1.md#vertical-wire-cage-secondary-rider-2026-12-02),
+[IceCap slide timing](../architecture/validation/levels/s3k-icz-act1.md#ice-slide-after-camera-sampling-2026-12-02),
+and [IceCap frost capture](../architecture/validation/levels/s3k-icz-act2.md#frost-capture-from-a-later-slot-2026-12-02).
 
 S2 native debug placement uses focused EHZ1 controller, cursor acceleration,
 rewind and sidekick collision checks, a CPZ1 tube entry control, SCZ1 camera

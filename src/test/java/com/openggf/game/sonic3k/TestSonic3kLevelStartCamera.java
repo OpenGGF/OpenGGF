@@ -64,6 +64,21 @@ class TestSonic3kLevelStartCamera {
     }
 
     @Test
+    void freshMhzCameraScrollClearsThePreviousLevelsLookUpBias() {
+        var sonic = new com.openggf.sprites.playable.Sonic("sonic", (short) 0, (short) 0);
+        com.openggf.sprites.NativePositionOps.writeXPosPreserveSubpixel(sonic, 0xD8);
+        com.openggf.sprites.NativePositionOps.writeYPosPreserveSubpixel(sonic, 0x500);
+        camera.setFocusedSprite(sonic);
+        camera.setYPosBias((short) 0xC8);
+        start(0xD8, 0x500, false, Sonic3kZoneIds.ZONE_MHZ, 0, false);
+
+        com.openggf.camera.NativeCameraInitialization.moveBeforeLevelSetup(camera);
+
+        assertEquals(0x04A0, camera.getY(), "fresh scrolling must keep the initial Camera_Y_pos");
+        assertEquals(0x60, camera.getYPosBias());
+    }
+
+    @Test
     void mhzCameraUsesCharacterIdentityIndependentlyOfInstanceName() {
         camera.setMinX((short) 0xC0);
         var provider = new Sonic3kZoneFeatureProvider();

@@ -337,3 +337,11 @@ dispatch, and restores after its parent has retired. In the Sonic+Tails
 slice the shower and existing explosions hold the earlier slots until
 `loc_72BBC` sets the native release bit. The launch sequencer is allocated
 below the flame, so its first dispatch begins on the following frame.
+
+## Fresh camera at the Marathon Hill handoff (2026-12-02)
+
+`TestSonic3kLevelStartCamera#freshMhzCameraScrollClearsThePreviousLevelsLookUpBias`
+starts the next level with the finale's high look-up bias. It checks the
+first native tracking pass after `Get_LevelSizeStart`
+(sonic3k.asm:38108-38134) resets `Distance_from_top`. The Launch Base
+slice observes that camera Y on the first Marathon Hill load row.

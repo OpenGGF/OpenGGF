@@ -809,3 +809,12 @@ which checks a real solid pass against upright spikes. The Sonic+Tails
 segment exercises both dispatches. The original X velocity survives
 the release at frame 11273, and a later left-face spike contact clears
 the stored launch inertia at 11286.
+
+## Vertical wire cage secondary rider (2026-12-02)
+
+`TestFbzWireCages#verticalCageSecondPlayerChecksArtLoadAndSignedControl`
+uses native pose art and checks all four admission cases. It covers the
+Player 2 height window and standing bit after a changed Player 1 pose,
+the unchanged-pose height limit, and the negative object-control
+rejection. The Sonic+Tails segment observes Player 2's capture,
+despawn, and re-entry.
