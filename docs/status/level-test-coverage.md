@@ -168,8 +168,12 @@ The Act 1 complete-emerald replay passes through the lid's tail artwork and
 the airborne jump past a monitor after an oil launcher. The focused
 [monitor contact checks](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
 cover the missed contact and the floor reset on a landing. The Act 2 replay
-matches the death fall and still diverges on the later boss rebound. Other
-routes and rewind through these contacts remain open.
+compares the death fall and Tails' later rebound from the boss. The focused
+[boss phase checks](../../src/test/java/com/openggf/game/sonic2/objects/bosses/TestSonic2OOZBossPath.java)
+exercise initial dispatch, spike-chain hitbox sampling, the retained timer
+through weapon changes, and the killing-hit handoff to the defeat routine.
+Other routes, viewport and donor combinations, and rewind through an active
+hit countdown remain open.
 
 S2 Metropolis rotating platforms ($6E) have a
 [balance width check](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)

@@ -801,6 +801,23 @@ pattern in S1/S2/S3K badnik implementations).
 
 ---
 
+## Keep a boss's stored hit timer separate from collision enable (2026-12-02)
+
+`Obj55_Init` (s2.asm:68371-68387) publishes the collision byte and selects the
+main vehicle for the next dispatch. `Obj55_Main_Init` (s2.asm:68408-68433)
+reopens the hitbox while retaining a nonzero timer from an earlier phase.
+`Touch_Enemy` (s2.asm:85479-85501) subtracts HP and clears collision. The main
+vehicle tail calls `Boss_HandleHits` (s2.asm:61363-61389), which starts the
+timer and plays the hit sound only at zero. The tail then checks the updated
+timer to select the hit status.
+
+Use the frame-start touch snapshot of the last completed object pass for
+moving boss bodies. `Touch_Boss_CheckCollision` (s2.asm:85368-85416) reads
+the position left in the slot. Sampling an older pre-execution position can
+hide a missing initializer pass and move a rebound when dispatch is fixed.
+
+---
+
 ## P15 -- Object update() resolves solid contacts BEFORE refreshing slope / collision state
 
 **Symptom.** A sloped solid (seesaw, bridge, tilting platform) ports the

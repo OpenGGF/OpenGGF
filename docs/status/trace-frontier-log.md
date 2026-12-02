@@ -126063,3 +126063,94 @@ three failures are the retained replay assertions in the table. There were
 zero execution errors, skips or comparison warnings. Admission took about
 50 minutes in the machine queue and 162 seconds in the Maven queue. Maven
 reported 2 minutes 6 seconds of execution.
+
+## 2026-12-02 — S2 Oil Ocean boss hit timer and Mystic Cave boss contact
+
+Lane L6 on `cbeed837c7` with L3's `bba2c9b94b` Obj55 source and two tests,
+L5's `9b0ef1d82e` Obj57 initializer source and witness, L5's `f2453c2424`
+carried emerald source and `ee69fb947a` stopped-timer source and palette witness,
+and the Obj81 width hunk from L7's `d76714201d`. The composed production and
+test diff against the base has SHA-256
+`2c847ff2c3bfd21270b817f8a5c60784ff64394f55c81ecf1e4d95057cb48dfe`.
+
+`Obj55_Main_Init` (s2.asm:68408-68433) restores the body hitbox and preserves
+`boss_invulnerable_time`. The original movie shows Obj55 slot $10 with timer
+$0F when Sonic attacks on frame 7,356. `Touch_Enemy` (s2.asm:85479-85501)
+consumes HP and clears collision, then `Boss_HandleHits` (s2.asm:61363-61389)
+uses the retained countdown and writes $0E. The hit status stays clear.
+Collision returns before Tails attacks on frame 7,371. With the countdown at
+zero, the new hit reloads $20 and the vehicle tail observes $1F after its
+first decrement. The native and engine hit journals agree on these values.
+
+The timer-only control resumed $10 and still missed the rebound. The initial
+Java dispatch had skipped the `Obj55_Init` (s2.asm:68371-68387) return,
+shortening the previous dive by one pass. Restoring that pass exposed the
+spike-chain hurt region's older position at frame 6,351. The native scan checks
+($299F,$023D), the position left by the prior object pass. Java had drawn it
+there while querying ($299D,$023E). `Touch_Boss_CheckCollision`
+(s2.asm:85368-85416) reads the coordinates left in the object slot. The boss
+now uses its ordinary frame-start collision snapshot. The previously selected
+vehicle routine still runs on a killing hit before the defeat dispatch begins.
+
+In MCZ2 the frame 7,089 snapshot at engine object-manager counter 7,112
+shows an invulnerable Sonic at ($21BF,$05FE). His touch box overlaps the right
+drill at ($21B4,$05F2) and the body at ($21A0,$0612). The left drill misses.
+The Java scan returns after the harmless drill overlap with velocity
+($FE29,$0070) and HP 7. `BossCollision_MCZ2` (s2.asm:85930-85949) returns
+live collision flags to `Touch_Boss_CheckCollision` (s2.asm:85368-85416),
+which can then reflect to ($01D7,$FF90). L5 owns the shared continuation
+and its Obj57 binding.
+
+A separate standalone arm on the timer-only compiled composition loaded
+L5's three published production blobs from `6e0f4732d7`. That arm cleared
+all 8,610 MCZ2 rows after the 7,089 frontier. The integrator should use
+that commit for the shared scanner. The L6 snapshot added no production
+scanner source. A separate MCZ1 arm used L5's `2d5293d03f` monitor width,
+`672ee3e9d4` crate gate and `ca001427c9` monitor break source. It cleared
+all 6,213 rows after the 3,428 frontier. Both diagnostic arms completed
+with zero skips and playback warnings.
+
+| Segment in the final Maven composition | First mismatch before → after | Grouped errors | Rows |
+| --- | --- | ---: | ---: |
+| MCZ1 | 3,428 player animation $06/$05 → same | 9,128 → 9,128 | 6,213 |
+| MCZ2 | 7,044 Sonic X speed −$00F0/+$00F0 → 7,089 Sonic Y speed −$0070/+$0070 | 4,481 → 4,292 | 8,610 |
+| OOZ1 | Green in both runs | 0 → 0 | 11,557 |
+| OOZ2 | 7,371 Tails Y speed −$06F0/+$06F0 → green | 3,669 → 0 | 8,591 |
+| MTZ1, MTZ2, MTZ3, DEZ1 | Green in both runs | 0 → 0 | 7,590 / 6,542 / 11,341 / 5,578 |
+
+All eight comparison gates completed. Relative to the prior L6 report set,
+OOZ2 removed 22,918 affected field/frame pairs with zero additions. MCZ2
+removed 1,156 and added 240 starting at frame 7,125, after the new frontier.
+All other comparison sets match pair for pair. The timer-only Maven control
+passed 140 of 143 tests and kept the OOZ2 mismatch at frame 7,371 with 3,182
+grouped errors.
+
+```sh
+segments=TestS2CompleteEmeraldsSeg
+replays="${segments}18Mcz1SegmentTraceReplay,${segments}19Mcz2SegmentTraceReplay"
+replays="$replays,${segments}20Ooz1SegmentTraceReplay,${segments}21Ooz2SegmentTraceReplay"
+replays="$replays,${segments}22Mtz1SegmentTraceReplay,${segments}23Mtz2SegmentTraceReplay"
+replays="$replays,${segments}24Mtz3SegmentTraceReplay,${segments}28Dez1SegmentTraceReplay"
+focused=TestSonic2OOZBossPath,TestSonic2OOZBossLaserSound,TestSonic2OOZEvents
+focused="$focused,TestSonic2BossPlcProducerCoverage,TestAbstractBossPaletteOwnership"
+focused="$focused,TestScalarOnlyCodecDeletion#s2BossControllersRoundTripPassedWithoutCodec"
+focused="$focused,TestTodo4_MCZBossCollision,TestSonic2ObjectBugFixes,TestSonic2SuperGlobalPalettePhase"
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
+  "-Dtest=$focused,$replays" \
+  -Dopenggf.surefire.reports=target/l6-obj55-final-tests \
+  -Dopenggf.trace.reports=target/l6-obj55-final-traces \
+  -Dtrace.context.diagnosticChars=full -Dtrace.context.diagnostics=all \
+  -Dtrace.context.rows=all -Dtrace.context.radius=24 test -B
+```
+
+Session 79440 used Java 25 and the verified stock S2 ROM. It passed 142 of
+144 tests, including all 136 focused cases. Only the two Mystic Cave replay
+assertions remained in that composition. There were zero execution errors,
+skips or comparison warnings. The same shared hit-handler change passed 23
+Sonic 1 Spring Yard and Sonic 3 & Knuckles Angel Island boss cases in the
+standalone diagnostic arm. The new timer and defeat witnesses failed on the
+predecessor. The cold initializer and spike-chain snapshot witnesses failed
+on the timer-only control. All four passed in the final selection.
+
+The final run waited about 31 minutes for the machine and 459 seconds for
+Maven admission. Maven reported 2 minutes 24 seconds of execution.

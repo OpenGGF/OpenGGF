@@ -15,6 +15,7 @@ import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.TrigLookupTable;
@@ -34,6 +35,7 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         return flipped ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT;
     }
 
+    private static final int SUB_INIT = 0x00;
     private static final int SUB_MAIN = 0x02;
     private static final int SUB_LASER_SHOOTER = 0x04;
     private static final int SUB_SPIKE_CHAIN = 0x06;
@@ -128,9 +130,7 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
             }
             return;
         }
-        // ROM Obj55_Init sets boss_subtype=2 and returns; Obj55_Main_Init runs on
-        // the next object pass (docs/s2disasm/s2.asm:68225-68238,68258-68276).
-        bossSubtype = SUB_MAIN;
+        bossSubtype = SUB_INIT;
         priorityWord = MAIN_PRIORITY_WORD; // s2.asm:68382
         state.x = spawn.x();
         state.y = spawn.y();
@@ -140,7 +140,7 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         state.hitCount = getInitialHitCount();
         mainFrame = 8;
         childSpriteCount = 0;
-        collisionFlags = 0x0F;
+        collisionFlags = 0;
         touchCollisionX = state.x;
         touchCollisionY = state.y;
         touchCollisionSnapshotReady = false;
@@ -165,7 +165,13 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         mainFrame = 8;
         childSpriteCount = 1;
         setChildSprite(0, MAIN_VEHICLE_CHILD_FRAME, state.x, state.y);
+        // Obj55_Main_Init (s2.asm:68408-68433) restores collision and leaves
+        // boss_invulnerable_time intact across the laser and spike phases.
         collisionFlags = 0x0F;
+        state.invulnerable = false;
+        if (state.invulnerabilityTimer != 0) {
+            paletteFlasher.startFlash();
+        }
         touchCollisionX = state.x;
         touchCollisionY = state.y;
         touchCollisionSnapshotReady = false;
@@ -178,11 +184,13 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
 
     @Override
     protected void updateBossLogic(int vIntRunCount, PlayableEntity player) {
-        if (state.invulnerable && state.invulnerabilityTimer == 0x1F) {
-            status |= STATUS_HIT;
-        }
-
         switch (bossSubtype) {
+            case SUB_INIT -> {
+                // Obj55_Init (s2.asm:68371-68387) publishes the collision byte
+                // and returns. The next dispatch enters Obj55_Main_Init.
+                bossSubtype = SUB_MAIN;
+                collisionFlags = 0x0F;
+            }
             case SUB_MAIN -> updateMain(player, vIntRunCount);
             case SUB_LASER_SHOOTER -> updateLaserShooter(player);
             case SUB_SPIKE_CHAIN -> updateSpikeChain(player);
@@ -199,12 +207,36 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
             initializeMainVehicle(isPlayerLeftOfArena(player));
             return;
         }
+        if (state.routineSecondary == MAIN_DEFEATED) {
+            updateMainDefeated(vIntRunCount);
+            return;
+        }
         switch (state.routineSecondary) {
             case MAIN_SURFACE -> updateMainSurface();
             case MAIN_WAIT -> updateMainWait();
             case MAIN_DIVE -> updateMainDive();
-            case MAIN_DEFEATED -> updateMainDefeated(vIntRunCount);
             default -> state.routineSecondary = MAIN_INIT;
+        }
+        handleMainHits();
+    }
+
+    private void handleMainHits() {
+        // Obj55_Main_End and Obj55_HandleHits (s2.asm:68506-68530) service
+        // the hit after the selected vehicle routine, including its last dive pass.
+        // Boss_HandleHits (s2.asm:61363-61389) starts feedback only at zero.
+        if (state.hitCount == 0) {
+            hitHandler.triggerDefeat();
+        } else if (collisionFlags == 0) {
+            if (state.invulnerabilityTimer == 0) {
+                hitHandler.startHitFeedback();
+            }
+            hitHandler.update();
+            if (!state.invulnerable) {
+                collisionFlags = 0x0F;
+            }
+        }
+        if (state.invulnerabilityTimer == 0x1F) {
+            onHitTaken(state.hitCount);
         }
     }
 
@@ -316,6 +348,7 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
     }
 
     private void initializeLaserShooter(boolean faceRight) {
+        paletteFlasher.stopFlash();
         bossSubtype = SUB_LASER_SHOOTER;
         state.x = MAIN_X;
         state.y = SHOOTER_START_Y;
@@ -415,6 +448,7 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
     }
 
     private void initializeSpikeChain(boolean rightSide) {
+        paletteFlasher.stopFlash();
         bossSubtype = SUB_SPIKE_CHAIN;
         state.x = rightSide ? SPIKE_RIGHT_X : SPIKE_LEFT_X;
         state.y = SPIKE_Y;
@@ -563,6 +597,18 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
             touchCollisionSnapshotReady = true;
         }
         super.snapshotTouchResponseState();
+    }
+
+    @Override
+    public int getPreUpdateCollisionX() {
+        // Touch_Boss_CheckCollision (s2.asm:85368-85416) samples the position
+        // from the last completed object pass, captured by the frame-start snapshot.
+        return super.getPreUpdateX();
+    }
+
+    @Override
+    public int getPreUpdateCollisionY() {
+        return super.getPreUpdateY();
     }
 
     @Override
@@ -784,10 +830,15 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         if (state.defeated) {
             return 0;
         }
-        if (bossSubtype == SUB_MAIN) {
-            return super.getCollisionFlags();
+        return collisionFlags == 0x0F ? super.getCollisionFlags() : collisionFlags;
+    }
+
+    @Override
+    public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) {
+        // Touch_Enemy (s2.asm:85484-85501) records damage and clears collision.
+        if (collisionFlags == 0x0F && state.hitCount > 0 && hitHandler.registerHit()) {
+            collisionFlags = 0;
         }
-        return collisionFlags;
     }
 
     @Override
@@ -795,7 +846,7 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         // Obj55_ReleaseCamera owns the post-defeat camera release and delete gate:
         // it advances Camera_Max_X_pos to $2A20, then deletes only after the body
         // has sunk to y_pos >= $2D0 (docs/s2disasm/s2.asm:68443-68457).
-        return bossSubtype == SUB_MAIN;
+        return bossSubtype == SUB_INIT || bossSubtype == SUB_MAIN;
     }
 
     @Override
@@ -826,11 +877,8 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
     }
 
     @Override
-    protected boolean defeatDeferralAppliesToThisBoss() {
-        // Obj55_HandleHits runs at Obj55_Main_End after the current main routine
-        // has already dispatched; Boss_Defeat writes boss_routine=8 for the next
-        // object pass (docs/s2disasm/s2.asm:68355-68359,61270-61275).
-        return true;
+    protected boolean usesBaseHitHandler() {
+        return false;
     }
 
     @Override

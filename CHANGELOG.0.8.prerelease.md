@@ -357,6 +357,8 @@ under the matching area heading; see the
   push pose while Tails moves away along its lower edge. Tails no longer takes
   another hit from the boss while falling after death. Airborne players keep
   their roll animation when they pass a nearby monitor without landing on it.
+  The boss retains any remaining hit cooldown while it switches weapons and
+  resumes the countdown after the next hit.
 
 - **Sonic 2 Metropolis:** rotating platforms use their subtype width to decide
   when a rider balances at an edge. Spin tubes keep sampling the pad while
