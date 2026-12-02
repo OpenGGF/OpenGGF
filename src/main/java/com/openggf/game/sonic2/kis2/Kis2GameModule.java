@@ -21,16 +21,21 @@ import com.openggf.game.patch.LogicalRom;
 import com.openggf.game.patch.PatchContext;
 import com.openggf.game.sonic2.Sonic2ArtOverlays;
 import com.openggf.game.sonic2.Sonic2ObjectArtProvider;
+import com.openggf.game.sonic2.objects.FlipperObjectInstance;
 import com.openggf.game.sonic2.Sonic2WaterDataProvider;
+import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic2.continuescreen.Sonic2ContinueScreenProvider;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
+import com.openggf.game.sonic2.slotmachine.CNZSlotMachineManager;
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectArtKeys;
+import com.openggf.sprites.playable.PlayableNativeFloorReset;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 /**
@@ -46,6 +51,16 @@ import java.util.logging.Logger;
 final class Kis2GameModule extends DelegatingGameModule implements com.openggf.game.internal.NativeRewindPublicationOwner {
 
     private static final Logger LOGGER = Logger.getLogger(Kis2GameModule.class.getName());
+
+    // SlotMachine_Routine3 (docs/kis2disasm/s2.asm:62699-62705):
+    // the fallback uses the unmasked index with this chip program's data address.
+    private static final int SLOT_SEQUENCE_1 = 0x325AC1;
+
+    // Obj86_UpwardsType (docs/kis2disasm/s2.asm:61630-61648) selects these chip
+    // tables. SlopedSolid_cont (docs/kis2disasm/s2.asm:36917-36933) can read past
+    // a table at the mirrored right edge, making the selected ROM bank observable.
+    private static final int FLIPPER_SLOPE_TABLE_0 = 0x324B5E;
+    private static final int FLIPPER_SLOPE_TABLE_SIZE = 0x24;
 
     // loc_315780 (docs/kis2disasm/s2.asm:38234-38246) arms Sonic_Dust when air_left >= 12.
     // Obj08_SkidDust (docs/kis2disasm/s2.asm:45930-45957) allocates even underwater.
@@ -136,7 +151,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     @Override
     public com.openggf.level.objects.ObjectRegistry createObjectRegistry() {
         if (objectRegistry == null) objectRegistry = new com.openggf.game.sonic2.objects.Sonic2ObjectRegistry(
-                new com.openggf.game.sonic2.Sonic2ObjectBehaviorProfile(true, true, true));
+                new com.openggf.game.sonic2.Sonic2ObjectBehaviorProfile(true, true, true, true, true, true));
         return objectRegistry;
     }
 
@@ -150,9 +165,14 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     @Override
     public com.openggf.game.ZoneFeatureProvider getZoneFeatureProvider() {
         if (zoneFeatureProvider == null) {
+            var image = kis2Image();
+            Supplier<CNZSlotMachineManager> slotMachineFactory = image
+                    .<Supplier<CNZSlotMachineManager>>map(rom -> () ->
+                            new CNZSlotMachineManager(index -> rom.readU8(SLOT_SEQUENCE_1 + index)))
+                    .orElse(CNZSlotMachineManager::new);
             zoneFeatureProvider = new com.openggf.game.sonic2.Sonic2ZoneFeatureProvider(
                     new com.openggf.game.sonic2.Sonic2WindTunnelProfile(0x420, true, true),
-                    kis2Image().map(Kis2SlotArt::new).orElse(null));
+                    image.map(Kis2SlotArt::new).orElse(null), slotMachineFactory);
         }
         return zoneFeatureProvider;
     }
@@ -241,9 +261,28 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
             }
             return type.cast(attractProgram);
         }
+        if (type == FlipperObjectInstance.SlopeTableReader.class) {
+            return kis2Image().map(rom -> type.cast((FlipperObjectInstance.SlopeTableReader)
+                    (curve, index) -> (byte) rom.readU8(
+                            FLIPPER_SLOPE_TABLE_0 + curve * FLIPPER_SLOPE_TABLE_SIZE + index)))
+                    .orElse(null);
+        }
+        if (type == PlayableNativeFloorReset.AnimationPolicy.class) {
+            return type.cast((PlayableNativeFloorReset.AnimationPolicy) player -> {
+                // Sonic_ResetOnFloor_Part3 (docs/kis2disasm/s2.asm:40997-41019).
+                int anim = player.getAnimationId();
+                if (anim >= Kis2Constants.ANIM_GLIDE
+                        || anim == Sonic2AnimationIds.HANG2.id()) {
+                    player.setAnimationId(Sonic2AnimationIds.WALK);
+                }
+            });
+        }
         if (type == GlideLandingDustPolicy.class) return type.cast(GLIDE_LANDING_DUST);
-        // This inherited scalar rule must not probe the optional chip or initialize special stages.
-        if (type == com.openggf.game.internal.BadnikChainPolicy.class) return base().getGameService(type);
+        // These inherited rules do not probe the optional chip or initialize special stages.
+        if (type == com.openggf.game.internal.BadnikChainPolicy.class
+                || type == com.openggf.game.internal.StageRingTouchOrder.class) {
+            return base().getGameService(type);
+        }
         if (type == com.openggf.game.resources.PlayerArtTransferPlan.class) {
             var basePlan = base().getGameService(com.openggf.game.resources.PlayerArtTransferPlan.class);
             var banks = new java.util.HashMap<>(basePlan.banks());

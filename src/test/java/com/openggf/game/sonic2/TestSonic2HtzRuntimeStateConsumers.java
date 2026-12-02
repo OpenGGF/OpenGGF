@@ -3,11 +3,13 @@ package com.openggf.game.sonic2;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.objects.RisingLavaObjectInstance;
+import com.openggf.game.sonic2.objects.Sonic2ObjectRegistry;
 import com.openggf.game.sonic2.runtime.HtzRuntimeState;
 import com.openggf.game.sonic2.scroll.BackgroundCamera;
 import com.openggf.game.sonic2.scroll.SwScrlHtz;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectServices;
+import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.tests.TestEnvironment;
@@ -19,9 +21,11 @@ import java.io.IOException;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestSonic2HtzRuntimeStateConsumers {
 
@@ -76,6 +80,35 @@ class TestSonic2HtzRuntimeStateConsumers {
         object.update(0, null);
 
         assertEquals(0x420 + 0x120, object.getY());
+    }
+
+    @Test
+    void risingLavaRunsBeyondTheOrdinaryUnloadWindowUntilTheHtzFlagClears() {
+        var camera = GameServices.camera();
+        var zoneState = GameServices.zoneRuntimeRegistry();
+        var services = new TestObjectServices().withCamera(camera).withZoneRuntimeRegistry(zoneState);
+        var manager = new ObjectManager(List.of(), new Sonic2ObjectRegistry(), 0, null, null,
+                com.openggf.graphics.GraphicsManager.getInstance(), camera, services);
+        var lava = new RisingLavaObjectInstance(new ObjectSpawn(0x1140, 0x4F0, 0x30, 4, 0, true, 0), "Obj30");
+        var bottomRoute = new RisingLavaObjectInstance(new ObjectSpawn(0x1150, 0x4F0, 0x30, 6, 0, true, 0), "Obj30");
+        camera.setX((short) 0x1200);
+        camera.setY((short) 0x100);
+        zoneState.install(new StubHtzRuntimeState(0, 0, true, 0xE7, 0, 0));
+        GameServices.gameState().setScreenShakeActive(false);
+        manager.addDynamicObject(lava);
+        manager.addDynamicObject(bottomRoute);
+
+        manager.update(camera.getX(), null, List.of(), 1, false);
+
+        assertTrue(manager.getActiveObjects().contains(lava),
+                "Screen_Shaking_Flag_HTZ keeps Obj30 executing after the camera leaves its unload window");
+        assertEquals(0x5D7, lava.getY());
+        assertFalse(manager.getActiveObjects().contains(bottomRoute),
+                "A variant rejected by the route check never enters Obj30_Main");
+        zoneState.install(new StubHtzRuntimeState(0, 0, false, 0, 0, 0));
+        manager.update(camera.getX(), null, List.of(), 2, false);
+        assertFalse(manager.getActiveObjects().contains(lava),
+                "Obj30 resumes its ordinary range check once the HTZ flag clears");
     }
 
     @Test

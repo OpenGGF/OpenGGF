@@ -38,7 +38,23 @@ class TestEggPrisonNativeAllocation {
 
     @AfterEach
     void resetGraphics() {
+        AbstractObjectInstance.resetCameraBoundsForTests();
         GraphicsManager.getInstance().resetState();
+    }
+
+    @Test
+    void bodyRemainsSolidWhenOnlyItsRenderWidthOverlapsTheViewport() {
+        EggPrisonObjectInstance prison = new EggPrisonObjectInstance(SPAWN, "EggPrison");
+        int cameraLeft = SPAWN.x() - 320 - 16;
+        AbstractObjectInstance.updateCameraBounds(cameraLeft, SPAWN.y() - 112,
+                cameraLeft + 320, SPAWN.y() + 112, 0);
+        assertTrue(prison.isWithinSolidContactBounds(),
+                "The Obj3E body's $20 width keeps its SolidObject display gate open");
+
+        AbstractObjectInstance.updateCameraBounds(cameraLeft - 16, SPAWN.y() - 112,
+                cameraLeft + 320 - 16, SPAWN.y() + 112, 0);
+        assertFalse(prison.isWithinSolidContactBounds(),
+                "BuildSprites excludes an edge that exactly meets the right viewport boundary");
     }
 
     @Test
@@ -76,6 +92,26 @@ class TestEggPrisonNativeAllocation {
         assertEquals(-1, h.manager.allocateDynamicSlot());
         h.step(1);
         assertEquals(List.of(), componentSlots(h.manager), "Failed component allocations must not retry next pass");
+    }
+
+    @Test
+    void dormantEndCheckerKeepsItsSlotAcrossBodyUnloadAndRewind() {
+        Harness h = harness(Set.of(41, 42, 43));
+        h.manager.setRewindInPlaceRestoreEnabledForTest(false);
+        h.step(0);
+        h.manager.removeDynamicObject(h.prison);
+        h.step(1);
+        assertEquals(43, componentSlot(h.manager, "EggPrisonBrokenSlotChild"));
+
+        RewindRegistry registry = new RewindRegistry();
+        registry.register(h.manager.rewindSnapshottable());
+        var detached = registry.capture();
+        var checker = h.manager.getActiveObjects().stream()
+                .filter(o -> o.getName().equals("EggPrison Broken Slot")).findFirst().orElseThrow();
+        h.manager.removeDynamicObject(checker);
+        registry.restore(detached);
+        h.step(2);
+        assertEquals(43, componentSlot(h.manager, "EggPrisonBrokenSlotChild"));
     }
 
     @Test

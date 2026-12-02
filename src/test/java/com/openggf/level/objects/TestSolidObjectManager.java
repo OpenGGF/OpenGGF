@@ -8,17 +8,23 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.OscillationManager;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.solid.PlayerSolidContactResult;
 import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.objects.EggPrisonObjectInstance;
+import com.openggf.game.sonic2.objects.MTZPlatformObjectInstance;
+import com.openggf.game.sonic2.objects.badniks.TurtloidBadnikInstance;
+import com.openggf.game.sonic2.objects.OOZPoppingPlatformObjectInstance;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.objects.CnzCylinderInstance;
 import com.openggf.game.sonic1.objects.Sonic1CollapsingLedgeObjectInstance;
 import com.openggf.game.sonic3k.objects.AizTransitionFloorObjectInstance;
 import com.openggf.game.sonic3k.objects.CnzTrapDoorInstance;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.ParallaxManager;
 import com.openggf.physics.Sensor;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
@@ -32,6 +38,7 @@ import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
 import org.mockito.MockedStatic;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -711,6 +718,57 @@ public class TestSolidObjectManager {
     }
 
     @Test
+    void movingObj6bReleasesItsPushWhenTheSideMovesAway() {
+        var platform = new MTZPlatformObjectInstance(
+                new ObjectSpawn(100, 100, 0x6B, 0x11, 0, false, 0), "Moving platform");
+        ObjectManager manager = buildManager(platform);
+        TestPlayableSprite player = new TestPlayableSprite((short) 0, (short) 0);
+        player.setCentreX((short) 72);
+        player.setCentreY((short) 100);
+        player.setAir(false);
+
+        try (MockedStatic<OscillationManager> oscillator = mockStatic(OscillationManager.class)) {
+            // Prime the previous-pass display bit, then keep the platform's left edge at X=72.
+            oscillator.when(() -> OscillationManager.getByte(0x08)).thenReturn(1, 1, 0);
+            manager.update(0, player, List.of(), 0, false, true, false);
+            manager.update(0, player, List.of(), 1, false, true, false);
+            assertEquals(99, platform.getX());
+            assertTrue(player.getPushing());
+            assertTrue(ObjectManagerInternalAccess.objectPushedBy(manager, player, platform));
+
+            manager.update(0, player, List.of(), 2, false, true, false);
+            assertEquals(100, platform.getX());
+            assertEquals(72, player.getCentreX());
+            assertFalse(player.getPushing(), "SolidObject_TestClearPush consumes the retained Obj6B bit");
+            assertFalse(manager.hasObjectPushingBit(player));
+        }
+    }
+
+    @Test
+    void oozPoppingLidSetsPushAtGroundedSquashEdgeWhileMovingAway() {
+        AbstractObjectInstance lid = new OOZPoppingPlatformObjectInstance(
+                new ObjectSpawn(100, 100, Sonic2ObjectIds.OOZ_POPPING_PLATFORM, 1, 0, false, 0), "OOZPoppingPform");
+        ObjectManager manager = buildManager(lid);
+        lid.snapshotPreUpdatePosition();
+        lid.captureNativeDisplayVisibility(true);
+        var player = new TestPlayableSprite((short) 0, (short) 0);
+        player.useGameRules(GameRules.SONIC_2);
+        player.setCentreX((short) 79);
+        player.setCentreY((short) 116);
+        player.setAir(false);
+        player.setXSpeed((short) -0xD8);
+        player.setGSpeed((short) -0xD8);
+
+        runObjectPass(manager, player);
+
+        assertEquals(65, player.getCentreX());
+        assertEquals(-0xD8, player.getXSpeed());
+        assertEquals(-0xD8, player.getGSpeed());
+        assertTrue(player.getPushing());
+        assertTrue(manager.hasObjectPushingBit(player));
+    }
+
+    @Test
     public void exactHorizontalCentreTieResolvesTowardLeftEdge() {
         SolidObjectParams params = new SolidObjectParams(16, 8, 8);
         TestSolidObject object = new TestSolidObject(100, 100, params);
@@ -795,6 +853,79 @@ public class TestSolidObjectManager {
                 "Clearing the owning SolidObject contact must release its pushing latch");
         assertFalse(object.lastPushingState);
         assertEquals(2, object.pushingStateChanges);
+    }
+
+    @Test
+    public void fullSolidRisingTopMissPreservesThePushLatch() {
+        GameModuleRegistry.setCurrent(new Sonic2GameModule());
+        TestSolidObject object = new TestSolidObject(100, 100, new SolidObjectParams(16, 8, 8));
+        ObjectManager manager = buildManager(object);
+
+        TestPlayableSprite player = new TestPlayableSprite((short) 0, (short) 0);
+        player.useGameRules(GameRules.SONIC_2);
+        player.setWidth(20);
+        player.setHeight(20);
+        player.setAir(false);
+        player.setXSpeed((short) 0x100);
+        player.setCentreX((short) 85);
+        player.setCentreY((short) 81);
+        SpriteAnimationSet animations = new SpriteAnimationSet();
+        animations.addScript(0, new SpriteAnimationScript(0,
+                List.of(0x0F, 0x10), SpriteAnimationEndAction.LOOP, 0));
+        player.setAnimationSet(animations);
+        player.setAnimationId(0);
+        player.getAnimationManager().update(0);
+
+        runObjectPass(manager, player);
+        assertTrue(manager.hasObjectPushingBit(player));
+
+        player.setPushing(false);
+        player.setCentreX((short) 100);
+        player.setCentreY((short) 81);
+        player.setYSpeed((short) -0x10);
+        runObjectPass(manager, player);
+
+        assertFalse(player.isOnObject());
+        assertTrue(manager.hasObjectPushingBit(player),
+                "SolidObject_Miss leaves the solid's pushing bit intact");
+        assertEquals(0, player.getAnimationManager().captureRewindState().lastAnimationId(),
+                "A rising top rejection must leave prev_anim unchanged");
+
+        player.setCentreX((short) 80);
+        runObjectPass(manager, player);
+        assertFalse(manager.hasObjectPushingBit(player),
+                "A bounding-box miss still clears the pushing bit");
+        assertEquals(1, player.getAnimationManager().captureRewindState().lastAnimationId());
+    }
+
+    @Test
+    void fullSolidLandingMissPublishesPushPreservationOnlyOnApply() throws Exception {
+        GameModuleRegistry.setCurrent(new Sonic2GameModule());
+        TestSolidObject object = new TestSolidObject(100, 100, new SolidObjectParams(16, 8, 8), false, 8);
+        ObjectSolidContactController contacts = buildManager(object).solidContacts();
+        TestPlayableSprite player = createStandingProbePlayer();
+        player.useGameRules(GameRules.SONIC_2);
+        // Two pixels into the native top window, even outside the narrower top width.
+        player.setCentreY((short) (100 - 8 - player.getYRadius() - 4 + 2));
+
+        var resolve = ObjectSolidContactController.class.getDeclaredMethod("resolveContact",
+                PlayableEntity.class, int.class, int.class, int.class, int.class,
+                SolidRoutineProfile.class, boolean.class, ObjectInstance.class, boolean.class);
+        resolve.setAccessible(true);
+        var preservePush = ObjectSolidContactController.class.getDeclaredField("lastContactMissPreservesPushLatch");
+        preservePush.setAccessible(true);
+
+        for (boolean outsideLandingWidth : new boolean[]{false, true}) {
+            player.setCentreX((short) (outsideLandingWidth ? 110 : 100));
+            player.setYSpeed((short) (outsideLandingWidth ? 0x10 : -0x10));
+            preservePush.setBoolean(contacts, false);
+
+            resolve.invoke(contacts, player, 100, 100, 16, 8, object.getSolidRoutineProfile(), false, object, false);
+            assertFalse(preservePush.getBoolean(contacts), "A geometry probe has no SolidObject_Miss effect");
+
+            resolve.invoke(contacts, player, 100, 100, 16, 8, object.getSolidRoutineProfile(), false, object, true);
+            assertTrue(preservePush.getBoolean(contacts), "An applied landing miss retains the push latch");
+        }
     }
 
     @Test
@@ -2608,6 +2739,44 @@ public class TestSolidObjectManager {
         } finally {
             GameModuleRegistry.setCurrent(previous);
         }
+    }
+
+    @Test
+    void s2TurtloidLandingKeepsTheRollClearLiftWithStandingRadii() {
+        var platform = new TurtloidBadnikInstance(new ObjectSpawn(100, 100, 0x9A, 0, 0, false, 0));
+        ObjectManager manager = buildManager(platform);
+        TestPlayableSprite player = new TestPlayableSprite((short) 0, (short) 0);
+        player.useGameRules(GameRules.SONIC_2);
+        player.setWidth(20);
+        player.setHeight(28);
+        player.applyStandingRadii(false);
+        player.setCentreX((short) 100);
+        player.setCentreY((short) 64);
+        player.setAir(true);
+        player.setYSpeed((short) 0x100);
+        player.setRollingFlagPreserveRadii(true);
+        assertEquals(19, player.getYRadius());
+
+        var parallax = mock(ParallaxManager.class);
+        platform.setServices(new StubObjectServices() {
+            @Override
+            public ObjectManager objectManager() {
+                return manager;
+            }
+
+            @Override
+            public ParallaxManager parallaxManager() {
+                return parallax;
+            }
+        });
+        platform.update(0, player); // Obj9A_Init installs the children and leaves solidity disabled.
+        platform.snapshotPreUpdatePosition();
+        platform.update(1, player);
+        SolidObjectPassTestSupport.routineCheckpoint(manager, platform, player, List.of());
+
+        assertTrue(player.isOnObject());
+        assertFalse(player.getRolling());
+        assertEquals(61, player.getCentreY(), "RideObject_SetRide keeps the five-pixel roll-clear lift");
     }
 
     @Test

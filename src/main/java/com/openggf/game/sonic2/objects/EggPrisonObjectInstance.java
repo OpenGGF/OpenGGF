@@ -81,6 +81,7 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
     // SolidObject parameters for body (loc_3F278): d1=$2B, d2=$18, d3=$18
     private static final int BODY_HALF_WIDTH = 0x2B;  // 43 pixels
     private static final int BODY_HALF_HEIGHT = 0x18; // 24 pixels
+    private static final int BODY_RENDER_HALF_WIDTH = 0x20;
 
     // SolidObject parameters for button (loc_3F354): d1=$1B, d2=8, d3=8
     private static final int BUTTON_HALF_WIDTH = 0x1B;  // 27 pixels
@@ -485,10 +486,11 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
     }
 
     @Override
-    public int getBalanceWidthPixels() {
-        // Obj3E_ObjLoadData stores width_pixels=$20 for the body. The separate
-        // SolidObject call expands only collision d1 to $2B.
-        return 0x20;
+    public int getOnScreenHalfWidth() {
+        // Obj3E_ObjLoadData (s2.asm:84951-84955) stores width_pixels=$20.
+        // BuildSprites uses that width for the bit SolidObject reads on its
+        // next pass. The separate collision width d1 is $2B.
+        return BODY_RENDER_HALF_WIDTH;
     }
 
     @Override
@@ -690,8 +692,19 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
 
     @Override
     public void onUnload() {
+        if (buttonObject != null) {
+            // The button's loc_3F354 (s2.asm:85052-85065) calls MarkObjGone.
+            buttonObject.detachFromParent();
+            buttonObject = null;
+        }
         expireSlotChild(lockSlotChild);
-        expireSlotChild(brokenSlotChild);
+        if (brokenSlotChild != null && brokenRoutineSecondary == BROKEN_STATE_WAITING) {
+            // loc_3F3A8 (s2.asm:85096-85100) returns from the dormant slot
+            // without a range test. The body and button can reload meanwhile.
+            brokenSlotChild.detachedDormant = true;
+        } else {
+            expireSlotChild(brokenSlotChild);
+        }
         lockSlotChild = null;
         brokenSlotChild = null;
         super.onUnload();
@@ -867,6 +880,7 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
             implements RewindRecreatable, Sonic2NativeDisplaySource, ObjectVisualFacing.NonDirectional {
         @RewindTransient(reason = "structural Obj3E component link is restored by parent lookup")
         private final EggPrisonObjectInstance parent;
+        private boolean detachedDormant;
 
         private EggPrisonBrokenSlotChild(ObjectSpawn spawn) {
             this(spawn, null);
@@ -879,7 +893,9 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
 
         @Override
         public EggPrisonBrokenSlotChild recreateForRewind(RewindRecreateContext ctx) {
-            EggPrisonObjectInstance restoredParent = nearestParentForRewind(ctx, ctx.spawn());
+            EggPrisonObjectInstance restoredParent = ctx.hasKnownConstructionFamily()
+                    ? ctx.capturedParent(EggPrisonObjectInstance.class)
+                    : nearestParentForRewind(ctx, ctx.spawn());
             EggPrisonBrokenSlotChild child = new EggPrisonBrokenSlotChild(ctx.spawn(), restoredParent);
             if (restoredParent != null) {
                 restoredParent.attachBrokenSlotChildForRewind(child);
@@ -889,6 +905,9 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
 
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
+            if (detachedDormant) {
+                return;
+            }
             if (parent == null || parent.isDestroyed()) {
                 ObjectLifetimeOps.expireDynamic(this);
             } else {
@@ -900,6 +919,7 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
 
         // loc_3F3A8 / loc_3F406 (s2.asm:85096-85149): end-checker never calls DisplaySprite.
         @Override public ObjectSlot nativeDisplaySlot() { return null; }
+        @Override public boolean isPersistent() { return true; }
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
             // The parent renders the body; this slot owns the broken/end-checker dispatch.
@@ -919,7 +939,7 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
     // loc_3F228 (s2.asm:84973-84988): no Adjust2PArtPointer; body, button and lock have actual SSTs.
     @Override public ObjectSlot nativeDisplaySlot() {
         return isDestroyed() ? null : new ObjectSlot(0x3E,0x84,spawn.x()&0xFFFF,spawn.y()&0xFFFF,
-                32,0,new Mapping(0x3F436,bodyAnimFrame),0x2680,null);
+                BODY_RENDER_HALF_WIDTH,0,new Mapping(0x3F436,bodyAnimFrame),0x2680,null);
     }
 
 }

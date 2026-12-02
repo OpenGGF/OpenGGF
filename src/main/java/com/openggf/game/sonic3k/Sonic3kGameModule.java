@@ -641,6 +641,8 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.internal.StoredOrderObjectLayout.class)
+            return type.cast(com.openggf.game.internal.StoredOrderObjectLayout.ROM);
         if (type == LevelDebugPlacementProvider.class && lockedOnDebugCatalogue) {
             return type.cast(levelDebugPlacement);
         }

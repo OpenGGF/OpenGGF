@@ -140,7 +140,7 @@ public final class TraceReplayDriver {
         GameServices.level().loadZoneAndAct(zone, act);
         loop.setGameMode(GameMode.LEVEL);
         if (origin == StartOrigin.DECLARED_POSITION
-                && TraceReplaySessionBootstrap.prepareNativeS2TitleEntry(trace, fixture, () -> loop) != null) {
+                && TraceReplaySessionBootstrap.prepareNativeS2TitleEntry(trace, fixture) != null) {
             startPreparedLevel();
             return;
         }

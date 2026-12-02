@@ -97,6 +97,14 @@ public class Sonic2SuperStateController extends SuperStateController
     }
 
     @Override
+    public boolean allowsTransformationWhileHudTimerStopped() {
+        // Sonic_CheckGoSuper (s2.asm:37456-37466): stock REV00 and REV01 check
+        // Super_Sonic_flag, exactly seven emeralds and at least 50 rings.
+        // gameRevision >= 2 adds the Update_HUD_timer gate.
+        return true;
+    }
+
+    @Override
     public boolean preserveExistingInvincibilityStars() {
         // Obj35_Layer0Update (s2.asm:42494-42503), FixBugs=0: only the
         // secondary invincibility bit gates deletion. The fixed branch would
@@ -369,7 +377,7 @@ public class Sonic2SuperStateController extends SuperStateController
         paletteState = 2;
         // ROM: move.w #$28,(Palette_frame).w on revert
         paletteFrame = 0x28;
-        paletteTimer = 3;
+        // Sonic_RevertToNormal (s2.asm:37529-37535) leaves Palette_timer live.
         // Sonic_RevertToNormal writes prev_anim=Run before Sonic_Animate
         // (s2.asm:37529-37535; REV01 $1AC04: 117C 0001 001D). Preserve the
         // exact sentinel: Roll must restart, while an already selected Run

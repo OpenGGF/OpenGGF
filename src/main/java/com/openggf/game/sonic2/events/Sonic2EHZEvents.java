@@ -92,6 +92,11 @@ public class Sonic2EHZEvents extends Sonic2ZoneEvents {
     private void spawnEHZBoss() {
         ObjectSpawn bossSpawn = new ObjectSpawn(
                 0x29D0, 0x0426, Sonic2ObjectIds.EHZ_BOSS, 0x81, 0, false, 0);
-        spawnObject(() -> new Sonic2EHZBossInstance(bossSpawn));
+        var objects = levelManager().getObjectManager();
+        if (objects != null) {
+            // Obj56_Init (s2.asm:63372-63441) allocates its components after
+            // the already-occupied body slot.
+            objects.createDynamicObjectWithReservedSlot(() -> new Sonic2EHZBossInstance(bossSpawn));
+        }
     }
 }

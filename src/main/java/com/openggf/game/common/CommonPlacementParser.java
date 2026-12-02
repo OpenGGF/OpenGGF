@@ -104,10 +104,8 @@ public final class CommonPlacementParser {
      * Parses object placement records while optionally retaining the source
      * order from the ROM list.
      *
-     * <p>S3K's loader groups records by 0x80 X-chunk, but walks records within
-     * a chunk in their original list order. The placement manager performs the
-     * chunk grouping itself, so S3K must retain that source order here. S1 and
-     * S2 keep the historical full-X ordering through the default overload.
+     * <p>Native cursors read the stored array and stop at the first record
+     * beyond an edge. Spatial inventories can still request a stable chunk sort.
      *
      * @param rom read-only ROM data
      * @param startAddr address of the first object record
@@ -137,9 +135,7 @@ public final class CommonPlacementParser {
         }
 
         if (sortByX) {
-            // Native placement lists are ordered by the 0x80-pixel streaming
-            // column. Preserve source order inside a column: SST allocation
-            // order is observable when two records have descending full X.
+            // Keep the supplied order for records in the same streaming column.
             spawns.sort(Comparator.comparingInt(spawn -> spawn.x() & 0xFF80));
         }
         return List.copyOf(spawns);

@@ -2,6 +2,7 @@ package com.openggf.sprites.playable;
 
 import com.openggf.tests.TestEnvironment;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.GameServices;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.PlayableEntity;
@@ -17,6 +18,7 @@ import com.openggf.game.sonic3k.objects.MhzCurledVineObjectInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kSpringObjectInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.camera.Camera;
+import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectManager;
@@ -34,6 +36,9 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 class TestSidekickCpuDespawnParity {
 
@@ -815,6 +820,33 @@ class TestSidekickCpuDespawnParity {
         assertEquals((short) 0x1800, tails.getCentreX());
         assertTrue(controller.isDeferredDespawnDeadFallContinuingThisFrame(),
                 "The movement phase owns the pre-threshold ObjectMoveAndFall step");
+    }
+
+    @Test
+    void s2DeferredCpuDeathFallSkipsThePlayableTouchPass() {
+        var sonic = new TestableSprite("sonic");
+        var tails = new Tails("tails_p2", (short) 0, (short) 0);
+        tails.setGameRulesForTest(GameRules.SONIC_2);
+        tails.setCpuControlled(true);
+        tails.setCentreX((short) 0x1800);
+        tails.setCentreY((short) 0x0400);
+        tails.setAir(true);
+        tails.setYSpeed((short) -0x200);
+        var controller = new SidekickCpuController(tails, sonic);
+        tails.setCpuController(controller);
+        controller.forceStateForTest(SidekickCpuController.State.DEAD_FALLING, 0);
+        controller.setLevelBounds(null, null, 0x0400);
+        controller.update(0);
+        assertFalse(tails.getDead(), "the CPU dispatch represents the native death independently");
+        assertTrue(controller.isDeferredDespawnDeadFallContinuingThisFrame());
+        var level = mock(LevelManager.class);
+
+        SpriteManager.tickPlayablePhysics(tails, false, false, false, false, false, false,
+                false, false, level, 0);
+
+        assertEquals(0x03FE, tails.getCentreY());
+        assertEquals(-0x1C8, tails.getYSpeed());
+        verify(level, never()).applyTouchResponses(tails);
     }
 
     @Test
@@ -1993,6 +2025,7 @@ class TestSidekickCpuDespawnParity {
         tails.setGSpeed((short) 0);
         tails.setSpindash(false);
         tails.setPinballMode(false);
+        tails.setAnimationId(tails.resolveAnimationId(CanonicalAnimation.DUCK));
         tails.setRenderFlagOnScreen(false);
 
         sonic.setCentreX((short) 0x0200);
@@ -2006,9 +2039,13 @@ class TestSidekickCpuDespawnParity {
         assertEquals(SidekickCpuController.State.SPAWNING, controller.getState(),
                 "TailsCPU_CheckDespawn's timeout branch writes routine=2 via TailsCPU_Despawn");
         assertEquals((short) 0x4000, tails.getCentreX());
+        assertEquals(Direction.LEFT, tails.getDirection(),
+                "PANIC compares the warped X against Sonic's X");
         assertEquals(AbstractPlayableSprite.INPUT_DOWN, controller.getDiagnosticGeneratedHeldInput(),
                 "TailsCPU_Panic calls CheckDespawn with bsr; after TailsCPU_Despawn returns, "
                         + "the PANIC body still writes DOWN to Ctrl_2_Logical");
+        assertEquals(AbstractPlayableSprite.INPUT_DOWN, controller.getDiagnosticGeneratedPressedInput(),
+                "The marker has already set anim to Fly, so PANIC does not press jump");
     }
 
     @Test

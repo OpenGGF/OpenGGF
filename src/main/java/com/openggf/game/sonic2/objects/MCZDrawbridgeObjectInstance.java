@@ -193,6 +193,12 @@ public class MCZDrawbridgeObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public int getOutOfRangeReferenceX() {
+        // loc_2A1B4 (s2.asm:57176-57194) retires both slots against objoff_30.
+        return originalX;
+    }
+
+    @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if (isDestroyed()) {
@@ -375,6 +381,14 @@ public class MCZDrawbridgeObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public int getTopLandingHalfWidth(PlayableEntity player, int collisionHalfWidth) {
+        // Obj81_Init (s2.asm:57063-57071) gives width_pixels $08.
+        // loc_2A154 (s2.asm:57141-57149) widens it on the pass that finishes lowering.
+        // SolidObject_Landed (s2.asm:35588-35598) reads that byte independently of d1.
+        return bridgeDown ? 0x40 : 0x08;
+    }
+
+    @Override
     public boolean isTopSolidOnly() {
         // ROM Obj81 calls plain JmpTo22_SolidObject (docs/s2disasm/s2.asm:57000),
         // i.e. a full LRB SolidObject. In its raised state it is a "long
@@ -384,6 +398,18 @@ public class MCZDrawbridgeObjectInstance extends AbstractObjectInstance
         // x_vel and pushes x_pos out, docs/s2disasm/s2.asm:35407-35444).
         // It is NOT a top-solid-only platform.
         return false;
+    }
+
+    @Override
+    public boolean allowsObjectControlledSolidContacts() {
+        // loc_2A1B4 (s2.asm:57176-57178) calls the full-solid routine.
+        // SolidObject_ChkBounds (s2.asm:35375-35377) admits Obj7F's positive hold.
+        return true;
+    }
+
+    @Override
+    public boolean rejectsBit7ObjectControlNewSolidContact(PlayableEntity player) {
+        return player instanceof AbstractPlayableSprite;
     }
 
     @Override

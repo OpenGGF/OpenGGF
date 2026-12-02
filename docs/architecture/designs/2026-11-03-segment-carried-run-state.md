@@ -144,7 +144,7 @@ was added.
 
 | import | verdict |
 |---|---|
-| `applyBonusStageEntry` rings (row 0) | **Moved.** Ring_count survives the bonus reload, so it is carried. The source is now the manifest's `rings_before`, written by the import; the bonus entry only hands the imported count to the provider as its saved count. Rings import only on S3K returns and bonus entries: S2 manifests record `rings_before`/`rings_after` around `level_advance`, which the S2 reload clears. A first draft imported them, and three green S2 standalone segments went red until the import was gated to S3K. |
+| `applyBonusStageEntry` rings (row 0) | **Moved.** Ring_count survives the bonus reload, so it is carried. The source is now the manifest's `rings_before`, written by the import; the bonus entry only hands the imported count to the provider as its saved count. Rings import only on S3K returns and bonus entries: S2-family restart rings belong to the native checkpoint load. |
 | `seedSegmentEntrySolidBits` (row-0 path bits) | **Moved** under the import. These are carried `Saved_solid_bits`/`Saved2_solid_bits`. |
 | `seedSegmentEntryVelocity` (row-0 angle, `anim`, `prev_anim`, `mapping_frame`) | **Removed.** These are not carried state. `Level` clears `Object_RAM` on every load (loc_60DE, sonic3k.asm:7649-7651), so row 0 holds what `SpawnLevelMainSprites` and frame 0 compute. The method's comment claimed they "survive the load"; the clear contradicts it. Measured: with the seed removed, the full `-Ptrace-replay-r7` and `-Ptrace-segments` profiles were identical in every class (status, error count, first error) to the same tree with the seed kept. The engine already computes these values. |
 
@@ -356,14 +356,13 @@ Full current-base trace profiles, inherited ordinary failures, source-qualified
 skip accounting and remaining limits are in the
 [wave 8 frontier record](../../status/trace-frontier-log.md).
 
-## S2-family destination rings (2026-11-06)
+## S2-family checkpoint entry
 
-The same entry import consumes `rings_after` on an S2-family `stage_exit`.
-The manifest records the destination count: stock S2 returns clear it to zero,
-while the lock-on run retains it. No team/fixture name chooses a value. S1
-result-screen counts are excluded because its next level clears them. Missing
-records stay unresolved. This changes no continuous-chain state or later row.
-The resolver test covers the stock zero and lock-on retained record explicitly.
+Standalone S2 and KiS2 may import only the emerald count. An observed
+checkpoint entry supplies its placement branch and checkpoint ID to the
+level loader. The loader selects the authored Obj79 and runs its normal
+checkpoint assembly, including the game's ring and placement rules. A
+continuous run keeps the checkpoint bank earned during gameplay.
 
 ## S2-family emerald count
 

@@ -3,6 +3,7 @@ package com.openggf.game.sonic2.objects.bosses;
 import com.openggf.camera.Camera;
 import com.openggf.debug.DebugOverlayManager;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rules.GameRules;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -62,6 +63,35 @@ class TestSonic2CNZBossCollision {
         assertEquals(0x299C, regions[1].x());
         assertEquals(0x0657, regions[1].y());
         assertEquals(0x0F, regions[1].collisionFlags(), "body region keeps Obj51 collision_flags=$0F");
+    }
+
+    @Test
+    void obj51LowerElectricityStillAllowsAttackingTheBody() throws Exception {
+        TouchResponseTable table = mock(TouchResponseTable.class);
+        when(table.getWidthRadius(0x0A)).thenReturn(0x10);
+        when(table.getHeightRadius(0x0A)).thenReturn(0x08);
+        when(table.getWidthRadius(0x0F)).thenReturn(0x18);
+        when(table.getHeightRadius(0x0F)).thenReturn(0x18);
+        ObjectManager objectManager = newS2ObjectManager(table);
+        Sonic2CNZBossInstance boss = newCnzBossAt(0x299C, 0x0657);
+        boss.getState().hitCount = 8;
+        setField(boss, "bossCollisionRoutine", 1);
+        objectManager.addDynamicObject(boss);
+
+        AbstractPlayableSprite player = mock(AbstractPlayableSprite.class);
+        when(player.getCentreX()).thenReturn((short) 0x299C);
+        when(player.getCentreY()).thenReturn((short) 0x0672);
+        when(player.getGameRules()).thenReturn(GameRules.SONIC_2);
+        when(player.getYRadius()).thenReturn((short) 14);
+        when(player.getInvulnerable()).thenReturn(true);
+        when(player.getAnimationId()).thenReturn(0x02);
+        when(player.getRolling()).thenReturn(true);
+
+        objectManager.snapshotTouchResponseState(false);
+        objectManager.runTouchResponsesForPlayer(player, 0, false);
+
+        assertEquals(7, boss.getCollisionProperty(),
+                "BossCollision_CNZ reads the body collision byte after the electric hurt check");
     }
 
     @Test

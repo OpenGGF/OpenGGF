@@ -35,6 +35,25 @@ The positioned propeller and early thruster are controlled witnesses. In both
 stock WFZ traces the thruster child arrives after its cue drains. The tests
 leave full-route pixel parity and other preloaded sprite sheets open.
 
+S2 checkpoint and contact maintenance uses the stock EHZ1 return, both EHZ2
+boss-to-results routes, both Sky Chase campaign segments and the Wing Fortress
+level-select control. Focused fixtures cover the boss child slots, dormant
+capsule checker rewind, landing lift and hit-flash collision restore. The
+[frontier log](trace-frontier-log.md#2026-12-01---s2-checkpoint-rings-sky-chase-contacts-and-boss-slot-order)
+records the remaining campaign comparisons. Continuous run-chain replay,
+whole-route rewind and additional viewport and team combinations remain open.
+
+Sky Chase ride transfers and Wing Fortress arena initialization add focused
+checks for the Tornado's post-jump vertical tick, the case trigger boundaries,
+and the platform and spike slot dispatches. Both stock level-select fixtures
+serve as controls for the corresponding campaign segments. The
+[frontier log](trace-frontier-log.md#2026-12-01---sky-chase-ride-transfers-and-wing-fortress-platform-release)
+records the remaining route comparisons.
+The focused Sonic 2 death-pass checks cover the transition frame, continued
+reserved-slot execution, previous-frame visibility, and rewind of the
+display-only submissions. They exercise the same ordinary-level dispatch
+used by the Sky Chase Seg25 death tail.
+
 HCZ1 badnik score allocation (2026-11-22): the [HCZ1 matrix](../architecture/validation/levels/s3k-hcz1-sonic.md#badnik-score-popup-dispatch-2026-11-22)
 records the native slot and movement on rows 417–418. Manager tests cover
 both dispatch orders, a full object table and recreation between passes.
@@ -145,12 +164,21 @@ and the x-flipped parent's block unloads. Natural slot exhaustion, player
 contact on the retirement frame and
 broader character, donor and viewport coverage remain open.
 
-S2 Mystic Cave Act 2 drawbridge ($81) has a
-[focused balance-flag regression](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
-and a standing-rider comparison in the
+S2 Mystic Cave Act 2 drawbridge ($81) has
+[focused balance-flag and hinge-retirement checks](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+and standing-rider and later monitor comparisons in the
 [standalone complete-emerald replay](../../src/test/java/com/openggf/tests/trace/s2/completeemeralds/TestS2CompleteEmeraldsSeg19Mcz2SegmentTraceReplay.java).
-The balance policy is derived from the object type and adds no rewind state.
+Both checks use the existing bridge state.
 Drawbridge-specific rewind, viewport, donor and character breadth remain open.
+
+The platform landing after the MCZ2 vine drop also has a
+[raw animation and mapping check](../../src/test/java/com/openggf/level/objects/TestObjectSolidContactController.java)
+for the Sonic 2 floor-reset tail.
+
+S2 spikes ($36) have a
+[subtype-width check](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+and a stopped rider comparison in the MCZ2 complete-emerald replay.
+Balance coverage for other orientations and characters remains open.
 
 S2 swinging platforms ($15) have a
 [focused contact-height regression](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
@@ -158,6 +186,73 @@ and a Tails landing comparison in the Mystic Cave Act 2 complete-emerald
 replay. The height is derived from the existing platform configuration and
 adds no rewind state. Rewind during rider contact and route checks in other
 acts remain open.
+
+S2 Oil Ocean oil ($07) and sliding spikes ($43) have focused checks for
+[airborne release and continued carry](../../src/test/java/com/openggf/tests/TestOilSurfaceManager.java)
+and [paired retirement](../../src/test/java/com/openggf/game/sonic2/objects/TestOOZPlacedObjectGaps.java).
+The complete-emerald act replays exercise Tails crossing from the oil into
+air, Sonic clearing the fan tumble when he lands on oil, and the later
+horizontal fan pass. A
+[ground movement check](../../src/test/java/com/openggf/sprites/managers/TestPlayableSpriteMovement.java)
+preserves the previous animation when a slide consumes directional movement.
+Donor, viewport and contact rewind coverage remain open.
+
+S2 Oil Ocean has focused checks for a
+[popping lid's grounded edge push](../../src/test/java/com/openggf/level/objects/TestSolidObjectManager.java)
+and [touch suppression during Tails' deferred death fall](../../src/test/java/com/openggf/sprites/playable/TestSidekickCpuDespawnParity.java).
+The Act 1 complete-emerald replay passes through the lid's tail artwork and
+the airborne jump past a monitor after an oil launcher. The focused
+[monitor contact checks](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+cover the missed contact and the floor reset on a landing. The Act 2 replay
+compares the death fall and Tails' later rebound from the boss. The focused
+[boss phase checks](../../src/test/java/com/openggf/game/sonic2/objects/bosses/TestSonic2OOZBossPath.java)
+exercise initial dispatch, spike-chain hitbox sampling, the retained timer
+through weapon changes, and the killing-hit handoff to the defeat routine.
+Other routes, viewport and donor combinations, and rewind through an active
+hit countdown remain open.
+
+S2 Metropolis rotating platforms ($6E) have a
+[balance width check](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+and a stopped rider comparison in the Metropolis Act 3 complete-emerald
+replay. Other subtype, route and rider rewind checks remain open.
+
+S2 Metropolis spin tubes ($67) have a
+[capture input and unload check](../../src/test/java/com/openggf/game/sonic2/objects/TestMTZSpinTubeObjectInstance.java).
+The complete-emerald Act 2 replay compares the delayed logical pad during
+Tails' push response. Other teams, tube exits and mid-tube rewind remain open.
+
+S2 Metropolis block spikes ($68) and Shellcracker ($9F) have focused
+[range anchor](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2ObjectBugFixes.java)
+and [target selection checks](../../src/test/java/com/openggf/game/sonic2/objects/badniks/TestShellcrackerClawInstance.java).
+The standalone Act 2 replay compares the later conveyor contact with the
+resulting object slot allocation. More player configurations and rewind at
+the range boundary remain open.
+
+The S2 Death Egg Robot ($C7) has an
+[initial head contact check](../../src/test/java/com/openggf/tests/TestDEZDeathEggRobot.java),
+an [object graph rewind check](../../src/test/java/com/openggf/game/sonic2/objects/bosses/TestS2DeathEggRobotGraphRewind.java),
+and focused forearm wind-up and travel checks in the graph class. The stock and
+KiS2 standalone complete-emerald replays compare the ordinary fight route.
+Mid-fight rewind and other teams remain open.
+
+S2 Sky Chase Nebula bombs have [slot-order and fall checks](../../src/test/java/com/openggf/game/sonic2/objects/badniks/TestNebulaBadnikInstance.java).
+The KiS2 restart and stock level-select replays compare the first eligible
+touch. Bomb rewind and additional player configurations remain open.
+
+Hill Top seesaw landing speed and the lock-on Wing Fortress propeller have
+[component checks](../../src/test/java/com/openggf/game/sonic2/objects/TestSonic2TriggerParticipation.java)
+and complete comparisons on the affected standalone campaign routes. The
+[ring and object touch order check](../../src/test/java/com/openggf/game/sonic2/bumpers/TestNativeCompetitionTouchResponseOrder.java)
+covers stock single-player and native competition. The lock-on Sky Chase
+restart covers simultaneous placed-ring pickup and damage. Alternate
+approaches, rewind on the collision row and continuous-run entry remain open.
+
+Hill Top's [Rexon rewind checks](../../src/test/java/com/openggf/game/rewind/TestS2RexonSolOwnershipRewind.java)
+cover lowest-free head allocation and family links. The KiS2 Hill Top 1
+replay compares the downstream monitor award and Super glide at the
+signpost. Wing Fortress's catapult checks cover the jump pass, the next
+pass after contact clears, and the stored standing mask after rewind.
+Other approach timings and continuous-run entry remain open.
 
 S2 Competition monitor outcomes (2026-11-09): eight cold-title EHZ1 fixtures
 exercise P1 breaking for all eight outcomes and hold the award for six seconds.
@@ -612,6 +707,21 @@ The [2026-10-22 S2 presentation matrix](../architecture/validation/2026-10-22-s2
 records bounded MTZ3, SCZ and DEZ palette-cycle coverage and the seeded native
 DEZ boss-to-ending/NTSC-PAL credits boundaries. Continuous routes and the wider
 character, donor, team and viewport matrix remain explicit inherited gaps.
+
+[Metropolis cog side-stop checks](trace-frontier-log.md#2026-12-02--metropolis-cog-left-face-stop)
+exercise a penetrating left-face contact and an exact-edge contact in the
+object's solid pass. Composed stock campaign replays cover all three acts.
+The stock Act 1 level-select route and the locked-on Act 3 campaign segment
+retain the documented comparison differences.
+
+[Metropolis steam piston contact checks](trace-frontier-log.md#2026-12-02--metropolis-steam-piston-push-latch)
+cover releasing a push after a height change and retaining Knuckles' animation
+cursor through the following tumble. The locked-on Act 2 campaign segment
+still differs at a later conveyor landing.
+
+[Metropolis boss decoy facing checks](trace-frontier-log.md#2026-12-02--metropolis-boss-decoy-facing)
+cover the loose orb's settled animation frame and its first horizontal bounce
+step. The locked-on Act 3 campaign segment still differs at a later rebound.
 
 Assertion/allocation follow-up (2026-10-22): [bounded evidence](../architecture/validation/2026-10-22-native-gap-assertions.md) distinguishes the repaired HTZ1/CNZ1 local assertions, direct DEZ2 cold-entry contract and shared S2 capsule allocation/dispatch checks from whole-act completion. The per-act capsule table records inherited production contact/route, width/donor/team, lifecycle, rewind and native presentation gaps. The old DEZ comparison matched zero rows; its historical seeded diagnostic is not cold-route evidence.
 
@@ -1252,6 +1362,107 @@ non-attacking ability states, the active boss-hit glide exit, and its multi-spri
 and S3K exceptions. The chain now compares all EHZ2 and CPZ1 rows, with remaining
 art/queue and CPZ1 movement differences recorded in that investigation.
 These checks do not certify full-act or special-stage gameplay rewind.
+
+Standalone CNZ2 now covers Crawl's initialization-to-walk boundary before
+hurt contact. The electrical overlap regression exercises the ordinary boss
+body scan in the same pass. Stock CNZ2 and MCZ2 level-select replays also
+cover the shared scanner. See the
+[Casino Night boss verification](trace-frontier-log.md#2026-12-02--casino-night-boss-electrical-and-body-contacts).
+
+OOZ1 covers the vertical fan's return from glide to normal
+movement, including the angle-word reset shared with S3K. OOZ2 covers wall
+collision during a fall from glide. MTZ1 covers the ring spill affected by
+Asteron spike retirement. Tests for the shared Obj98 lifetime rule cover
+all seven badnik projectile variants, including Asteron's retained visibility.
+These are focused object and
+movement contracts with native standalone comparisons through each original
+frontier. Track remaining mismatches in the
+[frontier log](trace-frontier-log.md#2026-12-01--kis2-crawl-dispatch-oil-ocean-glide-and-metropolis-ring-spill).
+Full-act lifecycle, viewport, donor, team and rewind coverage remain open.
+
+The follow-up checks the MTZ1 spring-wall glide exit through the stock and
+lock-on registries, the OOZ1 parent-to-fragment solid checkpoint, and the CNZ2
+fallback target through the KiS2 ROM and zone provider. Local composition
+with the S2 object-lifetime checkpoint also exercises the OOZ2 monitor and
+the MTZ3 balance boundary. See the
+[follow-up verification](trace-frontier-log.md#2026-12-01--kis2-spring-wall-glide-release-collapse-dispatch-and-reel-targets)
+for remaining mismatches and composition limits.
+
+The Metropolis twin-stomper checks cover placement before the first
+movement, the repeated extension and the KiS2 MTZ2 glide contact. Stock
+MTZ3 matches its full level-select replay. The KiS2 MTZ2 comparison reaches
+the later Super activation and leaves the remaining route open. See the
+[Metropolis verification](trace-frontier-log.md#2026-12-01--metropolis-twin-stomper-first-dispatch-and-cycle).
+The continuing-rider witness observes the retraction and live seat
+in stock MTZ1. Stock and KiS2 standalone replays cover all three acts.
+See the [live rider Y comparison](trace-frontier-log.md#2026-12-02--metropolis-twin-stomper-continued-ride-uses-live-y)
+for the selected routes and remaining KiS2 frontiers.
+
+The Casino Night flipper checks cover the exact mirrored right edge in
+both stock and lock-on data, flipper roll ownership, and graph rewind.
+The KiS2 CNZ2 comparison reaches the later Super activation. See the
+[flipper verification](trace-frontier-log.md#2026-12-01--kis2-casino-night-flipper-slope-table-address).
+
+The static bumper checks cover the jump latch after an accepted bounce and
+the rejected triangle's preserved state. Both stock and KiS2 CNZ1
+standalone comparisons pass. See the
+[bumper verification](trace-frontier-log.md#2026-12-01--casino-night-bumper-jump-latch).
+
+Oil Ocean Act 1 oil-surface checks cover landing from Roll, unrolled Slide,
+and post-player tumble reset while retaining the current mapping. The
+stock standalone comparison passes. KiS2 advances to the Octus contact.
+See the
+[oil-landing verification](trace-frontier-log.md#2026-12-01--oil-ocean-oil-surface-landing-animation).
+
+Octus checks exercise the fractional fall and rise, the hover expiry,
+and both exact horizontal detection edges. Stock OOZ1 and OOZ2 and
+composed KiS2 OOZ2 match their standalone traces. KiS2 OOZ1 reaches the
+Obj3D-to-Obj48 capture. See the
+[Octus verification](trace-frontier-log.md#2026-12-01--oil-ocean-octus-floor-fraction-and-rise-timing).
+
+The launcher handoff checks both orders of the Obj3D and Obj48 slots. Both
+KiS2 Oil Ocean standalone acts and the stock level-select replays match
+across their full comparison gates. The stock campaign controls still
+carry their earlier route discrepancies in this composition. See the
+[launcher verification](trace-frontier-log.md#2026-12-02--oil-ocean-launcher-slot-handoff).
+
+Oil Ocean Act 2 boss coverage exercises the fixed-point phase transitions
+and the laser contact snapshot through a movement pass. The stock
+level-select and locally composed KiS2 standalone replays complete their
+full comparisons. Separate laser initialization and parent-coordinate
+differences remain open. See the
+[Oil Ocean verification](trace-frontier-log.md#2026-12-01--oil-ocean-boss-phase-fraction-and-laser-collision-position).
+
+The S2 title-clock follow-up (2026-12-02) covers an unchanged HUD timer
+through the locked title and one tick on the first gameplay pass. The
+composed KiS2 campaign now passes CPZ1 and the first CPZ2 comparison and
+restores the live CPZ2 path and ARZ2 ring banks. CPZ2's second segment retains
+an art mismatch and the campaign stops at the ARZ2 death-restart admission.
+See the [trace record](trace-frontier-log.md#2026-12-02--s2-hud-clock-during-locked-title-card-passes).
+
+The Obj6B contact follow-up compares all 5,510 rows of the CPZ2 segment
+after the seventh special stage with zero differences. The moving-platform
+witness exercises release of a retained push when the platform moves
+out of contact. The [trace record](trace-frontier-log.md#2026-12-02--kis2-cpz2-moving-platform-contact)
+records the composed dependencies and title and level-start checks.
+
+The ARZ2 death-restart follow-up compares all 5,183 Seg14 rows without
+gameplay differences and checks that the published movie cursor advances
+once per pre-load fade pass. Restart art-publication timestamps and the
+following CNZ1 bumper route remain open in the continuous comparison.
+See the [trace record](trace-frontier-log.md#2026-12-02--kis2-arz2-death-restart-movie-row-ownership).
+
+The KiS2 Hill Top forced-spin replay exercises a glide interrupted by Obj84.
+Focused checks cover the airborne-roll dispatch and the replacement of its
+glide pose. Wing Fortress exercises a rejected wall grab where the ledge probe
+uses the top solidity bit. Other layouts and wall-grab rewind remain open.
+
+The [KiS2 object contact and carry follow-up](trace-frontier-log.md#2026-12-01--kis2-object-contact-and-carry)
+adds focused checks for the Mystic Cave Act 2 drawbridge landing width,
+Chemical Plant Act 2 Grabber ascent, Aquatic Ruin Act 1 glide monitor break,
+and Aquatic Ruin Act 2 full-solid rising top miss. The corresponding
+standalone replay segments exercise the original route witnesses. Full-act
+rewind, continuous chain, viewport, donor and team coverage remain open.
 
 FBZ integration verification (`f037a1218`, 2026-09-14): the full ordinary selection passes 20,281 tests with18 inspected skips and no failures/errors. Two structural-guard failures are unchanged from the baseline. This validates the implemented matrix obligations; the explicit strict replay prerequisite/SOZ entry and native SAT presentation gaps remain open. See the [completion record](../architecture/plans/2026-09-14-fbz-completion.md) for exact commands and limits.
 
@@ -3076,3 +3287,69 @@ nearest-player throw targeting and scalar rewind with focused tests. The
 cover the recovered HTZ1 contact and the unchanged HTZ2 comparison. Inherited
 gaps include the later campaign transformations, route completion and the
 wider team, donor and viewport matrix.
+
+S2 Aquatic Ruin Act 2 and Hill Top Act 2 coverage now includes an Egg Prison
+body render-edge check at native width and a boss ascent-to-hover trajectory
+check alongside the existing object graph rewind cases. The
+[standalone segment comparisons](trace-frontier-log.md#2026-12-01--s2-panic-despawn-capsule-visibility-and-htz-hover)
+measure the observed Sonic and Tails route. Wider viewport, donor, team and
+continuous campaign coverage remain open.
+
+The [Hill Top Act 1 matrix](../architecture/validation/levels/s2-htz1-sonic.md)
+records the rising-lava range and contact checks. The
+[Hill Top replays](trace-frontier-log.md#2026-12-01--s2-stopped-timer-transformation-and-rising-lava-lifetime)
+also cover the Act 2 capsule's interrupted Super transformation. The
+focused Super test exercises the retained control lock through the
+native animation script's transition to Walk.
+
+The [Mystic Cave Act 1 continuous replay](trace-frontier-log.md#2026-12-01--s2-monitor-balance-in-the-continuous-mystic-cave-route)
+and the focused Super Sonic monitor test cover the original monitor edge
+threshold. The focused test checks both sides of that threshold through
+ordinary player dispatch. The MCZ2 transition and the wider viewport, donor
+and team matrix remain open.
+
+The [Mystic Cave crate carry check](trace-frontier-log.md#2026-12-01--s2-obj6a-render-bit-and-rider-carry)
+covers skipped and resumed carry at the lower screen boundary. The focused
+run includes the crate graph rewind, native display and MTZ object profile
+checks. The MCZ2 transition and the broader viewport, donor and team matrix
+remain open.
+
+The [Mystic Cave monitor break check](trace-frontier-log.md#2026-12-01--s2-monitor-break-reads-live-contact)
+covers active and departed standing and pushing contacts in the real object
+manager, native Player 2 contact release, and monitor rewind. That checkpoint
+verified the continuous comparison through MCZ1 and entry into MCZ2.
+
+The [Mystic Cave Act 2 boss dispatch check](trace-frontier-log.md#2026-12-02--s2-obj57-initial-dispatch-in-the-continuous-mystic-cave-route)
+covers the allocated and initialized phases, rewind on both sides of the
+first dispatch, and the first fractional descent step. The continuous
+Sonic and Tails route now reaches Oil Ocean Act 1 using the published
+spike and drawbridge fixes. The follow-up
+[drill and body checks](trace-frontier-log.md#2026-12-02--s2-obj57-drill-checks-return-to-the-body-check)
+cover the body hit and the next-slot scan after a drill-only overlap.
+With the published oil-landing and monitor changes, the same continuous
+run matches Mystic Cave Act 2 and Oil Ocean Act 1 through the load into
+Oil Ocean Act 2. The Act 2 exit and the wider viewport, donor and team
+matrix remain open.
+
+S2 Hill Top Act 2's boss hover coverage includes the initialization pass and
+the paused cosine during the flamethrower allocation attempt. The
+[stock level-select and complete-emerald replay checks](trace-frontier-log.md#2026-12-02--s2-hill-top-boss-hover-dispatch)
+exercise distinct contact timings. The existing boss graph rewind tests
+cover the parent and hazard links. Broader viewport, team and donor
+coverage remains open.
+
+ARZ2 springboard standing (2026-12-02): the side-contact regression prevents
+Obj40 from arming on contact with its side. The standing-order sentinel
+exercises sequential native P1 and P2 contacts from above the slope.
+[Trace record](trace-frontier-log.md#2026-12-02--kis2-springboard-standing-and-native-checkpoint-path).
+
+ARZ2 death camera (2026-12-02): the stock Sonic and Tails witnesses cover
+scrolling on the kill pass and the lock on the first dead player dispatch.
+KiS2 Seg13 ARZ2 passes its full 1,998-row comparison. The cold Seg14 ring
+frontier and broader route obligations remain open.
+[Trace record](trace-frontier-log.md#2026-12-02--s2-death-camera-dispatch-and-kis2-standalone-follow-up).
+
+MCZ2 drawbridge signed object control (2026-12-02): a direct object contact
+test distinguishes the vine switch's positive control from the bit-7 veto.
+Stock level select remains green, and the KiS2 route advances past underside
+contact when composed with the L6 spike-width and airborne landing fixes.

@@ -668,6 +668,35 @@ public class TestTornadoObjectInstance {
     }
 
     @Test
+    void wfzGrabberClearsRollWithoutMovingThePlayerAgain() throws Exception {
+        TestPlayableSprite main = new TestPlayableSprite("main", (short) 0x311E, (short) 0x0403);
+        main.setRolling(true);
+        main.setCentreY((short) 0x0403);
+        main.setSubpixelRaw(0x0100, 0x0800);
+        main.setAir(true);
+        main.setYSpeed((short) -0x640);
+        int yRadius = main.getYRadius();
+        TornadoObjectInstance grabber = createTornado(0x3118, 0x03F0, 0x56);
+        setField(grabber, "routineSecondary", 2);
+
+        invokePrivate(grabber, "catchPlayerWithInvisibleGrabber",
+                new Class<?>[]{AbstractPlayableSprite.class}, main);
+
+        assertEquals(0x3108, main.getCentreX());
+        assertEquals(0x0403, main.getCentreY());
+        assertEquals(0x0800, main.getYSubpixelRaw() & 0xFFFF);
+        assertEquals(yRadius, main.getYRadius());
+        assertEquals(0, main.getYSpeed());
+        assertFalse(main.getRolling());
+    }
+
+    @Test
+    void onlyTheSkyChaseTornadoClearsItsStandingLatchOnRideExit() {
+        assertTrue(createTornado(0x0200, 0x0080, 0x50).clearsStandingBitOnContinuedRideExit(null));
+        assertFalse(createTornado(0x0200, 0x0080, 0x52).clearsStandingBitOnContinuedRideExit(null));
+    }
+
+    @Test
     public void wfzInvisibleGrabberDoesNotRestartLiveHangScript() throws Exception {
         TestPlayableSprite main = new TestPlayableSprite("main", (short) 0x3118, (short) 0x03F0);
         main.setAnimationId(Sonic2AnimationIds.HANG);
@@ -848,11 +877,11 @@ public class TestTornadoObjectInstance {
     }
 
     @Test
-    public void tornadoSczMainPreservesEntryStandingBitForReleaseFrameBob() throws Exception {
+    public void tornadoSczMainReadsOnObjectBeforeReleaseFrameBob() throws Exception {
         TornadoObjectInstance tornado = new TornadoObjectInstance(new ObjectSpawn(
                 0x452, 0x97, Sonic2ObjectIds.TORNADO, 0x50, 0, false, 0));
         TestPlayableSprite main = new TestPlayableSprite("main", (short) 0x452, (short) 0x70);
-        main.setOnObject(false);
+        main.setOnObject(true);
         main.setAir(true);
 
         setField(tornado, "xPosFixed8", 0x45200);
@@ -864,16 +893,19 @@ public class TestTornadoObjectInstance {
 
         DefaultSolidExecutionRegistry registry = new DefaultSolidExecutionRegistry();
         registry.beginFrame(1, List.of(main));
-        registry.beginObject(tornado, call -> new SolidCheckpointBatch(tornado, Map.of(
-                main, new PlayerSolidContactResult(
-                        ContactKind.NONE,
-                        false,
-                        false,
-                        false,
-                        false,
-                        PreContactState.ZERO,
-                        PostContactState.ZERO,
-                        0))));
+        registry.beginObject(tornado, call -> {
+            main.setOnObject(false);
+            return new SolidCheckpointBatch(tornado, Map.of(
+                    main, new PlayerSolidContactResult(
+                            ContactKind.NONE,
+                            false,
+                            false,
+                            false,
+                            false,
+                            PreContactState.ZERO,
+                            PostContactState.ZERO,
+                            0)));
+        });
 
         tornado.setServices(new CheckpointServices(registry.currentObject()));
         invokePrivate(tornado, "updateSczMain",
@@ -918,20 +950,20 @@ public class TestTornadoObjectInstance {
     }
 
     @Test
-    public void tornadoSczMainTreatsAirborneOnObjectFlagAsReleasedAtEntry() throws Exception {
+    public void tornadoSczMainFinishesActiveVerticalPassOnStationaryJumpFromAnotherObject() throws Exception {
         TornadoObjectInstance tornado = new TornadoObjectInstance(new ObjectSpawn(
                 0x739, 0x8F, Sonic2ObjectIds.TORNADO, 0x50, 0, false, 0));
         TestPlayableSprite main = new TestPlayableSprite("main", (short) 0x73A, (short) 0x63);
-        // The S2 player can transiently retain the engine's on-object marker as
-        // the jump step sets air=true. The stationary release must therefore
-        // take ObjB2_Move_below_player's path for this object pass
-        // (s2.asm:79343-79374).
+        // Sonic_Jump sets air before the higher-slot ridden object clears OnObj.
         main.setOnObject(true);
         main.setAir(true);
 
         setField(tornado, "xPosFixed8", 0x73900);
         setField(tornado, "yPosFixed8", 0x8F00);
         setField(tornado, "lastMainStanding", false);
+        setField(tornado, "moveVertActive", true);
+        setField(tornado, "moveVertTimer", 0x0D);
+        setField(tornado, "yVel", 0x0120);
 
         DefaultSolidExecutionRegistry registry = new DefaultSolidExecutionRegistry();
         registry.beginFrame(1, List.of(main));
@@ -945,10 +977,19 @@ public class TestTornadoObjectInstance {
         invokePrivate(tornado, "updateSczMain",
                 new Class<?>[]{AbstractPlayableSprite.class}, main);
 
-        assertEquals(0x73A, tornado.getX(),
-                "ObjB2 must follow Move_below_player for a stationary airborne release");
-        assertFalse((boolean) getField(tornado, "moveVertActive"));
-        assertFalse((boolean) getField(tornado, "moveVert2Active"));
+        assertEquals(0x739, tornado.getX(), "ObjB2 stays on the live-OnObj path");
+        assertEquals(0x90, tornado.getY(), "ObjB2 completes its active vertical pass");
+        assertEquals(0x0100, tornado.snapshot().yVel());
+        assertEquals(0x0C, tornado.snapshot().objoff31());
+    }
+
+    @Test
+    void tornadoLandingRetestUsesTheAuthoredSpriteWidth() {
+        var tornado = new TornadoObjectInstance(new ObjectSpawn(
+                0x739, 0x8F, Sonic2ObjectIds.TORNADO, 0x50, 0, false, 0));
+        int collisionHalfWidth = tornado.getSolidParams().halfWidth();
+        assertEquals(0x1B, collisionHalfWidth);
+        assertEquals(0x60, tornado.getTopLandingHalfWidth(null, collisionHalfWidth));
     }
 
     @Test

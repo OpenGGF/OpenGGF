@@ -81,7 +81,7 @@ public final class TraceSegmentCarriedStateImport {
      * entry. Called once, from the declared-position entry path, before the
      * camera, level events and first driven row.
      *
-     * @return the state that was imported (for reports and probes)
+     * @return the carried-state observations considered by the import
      */
     public static TraceSegmentCarriedState importAtSegmentEntry(
             TraceData trace, AbstractPlayableSprite player) {
@@ -89,16 +89,14 @@ public final class TraceSegmentCarriedStateImport {
         if ("scd".equals(trace.metadata().game())) {
             return TraceSegmentCarriedState.none(NO_CD_CARRY);
         }
-        // Saved_solid_bits / Saved2_solid_bits (Load_Starpost_Settings,
-        // sonic3k.asm:61815/61847; S2 Obj79_LoadData s2.asm:44827) put the star
-        // post's path pair back on Player 1 at the reload.
-        applyRecordedSolidBits(trace, player);
-        applyRecordedCameraXFraction(trace);
         TraceSegmentCarriedState carried = resolve(trace);
-        applyRunState(carried, player);
         if ("s2".equals(trace.metadata().game())) {
             applyS2EmeraldCount(carried);
+            return carried;
         }
+        applyRecordedSolidBits(trace, player);
+        applyRecordedCameraXFraction(trace);
+        applyRunState(carried, player);
         return carried;
     }
 
@@ -210,14 +208,8 @@ public final class TraceSegmentCarriedStateImport {
 
         Integer rings = null;
         if (inbound != null) {
-            // Ruling A: the manifest records the destination's carried rings.
-            // S2-family stage_exit includes stock S2's cleared zero and the
-            // lock-on patch's retained count. Do not assume either from team
-            // names or hydrate any later row. S1 returns load a new level and
-            // its result-screen ring count is not a destination entry value.
             if ("stage_exit".equals(inbound.entryKind())
-                    && ("s3k".equals(run.manifest().game())
-                    || "s2".equals(run.manifest().game()))) {
+                    && "s3k".equals(run.manifest().game())) {
                 rings = inbound.ringsAfter();
             } else if ("s3k".equals(run.manifest().game())
                     && "bonus_stage".equals(segment.kind())) {

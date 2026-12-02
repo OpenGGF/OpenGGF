@@ -24,6 +24,7 @@ import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.game.PlayableEntity;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableNativeFloorReset;
 import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.sprites.playable.Tails;
@@ -3055,10 +3056,6 @@ public final class ObjectSolidContactController {
                     !topSolidOnly
                             && topBranchAlwaysLiftsOnUpwardVelocity(player)
                             && !objectStandingBitWasSet;
-            if (upwardVelocity && !s3kAlwaysLifts) {
-                return null;
-            }
-
             // fixBugs (s2.asm:27 `fixBugs = 0`): the upward-velocity rejection below is
             // unconditional on the shipped ROM -- `tst.w y_vel(a1) / bmi.s ..._Miss` in
             // SolidObject_Landed (s2.asm:35615-35616) and the same test in
@@ -3128,8 +3125,21 @@ public final class ObjectSolidContactController {
                 // ROM loc_1E154 branches to loc_1E198 here. Unlike the ordinary
                 // no-overlap path at loc_1E0A2, this does not call sub_1E0C2, so
                 // a previously set native pushing bit remains authoritative.
-                lastContactMissPreservesPushLatch = true;
+                if (apply) {
+                    lastContactMissPreservesPushLatch = true;
+                }
                 return null;
+            }
+            if (upwardVelocity && !s3kAlwaysLifts) {
+                // A full top contact that reaches SolidObject_Landed and fails
+                // its velocity test returns through SolidObject_Miss, preserving
+                // the object's push latch (s2.asm:35615-35616,35630-35632;
+                // _incObj/sub SolidObject.asm:327-340). The earlier overlap and
+                // top-depth rejections still go through the push-clear tail.
+                if (apply && !sticky && !topSolidOnly) {
+                    lastContactMissPreservesPushLatch = true;
+                }
+                return null; // SolidObject_Miss
             }
 
             if (apply) {
@@ -3807,11 +3817,12 @@ public final class ObjectSolidContactController {
     private void applyObjectLandingState(PlayableEntity player, ObjectInstance instance) {
         var initialDispatch = InitialObjectDispatchController.currentReservation(objectManager);
         AbstractPlayableSprite playableSprite = player instanceof AbstractPlayableSprite sprite ? sprite : null;
+        boolean wasAirborne = player.getAir();
         // RideObject_SetRide (s2.asm:36016-36030) calls ResetOnFloor_Part2
         // only on airborne arrival; ordinary standing maintenance does not.
         // Object-specific pose retention does not bypass that native word write.
-        if (playableSprite != null && player.getAir())
-            com.openggf.sprites.playable.PlayableNativeFloorReset.resetChain(playableSprite);
+        if (playableSprite != null && wasAirborne)
+            PlayableNativeFloorReset.resetChain(playableSprite);
         boolean wasHurt = playableSprite != null && playableSprite.isHurt();
         int savedDoubleJumpFlag = player.getDoubleJumpFlag();
 
@@ -3842,11 +3853,10 @@ public final class ObjectSolidContactController {
                 // Sonic_ResetOnFloor_Part3 clears the full tumble state after
                 // ordinary platform landings. RideObject-only captures opt out
                 // through landingPreservesRolling because they never call it.
-                playableSprite.setFlipAngle(0);
-                playableSprite.setFlipType(0);
-                playableSprite.setFlipTurned(false);
-                playableSprite.setFlipsRemaining(0);
-                playableSprite.setLookDelayCounter((short) 0);
+                PlayableNativeFloorReset.clearTumbleOnLanding(playableSprite);
+                if (wasAirborne) {
+                    PlayableNativeFloorReset.applyLandingAnimation(playableSprite);
+                }
                 // loc_17B6A (sonic3k.asm:32894-32907), Knux_TouchFloor's
                 // non-rolling tail, also runs for ordinary object landings.
                 // Clear the raw glide animation after the player animation pass;

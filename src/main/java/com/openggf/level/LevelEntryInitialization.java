@@ -39,6 +39,11 @@ public final class LevelEntryInitialization {
         return level.getTransitions().isDeclaredReturnEntry();
     }
 
+    /** Runs the native checkpoint load using an authored post from the current act. */
+    public static void loadAuthoredCheckpoint(LevelManager level, int post) {
+        level.loadCurrentLevelFromAuthoredCheckpoint(post);
+    }
+
     public static void repositionSidekicks(LevelManager level, int xOffset, int yOffset,
                                           LevelEntryProvenance provenance) {
         level.repositionSidekicks(xOffset, yOffset, provenance);

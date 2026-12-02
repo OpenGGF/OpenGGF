@@ -19,6 +19,7 @@ import com.openggf.physics.CollisionSystem;
 import com.openggf.physics.TerrainCollisionManager;
 import com.openggf.timer.TimerManager;
 import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic2.kis2.Kis2PhysicsProvider;
 import com.openggf.game.sonic2.kis2.Kis2Rules;
 import com.openggf.game.sonic2.kis2.Kis2Physics;
 import com.openggf.game.sonic2.kis2.Kis2SpecialStageProvider;
@@ -64,6 +65,36 @@ class TestKis2MovementRules {
         player = new Knuckles("knuckles", (short) 0, (short) 0);
         movement = new PlayableSpriteMovement(player);
         rules(Kis2Rules.RULES);
+    }
+
+    @Test
+    void airborneRollDispatchIgnoresTheRetainedGlideFlag() throws Exception {
+        var module = spy(new Sonic2GameModule());
+        doReturn(new Kis2PhysicsProvider()).when(module).getPhysicsProvider();
+        TestEnvironment.configureGameModuleFixture(module);
+        Camera camera = GameServices.camera();
+        camera.setMaxX((short) 0x3000);
+        camera.setMaxY((short) 0x1000);
+        camera.setMaxYTarget((short) 0x1000);
+        for (boolean rolling : new boolean[]{true, false}) {
+            var knuckles = new Knuckles("knuckles", (short) 0x100, (short) 0x200);
+            var control = knuckles.getMovementManager();
+            knuckles.setRolling(rolling);
+            knuckles.setAir(true);
+            knuckles.setDoubleJumpFlag(1);
+            knuckles.setXSpeed((short) 0x500);
+            knuckles.setGSpeed((short) 0x500);
+            knuckles.setYSpeed((short) 0x60);
+            knuckles.setJumpInputPressed(true, false);
+            method("storeInputState", boolean.class, boolean.class, boolean.class,
+                    boolean.class, boolean.class).invoke(control, false, false, false, false, true);
+
+            method("modeAirborne").invoke(control);
+
+            assertEquals(rolling ? 0x500 : 0x504, knuckles.getXSpeed());
+            assertEquals(rolling ? 0x98 : 0x80, knuckles.getYSpeed());
+            assertEquals(1, knuckles.getDoubleJumpFlag());
+        }
     }
 
     @Test

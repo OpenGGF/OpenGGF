@@ -1,7 +1,5 @@
 package com.openggf.tests.trace.s2;
 
-import com.openggf.GameLoop;
-import com.openggf.control.InputHandler;
 import com.openggf.game.GameServices;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.rules.RequiresRom;
@@ -10,6 +8,7 @@ import com.openggf.tests.trace.TraceReplayTestSession;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceReplayBootstrap;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -35,16 +34,7 @@ class TestS2NativeEntryHistory {
     void nativeTitleReleaseReplaysHistory(String game, String run, String segment, int zone, int act)
             throws Exception {
         var trace = TraceData.load(Path.of("src/test/resources/traces", game, "runs", run, segment));
-        TraceReplaySessionBootstrap.prepareConfiguration(trace, trace.metadata());
-        TraceReplayTestSession.reopenForRecordedTeam(trace.metadata());
-        assertFalse(TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace));
-        var fixture = HeadlessTestFixture.builder()
-                .withZoneAndAct(zone, act)
-                .withEntryProvenance(TraceReplayBootstrap.entryProvenanceForTraceReplay(trace))
-                .withFreshLevelStartLifecycle()
-                .build();
-        assertNotNull(TraceReplaySessionBootstrap.prepareNativeS2TitleEntry(
-                trace, fixture, () -> new GameLoop(new InputHandler())));
+        var fixture = prepareNativeTitle(trace, zone, act);
 
         var expected = trace.preTracePlayerHistorySnapshot();
         var player = fixture.sprite();
@@ -58,5 +48,30 @@ class TestS2NativeEntryHistory {
         var art = GameServices.captureDynamicArtDiagnostics();
         assertTrue(art.published());
         assertEquals(0, art.frame());
+    }
+
+    @Test
+    void stockCheckpointTitleCollectsFirstRingOnce() throws Exception {
+        var trace = TraceData.load(Path.of("src/test/resources/traces/s2/runs/"
+                + "s2-sonic-tails-complete-emeralds/seg4_ehz1"));
+        prepareNativeTitle(trace, 0, 0);
+
+        assertEquals(3, GameServices.level().getCheckpointState().getLastCheckpointIndex());
+        assertEquals(1, GameServices.level().getLevelGamestate().getRings());
+    }
+
+    private static HeadlessTestFixture prepareNativeTitle(TraceData trace, int zone, int act)
+            throws Exception {
+        TraceReplaySessionBootstrap.prepareConfiguration(trace, trace.metadata());
+        TraceReplayTestSession.reopenForRecordedTeam(trace.metadata());
+        assertFalse(TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace));
+        var fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(zone, act)
+                .withEntryProvenance(TraceReplayBootstrap.entryProvenanceForTraceReplay(trace))
+                .withFreshLevelStartLifecycle()
+                .build();
+        assertNotNull(TraceReplaySessionBootstrap.prepareNativeS2TitleEntry(
+                trace, fixture));
+        return fixture;
     }
 }

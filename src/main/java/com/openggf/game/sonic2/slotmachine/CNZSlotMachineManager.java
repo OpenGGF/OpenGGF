@@ -4,6 +4,8 @@ import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
 import com.openggf.audio.AudioManager;
 
+import java.util.Objects;
+import java.util.function.IntUnaryOperator;
 import java.util.logging.Logger;
 import com.openggf.game.GameServices;
 
@@ -111,10 +113,16 @@ public class CNZSlotMachineManager {
     private int lastDispatchedVint = -1;
 
     private final AudioManager audioManager;
+    private final IntUnaryOperator readUnmaskedTargetByte;
     private int frameCounter;
 
     public CNZSlotMachineManager() {
+        this(CNZSlotMachineManager::readStockSlotSequence1Unmasked);
+    }
+
+    public CNZSlotMachineManager(IntUnaryOperator readUnmaskedTargetByte) {
         this.audioManager = GameServices.audio();
+        this.readUnmaskedTargetByte = Objects.requireNonNull(readUnmaskedTargetByte);
     }
 
     /**
@@ -413,14 +421,14 @@ public class CNZSlotMachineManager {
         // with the unmasked d0 byte (s2.asm:58915-58923). This can read past
         // SlotSequence1 into the following SlotSequence2/3 bytes; do not wrap.
         int fallbackSeed = seed & 0xFF;
-        slot1Target = readSlotSequence1Unmasked(fallbackSeed);
+        slot1Target = readUnmaskedTargetByte.applyAsInt(fallbackSeed);
         fallbackSeed = rotateRightByte(fallbackSeed, 3);
         int slot2Target = SLOT_SEQUENCE_2[fallbackSeed & 7];
         fallbackSeed = rotateRightByte(fallbackSeed, 3);
         slot23Target = (slot2Target << 4) | SLOT_SEQUENCE_3[fallbackSeed & 7];
     }
 
-    private int readSlotSequence1Unmasked(int index) {
+    private static int readStockSlotSequence1Unmasked(int index) {
         try {
             var rom = GameServices.rom().getRom();
             return rom.readByte(address(rom, SLOT_SEQUENCE_1_ROM_ADDR) + index) & 0xFF;

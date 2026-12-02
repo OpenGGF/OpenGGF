@@ -74,6 +74,16 @@ under the matching area heading; see the
   original roll position on contact and release riders as soon as they ride
   off the edge.
 
+- **Lava Reef doors** clear the player’s pushing state when an opening door moves out of contact.
+
+- Sonic 2 checkpoint replays select the ROM-authored star post and run the
+  production restart and title-card sequence. Standalone S2-family carried
+  state is limited to the emerald count.
+- Sonic 2 Obj98 projectiles share the original retained visibility check.
+  Dynamic objects keep updating after P1 dies in two-player Competition.
+- Sonic 2 and Knuckles in Sonic 2 pause the HUD timer during locked title-card
+  passes, preserving the original clock when gameplay begins or resumes.
+
 - **Sonic CD stage traces** show the recorded payload and time period in the
   Playback Browser. Replay with a verified USA disc and open the trace HUD
   details to inspect comparison discrepancies. The trace library includes
@@ -92,6 +102,26 @@ under the matching area heading; see the
 
 - **Sonic 2 Spiker** initializes before starting its patrol, preserving the
   original timing of drill throws and player contact.
+
+- **Sonic 2** Tails finishes the panic routine after warping offscreen.
+  Egg Prison body collisions use the native screen-edge visibility check,
+  and the Hill Top boss preserves the original timing of its ascent and
+  flamethrower hover.
+
+- **Sonic 2** keeps Hill Top's rising lava active during the earthquake
+  and reproduces the interrupted Super transformation that can occur after
+  the HUD timer stops in REV00 and REV01.
+
+- **Sonic 2 monitors** use the cartridge's edge threshold when a player
+  balances on top. A rolling player stays grounded when breaking a monitor
+  after leaving its solid contact.
+
+- **Sonic 2 moving crates** keep their riders in place while the cartridge's
+  visibility check skips a carry step.
+
+- **Sonic 2** leaves the CPU sidekick slot empty in Sky Chase, Wing Fortress,
+  and Death Egg. The selected team returns when a later level supports it.
+  Retrying Sky Chase resets the Tornado's direction and vertical scroll.
 
 - Preserve the native title-card owner and its four child slots during cold
   Sonic 3 & Knuckles starts that omit the title presentation.
@@ -129,8 +159,42 @@ under the matching area heading; see the
 
 - **Sonic 2:** Sky Chase Turtloids use the cartridge's landing window.
   Their shots launch from the body and expire using sprite visibility.
+  Platform landings preserve the roll-clear lift, and enemy contacts use
+  the cartridge's coordinate word checks at the screen top. The Tornado
+  uses the original ride-transfer width and keeps its vertical step when
+  Sonic jumps from another platform. The Wing Fortress boss can take another
+  hit after its flash within an open phase, and its floating platforms
+  follow the cartridge's release and initialization passes. Turtloids spawn
+  their riders before moving and keep their horizontal fraction after firing.
+  The Sky Chase Tornado clears its standing bit when Sonic leaves the wing.
+  Chemical Plant and Metropolis moving platforms retain their contact flags
+  as they move, so they can clear the player's pushing animation on separation.
+  The Wing Fortress laser case opens at two hit points, and the grabber keeps
+  the player's position and hitbox when it clears the rolling flag.
+  Dynamic objects switch to display-only on the frame after the primary
+  player dies. Reserved objects such as the Game Over card continue running.
   Emerald Hill 2 keeps its camera and Tails bounds moving forward after
-  the boss is defeated.
+  the boss is defeated. Eggmobile wheels and capsule components keep
+  their cartridge allocation and retirement order through the stage clear.
+
+- **Knuckles in Sonic 2** restarts his running animation when the signpost
+  ends his Super form and keeps the cartridge's push animation timing in
+  both forms.
+
+- Mystic Cave drawbridges widen their landable surface at the end of the
+  rotation, and Chemical Plant Grabbers carry the player through the last
+  step of their ascent. Knuckles can break monitors with a glide or glide
+  slide in Knuckles in Sonic 2.
+
+- Full solids preserve their push state when a rising player reaches the
+  landing check and continues past it. Geometry probes leave that push state
+  unchanged.
+
+- Sonic 2 springboards arm their launch when a player lands on the board.
+  Mystic Cave drawbridges keep colliding with players held by a vine switch.
+
+- Cartridge object placement follows the ROM's stored record order, so an
+  out-of-range entry holds the records behind it until the camera reaches it.
 
 - **ROM item placement in Sonic 1, Sonic 3 & Knuckles and Sonic CD.** Unlock
   each game's original debug cheat to move the cursor, cycle the current
@@ -213,6 +277,20 @@ under the matching area heading; see the
 - **Pit deaths during camera resize** use the live bottom limit in Sonic 1,
   Sonic 2 and Sonic 3 & Knuckles. Sky Chase also lowers the live limit before
   moving the camera with the Tornado, matching the cartridge's update order.
+
+- **Death camera in Sonic 2 and Knuckles in Sonic 2:** scrolling continues
+  through the pass that kills the player. The first dead player update locks
+  the camera.
+
+- **Metropolis cogs** clear remaining ground speed at a tooth's left face
+  when terrain has already stopped the player's horizontal movement.
+
+- **Metropolis steam pistons** keep track of a push while changing height.
+  Clearing that contact when the player leaves preserves the animation phase
+  on a later launch.
+
+- **Metropolis boss decoys** update their facing when the breakaway animation
+  advances. This sends the loose decoys along the cartridge's bounce path.
 
 - **Sonic 3 & Knuckles character routes:** the upper route in Marble Garden Act 2
   activates its rising terrain for any character and keeps the player and rings visible. Tails starts IceCap Act 1
@@ -439,6 +517,54 @@ under the matching area heading; see the
   original display orientation. The drawbridge skips edge balancing for
   riders, matching the cartridge. Swinging platforms use the same contact
   height when a player lands and while they ride.
+  The Act 2 boss completes its setup before
+  starting its descent, matching when the cartridge first allows contact.
+  Its drill checks return to the vehicle body check, so invulnerable Sonic
+  can still hit the body when he overlaps a drill.
+
+  riders and unloads when its hinge leaves the object window. Swinging
+  platforms use the same contact height when a player lands and while they ride.
+  Landing on a solid after releasing a vine clears the hanging pose.
+  Spike platforms use their subtype width to decide when a rider balances.
+
+- **Sonic 2 Oil Ocean:** the oil surface releases riders as soon as they become
+  airborne. Sliding spike pairs stay active while either travel endpoint is
+  inside the cartridge's object window. Pressing a direction while sliding
+  preserves the running animation's progress. Landing on oil clears the
+  fan tumble before the next player animation pass. A popping lid can set the
+  push pose while Tails moves away along its lower edge. Tails no longer takes
+  another hit from the boss while falling after death. Airborne players keep
+  their roll animation when they pass a nearby monitor without landing on it.
+  The boss retains any remaining hit cooldown while it switches weapons and
+  resumes the countdown after the next hit.
+
+- **Sonic 2 Metropolis:** rotating platforms use their subtype width to decide
+  when a rider balances at an edge. Spin tubes keep sampling the pad while
+  carrying Sonic, so Tails receives the correct follower inputs. Block
+  spikes use their origin to decide when to unload, and Shellcrackers
+  aim at the closer player by horizontal distance.
+
+- **Sonic 2 Death Egg:** the Death Egg Robot's head becomes vulnerable when the
+  body finishes rising. Its forearms retain fractional movement during punch
+  wind-up, travel and return.
+
+- **Knuckles in Sonic 2:** forced-spin triggers hand off from gliding to Roll.
+  Wall grabs use the top collision bit when checking for a ledge.
+
+- **Sonic 2 Hill Top and Wing Fortress:** seesaws use the impact speed from
+  the landing frame, Rexon heads use the first free object slots, and launch
+  catapults release riders when their platform contact ends. In Knuckles in
+  Sonic 2, horizontal propellers release the glide pose when the wind catches
+  Knuckles, and a signpost can revert Super Knuckles during a glide without
+  interrupting the pose.
+
+- **Sonic 2 and Knuckles in Sonic 2:** the player collects placed rings
+  before checking for enemy or boss contact. Rings collected on a damage
+  frame now count toward the spill and stay collected.
+
+- **Sonic 2 Sky Chase:** Nebula bombs allocate after the bomber's slot, so they
+  can initialize their hitbox on the frame they spawn. They advance using the
+  incoming fall speed before gravity takes effect.
 
 - **Sonic 2 Chemical Plant Act 2:** the visible water surface and underwater
   palette split now bob at the same height where Sonic enters the water.
@@ -1007,11 +1133,55 @@ under the matching area heading; see the
 - **S2 Crawl:** paused proximity includes its zero countdown pass, Super Sonic
   selects ordinary enemy contact, and accepted enemy attacks retire through the
   shared touch owner. Shield rebound requires the Roll animation, so a gliding
-  Knuckles takes the shield hit. The Sonic+Tails chain advances from CNZ2 to HTZ2;
-  later route errors and the special-stage return timing differences remain open.
+  Knuckles takes the shield hit. Crawl initializes before moving or testing
+  proximity, correcting the timing of its next hit in the Knuckles route.
+  The Sonic+Tails chain advances from CNZ2 to HTZ2, with later route errors
+  and special-stage return timing differences still open.
 
 - **Knuckles in Sonic 2 angled landings:** Knuckles now applies the cartridge's
   vertical position correction when his collision radius returns to standing size.
+
+- **Knuckles in Sonic 2 Oil Ocean:** vertical fans end Knuckles' glide and
+  start the fan tumble. While falling from a released glide, Knuckles now
+  keeps his ground speed when he hits a wall. Collapsing platforms keep
+  their riders supported on the pass that creates fragments.
+
+- **S2 Oil Ocean oil surface:** landing from a roll still publishes Walk.
+  Landing already unrolled preserves Slide and other animations that the
+  native floor-reset tail does not replace.
+
+- **S2 Oil Ocean Octus:** Octus carries its fractional position through
+  the floor snap and uses the native hover timer and activation range.
+  It rises and collides at the original positions in both games.
+
+- In **S2 Oil Ocean**, launcher balls can catch a player moved into range
+  earlier in the same object pass. The same slot rule applies in Knuckles
+  in Sonic 2.
+
+- **S2 Oil Ocean boss:** the vehicle carries its vertical fraction between
+  phases, and each laser hitbox uses the position from its last completed
+  object pass. The same corrections apply in Knuckles in Sonic 2.
+
+- **Knuckles in Sonic 2 Metropolis spring walls:** the bounce ends Knuckles'
+  glide and gives him back his normal airborne steering on the next pass.
+
+- **S2 Metropolis twin stompers:** the first extension starts on the first
+  object pass. Later extensions start as soon as the lower wait expires.
+  Riders follow the new surface height on the same pass that it retracts.
+
+- **Knuckles in Sonic 2 Casino Night reels:** with the lock-on dump, the slot
+  machine reads its fallback reel target from the original lock-on table.
+
+- **Knuckles in Sonic 2 Casino Night flippers:** mirrored flippers use the
+  lock-on program's slope data at the right edge, where Knuckles could
+  previously enter the push animation without touching the flipper.
+
+- **S2 Casino Night boss:** an overlapping electrical check no longer hides
+  the vehicle body from an invulnerable player's attack.
+
+- **S2 Casino Night bumpers:** a successful static bumper bounce clears the
+  jump latches while keeping the player curled. Knuckles can no longer begin
+  a glide from the jump that ended at the bumper.
 
 - **Knuckles' lives name in Knuckles in Sonic 2:** without the optional lock-on
   dump, the "K.T.E" name beside his HUD head was green. The stand-in Sonic &
@@ -1171,6 +1341,12 @@ under the matching area heading; see the
 - **Flappy Tails** cuts its Angel Island pillars and ground from floor with open sky behind the grass. They no longer carry a block of dark hollow-tree wall above the surface. Super Tails and his Flickies now use the ROM's palette cycles and bird art instead of a yellow tint.
 
 - Stageplay routes can qualify a single hit or a named hit phase on a target.
+
+- Sonic 2 checkpoint replays use the ROM-loaded star post to place Tails
+  before the opening terrain adjustment.
+
+- Sonic 2 replay tests that reuse a loaded level initialize the new players’
+  native speed constants, preserving speed-shoes behavior during Super.
 
 - Sonic CD trace tooling can record consecutive stage programs from one native
   BK2 and compare their boundaries against the engine's production campaign
@@ -1668,6 +1844,10 @@ under the matching area heading; see the
 - Sonic 2 death restarts use the native ring reset. Knuckles in Sonic 2
   restores the bank earned at the star post when preceding gameplay is present.
 
+- Whole-run trace verification now advances each movie row once during the
+  pre-load fade after a death.
+
+
 - **No more `sun.misc.Unsafe` warning at startup.** The engine builds its 2D
   projection matrices itself and no longer depends on JOML, the maths library
   whose use of that JDK-internal API caused the warning.
@@ -1973,3 +2153,9 @@ under the matching area heading; see the
   placement. Sky Chase initializes the Tornado's velocity
   before the first object pass, and Wing Fortress moves the plane on the
   last tick of its opening countdown.
+
+  S2 and KiS2 checkpoint returns and Tornado starts replay the locked title
+  passes from native placement. Stock checkpoint returns clear the ring
+  bank before a pickup during those passes. Sky Chase initializes the
+  Tornado's velocity before the first object pass, and Wing Fortress moves
+  the plane on the last tick of its opening countdown.

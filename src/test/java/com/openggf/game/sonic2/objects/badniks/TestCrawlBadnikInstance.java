@@ -49,6 +49,27 @@ class TestCrawlBadnikInstance {
     }
 
     @Test
+    void initReturnsBeforeWalkingAndCheckingProximity() throws Exception {
+        CrawlBadnikInstance crawl = new CrawlBadnikInstance(
+                new ObjectSpawn(0x0180, 0x00A0, 0xC8, 0, 0, false, 0));
+        crawl.setServices(new TestObjectServices());
+        Sonic sonic = new Sonic("sonic", (short) 0x0160, (short) 0x0090);
+        Field walkTimer = CrawlBadnikInstance.class.getDeclaredField("walkTimer");
+        walkTimer.setAccessible(true);
+
+        crawl.update(0, sonic);
+
+        assertEquals(0x0180, crawl.getX());
+        assertEquals(0x200, walkTimer.getInt(crawl));
+
+        crawl.update(1, sonic);
+
+        assertEquals(0x017F, crawl.getX());
+        assertEquals(0x1FF, walkTimer.getInt(crawl));
+        assertEquals(0xD7, crawl.getCollisionFlags());
+    }
+
+    @Test
     void nonRollingSpecialTouchSwitchesAttackingCrawlToHurtCollision() throws Exception {
         CrawlBadnikInstance crawl = new CrawlBadnikInstance(
                 new ObjectSpawn(0x0F00, 0x0400, 0xC8, 0, 0, false, 0));
