@@ -376,6 +376,8 @@ under the matching area heading; see the
   from the recorded primary player slot, including when Knuckles occupies it.
   Special-stage returns place the sidekick from the leader’s center with
   both position fractions cleared.
+  The continuous replay preserves the native title loop’s player-art
+  submissions after an ordinary act load.
 - Sonic 2 Obj98 projectiles share the original retained visibility check.
   Dynamic objects keep updating after P1 dies in two-player Competition.
 - Sonic 2 and Knuckles in Sonic 2 pause the HUD timer during locked title-card
