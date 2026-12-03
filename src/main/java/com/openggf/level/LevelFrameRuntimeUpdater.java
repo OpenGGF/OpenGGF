@@ -1,6 +1,8 @@
 package com.openggf.level;
 
 import com.openggf.game.LevelDebugPlacement;
+import com.openggf.game.NativeGameStateOps;
+import com.openggf.game.internal.CampaignPauseControls.Continuation;
 import com.openggf.game.OscillationManager;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.internal.StageRingTouchOrder;
@@ -14,9 +16,34 @@ import com.openggf.level.rings.RingManagerInternalAccess;
  */
 final class LevelFrameRuntimeUpdater {
     private final LevelManager levelManager;
+    int frozenWaterSurfaceFrames;
+    boolean waterSurfaceFrozen;
 
     LevelFrameRuntimeUpdater(LevelManager levelManager) {
         this.levelManager = levelManager;
+    }
+
+    void resetLevelFrameCounter(int frame) {
+        levelManager.frameCounter = frame;
+        resetWaterSurfaceClock();
+    }
+
+    void resetWaterSurfaceClock() {
+        frozenWaterSurfaceFrames = 0;
+        waterSurfaceFrozen = false;
+    }
+
+    void advanceLevelFrameCounter() {
+        levelManager.frameCounter++;
+        var state = levelManager.boundaryGameState();
+        var phase = state == null ? Continuation.NONE
+                : NativeGameStateOps.campaignPauseContinuation(state);
+        // Surf_Action (1B LZ Water Surface.asm:41-60) and loc_1F296
+        // (sonic3k.asm:43249-43256) hold the continuous mapping until the next
+        // ordinary body sees pause clear. The initial Start row selects it.
+        waterSurfaceFrozen = phase == Continuation.ENTER
+                || phase != Continuation.NONE && state.isGamePaused();
+        if (waterSurfaceFrozen) frozenWaterSurfaceFrames++;
     }
 
     void applyTouchResponses(PlayableEntity player) {

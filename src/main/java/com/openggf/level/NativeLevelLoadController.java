@@ -229,8 +229,7 @@ final class NativeLevelLoadController {
             // The host's completed continuation leaves the same level frame as a synchronous load.
             // Sonic CD has already run iteration 1 (Level/Main.asm:333-335, 400-425).
             // The prefix has serviced real V-ints, so keep its V-int clock.
-            manager.frameCounter = LoadedLevelFrameCounter.forHost(manager.activeGameModule());
-            manager.resetWaterSurfaceClock();
+            manager.frameRuntimeUpdater.resetLevelFrameCounter(LoadedLevelFrameCounter.forHost(manager.activeGameModule()));
             manager.resetNativeRuntimeFrameBridge();
             if (cause == com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD) manager.markNativeRespawnBoundary();
         };

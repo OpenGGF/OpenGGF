@@ -363,8 +363,6 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
     // END HCZ1_DIRECT_FF_LOAD_ADMISSION
     int frameCounter = 0;
-    int frozenWaterSurfaceFrames;
-    boolean waterSurfaceFrozen;
     java.util.OptionalInt sceneSpawnX = java.util.OptionalInt.empty();
     java.util.OptionalInt sceneSpawnY = java.util.OptionalInt.empty();
     ObjectManager objectManager;
@@ -1617,13 +1615,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      * {@code ExecuteObjects} / {@code RunObjects} / {@code Process_Sprites}.
      */
     public void advanceLevelFrameCounter() {
-        frameCounter++;
-        LevelFrameRuntimeAccess.advanceWaterSurfaceClock(this);
-    }
-
-    void resetWaterSurfaceClock() {
-        frozenWaterSurfaceFrames = 0;
-        waterSurfaceFrozen = false;
+        frameRuntimeUpdater.advanceLevelFrameCounter();
     }
 
     public void update() {
@@ -3757,8 +3749,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 objectManager.initVIntRunCounterPhaseOffset(inheritedVIntRunCounterPhaseOffset);
             }
 
-            frameCounter = com.openggf.game.internal.LoadedLevelFrameCounter.forHost(gameModule);
-            resetWaterSurfaceClock();
+            frameRuntimeUpdater.resetLevelFrameCounter(com.openggf.game.internal.LoadedLevelFrameCounter.forHost(gameModule));
             seamlessTransitionExecutor.resetFrameCounterBridge();
             activateScheduledPlaybackForLoadedLevel();
             // BEGIN HCZ1_DIRECT_FF_OUTER_LOAD_SUCCESS
@@ -4706,8 +4697,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         currentZone = 0;
         currentAct = 0;
         apparentAct = 0;
-        frameCounter = 0;
-        resetWaterSurfaceClock();
+        frameRuntimeUpdater.resetLevelFrameCounter(0);
         seamlessTransitionExecutor.resetFrameCounterBridge();
         seamlessTransitionExecutor.resetFrameMarkers();
         transitions.resetState();
@@ -4738,8 +4728,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      * are in a consistent state between reference generation and test runs.
      */
     public void resetFrameCounter() {
-        this.frameCounter = 0;
-        resetWaterSurfaceClock();
+        frameRuntimeUpdater.resetLevelFrameCounter(0);
         seamlessTransitionExecutor.resetFrameCounterBridge();
         seamlessTransitionExecutor.resetFrameMarkers();
     }

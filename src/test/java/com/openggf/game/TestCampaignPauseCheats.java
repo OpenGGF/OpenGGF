@@ -2,6 +2,7 @@ package com.openggf.game;
 
 import com.openggf.audio.AudioAdmissionObserver;
 import com.openggf.audio.AudioManager;
+import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.AudioRequestObserver;
 import com.openggf.audio.driver.SfxContentionObserver;
 import com.openggf.audio.driver.SmpsDriverServiceObserver;
@@ -202,15 +203,7 @@ class TestCampaignPauseCheats {
             assertFalse(GameServices.gameState().isGamePaused(), "Start resumes ordinary pause");
 
             unlock.run();
-            GameServices.audio().playMusic(switch (game) {
-                case SONIC_1 -> Sonic1Music.GHZ.id;
-                case SONIC_2 -> Sonic2Music.EMERALD_HILL.id;
-                case SONIC_3K -> Sonic3kMusic.AIZ1.id;
-            });
-            for (int row = 0; row < 60; row++) {
-                session.step(null);
-                session.loop().presentOuterFrame(false, false);
-            }
+            startAudioWitness(game);
             step(session, 0, true);
             session.loop().presentOuterFrame(false, false);
             session.step(null);
@@ -221,7 +214,7 @@ class TestCampaignPauseCheats {
             var waterFrame = com.openggf.level.LevelFrameRuntimeAccess.waterSurfaceAnimationFrame(level, paused);
             var art = patternCounters(level);
             var tracksBefore = audioTracks();
-            assertFalse(tracksBefore.isEmpty(), "level music must be loaded for the driver check");
+            assertFalse(tracksBefore.isEmpty(), "pause must retain the level song");
             assertAll(
                     () -> {
                         int[] advances = new int[6];
@@ -294,6 +287,26 @@ class TestCampaignPauseCheats {
         } finally {
             TestEnvironment.resetAll();
         }
+    }
+
+    private static void startAudioWitness(SonicGame game) {
+        var audio = GameServices.audio();
+        // The title and Options cheat routines also publish audio requests.
+        // Measure a fresh level song with no leftover title sound work.
+        audio.setRom(null);
+        AudioManagerInternalAccess.installMatchedSource(audio,
+                SessionManager.getCurrentWorldSession().getDataSource().rom().orElseThrow(),
+                GameServices.module().getAudioProfile());
+        audio.playMusic(switch (game) {
+            case SONIC_1 -> Sonic1Music.GHZ.id;
+            case SONIC_2 -> Sonic2Music.EMERALD_HILL.id;
+            case SONIC_3K -> Sonic3kMusic.AIZ1.id;
+        });
+        for (int row = 0; row < 240 && audioTracks().isEmpty(); row++) {
+            audio.presentFrame(PresentationMode.FORWARD);
+        }
+        assertFalse(audioTracks().isEmpty(), "the ROM-backed level song must start before pause");
+        for (int row = 0; row < 8; row++) audio.presentFrame(PresentationMode.FORWARD);
     }
 
     private static PatternAnimatorSnapshot.HandlerCounter[] patternCounters(com.openggf.level.LevelManager level) {
