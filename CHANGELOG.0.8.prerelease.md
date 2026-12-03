@@ -206,7 +206,8 @@ under the matching area heading; see the
 
 - **S3K bonus stages** keep only the two native bonus title elements.
   Pachinko's energy beams follow the level clock, preserving the order
-  in which the board allocates objects and attracted rings.
+  in which the board allocates objects and attracted rings. A spent
+  reward orb stays collidable until its slot runs the delete routine.
 
 - **Angel Island Act 2's boss and ending** retain the native drawbridge,
   bomb smoke, and music objects in their own slots. Robotnik's ship owns

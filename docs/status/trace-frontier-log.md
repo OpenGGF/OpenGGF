@@ -135123,3 +135123,24 @@ on base `2d17baab05` with this change ran 167 tests. The campaign and its
 read-only observer accounted for the two assertions. There were zero
 execution errors or skips. The AIZ opening, full AIZ slice, forest loop,
 skip, load, boss, and rewind controls passed.
+
+## 2026-12-03 — The retiring Pachinko reward orb still takes a touch
+
+`TestS3kTailsFullChainPachinko3BonusTraceReplay` goes from one ring
+mismatch at f2032 (111/112) to zero across the same 3,370 compared rows,
+with zero warnings. `sub_4A384` (`sonic3k.asm:96944-96950`) switches the
+reward orb to its delete routine while preserving its collision flags.
+`loc_4A31A` (`sonic3k.asm:96890-96897`) lists the orb for the next
+player pass. It takes the f2032 touch in slot 30, then retires on its
+dispatch. The attracted ring in slot 43 remains active until f2033.
+The focused orb test verifies that the retained collision can still
+win without paying the reward twice.
+
+Java 25 `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments "-Dtest=<selected classes and methods>" test -B`
+on `b2a07c0547` with the orb fix passed 135 of 138 tests with zero
+execution errors or skips. All eleven other produced replay reports
+equal their baselines. The only failing assertions are the pre-existing
+Sonic+Tails Pachinko f122, Knuckles Super Pachinko 3 f1962, and solo
+Tails Pachinko 2 f121. The five bounded bonus mechanics checks and the
+AIZ keep-greens pass. The plain Slots class selector did not discover
+the nested Slots replay in this run.
