@@ -27,7 +27,9 @@ final class LevelLoadAttempt {
     private com.openggf.game.internal.NativeLevelLoadPlan continuation;
     private Runnable serviceZeroRoutineVInt;
     private com.openggf.game.internal.NativeLevelLoadPhaseAdmission.PreparedPhase preparedPhase;
-    private int sectionIndex, phaseOrdinal;
+    private java.util.Iterator<com.openggf.game.internal.NativeLevelLoadPlan.Section> operations;
+    private com.openggf.game.internal.NativeLevelLoadPlan.Section section;
+    private int phaseOrdinal;
     private boolean sectionPrepared, complete, failed;
     private long loadOrdinal;
 
@@ -118,8 +120,9 @@ final class LevelLoadAttempt {
     }
 
     private void advance(com.openggf.game.internal.NativeLevelLoadPhaseAdmission admission) {
-        while (sectionIndex < continuation.sections().size()) {
-            var section = continuation.sections().get(sectionIndex);
+        if (operations == null) operations = continuation.operations();
+        while (section != null || operations.hasNext()) {
+            if (section == null) section = operations.next();
             if (!section.ready().getAsBoolean()) return;
             if (!sectionPrepared) {
                 for (InitStep step : section.prepare()) executeStep(step);
@@ -140,7 +143,7 @@ final class LevelLoadAttempt {
             for (InitStep step : section.commit()) executeStep(step);
             preparedPhase = null;
             sectionPrepared = false;
-            sectionIndex++;
+            section = null;
         }
         complete = true;
     }
