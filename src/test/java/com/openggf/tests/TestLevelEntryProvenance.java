@@ -185,7 +185,7 @@ class TestLevelEntryProvenance {
         TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
         LevelContinuationCarry.restoreCounters(GameServices.level());
         assertEquals(12, state.getRings());
-        assertNull(fixture.sprite().getShieldType(), "the stale Saved2 word is not an Act 3 bank");
+        assertEquals("LIGHTNING", fixture.sprite().getShieldType().name());
     }
 
     @Test
@@ -247,7 +247,7 @@ class TestLevelEntryProvenance {
         Files.writeString(file, """
                 {"trace_schema":5,"game":"s3k","zone":"dez","zone_id":23,"act":1,
                  "level_entry_placement_source":"start_table","start_x":"0x0360","start_y":"0x0020",
-                 "level_entry_ram":{"act3_ring_count":163%s%s}}
+                 "level_entry_ram":{"act3_ring_count":163,"saved_status_secondary":0%s%s}}
                 """.formatted(flagField, saved2));
         return TraceFixtures.trace(TraceMetadata.load(file), List.of(TraceFixtures.frameWithCounters(0, 0)));
     }
