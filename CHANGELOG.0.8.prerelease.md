@@ -106,6 +106,7 @@ under the matching area heading; see the
   release their standing contact as the rider jumps. A coasting rider keeps
   the Duck pose while Down stays held, allowing the next spindash. Robotnik's
   camera helper keeps opening the arena after his ship rises.
+  The Act 1 miniboss finishes its tracking step on a hit before it starts rising.
 
 - Releasing a spindash keeps the current velocity until rolling movement.
   In Flying Battery, a spike's left face clears stored inertia even at zero X velocity.

@@ -212,15 +212,7 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
                 // Each native arm is a separate SST object. Its circular move
                 // runs before Draw_And_Touch_Sprite publishes the pointer, so
                 // the folded provider must expose the panel's live position.
-                int touchX = panel.x;
-                int touchY = panel.y;
-                if (routine == ROUTINE_ESCAPE) {
-                    // The parent subtracts two from y_pos before the linked
-                    // child slots run. Preserve the one-pixel interleave those
-                    // native slots expose through the shared object pointers.
-                    touchY = (touchY + 1) & 0xFFFF;
-                }
-                regions.add(new TouchRegion(touchX, touchY, ARM_COLLISION_FLAGS));
+                regions.add(new TouchRegion(panel.x, panel.y, ARM_COLLISION_FLAGS));
             }
         }
         return regions.isEmpty() ? null : regions.toArray(TouchRegion[]::new);
@@ -249,10 +241,10 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
             startDefeat();
             return;
         }
-        savedRoutine = routine;
-        routine = ROUTINE_ESCAPE;
+        // Touch_Enemy (sonic3k.asm:20945-20958) closes the body immediately.
+        // loc_7285A (sonic3k.asm:151879-151886) changes its routine only
+        // after the current body dispatch has finished moving.
         hitReactionTimer = HIT_REACTION_FRAMES;
-        services().playSfx(Sonic3kSfx.BOSS_HIT.id);
     }
 
     @Override
@@ -429,12 +421,6 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
         return panelForTest(index, secondRing).y;
     }
 
-    public int getPanelTouchYForTest(int index, boolean secondRing) {
-        PanelState panel = panelForTest(index, secondRing);
-        int touchY = panel.y;
-        return routine == ROUTINE_ESCAPE ? (touchY + 1) & 0xFFFF : touchY;
-    }
-
     private PanelState panelForTest(int index, boolean secondRing) {
         int offset = 1 + (secondRing ? PANEL_FRAMES.length : 0);
         return panels.get(offset + index);
@@ -561,21 +547,13 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
         if (isKnuckles()) {
             bossX += spawn.subtype() == 0 ? KNUCKLES_TARGET_X_OFFSET : -KNUCKLES_TARGET_X_OFFSET;
         }
-        int projectedPlayerX = projectNativePosition(
-                player.getCentreX(), player.getXSubpixelRaw(), player.getXSpeed());
-        int dx = signedDelta(projectedPlayerX & 0xFFFF, bossX);
+        // loc_72502 (sonic3k.asm:151539-151543) reads P1's live x_pos word.
+        int dx = signedDelta(player.getCentreX() & 0xFFFF, bossX);
         motion.xVel = Math.abs(dx) <= TARGET_DEADBAND ? 0 : (dx < 0 ? -TRACK_VEL : TRACK_VEL);
 
         int targetY = (player.getCentreY() + PLAYER_TARGET_Y_OFFSET) & 0xFFFF;
         int dy = signedDelta(targetY, getY());
         motion.yVel = Math.abs(dy) <= TARGET_DEADBAND ? 0 : (dy < 0 ? -TRACK_VEL : TRACK_VEL);
-    }
-
-    private int projectNativePosition(int position, int subpixel, int velocity) {
-        // The native tracker observes the player's complete 16:8 movement
-        // result. Preserve the high fractional byte when deciding which side
-        // of the four-pixel deadband the player reaches.
-        return ((position << 8) + ((subpixel >> 8) & 0xFF) + velocity) >> 8;
     }
 
     private boolean isKnuckles() {
@@ -634,6 +612,11 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
     private void updateHitReaction() {
         if (hitReactionTimer <= 0) {
             return;
+        }
+        if (hitReactionTimer == HIT_REACTION_FRAMES) {
+            savedRoutine = routine;
+            routine = ROUTINE_ESCAPE;
+            services().playSfx(Sonic3kSfx.BOSS_HIT.id);
         }
         // ROM loc_7287A: BossFlash every frame of the $20 window, then restore
         // $EEE and the saved routine/collision when the counter expires.

@@ -3587,3 +3587,7 @@ and [boss platform support during the victory pose](../architecture/validation/l
 The IceCap Sonic+Tails segment checks the
 [Act 2 title card HUD reset](../architecture/validation/levels/s3k-icz-act1.md#act-2-title-card-hud-reset-2026-12-03)
 and the subsequent camera release.
+
+The Launch Base Sonic+Tails segment checks the
+[Act 1 miniboss tracking step on a hit](../architecture/validation/levels/s3k-lbz-act1.md#miniboss-tracking-on-the-hit-frame-2026-12-03)
+and the following contact at the lower edge of the body hitbox.

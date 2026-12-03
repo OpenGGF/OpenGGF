@@ -324,7 +324,7 @@ class TestS3kLbz1KnucklesSequenceHeadless {
     }
 
     @Test
-    void lbzMinibossTrackerUsesCompleteNativePlayerMovementAtDeadband() {
+    void lbzMinibossTrackerReadsTheCurrentPlayerWordAtDeadband() {
         HeadlessTestFixture fixture = lbzFixture();
         AbstractPlayableSprite player = fixture.sprite();
         removeLbz1GroundLaunchIntro();
@@ -334,15 +334,15 @@ class TestS3kLbz1KnucklesSequenceHeadless {
                         0x3ED2, 0x01B8, Sonic3kObjectIds.LBZ_MINIBOSS, 0, 0, false, 0)));
         miniboss.forceOpenForTest(0x3ED2, 0x01B8);
 
-        player.setCentreX((short) 0x3ED7);
+        // The player dispatch has already published x_pos before the boss runs.
+        player.setCentreX((short) 0x3ED6);
         player.setCentreY((short) 0x01F0);
-        player.setSubpixelRaw(0x1A00, player.getYSubpixelRaw());
-        player.setXSpeed((short) 0xFF08);
+        player.setSubpixelRaw(0x2200, player.getYSubpixelRaw());
+        player.setXSpeed((short) 0x0100);
         miniboss.update(0, player);
 
         assertEquals(0, miniboss.getXVelocityForTest(),
-                "The complete 16:8 movement reaches x=$3ED6, exactly four pixels from the boss; "
-                        + "loc_72522 must stop rather than move right from the pre-movement x_pos.");
+                "loc_72522 stops at the current four-pixel distance even with positive X speed.");
     }
 
     @Test
