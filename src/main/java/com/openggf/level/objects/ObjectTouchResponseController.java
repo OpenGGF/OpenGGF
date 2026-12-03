@@ -150,8 +150,10 @@ final class ObjectTouchResponseController {
             if (instance == null || objectCallbacks.call(instance, instance::isDestroyed)) {
                 continue;
             }
+            // HyperTouch_ChkValue (sonic3k.asm:21373-21379) reads the render bit
+            // set by the completed sprite pass before dispatching any collision type.
             if (instance instanceof AbstractObjectInstance object
-                    && !objectCallbacks.call(instance, object::isOnScreenForTouch)) {
+                    && !objectCallbacks.call(instance, object::wasVisibleInCompletedSpritePass)) {
                 continue;
             }
             if (!(instance instanceof TouchResponseProvider provider)) {

@@ -97,7 +97,7 @@ class TestPoweredScreenAttack {
     }
 
     @Test
-    void usesFrozenCollisionResponseListAndSkipsOffScreenResponders() {
+    void usesFrozenListAndPreviousSpritePassVisibility() {
         AbstractObjectInstance frozen = abstractResponder(0x08, 0, true);
         AbstractObjectInstance current = abstractResponder(0x08, 0, true);
         AbstractObjectInstance offScreen = abstractResponder(0x08, 0, false);
@@ -197,7 +197,8 @@ class TestPoweredScreenAttack {
                 .extraInterfaces(TouchResponseProvider.class, TouchResponseAttackable.class,
                         PoweredScreenAttackable.class));
         when(instance.publishesTouchResponseListEntryThisFrame()).thenReturn(true);
-        when(instance.isOnScreenForTouch()).thenReturn(onScreen);
+        when(instance.isOnScreenForTouch()).thenReturn(true);
+        when(instance.wasVisibleInCompletedSpritePass()).thenReturn(onScreen);
         when(((TouchResponseProvider) instance).getCollisionFlags()).thenReturn(flags);
         when(((TouchResponseProvider) instance).getCollisionProperty()).thenReturn(property);
         return instance;
