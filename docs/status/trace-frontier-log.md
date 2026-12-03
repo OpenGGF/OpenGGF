@@ -135231,3 +135231,20 @@ completions on f12872–f12879, f12942, f12946, f12949 and f12950. Each is a
 VBlank-only title or load row. The pending-submission error was on f12950
 as well. The replay still drives those rows and services the matched
 production jobs. See the [hardware timing contract](../architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md#standalone-leaf-ending-during-a-destination-load).
+
+## 2026-12-03 - Mega AIZ5 fresh Hydrocity display clear
+
+The original continuous Mega run closed the source gameplay loop at BK2
+27538. The recorded fade ends at BK2 27560 with the destination display
+phase held. The accepted standalone-closure runtime reaches that hold at
+the native clock $6B70, then stops on an unconsumed display release before
+BK2 27562. The continuous `LEVEL` driver also calls the existing
+display-clear continuation before the first title wait. It publishes the
+native release at BK2 27561 and reaches the first ordinary Hydrocity
+row at BK2 27683 with level clock $0001 and V-int clock $6BE9.
+
+The paired replay completes all AIZ5 comparisons with zero divergences
+and reaches the first 24 HCZ1 rows. The eight preceding segment reports
+are byte-identical. The focused fresh-level witness fails before the
+dispatch change and passes with it, including the zero-routine tick and
+first title archive submission order.

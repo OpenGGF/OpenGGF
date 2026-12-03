@@ -150,6 +150,41 @@ class TestGameLoopFreshLevelHandoff {
     }
 
     @Test
+    void liveLevelResumesDisplayClearBeforeItsFirstTitleWait() {
+        var level = context.getLevelManager();
+        var displayClear = new java.util.ArrayDeque<>(List.of(
+                NativeLevelLoadPhaseAdmission.Decision.HOLD,
+                NativeLevelLoadPhaseAdmission.Decision.VINT_0,
+                NativeLevelLoadPhaseAdmission.Decision.RESUME));
+        NativeLevelLoadAccess.beginRepresentedTimingRun(level, phase -> {
+            assertEquals(NativeLevelLoadPhaseAdmission.Phase.DISPLAY_CLEAR, phase.phase());
+            return displayClear.removeFirst();
+        });
+        long archivesBefore = moduleParents();
+        invoke("doZoneAct", new Class<?>[]{int.class, int.class, int.class, boolean.class}, 1, 0, -1, false);
+
+        assertEquals(2, displayClear.size(), "the prepared display clear consumed its initial HOLD");
+        assertEquals(GameMode.LEVEL, loop.getCurrentGameMode());
+        assertFalse(level.isTitleCardRequested());
+        int clockBeforeResume = level.getObjectManager().getVblaCounter();
+
+        loop.step();
+
+        // loc_6000 returns before loc_62B6 publishes a title owner and loc_62CC
+        // enters the first title VBlank (sonic3k.asm:7566-7573,7762-7775).
+        assertTrue(displayClear.isEmpty(), "LEVEL must service and release the prepared phase");
+        assertEquals(clockBeforeResume + 1, level.getObjectManager().getVblaCounter());
+        assertEquals(GameMode.LEVEL, loop.getCurrentGameMode());
+        assertTrue(level.isTitleCardRequested());
+        assertEquals(archivesBefore, moduleParents(), "first title wait belongs to the next row");
+
+        loop.step();
+
+        assertEquals(GameMode.TITLE_CARD, loop.getCurrentGameMode());
+        assertEquals(archivesBefore + 4, moduleParents());
+    }
+
+    @Test
     void nativePrefixClearsFacingBeforeTheTitleCanDispatch() throws Exception {
         var level = context.getLevelManager();
         fixture.sprite().setDirection(Direction.LEFT);

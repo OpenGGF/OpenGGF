@@ -1520,7 +1520,7 @@ public class GameLoop {
     }
 
     private boolean prepareAdmittedIteration(boolean doFrameStep, boolean overlayOwnsPause) {
-        if (GameLoopPlcLifecycle.resumeNativeInitialization(levelManager,
+        if (GameLoopPlcLifecycle.resumeNativeInitialization(levelManager, currentGameMode == GameMode.LEVEL,
                 this::resolveGameplayModeContext, activePlcLifecycleFrame)) {
             inputHandler.update();
             updateNonGameplayAudio(doFrameStep);

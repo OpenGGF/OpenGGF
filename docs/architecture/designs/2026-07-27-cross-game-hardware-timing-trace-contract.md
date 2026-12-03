@@ -239,6 +239,22 @@ rewind; fail closed on restoring an in-flight continuation rather than inventing
 a second snapshot framework. Existing edge matching, strict comparisons and
 delivery gates remain in force.
 
+#### Fresh Level display clear before the title loop
+
+After an object requests a restart, `LevelLoop` (sonic3k.asm:7925-7929)
+branches into `Level` on the same iteration. `Pal_FadeToBlack`
+(sonic3k.asm:5074-5085) completes its last wait before `loc_6000`
+(sonic3k.asm:7566-7573) prepares display clear. The source driver still owns
+the level iteration while the prepared phase is held. It resumes through
+the existing phase admission before `loc_62B6` publishes the title and
+`loc_62CC` starts the first title wait (sonic3k.asm:7762-7775).
+
+The campaign and standalone drivers use the same prepared display-clear
+operation and the same phase identity and service checks. The title scan
+runs on its own admitted iteration after display clear releases.
+`TestGameLoopFreshLevelHandoff` checks the held phase, its one zero-routine
+service and the following title iteration.
+
 #### Standalone leaf ending during a destination load
 
 A standalone leaf can retain the destination's `Level:` tail. For example,
