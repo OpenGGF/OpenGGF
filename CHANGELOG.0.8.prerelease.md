@@ -16,6 +16,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Standalone Sonic 3 & Knuckles replays can follow the real level
+  initialization through a destination load. Solo Tails starts the next
+  level on the native gameplay frame and retains the final Gumball load row.
+
 - Fresh Sonic 3 & Knuckles level loads set vertical wrap from the decoded
   terrain before gameplay. IceCap wraps at the cartridge boundary.
 

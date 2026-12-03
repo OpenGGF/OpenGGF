@@ -2,6 +2,7 @@ package com.openggf.level;
 
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelLoadContext;
+import com.openggf.game.internal.NativeFreshLevelLoadProfile;
 import com.openggf.game.internal.NativeLevelLoadPhaseAdmission;
 
 /** Internal continuation access; deliberately outside the creator LevelManager API. */
@@ -64,6 +65,20 @@ public final class NativeLevelLoadAccess {
         return true;
     }
 
+    /** Returns from display clear before the destination's first title VBlank. */
+    public static boolean resumeFreshTitleDisplayClear(LevelManager level) {
+        var phase = pendingPhase(level);
+        if (!level.hasPendingFreshLevelTransitionBoundary()
+                || phase == null || phase.phase() != NativeLevelLoadPhaseAdmission.Phase.DISPLAY_CLEAR) {
+            return false;
+        }
+        // Level leaves loc_6000 (sonic3k.asm:7566-7573) before loc_62B6
+        // (sonic3k.asm:7760-7767) creates the title owner.
+        // loc_62CC (sonic3k.asm:7769-7775) then arms its first wait.
+        resume(level);
+        return true;
+    }
+
     /** Zero-routine interrupt semantics shared by actual S1 initialization owners. */
     public static void serviceZeroRoutineInitializationVInt(LevelManager level) {
         var objects = level.getObjectManager();
@@ -83,8 +98,12 @@ public final class NativeLevelLoadAccess {
     public static void dispatchLoopTailModeSwitch(LevelManager level, Runnable consumeRequest) {
         if (!level.getTransitions().hasZoneActRequest()) return;
         var profile = profile(level);
-        if (!(profile instanceof com.openggf.game.internal.NativeTitlelessLevelLoad owner)
-                || !owner.switchesAtLoopTail(level.getRequestedZone(), level.getRequestedAct())) return;
+        boolean titlelessSwitch = profile instanceof com.openggf.game.internal.NativeTitlelessLevelLoad owner
+                && owner.switchesAtLoopTail(level.getRequestedZone(), level.getRequestedAct());
+        boolean representedRestart = hasPhaseAdmission(level) && level.isLevelInactiveForTransition()
+                && profile instanceof NativeFreshLevelLoadProfile owner
+                && owner.startsInactiveLevelRequestsAtLoopTail();
+        if (!titlelessSwitch && !representedRestart) return;
         var lifecycle = com.openggf.game.GameServices.plcFrameLifecycleOrNull();
         if (lifecycle == null) consumeRequest.run();
         else lifecycle.afterConsumedIteration(consumeRequest);

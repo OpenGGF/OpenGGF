@@ -135212,3 +135212,22 @@ The candidate passes 85 of 86 cases, including all S3K keep-greens, the eight
 stock S1 and S2 traces, the Labyrinth wrap checks, and the local Sonic CD terrain
 checks. The inherited IceCap assertion is the sole failure. Zero execution
 errors or skips.
+
+
+## 2026-12-03 - Solo Tails HPZ22 destination initialization
+
+The complete standalone HPZ22 leaf reaches its 12,956-row all-field gate
+with zero divergences on the published L7 results, L6 player assembly and
+L3 camera and flight composition. The previous first mismatch was f8750
+Tails Y, $0AF0 expected and $0AEC observed. The cartridge completes the
+initial object pass at f8749 and enters LevelLoop immediately after that
+row. The BizHawk 2.11 companion records 52 literal phase events from the
+original power-on recording and stops during the retained Gumball
+initial-object phase at BK2 417880.
+
+Both arms run the same gameplay comparisons. The report goes from 12,729
+to 12,717 retained comparison rows because the original had unmatched queue
+completions on f12872–f12879, f12942, f12946, f12949 and f12950. Each is a
+VBlank-only title or load row. The pending-submission error was on f12950
+as well. The replay still drives those rows and services the matched
+production jobs. See the [hardware timing contract](../architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md#standalone-leaf-ending-during-a-destination-load).
