@@ -2766,6 +2766,14 @@ abstract class AbstractRunChainTest {
                 // publishes and carries no recorded value.
                 holdPlayerArtForLevelEntryLoad(levelEntryLoadCompletionIndex >= 0);
                 levelEntryPlayerArtHoldArmed = true;
+            } else if (com.openggf.level.NativeLevelLoadAccess.isPending(GameServices.level())
+                    && GameServices.module().getLevelInitProfile()
+                            instanceof com.openggf.game.internal.NativeFreshLevelLoadProfile owner
+                    && owner.nativeCompletionConsumesTitleRow()) {
+                // The prepared title pass owns playable DPLC publication.
+                // A census-based hold would move it from before an in-pass V-int
+                // to the row where the entire load returns.
+                releasePlayerArtForLevelEntryLoad();
             }
             int gapIndex = physicalRow.movieRow() - destinationOffset
                     + interstitialRowCount();
