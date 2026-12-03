@@ -135145,3 +135145,30 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay,trace-segments \
   -Dopenggf.trace.reports=target/l2-mgz-capsule-traces \
   -Dopenggf.surefire.reports=target/l2-mgz-capsule-reports test -B
 ```
+
+### 2026-12-03 — IceCap vertical AutoSpin wall attachment
+
+The continuous Sonic and Tails run detached Sonic from the left wall at
+IceCap f15412 (BK2 183927). `AutoSpin_VerticalDownCheckGroundMode`
+(sonic3k.asm:42575-42584) writes angle `$40` as it transfers Y velocity to
+ground speed. On the next frame, both wall probes report a seven-pixel gap.
+`Player_WalkVertL` (sonic3k.asm:19122-19140) accepts it because the high
+byte of Y speed is six, giving a ten-pixel limit. The engine calculated
+four pixels from zero X speed while the cached mode still described the
+floor. AnglePos now chooses its speed axis from the same angle quadrant
+as its probe, including the reverse-gravity transform. S1 and Sonic CD
+retain their typed fixed fourteen-pixel limits.
+
+On the bundle 3 branch plus the held CNZ remainder, the full chain now
+requests Gumball with 146 rings and begins the bonus title. At BK2 186553
+the coordinator begins the retained source load tail when the runner
+expects to close IceCap. IceCap's comparison ends with the source
+segment still open. Its error count cannot be compared as a full gate
+against the old run. The eleven earlier comparison payloads are byte-for-byte
+identical.
+
+The standalone IceCap replay retains its full 18,043-row comparison gate.
+The report totals decrease from 17,947 to 17,935 retained rows because
+unmatched hardware-completion errors disappear at f17959–17966, f18029,
+f18033 and f18036–18037. The native phase gate still drives and admits
+gameplay comparisons on the same rows.
