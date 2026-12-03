@@ -1690,3 +1690,12 @@ adds the existing CPU contract's routine-word provider to both tube bodies. Its
 native320 component lifecycle/rewind checks and original-input observation are
 DEZ1 evidence; this leaf does not remeasure an Act2 route or close Act2 breadth,
 entry/respawn or native-parity obligations.
+
+### Grounded transfer onto an inverted energy bridge (2026-12-03)
+
+`TestS3kDezEnergyBridgeHeadless` resolves a new grounded contact through
+the active bridge's object pass. Under reverse gravity, `loc_1E4D6`
+(sonic3k.asm:42093-42114) seats the player at the bridge's lower face
+plus the live Y radius and preserves the position fraction.
+The Sonic and Tails SSZ segment, which runs in Death Egg at this point,
+compares the same transfer from the invisible block at f21124.

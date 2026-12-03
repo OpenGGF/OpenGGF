@@ -21,6 +21,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -287,6 +288,34 @@ class TestS3kDezEnergyBridgeHeadless {
         } finally {
             SessionManager.clear();
         }
+    }
+
+    @Test
+    void groundedReverseGravityLandingSeatsOnTheBridgeFace() {
+        var fixture = fixture();
+        var sprite = fixture.sprite();
+        var camera = fixture.camera();
+        int bridgeX = camera.getX() + 160;
+        int bridgeY = camera.getY() + 112;
+        GameServices.level().setFrameCounter(0x2000);
+        var bridge = place(bridgeX, bridgeY, SUBTYPE);
+        GameServices.gameState().setReverseGravityActive(true);
+        sprite.setObjectControlled(false);
+        sprite.setAir(false);
+        sprite.setOnObject(false);
+        sprite.applyStandingRadii(false);
+        NativePositionOps.writeXPosResetSubpixel(sprite, bridgeX);
+        NativePositionOps.writeYPosResetSubpixel(sprite, bridgeY + 27);
+        sprite.setSubpixelRaw(0, 0x6C68);
+        sprite.setYSpeed((short) 0);
+
+        var objects = GameServices.level().getObjectManager();
+        objects.update(camera.getX(), sprite, List.of(), 0, false, true, true);
+
+        assertTrue(bridge.isOnForTest());
+        assertSame(bridge, objects.getRidingObject(sprite));
+        assertEquals(bridgeY + 28, sprite.getCentreY(), "loc_1E4D6 writes bridge Y + 9 + live radius");
+        assertEquals(0x6C68, sprite.getYSubpixelRaw());
     }
 
     /** The routine, the countdown and the mapping frame are object state a rewind carries. */
