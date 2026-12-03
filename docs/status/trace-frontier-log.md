@@ -135215,3 +135215,15 @@ edge with Knuckles near a ROM ring and checks both outcomes.
 f3696 rings 70/71 to f6971 x_sub 0x2D75/0x5D75 with error groups falling from 1109 to 1108 across 20008 compared rows.
 Java 25 `-Ptrace-replay-r7` compared against the merged lane at
 `d7ada89d8b` with all four S3K keep-green selections present.
+
+## 2026-12-03 — Stationary cage release in Flying Battery
+
+Obj70 releases the rider and restores the radii at `loc_3A344` and
+`loc_3A36E` without writing either position word (sonic3k.asm:78022-78047).
+The real cage release witness covers the post-jump centre, fractions
+and launch velocities.
+
+`TestS3kTailsFullChainFbzSegmentTraceReplay` advanced from
+f216 y 0x0586/0x0587 to f1165 y_sub 0x1A00/0x4A00 with error groups falling from 991 to 989 across 10652 compared rows.
+Java 25 `-Ptrace-replay-r7` compared against the merged lane at
+`d7ada89d8b` with all four S3K keep-green selections present.
