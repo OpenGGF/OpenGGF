@@ -407,15 +407,17 @@ final class ObjectTouchResponseController {
         currentPlayer = player;
         int playerWidth = 0x10; // Normal width
         PlayerCapabilityRules capabilityRules = playerCapabilityRulesOrNull(player);
-        // TouchResponse branches to Touch_NoInstaShield unless character_id is
-        // Sonic, so Tails flight and Knuckles glide (double_jump_flag=1) keep the
-        // normal box and vulnerability.
+        // TouchResponse (sonic3k.asm:20650-20667) requires Sonic and checks
+        // Status_Invincible before the Insta-Shield attack flag. Both branches
+        // of Sonic_Transform set that bit with a zero timer
+        // (sonic3k.asm:23530-23546).
         if (capabilityRules != null && capabilityRules.instaShieldEnabled()
                 && player instanceof AbstractPlayableSprite abilitySprite
                 && abilitySprite.getSecondaryAbility() == SecondaryAbility.INSTA_SHIELD
                 && player.getDoubleJumpFlag() == 1
                 && player.getShieldType() == null
-                && player.getInvincibleFrames() == 0) {
+                && player.getInvincibleFrames() == 0
+                && !player.isSuperSonic()) {
             instaShieldActive = true;
             playerX = player.getCentreX() - 0x18;
             playerY = player.getCentreY() - 0x18;

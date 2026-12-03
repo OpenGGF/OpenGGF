@@ -924,6 +924,9 @@ under the matching area heading; see the
 - **Super Tails:** The attack Flickies queue their cartridge art before they
   become active, preserving later art loads across a level restart.
 
+- **Super and Hyper Sonic:** Enemy contact uses the normal body hitbox during
+  powered forms, including when the airborne ability flag is set.
+
 - **Hydrocity Zone Act 2:** the boss turbine starts the rising water platform
   on the correct frame, so rolling Tails lands at the original height. The
   water column can lift Super Sonic and players with the invincibility power

@@ -135691,3 +135691,26 @@ and the engine is airborne after the restart. The comparison reports 367
 groups and zero warnings. The focused regression verifies one submission
 on first dispatch, initialization after the queue drains, and subsequent
 updates independent of unrelated queue work.
+
+## 2026-12-03 — Powered Sonic touch bounds in canonical HPZ
+
+`Sonic_Transform` (sonic3k.asm:23530-23546) joins the Super and Hyper
+branches before setting `Status_Invincible` and clearing the invincibility
+timer. `TouchResponse` (sonic3k.asm:20646-20667) tests
+`status_secondary & $73` before it can use the $30 by $30 Insta-Shield
+box. `Touch_NoInstaShield` (sonic3k.asm:20678-20690) uses the ordinary
+16-pixel width and the player's current vertical radius minus three.
+
+At HPZ row 6329, the native observer reads status-secondary $02 and
+double-jump flag $01. The ordinary box leaves Sonic's Y speed at
+`-$06B0`. The engine selected the larger box and hit the boss in slot
+4, immediately reflecting that speed. The powered-state predicate now
+selects the normal box. The native boss first reflects Sonic at row
+6331.
+
+On the paired Java 25 runs, canonical HPZ reaches the same full gate at
+7,474 of 7,638 raw rows. The first mismatch moves to row 6410, Tails's
+Y speed $0000/$0038, and groups fall from 345 to 143. The focused test
+checks rejection outside the ordinary box and an unchanged powered hit
+within it. The other six replay reports match, including S1 Green Hill,
+S2 Emerald Hill, KiS2 Mystic Cave 1 and 2, and both HPZ22 team controls.
