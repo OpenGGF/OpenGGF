@@ -11,6 +11,7 @@ import com.openggf.game.rewind.snapshot.LevelEventSnapshot;
 import com.openggf.game.sonic3k.S3kCollisionLayoutRewindAdapter;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
@@ -140,6 +141,28 @@ class TestSonic3kMHZEvents {
         assertNotNull(level, "MHZ1 level should load for Knuckles");
         assertEquals(0x0000, level.getMinX() & 0xFFFF,
                 "MHZ1 loaded as Knuckles should keep the LevelSizes xstart of 0 (no $00C0 override)");
+    }
+
+    @Test
+    void act1FreshKnucklesFallsOnTheFirstGameplayPass() {
+        SonicConfigurationService config = SonicConfigurationService.getInstance();
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "knuckles");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 0)
+                .withFreshLevelStartLifecycle()
+                .build();
+        var knuckles = fixture.sprite();
+
+        assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+        assertTrue(knuckles.getAir(), "loc_693E sets the airborne bit before Knuckles_Init");
+        assertEquals(Sonic3kAnimationIds.HURT_FALL.id(), knuckles.getAnimationId());
+        assertEquals(0, knuckles.getYSpeed(), "initial assembly does not apply gravity");
+
+        fixture.stepIdleFrames(1);
+
+        assertEquals(0x0038, knuckles.getYSpeed(), "the first LevelLoop pass applies gravity");
+        assertEquals(Sonic3kAnimationIds.HURT_FALL.id(), knuckles.getAnimationId());
     }
 
     @Test

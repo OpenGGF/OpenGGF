@@ -1113,6 +1113,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
      *   <li>MGZ1 ($0200): anim $1B, airborne (loc_68A6)</li>
      *   <li>ICZ1 ($0500): Sonic player modes spawn Obj_LevelIntroICZ1 and
      *       park CPU Tails in routine-$0A dormant marker (loc_690A / loc_13A74)</li>
+     *   <li>MHZ1 ($0700): Knuckles starts airborne in animation $1B (loc_693E)</li>
      *   <li>LRZ1 ($0900) non-Knuckles: anim $1B, airborne (loc_68A6); Knuckles
      *       is explicitly excluded by the ROM's {@code Player_mode} gate</li>
      *   <li>LRZ3 boss ($1600): anim $1B, airborne (loc_68A6), every Player_mode</li>
@@ -1187,6 +1188,15 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         // so the carrier survives. The handler self-gates on act 0 + SONIC_ALONE.
         if (currentZone == Sonic3kZoneIds.ZONE_CNZ && cnzEvents != null) {
             cnzEvents.spawnSoloLeaderCarryInTailsIfNeeded(currentAct);
+        }
+        if (currentZone == Sonic3kZoneIds.ZONE_MHZ && currentAct == 0
+                && getPlayerCharacter() == PlayerCharacter.KNUCKLES) {
+            // loc_693E (sonic3k.asm:8255-8261) seeds Player_1 before the initial sprite pass.
+            AbstractPlayableSprite player = GameServices.sprites().getMainPlayable();
+            if (player != null) {
+                player.setAnimationId(Sonic3kAnimationIds.HURT_FALL);
+                applySimpleFallingIntroToMainPlayer(player);
+            }
         }
         if (currentZone == Sonic3kZoneIds.ZONE_MHZ && !Sonic3kCartridgePolicy.isStandaloneSk()) {
             // loc_68C2 (sonic3k.asm:8210-8214) reaches the carry-in only
@@ -1567,9 +1577,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             return;
         }
 
-        player.setForcedAnimationId(Sonic3kAnimationIds.HURT_FALL);
-        player.setAir(true);
-        introFallActiveOnPlayer = true;
+        applySimpleFallingIntroToMainPlayer(player);
 
         for (AbstractPlayableSprite sidekick : sidekickSpritesFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
             sidekick.setForcedAnimationId(Sonic3kAnimationIds.HURT_FALL);
@@ -1578,6 +1586,12 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         }
 
         LOG.info(zoneName + " intro: set falling state on player(s)");
+    }
+
+    private void applySimpleFallingIntroToMainPlayer(AbstractPlayableSprite player) {
+        player.setForcedAnimationId(Sonic3kAnimationIds.HURT_FALL);
+        player.setAir(true);
+        introFallActiveOnPlayer = true;
     }
 
     // =========================================================================

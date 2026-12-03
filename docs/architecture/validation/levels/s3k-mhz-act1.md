@@ -874,3 +874,16 @@ that allocates the results object. The slot scan determines when that child
 first runs. `TestMhzMinibossDefeat` checks the full countdown, allocation,
 and pose through the miniboss's retained slot. Cold-route, viewport, and
 native presentation coverage remain open.
+
+### Knuckles falling intro — 2026-12-03
+
+`loc_693E` (sonic3k.asm:8255-8261) sets the first player's falling
+animation and airborne bit for a fresh Knuckles entry. `Knuckles_Init`
+(sonic3k.asm:30389-30425) initializes the slot during the setup pass.
+The first `Knux_Stand_Freespace` dispatch (sonic3k.asm:30698-30712)
+then reaches `MoveSprite` (sonic3k.asm:36072-36082) and applies gravity.
+
+`TestSonic3kMHZEvents#act1FreshKnucklesFallsOnTheFirstGameplayPass`
+checks both passes through a fresh production load. The Knuckles Super
+Emeralds MHZ replay covers the fall through the first landing. This is a
+bounded fresh-entry check within the existing route matrix.
