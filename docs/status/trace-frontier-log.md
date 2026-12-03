@@ -137593,3 +137593,28 @@ control measured on the same parent. The run passes 371 of 392 cases,
 including the keep-green set and 27 additional component checks.
 The 21 carried strict replay failures include that control's existing
 f29755 mismatch. The run has zero execution errors or skips.
+## 2026-12-03 — Pachinko streams placed rings by camera Y
+
+`loc_E904` (`sonic3k.asm:18305-18328`) opens the vertical ring window
+and `loc_E9CA` (`sonic3k.asm:18424-18477`) refreshes it. The player
+scans the retained ROM-ordered band before the camera refresh. The
+previous horizontal window let Tails attract a ring one pass early
+in Pachinko 2. The regression check exercises both vertical edges,
+ROM order at equal Y, and the next refresh after restoring a capture.
+
+| Segment replay | First ring error before | After | Compared rows |
+|---|---:|---|---:|
+| Solo Tails Pachinko 2 | f1927 (218/219) | Green | 2,344 |
+| Knuckles Super Pachinko 3 | f1962 (123/124) | Green | 2,973 |
+| Knuckles Super Pachinko 4 | f2190 (159/160) | Green | 3,177 |
+
+The matched comparison used `ae2eea84a7` with the runtime changes from
+`31ee7a05da` and `d73399a3fc` in both builds. All three replays clear
+two error groups each, with zero warnings and unchanged comparison gates.
+The other nine selected Pachinko reports are byte-identical.
+
+The Java 25 Maven queue run with `-Ptrace-replay-r7,trace-segments`
+and exact selectors passed all 154 tests, with zero errors, failures,
+or skips. The full AIZ slice, AIZ opening, AIZ1 skip, AIZ2 forest
+loop, Gumball replays, nested Knuckles Slots replay, and standard S3K
+controls passed.
