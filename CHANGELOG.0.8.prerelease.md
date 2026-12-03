@@ -76,7 +76,8 @@ under the matching area heading; see the
   platforms reset their push timer when
   Player 1 releases the horizontal buttons. The miniboss starts easing
   the vertical camera bound on its first eligible gate update, and Tails
-  uses the eased limit on his next movement pass.
+  uses the eased limit on his next movement pass. Players standing on a
+  monitor keep their footing when the results sequence takes control.
 
 - Native riders regain movement at the end of automatic tunnels. Sonic's
   landing animation can replace his Super transformation pose on the same frame.
@@ -101,8 +102,9 @@ under the matching area heading; see the
 
 - Launch Base Orbinauts allocate their orbs after the placeholder appears,
   preserving the cartridge's rolling-drum handoff order. Tube elevators keep
-  riders at the original height on the frame they regain control. A coasting
-  rider keeps the Duck pose while Down stays held, allowing the next spindash.
+  riders at the original height on the frame they regain control. Cup elevators
+  release their standing contact as the rider jumps. A coasting rider keeps
+  the Duck pose while Down stays held, allowing the next spindash.
 
 - Releasing a spindash keeps the current velocity until rolling movement.
   In Flying Battery, a spike's left face clears stored inertia even at zero X velocity.
@@ -113,6 +115,7 @@ under the matching area heading; see the
   elevators can also clear stored ground speed during a left-side stop.
   The upright spikes can still hurt a standing Tails below the viewport.
   Tails regains ground-wall checks when his despawn clears the cage's control.
+  The Act 2 subboss stops registering body contact once its defeat wait starts.
 
 - IceCap's triggered collapsing bridges stay retired when the camera returns,
   preserving the original order of the path platform and its breakable walls.

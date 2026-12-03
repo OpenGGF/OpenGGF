@@ -135050,3 +135050,58 @@ The run still misses the star-post bonus boundary at BK2 186559.
 The next post-results spatial divergence is the wall attachment at
 f15412. Its correction belongs to L2, and the f12285 monitor support
 comparison belongs to L10.
+
+## 2026-12-03 S3K Launch Base cup, Flying Battery subboss and IceCap monitor support
+
+Baseline `37a09513a8` on the bundle 3 develop composition.
+At LBZ f9725 the cartridge clears the cup's standing bit during
+`loc_26F46` (sonic3k.asm:53127-53149). After 18 cooldown updates,
+the clear-bit `SolidObjectFull2_1P` dispatch
+(sonic3k.asm:41110-41129) accepts the top overlap at f9744. The
+`loc_1E154` correction (sonic3k.asm:41651-41681) preserves the rising
+velocity and publishes Y $00F1.9D00. The old ride latch sent that
+dispatch through the stale-standing exit at Y $00F0.9D00.
+
+At FBZ f27584 the old engine reverses Sonic's ground speed and both
+airborne velocities through the defeated subboss's contact. Native
+`loc_6FE6E` (sonic3k.asm:148222-148227) selected the draw-only routine
+39 rows earlier. `Obj_FBZ2Subboss` (sonic3k.asm:148098-148106)
+completes its last active tail before `Wait_Draw`
+(sonic3k.asm:179742-179744) starts. The draw-only dispatch leaves
+ground speed at -$0078 and retires the body from the response list.
+
+At ICZ f12285 both players are under signed results control. The
+`Monitor_ChkOverEdge` branch (sonic3k.asm:40640-40659) precedes
+`loc_1E1CA` (sonic3k.asm:41712-41727), which suppresses the carry
+positions. Both grounded players inside the span retain support.
+
+| Replay | Parent frontier | Candidate frontier | Groups | Compared / planned rows |
+| --- | --- | --- | --- | --- |
+| LBZ Sonic+Tails segment | f9744 `y` ($00F1/$00F0) | f10952 `camera_x` ($3E20/$3E1F) | 3,237 → 3,234 | 32,581 / 32,740 |
+| FBZ Sonic+Tails segment | f27584 `g_speed` (-$0078/$0078) | f32447 `tails_x_speed` ($0000/$04A1) | 940 → 182 | 33,712 / 33,834 |
+| ICZ Sonic+Tails segment | f12285 `air` (0/1) | f12930 `rings` (169/0) | 656 → 652 | 17,947 / 18,043 |
+| MHZ third Tails-only segment | f2086 `air` (0/1) | f2667 `player_animation_id` ($06/$05) | 196 → 227 | 5,158 / 5,231 |
+| ICZ slice | Green | Green | 0 → 0 | 25,226 / 25,393 |
+| LBZ slice | Green | Green | 0 → 0 | 46,057 / 46,244 |
+
+All 15 full report gates, recorded fields and auxiliary inventories
+agree with the parent. Both slices and the nine AIZ/HCZ reports are
+byte-identical. In LBZ and ICZ, 5 and 2,578 field/row pairs disappear.
+FBZ removes 149,451 pairs and adds 1,947 from f32447. The Tails-only
+MHZ comparison removes 5,770 pairs and adds 2,067 from f2981. Its
+grouped count increases while its total field/row mismatches decrease
+from 30,799 to 27,096. All additions are on previously divergent rows.
+
+Java 25 completes 315 of 323 checks. All 61 required S3K checks and all
+three object regressions pass. The remaining eight failures are strict
+assertions at the four measured replay frontiers and four inherited
+AIZ frontiers. The run reports zero skipped cases, execution errors,
+bootstrap errors or comparison warnings.
+
+```sh
+scratch=$(mktemp -d "${OPENGGF_TRACE_SCRATCH:?set a disk-backed scratch directory}/task-XXXXXXXX")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay-r7 \
+  "-Dtest=TestS3kSonicTailsIczSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestS3kSonicTailsAiz4SegmentTraceReplay,TestS3kSonicTailsAiz5SegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kSonicTailsHcz3SegmentTraceReplay,TestS3kSonicTailsHcz4SegmentTraceReplay,TestS3kIczZoneSliceTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kIczMinibossObject,TestS3kSharedBossCameraGate,TestIczMinibossRenderBuckets,TestIczMinibossFieldDisposition,TestScriptedVelocityAnimationProfile,TestSidekickCpuDespawnParity,TestSidekickCpuControllerCatchUpFlight,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestLbzCupElevatorInstance,TestLbzCupElevatorSolidDispatch,TestFbzAct2Subboss,TestFbz2SubbossArtHandoff,TestFbzBossGraphRewind,TestFbz2SubbossRewind,TestSonic3kMonitorObjectInstance,TestS3kTailsFullChainMhz3SegmentTraceReplay" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/surefire-l11-round11 \
+  -Dopenggf.trace.reports=target/trace-l11-round11 "-Dopenggf.test.tmpdir=$scratch" test -B
+```

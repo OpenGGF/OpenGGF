@@ -208,3 +208,21 @@ checks a coasting Tails on a moving platform. `Tails_Roll`
 is held, even when this dispatch makes no crouch write. Releasing Down
 selects Walk. The standalone segment checks the retained Duck and the
 spindash that follows.
+
+### Cup-elevator release standing bit (2026-12-03)
+
+A jump from the cup clears its own standing bit in `loc_26F46`
+(sonic3k.asm:53127-53149). `LBZCupElevator_PlayerControl`
+(sonic3k.asm:53091-53105) delays the next solid call for $12 updates.
+The first eligible `SolidObjectFull2_1P` dispatch reaches the clear-bit
+path (sonic3k.asm:41110-41129). A rising player in the top overlap keeps
+the Y correction from `loc_1E154` (sonic3k.asm:41651-41681) and stays
+airborne. The focused cup dispatch test checks the clear at release
+and the first eligible correction, including unchanged Y fraction and
+velocity.
+
+A read-only BizHawk 2.11 replay from power-on confirms the cup's two
+Y writes on input row 203,445 (one-based), which matches trace f9744.
+After player movement reaches $00F0.9D00, cup slot 29 subtracts one
+and then adds two. The player finishes at $00F1.9D00 with Y velocity
+-$0058 and the standing bit clear.

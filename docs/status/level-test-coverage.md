@@ -3572,3 +3572,9 @@ The later standalone checks cover the
 [ICZ1 miniboss vertical camera target](../architecture/validation/levels/s3k-icz-act1.md#miniboss-camera-target-timing-2026-12-02),
 [LBZ1 coasting rider with Down held](../architecture/validation/levels/s3k-lbz-act1.md#coasting-on-a-platform-with-down-held-2026-12-02),
 and [FBZ1 wall contact after Tails despawns](../architecture/validation/levels/s3k-fbz-act1.md#wall-checks-after-tails-despawns-from-a-cage-2026-12-02).
+
+The 2026-12-03 Sonic+Tails segment checks cover
+[LBZ1 cup release](../architecture/validation/levels/s3k-lbz-act1.md#cup-elevator-release-standing-bit-2026-12-03),
+[FBZ2 subboss touch retirement](../architecture/validation/levels/s3k-fbz-act2.md#subboss-body-touch-ends-at-the-draw-wait-dispatch-2026-12-03)
+and [ICZ2 monitor support during results](../architecture/validation/levels/s3k-icz-act2.md#results-control-while-standing-on-a-monitor-2026-12-03).
+The matrices retain the remaining route, configuration and presentation obligations.

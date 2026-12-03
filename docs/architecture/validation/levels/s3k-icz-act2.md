@@ -489,3 +489,13 @@ checks the end of the native raw animation. `loc_84600`
 (sonic3k.asm:179227-179231), which installs the delete routine for
 the next dispatch. The slot stays reserved until that dispatch. The
 slice measures the effect on the floor-probe phase of spilled rings.
+
+### Results control while standing on a monitor (2026-12-03)
+
+`Monitor_ChkOverEdge` (sonic3k.asm:40640-40659) keeps the standing
+bit for a grounded rider inside the monitor's half-open horizontal
+span. The continued carry reaches `loc_1E1CA`
+(sonic3k.asm:41712-41727), where signed object control suppresses the
+position writes. The focused regression checks retained standing and
+both position fractions during results control, release at the right
+edge, and rejection of a new signed-control landing.

@@ -74,6 +74,7 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
     private boolean initialized;
     private boolean sideTableAttempted;
     private boolean defeated;
+    private boolean bodyTouchPublished = true;
     private boolean nativeDeletePending;
     private int defeatArtQueuedCount;
     private long defeatCloudArtOrdinal = -1;
@@ -102,6 +103,11 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
             destroyRespawnableIfPastNativeCameraWindow();
             return;
         }
+        // loc_6FE6E (sonic3k.asm:148222-148227) selects Wait_Draw
+        // (sonic3k.asm:179742-179744) for the next dispatch. The active
+        // Obj_FBZ2Subboss (sonic3k.asm:148098-148106) still completes
+        // its hit-flash and touch tail on the transition dispatch.
+        bodyTouchPublished = !defeated;
         switch (phase()) {
             case RANGE_INIT -> { }
             case WAIT_P1 -> {
@@ -136,7 +142,9 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
                 }
             }
         }
-        updateHitFlash();
+        if (bodyTouchPublished) {
+            updateHitFlash();
+        }
     }
 
     private void initialize() {
@@ -396,7 +404,8 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
         if (!defeated && collisionFlags != 0) collisionFlags = 0;
     }
     public void onPlayerAttack(PlayableEntity player) { onPlayerAttack(player, null); }
-    @Override public int getCollisionFlags() { return collisionFlags; }
+    @Override public int getCollisionFlags() { return bodyTouchPublished ? collisionFlags : 0; }
+    @Override public boolean publishesTouchResponseListEntryThisFrame() { return bodyTouchPublished; }
     @Override public int getCollisionProperty() { return collisionProperty; }
     @Override public boolean requiresContinuousTouchCallbacks() { return true; }
     @Override public TouchResponseProfile getTouchResponseProfile() {

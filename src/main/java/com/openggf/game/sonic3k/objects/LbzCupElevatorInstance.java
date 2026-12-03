@@ -769,6 +769,15 @@ public final class LbzCupElevatorInstance extends AbstractObjectInstance
         state.inside = false;
         state.cutsceneReleased = false;
         state.cooldown = cooldown;
+        // loc_26F46 and loc_26FD4 clear the cup's own standing bit before
+        // the cooldown (sonic3k.asm:53136-53149,53163-53168). The player's
+        // OnObj bit alone cannot send the next SolidObjectFull2_1P down
+        // its fresh-contact branch.
+        var objectServices = tryServices();
+        var objectManager = objectServices != null ? objectServices.objectManager() : null;
+        if (objectManager != null) {
+            objectManager.releaseRidingObject(player, this);
+        }
         player.setPriorityBucket(PLAYER_PRIORITY);
         ObjectControlState.none().applyTo(player);
         player.setControlLocked(false);

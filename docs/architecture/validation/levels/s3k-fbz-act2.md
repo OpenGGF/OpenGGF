@@ -473,3 +473,13 @@ route with the final actorless-load admission, native camera units and resource
 worlds: all199 ordinary/guard cases pass; only two separately selected existing
 ICZ trace assertions remain red. No FBZ assertion is relaxed beyond replacing
 the stale intermediate camera pin with the native completed-load value.
+
+### Subboss body touch ends at the draw-wait dispatch (2026-12-03)
+
+On the defeat transition, `loc_6FE6E` (sonic3k.asm:148222-148230)
+installs `Wait_Draw` (sonic3k.asm:179742-179744). The active
+`Obj_FBZ2Subboss` call still completes its hit-flash and touch tail
+(sonic3k.asm:148098-148106). The next dispatch only waits and draws.
+The focused regression starts defeat with an active hit flash and
+checks that draw-wait passes leave its timer frozen and publish no
+body collision.
