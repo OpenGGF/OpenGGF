@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -12,17 +13,15 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import java.util.List;
 
 /**
- * AIZ end boss smoke trail (ROM: loc_6995A).
- *
- * <p>Spawned by bomb projectiles every 4 frames. Short-lived visual effect.
- *
- * <p>Two animation types:
- * - Moving (xVel != 0): frames $12, $13, $14 (ROM: byte_69E2F)
- * - Stationary (xVel == 0): frames $18, $19, $1A (ROM: byte_69E38)
+ * Bomb smoke, dispatched by AIZEndBossSmoke_Init / AIZEndBossSmoke_Animate
+ * (sonic3k.asm:138733-138749).
  */
 public class AizEndBossSmokeChild extends AbstractObjectInstance implements RewindRecreatable {
 
-    private static final int SMOKE_DURATION = 14; // Approximate duration from animation
+    // Both AniRaw_AIZEndBossSmoke scripts share the delays. The initial
+    // frame/delay pair is skipped by Animate_RawMultiDelay's pre-increment
+    // (sonic3k.asm:139240-139251,177654-177668).
+    private static final int[] FRAME_DELAYS = {9, 2, 2};
     private final AizEndBossInstance boss;
     // posX/posY/moving are non-final so the rewind field capturer reapplies them
     // after the recreate hook rebuilds the smoke. This object has a null spawn,
@@ -30,8 +29,11 @@ public class AizEndBossSmokeChild extends AbstractObjectInstance implements Rewi
     private int posX;
     private int posY;
     private boolean moving;
+    private boolean initialized;
+    private int animationIndex = -1;
     private int animTimer;
     private int mappingFrame;
+    private boolean deletePending;
     private boolean difficultyAttack;
 
     public AizEndBossSmokeChild(AizEndBossInstance boss, int x, int y, boolean moving) {
@@ -41,7 +43,7 @@ public class AizEndBossSmokeChild extends AbstractObjectInstance implements Rewi
         this.posY = y;
         this.moving = moving;
         this.animTimer = 0;
-        this.mappingFrame = moving ? 0x12 : 0x18;
+        this.mappingFrame = 0x18; // ObjDat_AIZEndBossSmoke (sonic3k.asm:139086-139088).
     }
 
     AizEndBossSmokeChild(AizEndBossInstance boss, int x, int y, boolean moving, boolean difficultyAttack) {
@@ -63,27 +65,25 @@ public class AizEndBossSmokeChild extends AbstractObjectInstance implements Rewi
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         if (isDestroyed()) return;
-        if (difficultyAttack && !boss.difficultyAttackIsLive()) {
-            com.openggf.level.objects.ObjectLifetimeOps.expireDynamic(this);
+        if (deletePending || difficultyAttack && !boss.difficultyAttackIsLive()) {
+            ObjectLifetimeOps.expireDynamic(this);
             return;
         }
-
-        animTimer++;
-        if (animTimer >= SMOKE_DURATION) {
-            setDestroyed(true);
+        if (!initialized) {
+            initialized = true;
             return;
         }
+        if (--animTimer >= 0) return;
 
-        // Animate smoke (ROM: byte_69E2F / byte_69E38)
-        if (moving) {
-            if (animTimer < 4) mappingFrame = 0x12;
-            else if (animTimer < 8) mappingFrame = 0x13;
-            else mappingFrame = 0x14;
-        } else {
-            if (animTimer < 4) mappingFrame = 0x18;
-            else if (animTimer < 8) mappingFrame = 0x19;
-            else mappingFrame = 0x1A;
+        animationIndex++;
+        if (animationIndex == FRAME_DELAYS.length) {
+            // Go_Delete_Sprite (sonic3k.asm:179227-179231) stamps the delete
+            // routine. The current routine still draws before returning.
+            deletePending = true;
+            return;
         }
+        animTimer = FRAME_DELAYS[animationIndex];
+        mappingFrame = (moving ? 0x12 : 0x18) + animationIndex;
     }
 
     @Override
@@ -94,7 +94,7 @@ public class AizEndBossSmokeChild extends AbstractObjectInstance implements Rewi
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed()) return;
+        if (isDestroyed() || animationIndex < 0) return;
 
         ObjectRenderManager renderManager = services().renderManager();
         if (renderManager == null) return;

@@ -135023,3 +135023,43 @@ errors, skips or comparator warnings. All lifecycle, rewind and
 startup controls pass. The AIZ opening matches 2,290 rows and the
 full AIZ zone slice matches 26,041 rows. Maven took 2m38s after about
 34 minutes waiting for the machine and 223 seconds for Maven admission.
+
+## 2026-12-03 — AIZ2 boss and ending object slots in the r7 campaigns
+
+Baseline `1b76005384` merges bundle 3's develop tree with the qualified
+retained-rock change. The candidate adds native drawbridge display groups,
+bomb smoke lifetimes, the defeat music slot, and the cutscene Knuckles solid
+child. Both runs use Java 25 and verified S3&K ROM via
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments "-Dtest=<selected classes>" -Dopenggf.headless.gl=surfaceless-egl test -B`.
+The candidate selects the named campaigns, their read-only observations, the
+AIZ boss, bridge, bomb, rock and rewind tests, the seven AIZ controls, and a
+separate read-only Pachinko observation.
+
+| Campaign | Baseline | Candidate |
+| --- | --- | --- |
+| `TestS3kMegaRunChain`, `aiz_5` | f1911 rings 1/0, 6,361 errors | f2565 Y $067D/$0677, 4,958 errors |
+| `TestS3kTailsFullChainRunChain`, `aiz_5` | f7606 first physics X $4AF5/$4AF7, 1,561 errors | f8004 first physics Y $0020/$0024, 4 errors |
+
+Mega's two native bridge display slots and the four bombs and 19 smoke
+objects are present at f1829. The ring at fan ordinal 28 now uses slot 69.
+The engine and ROM agree at ($423C,$0677) before the f1911 pickup and both
+have one ring afterward. The chain still loses source ownership at BK2
+27480. The bridge and smoke tests cover child creation, expiration and
+rewind or slot reuse.
+
+In the Tails campaign, the child at ($4B08,$0178) executes the native
+`SolidObjectFull2` side stop at f7606. The music object now has its own
+slot, but in this run it takes slot 16 while the floating capsule still
+takes slot 6. The capsule therefore still runs before the bridge in slot
+8. The raw ending pose at f6633 and mapping rows f6634 and f6650 remain
+different. The four AIZ5 differences consist of those three animation
+rows and the f8004 initial HCZ Y. HCZ1's 263 animation differences are
+unchanged. The run reaches the fifth special-stage return and stops at
+the comparator's unconditional expected emerald award. The original
+recording has an unchanged bank of four and a final clear routine of zero.
+
+The selected candidate ran 180 tests, with the two campaign assertions,
+their two observation assertions and the expected solo-Tails Pachinko
+assertion. There were zero execution errors, skips and comparator
+warnings. The AIZ opening, AIZ zone slice, AIZ1 skip, AIZ2 forest loop,
+both level-loading suites, bootstrap and decoding controls pass.

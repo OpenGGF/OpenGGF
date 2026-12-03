@@ -21,6 +21,7 @@ import com.openggf.level.SolidTile;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.rings.RingSpawn;
 import com.openggf.level.rings.RingSpriteSheet;
@@ -513,6 +514,93 @@ class TestAizEndBossInstance {
 
         assertTrue(Aiz2BossEndSequenceState.isBridgeDropTriggered(),
                 "AIZEndBoss_StartDefeat writes _unkFAA3 before the capsule wait");
+    }
+
+    @Test
+    void defeatMusicKeepsItsSlotThroughTheEarlierCapsuleAllocation() throws Exception {
+        var services = new RecordingServices();
+        services.withCamera(camera);
+        services.withAudioManager(GameServices.audio());
+        services.withGameState(new GameStateManager());
+        var manager = new com.openggf.level.objects.ObjectManager(
+                List.of(), new Sonic3kObjectRegistry(), 0, null, null,
+                GameServices.graphics(), camera, services);
+        services.withDirectObjectManager(manager);
+        var boss = buildBoss(services);
+        var button = new S3kCutsceneButtonObjectInstance(
+                new ObjectSpawn(0x4B18, 0x0189, 0x83, 0, 0, false, 0));
+        manager.addDynamicObjectAtSlot(button, 4);
+        manager.addDynamicObjectAtSlot(boss, 5);
+
+        invokeNoArg(boss, "startDefeat");
+        var music = manager.getActiveObjects().stream()
+                .filter(SongFadeTransitionInstance.class::isInstance)
+                .map(SongFadeTransitionInstance.class::cast)
+                .findFirst().orElseThrow(() -> new AssertionError("loc_85674 allocates the music owner"));
+        assertEquals(6, music.getSlotIndex());
+        for (int pass = 0; pass < 120; pass++) {
+            music.update(pass, null);
+        }
+        assertFalse(music.isDestroyed(), "the music owner's wait word reached zero");
+
+        invokeNoArg(boss, "spawnEggCapsuleAndFinish");
+        var capsule = manager.getActiveObjects().stream()
+                .filter(Aiz2EndEggCapsuleInstance.class::isInstance)
+                .map(Aiz2EndEggCapsuleInstance.class::cast)
+                .findFirst().orElseThrow();
+        assertEquals(7, capsule.getSlotIndex(), "earlier boss dispatch skips the live music slot");
+        music.update(120, null);
+        assertTrue(music.isDestroyed(), "later music dispatch retires on underflow");
+    }
+
+    @Test
+    void cutsceneKnucklesAllocatesHisFixedSolidAfterTheParent() {
+        var services = new RecordingServices();
+        services.withCamera(camera);
+        services.withAudioManager(GameServices.audio());
+        services.withSolidExecutionRegistry(new com.openggf.game.solid.DefaultSolidExecutionRegistry());
+        camera.setX((short) 0x4A38);
+        var manager = new com.openggf.level.objects.ObjectManager(
+                List.of(), new Sonic3kObjectRegistry(), 0, null, null,
+                GameServices.graphics(), camera, services);
+        services.withDirectObjectManager(manager);
+        var knuckles = CutsceneKnucklesAiz2Instance.createDefault();
+        manager.addDynamicObjectAtSlot(knuckles, 8);
+        var player = new TestablePlayableSprite("tails", (short) 0, (short) 0);
+        player.setCentreX((short) 0x4AF7);
+        player.setCentreY((short) 0x0176);
+        player.setXSpeed((short) 0x01A3);
+        player.setYSpeed((short) -0x0120);
+        player.setAir(true);
+
+        try (var art = org.mockito.Mockito.mockStatic(AizIntroArtLoader.class)) {
+            manager.update(camera.getX(), player, List.of(), 1, false);
+        }
+        var wall = manager.getActiveObjects().stream()
+                .filter(o -> o.getX() == 0x4B08 && o.getY() == 0x0178)
+                .filter(SolidObjectProvider.class::isInstance)
+                .map(AbstractObjectInstance.class::cast)
+                .findFirst().orElseThrow(() -> new AssertionError("ChildObjDat_6655A creates the solid"));
+        assertEquals(9, wall.getSlotIndex());
+        assertEquals(0x4AF5, player.getCentreX() & 0xFFFF, "loc_620EA left edge");
+        assertEquals(0, player.getXSpeed());
+        assertEquals(-0x0120, player.getYSpeed(), "side contact retains the flight Y speed");
+
+        var rewind = manager.rewindSnapshottable();
+        var snapshot = rewind.capture();
+        manager.removeDynamicObject(wall);
+        rewind.restore(snapshot);
+        var restored = com.openggf.level.objects.NativeSstSlotAccess.currentOwner(manager, 9);
+        assertEquals(wall.getClass(), restored.getClass());
+        player.setCentreX((short) 0x4AF7);
+        player.setXSpeed((short) 0x01A3);
+        manager.update(camera.getX(), player, List.of(), 2, false);
+        assertEquals(0x4AF5, player.getCentreX() & 0xFFFF, "the recreated slot keeps its collision");
+
+        var restoredParent = com.openggf.level.objects.NativeSstSlotAccess.currentOwner(manager, 8);
+        manager.removeDynamicObject(restoredParent);
+        manager.update(camera.getX(), player, List.of(), 3, false);
+        assertTrue(restored.isDestroyed(), "the solid retires when its parent slot ends");
     }
 
     @Test

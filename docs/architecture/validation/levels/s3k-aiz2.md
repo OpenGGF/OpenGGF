@@ -1783,3 +1783,53 @@ and the entire `aiz_4` segment matches through its giant-ring exit at
 BK2 row 32367. The next strict physics failure is in `aiz_5` at row 7606.
 The original Sonic+Tails AIZ opening, Act 2 forest-loop check, and
 full AIZ zone slice pass in the same qualification.
+
+## Defeat music and cutscene solid slots — 2026-12-03
+
+`loc_85674` (`sonic3k.asm:179753-179762`) allocates
+`Obj_Song_Fade_ToLevelMusic` before the boss starts its capsule wait.
+The music actor's countdown (`sonic3k.asm:180401-180411`) keeps a slot
+occupied while the boss allocates the floating capsule. The focused boss
+test checks that the capsule skips the music actor's slot before the
+actor retires later in the scan.
+
+`loc_61FC2` (`sonic3k.asm:128854-128870`) gives cutscene Knuckles an
+after-parent solid child at `$4B08,$0178`.
+`loc_620EA` (`sonic3k.asm:128958-128967`) passes half-width `$13` and
+vertical extents `$20/$40` to `SolidObjectFull2`. The focused check
+exercises Tails' side contact at `$4AF5`, then recreates the child by
+rewinding and verifies the same contact and the parent's retirement edge.
+
+In the qualified Tails route the music actor is in slot 16, while the
+capsule is still in slot 6 and executes its pose check before the bridge
+in slot 8. The native capsule runs in slot 10. The f6633 raw pose still
+differs. The invisible solid clears X at f7606 and leaves vertical
+motion intact. The first remaining physics error is f8004 at the HCZ
+load, where the initial Y is $0020 in the ROM and $0024 in the engine.
+
+## Drawbridge display and boss smoke slots
+
+The drawbridge allocates its two display groups after its own slot
+in `AIZDrawBridge_CreateSegments` (`sonic3k.asm:59560-59611`).
+The upper group's origin is its fifth log, and the lower group's
+origin is its first. `AIZDrawBridge_DeleteOffscreen` removes both
+groups before releasing the parent (`sonic3k.asm:59697-59716`).
+On collapse, `AIZDrawBridge_SpawnPieceGroup` turns each display
+slot into that group's first falling log and allocates subsequent
+logs and explosion helpers after the parent (`sonic3k.asm:59850-59891`).
+The focused drawbridge check verifies both origins and slot identities,
+including parent unloading, rewind recreation and collapse.
+
+`AIZEndBossBomb_Move` checks the current V-int count after moving
+and keeps its slot until the lifetime underflows
+(`sonic3k.asm:138707-138724`). `CreateChild1_Normal` admits the
+smoke after the bomb and copies its position
+(`sonic3k.asm:177015-177045`). `AIZEndBossSmoke_Init` and
+`AIZEndBossSmoke_Animate` give it its own animation and retirement
+(`sonic3k.asm:138733-138749`). The focused bomb and smoke check
+covers the clock, child slot, and complete smoke lifetime.
+
+In the qualified Mega route both display SSTs and all 19 smoke SSTs are
+present before the f1830 ring spill. Fan ring 28 uses native slot 69,
+matches the pre-pickup position ($423C,$0677), and is awarded at f1911.
+The first remaining physics mismatch is f2565.
