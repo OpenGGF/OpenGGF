@@ -3582,3 +3582,7 @@ wait. Strict restart physics remain open from row 7682.
 The [canonical HPZ boss replay](trace-frontier-log.md#2026-12-03--powered-sonic-touch-bounds-in-canonical-hpz)
 and its focused test cover powered Sonic's ordinary touch bounds. The
 next strict mismatch is Tails's vertical speed at row 6410.
+
+The [solo Tails HPZ22 results-pose check](trace-frontier-log.md#2026-12-03--lava-reef-results-pose-retains-the-lava-ride)
+covers the flat lava surface's retained ride. The next strict
+difference occurs in Tails's animation at row 8249.
