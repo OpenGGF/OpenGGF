@@ -43,7 +43,10 @@ Because the method only asks "where is this act's floor?", it works on every act
 can picture, with no per-zone art. Part 7 shows the five results side by side.
 
 The ground strip comes from the same stages. Some stages carry waterfalls or machinery, so
-each `Zone` names a stage and a column range chosen by eye (`Zone.Ground`). The finished game
+each `Zone` names a stage and a column range chosen by eye (`Zone.Cut`). Angel Island's two
+acts name a cut for their pillars too. Their flattest floors run inside hollow trees, where the
+foreground plane fills the space above the grass with dark wall. Every other act's pillar comes
+from its flattest floor. The finished game
 mirrors the strip into one seamless picture once, rather than flipping every other copy while
 drawing as part 2 did.
 

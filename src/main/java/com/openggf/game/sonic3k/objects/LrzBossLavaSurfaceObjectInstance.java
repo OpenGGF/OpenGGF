@@ -13,7 +13,7 @@ import java.util.List;
 
 /** Obj_59FC4: invisible LRZ3 lava solid, slope publisher and fractional current. */
 public final class LrzBossLavaSurfaceObjectInstance extends AbstractObjectInstance
-        implements SlopedSolidProvider, SolidObjectListener, ZeroArgRewindRecreatable {
+        implements SlopedSolidProvider, SolidObjectListener, ZeroArgRewindRecreatable, RomObjectCodePointerProvider {
     // Derived view of HScroll_table+$110. The owning runtime captures the underlying table.
     private final transient byte[] slope = new byte[176];
     private boolean tilted;
@@ -68,6 +68,12 @@ public final class LrzBossLavaSurfaceObjectInstance extends AbstractObjectInstan
         }
         // The current still applies after a burn, shield exemption or end-of-level gate.
         if (player instanceof AbstractPlayableSprite sprite) NativePositionOps.addXPos16_16(sprite, boss.lavaFlow());
+    }
+
+    @Override
+    public int romObjectCodePointerHighWord() {
+        // Obj_59FC4 installs loc_59FDC before any solid contact (sonic3k.asm:119897-119904).
+        return 0x0005;
     }
 
     @Override public boolean usesCustomOutOfRangeCheck() { return true; }

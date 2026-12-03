@@ -3,7 +3,7 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
-import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
+import com.openggf.game.session.LevelEntryProvenance;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectSpriteSheet;
@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 @RequiresRom(SonicGame.SONIC_3K)
 class TestIczSnowboardArtLoader {
@@ -106,34 +107,32 @@ class TestIczSnowboardArtLoader {
     }
 
     @Test
-    void restoredSetupControllerRetainsNativeStartupOwnership() {
+    void nativeSetupControllerRetainsStartupOwnership() {
         HeadlessTestFixture fixture = HeadlessTestFixture.builder()
                 .withZoneAndAct(ZONE_ICZ, ACT_1)
-                .build();
-        Sonic3kLevelEventManager events =
-                (Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider();
-
-        events.getIczEvents().restoreSnowboardIntroPostPreludeReset(fixture.sprite());
-        IczSnowboardIntroInstance intro = latestSnowboardIntro();
+                .withEntryProvenance(LevelEntryProvenance.NATIVE_LEVEL_START)
+                .withFreshLevelStartLifecycle().build();
+        IczSnowboardIntroInstance intro = snowboardIntro();
+        assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+        assertSame(intro, snowboardIntro());
 
         assertEquals("STARTUP_LOCK", intro.stateNameForTest(),
-                "A restored native setup object must execute its own routine-0 startup");
+                "The initial object pass executes the native routine-0 startup");
         assertTrue(fixture.sprite().isObjectMappingFrameControl(),
                 "ROM object_control=3 must remain owned until the controller's 30-frame timer expires");
         assertEquals(0, fixture.sprite().getMappingFrame(),
-                "Restoring the setup object must retain its ROM-owned mapping frame");
+                "The native startup controller owns the mapping frame");
     }
 
     @Test
     void startupReleaseObjectDispatchDefersPlayerMotionUntilNextPlayerSlot() {
         HeadlessTestFixture fixture = HeadlessTestFixture.builder()
                 .withZoneAndAct(ZONE_ICZ, ACT_1)
-                .build();
-        Sonic3kLevelEventManager events =
-                (Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider();
-
-        events.getIczEvents().restoreSnowboardIntroPostPreludeReset(fixture.sprite());
-        IczSnowboardIntroInstance intro = latestSnowboardIntro();
+                .withEntryProvenance(LevelEntryProvenance.NATIVE_LEVEL_START)
+                .withFreshLevelStartLifecycle().build();
+        IczSnowboardIntroInstance intro = snowboardIntro();
+        assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+        assertSame(intro, snowboardIntro());
         int initialX = fixture.sprite().getCentreX();
         int initialY = fixture.sprite().getCentreY();
         int initialXSub = fixture.sprite().getXSubpixelRaw();
@@ -370,14 +369,6 @@ class TestIczSnowboardArtLoader {
                 .map(IczSnowboardIntroInstance.class::cast)
                 .findFirst()
                 .orElseThrow();
-    }
-
-    private IczSnowboardIntroInstance latestSnowboardIntro() {
-        return GameServices.level().getObjectManager().getActiveObjects().stream()
-                .filter(IczSnowboardIntroInstance.class::isInstance)
-                .map(IczSnowboardIntroInstance.class::cast)
-                .toList()
-                .getLast();
     }
 
     private void stepIdleFrames(HeadlessTestFixture fixture, int frames) {

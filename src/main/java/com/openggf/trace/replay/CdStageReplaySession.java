@@ -8,12 +8,14 @@ import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.soniccd.CdStageDemo;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.trace.TraceData;
+import com.openggf.trace.TraceFiles;
 import com.openggf.trace.TraceExecutionPhase;
 import com.openggf.trace.TraceFrame;
 import com.openggf.trace.TraceReplayBootstrap;
@@ -21,10 +23,6 @@ import com.openggf.trace.TraceReplayBootstrap;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.DigestInputStream;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 
@@ -70,7 +68,7 @@ public final class CdStageReplaySession {
         }
         stageEntryBase(trace);
         var timing = TraceVIntServiceCoordinator.open(directory, trace, host);
-        if (stage.movieSha256() != null && !stage.movieSha256().equalsIgnoreCase(sha256(moviePath))) {
+        if (stage.movieSha256() != null && !stage.movieSha256().equalsIgnoreCase(TraceFiles.sha256(moviePath))) {
             throw new IOException("BK2 SHA-256 does not match the trace's source_bk2_sha256: " + moviePath);
         }
         Bk2Movie movie = new Bk2MovieLoader().load(moviePath);
@@ -110,6 +108,14 @@ public final class CdStageReplaySession {
         if (!(GameServices.level().getCurrentLevel() instanceof CdLevel loaded) || loaded.payload() != payload()
                 || !HostedGameMedia.loadIsFirstTraceRow(GameServices.module())) {
             throw new IllegalStateException("Replay requires the freshly loaded " + payload() + " stage");
+        }
+    }
+
+    /** {@link #validateLoadedStage} for a stage the live title rotation entered as an attract demo. */
+    public void validateLoadedDemo(CdStageDemo demo) throws IOException {
+        validateLoadedStage();
+        if (((CdLevel) GameServices.level().getCurrentLevel()).demo() != demo) {
+            throw new IllegalStateException("Production did not enter the verified " + demo + " attract demo");
         }
     }
 
@@ -198,15 +204,4 @@ public final class CdStageReplaySession {
         }
     }
 
-    private static String sha256(Path movie) throws IOException {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            try (var input = new DigestInputStream(Files.newInputStream(movie), digest)) {
-                input.transferTo(java.io.OutputStream.nullOutputStream());
-            }
-            return HexFormat.of().formatHex(digest.digest());
-        } catch (NoSuchAlgorithmException impossible) {
-            throw new AssertionError(impossible);
-        }
-    }
 }

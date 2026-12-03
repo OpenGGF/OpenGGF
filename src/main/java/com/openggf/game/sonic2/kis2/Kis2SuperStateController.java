@@ -5,6 +5,7 @@ import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.internal.NativeSuperReversionPolicy;
+import com.openggf.game.internal.NativeSuperStateBeforeAnimation;
 import com.openggf.game.palette.PaletteWrite;
 import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.sonic2.constants.Sonic2AudioConstants;
@@ -13,6 +14,7 @@ import com.openggf.level.Palette;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SuperStateController;
+import com.openggf.sprites.playable.SuperStateInternalAccess;
 
 /**
  * Shipped KiS2 Sonic_CheckGoSuper / PalCycle_SuperSonic, gameRevision=3,
@@ -21,7 +23,7 @@ import com.openggf.sprites.playable.SuperStateController;
  * Runtime palette bytes come from the chip, never the reference tree.
  */
 public final class Kis2SuperStateController extends SuperStateController
-        implements NativeSuperReversionPolicy {
+        implements NativeSuperStateBeforeAnimation, NativeSuperReversionPolicy {
     // Verified against c336fed's binary palette assets in the lock-on dump.
     static final int CYCLE_ADDRESS = 0x301EE0;
     static final int REVERT_ADDRESS = 0x301F1C;
@@ -33,7 +35,6 @@ public final class Kis2SuperStateController extends SuperStateController
     private int paletteState;
     private int paletteFrame;
     private int paletteTimer;
-    private boolean paletteAdvancedThisUpdate;
 
     public Kis2SuperStateController(AbstractPlayableSprite player, RomByteReader lockOn) {
         super(player);
@@ -77,12 +78,31 @@ public final class Kis2SuperStateController extends SuperStateController
     }
 
     @Override public void update() {
-        paletteAdvancedThisUpdate = false;
-        super.update();
+        updateNativeControlBeforeAnimation();
+        updateNativeGlobalPaletteAfterObjects();
+    }
+
+    @Override public void updateNativeControlBeforeAnimation() {
+        // Obj01_Control (docs/kis2disasm/s2.asm:37863-37875) calls
+        // Sonic_Super before publishing the current mapping via Sonic_Animate.
+        SuperStateInternalAccess.updateNativeControlFrame(this);
+    }
+
+    @Override public void updateNativeGlobalPaletteAfterObjects() {
+        // Level_MainLoop (docs/kis2disasm/s2.asm:5417-5433) calls PalCycle_Load
+        // after RunObjects. PalCycle_SuperSonic releases the transformation
+        // lock on its timer underflow (docs/kis2disasm/s2.asm:3270-3288).
+        if (paletteState == 1) {
+            if (updateTransformationAnimation()) {
+                SuperStateInternalAccess.finishNativeTransformationAfterPalette(this);
+            }
+        } else {
+            updateSuperPalette();
+            updatePostRevertEffects();
+        }
     }
 
     @Override protected boolean updateTransformationAnimation() {
-        paletteAdvancedThisUpdate = true;
         // PalCycle_SuperSonic: the first timer underflow restores control,
         // resets the frame and reloads 3; it writes no colours on this pass.
         if (--paletteTimer < 0) {
@@ -98,7 +118,7 @@ public final class Kis2SuperStateController extends SuperStateController
     }
 
     @Override protected void updateSuperPalette() {
-        if (paletteAdvancedThisUpdate || paletteState != -1 || --paletteTimer >= 0) return;
+        if (paletteState != -1 || --paletteTimer >= 0) return;
         int displayedFrame = paletteFrame;
         paletteTimer = 2;
         paletteFrame += 6;
@@ -126,6 +146,9 @@ public final class Kis2SuperStateController extends SuperStateController
                 && player.getAnimationId() == Kis2Constants.ANIM_GLIDE) {
             player.setForcedAnimationId(Kis2Constants.ANIM_GLIDE);
         }
+        // Sonic_RevertToNormal (docs/kis2disasm/s2.asm:40225-40230) writes Run
+        // to prev_anim before Sonic_Animate checks whether to restart the script.
+        player.publishRunAsPreviousAnimation();
         player.setInvincibleFrames(1); // Obj01_ChkInvin restores level music.
         player.setShieldVisible(true);
         // Stars are rewind-owned objects. Resolve current instances instead of

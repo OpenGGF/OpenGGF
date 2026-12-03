@@ -119,6 +119,9 @@ public interface PlayerStageRoutines {
     /** Whether this dispatch reaches the native midair ability branch. */
     default boolean allowsMidairAbility(AbstractPlayableSprite player) { return true; }
 
+    /** Whether falling from a glide continues to use the glide terrain probes. */
+    default boolean fallFromGlideUsesGlideProbes() { return false; }
+
     /** Whether the player's current status mode dispatches a retained glide state. */
     default boolean allowsGlideMovement(AbstractPlayableSprite player) { return true; }
 
@@ -143,6 +146,11 @@ public interface PlayerStageRoutines {
      * and death tests: state the stage's copy of the routine clears on every hit.
      */
     default void beforeHurt(AbstractPlayableSprite player) {
+    }
+
+    /** The dead player routine owns the scroll lock, allowing the kill pass to scroll. */
+    default boolean locksCameraOnDeadPlayerDispatch() {
+        return false;
     }
 
     /**

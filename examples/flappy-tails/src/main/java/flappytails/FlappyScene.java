@@ -49,7 +49,7 @@ public final class FlappyScene implements ModScene, DebuggableScene {
     private SceneSpriteSet ring;
     private SceneSpriteSet explosion;
     private SceneSpriteSet eggman;
-    private SceneSpriteSet flicky;
+    private SuperTails superTails;
     private final ZoneArt[] zones = new ZoneArt[Zone.TOUR_LENGTH];
     private final SceneSpriteSet[] badniks = new SceneSpriteSet[Zone.TOUR_LENGTH];
     private final SceneSpriteSet[] cards = new SceneSpriteSet[Zone.TOUR_LENGTH];
@@ -92,11 +92,11 @@ public final class FlappyScene implements ModScene, DebuggableScene {
             ring = stock(StockSceneArt.S3K_RING, base);
             explosion = stock(StockSceneArt.S3K_EXPLOSION, base);
             eggman = stock(StockSceneArt.S3K_ROBOTNIK_SHIP, base);
-            flicky = stock(StockSceneArt.S3K_BLUE_FLICKY, base);
             badniks[2] = stock(StockSceneArt.S3K_BUGGERNAUT, palette(PAL_HCZ1));
             badniks[3] = stock(StockSceneArt.S3K_ORBINAUT, palette(PAL_LBZ1));
             badniks[4] = stock(StockSceneArt.S3K_EGG_ROBO, palette(PAL_SSZ1));
             tails = TailsArt.load(rom);
+            superTails = SuperTails.load(rom);
             font = CardFont.load(rom);
         }
         hud = new Hud(rom, base, ring);
@@ -417,8 +417,8 @@ public final class FlappyScene implements ModScene, DebuggableScene {
         if (r.tailsVisible()) {
             if (r.isSuper()) drawSuperAura(canvas, Run.TAILS_X + sx, r.tailsY() + sy, r.ticks(), r.superTicks());
             drawTails(canvas, r.tailsAnimation(), Run.TAILS_X + sx, r.tailsY() + sy, r.ticks(),
-                    r.phase() == Run.Phase.CRASHED && r.phaseTicks() < 12, r.isSuper());
-            if (r.isSuper()) drawFlickies(canvas, Run.TAILS_X + sx, r.tailsY() + sy, r.ticks(), true);
+                    r.phase() == Run.Phase.CRASHED && r.phaseTicks() < 12, r.superAge());
+            if (r.isSuper()) drawFlickies(canvas, Run.TAILS_X + sx, r.tailsY() + sy, r.superAge());
         }
         effects.draw(canvas);
     }
@@ -488,7 +488,7 @@ public final class FlappyScene implements ModScene, DebuggableScene {
     }
 
     private void drawTails(SceneCanvas canvas, int animation, float x, float y, long t, boolean hitFlash,
-            boolean superForm) {
+            int superAge) {
         if (tails == null) {
             canvas.fill(Math.round(x) - 10, Math.round(y) - 12, 20, 24, 0xFFFFA020);
             return;
@@ -496,14 +496,12 @@ public final class FlappyScene implements ModScene, DebuggableScene {
         SceneDraw style = SceneDraw.plain();
         if (hitFlash) {
             style = style.withFlash(0xC0FFFFFF);
-        } else if (superForm) {
-            int glow = 70 + (int) Math.round(Math.abs(Math.sin(t / 6.0)) * 90);
-            style = style.withFlash(glow << 24 | 0xFFF070);
         }
-        tails.draw(canvas, animation, t, x, y, style);
+        TailsArt art = superAge >= 0 && superTails != null ? superTails.tails(superAge) : tails;
+        art.draw(canvas, animation, t, x, y, style);
     }
 
-    /** A pulsing golden halo and a trail of sparkles behind Super Tails. */
+    /** A trail of sparkles behind Super Tails. */
     private void drawSuperAura(SceneCanvas canvas, float x, float y, long t, int remaining) {
         if (remaining < 120 && (t / 4) % 2 == 0) return;                // flickering out
         if (ring != null) {
@@ -516,19 +514,15 @@ public final class FlappyScene implements ModScene, DebuggableScene {
         }
     }
 
-    /**
-     * Super Tails' Flickies ({@code Obj_SuperTailsBirds} in the game): four birds circling him,
-     * drawn from the ROM's blue Flicky washed gold.
-     */
-    private void drawFlickies(SceneCanvas canvas, float x, float y, long t, boolean gold) {
-        if (flicky == null) return;
+    /** Super Tails' Flickies ({@code Obj_SuperTailsBirds} in the game): four birds circling him. */
+    private void drawFlickies(SceneCanvas canvas, float x, float y, int superAge) {
+        if (superTails == null) return;
         for (int i = 0; i < 4; i++) {
-            double angle = t * 0.09 + i * Math.PI / 2;
+            double angle = superAge * 0.09 + i * Math.PI / 2;
             float fx = x + (float) Math.cos(angle) * 26;
             float fy = y + (float) Math.sin(angle) * 14;
-            SceneDraw style = SceneDraw.plain().withFlipX(Math.sin(angle) < 0);
-            if (gold) style = style.withFlash(0xB8FFE040);
-            canvas.draw(flicky.frame((int) ((t / 4 + i) % 2)), fx, fy, style);
+            // The ROM's art faces right and flips while the bird moves left.
+            canvas.draw(superTails.bird(superAge), fx, fy, SceneDraw.plain().withFlipX(Math.sin(angle) > 0));
         }
     }
 

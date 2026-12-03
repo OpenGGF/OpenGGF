@@ -290,11 +290,15 @@ public class OilSurfaceManager {
                     player.setY((short) (player.getY() - player.getRollHeightAdjustment()));
                 }
 
-                // HurtStop owns the raw Hurt byte through this post-player Obj07
-                // landing row; its next player dispatch publishes Walk. Ordinary
-                // fresh landings still take ResetOnFloor_Part2's Walk write.
+                // RideObject_SetRide calls Sonic_ResetOnFloor_Part2
+                // (s2.asm:35986-36030,38128-38154). The Walk write is part
+                // of unrolling. The later floor-reset tail handles Hang2.
                 if (!wasHurt) {
-                    player.setAnimationId(Sonic2AnimationIds.WALK);
+                    if (wasRolling) {
+                        player.setAnimationId(Sonic2AnimationIds.WALK);
+                    } else {
+                        PlayableNativeFloorReset.applyLandingAnimation(player);
+                    }
                 }
             }
         }

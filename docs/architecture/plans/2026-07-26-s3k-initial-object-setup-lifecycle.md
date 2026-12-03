@@ -787,13 +787,12 @@ restoring the segment row; preview and warm/shared reuse likewise have none.
 Conversely, a replay backed by a genuine fresh load seam may consume the token.
 
 Keep complete-run represented-state restoration separate from the production
-setup token and from `levelObjectTitleCardPreludeFramesForTraceReplay`. The
-shared bootstrap path must discard fresh-load authority before restoration,
-then preserve the established reset,
-`restoreCompleteRunSegmentObjectsAfterPreludeReset`, and represented-state
-object-dispatch envelope for direct and standard callers alike. The metadata
-prelude knob remains zero. Add the full HCZ complete-run replay and its
-Poindexter slot/bounce oracle to the mandatory gate.
+setup token and from `levelObjectTitleCardPreludeFramesForTraceReplay`.
+The December 2 startup correction removes the synthetic S3K object prelude
+and both event restore hooks. Standalone start-table loads preserve the original
+placement window and let the production setup token dispatch it once.
+Keep the full HCZ complete-run replay and its Poindexter slot and bounce
+comparison in the gate.
 
 Extract the pre-existing `resetRewindBufferAfterLevelBoundary` /
 `markRewindLevelLoadBoundary` responsibility into a package-private

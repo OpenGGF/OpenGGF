@@ -19,12 +19,15 @@ import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
+import com.openggf.game.sonic2.objects.CheckpointObjectInstance;
 import com.openggf.graphics.SpritePresentation;
 import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.graphics.SpriteSatMaskPostProcessor;
 import com.openggf.level.Level;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.render.SpritePresentationRenderer;
 import com.openggf.level.rings.RingDrawInternalAccess;
 import com.openggf.level.rings.RingManager;
@@ -319,8 +322,14 @@ class TestKis2HeadlessBoot {
             player.setRingCount(120);
             manager.getLevelGamestate().setRingExtraLifeFlags(2);
             var checkpoint = assertInstanceOf(com.openggf.game.CheckpointState.class, manager.getCheckpointState());
-            checkpoint.saveCheckpoint(1, 0x100, 0x290, false);
+            var objects = manager.getObjectManager();
+            assertNotNull(objects.createDynamicObject(() -> new CheckpointObjectInstance(
+                    new ObjectSpawn(0x100, 0x290, Sonic2ObjectIds.CHECKPOINT, 1, 0, false, 0), "Star post")));
+            player.setCentreX((short) 0x100);
+            player.setCentreY((short) 0x290);
+            objects.update(GameServices.camera().getX(), player, List.of(), 0, false);
             var saved = checkpoint.captureRewindState();
+            assertEquals(1, saved.lastCheckpointIndex());
             assertEquals(120, saved.savedRings());
             assertEquals(2, saved.savedRingExtraLifeFlags());
 

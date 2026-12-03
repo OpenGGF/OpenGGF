@@ -35,9 +35,8 @@ public final class DezFinalScreenEvents {
             }, context);
         }
 
-        // Native ScreenInit runs once during loading, before Process_Sprites. Engine loading
-        // positions the camera after installing the zone state, so this runs at first
-        // pre-physics instead. Capture the marker: restoring an arena must not spawn it again.
+        // The fresh level assembly calls ScreenInit before Process_Sprites.
+        // Capture the marker so rewinding an initialized arena keeps its existing owners.
         state.markScreenInitApplied();
         state.bossPosition(0, 0);
         // AllocateObject followed by two CreateNewSprite4 scans. With no intervening

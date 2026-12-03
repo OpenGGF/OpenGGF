@@ -76,6 +76,31 @@ class TestSozScreenEvents {
         }
     }
 
+    @Test void seamlessEntryReleasesControlOnTheOddLevelClock() {
+        var fixture = HeadlessTestFixture.builder().withSkippedZoneIntro().withZoneAndAct(8, 1).build();
+        var level = GameServices.level();
+        var events = new Sonic3kSOZEvents();
+        events.update(1, 0);
+        var state = S3kRuntimeStates.currentSoz(GameServices.zoneRuntimeRegistry()).orElseThrow().events();
+        state.seamlessEntry(true);
+        state.foregroundRoutine(8);
+        state.backgroundRoutine(0xC);
+        state.fadePasses(0);
+        fixture.sprite().setControlLocked(true);
+
+        level.setFrameCounter(0x120);
+        events.update(1, 0x11);
+        assertTrue(fixture.sprite().isControlLocked());
+        assertEquals(0xC, state.backgroundRoutine());
+        assertEquals(0, state.fadePasses());
+
+        level.setFrameCounter(0x121);
+        events.update(1, 0x12);
+        assertFalse(fixture.sprite().isControlLocked());
+        assertEquals(0x10, state.backgroundRoutine());
+        assertFalse(state.seamlessEntry());
+    }
+
     @Test void bossArenaQueuesRomResourcesAndRecreatesItsEightWallSolids() throws Exception {
         var fixture = HeadlessTestFixture.builder().withSkippedZoneIntro().withZoneAndAct(8, 1)
                 .startPosition((short) 0x5100, (short) 0x650).startPositionIsCentre()

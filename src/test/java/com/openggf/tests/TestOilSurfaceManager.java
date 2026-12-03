@@ -260,6 +260,18 @@ public class TestOilSurfaceManager {
         assertEquals(0x0620, sprite.getYSpeed() & 0xFFFF);
     }
 
+    @Test
+    void unrolledOilLandingRetainsTheSlideAnimation() {
+        sprite.setAnimationId(Sonic2AnimationIds.SLIDE);
+        sprite.setMappingFrame(0x8C);
+
+        landOnOilSurface();
+
+        assertTrue(sprite.isOnObject());
+        assertEquals(Sonic2AnimationIds.SLIDE.id(), sprite.getAnimationId());
+        assertEquals(0x8C, sprite.getMappingFrame());
+    }
+
     private void landOnOilSurface() {
         int centreY = OIL_SURFACE_Y + 1 - sprite.getYRadius();
         sprite.setCentreY((short) centreY);

@@ -18,6 +18,14 @@ class TestNebulaBadnikInstance {
     }
 
     @Test
+    void keepsCollisionSizeWhenTheBodyCrossesTheScreenTop() {
+        var nebula = new NebulaBadnikInstance(
+                new ObjectSpawn(0x0560, 0x000F, 0x99, 0x12, 0, false, 0));
+
+        assertEquals(0x06, nebula.getCollisionFlags());
+    }
+
+    @Test
     void bombAllocatesAfterTheNebulaEvenWithFreeEarlierSlots() throws Exception {
         var services = new TestObjectServices().withIsolatedObjectManager();
         var nebula = new NebulaBadnikInstance(

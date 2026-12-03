@@ -250,6 +250,101 @@ class TestSonic2OOZBossPath {
         assertEquals(0, boss.getState().yVel);
     }
 
+    @Test
+    void obj55RetainsBossYFractionAcrossSpikeLaserAndMainPhases() {
+        Sonic2OOZBossInstance boss = new Sonic2OOZBossInstance(new ObjectSpawn(
+                0, 0, Sonic2ObjectIds.OOZ_BOSS, 0, 0, false, 0));
+        boss.setServices(new TestObjectServices());
+
+        var state = boss.getState();
+        state.yFixed = 0x02D0_4000;
+        setIntField(boss, "bossSubtype", 0x06);
+        boss.update(0, null);
+        assertEquals(0x02A0_4000, state.yFixed);
+
+        // The final orbit pass updates the display position while Boss_Y_pos holds.
+        state.sineCounter = 0xFD;
+        boss.update(1, null);
+        assertEquals(0x02A0_4000, state.yFixed);
+        assertEquals(0x04, boss.getBossSubtypeForTesting());
+
+        boss.update(2, null);
+        assertEquals(0x02B0_4000, state.yFixed);
+
+        // The laser's last descent returns to the main vehicle init routine.
+        state.routineSecondary = 0x08;
+        state.yFixed = 0x02AF_C000;
+        state.yVel = 0x80;
+        boss.update(3, null);
+        assertEquals(0x02B0_4000, state.yFixed);
+        assertEquals(0x02, boss.getBossSubtypeForTesting());
+        boss.update(4, null);
+        assertEquals(0x02D0_4000, state.yFixed);
+    }
+
+    @Test
+    void laserShooterInitKeepsTheSineCountLeftByThePreviousPhase() {
+        // Obj55_LaserShooter_Init (s2.asm:68640-68671) has no boss_sine_count write.
+        Sonic2OOZBossInstance boss = new Sonic2OOZBossInstance(new ObjectSpawn(
+                0, 0, Sonic2ObjectIds.OOZ_BOSS, 0, 0, false, 0));
+        boss.setServices(new TestObjectServices());
+        setIntField(boss, "bossSubtype", 0x04);
+        boss.getState().sineCounter = 0x5C;
+
+        boss.update(0, null);
+        assertEquals(0x5C, boss.getState().sineCounter);
+
+        boss.update(1, null);
+        assertEquals(0x5E, boss.getState().sineCounter);
+    }
+
+    @Test
+    void laserInitializesInTheFiringPassFromTheParentsWindPosition() {
+        var camera = new com.openggf.camera.Camera();
+        camera.setX((short) 0x28C0);
+        camera.setY((short) 0x01D8);
+        var services = new TestObjectServices().withCamera(camera).withIsolatedObjectManager();
+        Sonic2OOZBossInstance boss = services.objectManager().createDynamicObject(
+                () -> new Sonic2OOZBossInstance(new ObjectSpawn(
+                        0x2940, 0x0238, Sonic2ObjectIds.OOZ_BOSS, 0, 0, false, 0)));
+        setIntField(boss, "bossSubtype", 0x04);
+        setIntField(boss, "bossCountdown", 0x0238);
+        var state = boss.getState();
+        state.routineSecondary = 0x06;
+        state.y = 0x0238;
+        state.yFixed = 0x0238_0000;
+        state.yVel = -0x80;
+        state.sineCounter = 0x40;
+
+        services.objectManager().update(0x28C0, null, java.util.List.of(), 0);
+
+        Sonic2OOZBossInstance laser = services.objectManager().getActiveObjects().stream()
+                .filter(object -> object.getSpawn().subtype() == 0x08)
+                .map(Sonic2OOZBossInstance.class::cast).findFirst().orElseThrow();
+        // Wind wrote x_pos/y_pos before the later slot ran Obj55_Laser_Init.
+        assertEquals(boss.getX() - 0x20, laser.getX());
+        assertEquals(boss.getY(), laser.getY());
+        assertEquals(0xAF, laser.getCollisionFlags());
+    }
+
+    @Test
+    void laserTouchUsesThePositionLeftByTheLastObjectPass() {
+        Sonic2OOZBossInstance laser = new Sonic2OOZBossInstance(new ObjectSpawn(
+                0x2940, 0x0210, Sonic2ObjectIds.OOZ_BOSS, 0x08, 0, false, 0));
+        laser.setServices(new TestObjectServices());
+        laser.update(0, null);
+        assertEquals(0x2920, laser.getX());
+
+        laser.snapshotTouchResponseState();
+        laser.snapshotPreUpdatePosition();
+        laser.update(1, null);
+        assertEquals(0x291C, laser.getX());
+
+        laser.snapshotTouchResponseState();
+        assertEquals(0x291C, laser.getPreUpdateCollisionX());
+        assertEquals(0x0210, laser.getPreUpdateCollisionY());
+    }
+
     private static void setIntField(Object target, String fieldName, int value) {
         try {
             var field = target.getClass().getDeclaredField(fieldName);

@@ -2,10 +2,13 @@ package com.openggf.game.sonic3k.objects;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
 import com.openggf.game.rewind.RewindSnapshotDiff;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
@@ -70,6 +73,48 @@ class TestLrzAutoscrollGraphHeadless {
         assertTrue(state.missilesReleased());
         roundTrip(fixture);
     }
+    @Test
+    void flashClearsTailsLogicalWordAndReleasesItsSignedLock() throws Exception {
+        var config = SonicConfigurationService.getInstance();
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(22, 0)
+                .withFreshLevelStartLifecycle().build();
+        var manager = GameServices.level().getObjectManager();
+        for (int frame = 0; frame < 150 && manager.activeObjectsOfType(LrzAutoscrollObjectInstance.class).isEmpty();
+                frame++) {
+            fixture.stepIdleFrames(1);
+        }
+        var root = manager.activeObjectsOfType(LrzAutoscrollObjectInstance.class).getFirst();
+        assertEquals(0x78F82, field(root, "code"));
+
+        var tails = GameServices.sprites().getRegisteredSidekicks().getFirst();
+        var cpu = tails.getCpuController();
+        cpu.setController2Input(AbstractPlayableSprite.INPUT_RIGHT, AbstractPlayableSprite.INPUT_RIGHT);
+        cpu.mirrorRawController2LogicalForEndingPose();
+        assertEquals(AbstractPlayableSprite.INPUT_RIGHT, cpu.getDiagnosticGeneratedHeldInput());
+        assertEquals(AbstractPlayableSprite.INPUT_RIGHT, cpu.getDiagnosticGeneratedPressedInput());
+
+        root.update(200, fixture.sprite());
+        assertTrue(tails.isControlLocked());
+        assertTrue(cpu.isController2SignedLocked());
+        assertEquals(0, cpu.getDiagnosticGeneratedHeldInput());
+        assertEquals(0, cpu.getDiagnosticGeneratedPressedInput());
+
+        root.releasePlayersForVisualDirection();
+        assertFalse(tails.isControlLocked());
+        assertFalse(cpu.isController2SignedLocked());
+        for (int i = 1; i < 60; i++) {
+            root.update(200 + i, fixture.sprite());
+        }
+        assertTrue(cpu.isController2SignedLocked());
+        var state = S3kRuntimeStates.currentLrz(GameServices.zoneRuntimeRegistry()).orElseThrow().bossAct();
+        state.publishFlashComplete();
+        root.update(260, fixture.sprite());
+        assertFalse(tails.isControlLocked());
+        assertFalse(cpu.isController2SignedLocked());
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {0, 1})
     void flashAllocationIsOneFirstFreeAttemptAndDoesNotUnlockOnFailure(int capacity) throws Exception {
@@ -157,6 +202,32 @@ class TestLrzAutoscrollGraphHeadless {
             var differences = RewindSnapshotDiff.diffKey(key, snapshot.get(key), restored.get(key));
             assertTrue(differences.isEmpty(), key + ": " + differences);
         }
+    }
+
+    @Test
+    void strikeMissileRegistersTouchOnlyAfterItsImpactDispatch() throws Exception {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(22, 0).build();
+        var manager = GameServices.level().getObjectManager();
+        var parent = manager.createDynamicObject(() -> new LrzAutoscrollObjectInstance(
+                new com.openggf.level.objects.ObjectSpawn(0x108, 0x358, 0, 0, 0, false, 0)));
+        var child = manager.createDynamicObject(() -> new LrzAutoscrollObjectInstance(
+                new com.openggf.level.objects.ObjectSpawn(0x108, 0x340, 0, 0, 0, false, 0)));
+        setField(child, "code", 0x791D4);
+        setField(child, "parent", parent);
+
+        child.update(0, fixture.sprite());
+        assertEquals(0x92, child.getCollisionFlags());
+        assertFalse(child.publishesTouchResponseListEntryThisFrame());
+        child.update(1, fixture.sprite());
+        assertEquals(0x791FE, field(child, "code"));
+        assertFalse(child.publishesTouchResponseListEntryThisFrame());
+        child.update(2, fixture.sprite());
+        assertEquals(0x79266, field(child, "code"));
+        assertEquals(0x91, child.getCollisionFlags());
+        assertFalse(child.publishesTouchResponseListEntryThisFrame());
+
+        child.update(3, fixture.sprite());
+        assertTrue(child.publishesTouchResponseListEntryThisFrame());
     }
 
     private void setField(Object object, String name, Object value) throws Exception {

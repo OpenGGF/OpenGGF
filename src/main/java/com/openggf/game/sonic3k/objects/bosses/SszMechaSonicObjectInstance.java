@@ -13,6 +13,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.objects.S3kRawAnimation;
 import com.openggf.game.sonic3k.objects.SszRuntimeArtRequest;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.sonic3k.objects.SongFadeTransitionInstance;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
@@ -30,6 +31,7 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -539,10 +541,14 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
             setPosition((cameraX + SPAWN_CAMERA_X_OFFSET) & 0xFFFF,
                     (cameraY + SPAWN_CAMERA_Y_OFFSET) & 0xFFFF);
         }
-        // loc_7B35A, in its own order: Queue_Kos_Module ArtKosM_MechaSonicExtra (the engine's
-        // standalone sheet needs no queue), Load_PLC_Raw PLC_BossExplosion, and then
-        // PalLoad_Line1 Pal_SSZGHZMisc -- which matters, because ObjSlot_MechaSonic draws this
-        // object on line 1 and without the load he takes whatever the level left there.
+        // loc_7B35A (sonic3k.asm:164308-164315) submits ArtKosM_MechaSonicExtra to
+        // ArtTile_MechaSonicExtra before the palette load and proceeds without waiting.
+        try {
+            S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
+                    Sonic3kConstants.ART_KOSM_MECHA_SONIC_EXTRA_ADDR, 0x041C * 32);
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Unable to queue Mecha Sonic's extra art", failure);
+        }
         loadFightPalette();
         // Then the act-1 branch: AllocateObject / move.l #Obj_Song_Fade_Transition,(a1) /
         // move.b #mus_EndBoss,subtype(a1). The object's own init is move.w #90,$2E(a0) and a

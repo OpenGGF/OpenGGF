@@ -2,10 +2,13 @@ package com.openggf.tests;
 
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
+import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.events.Sonic3kLRZEvents;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -15,6 +18,8 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -130,6 +135,7 @@ class TestS3kLrzSeamlessActChangeHeadless {
         assertTrue(Sonic3kLevelTriggerManager.testBit(0, 0), "precondition: a trigger bit is set");
 
         // The production publication: Obj_Results' st (Events_fg_5) for a Lava Reef act 1 tally.
+        GameServices.gameState().setEndOfLevelActive(true);
         events.signalActTransition();
         assertNotEquals(0,
                 S3kRuntimeStates.currentLrz(GameServices.zoneRuntimeRegistry()).orElseThrow()
@@ -137,14 +143,21 @@ class TestS3kLrzSeamlessActChangeHeadless {
                 "setEventsFg5ForActTransition has no Lava Reef branch");
 
         boolean sawArmedStage = false;
+        var timing = GameServices.hardwareTiming();
+        long firstReloadModule = 0;
         for (int frame = 0; frame < 240; frame++) {
+            long nextModule = timing.capture().nextOrdinals().getOrDefault(HardwareWorkKind.KOS_MODULE_QUEUE, 0L);
             fixture.stepFrame(false, false, false, false, false);
             LrzZoneRuntimeState now =
                     S3kRuntimeStates.currentLrz(GameServices.zoneRuntimeRegistry()).orElseThrow();
             if (now.actIndex() == 1) {
+                firstReloadModule = nextModule;
                 break;
             }
             if (now.backgroundRoutine() == BG_STAGE_ACT_CHANGE) {
+                if (!sawArmedStage) {
+                    assertActTwoTerrainQueue();
+                }
                 sawArmedStage = true;
                 assertEquals(0, now.eventsFg5(),
                         "loc_56BD2 clears Events_fg_5 as it arms the change");
@@ -206,6 +219,35 @@ class TestS3kLrzSeamlessActChangeHeadless {
         assertTrue(maxXBefore > minXBefore,
                 "precondition: the arena bounds were not collapsed to a point, which would pin "
                         + "the camera and make the position assertion above unfalsifiable");
+        assertTrue(GameServices.gameState().isEndOfLevelActive(),
+                "loc_56CAA leaves the results owner active after the reload");
+        assertNoEnemyResubmission(firstReloadModule);
+        fixture.stepFrame(false, false, false, false, false);
+        assertNoEnemyResubmission(firstReloadModule);
+    }
+
+    private static void assertActTwoTerrainQueue() {
+        // loc_56BD2 (sonic3k.asm:115320-115339) queues chunks, then blocks,
+        // ahead of the module decompression for the character's act change.
+        var entries = S3kRuntimeArtCoordinator.current().directQueue().capture().entries().stream()
+                .filter(entry -> entry.descriptor().destinationAddress() == 0xFFFF0180
+                        || entry.descriptor().destinationAddress() == 0xFFFF9128)
+                .toList();
+        assertEquals(List.of(0x1BC738, 0x1B8A96),
+                entries.stream().map(entry -> entry.descriptor().sourceAddress()).toList());
+        assertEquals(List.of(0xFFFF0180, 0xFFFF9128),
+                entries.stream().map(entry -> entry.descriptor().destinationAddress()).toList());
+    }
+
+    private static void assertNoEnemyResubmission(long firstNewModule) {
+        var unexpected = GameServices.hardwareTiming().capture().jobs().stream()
+                .filter(job -> job.kind() == HardwareWorkKind.KOS_MODULE_QUEUE
+                && job.handle().ordinal() >= firstNewModule
+                && (job.romSourceAddress() == Sonic3kConstants.ART_KOSM_FIREWORM_SEGMENTS_ADDR
+                        || job.romSourceAddress() == Sonic3kConstants.ART_KOSM_IWAMODOKI_ADDR))
+                .map(job -> String.format("%d:$%06X", job.handle().ordinal(), job.romSourceAddress()))
+                .toList();
+        assertTrue(unexpected.isEmpty(), () -> "loc_56CAA keeps the resident enemy art: " + unexpected);
     }
 
     /** {@code Sonic3kLRZEvents} owns the stage constant the two halves share. */

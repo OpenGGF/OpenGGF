@@ -1436,8 +1436,9 @@ class TestMhz1CutsceneObjects {
                 "loc_633D6 clears Events_bg+$16 when the lift releases player control");
     }
 
-    @Test
-    void mhz2OffscreenRetirementRestoresPaletteAndLeavesCarrierIndependent() {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void mhz2OffscreenRetirementRestoresPaletteAndLeavesCarrierIndependent(boolean switchBeforeParent) {
         Camera camera = mhz2TriggerCamera();
         ObjectManager manager = mock(ObjectManager.class);
         List<ObjectInstance> spawned = new ArrayList<>();
@@ -1470,8 +1471,32 @@ class TestMhz1CutsceneObjects {
         camera.setY((short) 0x0400);
         controller.update(frame++, sonic);
         assertFalse(controller.isDestroyed(), "loc_632AE reads the previous BuildSprites flag");
-        controller.update(frame++, sonic);
+        var routeSwitch = (AbstractObjectInstance) spawned.stream()
+                .filter(object -> "MHZ2KnucklesRouteSwitch".equals(object.getName()))
+                .findFirst().orElseThrow();
+        routeSwitch.setServices(services);
+        if (switchBeforeParent) {
+            routeSwitch.update(frame, sonic);
+        }
+        controller.update(frame, sonic);
+        if (!switchBeforeParent) {
+            routeSwitch.update(frame, sonic);
+        }
+        assertFalse(controller.isDestroyed(), "Go_Delete_Sprite keeps the marked parent until its next dispatch");
+        assertFalse(routeSwitch.isDestroyed(), "the switch still owns its SST on the parent's marking pass");
+        frame++;
+        if (switchBeforeParent) {
+            routeSwitch.update(frame, sonic);
+            assertFalse(routeSwitch.isDestroyed(), "the earlier switch marks its own SST before the parent clears");
+        }
+        controller.update(frame, sonic);
+        if (!switchBeforeParent) {
+            routeSwitch.update(frame, sonic);
+            assertTrue(routeSwitch.isDestroyed(), "the later switch clears on the parent's clearing pass");
+        }
         assertTrue(controller.isDestroyed());
+        routeSwitch.update(++frame, sonic);
+        assertTrue(routeSwitch.isDestroyed());
         assertEquals(73, palette.getColor(3).r);
         assertEquals(List.of(Sonic3kMusic.KNUCKLES.id, Sonic3kMusic.MHZ2.id),
                 spawned.stream().filter(SongFadeTransitionInstance.class::isInstance)

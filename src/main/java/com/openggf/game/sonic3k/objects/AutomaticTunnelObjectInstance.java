@@ -631,8 +631,15 @@ public class AutomaticTunnelObjectInstance extends AbstractObjectInstance implem
         // ROM: subq.b #1,2(a4); bne.s loc_2979A
         state.duration--;
         if (state.duration <= 0) {
-            // ROM: clr.b object_control(a1); clr.b (a4)
-            releasePlayer(player, state);
+            // Obj_AutoTunnelLastMove (sonic3k.asm:57376-57384) clears
+            // the native rider's control byte even if the CPU wrote $81
+            // during traversal. Extension riders keep ownership checks.
+            if (state == p1State || state == p2State) {
+                ObjectControlState.none().applyTo(player);
+                state.reset();
+            } else {
+                releasePlayer(player, state);
+            }
         }
 
         // ROM: addi.w #$38,y_vel(a1)

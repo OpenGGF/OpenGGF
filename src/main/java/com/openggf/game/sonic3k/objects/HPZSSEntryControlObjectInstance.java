@@ -11,7 +11,10 @@ import com.openggf.game.sonic3k.S3kEmeraldProgression;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.S3kSanctuaryRuntimeState;
+import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.Pattern;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
@@ -22,6 +25,8 @@ import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 import com.openggf.game.save.SaveReason;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -192,11 +197,34 @@ public final class HPZSSEntryControlObjectInstance extends AbstractObjectInstanc
         return runtime.transformationActive();
     }
 
+    private void queueEntryArt() {
+        var services = services();
+        if (services.kosinskiModuleQueue() == null) {
+            return; // Object-only sessions have no pattern scheduler.
+        }
+        // Obj_HPZSSEntryControl (sonic3k.asm:197849-197855) submits both
+        // modules before publishing the palette or taking the results path.
+        try {
+            boolean smallEmeraldsQueued = S3kRuntimeArtCoordinator.queueGlobalPatternModule(
+                    services, Sonic3kConstants.ART_KOSM_HPZ_SMALL_EMERALDS_ADDR,
+                    Sonic3kConstants.ARTTILE_HPZ_SMALL_EMERALDS * Pattern.PATTERN_SIZE_IN_ROM);
+            boolean teleporterQueued = S3kRuntimeArtCoordinator.queueGlobalPatternModule(
+                    services, Sonic3kConstants.ART_KOSM_TELEPORTER_ADDR,
+                    Sonic3kConstants.ARTTILE_HPZ_ENTRY_TELEPORTER * Pattern.PATTERN_SIZE_IN_ROM);
+            if (!smallEmeraldsQueued || !teleporterQueued) {
+                throw new IllegalStateException("Sanctuary entry art requires two KosM queue slots");
+            }
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Unable to submit sanctuary entry art", failure);
+        }
+    }
+
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         ensureState();
         boolean initialDispatch = !childrenSpawned;
         if (initialDispatch) {
+            queueEntryArt();
             if (!resultsBackdrop) {
                 publishEntryPaletteUnderFade();
             }

@@ -1,26 +1,41 @@
 package com.openggf.level.objects;
 
+import com.openggf.camera.Camera;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.mutators.PlayableAudioEvents;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.parallel.Isolated;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.OscillationManager;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.solid.PlayerSolidContactResult;
+import com.openggf.game.solid.SolidExecutionRegistry;
 import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.objects.EggPrisonObjectInstance;
+import com.openggf.game.sonic2.objects.MTZPlatformObjectInstance;
+import com.openggf.game.sonic2.objects.badniks.TurtloidBadnikInstance;
 import com.openggf.game.sonic2.objects.OOZPoppingPlatformObjectInstance;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
 import com.openggf.game.sonic3k.objects.CnzCylinderInstance;
 import com.openggf.game.sonic1.objects.Sonic1CollapsingLedgeObjectInstance;
 import com.openggf.game.sonic3k.objects.AizTransitionFloorObjectInstance;
 import com.openggf.game.sonic3k.objects.CnzTrapDoorInstance;
+import com.openggf.game.sonic3k.objects.IczTensionPlatformObjectInstance;
+import com.openggf.game.sonic3k.objects.LrzCollapsingBridgeInstance;
+import com.openggf.game.sonic3k.objects.SozSpawningSandBlocksObjectInstance;
+import com.openggf.game.sonic3k.objects.LrzDoorObjectInstance;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.ParallaxManager;
 import com.openggf.physics.Sensor;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
@@ -31,9 +46,11 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.PlayableEntity;
 import com.openggf.tests.TestEnvironment;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.mockito.MockedStatic;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -341,6 +358,60 @@ public class TestSolidObjectManager {
                 "Skipping the inline offscreen Player_2 pass preserves Status_InAir");
         assertTrue(manager.isRidingObject(sidekick),
                 "Inline processing keeps the ride latched when ROM skips the offscreen Player_2 solid pass");
+    }
+
+    @Test
+    void pachinkoTriangleBumperBouncesAnOffscreenSidekick() {
+        var bumper = new com.openggf.game.sonic3k.objects.PachinkoTriangleBumperObjectInstance(
+                new ObjectSpawn(0x100, 0x100, 0xE6, 0, 0, false, 0));
+        ObjectManager manager = buildManager(bumper);
+        bumper.snapshotPreUpdatePosition();
+        TestPlayableSprite main = new TestPlayableSprite((short) 0, (short) 0);
+        TestPlayableSprite sidekick = new TestPlayableSprite((short) 0, (short) 0);
+        sidekick.useGameRules(GameRules.SONIC_3K);
+        sidekick.setCpuControlled(true);
+        sidekick.setRenderFlagOnScreen(false);
+        sidekick.setCentreX((short) (0x100 + bumper.getSolidParams().halfWidth() - 3));
+        sidekick.setCentreY((short) 0x100);
+        sidekick.setAir(false);
+        sidekick.setXSpeed((short) -0x100);
+
+        manager.update(0, main, List.of(sidekick), 0, false, true, false);
+
+        assertEquals(0x800, sidekick.getXSpeed());
+        assertEquals(1, sidekick.getGSpeed());
+        assertTrue(sidekick.getAir());
+    }
+
+    @Test
+    void pachinkoTriangleRetiresAfterItsLastSolidPass() {
+        var bumper = new com.openggf.game.sonic3k.objects.PachinkoTriangleBumperObjectInstance(
+                new ObjectSpawn(0x100, 0x200, 0xE6, 0, 0, false, 0));
+        ObjectManager manager = buildManager(bumper);
+        Camera camera = new Camera();
+        camera.setY((short) 0x80);
+        bumper.setServices(new TestObjectServices().withCamera(camera));
+        bumper.snapshotPreUpdatePosition();
+        int slotCount = manager.getAllocatedSlotCount();
+        TestPlayableSprite main = new TestPlayableSprite((short) 0, (short) 0);
+        TestPlayableSprite sidekick = new TestPlayableSprite((short) 0, (short) 0);
+        sidekick.useGameRules(GameRules.SONIC_3K);
+        sidekick.setCpuControlled(true);
+        sidekick.setRenderFlagOnScreen(false);
+
+        manager.update(0, main, List.of(sidekick), 0, false, true, false);
+        assertTrue(manager.getActiveObjects().contains(bumper), "$200 is inside the vertical band");
+
+        camera.setY((short) 0);
+        sidekick.setCentreX((short) (0x100 + bumper.getSolidParams().halfWidth() - 3));
+        sidekick.setCentreY((short) 0x200);
+        sidekick.setAir(false);
+        sidekick.setXSpeed((short) -0x100);
+        manager.update(0, main, List.of(sidekick), 1, false, true, false);
+
+        assertEquals(0x800, sidekick.getXSpeed(), "the retirement pass still performs contact");
+        assertFalse(manager.getActiveObjects().contains(bumper), "the tail removes a triangle beyond $200");
+        assertEquals(slotCount - 1, manager.getAllocatedSlotCount(), "the retired slot is available to the next owner");
     }
 
     @Test
@@ -713,6 +784,33 @@ public class TestSolidObjectManager {
     }
 
     @Test
+    void movingObj6bReleasesItsPushWhenTheSideMovesAway() {
+        var platform = new MTZPlatformObjectInstance(
+                new ObjectSpawn(100, 100, 0x6B, 0x11, 0, false, 0), "Moving platform");
+        ObjectManager manager = buildManager(platform);
+        TestPlayableSprite player = new TestPlayableSprite((short) 0, (short) 0);
+        player.setCentreX((short) 72);
+        player.setCentreY((short) 100);
+        player.setAir(false);
+
+        try (MockedStatic<OscillationManager> oscillator = mockStatic(OscillationManager.class)) {
+            // Prime the previous-pass display bit, then keep the platform's left edge at X=72.
+            oscillator.when(() -> OscillationManager.getByte(0x08)).thenReturn(1, 1, 0);
+            manager.update(0, player, List.of(), 0, false, true, false);
+            manager.update(0, player, List.of(), 1, false, true, false);
+            assertEquals(99, platform.getX());
+            assertTrue(player.getPushing());
+            assertTrue(ObjectManagerInternalAccess.objectPushedBy(manager, player, platform));
+
+            manager.update(0, player, List.of(), 2, false, true, false);
+            assertEquals(100, platform.getX());
+            assertEquals(72, player.getCentreX());
+            assertFalse(player.getPushing(), "SolidObject_TestClearPush consumes the retained Obj6B bit");
+            assertFalse(manager.hasObjectPushingBit(player));
+        }
+    }
+
+    @Test
     void oozPoppingLidSetsPushAtGroundedSquashEdgeWhileMovingAway() {
         AbstractObjectInstance lid = new OOZPoppingPlatformObjectInstance(
                 new ObjectSpawn(100, 100, Sonic2ObjectIds.OOZ_POPPING_PLATFORM, 1, 0, false, 0), "OOZPoppingPform");
@@ -821,6 +919,114 @@ public class TestSolidObjectManager {
                 "Clearing the owning SolidObject contact must release its pushing latch");
         assertFalse(object.lastPushingState);
         assertEquals(2, object.pushingStateChanges);
+    }
+
+    @Test
+    public void fullSolidRisingTopMissPreservesThePushLatch() {
+        GameModuleRegistry.setCurrent(new Sonic2GameModule());
+        TestSolidObject object = new TestSolidObject(100, 100, new SolidObjectParams(16, 8, 8));
+        ObjectManager manager = buildManager(object);
+
+        TestPlayableSprite player = new TestPlayableSprite((short) 0, (short) 0);
+        player.useGameRules(GameRules.SONIC_2);
+        player.setWidth(20);
+        player.setHeight(20);
+        player.setAir(false);
+        player.setXSpeed((short) 0x100);
+        player.setCentreX((short) 85);
+        player.setCentreY((short) 81);
+        SpriteAnimationSet animations = new SpriteAnimationSet();
+        animations.addScript(0, new SpriteAnimationScript(0,
+                List.of(0x0F, 0x10), SpriteAnimationEndAction.LOOP, 0));
+        player.setAnimationSet(animations);
+        player.setAnimationId(0);
+        player.getAnimationManager().update(0);
+
+        runObjectPass(manager, player);
+        assertTrue(manager.hasObjectPushingBit(player));
+
+        player.setPushing(false);
+        player.setCentreX((short) 100);
+        player.setCentreY((short) 81);
+        player.setYSpeed((short) -0x10);
+        runObjectPass(manager, player);
+
+        assertFalse(player.isOnObject());
+        assertTrue(manager.hasObjectPushingBit(player),
+                "SolidObject_Miss leaves the solid's pushing bit intact");
+        assertEquals(0, player.getAnimationManager().captureRewindState().lastAnimationId(),
+                "A rising top rejection must leave prev_anim unchanged");
+
+        player.setCentreX((short) 80);
+        runObjectPass(manager, player);
+        assertFalse(manager.hasObjectPushingBit(player),
+                "A bounding-box miss still clears the pushing bit");
+        assertEquals(1, player.getAnimationManager().captureRewindState().lastAnimationId());
+    }
+
+    @Test
+    void fullSolidLandingMissPublishesPushPreservationOnlyOnApply() throws Exception {
+        GameModuleRegistry.setCurrent(new Sonic2GameModule());
+        TestSolidObject object = new TestSolidObject(100, 100, new SolidObjectParams(16, 8, 8), false, 8);
+        ObjectSolidContactController contacts = buildManager(object).solidContacts();
+        TestPlayableSprite player = createStandingProbePlayer();
+        player.useGameRules(GameRules.SONIC_2);
+        // Two pixels into the native top window, even outside the narrower top width.
+        player.setCentreY((short) (100 - 8 - player.getYRadius() - 4 + 2));
+
+        var resolve = ObjectSolidContactController.class.getDeclaredMethod("resolveContact",
+                PlayableEntity.class, int.class, int.class, int.class, int.class,
+                SolidRoutineProfile.class, boolean.class, ObjectInstance.class, boolean.class);
+        resolve.setAccessible(true);
+        var preservePush = ObjectSolidContactController.class.getDeclaredField("lastContactMissPreservesPushLatch");
+        preservePush.setAccessible(true);
+
+        for (boolean outsideLandingWidth : new boolean[]{false, true}) {
+            player.setCentreX((short) (outsideLandingWidth ? 110 : 100));
+            player.setYSpeed((short) (outsideLandingWidth ? 0x10 : -0x10));
+            preservePush.setBoolean(contacts, false);
+
+            resolve.invoke(contacts, player, 100, 100, 16, 8, object.getSolidRoutineProfile(), false, object, false);
+            assertFalse(preservePush.getBoolean(contacts), "A geometry probe has no SolidObject_Miss effect");
+
+            resolve.invoke(contacts, player, 100, 100, 16, 8, object.getSolidRoutineProfile(), false, object, true);
+            assertTrue(preservePush.getBoolean(contacts), "An applied landing miss retains the push latch");
+        }
+    }
+
+    @Test
+    public void foldedSolidTopWidthRejectionRetainsOnlyThePushingPiecesLatch() {
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        for (boolean samePiece : new boolean[] {true, false}) {
+            var object = new NarrowLandingMultiPieceSolid();
+            ObjectManager manager = buildManager(object);
+            var player = new TestPlayableSprite((short) 0, (short) 0);
+            player.useGameRules(GameRules.SONIC_3K);
+            player.setWidth(20);
+            player.setHeight(20);
+            player.setAir(false);
+            player.setXSpeed((short) 0x100);
+            player.setCentreX((short) 59);
+            player.setCentreY((short) 97);
+            player.setAnimationId(5);
+            runObjectPass(manager, player);
+            assertTrue(player.getPushing(), "the first piece establishes its side-push latch");
+
+            int anchorX = object.getPieceX(samePiece ? 0 : 1);
+            player.setCentreX((short) (anchorX + 0x29));
+            player.setCentreY((short) (100 - 8 - player.getYRadius()));
+            runObjectPass(manager, player);
+            assertFalse(player.isOnObject(), "the player is outside the fresh-landing width");
+            assertEquals(samePiece, player.getPushing(), "only the first piece can retain its push");
+            assertEquals(samePiece, manager.hasObjectPushingBit(player));
+            assertEquals(samePiece ? 5 : 0, player.getAnimationId());
+
+            player.setCentreX((short) (anchorX + 0x2C));
+            runObjectPass(manager, player);
+            assertFalse(player.getPushing(), "the ordinary horizontal miss releases the push");
+            assertFalse(manager.hasObjectPushingBit(player));
+            assertEquals(0, player.getAnimationId());
+        }
     }
 
     @Test
@@ -1051,6 +1257,42 @@ public class TestSolidObjectManager {
     }
 
     @Test
+    void sonic3kOpeningDoorReleasesItsPushAtTheVerticalLimit() {
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        var door = new LrzDoorObjectInstance(new ObjectSpawn(100, 100, 0x19, 5, 0, false, 0));
+        ObjectManager manager = buildManager(door);
+        TestPlayableSprite player = new TestPlayableSprite((short) 0, (short) 0);
+        player.useGameRules(GameRules.SONIC_3K);
+        player.setWidth(20);
+        player.setHeight(38);
+        player.setAir(false);
+        player.setXSpeed((short) 0x100);
+        player.setCentreX((short) 74);
+        player.setCentreY((short) 154);
+        player.setAnimationId(5);
+        player.getAnimationManager().update(0);
+
+        manager.update(0, player, List.of(), 0, false, true, false);
+        assertTrue(player.getPushing(), "the closed door owns the push");
+        assertTrue(manager.hasObjectPushingBit(player));
+
+        Sonic3kLevelTriggerManager.setBit(5, 0);
+        try {
+            manager.update(0, player, List.of(), 1, false, true, false);
+        } finally {
+            Sonic3kLevelTriggerManager.clearAll(5);
+        }
+
+        // loc_1DFD6 (sonic3k.asm:41466-41480) rejects the exact vertical limit,
+        // reached when the opening step moves the door up one pixel.
+        assertEquals(99, door.getY());
+        assertFalse(player.getPushing());
+        assertFalse(manager.hasObjectPushingBit(player));
+        assertEquals(0, player.getAnimationId());
+        assertEquals(1, player.getAnimationManager().captureRewindState().lastAnimationId());
+    }
+
+    @Test
     public void sonic3kOffscreenSolidPushReleasePublishesNativeWalkRunAnimationWord() {
         GameModuleRegistry.setCurrent(new Sonic3kGameModule());
         ToggleOnScreenSolidObject object = new ToggleOnScreenSolidObject(
@@ -1118,6 +1360,53 @@ public class TestSolidObjectManager {
                 "S3K offscreen SolidObject_TestClearPush writes Walk to anim");
         assertEquals(1, player.getAnimationManager().captureRewindState().lastAnimationId(),
                 "the offscreen release writes Run to the adjacent prev_anim byte");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    public void sonic3kDyingSolidPushReleasesWhenTheVerticalBoundsMiss(boolean bypassesOffscreenGate) {
+        var module = new Sonic3kGameModule();
+        GameModuleRegistry.setCurrent(module);
+        int objectY = 100;
+        int halfHeight = 8;
+        var object = new ProfileBackedSolidObject(100, objectY,
+                SolidObjectParams.of(16, halfHeight, halfHeight),
+                SolidRoutineProfile.fullSolid(false, true, bypassesOffscreenGate));
+        var camera = new Camera(SonicConfigurationService.createStandalone());
+        var services = new TestObjectServices().withGameModule(module).withCamera(camera);
+        ObjectManager manager = buildManager(object, services);
+
+        var player = new TestPlayableSprite((short) 0, (short) 0);
+        player.useGameRules(GameRules.SONIC_3K);
+        player.setWidth(20);
+        player.setHeight(20);
+        player.setAir(false);
+        player.setXSpeed((short) 0x100);
+        player.setCentreX((short) 85);
+        player.setCentreY((short) 81);
+        manager.update(0, player, List.of(), 0, false, true, false);
+        assertTrue(manager.hasObjectPushingBit(player));
+
+        // Kill_Character leaves the object's push bit set. Dying rejects the
+        // overlapping solid, but a bounds miss reaches loc_1E0A2 first.
+        player.setDead(true);
+        player.setAir(true);
+        player.setPushing(false);
+        player.setAnimationId(0x18);
+        int firstOverlappingY = objectY - halfHeight - player.getYRadius() - 4;
+        player.setCentreX((short) 116); // SolidObject_cont includes the exact right edge.
+        player.setCentreY((short) firstOverlappingY);
+        manager.update(0, player, List.of(), 1, false, true, false);
+        assertEquals(0x18, player.getAnimationId());
+        assertTrue(manager.hasObjectPushingBit(player));
+
+        player.setCentreY((short) (firstOverlappingY - 1));
+        manager.update(0, player, List.of(), 2, false, true, false);
+        assertFalse(manager.hasObjectPushingBit(player));
+        assertEquals(0, player.getAnimationId());
+        assertEquals(1, player.getAnimationManager().captureRewindState().lastAnimationId());
+        assertEquals(firstOverlappingY - 1, player.getCentreY());
+        assertTrue(player.getDead());
     }
 
     @Test
@@ -1978,7 +2267,7 @@ public class TestSolidObjectManager {
             for (int overlap : new int[] {0, 1, 16, 17}) {
                 ObjectSpawn spawn = new ObjectSpawn(100, 100, 0, 0, 0, false, 0);
                 AbstractObjectInstance object = lrz
-                        ? new com.openggf.game.sonic3k.objects.LrzCollapsingBridgeInstance(spawn)
+                        ? new LrzCollapsingBridgeInstance(spawn)
                         : new com.openggf.game.sonic3k.objects.SszFloatingPlatformObjectInstance(spawn);
                 ObjectManager manager = buildManager(object);
                 object.snapshotPreUpdatePosition();
@@ -2004,6 +2293,63 @@ public class TestSolidObjectManager {
                 if (!lands) assertEquals(y, player.getCentreY(), context);
             }
         }
+    }
+
+    @Test
+    void lrzSlabSkipsOnlyTheCollapsePassAndResolvesBeforeFinalRelease() {
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        var slab = new LrzCollapsingBridgeInstance(new ObjectSpawn(100, 100, 0, 0, 0, false, 0));
+        var manager = buildManager(slab);
+        var main = topWindowPlayer();
+        var tails = topWindowPlayer();
+        List<Integer> sounds = new ArrayList<>();
+        slab.setServices(new StubObjectServices() {
+            @Override public ObjectManager objectManager() { return manager; }
+            @Override public void playSfx(int soundId) { sounds.add(soundId); }
+            @Override public SolidExecutionRegistry solidExecutionRegistry() {
+                return manager.getObjectServices().solidExecutionRegistry();
+            }
+        }.withPlayerQuery(new ObjectPlayerQuery(() -> main, () -> List.of(tails))));
+        int landingY = 100 - slab.getSolidParams().groundHalfHeight() - main.getYRadius();
+        main.setCentreY((short) 0);
+        tails.setCentreY((short) landingY);
+        for (int frame = 0; frame < 10; frame++) {
+            manager.update(0, main, List.of(tails), frame, false, true, true);
+        }
+        assertTrue(manager.hasObjectStandingBit(tails, slab));
+        main.setCentreY((short) landingY);
+
+        manager.update(0, main, List.of(tails), 10, false, true, true);
+
+        assertTrue(slab.usesCustomOutOfRangeCheck(), "collapse routine is active");
+        assertTrue(manager.isRidingObject(tails, slab));
+        assertTrue(manager.hasObjectStandingBit(tails, slab));
+        assertTrue(main.getAir(), "collapse allocation returns before SolidObjectTop");
+        assertEquals(0x100, main.getYSpeed());
+        assertEquals(List.of(Sonic3kSfx.COLLAPSE.id), sounds);
+
+        manager.update(0, main, List.of(tails), 11, false, true, true);
+
+        assertTrue(manager.isRidingObject(main, slab));
+        main.setAir(true);
+        main.setCentreY((short) 0);
+        for (int frame = 12; frame < 52; frame++) {
+            manager.update(0, main, List.of(tails), frame, false, true, true);
+        }
+        assertFalse(manager.hasObjectStandingBit(main, slab));
+        assertTrue(manager.isRidingObject(tails, slab));
+        main.setCentreY((short) landingY);
+        main.setYSpeed((short) 0x100);
+
+        manager.update(0, main, List.of(tails), 52, false, true, true);
+
+        assertTrue(slab.isDestroyed());
+        assertEquals(0, main.getYSpeed(), "the final SolidObjectTop seats P1 before releasing him");
+        assertFalse(main.isOnObject());
+        assertFalse(tails.isOnObject());
+        assertTrue(main.getAir());
+        assertTrue(tails.getAir());
+        assertEquals(List.of(Sonic3kSfx.COLLAPSE.id), sounds);
     }
 
     @Test
@@ -2637,6 +2983,44 @@ public class TestSolidObjectManager {
     }
 
     @Test
+    void s2TurtloidLandingKeepsTheRollClearLiftWithStandingRadii() {
+        var platform = new TurtloidBadnikInstance(new ObjectSpawn(100, 100, 0x9A, 0, 0, false, 0));
+        ObjectManager manager = buildManager(platform);
+        TestPlayableSprite player = new TestPlayableSprite((short) 0, (short) 0);
+        player.useGameRules(GameRules.SONIC_2);
+        player.setWidth(20);
+        player.setHeight(28);
+        player.applyStandingRadii(false);
+        player.setCentreX((short) 100);
+        player.setCentreY((short) 64);
+        player.setAir(true);
+        player.setYSpeed((short) 0x100);
+        player.setRollingFlagPreserveRadii(true);
+        assertEquals(19, player.getYRadius());
+
+        var parallax = mock(ParallaxManager.class);
+        platform.setServices(new StubObjectServices() {
+            @Override
+            public ObjectManager objectManager() {
+                return manager;
+            }
+
+            @Override
+            public ParallaxManager parallaxManager() {
+                return parallax;
+            }
+        });
+        platform.update(0, player); // Obj9A_Init installs the children and leaves solidity disabled.
+        platform.snapshotPreUpdatePosition();
+        platform.update(1, player);
+        SolidObjectPassTestSupport.routineCheckpoint(manager, platform, player, List.of());
+
+        assertTrue(player.isOnObject());
+        assertFalse(player.getRolling());
+        assertEquals(61, player.getCentreY(), "RideObject_SetRide keeps the five-pixel roll-clear lift");
+    }
+
+    @Test
     public void testS3kObjectLandingRollClearUsesCurrentYRadiusDelta() {
         GameModule previous = GameModuleRegistry.getCurrent();
         GameModuleRegistry.setCurrent(new Sonic3kGameModule());
@@ -2802,6 +3186,70 @@ public class TestSolidObjectManager {
     }
 
     @Test
+    void sozSandBlockLandingUsesIncomingRadiusBeforeStandingRide() {
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        var spawner = new SozSpawningSandBlocksObjectInstance(
+                new ObjectSpawn(200, 160, 0x39, 0, 0, false, 0));
+        var manager = buildManager(spawner);
+        spawner.setServices(new StubObjectServices() {
+            @Override public ObjectManager objectManager() { return manager; }
+        });
+        var player = new TestPlayableSprite((short) 0, (short) 0);
+        player.useGameRules(GameRules.SONIC_3K);
+        player.setCentreX((short) 200);
+        spawner.update(0, player);
+
+        var block = manager.getActiveObjects().stream()
+                .filter(object -> object != spawner && object instanceof SozSpawningSandBlocksObjectInstance)
+                .map(SozSpawningSandBlocksObjectInstance.class::cast).findFirst().orElseThrow();
+        block.snapshotPreUpdatePosition();
+        int incomingRadius = 14;
+        player.applyCustomRadii(7, incomingRadius);
+        player.setAir(true);
+        player.setYSpeed((short) 0x100);
+        player.setCentreY((short) (block.getY() - 13 - incomingRadius));
+        manager.processImmediateInlineSolidCheckpoint(block, player, List.of());
+
+        assertTrue(player.isOnObject());
+        assertFalse(player.getAir());
+        assertEquals(19, player.getYRadius());
+        assertEquals(block.getY() - 13 - incomingRadius - 1, player.getCentreY());
+
+        manager.processImmediateInlineSolidCheckpoint(block, player, List.of());
+
+        assertTrue(player.isOnObject());
+        assertEquals(block.getY() - 13 - player.getYRadius(), player.getCentreY());
+    }
+
+    @Test
+    void iczTensionPlatformSeatsIncomingRadiusBeforeStandingRide() {
+        GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+        var platform = new IczTensionPlatformObjectInstance(
+                new ObjectSpawn(100, 160, 0xBA, 0, 0, false, 0));
+        var manager = buildManager(platform);
+        var lead = topWindowPlayer();
+        var rider = topWindowPlayer();
+        lead.setCentreX((short) 0);
+        int incomingRadius = 14;
+        int surfaceY = platform.getY() - 0x0B;
+        rider.applyCustomRadii(7, incomingRadius);
+        rider.setCentreY((short) (surfaceY - incomingRadius));
+        platform.snapshotPreUpdatePosition();
+
+        manager.processImmediateInlineSolidCheckpoint(platform, lead, List.of(rider));
+
+        assertTrue(manager.isRidingObject(rider, platform));
+        assertFalse(rider.getAir());
+        assertEquals(19, rider.getYRadius());
+        assertEquals(surfaceY - incomingRadius - 1, rider.getCentreY());
+
+        manager.processImmediateInlineSolidCheckpoint(platform, lead, List.of(rider));
+
+        assertTrue(manager.isRidingObject(rider, platform));
+        assertEquals(surfaceY - rider.getYRadius(), rider.getCentreY());
+    }
+
+    @Test
     void sozStaticSolidsResolveSidesAndUndersidesForBothShapes() {
         GameModuleRegistry.setCurrent(new Sonic3kGameModule());
         for(int subtype:new int[]{0,1}) {
@@ -2894,6 +3342,10 @@ public class TestSolidObjectManager {
     }
 
     private ObjectManager buildManager(ObjectInstance instance) {
+        return buildManager(instance, null);
+    }
+
+    private ObjectManager buildManager(ObjectInstance instance, ObjectServices services) {
         ObjectRegistry registry = new ObjectRegistry() {
             @Override
             public ObjectInstance create(ObjectSpawn spawn) {
@@ -2911,7 +3363,9 @@ public class TestSolidObjectManager {
             }
         };
 
-        ObjectManager objectManager = new ObjectManager(List.of(), registry, 0, null, null);
+        ObjectManager objectManager = services == null
+                ? new ObjectManager(List.of(), registry, 0, null, null)
+                : new ObjectManager(List.of(), registry, 0, null, null, null, services.camera(), services);
         objectManager.reset(0);
         objectManager.addDynamicObject(instance);
         return objectManager;
@@ -3111,6 +3565,37 @@ public class TestSolidObjectManager {
         public void setPlayerPushing(PlayableEntity player, boolean pushing) {
             lastPushingState = pushing;
             pushingStateChanges++;
+        }
+    }
+
+    private static final class NarrowLandingMultiPieceSolid extends TestMultiPieceSolidObject {
+        private NarrowLandingMultiPieceSolid() {
+            super(100, 100, new SolidObjectParams(0x2B, 8, 8));
+        }
+
+        @Override
+        public int getPieceCount() {
+            return 2;
+        }
+
+        @Override
+        public int getPieceX(int pieceIndex) {
+            return super.getPieceX(pieceIndex) + pieceIndex * 100;
+        }
+
+        @Override
+        public boolean usesPieceScopedStandingBits() {
+            return true;
+        }
+
+        @Override
+        public boolean usesPieceSpecificLandingHalfWidths() {
+            return true;
+        }
+
+        @Override
+        public int getPieceLandingHalfWidth(int pieceIndex) {
+            return 0x20;
         }
     }
 

@@ -205,6 +205,21 @@ class TestSonicCdTimedChargeMoves {
     }
 
     @Test
+    void aJumpClearsAnArmedDownTapSoTheNextDownStartsASpinDash() {
+        step(false, true, false, false, false);           // Down tap: .CheckDownPress arms the double-tap timer
+        step(false, false, false, false, false);          // .CheckCharge advances it to 2
+        step(false, false, false, false, true);           // ObjSonic_CheckJump: clr.b lookMode.w (Main.asm:1833)
+        assertTrue(sonic.getAir());
+        for (int i = 0; i < 120 && sonic.getAir(); i++) step(false, false, false, false, false);
+        assertFalse(sonic.getAir());
+        // A timer surviving the jump would make this Down the second tap: the look-down flag, then .Duck, no charge.
+        step(false, true, false, false, false);
+        step(false, true, false, false, true);
+        assertEquals(1, charge(), "the first Down after a jump arms the timer and Down+A starts the spin dash");
+        assertTrue(sonic.getRolling());
+    }
+
+    @Test
     void rollEntryRaisesASlowRightwardSpeedToTwo() {
         for (int i = 0; i < 12; i++) step(false, false, false, true, false);
         assertEquals(12 * 0xC, sonic.getGSpeed());

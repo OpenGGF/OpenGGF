@@ -1,13 +1,19 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.tests.TestablePlayableSprite;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * {@code Obj_LRZSinkingRock} (sonic3k.asm:87944-87987, ROM {@code $4279E}).
@@ -21,6 +27,16 @@ class TestLrzSinkingRockObjectInstance {
     private static final int OBJECT_ID = Sonic3kObjectIds.LBZ_RIDE_GRAPPLE;
     private static final int BASE_X = 0x04F8;
     private static final int BASE_Y = 0x0543;
+
+    @BeforeEach
+    void makeRockVisible() {
+        AbstractObjectInstance.updateCameraBounds(0, 0, 0x1000, 0x1000, 0);
+    }
+
+    @AfterEach
+    void clearCameraBounds() {
+        AbstractObjectInstance.resetCameraBoundsForTests();
+    }
 
     /** {@code move.w #$1B,d1 / #$10,d2 / #$11,d3} (sonic3k.asm:87980-87982). */
     @Test
@@ -48,18 +64,16 @@ class TestLrzSinkingRockObjectInstance {
      */
     @Test
     void standingRaisesTheAngleOneAFrameAndStopsAtFortyHex() {
-        LrzSinkingRockObjectInstance rock = rock();
+        ObjectManager objects = manager();
+        LrzSinkingRockObjectInstance rock = objects.createDynamicObject(TestLrzSinkingRockObjectInstance::rock);
         TestablePlayableSprite player = standingPlayer();
-        rock.setServices(services());
 
         for (int frame = 1; frame <= 0x40; frame++) {
-            rock.onSolidContact(player, standingContact(), frame);
-            rock.update(frame, player);
+            standAndUpdate(objects, rock, player, frame);
             assertEquals(frame, rock.angle(), "angle after " + frame + " standing frames");
         }
         for (int frame = 0x41; frame <= 0x50; frame++) {
-            rock.onSolidContact(player, standingContact(), frame);
-            rock.update(frame, player);
+            standAndUpdate(objects, rock, player, frame);
             assertEquals(0x40, rock.angle(), "the angle is clamped at $40");
         }
     }
@@ -70,16 +84,16 @@ class TestLrzSinkingRockObjectInstance {
      */
     @Test
     void releasingLowersTheAngleBackToZeroWithoutWrapping() {
-        LrzSinkingRockObjectInstance rock = rock();
+        ObjectManager objects = manager();
+        LrzSinkingRockObjectInstance rock = objects.createDynamicObject(TestLrzSinkingRockObjectInstance::rock);
         TestablePlayableSprite player = standingPlayer();
-        rock.setServices(services());
 
         for (int frame = 1; frame <= 10; frame++) {
-            rock.onSolidContact(player, standingContact(), frame);
-            rock.update(frame, player);
+            standAndUpdate(objects, rock, player, frame);
         }
         assertEquals(10, rock.angle());
 
+        objects.solidContacts().releaseObjectStandingLatchForAllPlayers(rock);
         for (int frame = 11; frame <= 20; frame++) {
             rock.update(frame, player);
             assertEquals(20 - frame, rock.angle(), "angle after " + (frame - 10) + " idle frames");
@@ -88,6 +102,22 @@ class TestLrzSinkingRockObjectInstance {
             rock.update(frame, player);
             assertEquals(0, rock.angle(), "the angle is clamped at zero");
         }
+    }
+
+    @Test
+    void anAdditionalSidekickCanStillSinkTheRock() {
+        TestablePlayableSprite nativeSidekick = standingPlayer();
+        TestablePlayableSprite extraSidekick = standingPlayer();
+        ObjectManager objects = new TestObjectServices()
+                .withSidekicks(List.of(nativeSidekick, extraSidekick))
+                .withIsolatedObjectManager().objectManager();
+        LrzSinkingRockObjectInstance rock = objects.createDynamicObject(TestLrzSinkingRockObjectInstance::rock);
+        objects.forceRidingObjectForBootstrap(extraSidekick, rock);
+        assertTrue(objects.hasObjectStandingBit(extraSidekick, rock));
+
+        rock.update(1, null);
+
+        assertEquals(1, rock.angle());
     }
 
     /**
@@ -100,12 +130,11 @@ class TestLrzSinkingRockObjectInstance {
     void yPositionIsTheBasePlusTheRomSineOverEight() {
         int[][] cases = {{0x00, 0}, {0x10, 12}, {0x20, 22}, {0x40, 32}};
         for (int[] testCase : cases) {
-            LrzSinkingRockObjectInstance rock = rock();
+            ObjectManager objects = manager();
+            LrzSinkingRockObjectInstance rock = objects.createDynamicObject(TestLrzSinkingRockObjectInstance::rock);
             TestablePlayableSprite player = standingPlayer();
-            rock.setServices(services());
             for (int frame = 1; frame <= testCase[0]; frame++) {
-                rock.onSolidContact(player, standingContact(), frame);
-                rock.update(frame, player);
+                standAndUpdate(objects, rock, player, frame);
             }
             assertEquals(testCase[0], rock.angle());
             assertEquals(BASE_Y + testCase[1], rock.getCentreY(),
@@ -131,15 +160,19 @@ class TestLrzSinkingRockObjectInstance {
     private static TestablePlayableSprite standingPlayer() {
         TestablePlayableSprite player = new TestablePlayableSprite("sonic",
                 (short) BASE_X, (short) (BASE_Y - 0x11));
+        player.setCentreX((short) BASE_X);
         player.setAirForTest(false);
         return player;
     }
 
-    private static SolidContact standingContact() {
-        return new SolidContact(true, false, false, true, false);
+    static void standAndUpdate(ObjectManager objects, LrzSinkingRockObjectInstance rock,
+                               TestablePlayableSprite player, int frame) {
+        objects.forceRidingObjectForBootstrap(player, rock);
+        assertTrue(objects.hasObjectStandingBit(player, rock), "the fixture seeded the live standing bit");
+        rock.update(frame, player);
     }
 
-    private static TestObjectServices services() {
-        return new TestObjectServices().withIsolatedObjectManager();
+    private static ObjectManager manager() {
+        return new TestObjectServices().withIsolatedObjectManager().objectManager();
     }
 }

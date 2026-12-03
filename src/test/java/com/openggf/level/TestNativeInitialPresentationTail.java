@@ -62,7 +62,7 @@ class TestNativeInitialPresentationTail {
         var fixture = fixture();
         int before = fixture.objects.getVblaCounter();
         new InitialProcessSpritesExecutor().execute(fixture.module, fixture.sprites,
-                fixture.objects, fixture.camera, null, fixture.animator, 0);
+                fixture.objects, fixture.camera, null, fixture.animator, 0, () -> { });
         assertEquals(List.of("animate:" + before), fixture.events);
         assertEquals(1, fixture.objects.getFrameCounter());
         assertFalse(fixture.objects.hasActiveInitialProcessSpritesDispatch());
@@ -72,7 +72,7 @@ class TestNativeInitialPresentationTail {
                            Camera camera, AnimatedPatternManager animator, List<String> events) {
         InitialProcessSpritesExecutor.PresentationTail executeObjects() {
             return new InitialProcessSpritesExecutor().executeObjectsOnly(
-                    module, sprites, objects, camera, null, animator, 0);
+                    module, sprites, objects, camera, null, animator, 0, () -> { });
         }
     }
 

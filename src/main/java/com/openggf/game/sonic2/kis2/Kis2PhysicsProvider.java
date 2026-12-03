@@ -3,6 +3,7 @@ package com.openggf.game.sonic2.kis2;
 import com.openggf.game.PhysicsModifiers;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.PhysicsProvider;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /**
@@ -22,6 +23,13 @@ public final class Kis2PhysicsProvider implements PhysicsProvider, com.openggf.g
 
     Kis2PhysicsProvider(java.util.function.BooleanSupplier demoMode) {
         this.demoMode = demoMode;
+    }
+
+    @Override
+    public boolean locksCameraOnDeadPlayerDispatch() {
+        // KiS2 keeps CheckGameOver's Scroll_lock write in Obj01_Dead
+        // (docs/kis2disasm/s2.asm:41117-41139).
+        return true;
     }
 
     @Override
@@ -55,6 +63,25 @@ public final class Kis2PhysicsProvider implements PhysicsProvider, com.openggf.g
     public boolean alwaysCapsAirSpeed(com.openggf.sprites.playable.AbstractPlayableSprite player) {
         // KiS2 c336fede Sonic_ChgJumpDir :39763-39796 retains the stock cap in demos.
         return demoMode.getAsBoolean();
+    }
+
+    @Override
+    public boolean fallFromGlideUsesGlideProbes() {
+        // KiS2 c336fede Knuckles_FallingFromGlide, s2.asm lines 38362–38377.
+        return true;
+    }
+
+    @Override
+    public boolean clearRollingOnTerrainLanding(AbstractPlayableSprite player) {
+        // KiS2 c336fede Sonic_ResetOnFloor_Part2, s2.asm lines 40963–40995.
+        // gameRevision=3 uses the previous radius, with no angle test.
+        int centreX = player.getCentreX();
+        int centreY = player.getCentreY();
+        int radiusDelta = (byte) (player.getYRadius() - player.getStandYRadius());
+        player.setRolling(false);
+        NativePositionOps.writeXPosPreserveSubpixel(player, centreX);
+        NativePositionOps.writeYPosPreserveSubpixel(player, centreY + radiusDelta);
+        return true;
     }
 
     @Override

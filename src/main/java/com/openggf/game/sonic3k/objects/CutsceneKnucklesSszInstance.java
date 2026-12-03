@@ -8,6 +8,7 @@ import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.game.sonic3k.runtime.SszZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
@@ -53,6 +54,9 @@ public final class CutsceneKnucklesSszInstance extends AbstractObjectInstance
     /** {@code ObjSlot_CutsceneKnux}: {@code move.w #$180,priority}, then {@code $80} at routine 0. */
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x80);
     private static final int PRIORITY_BUCKET_BUTTON = RenderPriority.fromS3kWord(0x200);
+
+    /** {@code ArtTile_SSZDeathEggSmall} (sonic3k.constants.asm:1376). */
+    private static final int DEATH_EGG_SMALL_TILE = 0x500;
 
     /** Raw animation scripts inside {@code byte_6669A}-{@code byte_668C7}. */
     private static final int ANI_667C1 = 0x667C1;
@@ -199,7 +203,14 @@ public final class CutsceneKnucklesSszInstance extends AbstractObjectInstance
         yPos = y << 16;
         xVel = 0;
         yVel = 0;
-        // ArtKosM_SSZDeathEggSmall is queued here; the engine's standalone sheet needs no queue.
+        // loc_6575E (sonic3k.asm:133635-133645) queues the small Death Egg
+        // art as the beam releases Knuckles, before the later floor contact.
+        try {
+            S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
+                    Sonic3kConstants.ART_KOSM_SSZ_DEATH_EGG_SMALL_ADDR, DEATH_EGG_SMALL_TILE * 32);
+        } catch (IOException ex) {
+            throw new IllegalStateException("SSZ small Death Egg art submission", ex);
+        }
     }
 
     /** {@code loc_65794}: {@code MoveSprite_LightGravity} until the floor is reached. */

@@ -640,7 +640,7 @@ public enum SonicConfiguration {
 	CROSS_GAME_S1_DATA_SELECT_IMAGE_COORD_LOG_KEY,
 
 	/**
-	 * Which game to use as the donor for cross-game features: "s2" or "s3k".
+	 * Which game to use as the donor for cross-game features: "s1", "s2", "s3k" or "scd".
 	 * Only used when CROSS_GAME_FEATURES_ENABLED is true.
 	 */
 	CROSS_GAME_SOURCE,

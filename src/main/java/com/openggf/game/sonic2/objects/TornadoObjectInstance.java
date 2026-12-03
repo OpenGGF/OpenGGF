@@ -225,6 +225,9 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     private static final int P1_STANDING_BIT = 0x08;
 
     public Snapshot snapshot() {
+        var svc = tryServices();
+        boolean mainStanding = routine == ROUTINE_SCZ_MAIN && svc != null
+                ? mainStandingBit(svc.playerQuery().mainPlayerOrNull()) : lastMainStanding;
         return new Snapshot(
                 currentX & 0xFFFF,
                 currentY & 0xFFFF,
@@ -232,7 +235,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
                 yVel & 0xFFFF,
                 initRoutinePending ? 0 : routine & 0xFF,
                 routineSecondary & 0xFF,
-                lastMainStanding ? P1_STANDING_BIT : 0,
+                mainStanding ? P1_STANDING_BIT : 0,
                 snapshotObjoff2E(),
                 snapshotObjoff2F(),
                 moveVert2Active ? 0xFF : 0,
@@ -275,10 +278,6 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     private int leaderWaitCounter;
     private int jumpTimer;
     private int dockVelocityIndex;
-    private short previousWfzDockPlayerXSpeed;
-    private short previousWfzDockPlayerYSpeed;
-    private short lastWfzDockPlayerXSpeed;
-    private short lastWfzDockPlayerYSpeed;
 
     // ObjB2_Animate_Pilot state (s2.asm:79653-79671):
     // objoff_37 = 9-frame countdown, objoff_36 = pilot-frame table cursor.
@@ -468,24 +467,6 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     }
 
     /**
-     * Compensates for the engine collapsing the inner
-     * {@code ObjB2_Main_WFZ_Start} {@code routine_secondary} init step
-     * (s2.asm:78879-78893, 78896-78902) into a single engine init frame. During
-     * the S2 title-card object prelude ROM runs one fewer main-routine move than
-     * the engine, leaving {@link #scriptTimer} one less than the ROM's
-     * frame-(-1) snapshot value. This restores parity so the WFZ_Start_main
-     * transition fires on the same trace frame as ROM (s2.asm:78903-78924).
-     *
-     * <p>Only relevant for the WFZ_START routine; SCZ_MAIN does not use a
-     * {@code routine_secondary} init step and has no timer to compensate.
-     */
-    public void compensateForCollapsedWfzInit() {
-        if (routine == ROUTINE_WFZ_START && routineSecondary == 2) {
-            scriptTimer++;
-        }
-    }
-
-    /**
      * {@code ObjB2_Init} (docs/s2disasm/s2.asm:78914-78928). The object's first
      * executed frame runs the routine-0 entry only: it derives
      * {@code routine = subtype - $4E}, applies the {@code Player_mode == 2}
@@ -670,38 +651,21 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         // ObjB2_Main_SCZ (s2.asm:78931-78933) takes its animation-only path.
         if (LevelDebugPlacement.blocksObjectInteractions(tryServices())) return;
 
-        // ObjB2_Move_with_player reads Sonic's live Status_OnObj bit before
-        // the inline SolidObject call refreshes this object's own standing bit
-        // (s2.asm:78298-78306, 78816-78823). The engine can still expose a
-        // marker left by another solid in that pass, while lastMainStanding
-        // records only ObjB2's own checkpoint result. For an airborne player
-        // with no horizontal launch velocity, model the release shape with
-        // Move_below_player and its decaying objoff_38 relation. A moving
-        // airborne player remains on the live Status_OnObj path; the split is
-        // derived from the ROM jump state (s2.asm:37056-37058), not a trace
-        // route or frame.
-        boolean stationarySolidRelease = player.isOnObject() && player.getAir()
-                && !lastMainStanding && player.getXSpeed() == 0;
-        if (stationarySolidRelease) {
-            smoothOffsetX = currentX - player.getCentreX();
-        }
-        boolean playerOnObjectAtEntry = (player.isOnObject() && !stationarySolidRelease)
-                || lastMainStanding;
-        boolean objectStandingBeforeCheckpoint = lastMainStanding;
-        moveWithPlayer(player, playerOnObjectAtEntry);
-        if (stationarySolidRelease) {
-            // ObjB2's next below-player pass has already consumed the
-            // release offset; the ROM's objoff_38 then decays from its
-            // cleared value rather than repeating this one-frame alignment.
-            smoothOffsetX = 0;
-        }
+        // ObjB2_Move_with_player (s2.asm:79458-79466) reads the player's
+        // live OnObj bit. Sonic_Jump (s2.asm:37345-37403) leaves that bit
+        // for the ridden object's slot to clear, even at zero X speed.
+        moveWithPlayer(player, player.isOnObject());
 
+        // ObjB2_Main_SCZ (s2.asm:78942-78956) takes the standing bit before
+        // SolidObject. RideObject_SetRide (s2.asm:35989-36038) can have
+        // cleared ObjB2's previous standing bit in a later object's slot.
+        boolean objectStandingBeforeCheckpoint = mainStandingBit(player);
         PlayerSolidContactResult contact = checkpoint(player);
         boolean mainStandingNow = contact.standingNow();
         standingTransition = (mainStandingNow != objectStandingBeforeCheckpoint);
 
-        // ObjB2_Move_obbey_player rereads Sonic's live Status_OnObj bit after
-        // SolidObject (s2.asm:78881-78886). Another object may own that bit,
+        // ObjB2_Move_obbey_player (s2.asm:79525-79531) rereads the live
+        // OnObj bit. Another object may own that bit,
         // while lastMainStanding must still track ObjB2's own contact latch.
         boolean playerOnObjectAfterCheckpoint = player.isOnObject() || mainStandingNow;
         moveObeyPlayer(player, playerOnObjectAfterCheckpoint);
@@ -723,7 +687,9 @@ public class TornadoObjectInstance extends AbstractObjectInstance
             if (playerX >= SCZ_PLAYER_FINISH_X) {
                 if (!sczTransitionRequested) {
                     services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
-                    services().requestZoneAndAct(Sonic2ZoneConstants.ZONE_WFZ, 0, true);
+                    // ObjB2_SCZ_Finished (s2.asm:78988-78991) ends the act and selects WFZ.
+                    com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
+                            services(), Sonic2ZoneConstants.ZONE_WFZ, 0);
                     sczTransitionRequested = true;
                 }
             } else {
@@ -755,9 +721,10 @@ public class TornadoObjectInstance extends AbstractObjectInstance
                 xVel = 0x100;
             }
             case 2 -> {
-                // ObjB2_Main_WFZ_Start_main
+                // ObjB2_Main_WFZ_Start_main (s2.asm:79018-79029) moves
+                // the plane at zero. Only a negative timer starts the fall.
                 scriptTimer--;
-                if (scriptTimer > 0) {
+                if (scriptTimer >= 0) {
                     objectMove();
                     applyTornadoParallaxVelocity();
                     checkpoint(player);
@@ -828,10 +795,6 @@ public class TornadoObjectInstance extends AbstractObjectInstance
 
         advanceMainAnimation();
         highPriority = true;
-        previousWfzDockPlayerXSpeed = lastWfzDockPlayerXSpeed;
-        previousWfzDockPlayerYSpeed = lastWfzDockPlayerYSpeed;
-        lastWfzDockPlayerXSpeed = player.getXSpeed();
-        lastWfzDockPlayerYSpeed = player.getYSpeed();
 
         switch (routineSecondary) {
             case 0 -> wfzWaitLeaderPosition(player);
@@ -1048,7 +1011,9 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         if (scriptTimer >= WFZ_START_DEZ_AT) {
             if (!dezTransitionRequested) {
                 services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
-                services().requestZoneAndAct(Sonic2ZoneConstants.ZONE_DEZ, 0, true);
+                // ObjB2_Start_DEZ (s2.asm:79312-79319) selects DEZ and ends the act.
+                com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
+                        services(), Sonic2ZoneConstants.ZONE_DEZ, 0);
                 dezTransitionRequested = true;
             }
             return;
@@ -1110,32 +1075,30 @@ public class TornadoObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        // loc_3ACF2: keep player attached while hanging.
+        // loc_3ACF2 (s2.asm:79375-79382) seats Sonic with a word write.
         player.setXSpeed((short) 0);
         player.setYSpeed((short) 0);
-        NativePositionOps.writeXPosResetSubpixel(player, currentX - 0x10);
+        NativePositionOps.writeXPosPreserveSubpixel(player, currentX - 0x10);
     }
 
     private void catchPlayerWithInvisibleGrabber(AbstractPlayableSprite player) {
         services().camera().setYPosBias((short) ((224 / 2) + 8));
 
-        if (player.getAir()) {
-            short catchXSpeed = parent != null ? parent.previousWfzDockPlayerXSpeed : player.getXSpeed();
-            short catchYSpeed = parent != null ? parent.previousWfzDockPlayerYSpeed : player.getYSpeed();
-            player.move(catchXSpeed, catchYSpeed);
-            if (routineSecondary == 2) {
-                player.shiftY(-1);
-                player.setSubpixelRaw(player.getXSubpixelRaw(), 0xEF00);
-            }
-        }
         player.setXSpeed((short) 0);
         player.setYSpeed((short) 0);
         NativePositionOps.writeXPosPreserveSubpixel(player, currentX - 0x10);
+        // loc_3AC84 (s2.asm:79344-79367) keeps the completed player movement
+        // and clears the rolling status bit without resizing the player.
+        if (com.openggf.game.session.ActiveGameplayTeamResolver
+                .resolvePlayerCharacter(services().configuration())
+                == com.openggf.game.PlayerCharacter.TAILS_ALONE) {
+            NativePositionOps.writeYPosPreserveSubpixel(player, player.getCentreY() - 0x10);
+        }
         player.setDirection(Direction.LEFT);
         player.setAir(false);
-        player.setRolling(false);
+        player.clearRollingFlagPreserveRadii();
         player.setAnimationId(Sonic2AnimationIds.HANG);
-        // ROM writes obj_control = 1 (bit 0 only, bit 7 CLEAR) here (s2.asm:79217): movement
+        // ROM writes obj_control = 1 (bit 0 only, bit 7 CLEAR) here (s2.asm:79367): movement
         // is suppressed but TouchResponse still runs, so the ship plating (ObjC1) can still
         // grab the hanging player. nativeBit7FullControl set bit 7, which suppressed the whole
         // touch pass and stopped the ObjC1 grab from ever firing.
@@ -1293,7 +1256,21 @@ public class TornadoObjectInstance extends AbstractObjectInstance
 
     @Override
     public int getBalanceWidthPixels() {
-        return 0x60; // ObjB2_SubObjData width_pixels, s2.asm:79602-79603
+        return 0x60; // ObjB2_SubObjData (s2.asm:79723-79724)
+    }
+
+    @Override
+    public boolean clearsStandingBitOnContinuedRideExit(PlayableEntity player) {
+        // loc_1975A (s2.asm:35028-35046) clears the rider and object bits
+        // together before ObjB2 compares status and updates objoff_2E.
+        return routine == ROUTINE_SCZ_MAIN;
+    }
+
+    @Override
+    public int getTopLandingHalfWidth(PlayableEntity player, int collisionHalfWidth) {
+        // SolidObject_Landed (s2.asm:35588-35607) re-reads width_pixels
+        // after the ObjB2 routine's d1=$1B collision box admits contact.
+        return getBalanceWidthPixels();
     }
 
     @Override
@@ -1705,6 +1682,12 @@ public class TornadoObjectInstance extends AbstractObjectInstance
     private boolean isMainPlayerStanding(AbstractPlayableSprite player) {
         ObjectManager objectManager = services().objectManager();
         return objectManager != null && objectManager.isRidingObject(player, this);
+    }
+
+    private boolean mainStandingBit(PlayableEntity player) {
+        var objects = services().objectManager();
+        return objects != null && player != null
+                ? objects.hasObjectStandingBit(player, this) : lastMainStanding;
     }
 
     private PlayerSolidContactResult checkpoint(AbstractPlayableSprite player) {
