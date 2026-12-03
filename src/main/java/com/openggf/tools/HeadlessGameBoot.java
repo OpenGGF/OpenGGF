@@ -664,12 +664,17 @@ public final class HeadlessGameBoot implements AutoCloseable {
         }
         GameServices.level().loadZoneAndAct(zone, act);
 
-        // ScreenInit may already own Scroll_lock and both camera words.
-        // setFocusedSprite itself resets those words, so retain the entire
-        // game-owned camera binding while frozen, not only its forced snap.
-        if (!GameServices.camera().getFrozen()) {
-            GameServices.camera().setFocusedSprite(team.mainSprite());
-            GameServices.camera().updatePosition(true);
+        var camera = GameServices.camera();
+        // S3K sets its camera before SpawnLevelMainSprites
+        // (sonic3k.asm:7791-7795, 7879-7885). A pending native sprite pass
+        // with the production focus already bound still owns that camera.
+        boolean nativeCameraBound = module.getGameId() == com.openggf.game.GameId.S3K
+                && GameServices.level().hasPendingInitialProcessSpritesPass()
+                && camera.getFocusedSprite() == team.mainSprite();
+        // ScreenInit can also own both camera words under Scroll_lock.
+        if (!camera.getFrozen() && !nativeCameraBound) {
+            camera.setFocusedSprite(team.mainSprite());
+            camera.updatePosition(true);
         }
 
         return loop;

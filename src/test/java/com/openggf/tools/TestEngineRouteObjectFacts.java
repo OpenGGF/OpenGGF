@@ -33,6 +33,19 @@ import static org.junit.jupiter.api.Assertions.*;
 @RequiresRom(SonicGame.SONIC_3K)
 class TestEngineRouteObjectFacts {
     @Test
+    void coldMushroomHillKeepsTheCameraFromBeforeSoloTailsWasPlaced() {
+        Path rom = RomTestUtils.ensureSonic3kRomAvailable().toPath();
+        var hosts = EngineRouteHosts.withRoms(Map.of("s3k", rom));
+        var launch = LaunchContract.coldLevel(RomIdentity.standard("s3k"), new LevelId("s3k", 7, 0),
+                new Roster("tails", ""), 320, 707);
+        try (var world = hosts.openColdReplay(launch)) {
+            var initial = world.observe();
+            assertEquals(1284, initial.p1().centreY());
+            assertEquals(1184, initial.cameraY());
+        }
+    }
+
+    @Test
     void theSszArrivalBridgeReportsItsRetractionPhaseByPlacement() throws Exception {
         Path rom = RomTestUtils.ensureSonic3kRomAvailable().toPath();
         var hosts = EngineRouteHosts.withRoms(Map.of("s3k", rom));
