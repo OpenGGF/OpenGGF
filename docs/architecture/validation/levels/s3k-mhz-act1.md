@@ -837,15 +837,6 @@ platform through to its inherited Hidden Palace load mismatch. This
 covers the selected Act 1 placement and focused drop cases. Cold routes,
 other viewports and teams, native pixels and the shrine load remain open.
 
-### Miniboss flame shield reaction — 2026-12-01
-
-`TestMhzBossObjects#mhzMinibossSetupSpawnsAndRendersRomFlameChildren`
-checks both flame children advertise the native Flame Shield reaction while
-their visible pass still publishes the hurt collision. The Sonic/Tails MHZ6
-standalone replay exercises the shielded overlap at frame 616 and agrees
-through frame 1078. Full act, other teams and widths, native pixels and
-broader boss lifecycle coverage remain inherited obligations.
-
 ### Mushmeanie terminal animation — 2026-12-02
 
 `TestMushmeanieBadnikInstance` and `TestS3kMushmeanieShellRewind` cover
@@ -863,3 +854,12 @@ checks that the first dispatch samples the full unsigned clock and later
 dispatches preserve the current seed. The ZoneSlice and MHZ6 replays
 qualify the seed with the Act 2 Switch and carrier dispatch. Standalone
 slice qualification uses L12's published clock change `d001ceef59`.
+
+### Miniboss flame shield reaction — 2026-12-01
+
+`TestMhzBossObjects#mhzMinibossSetupSpawnsAndRendersRomFlameChildren`
+checks both flame children advertise the native Flame Shield reaction while
+their visible pass still publishes the hurt collision. The Sonic/Tails MHZ6
+standalone replay exercises the shielded overlap at frame 616 and agrees
+through frame 1078. Full act, other teams and widths, native pixels and
+broader boss lifecycle coverage remain inherited obligations.
