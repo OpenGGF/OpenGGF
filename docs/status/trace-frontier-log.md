@@ -137714,3 +137714,39 @@ execution error remain, with zero skips. The other 67 replay reports
 are byte-identical. All 12 Pachinko replays, the Sonic and Tails AIZ
 opening, AIZ zone slice, AIZ1 skip, AIZ2 forest loops and the focused
 HCZ1 and spring checks pass.
+
+## 2026-12-03 — Solo Tails records the SS5 loss correctly
+
+The solo-Tails campaign's SS5 enters at BK2 49375 with four Chaos
+Emeralds and returns at BK2 52742 with four. Its last recorded
+special-stage row has ten blue spheres left and clear routine zero.
+`sub_972E` enters the results screen on red-sphere contact
+(sonic3k.asm:12124-12164). The clear path checks contact with the
+emerald in `loc_9C80`, increments the selected Chaos or Super bank in
+`loc_9CCE`, and enters results in `loc_9CE6`
+(sonic3k.asm:12665-12703). The recorded fifth Chaos Emerald comes
+in SS6, whose return is at BK2 73906.
+
+The live run awarded and kept emerald IDs 0–3 through SS1–SS4 and
+kept all four through the SS5 loss. The return assertion's previous
+expected 5 came from adding one to the recorded entry count.
+Headless and visual replays now check the recorded Chaos progression
+against the terminal stage outcome. The recorded no-award return
+keeps four, and a Super Emerald clear keeps the full Chaos count.
+
+The campaign passes the SS5 return and reaches Gumball segment 12,
+where f283 first differs at X speed ($002A/$0003). Production loses
+source ownership at BK2 54684 before SS6. The newly reached Gumball
+report has 491 errors before that stop. The six completed campaign
+segment reports from before SS5 and the ten common gap entries
+match the previous run.
+
+Java 25 `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments "-Dtest=<13 exact class and method selectors>" test -B`
+on `e997b15dba` with this change and the authored prerequisite patches
+from `31ee7a05da`, `d73399a3fc`, `ae7f56a1a6` and `9af6652db0`
+passed 79 of 82 checks with zero skips. The three nonpassing campaign
+identities are the same as before. Mega and Knuckles retain their
+prior errors, and solo Tails reaches Gumball. The 32 common replay
+reports are byte-identical, and the Tails gap report adds two entries
+after the unchanged prefix. The comparator, visual return, AIZ and
+Pachinko controls pass.
