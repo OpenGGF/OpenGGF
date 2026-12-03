@@ -590,6 +590,9 @@ under the matching area heading; see the
   Linked objects in Collision Chaos, Tidal Tempest and Metallic Madness free
   their slots immediately when the disc calls for it, so later objects can
   reuse those slots in the same frame.
+  In Metallic Madness, the spring riding a moving platform and the parts
+  attached to spike blocks stay in place when the game rebuilds its objects,
+  such as after a rewind or in widescreen mode.
   Time Attack follows the disc's object rules for time posts, the HUD time icon,
   1-Up monitors, the special-stage ring and the Collision Chaos intro.
   The special-stage ring disappears once Sonic holds all seven Time Stones,
