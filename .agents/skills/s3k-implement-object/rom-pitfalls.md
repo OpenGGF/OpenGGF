@@ -821,10 +821,12 @@ same-pass producer-to-consumer edge into one or more deferred callbacks.
    and idempotent. Do not make gameplay timing depend on them.
 4. Do not replace the shared predicate with a zone/frame timer or trace value.
 
-**ROM citation.** CNZ end-boss `loc_6E724` reads `_unkFAA8` directly after
-`Obj_LevelResultsWait2` clears it, then restores both players in that dispatch
-(`docs/skdisasm/sonic3k.asm:146152-146168`). The egg capsule is not part of
-that publication edge.
+**ROM citation.** CNZ end-boss `loc_6E724`
+(`docs/skdisasm/sonic3k.asm:146102-146118`) writes the current camera
+minimum before reading `_unkFAA8`. When `Obj_LevelResultsWait2` clears
+the flag, the boss restores both players and installs `loc_6E778`
+for its next dispatch. Keep the current minimum separate from the
+stored bound and preserve the return after installing the callback.
 
 **Originating commit.** `fix(s3k): consume CNZ results publication in boss slot`.
 

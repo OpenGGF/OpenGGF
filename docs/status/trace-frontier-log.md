@@ -136006,3 +136006,33 @@ the miniboss and rewind witnesses, and the four S3K keep-green selectors.
 It passed 566 of 567 tests with zero execution errors or skips. The sole
 assertion is the standalone f35112 mismatch above. The strict release
 and slice compare 42,242 and 39,878 rows and retain byte-identical reports.
+
+## 2026-12-03 — CNZ2 capsule results hold the live camera minimum
+
+BizHawk 2.11 replays the original Sonic and Tails movie to BK2 input
+166982, f35112, level clock `$8927`. The boss in slot 17 reaches
+`loc_6E724` (sonic3k.asm:146102-146118) and writes live camera X `$48ED`
+to `Camera_min_X_pos`. The later `loc_1C0F2` (sonic3k.asm:38448-38453)
+receives a delta of `-$0001` and clamps the result to `$48ED`.
+The parent engine allows camera X to fall to `$48EC`.
+
+At input 167780 the boss pins the live minimum on the release pass and
+restores both players. `loc_6E778` (sonic3k.asm:146121-146133) first
+checks the cannon trigger on input 167781. The engine now pins through
+release, retains the stored bound and gives the cannon check its own
+dispatch. Two focused witnesses fail on the parent boss implementation
+at the first wait pin and the same-pass cannon check.
+
+On `29d60346cf` plus the camera change, the standalone first mismatch
+moves from f35112 camera X `$48ED/$48EC` to the existing f35910 Sonic X
+`$4966/$4965`. Both reports have three groups with zero warnings and a
+complete all-field gate at 36,495 compared rows of 36,644 planned. The
+patch removes 799 camera field and row differences and adds zero.
+
+The Java 25 qualification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay`
+with the three CNZ replays, completion routes, capsule and boss witnesses,
+rewind checks and four S3K keep-green selectors. It passed 193 of 194
+cases with zero execution errors or skips. The sole assertion is the
+standalone f35910 mismatch. The release and slice reports are
+byte-identical to the parent at 42,242 and 39,878 compared rows.
