@@ -136626,3 +136626,40 @@ The standalone camera fraction is outside the carry approval.
   All three have zero newly divergent rows in shared coverage. The
   original carrier and LRZ evidence stays available for qualification
   with their later dependencies.
+## 2026-12-03 — Lava Reef crusher rebound with Flicky art
+
+Pinned comparison parent `beb1d1a1d8`. Qualification includes the exact code
+and focused art test from L7's `97172c74324cd4e2ebaabacf6cc4929cdf9d85c5`.
+
+Native Iwamodoki fragments switch to `Go_Delete_Sprite` after their final
+visible update, then release their slots on the following dispatch
+(`Sprite_CheckDeleteTouchXY`, sonic3k.asm:179123-179135,179227-179231).
+In the complete run this keeps slot 8 occupied through crusher admission.
+The crusher takes slot 43, which preserves the f6799 bridge and rider order.
+On the solo Tails route, the swing's fixed chain display and Iwamodoki's
+same-slot explosion leave the animal and score display in slots 5 and 6.
+The crusher takes slot 7 (f1110).
+
+The L7 art gate matches native initialization at f58–64. At f90,
+`Obj_SuperTailsBirds_Move` (sonic3k.asm:35259-35281) accelerates a stationary
+leftward bird by `-$80`, where the engine used `-$20`. Restoring that turn
+repairs the early Fireworm defeat and slot cascade. A later difference comes
+from the Flicky target reader. `Obj_SuperTailsBirds_FindTarget`
+(sonic3k.asm:35333-35360) reads the list built since the reserved reset slot
+(`Obj_ResetCollisionResponseList`, sonic3k.asm:8499-8501). Reading the previous
+list sent a bird into crusher piece 19 at f1276. The current-pass reader puts
+the earlier bird hit at f1147, as in the original movie. At f1277 the piece
+still publishes collision byte `$12` and Tails rebounds from `+$0110` to
+`-$0110`. The native s21 f1746–1747 ride and pushing bit also match.
+
+The strict Java 25 composed comparison retains the same field, auxiliary
+schema and replay gates with zero warnings.
+
+| Replay | First strict mismatch | Groups | Compared/planned | Frame-field pair change |
+| --- | --- | ---: | ---: | ---: |
+| Solo Tails LRZ2 | f1004 status `$28/$08` → f2452 X `$137D/$1379` | 847 → 814 | 9405/9552 | −124, +0 |
+| Complete LRZ | f15065 Tails X `$21FF/$2200` | 4032 | 38637/38755 | 0 |
+| Sonic+Tails LRZ | f7033 Tails Y `$0794/$0795` | 9250 | 38813/38885 | 0 |
+
+Complete LRZ retains clean rows f6799, f7734 and f7751. The three
+comparisons contain no newly failing rows.

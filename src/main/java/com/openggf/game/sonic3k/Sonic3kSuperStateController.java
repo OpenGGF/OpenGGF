@@ -1133,8 +1133,13 @@ public class Sonic3kSuperStateController extends SuperStateController implements
                 return flickies;
             }
         }
-        return objectManager.createDynamicObject(
-                () -> new SuperTailsFlickyFlockObjectInstance(player));
+        return objectManager.createDynamicObject(() -> {
+            var flock = new SuperTailsFlickyFlockObjectInstance(player);
+            // Tails_Transform starts the four birds at Invincibility_stars.
+            // sonic3k.asm:28713-28719; sonic3k.constants.asm:310-330.
+            flock.setSlotIndex(102);
+            return flock;
+        });
     }
 
     private boolean isMainPlayerTails() {

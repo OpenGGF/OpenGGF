@@ -455,6 +455,8 @@ under the matching area heading; see the
   powered Knuckles keep their native run animation thresholds on transformation
   and rewind. Knuckles uses his native balance script in both forms and
   resumes at the correct frame when turning toward an edge.
+  Super Tails' Flickies use their reserved slots and select targets from the
+  current object pass before moving.
 
 - **Lava Reef's collapsing slabs** preserve existing riders on the pass that
   starts the collapse, release the spawn for reuse, and play the collapse sound
@@ -473,8 +475,10 @@ under the matching area heading; see the
   crosses the screen edge. Fireworm spawners wait for their wider placeholder
   to reach the screen before initializing. Their heads start moving on the
   dispatch after setting their initial direction. Iwamodoki stays solid
-  for the full cartridge fuse before releasing riders, and its fragments
-  initialize collision before their first movement dispatch.
+  for the full cartridge fuse before releasing riders. Its explosion keeps
+  the original slot, and its fragments keep theirs through their final
+  collision pass. The swinging ball keeps its chain in a separate slot at the
+  fixed anchor.
   Sinking rocks start rising as soon as their last rider transfers to
   another object. The miniboss spends the active slam
   another object. Rising spike platforms clear the player's push state

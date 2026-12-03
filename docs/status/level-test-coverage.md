@@ -3673,3 +3673,6 @@ the [scripted launch pad](../architecture/validation/levels/s3k-ssz-act1.md#nati
 and the
 [Death Egg inverted energy-bridge transfer](../architecture/validation/levels/s3k-dez-act2.md#grounded-transfer-onto-an-inverted-energy-bridge-2026-12-03).
 The replay frontier log records the remaining standalone mismatches.
+The [Lava Reef crusher rebound record](../architecture/validation/levels/s3k-lrz-act2.md#crusher-piece-rebound-and-collision-list-order--2026-12-03)
+covers the solo Tails incoming route and the complete and Sonic+Tails controls,
+with component checks for early and late collision-list readers.

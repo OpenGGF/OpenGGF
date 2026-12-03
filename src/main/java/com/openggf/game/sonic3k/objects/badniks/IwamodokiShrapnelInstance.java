@@ -57,6 +57,7 @@ public final class IwamodokiShrapnelInstance extends AbstractObjectInstance
     private int animTimer;
     private final SubpixelMotion.State motion;
     private boolean initialized;
+    private boolean pendingDelete;
     private boolean collisionEnabled = true;
     private static final TouchResponseProfile TOUCH_PROFILE = TouchResponseProfile.fromCanonical(
             com.openggf.game.profiles.touchresponse.TouchResponseProfile.singleRegionShieldDeflect());
@@ -85,14 +86,24 @@ public final class IwamodokiShrapnelInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        if (pendingDelete) {
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
+        }
         // loc_8FB90 (sonic3k.asm:196677-196686) publishes attributes and
         // jumps to the visibility/touch tail before loc_8FBB8 can move.
         if (initialized) {
             moveAndAnimate();
         }
         initialized = true;
-        if (!isOnScreen()) {
-            ObjectLifetimeOps.expireDynamic(this);
+        // Sprite_CheckDeleteTouchXY checks the current coarse world window
+        // and installs Go_Delete_Sprite rather than releasing the slot here.
+        // sonic3k.asm:179123-179135,179227-179231.
+        var context = tryServices();
+        if (context != null && context.camera() != null) {
+            var camera = context.camera();
+            pendingDelete = isCoarseXOutOfRange(getCentreX(), camera.getX(), coarseXCullRange())
+                    || ((getCentreY() - camera.getY() + 0x80) & 0xFFFF) > 0x200;
         }
     }
 
@@ -131,6 +142,21 @@ public final class IwamodokiShrapnelInstance extends AbstractObjectInstance
 
     public int getCentreY() {
         return motion.y & 0xFFFF;
+    }
+
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        return true;
+    }
+
+    @Override
+    public boolean isCustomOutOfRange(int cameraX) {
+        return false;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return initialized && collisionEnabled && !pendingDelete;
     }
 
     @Override
@@ -197,7 +223,7 @@ public final class IwamodokiShrapnelInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (!initialized) {
+        if (!initialized || pendingDelete) {
             return;
         }
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.IWAMODOKI);

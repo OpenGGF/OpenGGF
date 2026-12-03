@@ -1379,6 +1379,14 @@ pre-update position only for pipelines whose list/snapshot contract actually
 copies coordinates. Include inclusive-edge tests because a one-step error can
 otherwise remain invisible.
 
+Check the consuming slot as well. Player touch and screen attacks run before
+`Obj_ResetCollisionResponseList`. The Super Tails Flickies run after the reset
+and read the entries earlier objects have already published in the current pass.
+A stale entry can let a Flicky consume a boss hit one dispatch before the
+player's next touch. See `SpawnLevelMainSprites` (sonic3k.asm:8144),
+`Obj_ResetCollisionResponseList` (sonic3k.asm:8499-8501), and
+`Obj_SuperTailsBirds_FindTarget` (sonic3k.asm:35333-35360).
+
 **ROM citation.** `Touch_Process` reads an SST pointer from
 `Collision_response_list`, then reads `x_pos(a1)` and `y_pos(a1)` live
 (`docs/skdisasm/sonic3k.asm:20697-20753`). FBZ complete-run f2038 exposes

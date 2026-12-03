@@ -232,7 +232,7 @@ final class InitialObjectDispatchController {
         objects.executeObjectWithSolidContext(
                 object, dispatch.player, dispatch.sidekicks, false, false);
         dispatch.original.requireCurrent();
-        objects.publishInitialCollisionResponse(object);
+        objects.publishCollisionResponseAfterDispatch(object);
         dispatch.original.requireCurrent();
     }
 
