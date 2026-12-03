@@ -4181,6 +4181,31 @@ public class TestPlayableSpriteMovement {
         }
 
         @Test
+        public void tailsPublishesWalkOnThePassSlopeRepelArmsMoveLock() throws Exception {
+                GameModuleRegistry.setCurrent(new Sonic3kGameModule());
+                var collisionSystem = new StableGroundCollisionSystem();
+                installRuntimeCollisionSystem(collisionSystem);
+                Tails tails = new Tails("tails_p2", (short) 0x100, (short) 0x100);
+                setGameRulesForTest(tails, GameRules.SONIC_3K);
+                var movement = new PlayableSpriteMovement(tails, collisionSystem, GameServices.gameState());
+                tails.setAnimationProfile(new ScriptedVelocityAnimationProfile()
+                        .setWalkAnimId(0).setIdleAnimId(5));
+                tails.setAnimationId(5);
+                tails.setGroundMode(GroundMode.GROUND);
+                tails.setAir(false);
+                tails.setAngle((byte) 0x18);
+                tails.setGSpeed((short) 0x0040);
+                GameServices.camera().setMaxX((short) 0x4000);
+                GameServices.camera().setMaxY((short) 0x1000);
+
+                movement.handleMovement(false, false, false, true, false, false, false, false);
+
+                assertEquals(30, tails.getMoveLockTimer(), "Player_SlopeRepel arms the lock on this pass");
+                assertFalse(tails.getAir(), "the shallow branch kicks without detaching");
+                assertEquals(0, tails.getAnimationId(), "loc_14CD4 writes Walk before the new lock");
+        }
+
+        @Test
         public void testSlopeRepelSetsAirOnSteepSlipRange() throws Exception {
                 setGameRulesForTest(GameRules.SONIC_3K);
                 mockSprite.setAir(false);
