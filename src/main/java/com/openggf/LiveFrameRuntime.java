@@ -12,10 +12,10 @@ import java.util.function.LongSupplier;
  * Deliberate mutator/movie/trace pacing remains inside the tick owner.
  *
  * <p>The runtime owns its monotonic wall anchor and one service cadence. {@code Exact}
- * admits services on host time and shows each completed service, thinned by the picture
- * cap. {@code Probing} keeps exact services while it measures every swap at the nominated
- * interval. {@code Locked} runs one service per paced swap. Capture and forced pictures
- * remain explicit per-service exceptions in every cadence.
+ * admits services on host time and presents each completed service at full picture rate.
+ * Lower caps thin pictures. {@code Probing} keeps exact services while it measures every
+ * swap at the nominated interval. {@code Locked} runs one service per paced swap.
+ * Capture and forced pictures remain explicit per-service exceptions in every cadence.
  */
 final class LiveFrameRuntime {
     // Low caps allow bounded catch-up before the host polls again.
@@ -210,7 +210,14 @@ final class LiveFrameRuntime {
                 var selection = pacingPicture(host, available.alpha());
                 picture = windowPicture(selection != null ? selection : PictureSelection.between(available.alpha()));
             } else {
-                interpolationStatus = InterpolationStatus.BEHIND;
+                // A completed service can supply a native Game Speed remainder
+                // even when host interpolation phase is unavailable.
+                var selection = completed > 0 ? pacingPicture(host, 0) : null;
+                if (selection != null) {
+                    picture = windowPicture(selection);
+                } else {
+                    interpolationStatus = InterpolationStatus.BEHIND;
+                }
             }
         }
         if (!drawn && !owner.draw(picture)) return aborted(completed);
@@ -257,7 +264,6 @@ final class LiveFrameRuntime {
         var paced = changed || changedDuringTick || host.screenshotPending() ? null : pacingPicture(host, 0);
         if (!owner.draw(paced == null ? exactPicture(host.captureActive()) : windowPicture(paced))) return aborted(1);
         pictures++;
-        latestBarrier = true;
         long returned = swap();
         boundary = owner.hostState().boundary();
         pendingTicks = 0;
@@ -331,6 +337,8 @@ final class LiveFrameRuntime {
         applySwapInterval(1);
         scheduler.reset();
         pendingTicks = 0;
+        // Wait for a fresh service before using host phase after a cadence demotion.
+        latestBarrier = true;
         anchor = returned;
         return new Step(completed, true, returned + ceilingPeriod(regionHz), NO_REANCHOR);
     }
@@ -346,10 +354,16 @@ final class LiveFrameRuntime {
 
     private boolean configure(HostState host) {
         int hz = host.regionHz(), cap = host.pictureCap();
-        if (scheduler != null && hz == regionHz && cap == pictureCap) return false;
+        int refresh = host.output().advertisedRefreshHz();
+        // A known slower panel limits blocking swaps even with a higher configured cap.
+        boolean preservePictures = cap >= hz
+                && (refresh <= 0 || refresh >= hz - DisplayCadencePolicy.REFRESH_TOLERANCE_HZ);
+        if (scheduler != null && hz == regionHz && cap == pictureCap && scheduler.preservesPictures() == preservePictures) {
+            return false;
+        }
         regionHz = hz;
         pictureCap = cap;
-        scheduler = new FixedSimulationScheduler(hz, cap, MAX_TICKS_PER_BATCH, MAX_DEBT_NANOS);
+        scheduler = new FixedSimulationScheduler(hz, cap, MAX_TICKS_PER_BATCH, MAX_DEBT_NANOS, preservePictures);
         return true;
     }
 

@@ -15,12 +15,18 @@ final class FixedSimulationScheduler {
     private final int renderHz;
     private final int maxTicksPerBatch;
     private final long maxDebtUnits;
+    private final boolean preservePictures;
     private long tickUnits;
     private long renderUnits;
     private boolean phaseUnavailable;
 
     /** No defaults: runtime batch/debt limits require separate responsiveness evidence. */
     FixedSimulationScheduler(int simulationHz, int renderHz, int maxTicksPerBatch, long maxDebtNanos) {
+        this(simulationHz, renderHz, maxTicksPerBatch, maxDebtNanos, renderHz >= simulationHz);
+    }
+
+    FixedSimulationScheduler(int simulationHz, int renderHz, int maxTicksPerBatch,
+                             long maxDebtNanos, boolean preservePictures) {
         if (simulationHz != 50 && simulationHz != 60) {
             throw new IllegalArgumentException("simulationHz must be PAL50 or NTSC60");
         }
@@ -38,6 +44,7 @@ final class FixedSimulationScheduler {
         this.renderHz = renderHz;
         this.maxTicksPerBatch = maxTicksPerBatch;
         this.maxDebtUnits = maxDebtNanos * simulationHz;
+        this.preservePictures = preservePictures;
     }
 
     /**
@@ -88,7 +95,7 @@ final class FixedSimulationScheduler {
         return new Batch(ticks, render, pendingTicks, remainder, discardedNanos, untilTick, untilRender);
     }
 
-    boolean preservesPictures() { return renderHz >= simulationHz; }
+    boolean preservesPictures() { return preservePictures; }
 
     /**
      * Discards scheduling debt/phases only. The caller excludes paused time and

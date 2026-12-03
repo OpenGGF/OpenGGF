@@ -126,9 +126,10 @@ class TestFixedSimulationScheduler {
     }
 
     @ParameterizedTest
-    @CsvSource({"50,180000", "60,216000"})
-    void anHourOfSyntheticTimeHasNoCumulativeRoundingDrift(int hz, int expectedTicks) {
-        var scheduler = new FixedSimulationScheduler(hz, 144, 4, SECOND);
+    @CsvSource({"50,144,180000", "60,144,216000", "60,30,216000"})
+    void anHourOfSyntheticTimeHasNoCumulativeRoundingDrift(int hz, int cap, int expectedTicks) {
+        var scheduler = new FixedSimulationScheduler(hz, cap, 4, SECOND);
+        long renders = 0;
         long ticks = 0;
         long previous = 0;
         for (int tick = 1; tick <= expectedTicks; tick++) {
@@ -136,11 +137,12 @@ class TestFixedSimulationScheduler {
             var batch = scheduler.advance(deadline - previous);
             previous = deadline;
             ticks += batch.ticks();
-            assertTrue(batch.render());
+            if (batch.render()) renders++;
             assertEquals(0, batch.pendingTicks());
             assertEquals(0, batch.discardedWallNanos());
         }
         assertEquals(expectedTicks, ticks);
+        assertEquals(3600L * Math.min(hz, cap), renders);
         assertEquals(0, scheduler.advance(0).tickRemainderUnits());
     }
 

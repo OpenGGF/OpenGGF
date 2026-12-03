@@ -195,18 +195,23 @@ known relocation owners.
 
 ### Scheduling
 
-- **Cadence.** Interpolation is usable when the setting is on, the cap exceeds the region rate, and
-  the scene is not paused, capturing or stepping. While usable, nomination accepts a lock only at
-  interval 1; any other display runs `Exact` at interval 1. `Probing` never presents a blended
-  picture, and `Locked` never borrows a phase.
+- **Cadence.** Host-phase interpolation is usable when the setting is on, the cap exceeds the region
+  rate, the panel can show extra pictures, and the scene is not paused, capturing or stepping.
+  While usable, nomination accepts a lock only at interval 1. `Probing` and `Locked` do not use
+  host phase. Fractional Game Speed can still blend at the phase of the last admitted service.
 - **Wake.** A full-rate service requires a picture even between render deadlines. While the
   current pair can still blend, wake at the earlier of the tick and optional render deadlines.
   An optional deadline can present a blend with no new service.
 - **Alpha.** `observePhase` runs after service work, immediately before the draw. It observes the
   clock without reserving services. When a whole tick is due or scheduling discarded wall time,
-  phase is unavailable and the runtime draws latest. Once latest has been shown, optional redraws
-  of that pair wait for the next service. If a tick became due during work, its deadline is already
-  past. Following a stall reset, the next tick is due one full period after the reset.
+  host phase is unavailable. Ordinary interpolation falls back to latest. Once latest has been
+  shown, optional redraws of that pair wait for the next service. If a tick became due during
+  work, its deadline is already past. Following a stall reset, the next tick is due one full
+  period after the reset.
+- **Fractional Game Speed.** The native tick remainder advances only with admitted services. Paced
+  zero-tick services keep the native pair. A window picture can use that remainder on its own or
+  add available host phase on a high-refresh `Exact` cadence. The required picture after a stall
+  reset uses just the native remainder. Discarded wall time never enters the Game Speed accumulator.
 - **VRR.** `DisplayOutput` makes no VRR claim today. When it can, a qualified VRR display selects
   tick-gated latest without changing these interfaces.
 
