@@ -6,6 +6,7 @@ import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.data.RomChannel;
 
 import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.graphics.GraphicsManager;
@@ -45,6 +46,26 @@ public class Sonic2Level extends AbstractLevel {
 
     /** Palette line 0 replacement supplied by a game patch, or null for stock loading. */
     private Palette characterPaletteOverride;
+
+    private enum TerrainState { COMPLETE, DEFERRED, DECODING, FAILED }
+
+    private TerrainState terrainState = TerrainState.COMPLETE;
+    private TerrainSource deferredTerrain;
+    private PatternSource deferredPatterns;
+
+    private record PatternSource(RomByteReader rom, int baseAddress,
+                                 LevelResourcePlan plan, boolean publishGraphics) {
+        List<com.openggf.level.resources.LoadOp> operations() {
+            return plan != null ? plan.getPatternOps()
+                    : List.of(com.openggf.level.resources.LoadOp.kosinskiBase(baseAddress));
+        }
+    }
+
+    /** The continuation retains an immutable logical cartridge view. */
+    private record TerrainSource(RomByteReader rom, LevelResourcePlan plan,
+                                 int chunks, int blocks, int map, int collision, int alternateCollision,
+                                 int heights, int widths, int angles) { }
+
 
     /**
      * LoadZoneTiles' decompressed 8x8 art size in bytes (docs/s2disasm/s2.asm:6482).
@@ -157,14 +178,48 @@ public class Sonic2Level extends AbstractLevel {
             RingSpriteSheet ringSpriteSheet,
             int levelBoundariesAddr,
             Palette characterPaletteOverride, boolean publishGraphics) throws IOException {
+        this(rom, zoneIndex, characterPaletteAddr, levelPalettesAddr, levelPalettesSize,
+                patternsAddr, chunksAddr, blocksAddr, mapAddr, collisionsAddr, altCollisionsAddr,
+                solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr, objectSpawns,
+                ringSpawns, ringSpriteSheet, levelBoundariesAddr, characterPaletteOverride, publishGraphics, false);
+    }
+
+    Sonic2Level(Rom rom,
+            int zoneIndex,
+            int characterPaletteAddr,
+            int levelPalettesAddr,
+            int levelPalettesSize,
+            int patternsAddr,
+            int chunksAddr,
+            int blocksAddr,
+            int mapAddr,
+            int collisionsAddr,
+            int altCollisionsAddr,
+            int solidTileHeightsAddr,
+            int solidTileWidthsAddr,
+            int solidTilesAngleAddr,
+            List<ObjectSpawn> objectSpawns,
+            List<RingSpawn> ringSpawns,
+            RingSpriteSheet ringSpriteSheet,
+            int levelBoundariesAddr,
+            Palette characterPaletteOverride, boolean publishGraphics, boolean deferTerrain) throws IOException {
         super(zoneIndex);
         this.characterPaletteOverride = characterPaletteOverride;
         loadPalettes(rom, characterPaletteAddr, levelPalettesAddr, levelPalettesSize, publishGraphics);
-        loadPatterns(rom, patternsAddr, publishGraphics);
-        loadSolidTiles(rom, solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr);
-        loadChunks(rom, chunksAddr, collisionsAddr, altCollisionsAddr);
-        loadBlocks(rom, blocksAddr);
-        loadMap(rom, mapAddr);
+        if (deferTerrain) {
+            var source = RomByteReader.fromRom(rom);
+            deferredPatterns = new PatternSource(source, patternsAddr, null, publishGraphics);
+            patterns = new Pattern[0];
+            deferTerrain(new TerrainSource(source, null,
+                    chunksAddr, blocksAddr, mapAddr, collisionsAddr, altCollisionsAddr,
+                    solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr));
+        } else {
+            loadPatterns(rom, patternsAddr, publishGraphics);
+            loadSolidTiles(rom, solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr);
+            loadChunks(rom, chunksAddr, collisionsAddr, altCollisionsAddr);
+            loadBlocks(rom, blocksAddr);
+            loadMap(rom, mapAddr);
+        }
         this.objects = List.copyOf(objectSpawns);
         this.rings = List.copyOf(ringSpawns);
         this.ringSpriteSheet = ringSpriteSheet;
@@ -324,18 +379,107 @@ public class Sonic2Level extends AbstractLevel {
             RingSpriteSheet ringSpriteSheet,
             int levelBoundariesAddr,
             Palette characterPaletteOverride) throws IOException {
+        this(rom, zoneIndex, characterPaletteAddr, levelPalettesAddr, levelPalettesSize,
+                resourcePlan, mapAddr, solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr,
+                objectSpawns, ringSpawns, ringSpriteSheet, levelBoundariesAddr, characterPaletteOverride, false);
+    }
+
+    Sonic2Level(Rom rom,
+            int zoneIndex,
+            int characterPaletteAddr,
+            int levelPalettesAddr,
+            int levelPalettesSize,
+            LevelResourcePlan resourcePlan,
+            int mapAddr,
+            int solidTileHeightsAddr,
+            int solidTileWidthsAddr,
+            int solidTilesAngleAddr,
+            List<ObjectSpawn> objectSpawns,
+            List<RingSpawn> ringSpawns,
+            RingSpriteSheet ringSpriteSheet,
+            int levelBoundariesAddr,
+            Palette characterPaletteOverride, boolean deferTerrain) throws IOException {
         super(zoneIndex);
         this.characterPaletteOverride = characterPaletteOverride;
         loadPalettes(rom, characterPaletteAddr, levelPalettesAddr, levelPalettesSize);
-        loadPatternsWithPlan(rom, resourcePlan);
-        loadSolidTiles(rom, solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr);
-        loadChunksWithPlan(rom, resourcePlan);
-        loadBlocksWithPlan(rom, resourcePlan);
-        loadMap(rom, mapAddr);
+        if (deferTerrain) {
+            var source = RomByteReader.fromRom(rom);
+            deferredPatterns = new PatternSource(source, 0, resourcePlan, true);
+            patterns = new Pattern[0];
+            deferTerrain(new TerrainSource(source, resourcePlan,
+                    0, 0, mapAddr, 0, 0, solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr));
+        } else {
+            loadPatternsWithPlan(rom, resourcePlan);
+            loadSolidTiles(rom, solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr);
+            loadChunksWithPlan(rom, resourcePlan);
+            loadBlocksWithPlan(rom, resourcePlan);
+            loadMap(rom, mapAddr);
+        }
         this.objects = List.copyOf(objectSpawns);
         this.rings = List.copyOf(ringSpawns);
         this.ringSpriteSheet = ringSpriteSheet;
         loadBoundaries(rom, levelBoundariesAddr);
+    }
+
+    List<com.openggf.level.resources.LoadOp> preparedTileDecodeOperations() {
+        if (deferredPatterns == null) throw new IllegalStateException("No prepared S2 tile decode");
+        return deferredPatterns.operations();
+    }
+
+    /** LoadZoneTiles (s2.asm:6471-6499) decodes tile patterns before its DMA waits. */
+    void materializeTitlePatterns() throws IOException {
+        var source = deferredPatterns;
+        if (source == null) throw new IllegalStateException("No prepared S2 tile decode");
+        try (var patternRom = Rom.fromReader(source.rom(), "S2 zone title patterns")) {
+            if (source.plan() == null) loadPatterns(patternRom, source.baseAddress(), source.publishGraphics());
+            else loadPatternsWithPlan(patternRom, source.plan());
+        } finally {
+            deferredPatterns = null;
+        }
+    }
+
+    private void deferTerrain(TerrainSource source) {
+        deferredTerrain = source;
+        terrainState = TerrainState.DEFERRED;
+        clearTerrain();
+    }
+
+    private void clearTerrain() {
+        chunks = new Chunk[0];
+        blocks = new Block[0];
+        solidTiles = new SolidTile[0];
+        chunkCount = 0;
+        blockCount = 0;
+        solidTileCount = 0;
+        map = null;
+    }
+
+    /** Level_TtlCard (s2.asm:4937-4945) loads maps and collision after LoadZoneTiles returns. */
+    void materializeTerrain() throws IOException {
+        if (terrainState == TerrainState.COMPLETE) return;
+        if (terrainState != TerrainState.DEFERRED) {
+            throw new IllegalStateException("Cannot resume S2 terrain in " + terrainState);
+        }
+        terrainState = TerrainState.DECODING;
+        var source = deferredTerrain;
+        try (Rom terrainRom = Rom.fromReader(source.rom(), "S2 level terrain")) {
+            loadSolidTiles(terrainRom, source.heights(), source.widths(), source.angles());
+            if (source.plan() != null) {
+                loadChunksWithPlan(terrainRom, source.plan());
+                loadBlocksWithPlan(terrainRom, source.plan());
+            } else {
+                loadChunks(terrainRom, source.chunks(), source.collision(), source.alternateCollision());
+                loadBlocks(terrainRom, source.blocks());
+            }
+            loadMap(terrainRom, source.map());
+        } catch (IOException | RuntimeException | Error failure) {
+            clearTerrain();
+            terrainState = TerrainState.FAILED;
+            throw failure;
+        } finally {
+            deferredTerrain = null;
+        }
+        terrainState = TerrainState.COMPLETE;
     }
 
     private void loadPalettes(Rom rom, int characterPaletteAddr, int levelPalettesAddr, int levelPalettesSize)

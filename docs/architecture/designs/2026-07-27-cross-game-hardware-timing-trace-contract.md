@@ -252,6 +252,35 @@ rewind; fail closed on restoring an in-flight continuation rather than inventing
 a second snapshot framework. Existing edge matching, strict comparisons and
 delivery gates remain in force.
 
+S2-family first-object cuts use the existing `initial_objects` phase kind.
+Successive, independently prepared operations in the same pass have different
+phase ordinals. A matching observation may service an interrupt at the current
+operation's boundary. It carries no slot, callback address, clock, RNG value or
+art identity. The production pass selects its callbacks and boundaries from its
+own state. The recorder must reject a proposed boundary if reaching it from the
+observed interrupt would cross a clock or RNG read. An interrupt inside an
+object callback therefore needs a qualified adjacent boundary or a real split
+of that operation.
+
+The S2-family callback fingerprint uses the canonical phase encoding and two
+ROM regions in order. The first is the two-byte `RunObject` indirect call.
+The second is the four-byte `Obj_Index` entry selected by that operation.
+The single recipe choice is 0 for a dispatch boundary or 1 for a prepared
+playable art publication. Both sides resolve the index entry independently
+from their own callback owner. The phase ordinal distinguishes repeated
+dispatches of the same operation.
+
+KiS2 `Level_FromCheckpoint` runs `RunObjects` before `BuildSprites` and
+`AniArt_Load`. [KiS2 disassembly at c336fede](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L5327-L5333)
+Its ARZ2 restart services
+routine zero inside the object pass before ten later `RandomNumber` calls.
+Assigning that service to the presentation phase crosses those reads. An EHZ2
+return instead interrupts the first playable's `KPLC_ConvertArtFromS3K` before
+`QueueDMATransfer`. [KiS2 conversion routine](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L41918-L41928)
+The recorder must preserve that
+order as well. Neither case authorizes replay to choose a slot or copy native
+art conversion progress.
+
 ### 2026-11-13 approved extension: unserviced VBlank (lost V-INT) admission
 
 On 2026-11-13 the owner, asked whether to extend this contract and re-record

@@ -953,6 +953,10 @@ abstract class AbstractRunChainTest {
                     "production did not publish a level-load receipt"));
         }
 
+        private java.util.Optional<RunLevelLoadTracker.Receipt> latestLoadReceiptAfter(long sourceGeneration) {
+            return levelLoads.latest().filter(receipt -> receipt.identity().loadGeneration() > sourceGeneration);
+        }
+
         private DestinationAdmissionReceipt requireAdmission(
                 List<TraceRunPlaybackCoordinator.Action> emitted,
                 int segmentIndex,
@@ -1425,6 +1429,7 @@ abstract class AbstractRunChainTest {
             activeReplaySegmentIndex = i;
             TraceRunSegmentDescriptor seg = descriptors.get(i);
             Object levelAtSegmentStart = GameServices.level().getCurrentLevel();
+            long sourceLoadGeneration = GameServices.level().getCompletedProductionLoadGeneration();
             TraceRunManifest.Transition exit = seg.exitBoundary();
             boolean last = (i == descriptors.size() - 1);
 
@@ -1850,6 +1855,8 @@ abstract class AbstractRunChainTest {
             } else if (entryMode == BoundaryEntryMode.LEVEL_LOAD) {
                 TraceRunSegmentDescriptor next = descriptors.get(i + 1);
                 RunLevelLoadTracker.Receipt[] observedLoad = {null};
+                record PreparedDestination(Object level, int movieRow) { }
+                PreparedDestination[] preparedDestination = {null};
                 // The source comparison segment closes when the run movie clock
                 // LEAVES the source segment's manifest-declared recorded coverage
                 // (bk2_frame_offset + trace_frame_count) -- exactly the predicate
@@ -1939,17 +1946,35 @@ abstract class AbstractRunChainTest {
                             }
                             latchSourceTailVblank(seg.segment(), rowBeingPlayed);
                             closeSourceArtWindow.run();
-                            if (isNewActiveLevelSegment(
-                                    next, levelAtSegmentStart)) {
-                                RunLevelLoadTracker.Receipt receipt =
-                                        runCoordinator.latestLoadReceipt();
-                                observedLoad[0] = receipt;
-                                probe.observeSignal(
-                                        new RunBoundarySignal.LevelLoaded(
-                                                playback.getCursorFrame(),
-                                                receipt.cause(),
-                                                receipt.identity()));
+                            if (isNewActiveLevelSegment(next, levelAtSegmentStart)) {
+                                var level = GameServices.level();
+                                Object destination = level.getCurrentLevel();
+                                if (timedGapRow && preparedDestination[0] == null
+                                        && com.openggf.level.NativeLevelLoadAccess.isPending(level)
+                                        && TraceRunReplayWalker.withinBoundaryWindow(
+                                                rowBeingPlayed, exit.modeChangeBk2Frame())) {
+                                    preparedDestination[0] = new PreparedDestination(destination, rowBeingPlayed);
+                                }
+                                runCoordinator.latestLoadReceiptAfter(sourceLoadGeneration).ifPresent(receipt -> {
+                                    var prepared = preparedDestination[0];
+                                    // The boundary's ROM edge begins the load. Release its observation
+                                    // only when that same destination has a completed production receipt.
+                                    boolean completedPreparedLoad = prepared != null
+                                            && prepared.level() == destination
+                                            && receipt.identity().loadGeneration() == sourceLoadGeneration + 1;
+                                    int boundaryFrame = completedPreparedLoad
+                                            ? prepared.movieRow() : playback.getCursorFrame();
+                                    observedLoad[0] = receipt;
+                                    probe.observeSignal(new RunBoundarySignal.LevelLoaded(
+                                            boundaryFrame, receipt.cause(), receipt.identity()));
+                                });
                             }
+                        }, currentFrame -> {
+                            var prepared = preparedDestination[0];
+                            var level = GameServices.level();
+                            return prepared != null && prepared.level() == level.getCurrentLevel()
+                                    && currentFrame < next.segment().bk2FrameOffset()
+                                    && com.openggf.level.NativeLevelLoadAccess.isPending(level);
                         });
                 // Normally already closed inside the boundary wait, the moment
                 // recorded coverage was exhausted; this covers a source whose

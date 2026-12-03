@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.IntPredicate;
 
 /**
  * Chained-driver core for multi-stage trace runs (spec: docs/architecture/designs/2026-07-18-multi-stage-trace-runs-design.md).
@@ -1644,7 +1645,19 @@ public final class TraceRunReplayWalker {
     public static BoundaryObservation awaitBoundary(
             BoundaryProbe probe, TraceRunManifest.Transition boundary,
             int maxSteps, Runnable stepOneFrame) {
+        return awaitBoundary(probe, boundary, maxSteps, stepOneFrame, frame -> false);
+    }
+
+    /**
+     * A caller that already observed a real level load within the observation
+     * window may keep driving that same continuation up to destination admission.
+     * The ordinary window and step cap still apply to the boundary signal itself.
+     */
+    public static BoundaryObservation awaitBoundary(
+            BoundaryProbe probe, TraceRunManifest.Transition boundary,
+            int maxSteps, Runnable stepOneFrame, IntPredicate retainsPreparedLoad) {
         probe.arm(boundary);
+        boolean levelLoad = boundaryEntryMode(boundary.entryKind()) == BoundaryEntryMode.LEVEL_LOAD;
         int steps = 0;
         while (true) {
             stepOneFrame.run();
@@ -1652,8 +1665,9 @@ public final class TraceRunReplayWalker {
             if (probe.latched()) {
                 return probe.observation();
             }
-            if (probe.currentBk2Frame()
-                    > boundary.modeChangeBk2Frame() + LATE_BOUNDARY_GRACE_FRAMES) {
+            int currentFrame = probe.currentBk2Frame();
+            if (currentFrame > boundary.modeChangeBk2Frame() + LATE_BOUNDARY_GRACE_FRAMES
+                    && !(levelLoad && retainsPreparedLoad.test(currentFrame))) {
                 return BoundaryObservation.NOT_OBSERVED;
             }
             if (steps >= maxSteps) {

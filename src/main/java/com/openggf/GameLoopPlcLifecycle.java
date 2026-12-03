@@ -63,7 +63,9 @@ final class GameLoopPlcLifecycle {
                 && GameLoopPlcLifecycle.updateTitleCardProvider(
                         frameContext, frame, titleCard, gameplayMode,
                         () -> { if (nativeTitleClockOwned) levelManager.advanceTitleCardVblankOnly(); });
-        if (com.openggf.level.NativeLevelLoadAccess.finishTitleScan(levelManager)) return new TitleLoadScan(true, false, false, false, null);
+        if (com.openggf.level.NativeLevelLoadAccess.finishTitleScan(levelManager)) {
+            return new TitleLoadScan(true, preparedByFrameStep, nativeTitleClockOwned, titleOnlyWaitServiced, frameContext);
+        }
 
         return new TitleLoadScan(false, preparedByFrameStep, nativeTitleClockOwned, titleOnlyWaitServiced, frameContext);
     }

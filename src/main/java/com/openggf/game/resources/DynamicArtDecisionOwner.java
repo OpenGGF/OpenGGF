@@ -56,6 +56,27 @@ public final class DynamicArtDecisionOwner {
         }
     }
 
+    /** Prepare the resolved ROM DPLC for publication by the owned initial callback. */
+    public Runnable prepareInitialSubmission(int mappingFrame) {
+        if (!lifecycle.isRunActive() && !queuedBank) return null;
+        var selected = renderer.dplcFrame(mappingFrame);
+        return new Runnable() {
+            private boolean committed;
+
+            @Override
+            public void run() {
+                if (committed) throw new IllegalStateException("Initial DMA publication already committed");
+                committed = true;
+                queueResidentArt(mappingFrame);
+                if (lifecycle.isRunActive()) {
+                    var update = lifecycle.observePlayerDplc(owner, mappingFrame, selected,
+                            DynamicArtLifecycleService.DecisionKind.NORMAL_OBJECT);
+                    if (!queuedBank) renderer.applyRuntimeArtUpdate(mappingFrame, update);
+                }
+            }
+        };
+    }
+
     public void prime(int mappingFrame) {
         queueResidentArt(mappingFrame);
         if (!lifecycle.isRunActive()) {
