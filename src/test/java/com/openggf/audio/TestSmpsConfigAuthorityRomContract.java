@@ -8,6 +8,7 @@ import com.openggf.audio.presentation.AudioPresentationSourceFactory;
 import com.openggf.audio.presentation.DecodedPcmCache;
 import com.openggf.audio.rewind.SmpsDriverSnapshot;
 import com.openggf.audio.rewind.SmpsSourceDescriptor;
+import com.openggf.audio.rewind.SmpsTrackSnapshot;
 import com.openggf.audio.session.OwnedSmpsAudioStream;
 import com.openggf.audio.session.SmpsDriverSessionConfiguration;
 import com.openggf.audio.session.SmpsPhysicalDevice;
@@ -189,9 +190,19 @@ class TestSmpsConfigAuthorityRomContract {
     @JsonIgnoreProperties({"smpsData", "dacData", "audioManager", "config"})
     private abstract static class RetainedDependencies {}
 
+    // The historical digests pin every field in the previous snapshot format.
+    // The S3K fidelity state extends that format independently of source ownership.
+    @JsonIgnoreProperties({"sustainFmFrequency", "s3kTlPointerInitialized"})
+    private abstract static class AddedS3kTrackState {}
+
+    static ObjectMapper historicalSnapshotMapper() {
+        return new ObjectMapper()
+                .addMixIn(SmpsDriverSnapshot.SequencerEntry.class, RetainedDependencies.class)
+                .addMixIn(SmpsTrackSnapshot.class, AddedS3kTrackState.class);
+    }
+
     private static final class Oracle implements ChipWriteObserver, SmpsDriverServiceObserver {
-        private final ObjectMapper json = new ObjectMapper().addMixIn(
-                SmpsDriverSnapshot.SequencerEntry.class, RetainedDependencies.class);
+        private final ObjectMapper json = historicalSnapshotMapper();
         private final MessageDigest pcm = digest();
         private final MessageDigest writes = digest();
         private final MessageDigest state = digest();
