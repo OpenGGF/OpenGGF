@@ -267,4 +267,13 @@ public class LevelLoadContext {
             checkpointTimerFrames = 0;
         }
     }
+
+    /** Seeds only an authored checkpoint placement when there is no live saved bank. */
+    void snapshotAuthoredCheckpoint(int x, int y, int post) {
+        snapshotCheckpoint(null);
+        hasCheckpoint = true;
+        checkpointX = x;
+        checkpointY = y;
+        checkpointIndex = post;
+    }
 }

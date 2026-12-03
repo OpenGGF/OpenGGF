@@ -213,9 +213,12 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
                 return true;
             }
             var queue = S3kRuntimeArtCoordinator.from(services).moduleQueue();
-            // Obj_SOZMiniboss (sonic3k.asm:157895-157906) queues Body and
-            // Sand together on the dispatch that starts its wake-up timer.
-            // Defer that dispatch if the bounded FIFO cannot hold both calls.
+            // Obj_SOZMiniboss (sonic3k.asm:157895-157906) starts the timer
+            // and queues Body and Sand unconditionally. This hold contains
+            // the standalone SOZ2 replay's missing Pachinko lightning shield.
+            // The ring deficit selects a different StarPost archive, which
+            // stalls the FIFO. Remove the hold once the predecessor supplies
+            // the shield and the matching archive retires.
             if (!queue.hasCapacityFor(2)
                     || physical.queuedArchiveCount() + 2 > KosinskiModuleQueue.CAPACITY) {
                 return false;

@@ -74,6 +74,11 @@ public class HczEndBossTurbine extends AbstractBossChild implements TouchRespons
     private static final int ANIM_SPEED_WIND_DOWN = 4;
     private static final int ANIM_SPEED_STOPPING = 8;
 
+    // HCZEndBossFan_SpinDownAnim starts with the delay limit and revolution
+    // count (sonic3k.asm:142315-142316).
+    private static final int SPIN_DOWN_DELAY_LIMIT = 7;
+    private static final int SPIN_DOWN_FINAL_REVOLUTIONS = 2;
+
     /** Continuous SFX refresh cadence used by other HCZ fans in-engine. */
     private static final int FAN_SFX_INTERVAL = 16;
 
@@ -253,8 +258,8 @@ public class HczEndBossTurbine extends AbstractBossChild implements TouchRespons
     }
 
     /**
-     * ROM routine 8: nearly stopped, collision cleared once fully wound down.
-     * Returns to WAIT when animation rate hits zero.
+     * ROM routine 8: decelerate with Animate_RawGetSlower. The second wrap
+     * at the delay limit clears collision and returns to WAIT.
      */
     private void updateStopping() {
         animCounter--;
@@ -262,22 +267,20 @@ public class HczEndBossTurbine extends AbstractBossChild implements TouchRespons
             return;
         }
 
-        animFrame++;
-        if (animFrame >= SPIN_FRAMES.length) {
-            animFrame = 0;
-            accelerationDelay++;
-            if (accelerationDelay >= 7) {
-                accelerationDelay = 7;
-                accelerationLoops++;
-                if (accelerationLoops >= 2) {
-                    collisionFlags = 0;
-                    routine = ROUTINE_WAIT;
-                    accelerationLoops = 0;
-                    return;
-                }
-            }
+        animFrame = (animFrame + 1) % SPIN_FRAMES.length;
+        int nextDelay = accelerationDelay + (animFrame == 0 ? 1 : 0);
+        // Animate_RawGetSlower publishes the timer even on the final wrap,
+        // but only retains the shorter frame delay between wraps
+        // (sonic3k.asm:177908-177942). HCZEndBossFan_ResetWait leaves the
+        // timer for the next spin-up (sonic3k.asm:141147-141150).
+        animCounter = nextDelay;
+        if (nextDelay < SPIN_DOWN_DELAY_LIMIT) {
+            accelerationDelay = nextDelay;
+        } else if (++accelerationLoops >= SPIN_DOWN_FINAL_REVOLUTIONS) {
+            collisionFlags = 0;
+            routine = ROUTINE_WAIT;
+            accelerationLoops = 0;
         }
-        animCounter = accelerationDelay;
     }
 
     // =========================================================================

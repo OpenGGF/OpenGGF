@@ -9,11 +9,13 @@ import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.StubObjectServices;
 import com.openggf.level.objects.boss.BossChildComponent;
+import com.openggf.sprites.playable.Knuckles;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -84,6 +86,54 @@ class TestS2MTZBossGraphRewind {
         boss.getState().y = 0x04A0;
         assertEquals(4, boss.getPriorityBucket(),
                 "y_pos $4A0 selects display list 4; a fixed list 3 is the fixBugs branch");
+    }
+
+    @Test
+    void laserPauseHoldsTheDisplayedBodyAndItsFloatPhase() {
+        var boss = MtzGraph.spawn(Harness.create().objectManager(), BOSS_SPAWN).boss();
+        writeBooleanField(boss, "initDispatchPending", false);
+        writeIntField(boss, "divePauseTimer", 1);
+        writeIntField(boss, "bossXFixed", 0x2BD0 << 16);
+        writeIntField(boss, "bossYFixed", 0x046C << 16);
+        writeIntField(boss, "sineCount", 0);
+        boss.getState().routine = 0x0E;
+        boss.getState().x = 0x2BD0;
+        boss.getState().y = 0x0468;
+
+        boss.updateBossLogic(1, new Knuckles("knuckles", (short) 0x2BD6, (short) 0x048B));
+
+        assertEquals(0x0468, boss.getY(), "the firing pause keeps the displayed body Y");
+        assertEquals(0, readIntField(boss, "sineCount"));
+        assertEquals(0, readIntField(boss, "divePauseTimer"));
+    }
+
+    @Test
+    void looseOrbPublishesNativeFacingWhenItsSettledFrameIsEmitted() {
+        Harness harness = Harness.create();
+        MtzGraph graph = MtzGraph.spawn(harness.objectManager(), BOSS_SPAWN);
+        Sonic2MTZBossInstance.MTZBossOrb orb = graph.orbs().get(3);
+        Knuckles player = new Knuckles("knuckles", (short) 0x2B10, (short) 0x047C);
+
+        // Obj53_BreakAway lands with the player to its right, so FaceLeader
+        // sets the render flip. The next break-animation frame is the
+        // settled $0B frame, whose Anim_Next publishes the clear status flip.
+        writeIntField(orb, "routine", 4);
+        writeIntField(orb, "currentX", 0x2AF0);
+        writeIntField(orb, "currentY", 0x04AB);
+        writeIntField(orb, "yVel", 0x0180);
+        writeIntField(orb, "animId", 2);
+        writeIntField(orb, "prevAnimId", 2);
+        writeIntField(orb, "animFrame", 17);
+
+        graph.boss().getState().lastUpdatedVIntRunCount = 1;
+        orb.update(1, player);
+        assertEquals(0x0B, readIntField(orb, "mappingFrame"));
+
+        graph.boss().getState().lastUpdatedVIntRunCount = 2;
+        orb.update(2, player);
+        graph.boss().getState().lastUpdatedVIntRunCount = 3;
+        orb.update(3, player);
+        assertEquals(0x2AEF, orb.getX(), "the loose orb's first odd-angle drift goes left");
     }
 
     @Test
@@ -317,7 +367,7 @@ class TestS2MTZBossGraphRewind {
                 @Override public ObjectManager objectManager() { return holder[0]; }
                 @Override public Camera camera() { return camera; }
                 @Override public GraphicsManager graphicsManager() { return GraphicsManager.getInstance(); }
-            };
+            }.withPlayerQuery(new ObjectPlayerQuery(() -> null, List::of));
             ObjectManager objectManager = new ObjectManager(
                     List.of(),
                     null,

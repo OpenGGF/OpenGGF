@@ -132,6 +132,9 @@ public class TestMegaChopperBadnikInstance {
         chopper.update(0, player);
         assertTrue(player.isControlLocked(), "capture precondition");
 
+        // loc_64DC marks every non-Start button held in Ctrl_1 before the first LevelLoop
+        // poll (sonic3k.asm:7905-7911), so that frame reports no press edge. Spend it neutral.
+        fixture.stepFrame(false, false, false, false, false);
         // Ctrl_1 presses are R, L, none, R, none, R. Only the first three presses change direction.
         for (int held : new int[] {8, 12, 4, 12, 4, 12}) {
             fixture.stepFrame(false, false, (held & 4) != 0, (held & 8) != 0, false);

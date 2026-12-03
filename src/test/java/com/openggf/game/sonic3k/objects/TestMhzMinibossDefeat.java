@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.GameServices;
 import com.openggf.game.rewind.RewindRegistry;
+import com.openggf.level.objects.NativeSstSlotAccess;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.level.objects.ObjectSpawn;
@@ -45,14 +46,17 @@ class TestMhzMinibossDefeat {
         boss.getState().y = (fixture.camera().getY() & 0xFFFF) + 80;
         boss.getState().yFixed = boss.getState().y << 16;
         boss.getState().hitCount = 1;
+        int bossSlot = boss.getSlotIndex();
         boss.onPlayerAttack(null, null);
         Set<ObjectInstance> explosions = new HashSet<>();
-        for (int frame = 0; frame < 64; frame++) {
+        for (int frame = 0; frame < 65; frame++) {
             manager.update(cameraX, fixture.sprite(), List.of(), frame + 1, false);
             manager.getActiveObjects().stream().filter(S3kBossExplosionChild.class::isInstance)
                     .forEach(explosions::add);
         }
-        assertTrue(boss.isDestroyed(), "the body hands off after its native 64-update wait");
+        assertTrue(boss.isDestroyed(), "the native 64-update wait starts after its installation dispatch");
+        assertInstanceOf(S3kBossDefeatSignpostFlow.class, NativeSstSlotAccess.currentOwner(manager, bossSlot),
+                "loc_757BA keeps EndSignControl in the miniboss's physical slot");
         assertEquals(22, explosions.size(), "first burst is immediate, then every three updates");
         assertTrue(manager.getActiveObjects().stream()
                 .anyMatch(MhzMinibossExplosionController.class::isInstance),
@@ -61,7 +65,7 @@ class TestMhzMinibossDefeat {
         var registry = new RewindRegistry();
         registry.register(manager.rewindSnapshottable());
         var snapshot = registry.capture();
-        for (int frame = 64; frame < 95; frame++) {
+        for (int frame = 65; frame < 95; frame++) {
             manager.update(cameraX, fixture.sprite(), List.of(), frame + 1, false);
             manager.getActiveObjects().stream().filter(S3kBossExplosionChild.class::isInstance)
                     .forEach(explosions::add);
@@ -73,7 +77,7 @@ class TestMhzMinibossDefeat {
         assertTrue(manager.getActiveObjects().stream()
                 .anyMatch(MhzMinibossExplosionController.class::isInstance),
                 "rewind recreates the controller after the boss has already retired");
-        for (int frame = 64; frame < 95; frame++) {
+        for (int frame = 65; frame < 95; frame++) {
             manager.update(cameraX, fixture.sprite(), List.of(), frame + 1, false);
         }
         assertFalse(manager.getActiveObjects().stream()

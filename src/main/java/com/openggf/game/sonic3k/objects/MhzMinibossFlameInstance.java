@@ -74,6 +74,8 @@ final class MhzMinibossFlameInstance extends AbstractObjectInstance
     private int mappingFrame;
     private int priorityBucket;
     private boolean flickerHidden;
+    private boolean drewOnPreviousDispatch;
+    private boolean visibleOnLastDraw;
 
     MhzMinibossFlameInstance(MhzMinibossInstance parent, int childIndex) {
         this(new ObjectSpawn(parent.getX(), parent.getY(), Sonic3kObjectIds.MHZ_MINIBOSS, 0, 0, false, 0),
@@ -108,8 +110,8 @@ final class MhzMinibossFlameInstance extends AbstractObjectInstance
 
     @Override
     public boolean isPersistent() {
-        // loc_757D6 / Child_DrawTouch_Sprite follow the parent's lifetime,
-        // including offscreen waits; only parent deletion retires the flame.
+        // The flame follows the parent during offscreen waits and retires
+        // on the parent's defeat mark, not by distance.
         return true;
     }
 
@@ -139,13 +141,30 @@ final class MhzMinibossFlameInstance extends AbstractObjectInstance
             setDestroyed(true);
             return;
         }
+        // On a skipped draw Render_Sprites leaves bit 7 unchanged
+        // (sonic3k.asm:36374-36378), so keep the preceding submitted bit.
+        if (drewOnPreviousDispatch) {
+            visibleOnLastDraw = isWithinSolidContactBounds();
+        }
         refreshFromParent();
-        // ROM loc_757D6 (sonic3k.asm:156173-156175): move.b (V_int_run_count+3),d0
-        // / btst #0,d0 / bne (skip draw). The thruster is drawn only on even frames
-        // so it visibly flickers on/off each frame; the engine previously drew it
-        // solid every frame.
         flickerHidden = (vIntRunCount & 1) != 0;
+        drewOnPreviousDispatch = visibleAndTouchable();
+        // loc_757D6 (sonic3k.asm:156166-156189) reads the previous render bit
+        // on every sixteenth interrupt and uses AllocateObject from the lowest slot.
+        if (drewOnPreviousDispatch && (vIntRunCount & 0x0F) == 0 && visibleOnLastDraw) {
+            spawnFreeChild(() -> new MhzMinibossLeafInstance(
+                    new ObjectSpawn(x, y, 0, 0, 0, false, y)));
+        }
+        // The even branch checks the parent's defeat bit after the leaf
+        // allocation. Both branches then mark this slot for its next dispatch
+        // (sonic3k.asm:156187-156198, 178144-178149).
+        if (parent.getState().defeated) {
+            parent = null;
+        }
     }
+
+    @Override public int getOnScreenHalfWidth() { return 0x0C; }
+    @Override public int getOnScreenHalfHeight() { return 0x0C; }
 
     private void refreshFromParent() {
         int parentFrame = Math.max(0, Math.min(parent.getMappingFrameForChildSprites(), RAW_MAPPING_FRAME.length - 1));

@@ -65,7 +65,10 @@ class TestS3kBonusTraceInitialSetup {
             assertEquals(capturedEntrySeed, GameServices.rng().getSeed(),
                     "first driven ordinary machine pass cannot overwrite the declared post-setup RNG seed");
         } else {
-            var trap = level.getObjectManager().activeObjectsOfType(PachinkoEnergyTrapObjectInstance.class).getFirst();
+            var traps = level.getObjectManager().activeObjectsOfType(PachinkoEnergyTrapObjectInstance.class);
+            assertEquals(1, traps.size(), "bonus admission retains the one native trap");
+            var trap = traps.getFirst();
+            assertEquals(5, trap.getSlotIndex(), "loc_6A8A reserves Dynamic_object_RAM+2 before placement");
             assertEquals(1, trap.getUpdateCount(), "native setup dispatches the injected trap exactly once");
             assertEquals(239, trap.getRiseDelayFrames(), "first native setup owns the unsigned F0 countdown decrement");
         }

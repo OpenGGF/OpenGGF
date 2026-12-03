@@ -426,3 +426,75 @@ records the bounded CNZ death-output witness and SOZ ROM-table/publication plus
 runtime restore/forward checks. These use the default fixture viewport/character;
 whole-route, donor/team breadth, native pixels and full-world lifecycle coverage
 remain inherited obligations. The shake owner change does not certify this act.
+
+## First Knuckles cutscene camera release (2026-12-01)
+
+`TestCutsceneKnucklesCnz2Instance#firstCutsceneReleaseWorkersAllocateAfterParentAndRunInSamePass`
+reaches the first Knuckles cutscene's final jump in a ROM-backed CNZ2 world
+with lower slots available. It checks that the three camera workers allocate
+in native order after Knuckles, update in the exit pass, and take their first
+whole-pixel maximum-X step on the fourth dispatch. The test restores the
+workers after Knuckles retires and repeats the boundary movement. The route,
+configuration breadth, and presentation gaps in this matrix remain open.
+The strict zone slice and release replay clear their cutscene camera
+frontiers. The remaining trace differences and full comparison gates
+are recorded in the [frontier log](../../../status/trace-frontier-log.md#2026-12-01--cnz-knuckles-cutscene-opens-the-camera-in-the-exit-pass).
+
+## Cutscene button range and slot lifetime (2026-12-01)
+
+`TestCnz2CutsceneButtonInstance` covers the unpressed subtype 4 button at the
+rear coarse-X boundary. It checks immediate removal from the object pass,
+release of its S3K slot, and recreation when the placement cursor returns.
+The pressed subtype 6 control checks that the button survives the first
+out-of-range pass and is deleted on the next dispatch even if the camera has
+already returned. The placement remains latched.
+`TestS3kCnz2CutsceneButtonGraphRewind` exercises the
+restored proximity and flash graph. These cases use the Sonic and Tails
+button variants. The matrix's broader configuration and presentation
+obligations still apply.
+
+## Cylinder retirement with a captured rider (2026-12-02)
+
+`TestS3kCnzDirectedTraversalHeadless#cnzCylinderRangeRetirementLeavesNativeSidekickCaptureOnTheSamePass`
+uses the real object manager to carry a prior standing bit into an
+offscreen capture. It checks that the cylinder leaves the object manager
+while Tails retains the grounded, CPU-allowed object-control state written
+on that pass. Existing cylinder and rider rewind tests cover ordinary
+cleanup and restoration. The CNZ zone slice exercises this boundary on
+the recorded Sonic and Tails route.
+
+## Post-title camera minimum — 2026-12-02
+
+The Act 2 size workers advance max X and both vertical bounds while the
+live minimum X stays at the carried arena edge. The
+`cnzPostTransitionStartsRomAct2LevelSizeGradualAfterTitleCardHandoff`
+check in `TestS3kCnzAct1EventFlow` observes the end-of-title handoff,
+the first whole-pixel max-X step and the same updates after restoring a
+fractional checkpoint. The maintained 14 completion cases pass with
+the camera change alone. The existing cold-route gaps still apply.
+
+## Cylinder rider contact with the invisible block — 2026-12-02
+
+`TestS3kCnzDirectedTraversalHeadless#cnzInvisibleBlockSeparatesCylinderHeldTailsButRejectsBit7Control`
+uses the native CNZ2 block placement and the production solid checkpoint.
+It verifies that positive control admits the grounded side separation and
+publishes push while Tails retains control and stays grounded. With bit 7
+set the same overlap leaves his position and push state alone. The
+directed traversal, invisible-block and hurt-variant checks cover the
+affected local contact rules. Cold route gaps remain in the act matrix.
+
+## End-boss magnetic fields — 2026-12-02
+
+`TestS3kCnzEndBossGraphRewind` covers both boss-owned fields and the
+four arm-owned fields. It verifies the subtype setup delay, the collision
+centre and Lightning Shield reaction, retirement on the owning parent's
+signal and out-of-place rewind of the exact graph. Partial allocation
+cases preserve their original slots across rewind and keep missing
+fields absent. The child and defeat checks cover the gravity-machine
+sound and the angle updates across charging, retirement and realignment.
+
+The held standalone Sonic and Tails replay reaches the second arm's
+field at f34548, with the same rebound velocity as the native movie.
+The next difference is Sonic's horizontal speed after boss defeat at
+f34741. This qualifies the measured contact and graph lifecycle. The
+broader encounter and presentation obligations in this matrix remain open.

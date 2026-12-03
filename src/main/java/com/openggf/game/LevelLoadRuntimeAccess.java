@@ -39,4 +39,8 @@ public final class LevelLoadRuntimeAccess {
     public static WorldSession requireWorld(LevelLoadContext context) {
         return Objects.requireNonNull(context.runtimeWorld, "Load attempt requires an explicit world");
     }
+
+    public static void snapshotAuthoredCheckpoint(LevelLoadContext context, int x, int y, int post) {
+        context.snapshotAuthoredCheckpoint(x, y, post);
+    }
 }

@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.stream.Stream;
@@ -96,6 +97,29 @@ class TestMainDeathVerticalWrap {
         sprites.update(input);
 
         assertEquals(0x0FF9, tails.getCentreY(), "loc_1388C wraps the following control tick");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"s2,sonic", "s2,tails", "s3k,sonic", "s3k,tails", "s3k,knuckles"})
+    void killAllowsScrollUntilTheFirstDeadPlayerDispatch(String game, String character) {
+        var player = boot(new Case(game, character, 0, true));
+        var camera = GameServices.camera();
+        camera.setFocusedSprite(player);
+        camera.setX((short) 0x200);
+        camera.setMaxX((short) 0x1000);
+        player.setCentreX((short) (0x200 + 164));
+        player.setCentreY((short) (camera.getY() + 96));
+
+        assertTrue(player.applyCrushDeath());
+        camera.updatePosition();
+        assertEquals(0x204, camera.getX(), "the kill pass still scrolls");
+
+        var movement = new PlayableSpriteMovement(player, null, GameServices.gameState());
+        movement.handleMovement(false, false, false, false, false, false, false, false);
+        assertTrue(camera.getFrozen(), "the dead player routine owns the scroll lock");
+        player.setCentreX((short) (0x204 + 164));
+        camera.updatePosition();
+        assertEquals(0x204, camera.getX());
     }
 
     private void checkRawDeathMotion(Case row, boolean rosterDispatch) {

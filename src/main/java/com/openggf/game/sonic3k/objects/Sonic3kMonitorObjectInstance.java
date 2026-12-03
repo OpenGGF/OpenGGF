@@ -38,6 +38,7 @@ import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.sprites.playable.SuperStateController;
@@ -422,21 +423,23 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
      */
     @Override
     protected void applyPowerup(PlayableEntity playerEntity) {
-        awardContents(type, playerEntity, services());
+        awardContents(type, playerEntity, services(), posX());
     }
 
-    private static void awardContents(MonitorType type, PlayableEntity playerEntity, ObjectServices services) {
+    private static void awardContents(MonitorType type, PlayableEntity playerEntity, ObjectServices services,
+                                      int sourceX) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         switch (type) {
             case EGGMAN, EGGMAN_2 -> {
-                // Eggman monitor hurts the player
-                // ROM: calls HurtCharacter — checks invincibility first
-                if (player.getInvincibleFrames() <= 0 && player.getInvulnerableFrames() <= 0) {
-                    // ROM: Hurt_Sidekick - CPU Tails only gets knockback, no ring scatter or death
+                // Monitor_Give_Eggman (sonic3k.asm:40808-40810) dispatches this effect.
+                // sub_24280 (sonic3k.asm:49245-49262) gates damage before subtracting
+                // the current 8:8 y_vel from the full 16:16 y_pos.
+                if (!player.getInvulnerable()) {
+                    NativePositionOps.addYPos16_16(player, -(player.getYSpeed() << 8));
                     if (player.isCpuControlled()) {
-                        player.applyHurt(player.getCentreX());
+                        player.applyHurt(sourceX);
                     } else {
-                        player.applyHurtOrDeath(player.getCentreX(), false, player.getRingCount() > 0);
+                        player.applyHurtOrDeath(sourceX, false, player.getRingCount() > 0);
                     }
                 }
             }
@@ -944,7 +947,7 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
 
         @Override
         protected void applyPowerup(PlayableEntity player) {
-            awardContents(type, player, services());
+            awardContents(type, player, services(), getX());
         }
 
         @Override

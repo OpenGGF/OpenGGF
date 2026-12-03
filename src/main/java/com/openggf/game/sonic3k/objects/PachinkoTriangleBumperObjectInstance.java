@@ -80,6 +80,13 @@ public class PachinkoTriangleBumperObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean bypassesOffscreenSolidGate() {
+        // loc_49ADA (sonic3k.asm:96306-96311) calls SolidObjectFull2.
+        // Its P2 entry reaches SolidObject_cont without a render-bit check.
+        return true;
+    }
+
+    @Override
     public void onSolidContact(PlayableEntity playerEntity, SolidContact contact, int frameCounter) {
         if (!(playerEntity instanceof AbstractPlayableSprite player)) {
             return;
@@ -120,6 +127,18 @@ public class PachinkoTriangleBumperObjectInstance extends AbstractObjectInstance
         } catch (Exception e) {
             // Keep gameplay logic independent from audio state.
         }
+    }
+
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        return true;
+    }
+
+    @Override
+    public boolean isCustomOutOfRange(int cameraX) {
+        // loc_49B22 (sonic3k.asm:96333-96349) runs after this object's
+        // contact and animation dispatch, and clears the placement latch.
+        return PachinkoVerticalBand.isOutsideBand(this, tryServices());
     }
 
     @Override

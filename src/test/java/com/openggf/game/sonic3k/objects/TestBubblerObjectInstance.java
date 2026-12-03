@@ -3,7 +3,10 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.game.GameRng;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.PlayableEntity;
+import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.WaterSystem;
+import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.StubObjectServices;
@@ -15,6 +18,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestBubblerObjectInstance {
 
@@ -47,6 +51,94 @@ class TestBubblerObjectInstance {
 
         assertNotEquals(seed, services.rng().getSeed(),
                 "SetUp_ObjAttributes render_flags=$84 makes the first maker dispatch production-eligible");
+    }
+
+    @Test
+    void makerAllocatesThenDrawsPositionAndSubtypeFromOneStream() {
+        MakerHarness harness = makerHarness(0x12345678L);
+        GameRng expected = new GameRng(GameRng.Flavour.S3K, 0x12345678L);
+        BubblerObjectInstance maker = makerAt(harness, 160);
+
+        maker.update(0, null);
+
+        int type;
+        do {
+            type = expected.nextWord();
+        } while ((type & 7) >= 6);
+        expected.nextWord();
+        int x = 160 + (expected.nextWord() & 0x0F) - 8;
+        expected.nextWord();
+        if ((type & 7) == 0) {
+            expected.nextWord();
+        }
+        var bubble = harness.manager().activeObjectsOfType(BubblerObjectInstance.class).iterator().next();
+        assertEquals(x, bubble.getSpawn().x());
+        assertEquals(expected.getSeed(), harness.services().rng().getSeed());
+    }
+
+    @Test
+    void makerKeepsProducingWithinItsSixteenPixelRenderWidth() {
+        MakerHarness harness = makerHarness(0x12345678L);
+        BubblerObjectInstance maker = makerAt(harness, 335);
+        for (int pass = 0; pass < 700; pass++) maker.update(pass, null);
+        long afterFirstBurst = harness.services().rng().getSeed();
+        for (int pass = 700; pass < 1200; pass++) maker.update(pass, null);
+        assertNotEquals(afterFirstBurst, harness.services().rng().getSeed(),
+                "Render_Sprites keeps width_pixels=$10 makers visible at the right edge");
+    }
+
+    @Test
+    void makerLeavingTheWindowClearsItsRespawnBit() {
+        MakerHarness harness = makerHarness(0x12345678L);
+        BubblerObjectInstance maker = makerAt(harness, 0x1000);
+        maker.update(0, null);
+        assertTrue(maker.isDestroyed());
+        assertTrue(maker.isDestroyedRespawnable(), "loc_2FB7E");
+    }
+
+    @Test
+    void risingBubbleIsDeletedBelowTheZeroHeightRenderBound() {
+        MakerHarness harness = makerHarness(0x12345678L);
+        BubblerObjectInstance bubble =
+                new BubblerObjectInstance(new ObjectSpawn(160, 224 + 8, 0x54, 0, 0, false, 0));
+        bubble.setServices(harness.services());
+        bubble.update(0, null);
+        assertTrue(bubble.isDestroyed());
+    }
+
+    private record MakerHarness(TestObjectServices services, ObjectManager manager) { }
+
+    private static MakerHarness makerHarness(long seed) {
+        AbstractObjectInstance.resetCameraBoundsForTests();
+        WaterSystem water = new WaterSystem() {
+            @Override
+            public boolean hasWater(int zoneId, int actId) {
+                return true;
+            }
+
+            @Override
+            public int getWaterLevelY(int zoneId, int actId) {
+                return 0x0020;
+            }
+        };
+        TestObjectServices services = new TestObjectServices() {
+            @Override
+            public WaterSystem waterSystem() {
+                return water;
+            }
+        };
+        services.withRng(new GameRng(GameRng.Flavour.S3K, seed));
+        ObjectManager manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0, null, null,
+                GraphicsManager.getInstance(), null, services);
+        services.withDirectObjectManager(manager);
+        return new MakerHarness(services, manager);
+    }
+
+    private static BubblerObjectInstance makerAt(MakerHarness harness, int x) {
+        BubblerObjectInstance maker =
+                new BubblerObjectInstance(new ObjectSpawn(x, 112, 0x54, 0x80, 0, false, 0));
+        maker.setServices(harness.services());
+        return maker;
     }
 
     @Test

@@ -1914,9 +1914,19 @@ public class SidekickCpuController {
         }
         diagnosticCtrl2HeldLatch = controller2Held & MANUAL_HELD_MASK;
         diagnosticCtrl2PressedLatch = controller2Logical & MANUAL_HELD_MASK;
-        refreshPanicDiagnosticInputBeforeDespawn();
+        boolean usesSpawningMarker = respawnStrategy instanceof TailsRespawnStrategy
+                && !usesS3kCatchUpMarker();
+        if (!usesSpawningMarker) {
+            refreshPanicDiagnosticInputBeforeDespawn();
+        }
         if (checkDespawn()) {
-            return;
+            if (!usesSpawningMarker) {
+                return;
+            }
+            // TailsCPU_Panic resumes after TailsCPU_CheckDespawn (s2.asm:39458-39482).
+            // TailsCPU_Despawn has already written the marker position and Fly
+            // animation (s2.asm:39397-39405), so use them for the panic input.
+            sidekick.setAnimationId(flyAnimId);
         }
         if (controlCounter != 0) {
             applyManualControl();
@@ -2445,7 +2455,7 @@ public class SidekickCpuController {
      * ROM {@code Tails_Catch_Up_Flying} (sonic3k.asm:26514). Entered when
      * {@code Tails_CPU_routine == 2}. Waits on either (a) the sidekick's Ctrl_2
      * A/B/C/START press, or (b) a 64-frame gate firing while Sonic's
-     * object_control sign bit is clear and Sonic is not super. On trigger, teleports Tails to
+     * object_control sign bit and prevent-respawn status bit are clear. On trigger, teleports Tails to
      * (Sonic.x, Sonic.y - 0xC0), sets routine = 4, and enters flight AI.
      */
     private void updateCatchUpFlight() {
@@ -2464,11 +2474,11 @@ public class SidekickCpuController {
         if ((controller2Logical & (AbstractPlayableSprite.INPUT_JUMP | INPUT_START)) != 0) {
             trigger = true;
         } else {
-            // ROM checks Sonic's object_control with `bmi`, so only bit 7 suppresses
-            // the 64-frame catch-up warp (sonic3k.asm:26518-26528).
+            // Tails_Catch_Up_Flying (sonic3k.asm:26514-26528) checks bit 7
+            // of both object_control and the leader's status byte.
             if ((catchUpFrameCounter & 0x3F) == 0
                     && (!leader.isObjectControlled() || leader.isObjectControlAllowsCpu())
-                    && !leader.isSuperSonic()) {
+                    && !leader.isPreventTailsRespawn()) {
                 trigger = true;
             }
         }

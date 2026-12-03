@@ -71,7 +71,7 @@ public class BubblerObjectInstance extends AbstractObjectInstance implements Rew
     private static final int BUBBLE_RISE_VELOCITY = -0x88;
     private static final int COLLISION_X_RANGE = 0x10;
     private static final int COLLISION_Y_RANGE = 0x10;
-    private static final int ON_SCREEN_MARGIN = 0x10;
+    private static final int WIDTH_PIXELS = 0x10;
     private static final ObjectPlayerParticipationPolicy PLAYER_PARTICIPATION =
             ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED;
 
@@ -188,105 +188,95 @@ public class BubblerObjectInstance extends AbstractObjectInstance implements Rew
         posY16 += BUBBLE_RISE_VELOCITY << 8;
         y = posY16 >> 16;
 
-        if (!isOnScreen(ON_SCREEN_MARGIN)) {
+        if (!isWithinRenderSpriteBounds(WIDTH_PIXELS, 0)) {
             setDestroyed(true);
         }
     }
 
     private void updateDisplay() {
         animateSprite();
-        if (!isOnScreen(ON_SCREEN_MARGIN)) {
+        if (!isWithinRenderSpriteBounds(WIDTH_PIXELS, 0)) {
             setDestroyed(true);
         }
     }
 
+    /** loc_2FA50-loc_2FB7E (sonic3k.asm:64588-64686). */
     private void updateMaker(boolean initializedThisFrame) {
         updateMakerVisibility();
-
-        if (!isInRange()) {
-            setDestroyed(true);
-            return;
-        }
-
-        if (!makerVisible) {
-            return;
-        }
-
         if (productionFlags != 0) {
-            delayCounter--;
-            if (delayCounter >= 0) {
-                animateSprite();
-                return;
+            if (--delayCounter < 0) {
+                emitBubble();
             }
-        } else {
+            animateSprite();
+        } else if (makerVisible && (initializedThisFrame || isWithinRenderSpriteBounds(WIDTH_PIXELS, 0))) {
             // SetUp_ObjAttributes writes render_flags=$84 before the ROM branches
             // directly into loc_2FA50, so the initialization dispatch observes
             // the maker as on-screen until Render_Sprites refreshes the flag.
-            if (!initializedThisFrame && !isOnScreen()) {
-                return;
+            if (--delayCounter < 0) {
+                beginProduction();
+                emitBubble();
             }
-
-            delayCounter--;
-            if (delayCounter >= 0) {
-                animateSprite();
-                return;
-            }
-
-            productionFlags = 1;
-
-            int rng;
-            do {
-                rng = romRng().nextWord();
-            } while ((rng & 7) >= 6);
-
-            typeCounter = rng & 7;
-            typeTableOffset = rng & 0x0C;
-
-            spawnTimer--;
-            if (spawnTimer < 0) {
-                spawnTimer = spawnTimerReset;
-                productionFlags |= 0x80;
-            }
+            animateSprite();
         }
+        if (!isInRange()) {
+            // loc_2FB7E clears the respawn bit before deleting the maker.
+            setDestroyedByOffscreen();
+        }
+    }
 
-        spawnBubbleChild();
+    private void beginProduction() {
+        productionFlags = 1;
+        int random;
+        do {
+            random = romRng().nextWord();
+        } while ((random & 7) >= 6);
+        typeCounter = random & 7;
+        typeTableOffset = random & 0x0C;
+        if (--spawnTimer < 0) {
+            spawnTimer = spawnTimerReset;
+            productionFlags |= 0x80;
+        }
+    }
 
-        typeCounter--;
-        if (typeCounter < 0) {
+    private void emitBubble() {
+        delayCounter = romRng().nextWord() & 0x1F;
+        var objectManager = services().objectManager();
+        if (objectManager != null) {
+            // AllocateObject precedes the position and subtype draws.
+            objectManager.createDynamicObjectWithReservedSlot(() -> {
+                int spawnX = originalX + (romRng().nextWord() & 0x0F) - 8;
+                return new BubblerObjectInstance(
+                        new ObjectSpawn(spawnX, originalY, spawn.objectId(), nextBubbleSubtype(), 0, false, 0));
+            });
+        }
+        if (--typeCounter < 0) {
             delayCounter += (romRng().nextWord() & 0x7F) + 0x80;
             productionFlags = 0;
         }
+    }
 
-        animateSprite();
+    /** Only a bit-7 burst can turn one of its bubbles into the large one. */
+    private int nextBubbleSubtype() {
+        int subtype = BUBBLE_TYPE_TABLE[typeTableOffset + typeCounter];
+        if ((productionFlags & 0x80) == 0) {
+            return subtype;
+        }
+        if ((romRng().nextWord() & 3) == 0) {
+            if ((productionFlags & 0x40) != 0) {
+                return subtype;
+            }
+            productionFlags |= 0x40;
+            subtype = 2;
+        }
+        if (typeCounter == 0 && (productionFlags & 0x40) == 0) {
+            productionFlags |= 0x40;
+            subtype = 2;
+        }
+        return subtype;
     }
 
     private void updateMakerVisibility() {
         makerVisible = waterLevelY() < originalY;
-    }
-
-    private void spawnBubbleChild() {
-        GameRng rng = romRng();
-        delayCounter = rng.nextWord() & 0x1F;
-
-        int tableIndex = typeTableOffset + typeCounter;
-        int bubbleSubtype = (tableIndex >= 0 && tableIndex < BUBBLE_TYPE_TABLE.length)
-                ? BUBBLE_TYPE_TABLE[tableIndex]
-                : 0;
-
-        if ((productionFlags & 0x80) != 0) {
-            if (((rng.nextWord() & 0x03) == 0 || typeCounter == 0) && (productionFlags & 0x40) == 0) {
-                productionFlags |= 0x40;
-                bubbleSubtype = 2;
-            }
-        } else if (typeCounter == 0 && (productionFlags & 0x40) == 0) {
-            productionFlags |= 0x40;
-            bubbleSubtype = 2;
-        }
-
-        int spawnX = originalX + (rng.nextWord() & 0x0F) - 8;
-        final int childSubtype = bubbleSubtype;
-        spawnChild(() -> new BubblerObjectInstance(
-                new ObjectSpawn(spawnX, originalY, spawn.objectId(), childSubtype, 0, false, 0)));
     }
 
     private boolean tryCollect(AbstractPlayableSprite player) {

@@ -174,6 +174,23 @@ class TestS3kCanonicalEntryLifecycle {
         replayTwice(fixture, row);
     }
 
+    @Test
+    void hcz1KnucklesSetupDispatchStartsAtTheSecondGlideDropMapping() {
+        var row = new Entry(new Act("HCZ1", 1, 0), "knuckles", WidescreenAspect.NATIVE_4_3, "off");
+        var fixture = boot(row);
+
+        assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+        fixture.stepIdleFrames(1);
+
+        // loc_6834 seeds anim=prev_anim=$21 and anim_frame=1 (sonic3k.asm:8164-8177).
+        // Animate_Knuckles reads that cursor on the first LevelLoop pass (33069-33102).
+        var knuckles = fixture.sprite();
+        assertTrue(knuckles.getAir());
+        assertEquals(0x21, knuckles.getAnimationId());
+        assertEquals(0xCB, knuckles.getMappingFrame());
+        assertEquals(2, knuckles.getAnimationFrameIndex());
+    }
+
     @ParameterizedTest(name = "CNZ1 native NPC with configured solo Sonic {0}")
     @MethodSource("cnzSoloCarrierConfigurations")
     void cnzSoloCarrierHasNativeArtAndOwnershipUnderEveryPresetAndDonor(Entry row) throws Exception {

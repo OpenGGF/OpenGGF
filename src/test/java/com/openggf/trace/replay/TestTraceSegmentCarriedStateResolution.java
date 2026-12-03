@@ -48,15 +48,16 @@ class TestTraceSegmentCarriedStateResolution {
     }
 
     @Test
-    void s2FamilyReturnImportsTheRecordedDestinationRings() throws Exception {
+    void s2FamilyReturnResolvesEmeraldsAndTheRecordedReturnRings() throws Exception {
         for (String[] entry : new String[][] {
                 {"kis2", "kis2-full-run-all-emeralds", "seg2_ehz1", "65"},
                 {"s2", "s2-sonic-tails-complete-emeralds", "seg2_ehz1", "0"}}) {
             Path dir = TraceFixtureRoot.resolve(Path.of("src/test/resources/traces",
                     entry[0], "runs", entry[1], entry[2]));
             TraceMetadata meta = TraceMetadata.load(dir.resolve("metadata.json"));
-            assertEquals(Integer.valueOf(entry[3]),
-                    TraceSegmentCarriedStateImport.resolve(dir, meta).ringCount(), entry[1]);
+            var carried = TraceSegmentCarriedStateImport.resolve(dir, meta);
+            assertEquals(Integer.parseInt(entry[3]), carried.ringCount(), entry[1]);
+            assertEquals(1, carried.chaosEmeraldCount(), entry[1]);
         }
     }
 

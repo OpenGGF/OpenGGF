@@ -5434,7 +5434,7 @@ class TestBuildToolingGuard {
         String stripped = stripComments(source);
         int methodStart = stripped.indexOf("public static TraceExecutionPhase phaseForReplay(");
         int methodEnd = stripped.indexOf(
-                "private static boolean isSidekickAnimationHeldAfterRawTransition(",
+                "private static boolean isSonic3kMissingCpuExecutionLagRow(",
                 methodStart);
         if (methodStart < 0 || methodEnd < 0) {
             return List.of(relative + " - could not locate phaseForReplay");

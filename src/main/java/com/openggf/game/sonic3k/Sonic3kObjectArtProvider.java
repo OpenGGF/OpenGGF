@@ -1938,6 +1938,11 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
                     new EnemyKosEntry(Sonic3kConstants.ART_KOSM_FIREWORM_SEGMENTS_ADDR, 0x512),
                     new EnemyKosEntry(Sonic3kConstants.ART_KOSM_IWAMODOKI_ADDR, 0x530),
                     new EnemyKosEntry(Sonic3kConstants.ART_KOSM_TOXOMISTER_ADDR, 0x562));
+            // LoadEnemyArt loc_2F798 remaps the $16 zone to PLCKosM_Pachinko
+            // (sonic3k.asm:64321-64350, 64383-64384, 64482-64484).
+            case Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ -> List.of(new EnemyKosEntry(
+                    Sonic3kConstants.ART_KOSM_TELEPORTER_ADDR,
+                    Sonic3kConstants.ARTTILE_HPZ_TELEPORTER, true));
             // Offs_LoadEnemyArt -> PLCKosM_SSZ, also restored by loc_91570.
             // This is physical residency, independent of the prepared standalone sheet.
             case Sonic3kZoneIds.ZONE_SSZ -> List.of(new EnemyKosEntry(

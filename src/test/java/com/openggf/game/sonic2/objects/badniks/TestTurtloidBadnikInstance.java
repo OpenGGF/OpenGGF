@@ -7,11 +7,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import com.openggf.level.LevelManager;
+import com.openggf.level.ParallaxManager;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.StubObjectServices;
 import com.openggf.level.objects.TouchActorContextPolicy;
 import com.openggf.level.objects.TouchAttackBouncePolicy;
 import com.openggf.level.objects.TouchCategoryDecodeMode;
@@ -153,6 +155,32 @@ public class TestTurtloidBadnikInstance {
     }
 
     @Test
+    void initializesItsChildrenBeforeMovingAndPreservesXFractionAfterShooting() throws Exception {
+        ParallaxManager parallax = mock(ParallaxManager.class);
+        var services = new StubObjectServices() {
+            @Override public ParallaxManager parallaxManager() { return parallax; }
+        }.withIsolatedObjectManager();
+        var base = ObjectConstructionContext.construct(services,
+                () -> new TurtloidBadnikInstance(
+                        new ObjectSpawn(0x0200, 0x0100, Sonic2ObjectIds.TURTLOID, 0x18, 0, false, 0)));
+        base.setServices(services);
+
+        base.update(1, null);
+        assertEquals(0x0200, base.getX());
+        assertFalse(base.isSolidFor(null));
+        assertEquals(2, services.objectManager().getActiveObjects().size());
+
+        base.update(2, null);
+        assertEquals(0x01FF, base.getX());
+        assertTrue(base.isSolidFor(null));
+
+        setEnumField(base, "state", "SHOOTING");
+        setIntField(base, "timer", 0);
+        base.update(3, null);
+        assertEquals(0x01FF, base.getX());
+    }
+
+    @Test
     public void baseUsesPlatformObjectTopOnlySolidity() {
         TurtloidBadnikInstance base = createTurtloidBaseWithServices();
 
@@ -214,11 +242,11 @@ public class TestTurtloidBadnikInstance {
         when(services.renderManager()).thenReturn(renderManager);
         shot.setServices(services);
         assertEquals(4, shot.getOnScreenHalfWidth());
+        shot.restoreRewindState(shot.captureRewindState().withRenderFlagOnScreen(true, false));
         shot.update(0, null);
         assertEquals(0x14B, shot.getX());
         shot.appendRenderCommands(List.of());
         verify(renderManager, never()).getRenderer(Sonic2ObjectArtKeys.TURTLOID);
-        shot.restoreRewindState(shot.captureRewindState().withRenderFlagOnScreen(true, false));
         shot.update(1, null);
         assertEquals(0x14A, shot.getX());
         assertFalse(shot.isDestroyed());

@@ -1007,6 +1007,34 @@ Persistent values such as `V_int_run_count` may depend on power-on history
 that a segment trace does not replay. The trace may seed such a value once at
 a structural segment boundary. The engine then advances it natively.
 
+For standalone S1, S2 and S3K level replay with a validated run-manifest
+segment and its original power-on BK2, reconstruct the high word when the
+existing row-zero clock records only the low word. The manifest offset
+`F` is the zero-based input row. The recorder arms after `F` completed
+frames, and samples physics row zero after applying input row `F`, at
+completed frame `F + 1`. Use `F + 1` as the inclusive bound on the sampled
+counter, then subtract one for the existing pre-row-zero engine base.
+
+`VBlank_Exit` (sonic.asm:684-687), `VintRet` (s2.asm:507-510)
+and `VInt_Done` (sonic3k.asm:558-561) advance their longword counters
+once per serviced V-blank. At power-on the counter starts at zero.
+Each movie frame can generate at most one V-blank, putting the total
+number of services at or below the number of completed frames.
+For recorded low word `L`,
+choose the largest nonnegative value at most `F + 1` congruent to
+`L` modulo 65,536. If `L > F + 1` there is no such value and replay
+rejects the derivation.
+
+This reconstruction assumes the power-on epoch remains continuous and is
+less than one low-word wrap behind the movie. A soft reset that restarts the
+counter, a restored savestate, or at least a whole wrap of unserviced
+V-blanks would break the inference. A saved-state or save-RAM movie, a
+recorded reset or later Power action before the row-zero sample, and
+a missing or unmatched manifest offset all leave the existing base in use.
+A full recorded clock also keeps its existing path. Run-chain startup and
+handoffs retain their existing clock ownership. Only the row-zero clock
+and the movie's structural position participate in the reconstruction.
+
 The same rule applies to hardware-work identity when a standalone segment
 begins after earlier work in its captured structural run. Before the first
 production submission of a kind, the timing schedule may establish that

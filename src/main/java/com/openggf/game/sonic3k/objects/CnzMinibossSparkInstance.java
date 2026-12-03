@@ -57,7 +57,8 @@ public final class CnzMinibossSparkInstance extends AbstractObjectInstance
     private int mappingFrame;
     private int rawAnimPairIndex;
     private int rawAnimTimer;
-    private boolean firstAnimationTick = true;
+    private boolean setup = true;
+    private boolean touchPublished;
 
     public CnzMinibossSparkInstance(ObjectSpawn spawn) {
         super(spawn, "CNZMinibossSpark");
@@ -78,12 +79,19 @@ public final class CnzMinibossSparkInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
+        // Obj_CNZMinibossSparks (sonic3k.asm:145393-145403) installs
+        // its script and returns before DrawTouch.
+        if (setup) {
+            setup = false;
+            return;
+        }
         if (boss != null && (boss.isDefeatedForChild() || !boss.isOpenForTopHit())) {
             setDestroyed(true);
             return;
         }
         refreshChildPosition();
         animateRawMultiDelay();
+        touchPublished = true;
     }
 
     private void refreshChildPosition() {
@@ -98,7 +106,12 @@ public final class CnzMinibossSparkInstance extends AbstractObjectInstance
     @Override
     public int getCollisionFlags() {
         // ObjDat3_CNZMinibossSpark collision byte is $92 (sonic3k.asm:145730-145733).
-        return isDestroyed() ? 0 : COLLISION_FLAGS;
+        return isDestroyed() || setup ? 0 : COLLISION_FLAGS;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return touchPublished;
     }
 
     @Override
@@ -113,6 +126,9 @@ public final class CnzMinibossSparkInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (!touchPublished) {
+            return;
+        }
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.CNZ_MINIBOSS);
         if (renderer == null) {
             return;
@@ -132,10 +148,6 @@ public final class CnzMinibossSparkInstance extends AbstractObjectInstance
     }
 
     private void animateRawMultiDelay() {
-        if (firstAnimationTick) {
-            firstAnimationTick = false;
-            return;
-        }
         rawAnimTimer--;
         if (rawAnimTimer >= 0) {
             return;

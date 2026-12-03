@@ -32,6 +32,7 @@ import com.openggf.graphics.MotionPacket;
 import com.openggf.graphics.SpriteMotionInternalAccess;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.SpritePriorityLayerHook;
+import com.openggf.level.LevelControllerPoll;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
@@ -644,6 +645,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 	void clearPreparedMotionInput() { admittedMotionPlayerOne = null; }
 
 	private void publishPlayerOneSnapshot(PlayerInputState p1, PlayerInputState p2, boolean suppressInput) {
+		p2 = physicalControllerSample(p2);
 		joypadPressSnapshot = suppressInput
 				? JoypadPressSnapshot.NONE
 				: new JoypadPressSnapshot(
@@ -758,7 +760,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		int p2Logical = 0;
 		int p2ActionPressedMask = 0;
 		if (!suppressInput) {
-			PlayerInputState p2 = handler.logical().player2();
+			PlayerInputState p2 = physicalControllerSample(handler.logical().player2());
 			p2Held = p2.heldMask();
 			p2Logical = p2.pressedMask();
 			p2ActionPressedMask = p2.actionPressedMask();
@@ -1151,8 +1153,14 @@ public class SpriteManager implements PlayableSstDispatcher {
 	}
 
 	private PlayerInputState filterPlayerOne(PlayerInputState raw, GameplayInputFilter filter) {
-		return Objects.requireNonNull(filter.filter(raw),
+		return Objects.requireNonNull(filter.filter(physicalControllerSample(raw)),
 				"gameplay input filter result");
+	}
+
+	private PlayerInputState physicalControllerSample(PlayerInputState input) {
+		if (scriptedActorInputs != null || !LevelControllerPoll.isPrimed(getLevelManager())) return input;
+		return PlayerInputState.of(input.heldMask(), 0, input.actionHeldMask(), 0,
+				input.startHeld(), input.startPressed());
 	}
 
 	private void clearPublishedPlayerOne() {
@@ -1167,9 +1175,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// A custom-physics playable is a dedicated player object, not
 		// Obj_Sonic/Tails/Knuckles: the Slot stage's Obj_Sonic_RotatingSlotBonus
 		// spawn routine loc_4B9CE (sonic3k.asm:98756-98788) never reaches
-		// Sonic_Init, and its runtime already models that spawn pass. Applying
-		// Sonic_Init's prev_anim write here re-ran Animate's change branch on
-		// the first LevelLoop pass, putting every roll step one frame late.
+		// Sonic_Init. The Slot stage already initializes its own animation
+		// state during that pass.
 		if (playable instanceof CustomPlayablePhysics) {
 			return;
 		}
@@ -1187,7 +1194,9 @@ public class SpriteManager implements PlayableSstDispatcher {
 			playable.setObjectRoutineOverride(null);
 			playable.getDrowningController().reset();
 			playable.setFlipSpeed(4);
-			playable.getAnimationManager().publishPreviousAnimationId(0);
+			// Knuckles_Init (sonic3k.asm:30389-30426) leaves the previous
+			// animation byte written by SpawnLevelMainSprites intact.
+			playable.getAnimationManager().initializePreviousAnimationIdIfUnset();
 			return;
 		}
 
@@ -2416,12 +2425,16 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// keep their existing status-tail phase.
 		boolean nativeSuperControlPhase = playable.getSuperStateController() instanceof
 				com.openggf.game.internal.NativeSuperStateBeforeAnimation;
+		com.openggf.game.internal.OrdinarySuperControl ordinarySuperControl = null;
 		if (nativeSuperControlPhase && !hurtAtTickStart && !deadAtTickStart) {
 			playable.tickInvulnerabilityDisplayTimerBeforeTouchResponse();
 			com.openggf.sprites.playable.PlayableSpriteInternalAccess.tickNativeDisplayInvincibility(playable);
 			tickDisplayPhaseTimers(playable);
             ((com.openggf.game.internal.NativeSuperStateBeforeAnimation)
                     playable.getSuperStateController()).updateNativeControlBeforeAnimation();
+		} else if (!hurtAtTickStart && !deadAtTickStart) {
+			ordinarySuperControl = com.openggf.sprites.playable.SuperStateInternalAccess
+					.advanceOrdinaryControlBeforeAnimation(playable.getSuperStateController());
 		}
 		playable.recordFollowerHistoryForTick();
 		if (levelManager != null && !hurtAtTickStart && !deadAtTickStart) {
@@ -2454,11 +2467,14 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// collision, Animate_Tails and Draw_Sprite only; allowing another touch
 		// pass lets an already-hurt sidekick trigger SPECIAL objects such as the
 		// MGZ Spiker spring while the ROM cannot.
-		if (!hurtAtTickStart && !playable.getDead() && stageObjectCollisionEnabled(playable)) {
+		// Obj02_Dead (s2.asm:41131-41137) also owns the deferred CPU fall
+		// before the marker warp, which can run with the sprite's dead flag clear.
+		boolean deferredCpuDeath = cpuController != null && cpuController.isDeferredDespawnDeadFallContinuingThisFrame();
+		if (!hurtAtTickStart && !playable.getDead() && !deferredCpuDeath && stageObjectCollisionEnabled(playable)) {
 			levelManager.applyTouchResponses(playable);
 		}
 		levelManager.applyPlaneSwitchers(playable);
-		playable.tickStatus();
+		com.openggf.sprites.playable.PlayableSpriteInternalAccess.tickStatus(playable, ordinarySuperControl);
 		playable.endOfTick();
 	}
 
