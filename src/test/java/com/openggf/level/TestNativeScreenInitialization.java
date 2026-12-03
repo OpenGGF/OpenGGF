@@ -80,6 +80,35 @@ class TestNativeScreenInitialization {
         assertTrue(decisions.isEmpty());
         assertFalse(NativeLevelLoadAccess.isPending(manager));
     }
+
+    @Test void heldCallbackIsPreparedOnceAndItsSuccessorIsSelectedAfterCommit() {
+        var manager = mock(LevelManager.class);
+        manager.nativeLoads = new NativeLevelLoadController();
+        var kind = NativeLevelLoadPhaseAdmission.Phase.INITIAL_OBJECTS;
+        var choices = new ArrayList<Integer>();
+        var remainingWork = new ArrayDeque<>(List.of(1));
+        NativeLevelLoadAccess.beginRepresentedTimingRun(manager, phase -> {
+            assertEquals(1, phase.phaseOrdinal());
+            return NativeLevelLoadPhaseAdmission.Decision.HOLD;
+        });
+        var plan = new NativeLevelLoadPlan(List.of(), () -> {
+            Integer operation = remainingWork.pollFirst();
+            if (operation == null) return null;
+            choices.add(operation);
+            return new NativeLevelLoadPlan.Section(kind, () -> INPUTS, () -> true, List.of(),
+                    operation == 1
+                            ? List.of(new InitStep("spawn successor", "first RunObjects callback",
+                                    () -> remainingWork.add(2)))
+                            : List.of());
+        }, List.of());
+        NativeLevelLoadAccess.beginScreenInitialization(manager, plan,
+                () -> fail("no interrupt recorded"), () -> { }, () -> { });
+        assertEquals(List.of(1), choices);
+        NativeLevelLoadAccess.setAdmission(manager, phase -> NativeLevelLoadPhaseAdmission.Decision.RESUME);
+        assertTrue(NativeLevelLoadAccess.resumeScreenInitialization(manager));
+        assertEquals(List.of(1, 2), choices);
+        assertFalse(NativeLevelLoadAccess.isPending(manager));
+    }
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
     void completionFailureKeepsItsIdentityAndSuppressesCleanupFailure(boolean error) {
