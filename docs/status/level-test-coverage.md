@@ -3793,3 +3793,6 @@ destination load on row 8702.
 The [Toxomister offscreen retirement check](../architecture/validation/levels/s3k-lrz-act1.md#toxomister-offscreen-retirement)
 covers the last cloud slowdown, deferred body and cloud deletion, and rewind
 across that boundary in Lava Reef Act 1.
+The IceCap Sonic+Tails segment checks the
+[Act 2 title card HUD reset](../architecture/validation/levels/s3k-icz-act1.md#act-2-title-card-hud-reset-2026-12-03)
+and the subsequent camera release.
