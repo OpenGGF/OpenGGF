@@ -183,8 +183,11 @@ public final class LrzWallRideObjectInstance extends AbstractObjectInstance
             captureCommon(player, isPlayerOne);
             player.setDirection(Direction.RIGHT);
         }
-        // move.b #$43,object_control(a1) (:87809, :87830).
+        // $43 sets object_control bit 1 in loc_425CE / loc_42610 (sonic3k.asm:87796-87825).
+        // loc_10C62 (sonic3k.asm:22043-22046) and loc_138C8 (sonic3k.asm:26291-26294)
+        // skip ordinary pose updates while the object owns the frame.
         ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(player);
+        player.setObjectMappingFrameControl(true);
     }
 
     /** Both axis tests: {@code sub}, {@code addi.w #$10}, {@code cmpi.w #$20}, unsigned {@code bhs}. */
@@ -198,9 +201,8 @@ public final class LrzWallRideObjectInstance extends AbstractObjectInstance
     }
 
     /**
-     * {@code sub_42636} (sonic3k.asm:87831-87859). The corkscrew's capture tail is a near copy of
-     * this, but not the same routine: this one also does {@code bset #Status_InAir} (:87848), so a
-     * wall rider is airborne for the whole ride, and it clears {@code anim} at the end.
+     * {@code sub_42636} (sonic3k.asm:87833-87858) restores the standing radii,
+     * clears the approach state and marks the rider airborne on the object.
      */
     private void captureCommon(AbstractPlayableSprite player, boolean isPlayerOne) {
         setRiding(isPlayerOne, true);
@@ -208,12 +210,20 @@ public final class LrzWallRideObjectInstance extends AbstractObjectInstance
         player.setXSpeed((short) 0);
         player.setYSpeed((short) 0);
         player.applyStandingRadii(false);
+        // loc_42646 masks status with $89 before setting OnObj and InAir (sonic3k.asm:87839-87848).
+        player.clearRollingFlagPreserveRadii();
+        player.setRollingJump(false);
+        player.setPushing(false);
+        player.clearUnderwaterStatusPreserveWaterPhysics();
         player.setOnObject(true);
         player.setAir(true);
         player.setJumping(false);
+        player.resetBadnikChain();
+        player.setAngle((byte) 0);
         player.setFlipAngle(0);
         player.setFlipType(0);
         player.setFlipsRemaining(0);
+        player.setLookDelayCounter((short) 0);
         player.setDoubleJumpFlag(0);
         player.setAnimationId(Sonic3kAnimationIds.WALK.id());
         setInteractSlot(player);
@@ -290,6 +300,7 @@ public final class LrzWallRideObjectInstance extends AbstractObjectInstance
         }
         // move.w #1,anim(a1) is a WORD write, so anim becomes 0 and prev_anim 1.
         player.setAnimationId(Sonic3kAnimationIds.WALK.id());
+        player.publishRunAsPreviousAnimation();
         releaseControl(player, isPlayerOne);
         player.setXSpeed(player.getGSpeed());
         player.setYSpeed((short) 0);
@@ -299,6 +310,7 @@ public final class LrzWallRideObjectInstance extends AbstractObjectInstance
         setRiding(playerOne, false);
         player.setOnObject(false);
         ObjectControlState.none().applyTo(player);
+        player.setObjectMappingFrameControl(false);
     }
 
     private void setInteractSlot(AbstractPlayableSprite player) {

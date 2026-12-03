@@ -2133,3 +2133,19 @@ the solid pass so a skipped pass preserves Tails's push state. His CPU's
 establishes contact with the intact rock, skips an offscreen Player 2 pass
 with Tails clear of the rock, then runs the same miss while he is visible.
 It checks the rock latch, player status and animation on both passes.
+
+## Wall-ride capture state
+
+`sub_42636` (sonic3k.asm:87833-87858) is the wall ride's capture routine.
+It restores standing radii, clears the prior roll and slope angle, and
+sets the rider airborne and on the object. It leaves both position words
+and their fractions alone. `TestLrzWallRideObjectInstance` checks the
+transition from a rolling approach with a nonzero angle and confirms the
+capture leaves the rider's centre and subpixels intact.
+
+`loc_425CE` and `loc_42610` supply object control `$43`
+(sonic3k.asm:87796-87825). The player's bit-1 check skips ordinary
+animation, leaving the wall controller to publish its mappings.
+`loc_426DA` (sonic3k.asm:87876-87881) releases control and writes Walk
+and previous Run as one word. The last ride mapping stays visible through
+that dispatch. The next player animation dispatch restarts Walk.
