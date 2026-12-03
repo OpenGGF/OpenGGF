@@ -51,6 +51,8 @@ Five claims are tracked separately per row: **implemented**, **cold-reachable**,
 
 ## Execution evidence
 
+The crane grab sets the horizontal render flip while preserving logical facing and the existing vertical flip. `TestSszCraneClaw` verifies the grab and then follows the carry and rewind handoff.
+
 Worktree `.worktrees/ai-ssz-bring-up`, branch `feature/ai-ssz-bring-up`, base develop `035e48a58`.
 All Maven through `python3 tools/testing/maven_queue.py -Dmse=off …` with
 `-Ds3k.rom.path=<absolute path to the worktree>/s3k.gen`.
