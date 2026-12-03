@@ -3597,3 +3597,4 @@ and the following contact at the lower edge of the body hitbox.
 In Act 2 it checks the [offscreen spin launcher contact](../architecture/validation/levels/s3k-lbz-act2.md#offscreen-spin-launcher-contact-2026-12-03).
 The same replay covers a [rolling drum catch with standing radii](../architecture/validation/levels/s3k-lbz-act2.md#rolling-drum-catch-with-standing-radii-2026-12-03).
 It also observes [Super Sonic regaining control after a second transformation](../architecture/validation/levels/s3k-lbz-act2.md#super-sonics-second-transformation-2026-12-03).
+At the launcher arena it checks [the first camera gate dispatch](../architecture/validation/levels/s3k-lbz-act2.md#spike-ball-launchers-first-camera-gate-2026-12-03).

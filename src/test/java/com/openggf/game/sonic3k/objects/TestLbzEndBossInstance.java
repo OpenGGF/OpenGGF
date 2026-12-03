@@ -109,11 +109,34 @@ class TestLbzEndBossInstance {
     }
 
     @Test
+    void initialDispatchKeepsTheLiveCameraBoundsUntilTheGateRuns() {
+        Camera camera = cameraAt(0x3908, 0x05B0);
+        camera.setMaxY((short) 0x0668);
+        LbzEndBossInstance boss = constructBoss(new TestObjectServices().withCamera(camera));
+
+        boss.update(0, null);
+
+        assertEquals(0, camera.getMinX());
+        assertEquals(0, camera.getMinY());
+        assertEquals(0x0668, camera.getMaxYTarget());
+
+        camera.setX((short) 0x3914);
+        boss.update(1, null);
+
+        assertEquals(0x3914, camera.getMinX());
+        assertEquals(0x05A0, camera.getMinY());
+        assertEquals(0x05A0, camera.getMaxYTarget());
+        assertEquals(0x0668, camera.getMaxY(), "the camera's resize pass eases the live maximum");
+    }
+
+    @Test
     void cameraGateCompletionStartsIntroRunnerAndPlatforms() {
         Camera camera = cameraAt(0x3A20, 0x05A0);
         LbzEndBossInstance boss = constructBoss(new TestObjectServices().withCamera(camera));
 
         runFrames(boss, 121);
+        assertFalse(boss.hasRunnerForTests(), "setup leaves the full gate countdown for later dispatches");
+        boss.update(121, null);
 
         assertEquals(4, boss.getPlatformChildrenForTests().size(), "gate callback spawns four bobbing platforms");
         assertTrue(boss.getPlatformChildrenForTests().stream()
@@ -141,19 +164,19 @@ class TestLbzEndBossInstance {
     }
 
     @Test
-    void runnerSeparatesAllocationAndInitializationFromFirstMovement() {
+    void runnerInitializesOnAllocationPassAndMovesOnNextDispatch() {
         LbzEndBossInstance boss = constructBoss(new TestObjectServices().withCamera(cameraAt(0x3A20, 0x05A0)));
 
-        enterIntro(boss);
+        for (int frame = 0; frame < 122 && !boss.hasRunnerForTests(); frame++) {
+            boss.update(frame, null);
+        }
         var runner = boss.getOwnedChildrenForTests().stream()
                 .filter(child -> "LBZEndBossRunner".equals(child.getName()))
                 .findFirst()
                 .orElseThrow();
 
-        assertEquals(0x3B70, runner.getX(), "ChildObjDat_7415A allocates the runner at boss X+$70");
+        assertEquals(0x3B70, runner.getX(), "allocation sweep runs setup without moving from boss X+$70");
         runner.update(0x7000, null);
-        assertEquals(0x3B70, runner.getX(), "loc_73D8E initializes without applying x_vel");
-        runner.update(0x7001, null);
         assertEquals(0x3B6E, runner.getX(), "loc_73DB6 begins movement on the following dispatch");
     }
 
@@ -524,7 +547,7 @@ class TestLbzEndBossInstance {
     }
 
     private static void enterIntro(LbzEndBossInstance boss) {
-        runFrames(boss, 121);
+        runFrames(boss, 122);
     }
 
     private static void enterFireCycle(LbzEndBossInstance boss) {

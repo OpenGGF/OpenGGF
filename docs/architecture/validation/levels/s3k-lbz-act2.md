@@ -380,3 +380,22 @@ timer and keeps the cursor. `SuperHyper_PalCycle_FadeIn`
 (sonic3k.asm:4665-4692) writes `$0100` and releases control before player
 movement. The standalone Sonic+Tails replay observes this release in Act 2
 after Sonic's earlier reversion in Act 1.
+
+## Spike-ball launcher's first camera gate (2026-12-03)
+
+`TestLbzEndBossInstance#initialDispatchKeepsTheLiveCameraBoundsUntilTheGateRuns`
+checks both sides of the dispatch boundary. `loc_73906`
+(sonic3k.asm:153440-153456) prepares the arena bounds and its music timer.
+`loc_7395A` (sonic3k.asm:153459-153460) runs the gate on the next
+object dispatch, publishing the new bounds after Tails' movement.
+`Tails_Check_Screen_Boundaries` (sonic3k.asm:28447-28490) reads the
+bounds in Tails' own slot. The boss gate completion witness also checks
+the countdown before the runner and platforms can spawn.
+
+`TestLbzEndBossInstance#runnerInitializesOnAllocationPassAndMovesOnNextDispatch`
+checks that the runner stays at its spawn position on the allocation pass
+and moves on the next dispatch. `CreateChild1_Normal`
+(sonic3k.asm:177015-177032) allocates the runner after the boss, and the
+same `sub_1AAFC` sweep (sonic3k.asm:36024-36032) reaches its setup
+routine. Both the standalone and the slice record this order before
+the pan toward the launcher begins.
