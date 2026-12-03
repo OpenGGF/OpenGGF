@@ -135063,3 +135063,39 @@ their two observation assertions and the expected solo-Tails Pachinko
 assertion. There were zero execution errors, skips and comparator
 warnings. The AIZ opening, AIZ zone slice, AIZ1 skip, AIZ2 forest loop,
 both level-loading suites, bootstrap and decoding controls pass.
+
+## 2026-12-03 — Pachinko bonus title occupancy and beam cadence
+
+`TestS3kTailsFullChainPachinko3BonusTraceReplay` advances from f2030
+rings 71/70 to f2032 rings 111/112. Error groups fall from 12 to 1
+with all 3370 comparisons retained.
+
+At entry, Obj_TitleCardCreate (sonic3k.asm:62209-62225) chooses the two
+ObjArray_TtlCardBonus children (sonic3k.asm:62527-62541). The engine's four-child normal card occupied slots 11
+and 12, shifting the first magnet from slot 11 to slot 13 and the
+trap column from 24 to 26. The earlier magnet at ($00C0,$04C0)
+subsequently occupied engine slot 22 rather than native slot 21.
+At f1917 the board loads the item orb at ($00D0,$0290) into the
+lowest free engine slot, 21. Native slot 21 is still occupied by the
+magnet, so native takes slot 30.
+
+loc_49F5C (sonic3k.asm:96645-96655) and
+loc_49FAE (sonic3k.asm:96671-96682) sample `Level_frame_counter` for the beam and sound
+cadence. Using V-int had changed which beam slots were live before
+the ring attraction. Native slot 14 frees on f2017 and takes the
+ring on f2018. With the two-child graph and level clock, read-only
+replay observations show the item orb in s30 and the ring in s14.
+The retained touch pass then gives the ring at f2030 and the
+orb's native award follows at f2031.
+
+Java 25, verified S3&K ROM, `python3 tools/testing/maven_queue.py
+-Dmse=off -Ptrace-replay-r7,trace-segments "-Dtest=<selected classes>"
+-Dopenggf.headless.gl=surfaceless-egl test -B`, base `d6f86ae709`
+plus the two runtime changes and their focused witnesses. 104 of 109
+tests pass. The only assertions are the known Sonic+Tails f122,
+Knuckles Super Pachinko 3 f1962, Tails Pachinko 2 f121, and the
+remaining solo-Tails f2032 in both the normal and observed arms.
+Zero execution errors, skips or comparator warnings. The green
+Pachinko leaves, the selected Gumball and Slots controls, both AIZ
+replays, and the AIZ1 skip, forest, bootstrap, loader and decoder
+checks pass.

@@ -13,6 +13,7 @@ import java.util.List;
 public final class S3kFreshTitleCardElementObjectInstance extends AbstractObjectInstance
         implements SpawnRewindRecreatable {
     private S3kFreshTitleCardOwnerObjectInstance parent;
+    private boolean bonus;
     private int x;
     private int y;
     private boolean onScreen=true;
@@ -23,8 +24,10 @@ public final class S3kFreshTitleCardElementObjectInstance extends AbstractObject
         x=spawn.x(); y=spawn.y();
     }
     S3kFreshTitleCardElementObjectInstance(ObjectSpawn spawn,
-            S3kFreshTitleCardOwnerObjectInstance parent) {
-        this(spawn); this.parent=parent;
+            S3kFreshTitleCardOwnerObjectInstance parent, boolean bonus) {
+        this(spawn);
+        this.parent = parent;
+        this.bonus = bonus;
     }
     @Override public void update(int vIntRunCount, PlayableEntity leader) {
         if (parent==null || !parent.levelLoopActive() || parent.stagger()==0) return;
@@ -34,7 +37,8 @@ public final class S3kFreshTitleCardElementObjectInstance extends AbstractObject
             ObjectLifetimeOps.deleteNoRespawn(this);
             return;
         }
-        var seed=Sonic3kTitleCardTeardownModel.standardElementSeed(spawn.subtype());
+        var seed = bonus ? Sonic3kTitleCardTeardownModel.bonusElementSeed(spawn.subtype())
+                : Sonic3kTitleCardTeardownModel.standardElementSeed(spawn.subtype());
         if ((parent.stagger()&0xFF)>=seed.stagger()) {
             if (seed.exitOnY()) y=(short)(y-0x20);
             else x=(short)(x+0x20);
