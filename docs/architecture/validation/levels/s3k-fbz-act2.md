@@ -494,3 +494,14 @@ $2B-wide solid check, which stops an airborne Tails moving into
 its left side. The focused regression checks the horizontal stop,
 unchanged vertical speed and preserved airborne status at the
 right edge of a 320-pixel view.
+
+### Boss platform support during the victory pose (2026-12-03)
+
+The boss-event platform calls `SolidObjectTop` through `loc_533B8`
+(sonic3k.asm:109942-109955). `SolidObjectTop_1P` checks an existing
+rider's airborne state and horizontal bounds before entering the carry
+routine (sonic3k.asm:41838-41864). After `Set_PlayerEndingPose`
+(sonic3k.asm:182073-182083) sets signed object control, the rider stays
+attached and `loc_1E1CA` (sonic3k.asm:41712-41726) skips both position
+writes. The focused `TestFbzPlaneTransition` regression checks that
+Tails keeps his grounded ride and resumes normal carry on release.

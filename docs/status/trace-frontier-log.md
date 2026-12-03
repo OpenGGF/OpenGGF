@@ -135156,3 +135156,46 @@ The assertions were the four unchanged AIZ failures and the two
 advanced frontiers. All nine AIZ/HCZ reports and the green LBZ slice
 matched the parent reports. Both focused regressions, their adjacent
 rewind checks and all 61 required S3K keep-green cases passed.
+
+## 2026-12-03 S3K Flying Battery victory pose support
+
+Baseline `45c8cf05f7`. At f32631, the native capsule's
+`Check_TailsEndPose` (sonic3k.asm:182015-182035) reaches
+`Set_PlayerEndingPose` (sonic3k.asm:182073-182083) and writes signed
+object control. Tails is already standing at ($2FDD,$0670) on
+the boss-event platform in slot 10. Its `loc_533B8`
+(sonic3k.asm:109942-109955) still calls `SolidObjectTop`.
+`SolidObjectTop_1P` (sonic3k.asm:41838-41864) keeps a grounded
+rider in range, then `loc_1E1CA` (sonic3k.asm:41712-41726)
+skips the position writes. The engine's generic script-control gate
+treated the blocked carry as a ride exit. The FBZ platform now uses
+the existing retained-ride policy for signed control.
+
+The original movie's read-only writer capture sees the capsule publish
+$81 at f32631 (one-based input row 335,286). The platform writes the
+standing Y on the previous frame and skips that write during the pose.
+At f33337, `Restore_PlayerControl2` (sonic3k.asm:180455-180461)
+clears the signed lock before the same platform writes $0670 again.
+Tails retains the same support pointer and grounded status through both
+edges.
+
+The focused witness fails on the parent at the continued-ride assertion
+and passes with the provider override. The standalone FBZ replay
+advances from f32631 `tails_air` to green, removing 2,119 field/row
+differences across four groups. Both arms compare the same 33,694
+gameplay rows and reach the full 33,834-row gate.
+
+```sh
+scratch=$(mktemp -d "${OPENGGF_TRACE_SCRATCH:?set a disk-backed scratch directory}/task-XXXXXXXX")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestS3kSonicTailsAiz4SegmentTraceReplay,TestS3kSonicTailsAiz5SegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kSonicTailsHcz3SegmentTraceReplay,TestS3kSonicTailsHcz4SegmentTraceReplay,TestFbzFinalEggCapsule,TestFbzBossGraphRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestFbzPlaneTransition,TestFbzToSandopolisTransition" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/surefire-l11-round13 \
+  -Dopenggf.trace.reports=target/trace-l11-round13 "-Dopenggf.test.tmpdir=$scratch" test -B
+```
+
+The queued Java 25 run with the verified locked-on ROM confirmed the
+green FBZ report. Of 127 tests, 122 passed and five had the same strict
+replay assertions as the parent. All nine AIZ/HCZ reports, the LBZ
+segment and the green LBZ slice were byte-identical to the parent.
+The FBZ plane, capsule, transition and rewind checks and all 61 required
+S3K cases passed. The run had zero execution errors and zero skips.
