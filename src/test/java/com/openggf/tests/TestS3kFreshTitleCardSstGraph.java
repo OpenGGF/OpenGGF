@@ -109,6 +109,26 @@ class TestS3kFreshTitleCardSstGraph {
     }
 
     @ParameterizedTest
+    @CsvSource({"19", "20", "21"})
+    void bonusTitleReservesOnlyItsTwoNativeElements(int zone) throws Exception {
+        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_3K);
+        configureViewportPreset(320);
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(zone, 0)
+                .withFreshLevelStartLifecycle().build();
+        assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+
+        assertTitleSlot(8, "FreshTitleCardOwner", 0, 0);
+        assertTitleSlot(9, "FreshTitleCardElement", 0xC8, 0xE8);
+        assertTitleSlot(10, "FreshTitleCardElement", 0x128, 0xE8);
+        assertEquals(2, elementsFor(8));
+
+        fixture.stepIdleFrames(0x16);
+        fixture.stepIdleFrames(1);
+        assertTitleSlot(9, "FreshTitleCardElement", 0xE8, 0xE8);
+        assertTitleSlot(10, "FreshTitleCardElement", 0x148, 0xE8);
+    }
+
+    @ParameterizedTest
     @CsvSource({"0,1,320", "0,1,800", "1,0,320", "1,0,800"})
     void freshTitleGraphPrecedesPlacementAndSurvivesOmittedPresentation(
             int zone, int act, int width) throws Exception {

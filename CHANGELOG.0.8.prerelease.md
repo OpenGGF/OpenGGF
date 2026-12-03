@@ -252,6 +252,10 @@ under the matching area heading; see the
   to the first piece of debris until it falls out of view. A special-stage
   return can reload the rock if that piece was still active at entry.
 
+- **S3K bonus stages** keep only the two native bonus title elements.
+  Pachinko's energy beams follow the level clock, preserving the order
+  in which the board allocates objects and attracted rings.
+
 - **Angel Island Act 2's boss and ending** retain the native drawbridge,
   bomb smoke, and music objects in their own slots. The cutscene also
   restores the invisible solid beside Knuckles.
