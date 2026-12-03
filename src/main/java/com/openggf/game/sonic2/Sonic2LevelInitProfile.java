@@ -203,14 +203,18 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
             return;
         }
         var water = GameServices.waterOrNull();
-        // Vint0_noWater (s2.asm:586-642), shipped fixBugs=0, uploads the
-        // preceding SAT even in single-player. It does not drain player DMA
-        // or DrawLevelTitleCard's fill requests.
-        if (water != null && water.isLiveWaterFlagSet(level.getRomZoneId(), level.getRomActId())) {
-            throw new IllegalStateException("S2 wet initialization V-int needs the native palette service");
+        int zone = level.getFeatureZoneId();
+        int act = level.getFeatureActId();
+        if (water != null && water.isLiveWaterFlagSet(zone, act)) {
+            // Vint_Lag (s2.asm:529-584) publishes the palette and retains the
+            // previous sprite table. Neither branch drains player or title DMA.
+            nativeTitleStart.publishWetZeroRoutinePalette(water, zone, act);
+        } else {
+            // Vint0_noWater (s2.asm:586-642), shipped fixBugs=0, uploads the
+            // preceding SAT even in single-player. The fixed branch limits it to 2P.
+            NativeLevelLoadAccess.publishInitialCpuSprites(level);
+            TitleCardVintPublication.publish(GameServices.module().getTitleCardProvider());
         }
-        NativeLevelLoadAccess.publishInitialCpuSprites(level);
-        TitleCardVintPublication.publish(GameServices.module().getTitleCardProvider());
         NativeLevelLoadAccess.serviceZeroRoutineInitializationVInt(level);
     }
 

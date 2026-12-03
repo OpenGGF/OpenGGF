@@ -10,12 +10,15 @@ import com.openggf.game.internal.NativeLevelLoadPlan.Section;
 import com.openggf.game.sonic2.titlecard.TitleCardManager;
 import com.openggf.level.LevelManager;
 import com.openggf.level.NativeLevelLoadAccess;
+import com.openggf.level.Palette;
+import com.openggf.level.WaterSystem;
 import com.openggf.sprites.managers.PlayableAnimationInternalAccess;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Objects;
 
 final class Sonic2NativeTitleStart implements AutoCloseable {
     private static final int MAIN_PLAYER_ID = 0x01;
@@ -30,6 +33,7 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
     private Runnable preparedArt;
     private boolean titleObjectsDispatched;
     private boolean preTitleDisplayPending;
+    private boolean underwaterPalettePublished;
 
     Sonic2NativeTitleStart(LevelManager level, LevelLoadContext entry,
                            Sonic2NativeLevelProgram program, TitleCardManager title) {
@@ -69,6 +73,9 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
                         steps.get("AssembleNativeSidekickRoster"), new InitStep("InitObjectSystem",
                                 steps.get("InitObjectSystem").romRoutine(),
                                 () -> initializeTitleObjectSystem(steps.get("InitObjectSystem"))),
+                        // Level_InitWater (s2.asm:4826-4902) prepares water and
+                        // its palette before the title waits and LoadZoneTiles.
+                        steps.get("InitWater"),
                         new InitStep("StartNativeTitleWait",
                                 "Level_TtlCard (s2.asm:4913-4915) arms the native title loop", () -> {
                                     selectedTitleRequest.run();
@@ -85,7 +92,7 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
                                 "LoadZoneTiles return, maps and collision (s2.asm:4937-4945)",
                                 this::materializeTerrain),
                         steps.get("InitGameplayState"), steps.get("InitZoneFeatures"),
-                        steps.get("InitArt"), steps.get("InitWater"), steps.get("InitBackgroundRenderer"),
+                        steps.get("InitArt"), steps.get("InitBackgroundRenderer"),
                         steps.get("InitPlayerAndCheckpoint"), steps.get("RestoreCheckpoint"),
                         steps.get("SpawnPlayer"), steps.get("ResetPlayerState"), steps.get("InitCamera"),
                         steps.get("ResetSkyChaseScroll"), steps.get("InitLevelEvents"),
@@ -127,6 +134,24 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
 
     boolean preTitleDisplayPending() {
         return preTitleDisplayPending;
+    }
+
+    void publishWetZeroRoutinePalette(WaterSystem water, int zone, int act) {
+        // Vint_Lag (s2.asm:529-584) chooses its whole-screen palette from
+        // Water_fullscreen_flag. The renderer still owns the waterline split.
+        Palette[] underwater = water.captureFullScreenFlag(zone, act, GameServices.camera().getY())
+                ? Objects.requireNonNull(water.getUnderwaterPalette(zone, act), "Missing level water palette")
+                : null;
+        if (underwater != null) underwaterPalettePublished = true;
+        publishPalette(underwater);
+        underwaterPalettePublished = underwater != null;
+    }
+
+    private void publishPalette(Palette[] underwater) {
+        var graphics = GameServices.graphics();
+        for (int line = 0; line < prefix.getPaletteCount(); line++) {
+            graphics.cachePaletteTexture(underwater == null ? prefix.getPalette(line) : underwater[line], line);
+        }
     }
 
     private void loadPrefix() {
@@ -191,7 +216,14 @@ final class Sonic2NativeTitleStart implements AutoCloseable {
     @Override
     public void close() {
         preparedArt = null;
-        try { objects.close(); }
-        finally { title.cancelDeferredInitialSetup(); }
+        try {
+            if (underwaterPalettePublished && level.getCurrentLevel() == prefix) {
+                underwaterPalettePublished = false;
+                publishPalette(null);
+            }
+        } finally {
+            try { objects.close(); }
+            finally { title.cancelDeferredInitialSetup(); }
+        }
     }
 }
