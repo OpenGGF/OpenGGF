@@ -131575,6 +131575,18 @@ outgoing fade finishes, as `Level_LoadPal` does before `Level_TtlCard`
 (s2.asm:4879-4924). The first Sky Chase → Wing Fortress title interrupt
 is serviced on BK2 229454. Both named exit tests exercise the outgoing
 fade and the immediate destination title reveal.
+
+The Wing Fortress departure also had an early source pass. Both native and
+engine publish background X `$037E` on BK2 236787 and `$0380` on 236788.
+`ObjB2_Wait_for_plane` reads that published word on the next object pass
+and proceeds at `$0380` (s2.asm:79143-79154). Changing only the threshold
+caused the stock jump to start a pass late at WFZ f7219. The complete
+correction also publishes A on the preparation and ship-approach
+transitions, tests the decremented plane-jump countdown, and resolves
+the solid against the moved plane (s2.asm:79167-79190,79219-79237,79448-79456).
+The restored final source pass submits `$51` on BK2 239286 and all 9,667
+Wing Fortress gameplay rows still compare green.
+
 ### KiS2 Wing Fortress boss and exit gameplay (2026-12-02)
 
 At f10066 Java had already accepted the hit while ObjC5 was still in the
@@ -135367,13 +135379,37 @@ the SCZ1 restart, SCZ1 to WFZ1 and WFZ1 to DEZ1. The initial EHZ1 report
 continues to record 26 position-history bootstrap observations outside the
 strict chain assertion.
 
-The Wing Fortress departure also had an early source pass. Both native and
-engine publish background X `$037E` on BK2 236787 and `$0380` on 236788.
-`ObjB2_Wait_for_plane` reads that published word on the next object pass
-and proceeds at `$0380` (s2.asm:79143-79154). Changing only the threshold
-caused the stock jump to start a pass late at WFZ f7219. The complete
-correction also publishes A on the preparation and ship-approach
-transitions, tests the decremented plane-jump countdown, and resolves
-the solid against the moved plane (s2.asm:79167-79190,79219-79237,79448-79456).
-The restored final source pass submits `$51` on BK2 239286 and all 9,667
-Wing Fortress gameplay rows still compare green.
+### S2 Oil Ocean Aquis allocation and launcher order
+
+The stock S2 complete-emerald game and the engine agree on all occupied
+dynamic slots through Oil Ocean 1 frame 5414. At frame 5415 (BK2 175850),
+the body retires from slot $18 after the wing in $14 has dispatched.
+`Obj50_Wing` (s2.asm:60758-60769) checks the parent during the wing's own
+dispatch, so native $14 remains occupied until the next object pass.
+A restore in between the two dispatches keeps that pending wing in
+its captured slot.
+
+The first sustained occupancy difference begins at frame 7234
+(BK2 177669). Player 1 is closer by X and has Y word $FFE3 against the
+Aquis body's $0080. `Obj_GetOrientationToPlayer` (s2.asm:72962-72988)
+chooses the nearest X and compares the Y words using unsigned carry.
+`Obj50_ChkIfShoot` (s2.asm:60806-60820) therefore reaches
+`AllocateObject` (s2.asm:33681-33694). The ROM fills the lowest free slot
+$11 with this bullet and later $22 with a second bullet. On frame 7252,
+`ChkLoadObj` (s2.asm:33598-33624) finds $23 for the $23C0 platform.
+The baseline engine's signed Y check skipped both shots and left $11
+available for the platform.
+
+At frame 10031 the stock engine's source launcher ran before its target,
+which could then immediately capture Sonic. The native target precedes
+the source and checks the player's live position in `loc_252F0`
+(s2.asm:51309-51321). Fixing the Aquis shots restores that relative order
+while holding Octus's native projectile allocation. Some later absolute
+slot numbers still differ.
+
+On the Dec 3 bundle 3 composition, OOZ1 compares green in both the
+standalone campaign segment and the continuous run. All 28 gameplay
+reports complete without differences. Four downstream dynamic-art
+gap failures disappear with the corrected route. Ten strict gap
+failures remain across the 34 windows. Both KiS2 Oil Ocean segments
+and the selected S2, KiS2 and S3K placement controls pass.
