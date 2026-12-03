@@ -49,6 +49,37 @@ class TestNativeScreenInitialization {
         assertFalse(NativeLevelLoadAccess.isPending(manager));
         assertEquals(1, cleanup[0]);
     }
+
+    @Test void initialObjectCutKeepsTheServiceBetweenTheTwoSetsOfReads() {
+        var manager = mock(LevelManager.class);
+        manager.nativeLoads = new NativeLevelLoadController();
+        var decisions = new ArrayDeque<>(List.of(NativeLevelLoadPhaseAdmission.Decision.HOLD,
+                NativeLevelLoadPhaseAdmission.Decision.VINT_0,
+                NativeLevelLoadPhaseAdmission.Decision.RESUME,
+                NativeLevelLoadPhaseAdmission.Decision.RESUME));
+        var kind = NativeLevelLoadPhaseAdmission.Phase.INITIAL_OBJECTS;
+        var clock = new java.util.concurrent.atomic.AtomicInteger();
+        var reads = new ArrayList<Integer>();
+        NativeLevelLoadAccess.beginRepresentedTimingRun(manager, phase -> decisions.removeFirst());
+        var plan = new NativeLevelLoadPlan(List.of(
+                new NativeLevelLoadPlan.Section(kind, () -> INPUTS, () -> true,
+                        List.of(new InitStep("playable", "RunObjects playable dispatch",
+                                () -> reads.add(clock.get()))), List.of()),
+                new NativeLevelLoadPlan.Section(kind, () -> INPUTS, () -> true, List.of(),
+                        List.of(new InitStep("later callbacks", "RunObjects after playable dispatch", () -> {
+                            // The native ARZ2 restart takes ten RNG reads after the interrupt.
+                            for (int i = 0; i < 10; i++) reads.add(clock.get());
+                        })))));
+        NativeLevelLoadAccess.beginScreenInitialization(manager, plan, clock::incrementAndGet,
+                () -> { }, () -> { });
+        assertEquals(List.of(0), reads);
+        assertTrue(NativeLevelLoadAccess.resumeScreenInitialization(manager));
+        var expected = new ArrayList<>(List.of(0));
+        expected.addAll(java.util.Collections.nCopies(10, 1));
+        assertEquals(expected, reads);
+        assertTrue(decisions.isEmpty());
+        assertFalse(NativeLevelLoadAccess.isPending(manager));
+    }
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
     void completionFailureKeepsItsIdentityAndSuppressesCleanupFailure(boolean error) {
