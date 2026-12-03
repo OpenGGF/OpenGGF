@@ -137141,3 +137141,11 @@ The Spikebonker pivot at `loc_91AD2` (sonic3k.asm:199086-199092) allocates the c
 The solo Tails SSZ-labelled replay records the wide tube taking the grounded rider in its lower slot before the narrow tube can release him.
 
 `TestS3kTailsFullChainSszSegmentTraceReplay f7566 player_mapping_frame 0x0032/0x0031 -> f9712 status_byte 0x0028/0x0008 groups 883 -> 882 rows 23127 -> 23127 removed/added 1 0 newly red 0 same payload False same gate True`
+
+## 2026-12-03 — Death Egg conveyor underside escape
+
+At a shallow grounded underside contact, `loc_1E134` (sonic3k.asm:41630-41639) rejoins `loc_1E042`. `loc_1E06E` (sonic3k.asm:41533-41545) sets both push bits while leaving outward horizontal velocity intact. Death Egg's conveyor pad calls `SolidObjectFull` from `loc_47B12` (sonic3k.asm:93821-93832).
+
+In the SSZ-labelled solo Tails replay, the conveyor separates Tails by $0B pixels while he keeps his existing invisible-block support. The push status and the following mapping span now match.
+
+`TestS3kTailsFullChainSszSegmentTraceReplay f9712 status_byte 0x0028/0x0008 -> f13087 camera_y 0x029B/0x0299 groups 882 -> 880 rows 23127 -> 23127 removed/added 49 0 newly red 0 same payload False same gate True`

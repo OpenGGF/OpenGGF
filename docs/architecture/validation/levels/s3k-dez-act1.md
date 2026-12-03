@@ -88,6 +88,10 @@ covered by the 2026-09-26 follow-up below; other lifecycle obligations remain op
 
 ## Conveyor-pad follow-up (2026-09-23)
 
+`TestS3kDezConveyorPadSolidOwnership` covers the grounded underside
+escape. It checks the sideways correction, retained horizontal
+speed, live push bits and their later release.
+
 SKL `$53` now implements `loc_479F0`–`sub_47B58`: delayed rider activation,
 native-slot conveyor carry with gravity reversal, finite vertical travel,
 horizontal floor following, delayed gravity fall, wall turns and ROM animation.
