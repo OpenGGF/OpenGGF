@@ -12,6 +12,8 @@ import com.openggf.sprites.playable.SuperState;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.sprites.playable.SuperStateController;
 import com.openggf.sprites.playable.Tails;
+import com.openggf.sprites.animation.SpriteAnimationEndAction;
+import com.openggf.sprites.animation.SpriteAnimationScript;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.animation.SpriteAnimationSet;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
@@ -24,6 +26,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -67,6 +70,31 @@ class TestSonic3kSuperStateRewind {
     void constructionMayDispatchResetBeforeSubclassFieldsInitialize() {
         assertDoesNotThrow(() -> new Sonic3kSuperStateController(
                 new Sonic("sonic", (short) 0, (short) 0)));
+    }
+
+    @Test
+    void ordinarySuperRingClockWaitsThroughTheHurtLandingPass() throws Exception {
+        Sonic sonic = new Sonic("sonic", (short) 0, (short) 0);
+        Sonic3kSuperStateController controller = new Sonic3kSuperStateController(sonic);
+        setField(SuperStateController.class, controller, "state", SuperState.SUPER);
+        setField(SuperStateController.class, controller, "ringDrainCounter", 0);
+        sonic.setRingCount(54);
+        controller.beginPaletteRevert(0x1E);
+        sonic.setHurt(true);
+        sonic.captureOnObjectAtFrameStart();
+
+        controller.update();
+        assertEquals(0, controller.captureRewindState().ringDrainCounter());
+        assertEquals(2, controller.captureRewindState().paletteTimer());
+
+        sonic.setHurt(false);
+        controller.update();
+        assertEquals(0, controller.captureRewindState().ringDrainCounter(),
+                "landing does not change the already-selected hurt dispatch");
+
+        sonic.captureOnObjectAtFrameStart();
+        controller.update();
+        assertEquals(60, controller.captureRewindState().ringDrainCounter());
     }
 
     @Test
@@ -282,6 +310,33 @@ class TestSonic3kSuperStateRewind {
         controller.reset();
         assertEquals(S3kFormTier.NORMAL, controller.getActiveFormTier());
         assertTrue(!sonic.isSuperSonic());
+    }
+
+    @Test
+    void landingAnimationCanReplaceTheTransformWriteAndSurviveRewind() throws Exception {
+        SpriteAnimationSet normalAnimations = new SpriteAnimationSet();
+        SpriteAnimationSet poweredAnimations = new SpriteAnimationSet();
+        poweredAnimations.addScript(0, new SpriteAnimationScript(
+                1, List.of(1), SpriteAnimationEndAction.LOOP, 0));
+        sonic.setAnimationSet(normalAnimations);
+        setControllerField("superAnimSet", poweredAnimations);
+
+        assertTrue(controller.activateFromAirAbility());
+        assertEquals(0x1F, sonic.getAnimationId());
+        assertSame(poweredAnimations, sonic.getAnimationSet());
+
+        // Player_TouchFloor follows Sonic_Transform inside the air dispatch.
+        sonic.setAnimationId(0);
+        controller.update();
+        PerObjectRewindSnapshot snapshot = sonic.captureRewindState();
+        controller.debugDeactivate();
+        sonic.restoreRewindState(snapshot);
+        sonic.getAnimationManager().update(1);
+
+        assertEquals(SuperState.TRANSFORMING, controller.getState());
+        assertEquals(0, sonic.getAnimationId());
+        assertEquals(1, sonic.getMappingFrame());
+        assertSame(poweredAnimations, sonic.getAnimationSet());
     }
 
     @Test

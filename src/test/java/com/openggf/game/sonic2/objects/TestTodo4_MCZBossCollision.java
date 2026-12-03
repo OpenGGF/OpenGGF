@@ -8,6 +8,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.events.Sonic2MCZEvents;
 import com.openggf.game.sonic2.objects.bosses.Sonic2MCZBossInstance;
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TouchCategory;
 import com.openggf.level.objects.TouchResponseProvider;
@@ -329,9 +330,42 @@ public class TestTodo4_MCZBossCollision {
                 "Obj57 must not be unloaded by the shared out-of-range path before SubC opens Camera_Max_X_pos");
     }
 
+    @Test
+    public void obj57InitialDispatchFinishesBeforeDescent() throws Exception {
+        Sonic2MCZBossInstance boss = new Sonic2MCZBossInstance(
+                new ObjectSpawn(0, 0, 0x57, 0, 0, false, 0));
+        boss.setServices(mock(ObjectServices.class));
+        assertEquals(0, boss.getCollisionFlags());
+        assertFalse(boss.isScreenShaking());
+        var allocated = boss.captureRewindState();
+
+        boss.update(1, null);
+
+        assertEquals(0x05600000, bossState(boss).yFixed,
+                "Obj57_Init returns before moving through the first fractional step");
+        assertEquals(0xCF, boss.getCollisionFlags());
+        assertTrue(boss.isScreenShaking());
+        var initialized = boss.captureRewindState();
+
+        boss.update(2, null);
+
+        assertEquals(0x0560C000, bossState(boss).yFixed,
+                "Obj57_Main_Sub2 starts descent on the following dispatch");
+        boss.restoreRewindState(allocated);
+        assertEquals(0, boss.getCollisionFlags());
+        boss.update(1, null);
+        assertEquals(0x05600000, bossState(boss).yFixed);
+
+        boss.restoreRewindState(initialized);
+        boss.update(2, null);
+        assertEquals(0x0560C000, bossState(boss).yFixed);
+    }
+
     private static Sonic2MCZBossInstance newMczBossAt(int x, int y) throws Exception {
         Sonic2MCZBossInstance boss = new Sonic2MCZBossInstance(
                 new ObjectSpawn(x, y, 0x57, 0, 0, false, y));
+        boss.setServices(mock(ObjectServices.class));
+        boss.update(1, null);
         BossStateContext state = bossState(boss);
         state.x = x;
         state.y = y;

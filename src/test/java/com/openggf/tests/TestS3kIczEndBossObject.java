@@ -1238,6 +1238,96 @@ class TestS3kIczEndBossObject {
                 "A loc_7205E child already inside raw anim_frame 4..8 runs sub_8A9C6 in its current later-slot pass");
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void newlyActiveFrostPuffCapturesOnItsSideOfTheBottomSolid(boolean beforeBottom) throws Exception {
+        ObjectInstance instance = new Sonic3kObjectRegistry().create(
+                new ObjectSpawn(0x4490, 0x05B8, ICZ_END_BOSS_ID, 0, 0, false, -1));
+        AbstractObjectInstance boss = (AbstractObjectInstance) instance;
+        boss.setSlotIndex(10);
+        RecordingServices services = new RecordingServices();
+        AbstractPlayableSprite player = mock(AbstractPlayableSprite.class);
+        AbstractPlayableSprite main = mock(AbstractPlayableSprite.class);
+        services.withPlayerQuery(new ObjectPlayerQuery(() -> main, () -> List.of(player)));
+        services.camera.setX((short) 0x4390);
+        services.camera.setY((short) 0x05F8);
+        when(services.objectManager.allocateChildSlotsAfter(boss.getSpawn(), 6, 10))
+                .thenReturn(beforeBottom
+                        ? new int[] {11, 12, 13, 30, 31, 32}
+                        : new int[] {11, 12, 13, 14, 15, 16});
+        when(services.objectManager.allocateSlotAfter(anyInt())).thenAnswer(invocation ->
+                Math.max(16, invocation.getArgument(0, Integer.class)) + 1);
+        boss.setServices(services);
+
+        int warmingPuff = -1;
+        int pass = 0;
+        while (pass < 720 && warmingPuff < 0) {
+            instance.update(++pass, main);
+            int count = invokeInt(instance, "getFrostPuffCountForTesting");
+            for (int index = 0; index < count; index++) {
+                if (frostPuffHasStarted(instance, index) && !frostPuffCanCapture(instance, index)) {
+                    warmingPuff = index;
+                    break;
+                }
+            }
+        }
+        assertTrue(warmingPuff >= 0);
+        bindPlayerToFrostPuff(instance, player, warmingPuff);
+
+        for (int wait = 0; wait < 16 && !frostPuffCanCapture(instance, warmingPuff); wait++) {
+            instance.update(++pass, main);
+            if (!beforeBottom) {
+                publishBossSolidContact(instance, player, pass);
+            }
+        }
+
+        assertTrue(frostPuffCanCapture(instance, warmingPuff));
+        // Earlier puffs must freeze and allocate the block before any bottom solid callback.
+        org.mockito.Mockito.verify(player).setAnimationId(0x1A);
+        org.mockito.Mockito.verify(services.objectManager)
+                .addDynamicObjectAfterSlot(any(IczFreezerObjectInstance.FrozenPlayerBlock.class), eq(17 + warmingPuff));
+    }
+
+    @Test
+    void frostPuffKeepsItsSlotUntilTheDeleteDispatch() throws Exception {
+        ObjectInstance instance = new Sonic3kObjectRegistry().create(
+                new ObjectSpawn(0x4490, 0x05B8, ICZ_END_BOSS_ID, 0, 0, false, -1));
+        AbstractObjectInstance boss = (AbstractObjectInstance) instance;
+        boss.setSlotIndex(10);
+        RecordingServices services = new RecordingServices();
+        services.camera.setX((short) 0x4390);
+        services.camera.setY((short) 0x05F8);
+        when(services.objectManager.allocateChildSlotsAfter(boss.getSpawn(), 6, 10))
+                .thenReturn(new int[] {11, 12, 13, 14, 15, 16});
+        when(services.objectManager.allocateSlotAfter(anyInt())).thenAnswer(invocation ->
+                Math.max(16, invocation.getArgument(0, Integer.class)) + 1);
+        boss.setServices(services);
+        PlayableEntity player = mock(PlayableEntity.class);
+
+        int pass = 0;
+        while (pass < 760 && invokeInt(instance, "getFrostPuffFrameForTesting", 0) != 0x0F) {
+            instance.update(++pass, player);
+        }
+        assertEquals(0x0F, invokeInt(instance, "getFrostPuffFrameForTesting", 0));
+
+        // The final mapping has a delay of six, then the $F4 command arms deletion.
+        for (int i = 0; i < 7; i++) {
+            instance.update(++pass, player);
+        }
+        org.mockito.Mockito.verify(services.objectManager, org.mockito.Mockito.never()).releaseDynamicSlot(17);
+
+        instance.update(++pass, player);
+        org.mockito.Mockito.verify(services.objectManager).releaseDynamicSlot(17);
+    }
+
+    private static boolean frostPuffHasStarted(ObjectInstance boss, int index) throws Exception {
+        return (Boolean) boss.getClass().getMethod("isFrostPuffVisibleForTesting", int.class).invoke(boss, index);
+    }
+
+    private static boolean frostPuffCanCapture(ObjectInstance boss, int index) throws Exception {
+        return (Boolean) boss.getClass().getMethod("isFrostPuffCaptureActiveForTesting", int.class).invoke(boss, index);
+    }
+
     @Test
     void frostPuffRangeTableUsesStartOffsetPlusExtent() throws Exception {
         ObjectInstance instance = new Sonic3kObjectRegistry().create(

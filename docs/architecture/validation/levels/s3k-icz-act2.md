@@ -468,3 +468,30 @@ results gate, the single music request and subsequent dispatches; existing boss,
 cutscene and rewind checks cover surrounding lifecycle behavior. This bounded
 request check does not certify audible synthesis, whole-route timing, or broader
 donor/team/viewport and rewind matrices; inherited obligations remain open.
+
+## Snow piles and freezer rescues with donated movement
+
+`TestS3kIczSnowPileObject` drives Sonic 1 into the placed pile at
+`($131D,$5DE)` with a short run-up, then rolls to shatter it below the stock
+`$600` threshold. The object cases cover the native charge byte,
+foreign animation aliases and the low-speed grounded-roll restriction.
+`TestS3kIczFreezerObject` checks that an aliased pose cannot rescue a captive
+and that a descending roll can. Full donor routes remain open.
+
+## Frost capture around the bottom solid (2026-12-02)
+
+`TestS3kIczEndBossObject#newlyActiveFrostPuffCapturesOnItsSideOfTheBottomSolid`
+checks the transition into the active raw-animation range with the puff
+on either side of the bottom solid's slot. `loc_7205E`
+(sonic3k.asm:151054-151065) animates first and tests the updated offset
+in the same dispatch. The test checks Tails' freeze pose and ice-block
+allocation after the source puff, including the earlier case before any
+bottom-solid callback. The Sonic+Tails slice exercises both orders in the
+arena and observes the ice blocks' first movements.
+
+`TestS3kIczEndBossObject#frostPuffKeepsItsSlotUntilTheDeleteDispatch`
+checks the end of the native raw animation. `loc_84600`
+(sonic3k.asm:177706-177711) calls `Go_Delete_Sprite`
+(sonic3k.asm:179227-179231), which installs the delete routine for
+the next dispatch. The slot stays reserved until that dispatch. The
+slice measures the effect on the floor-probe phase of spilled rings.

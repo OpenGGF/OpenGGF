@@ -1,7 +1,12 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.data.RomByteReader;
+import com.openggf.game.sonic3k.Sonic3kPlayerArt;
 import com.openggf.physics.Direction;
+import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestablePlayableSprite;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -68,6 +73,28 @@ class TestSonic3kHczSlideTerrain {
         assertFalse(player.isSliding());
         assertEquals(0x1B, player.getAnimationId(),
                 "sub_717C clears slide state after the player animation dispatch");
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void knucklesAnimatesTheSlidePoseBeforeTheAirborneExitClearsSlideState() throws Exception {
+        var art = new Sonic3kPlayerArt(RomByteReader.fromRom(TestEnvironment.currentRom())).loadKnuckles();
+        var knuckles = new TestablePlayableSprite("knuckles", (short) 0, (short) 0);
+        knuckles.setAnimationProfile(art.animationProfile());
+        knuckles.setAnimationSet(art.animationSet());
+        knuckles.setSliding(true);
+        knuckles.setRolling(true);
+        knuckles.setAir(true);
+        knuckles.setAnimationId(0x1B);
+
+        knuckles.getAnimationManager().update(0);
+        assertEquals(0x1B, knuckles.getAnimationId(), "Animate_Knuckles consumes the published slide byte");
+        assertTrue(knuckles.isSliding(), "only the later terrain pass retires slide state");
+
+        Sonic3kHCZEvents.applyHcz2SlideTerrainForBlock(knuckles, 0x91);
+        assertFalse(knuckles.isSliding());
+        assertEquals(5, knuckles.getMoveLockTimer());
+        assertEquals(0x1B, knuckles.getAnimationId());
     }
 
     private static TestablePlayableSprite groundedSlideCandidate() {

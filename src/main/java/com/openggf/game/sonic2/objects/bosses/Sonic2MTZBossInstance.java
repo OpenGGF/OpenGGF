@@ -740,9 +740,10 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
     private void updateSubELaserDive() {
         // ROM: pause timer check
         if (divePauseTimer > 0) {
+            // Obj54_MainSubE (s2.asm:67636-67641) takes Obj54_Display
+            // during the firing pause, preserving position and sine phase.
             divePauseTimer--;
-            state.x = getBossX();
-            state.y = getBossY() + applyFloat();
+            displayOnly();
             return;
         }
 
@@ -1487,25 +1488,34 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
             animFrameTimer = script[0];
             int code = script[1 + animFrame];
             if (code < 0x80) {
-                mappingFrame = code & 0x7F;
+                publishAnimationFrame(code);
                 animFrame++;
                 return;
             }
             switch (code) {
                 case 0xFF -> {
-                    mappingFrame = script[1] & 0x7F;
+                    publishAnimationFrame(script[1]);
                     animFrame = 1;
                 }
                 case 0xFE -> {
                     int back = script[2 + animFrame];
                     animFrame -= back;
-                    mappingFrame = script[1 + animFrame] & 0x7F;
+                    publishAnimationFrame(script[1 + animFrame]);
                     animFrame++;
                 }
                 case 0xFD -> animId = script[2 + animFrame];
                 case 0xFC -> routine += 2; // addq.b #2,routine (Anim_End_FC)
                 default -> { }
             }
+        }
+
+        private void publishAnimationFrame(int frame) {
+            mappingFrame = frame & 0x7F;
+            // Anim_Next (s2.asm:30442-30451) copies the status flip bits
+            // to render_flags. Obj53 only writes facing to render_flags.
+            // Its status flip bits stay clear, so each new frame clears
+            // the facing written by Obj53_FaceLeader.
+            flipX2 = false;
         }
 
         /**

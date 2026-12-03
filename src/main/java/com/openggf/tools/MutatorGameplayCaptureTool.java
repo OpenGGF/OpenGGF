@@ -252,12 +252,16 @@ public final class MutatorGameplayCaptureTool {
         }
 
         void step(GameLoop loop, Bk2FrameInput frame, boolean showTitleCard) {
+            step(loop, frame, showTitleCard, loop::stepPresentationFrame);
+        }
+
+        void step(GameLoop loop, Bk2FrameInput frame, boolean showTitleCard, Runnable present) {
             requireOwnership(loop);
             accept(frame);
             if (!showTitleCard) GameServices.level().skipPendingInitialTitleCardPresentation();
             var ui = GameServices.graphics().getUiRenderPipeline();
             if (ui != null && !loop.ownsGameplayFadeLifecycle()) ui.updateFade();
-            loop.stepPresentationFrame();
+            present.run();
             requireOwnership(loop);
         }
 

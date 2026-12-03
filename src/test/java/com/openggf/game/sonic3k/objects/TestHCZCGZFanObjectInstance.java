@@ -101,6 +101,25 @@ class TestHCZCGZFanObjectInstance {
     }
 
     @Test
+    void slowingFanStillBubblesOnThePassesThatAdvanceItsFrame() {
+        var harness = fanSpawnHarness(4);
+        var fan = new HCZCGZFanObjectInstance(new ObjectSpawn(
+                160, 112, Sonic3kObjectIds.HCZ_CGZ_FAN, 0x44, 0, false, 0));
+        fan.setServices(harness.services());
+        fan.update(0, null);
+        // The first pulse tick stops the fan; its frame advances on this pass.
+        fan.update(1, null);
+        assertEquals(1, bubbles(harness), "HCZCGZFan_AdvanceFrame falls through to the bubble gate");
+        for (int pass = 2; pass < 115; pass++) fan.update(pass, null);
+        // $34 reaches $400 after 25 advances of $2A; no later pass advances or bubbles.
+        assertEquals(25, bubbles(harness));
+    }
+
+    private static int bubbles(FanSpawnHarness harness) {
+        return harness.manager().activeObjectsOfType(HCZCGZFanObjectInstance.FanBubbleChild.class).size();
+    }
+
+    @Test
     void bubbleSpawnUsesLevelClockWhenVblankHasAdvancedDifferently() {
         var harness = fanSpawnHarness(4);
         var fan = underwaterAlwaysOnFan(harness.services());

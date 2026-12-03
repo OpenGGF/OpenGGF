@@ -4,9 +4,14 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.ShieldType;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic1.Sonic1GameModule;
+import com.openggf.game.soniccd.SonicCdGameModule;
+import com.openggf.game.soniccd.player.CdSonicAnimation;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
+import com.openggf.physics.Direction;
+import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -232,6 +237,50 @@ class TestToxomisterBadnikInstance {
         assertTrue(cloud.escapedBySpindash(), "bset #2,$38(a0)");
         assertTrue(cloud.puffsDispersing(), "status bit 7");
         assertTrue(cloud.isDestroyed(), "Go_Delete_Sprite");
+    }
+
+    @Test
+    void cdWalkAnimationDoesNotFreeThePlayerButTimedDashReleaseScattersThePuffs() {
+        ToxomisterCloudInstance cloud = cloud();
+        TestablePlayableSprite player = player();
+        player.setGameRulesForTest(new SonicCdGameModule().getPolicies().rules());
+        cloud.onTouchResponse(player, null, 1);
+        cloud.update(1, player);
+
+        player.setAnimationId(CdSonicAnimation.WALK0.id());
+        cloud.update(2, player);
+        assertFalse(cloud.isDestroyed(), "CD walk aliases the native spindash animation byte");
+
+        player.setDirection(Direction.LEFT);
+        player.setRolling(true);
+        player.setAnimationId(CdSonicAnimation.ROLL_FAST.id());
+        cloud.update(3, player);
+        assertFalse(cloud.isDestroyed(), "rolling alone does not free an attached player");
+
+        SpinDashState.restoreTimedRelease(player, true);
+        cloud.update(4, player);
+        assertTrue(cloud.isDestroyed());
+        assertTrue(cloud.escapedBySpindash());
+        assertTrue(cloud.scatterFacingLeft());
+    }
+
+    @Test
+    void noDashDonorIgnoresAnimationNineAndCanShakeOffTheCloud() {
+        ToxomisterCloudInstance cloud = cloud();
+        TestablePlayableSprite player = player();
+        player.setGameRulesForTest(new Sonic1GameModule().getPolicies().rules());
+        player.setAnimationId(Sonic3kAnimationIds.SPINDASH.id());
+        cloud.onTouchResponse(player, null, 1);
+        cloud.update(1, player);
+
+        for (int reversal = 0; reversal < 6; reversal++) {
+            assertFalse(cloud.isDestroyed());
+            boolean left = (reversal & 1) == 0;
+            player.setDirectionalInputPressed(false, false, left, !left);
+            cloud.update(2 + reversal, player);
+        }
+        assertTrue(cloud.isDestroyed());
+        assertFalse(cloud.escapedBySpindash());
     }
 
     /**

@@ -6,6 +6,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -139,8 +140,9 @@ public final class LrzSinkingRockObjectInstance extends AbstractObjectInstance
         if (objects.hasObjectStandingBit(player, this)) {
             return true;
         }
-        for (PlayableEntity sidekick : services().sidekicks()) {
-            if (objects.hasObjectStandingBit(sidekick, this)) {
+        for (PlayableEntity rider : services().playerQuery().playersFor(
+                ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED)) {
+            if (objects.hasObjectStandingBit(rider, this)) {
                 return true;
             }
         }

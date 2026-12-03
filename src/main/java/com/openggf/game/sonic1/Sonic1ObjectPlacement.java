@@ -7,7 +7,6 @@ import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.level.objects.ObjectSpawn;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -82,16 +81,7 @@ public class Sonic1ObjectPlacement {
             cursor += RECORD_SIZE;
         }
 
-        // ROM parity: ObjPosLoad walks the layout table in stored order within
-        // each chunk-aligned ($80) spawn column (docs/s1disasm/_inc/ObjPosLoad.asm
-        // OPL_MovedRight/OPL_MovedLeft scans, FindFreeObj hands out ascending
-        // slots in that order). Sort by chunk only (stable), so objects the level
-        // data stores slightly out of full-X order within one chunk keep their
-        // ROM table order -- a strict full-X sort would re-order co-column objects
-        // (e.g. SBZ2 0x72@0x1594 before 0x15@0x1590/Bomb@0x1590) and assign them
-        // the wrong FindFreeObj slots. AbstractPlacementManager re-applies the
-        // same chunk-granular stable order.
-        spawns.sort(Comparator.comparingInt(s -> s.x() & 0xFF80));
+        // OPL_Main and OPL_MovedRight walk the ROM records in their stored order.
         return List.copyOf(spawns);
     }
 

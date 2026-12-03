@@ -8,12 +8,14 @@ import com.openggf.game.HardwareBoundaryDispatch;
 import com.openggf.game.InLevelTitleCardCoordinator;
 import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.LevelEventProvider;
+import com.openggf.game.internal.LockedTitleCardLevelStepGate;
 import com.openggf.game.internal.StagePaletteWait;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame;
 import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.timing.HardwareServiceBoundary;
 import com.openggf.level.LevelControllerPoll;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelForegroundPlane;
 import com.openggf.level.LevelSpritePresentation;
@@ -485,13 +487,21 @@ public final class LevelFrameStep {
         // dynamic-event routine: S2's leave loop (docs/s2disasm/s2.asm:5060-5066)
         // reaches DeformBgLayer only from Obj34_BackgroundOutInit
         // (s2.asm:27587-27596). See LockedTitleCardLevelStepGate.
-        boolean runsLevelScrollAndEvents = phase != PlcLifecyclePhase.LEVEL_TITLE_CARD
-                || !(context.gameModule().getTitleCardProvider()
-                        instanceof com.openggf.game.internal.LockedTitleCardLevelStepGate gate)
-                || gate.runsLevelScrollAndEventsThisLockedPass();
+        LockedTitleCardLevelStepGate lockedTitleGate = phase == PlcLifecyclePhase.LEVEL_TITLE_CARD
+                && context.gameModule().getTitleCardProvider() instanceof LockedTitleCardLevelStepGate gate
+                ? gate : null;
+        boolean runsLevelScrollAndEvents = lockedTitleGate == null
+                || lockedTitleGate.runsLevelScrollAndEventsThisLockedPass();
         // 2. Player-slot ReactToItem runs before ExecuteObjects, so touch checks
         //    read a frame-start snapshot of object touch state.
         boolean raceObjectsFrozen = com.openggf.game.arena.RaceSwapRuntime.freezesObjects(context);
+        // The ordinary object pass samples the primary routine before slot zero can change it.
+        var deathDisplay = phase == PlcLifecyclePhase.ORDINARY_LEVEL && !raceObjectsFrozen
+                ? context.gameModule().getGameService(
+                        com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class)
+                : null;
+        var primary = deathDisplay != null && spriteManager != null ? spriteManager.getMainPlayable() : null;
+        boolean displayOnlyDynamicSlots = primary != null && deathDisplay.activeBeforePlayer(primary);
         if (!raceObjectsFrozen) {
             levelManager.prepareTouchResponseSnapshots();
 
@@ -533,13 +543,28 @@ public final class LevelFrameStep {
                     afterExecBeforePlacement.run();
                     com.openggf.level.objects.ObjectManagerInternalAccess.runFrozenPlacementPass(
                             levelManager.getObjectManager());
-                } else levelManager.updateObjectPositionsPostPhysicsWithoutTouches(afterExecBeforePlacement, false);
+                } else if (displayOnlyDynamicSlots && levelManager.getObjectManager() != null) {
+                    com.openggf.level.objects.ObjectManagerInternalAccess.runDisplayOnlyDynamicSlots(
+                            levelManager.getObjectManager(),
+                            () -> levelManager.updateObjectPositionsPostPhysicsWithoutTouches(
+                                    afterExecBeforePlacement, false));
+                } else {
+                    levelManager.updateObjectPositionsPostPhysicsWithoutTouches(afterExecBeforePlacement, false);
+                }
             });
         } else {
             if (phase == PlcLifecyclePhase.ORDINARY_LEVEL) LevelControllerPoll.finish(levelManager);
             if (levelManager.getObjectManager() != null) {
                 levelManager.getObjectManager().advanceVblaCounter();
             }
+        }
+
+        // Level_MainLoop .NotPaused (Level/Main.asm:397-406) branches to
+        // LevelStart when the demo tape ends, after objects and before scroll.
+        if (GameLoopLevelDemo.endsAfterObjects(context.gameModule())) {
+            if (phase == PlcLifecyclePhase.ORDINARY_LEVEL)
+                com.openggf.game.session.WorldSessionPolicyAccess.afterNativeTick(context);
+            return LevelFrameResult.GAMEPLAY_FRAME;
         }
 
         // 4. Camera scroll + dynamic level events, in ROM order.
@@ -733,7 +758,10 @@ public final class LevelFrameStep {
         levelManager.postCameraObjectPlacementSync();
 
         // 6. Level scroll / parallax / animation update.
-        wrapper.wrap("level", levelManager::update);
+        boolean runsHudTimer = lockedTitleGate == null || lockedTitleGate.runsHudTimerThisLockedPass();
+        Runnable updateLevel = runsHudTimer ? levelManager::update
+                : () -> LevelFrameRuntimeAccess.updateWithoutHudTimer(levelManager);
+        wrapper.wrap("level", updateLevel);
 
         // 6b. ROM Level_MainLoop tail slot, after SynchroAnimate
         //     (docs/s1disasm/sonic.asm:3028-3032). S1 runs SignpostArtLoad here;

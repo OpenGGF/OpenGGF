@@ -1,6 +1,8 @@
 package com.openggf.trace.timing;
 
 import com.openggf.game.RuntimeArtCoordinator;
+import com.openggf.game.soniccd.CdDiscWork;
+import com.openggf.game.timing.DiscWorkRole;
 import com.openggf.game.timing.HardwareServiceBoundary;
 import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
 import com.openggf.game.timing.HardwareTimingService;
@@ -17,6 +19,8 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 
+import static com.openggf.game.timing.HardwareServiceBoundary.DISC_DATA_READY;
+import static com.openggf.game.timing.HardwareServiceBoundary.DISC_PROGRAM_ENTRY;
 import static com.openggf.game.timing.HardwareServiceBoundary.POST_OBJECTS;
 import static com.openggf.game.timing.HardwareServiceBoundary.PRE_MAIN_LOOP;
 import static com.openggf.game.timing.HardwareServiceBoundary.VINT_SERVICE;
@@ -29,6 +33,92 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 class TestHardwareTimingReplayPort {
+
+    @Test
+    void discWorkReleasesInObservedOrderAcrossDifferentServicesOnTheSameRow() {
+        HardwareTimingService service = new HardwareTimingService();
+        var read = new CdDiscWork(951, 2048, DiscWorkRole.STREAM_START);
+        var program = new CdDiscWork(952, 262144, DiscWorkRole.RUN_MMD);
+        assertEquals("sha256:2c343623c57398d1814695f3d953ee2648a23eeb4b727607e7b7f26604fba2e6",
+                program.fingerprint());
+        HardwareTimingReplayPort port = discPort(service, List.of(
+                discEdge(DISC_DATA_READY, 0, read.fingerprint()),
+                discEdge(DISC_PROGRAM_ENTRY, 1, program.fingerprint())));
+        port.beginRawFrame(31);
+        var readHandle = service.submit(read.preparedDiscWorkSubmission());
+        var programHandle = service.submit(program.preparedDiscWorkSubmission());
+
+        service.service(DISC_DATA_READY);
+        port.apply(DISC_DATA_READY);
+        assertTrue(service.isReady(readHandle));
+        assertFalse(service.isReady(programHandle));
+        service.claim(readHandle);
+
+        service.service(DISC_PROGRAM_ENTRY);
+        port.apply(DISC_PROGRAM_ENTRY);
+        assertTrue(service.isReady(programHandle));
+        service.claim(programHandle);
+        port.verifyDiscWorkRow();
+        port.verifyRunComplete();
+    }
+
+    @Test
+    void discWorkCannotReleaseAnotherFileRoleOrUnpreparedWork() {
+        var program = new CdDiscWork(952, 262144, DiscWorkRole.RUN_MMD);
+        var otherFile = new CdDiscWork(953, 262144, DiscWorkRole.RUN_MMD);
+        assertDiscWorkDoesNotRelease(program.preparedDiscWorkSubmission(),
+                discEdge(DISC_PROGRAM_ENTRY, 0, otherFile.fingerprint()));
+        assertDiscWorkDoesNotRelease(program.preparedDiscWorkSubmission(),
+                discEdge(DISC_DATA_READY, 0, program.fingerprint()));
+        var unprepared = new HardwareWorkSubmission(HardwareWorkKind.DISC_WORK,
+                952, 262144, 0, 0, "RunMMD", 0, false, new TestPreparation(1, new byte[0]));
+        assertDiscWorkDoesNotRelease(unprepared, discEdge(DISC_PROGRAM_ENTRY, 0, program.fingerprint()));
+    }
+
+    @Test
+    void onlyTheOwnersServiceReleasesLiveDiscWorkAndRecordedWorkCannotFallBack() {
+        var read = new CdDiscWork(951, 2048, DiscWorkRole.FILE_READ);
+        var live = new HardwareTimingService();
+        var liveHandle = live.submit(read.preparedDiscWorkSubmission());
+        live.service(DISC_PROGRAM_ENTRY);
+        assertFalse(live.isReady(liveHandle));
+        live.service(DISC_DATA_READY);
+        assertTrue(live.isReady(liveHandle));
+
+        var recorded = new HardwareTimingService();
+        var port = discPort(recorded, List.of());
+        port.enterUnrepresentedGap();
+        var recordedHandle = recorded.submit(read.preparedDiscWorkSubmission());
+        recorded.service(DISC_DATA_READY);
+        assertFalse(recorded.isReady(recordedHandle));
+        assertThrows(IllegalStateException.class, port::verifyRunComplete);
+    }
+
+    private static void assertDiscWorkDoesNotRelease(
+            HardwareWorkSubmission submission, HardwareCompletionEdge edge) {
+        HardwareTimingService service = new HardwareTimingService();
+        HardwareTimingReplayPort port = discPort(service, List.of(edge));
+        port.beginRawFrame(edge.rawFrame());
+        var handle = service.submit(submission);
+        service.service(edge.boundary());
+
+        assertThrows(IllegalStateException.class, () -> port.apply(edge.boundary()));
+        assertFalse(service.isReady(handle));
+    }
+
+    private static HardwareCompletionEdge discEdge(
+            HardwareServiceBoundary boundary, long ordinal, String fingerprint) {
+        return new HardwareCompletionEdge(31, boundary, HardwareWorkKind.DISC_WORK, ordinal, fingerprint);
+    }
+
+    private static HardwareTimingReplayPort discPort(
+            HardwareTimingService service, List<HardwareCompletionEdge> edges) {
+        return port(service.beginRecordedAdmission(), HardwareTimingSchedule.withAdmissionPolicies(edges,
+                Map.of(HardwareWorkKind.DISC_WORK, HardwareReadinessAdmissionPolicy.RECORDED,
+                        HardwareWorkKind.KOS_MODULE_QUEUE, HardwareReadinessAdmissionPolicy.LIVE,
+                        HardwareWorkKind.KOS_DECOMPRESSION_QUEUE, HardwareReadinessAdmissionPolicy.LIVE,
+                        HardwareWorkKind.NEMESIS_PLC_QUEUE, HardwareReadinessAdmissionPolicy.LIVE)));
+    }
 
     @Test
     void prefixCloseAcceptsOnlyFutureEdgesWhenProductionLedgerIsEmpty() {

@@ -339,7 +339,20 @@ public final class S3kDataSelectDataLoader implements S3kDataSelectAssetSource {
         return planeWords;
     }
 
-    private void copyRegion(int[] sourceWords, int sourceByteOffset, int destVramOffset, int width, int height,
+    /** Keep the native No Save and slot art, then place Delete immediately after the hosted slots. */
+    static int[] composeCompactPlaneALayout(int[] sourceWords, int slotCount) {
+        int[] planeWords = new int[PLANE_WIDTH_TILES * PLANE_HEIGHT_TILES];
+        copyRegion(sourceWords, 0x0222, 0x0102, 0x0B, 0x0C, planeWords);
+        for (int slot = 0; slot < slotCount; slot++) {
+            int offset = slot * 0x1A;
+            copyRegion(sourceWords, 0x0000, 0x0118 + offset, 0x0D, 0x15, planeWords);
+            copyRegion(sourceWords, 0x0104, 0x0E18 + offset, 0x0D, 0x0B, planeWords);
+        }
+        copyRegion(sourceWords, 0x0222, 0x0118 + slotCount * 0x1A, 0x0B, 0x0C, planeWords);
+        return planeWords;
+    }
+
+    private static void copyRegion(int[] sourceWords, int sourceByteOffset, int destVramOffset, int width, int height,
                             int[] planeWords) {
         int sourceIndex = sourceByteOffset / 2;
         int destIndex = destVramOffset / 2;

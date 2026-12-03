@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.GameLoop;
 import com.openggf.LevelFrameStep;
 import com.openggf.bench.BenchmarkReport;
 import com.openggf.bench.BenchmarkReportIo;
@@ -27,6 +28,7 @@ import com.openggf.trace.TraceReplayBootstrap;
 import com.openggf.trace.catalog.TraceEntry;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -206,7 +208,7 @@ public final class TraceBenchmarkTool {
         boot.setEntryProvenance(TraceReplayBootstrap.entryProvenanceForTraceReplay(trace));
         HardwareReadinessAdmissionPolicy admissionPolicy =
                 admissionPolicyFor(trace);
-        boot.boot(romPath, entry.zone(), entry.act(), admissionPolicy);
+        GameLoop loop = boot.boot(romPath, entry.zone(), entry.act(), admissionPolicy);
         swallowTitleCardRequests();
 
         List<BenchmarkReport.Iteration> iterations = new ArrayList<>();
@@ -217,11 +219,11 @@ public final class TraceBenchmarkTool {
                 // workload, and would make later iterations quietly cheaper.
                 TraceReplaySessionBootstrap.prepareConfiguration(trace, meta);
                 applyFmCoreSelection(args);
-                boot.reboot(romPath, entry.zone(), entry.act(), admissionPolicy);
+                loop = boot.reboot(romPath, entry.zone(), entry.act(), admissionPolicy);
                 swallowTitleCardRequests();
             }
             BenchmarkReport.Iteration iteration =
-                    runIteration(index, args, trace, movie);
+                    runIteration(index, args, trace, movie, loop);
             iterations.add(iteration);
             printIteration(iteration);
         }
@@ -335,7 +337,7 @@ public final class TraceBenchmarkTool {
      * are entered with exactly the state the warmup left behind.
      */
     private static BenchmarkReport.Iteration runIteration(int index, Args args,
-                                                          TraceData trace, Bk2Movie movie) {
+                                                          TraceData trace, Bk2Movie movie, GameLoop loop) throws IOException {
         boolean cold = index == 0;
 
         PerformanceProfiler profiler = GameServices.profiler();
@@ -344,7 +346,7 @@ public final class TraceBenchmarkTool {
         profiler.setAllocationTrackingEnabled(args.trackAllocations());
 
         RecordingFrameDriver frameDriver =
-                new RecordingFrameDriver(GameServices.camera().getFocusedSprite());
+                new RecordingFrameDriver(GameServices.camera().getFocusedSprite(), () -> loop);
         // Headless replay bypasses GameLoop, so without this wrapper the update
         // side of the frame reports no sections at all — only the render side
         // (which instruments itself) would show up, and `update` mode would
@@ -360,14 +362,17 @@ public final class TraceBenchmarkTool {
         frameDriver.setBk2Movie(movie,
                 TraceReplayBootstrap.recordingStartFrameForTraceReplay(trace));
 
-        TraceReplaySessionBootstrap.applyPostLoadLevelInit(trace);
-        TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
-        // Bonus-stage segments enter their provider/runtime after the load and
-        // camera reset, exactly as AbstractS3kBonusStageTraceReplayTest does;
-        // without it a Slot/Gumball/Pachinko capture is a plain level load.
-        TraceReplaySessionBootstrap.applyBonusStageEntry(trace);
-        TraceReplaySessionBootstrap.BootstrapResult bootResult =
-                TraceReplaySessionBootstrap.applyBootstrap(trace, fixture, -1);
+        boolean preparedNativeEntry =
+                TraceReplaySessionBootstrap.prepareNativeS2TitleEntry(trace, fixture) != null;
+        TraceReplaySessionBootstrap.BootstrapResult bootResult;
+        if (preparedNativeEntry) {
+            bootResult = TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(trace, fixture, false);
+        } else {
+            TraceReplaySessionBootstrap.applyPostLoadLevelInit(trace);
+            TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+            TraceReplaySessionBootstrap.applyBonusStageEntry(trace);
+            bootResult = TraceReplaySessionBootstrap.applyBootstrap(trace, fixture, -1);
+        }
         TraceReplayBootstrap.ReplayStartState replayStart = bootResult.replayStart();
 
         int driveTraceIndex = replayStart.startingTraceIndex();

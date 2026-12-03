@@ -3,6 +3,8 @@ package com.openggf.game.sonic2.objects.bosses;
 import com.openggf.camera.Camera;
 import com.openggf.debug.DebugOverlayManager;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rules.GameRules;
+import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -33,6 +35,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -62,6 +65,70 @@ class TestSonic2CNZBossCollision {
         assertEquals(0x299C, regions[1].x());
         assertEquals(0x0657, regions[1].y());
         assertEquals(0x0F, regions[1].collisionFlags(), "body region keeps Obj51 collision_flags=$0F");
+    }
+
+    @Test
+    void obj51LowerElectricityStillAllowsAttackingTheBody() throws Exception {
+        TouchResponseTable table = mock(TouchResponseTable.class);
+        when(table.getWidthRadius(0x0A)).thenReturn(0x10);
+        when(table.getHeightRadius(0x0A)).thenReturn(0x08);
+        when(table.getWidthRadius(0x0F)).thenReturn(0x18);
+        when(table.getHeightRadius(0x0F)).thenReturn(0x18);
+        ObjectManager objectManager = newS2ObjectManager(table);
+        Sonic2CNZBossInstance boss = newCnzBossAt(0x299C, 0x0657);
+        boss.getState().hitCount = 8;
+        setField(boss, "bossCollisionRoutine", 1);
+        objectManager.addDynamicObject(boss);
+
+        AbstractPlayableSprite player = mock(AbstractPlayableSprite.class);
+        when(player.getCentreX()).thenReturn((short) 0x299C);
+        when(player.getCentreY()).thenReturn((short) 0x0672);
+        when(player.getGameRules()).thenReturn(GameRules.SONIC_2);
+        when(player.getYRadius()).thenReturn((short) 14);
+        when(player.getInvulnerable()).thenReturn(true);
+        when(player.getAnimationId()).thenReturn(0x02);
+        when(player.getRolling()).thenReturn(true);
+
+        objectManager.snapshotTouchResponseState(false);
+        objectManager.runTouchResponsesForPlayer(player, 0, false);
+
+        assertEquals(7, boss.getCollisionProperty(),
+                "BossCollision_CNZ reads the body collision byte after the electric hurt check");
+    }
+
+    @Test
+    void obj51RetainsTheShippedFirstHitTimerAndSoundGate() throws Exception {
+        Sonic2CNZBossInstance boss = initializedCnzBoss();
+        AbstractPlayableSprite player = mock(AbstractPlayableSprite.class);
+        StubObjectServices services = spy(new StubObjectServices());
+        boss.setServices(services);
+
+        boss.update(0, player);
+        assertEquals(0x80, boss.getState().invulnerabilityTimer);
+        assertEquals(0x0F, boss.getCollisionFlags());
+
+        boss.onPlayerAttack(player, null);
+        boss.update(1, player);
+        assertEquals(7, boss.getCollisionProperty());
+        assertEquals(0x7F, boss.getState().invulnerabilityTimer);
+        assertEquals(0, boss.getCollisionFlags());
+        verify(services, never()).playSfx(Sonic2Sfx.BOSS_HIT.id);
+
+        for (int pass = 2; pass < 128; pass++) {
+            boss.update(pass, player);
+        }
+        assertEquals(1, boss.getState().invulnerabilityTimer);
+        assertEquals(0, boss.getCollisionFlags());
+        boss.update(128, player);
+        assertEquals(0, boss.getState().invulnerabilityTimer);
+        assertEquals(0x0F, boss.getCollisionFlags());
+
+        boss.onPlayerAttack(player, null);
+        boss.update(129, player);
+        assertEquals(6, boss.getCollisionProperty());
+        assertEquals(0x2F, boss.getState().invulnerabilityTimer);
+        assertEquals(0, boss.getCollisionFlags());
+        verify(services).playSfx(Sonic2Sfx.BOSS_HIT.id);
     }
 
     @Test

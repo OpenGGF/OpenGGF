@@ -4,9 +4,13 @@ import com.openggf.game.AbstractLevelInitProfile;
 import com.openggf.game.InitStep;
 import com.openggf.game.InitialProcessSpritesLifecycle;
 import com.openggf.game.LevelLoadContext;
+import com.openggf.game.PlayerCharacter;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.game.SidekickSpawnOffset;
 import com.openggf.game.StaticFixup;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
+import com.openggf.sprites.NativePositionOps;
 
 import java.util.List;
 import com.openggf.game.GameServices;
@@ -480,10 +484,23 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                     GameServices.level().getLevelGamestate().pauseTimer();
                     GameServices.camera().setLevelStarted(false);
                 }
-                levelEventManager.applyZonePlayerStateForLoad(
-                        ctx.hasCheckpoint()
-                                || GameServices.level().hasBigRingReturn()
-                                || GameServices.level().isBonusStageReturn());
+                var level = GameServices.level();
+                boolean savedEntry = ctx.hasCheckpoint() || level.hasBigRingReturn() || level.isBonusStageReturn();
+                int zone = level.getCurrentZone();
+                int act = level.getCurrentAct();
+                if (ctx.permitsInitialProcessSpritesRequest()
+                        && !isSanctuaryResultsBackdrop(ctx, zone, act)
+                        && !com.openggf.game.LevelLoadRuntimeAccess.hasSceneSpawnYOverride(ctx)
+                        && levelEventManager.getPlayerCharacter() == PlayerCharacter.TAILS_ALONE
+                        && zone != Sonic3kZoneIds.ZONE_SLOT_MACHINE
+                        && !(zone == Sonic3kZoneIds.ZONE_ICZ && act == 0 && !savedEntry)) {
+                    // loc_6B42 (sonic3k.asm:8415-8422) adds four after Get_LevelSizeStart.
+                    // SpawnPlayers runs before the saved/bonus intro gates (sonic3k.asm:8143-8150).
+                    // ICZ1's alternate start already includes the adjustment (loc_1BEC6).
+                    var tails = GameServices.sprites().getMainPlayable();
+                    if (tails != null) NativePositionOps.writeYPosPreserveSubpixel(tails, tails.getCentreY() + 4);
+                }
+                levelEventManager.applyZonePlayerStateForLoad(savedEntry);
             });
     }
 
@@ -506,10 +523,7 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                     // loc_6310 (sonic3k.asm:7791-7795) runs MoveCameraX/Y immediately
                     // after Get_LevelSizeStart, before any zone initialization.
                     // Results loc_2E16C goes straight to LevelSetup instead.
-                    boolean resultsBackdrop = !ctx.hasCheckpoint()
-                            && profile.eventKind() == Sonic3kLevelResourceProfile.EventKind.HPZ_SPECIAL_STAGE_HUB
-                            && GameServices.level().sanctuaryReentryStage().isPresent();
-                    if (!resultsBackdrop) {
+                    if (!isSanctuaryResultsBackdrop(ctx, zone, act)) {
                         if (ctx.permitsInitialProcessSpritesRequest()
                                 && Sonic3kLevel.currentLevelHasStockRomZoneIdentity()
                                 && GameServices.camera().getFocusedSprite() != null) {
@@ -535,6 +549,14 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                     camera.setXCopy((short) cameraX);
                     camera.setYCopy((short) resources.cameraY());
                 });
+    }
+
+    private static boolean isSanctuaryResultsBackdrop(LevelLoadContext ctx, int zone, int act) {
+        // loc_2E16C (sonic3k.asm:63214-63225) loads the results backdrop through
+        // Load_Sprites and LevelSetup, without SpawnLevelMainSprites.
+        return !ctx.hasCheckpoint()
+                && Sonic3kLevelResourceProfile.isHpzSanctuary(zone, act)
+                && GameServices.level().sanctuaryReentryStage().isPresent();
     }
 
     static int hpzReturnCameraX(int stageIndex) {
@@ -604,7 +626,17 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
             "S3K: SpawnLevelMainSprites_SpawnPlayers — Tails at player_pos - $20, +4 Y",
             () -> {
                 SidekickSpawnOffset offset = sidekickSpawnOffset();
-                GameServices.level().spawnSidekicks(offset.xOffset(), offset.yOffset());
+                var level = GameServices.level();
+                level.spawnSidekicks(offset.xOffset(), offset.yOffset());
+                var world = level.getWorldSession();
+                var sprites = GameServices.sprites();
+                var leader = sprites.getMainPlayable();
+                // Structural binding leaves start/continuation physics to the
+                // existing load owners. The first native writer sets the bank.
+                if (leader != null) PlayableSpriteInternalAccess.bindNativeSpeedOwner(leader, world);
+                for (var follower : sprites.getSidekicks()) {
+                    PlayableSpriteInternalAccess.bindNativeSpeedOwner(follower, world);
+                }
             });
     }
 

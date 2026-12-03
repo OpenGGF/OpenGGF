@@ -80,7 +80,7 @@ public final class CdMonitorItem extends CdObject implements ObjectVisualFacing.
         switch (item) {
             case 0 -> oneUp();
             case 1 -> {
-                if (state == null) return;
+                if (state == null || !com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(services())) return;
                 state.setRings(state.getRings() + 10);
                 if (CdLevelGamestate.claimRingExtraLife(state)) {
                     oneUp();

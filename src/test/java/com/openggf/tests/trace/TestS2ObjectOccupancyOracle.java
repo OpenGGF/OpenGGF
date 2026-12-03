@@ -5,6 +5,7 @@ import com.openggf.game.sonic2.objects.ARZPlatformObjectInstance;
 import com.openggf.game.sonic2.objects.ArrowProjectileInstance;
 import com.openggf.game.sonic2.objects.GrounderRockProjectile;
 import com.openggf.game.sonic2.objects.GrounderWallInstance;
+import com.openggf.game.sonic2.objects.MTZTwinStompersObjectInstance;
 import com.openggf.game.sonic2.objects.badniks.WhispBadnikInstance;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.level.objects.AnimalObjectInstance;
@@ -589,19 +590,28 @@ public class TestS2ObjectOccupancyOracle {
     }
 
     @Test
-    public void mtz1TwinStomperRetractionKeepsRiderOnPreMoveSurfaceAtRomFrame1267() throws Exception {
+    public void mtz1TwinStomperRetractionSeatsRiderOnLiveSurfaceAtRomFrame1268() throws Exception {
         RideCheck rideCheck = driveTrace("mtz", Sonic2ZoneConstants.ZONE_MTZ, 0,
                 (trace, om, frame) -> {
-                    if (frame != 1267) {
+                    if (frame != 1268) {
                         return null;
                     }
                     TraceFrame expected = trace.getFrame(frame);
                     AbstractPlayableSprite sonic = Assertions.assertInstanceOf(
                             AbstractPlayableSprite.class,
                             GameServices.sprites().getSprite("sonic"),
-                            "Engine fixture must have Sonic at MTZ1 f1267");
+                            "Engine fixture must have Sonic at MTZ1 f1268");
                     Assertions.assertEquals(0x1E, expected.standOnObj(),
-                            "ROM fixture should have Sonic riding Obj64 in slot 30 at MTZ1 f1267");
+                            "ROM fixture must retain Sonic's ride on Obj64 at MTZ1 f1268");
+                    MTZTwinStompersObjectInstance stomper = om.getActiveObjects().stream()
+                            .filter(MTZTwinStompersObjectInstance.class::isInstance)
+                            .map(MTZTwinStompersObjectInstance.class::cast)
+                            .filter(instance -> instance.getSlotIndex() == expected.standOnObj())
+                            .findFirst().orElseThrow();
+                    Assertions.assertEquals(0x00CC, stomper.getPreUpdateY());
+                    Assertions.assertEquals(0x00C4, stomper.getY());
+                    Assertions.assertEquals(expected.y() & 0xFFFF,
+                            stomper.getY() - stomper.getSolidParams().groundHalfHeight() - sonic.getYRadius());
                     return new RideCheck(expected.y() & 0xFFFF,
                             sonic.getCentreY() & 0xFFFF,
                             sonic.getAir(),
@@ -609,8 +619,7 @@ public class TestS2ObjectOccupancyOracle {
                 });
         Assertions.assertNotNull(rideCheck);
         Assertions.assertEquals(rideCheck.expectedY(), rideCheck.actualY(),
-                "S2 Obj64 retraction should keep a continued top rider seated on the "
-                        + "pre-update surface for the transition frame");
+                "S2 Obj64 retraction must seat a continued rider on the live post-movement Y");
         Assertions.assertFalse(rideCheck.actualAir());
         Assertions.assertTrue(rideCheck.actualOnObject());
     }

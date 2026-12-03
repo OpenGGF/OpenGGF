@@ -721,13 +721,18 @@ class TestLbzFinalBoss1Instance {
         AbstractObjectInstance shower = newExplosionShowerForTest(services, 0x44A0, 0x0780, 0);
 
         shower.update(0, null);
-        shower.update(1, null);
-        shower.update(2, null);
-
         assertEquals(expected.getSeed(), services.rng().getSeed(),
-                "sub_83E84 calls global Random_Number for the first boss-explosion offset");
+                "creation tail-calls the expired Obj_Wait on the first slot dispatch");
         assertTrue(services.sfxIds.contains(Sonic3kSfx.EXPLODE.id),
                 "Obj_BossExplosion1 init plays sfx_Explode after the first global RNG draw");
+
+        shower.update(1, null);
+        shower.update(2, null);
+        assertEquals(expected.getSeed(), services.rng().getSeed(),
+                "the reload delays the second global RNG draw for three slot dispatches");
+        expected.nextRaw();
+        shower.update(3, null);
+        assertEquals(expected.getSeed(), services.rng().getSeed());
     }
 
     @Test
@@ -1013,7 +1018,7 @@ class TestLbzFinalBoss1Instance {
                         "DeathEggExplosionDebrisChild");
                 case RESULTS_SCREEN -> List.of("LbzFinalBossResultsScreenObjectInstance");
                 case P2_ENDING_POSE_WATCHER -> List.of("P2EndingPoseWatcherChild");
-                case TAILS_CPU_RELEASE -> List.of("TailsCpuReleaseChild");
+                case TAILS_CPU_RELEASE -> List.of("S3kNativeP2LockInstance");
                 case ENGINE_FLAME -> List.of("EngineFlameChild");
                 case EXPLOSION_SEQUENCER -> List.of("ExplosionSequencerChild");
                 case DEATH_EGG_MINIATURE -> List.of("DeathEggMiniatureChild");

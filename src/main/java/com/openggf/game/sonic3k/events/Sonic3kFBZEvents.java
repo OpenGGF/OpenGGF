@@ -1019,13 +1019,6 @@ public final class Sonic3kFBZEvents extends Sonic3kZoneEvents {
         outdoorMotionSpawned = spawnObject(FbzOutdoorBgMotionObjectInstance::new) != null;
     }
 
-    /** Recreates the ScreenInit allocation after a placement reset clears dynamic SST. */
-    public void restoreOutdoorMotionAfterPlacementReset() {
-        outdoorMotionAllocationAttempted = false;
-        outdoorMotionSpawned = false;
-        spawnOutdoorMotionController();
-    }
-
     /**
      * Native forward-only allocation chain. A failed allocation retains the
      * already-created prefix and branches directly to the unconditional palette

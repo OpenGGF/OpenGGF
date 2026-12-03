@@ -438,11 +438,6 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
                 () -> new IczTailsIntroInstance(spawn), 5) != null;
     }
 
-    public void restoreTailsIntroAfterPlacementReset() {
-        introSpawned = false;
-        spawnTailsIntro();
-    }
-
     public boolean shouldEnterIntroSidekickDormantMarker(AbstractPlayableSprite sidekick) {
         return sidekick != null && activeAct == 0 && hasSonicSnowboardIntroPlayerMode();
     }
@@ -453,21 +448,12 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
         }
     }
 
-    public void restoreSnowboardIntroPostPreludeReset(AbstractPlayableSprite player) {
-        introSpawned = false;
-        snowboardIntro = null;
-        spawnSonicSnowboardIntro();
-    }
-
     /**
-     * ROM: {@code sub_714E -> loc_71D2 -> sub_71E4}. ICZ1 slide terrain runs
-     * as a level event after the current player slot has moved. It sets
-     * {@code status_secondary} bit 7 for the next frame's {@code Sonic_Move},
-     * which skips input/friction but leaves the just-finished friction frame
-     * intact.
+     * sub_71E4 (sonic3k.asm:9061-9096) selects the ICZ1 slide block and
+     * publishes the terrain status for the next player slot.
      */
-    public void updateSlideTerrainAfterPlayablePhysics(int act, AbstractPlayableSprite player) {
-        if (act != 0 || player == null || player.getDead() || player.isDebugMode()) {
+    public void updateSlideTerrain(AbstractPlayableSprite player) {
+        if (player == null || player.getDead() || player.isDebugMode()) {
             return;
         }
         LevelManager manager = levelManager();

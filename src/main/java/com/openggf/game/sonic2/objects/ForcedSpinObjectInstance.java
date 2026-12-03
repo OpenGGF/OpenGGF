@@ -20,6 +20,7 @@ import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.sprites.animation.SpriteAnimationProfile;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.sprites.playable.SidekickCpuController;
 
 import java.util.ArrayList;
@@ -445,6 +446,14 @@ public class ForcedSpinObjectInstance extends BoxObjectInstance implements Rewin
         SpriteAnimationProfile profile = player.getAnimationProfile();
         if (profile instanceof ScriptedVelocityAnimationProfile velocityProfile) {
             int rollId = velocityProfile.getRollAnimId();
+            // loc_212C4 (docs/kis2disasm/s2.asm:50119-50123) writes Roll on a
+            // glide too. Publish it through the ordinary animator while retaining
+            // the native double_jump_flag for the next player's status dispatch.
+            if (player.getSecondaryAbility() == SecondaryAbility.GLIDE
+                    && player.getDoubleJumpFlag() != 0) {
+                player.setForcedAnimationId(-1);
+                player.setAbilityMappingFrameControl(false);
+            }
             player.setAnimationId(rollId);
             player.setAnimationFrameIndex(0);
             player.setAnimationTick(0);

@@ -110,6 +110,33 @@ class TestSszBridgeCollapsePresentation {
     }
 
     @Test
+    void shrinkingFlatBridgeDoesNotCarryTheStandingRiderHorizontally() {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(10, 0).build();
+        var player = fixture.sprite();
+        var manager = TestEnvironment.objectServices().objectManager();
+        var camera = fixture.camera();
+        camera.setX((short) 0x100);
+        camera.setY((short) 0xA80);
+        var bridge = new SszCollapsingBridgeObjectInstance(
+                new ObjectSpawn(512, 2816, 0x7C, 0, 0, false, 0));
+        manager.addDynamicObject(bridge);
+        NativePositionOps.writeXPosResetSubpixel(player, 496);
+        NativePositionOps.writeYPosResetSubpixel(player, 2788);
+        player.setAir(false);
+        manager.forceRidingObjectForBootstrap(player, bridge);
+
+        for (int tick = 0; tick <= 6; tick++) {
+            manager.update(0x100, player, java.util.List.of(), tick, false, true, true);
+        }
+
+        assertTrue(bridge.collapsedForTest());
+        assertEquals(520, bridge.getX());
+        assertEquals(24, bridge.halfWidthForTest());
+        assertTrue(manager.hasObjectStandingBit(player, bridge));
+        assertEquals(496, player.getCentreX(), "loc_44D48 passes post-shrink x_pos as d4");
+    }
+
+    @Test
     void shrinkingDiagonalBridgeClearsTheStandingBitOnWalkOff() {
         var fixture = HeadlessTestFixture.builder().withZoneAndAct(10, 0).build();
         var player = fixture.sprite();

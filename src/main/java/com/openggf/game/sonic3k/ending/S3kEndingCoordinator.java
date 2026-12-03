@@ -63,8 +63,9 @@ public final class S3kEndingCoordinator {
         try {
             int previousRoutine=state.credits().routine();
             boolean completed = state.credits().step(services.romReader());
-            if(previousRoutine==2&&state.credits().routine()==4)
-                state.art().queueModule(services,S3kEndingResources.AND_KNUCKLES,0x3EF); // sub_5B42A
+            if(previousRoutine==2&&state.credits().routine()==4) {
+                loadPostCreditsArt(services, state);
+            }
             // loc_5B204 writes Camera_Y_pos only (sonic3k.asm:121568-121574); ScreenEvents
             // already published this frame's Camera_Y_pos_copy before the event handler.
             services.camera().setYAfterRenderCopy((short) (state.credits().scroll() >> 16));
@@ -84,6 +85,26 @@ public final class S3kEndingCoordinator {
             return completed;
         } catch (IOException failure) { throw new UncheckedIOException(failure); }
     }
+
+    private static void loadPostCreditsArt(ObjectServices services, S3kEndingState state) {
+        var art = state.art();
+        art.queueModule(services, S3kEndingResources.AND_KNUCKLES, 0x3EF);
+        // sub_5B42A (sonic3k.asm:121841-121937) dispatches the locked-on
+        // off_5B472 row by native character and ending progress.
+        var character = ((S3kZoneRuntimeState) services.zoneRuntimeState()).playerCharacter();
+        boolean knuckles = character == PlayerCharacter.KNUCKLES;
+        int progress = state.progress();
+        if (!knuckles || progress < 0) {
+            art.queueModule(services, S3kEndingResources.S3_BANNER, 0x415);
+        }
+        if (progress > 0) {
+            art.loadRaw(services, S3kEndingResources.S3_ENDING_GRAPHICS, 0x45D);
+        }
+        if (knuckles && progress >= 0) {
+            art.loadRaw(services, S3kEndingResources.KNUCKLES_POSE, 0x2C1);
+        }
+    }
+
     public static void beginPostCredits(ObjectServices services) {
         var state = state(services);
         if (state.postCreditsStarted()) return;
