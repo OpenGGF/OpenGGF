@@ -135239,3 +135239,15 @@ covers Sonic and both flagged and reverse controls.
 f1966 y 0x0571/0x0591 to f2205 x 0x0F60/0x0F5D with error groups falling from 1736 to 1213 across 42161 compared rows.
 Java 25 `-Ptrace-replay-r7` compared against the merged lane at
 `d7ada89d8b` with all four S3K keep-green selections present.
+
+## 2026-12-03 — Flying Battery rotating-platform balance
+
+`loc_3B802` sets status bit 7 on every rotating-platform member
+(sonic3k.asm:79349-79365). `Tails_InputAcceleration_Path` checks that
+bit before testing the rider's horizontal position (sonic3k.asm:27830-27872).
+The object now suppresses edge balance through the existing provider.
+
+The solo Tails FBZ2 replay advances from f1026 animation $05/$06 to
+f14421 Y $03AC/$03B0. Error groups fall from 14 to 11 across 14,408
+compared rows. The managed carrier-family test covers both member types,
+and the FBZ3 control report matches its parent.
