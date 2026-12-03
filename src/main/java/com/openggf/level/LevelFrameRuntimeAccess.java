@@ -21,16 +21,18 @@ public final class LevelFrameRuntimeAccess {
 
     public static void registerWaterSurfaceRewind(LevelManager level, com.openggf.game.rewind.RewindRegistry registry) {
         registry.deregister("water-surface-pause-clock");
+        var updater = level.frameRuntimeUpdater;
+        if (updater == null) return;
         registry.register(new RewindSnapshottable<WaterSurfaceClock>() {
             @Override public String key() { return "water-surface-pause-clock"; }
             @Override public WaterSurfaceClock capture() {
-                return new WaterSurfaceClock(level.frameRuntimeUpdater.frozenWaterSurfaceFrames, level.frameRuntimeUpdater.waterSurfaceFrozen);
+                return new WaterSurfaceClock(updater.frozenWaterSurfaceFrames, updater.waterSurfaceFrozen);
             }
             @Override public void restore(WaterSurfaceClock snapshot) {
-                level.frameRuntimeUpdater.frozenWaterSurfaceFrames = snapshot.frozenFrames();
-                level.frameRuntimeUpdater.waterSurfaceFrozen = snapshot.frozen();
+                updater.frozenWaterSurfaceFrames = snapshot.frozenFrames();
+                updater.waterSurfaceFrozen = snapshot.frozen();
             }
-            @Override public void resetForMissingSnapshot() { level.frameRuntimeUpdater.resetWaterSurfaceClock(); }
+            @Override public void resetForMissingSnapshot() { updater.resetWaterSurfaceClock(); }
         });
     }
 
