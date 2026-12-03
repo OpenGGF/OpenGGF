@@ -1,6 +1,7 @@
 package com.openggf.tools.modsdk;
 
 import com.openggf.game.ModKeySyntax;
+import com.openggf.mods.ModApiVersion;
 import com.openggf.version.AppVersion;
 
 import com.openggf.io.PixelImage;
@@ -54,7 +55,7 @@ public final class ProjectScaffolder {
             }
             writeTestSupport(staging, modId, javaPackage);
             writeText(staging.resolve("README.md"), "# " + displayName(modId) + "\n\n"
-                    + "Complete " + kind + " starter for the unpublished Mod API 0.7 candidate.\n\n"
+                    + "Complete " + kind + " starter for Mod API " + ModApiVersion.CURRENT + ".\n\n"
                     + "Use Java 25 and matching engine/SDK jars from the same commit. Build twice after an edit:\n\n"
                     + "```sh\nmvn package -Dopenggf.engine.jar=/absolute/path/engine.jar "
                     + "-Dopenggf.sdk.jar=/absolute/path/sdk.jar\n```\n\n"
@@ -88,7 +89,8 @@ public final class ProjectScaffolder {
                 "{{PACKAGE}}", javaPackage,
                 "{{CLASS_PREFIX}}", prefix,
                 "{{DISPLAY_NAME}}", displayName(modId),
-                "{{ENGINE_VERSION}}", AppVersion.identity().baseVersion());
+                "{{ENGINE_VERSION}}", AppVersion.identity().baseVersion(),
+                "{{ENGINE_API_RANGE}}", starterApiRange());
         try {
             Map<String, String> files = new LinkedHashMap<>();
             files.put("pom.xml", "pom.xml.template");
@@ -142,9 +144,13 @@ public final class ProjectScaffolder {
             writeText(root.resolve("src/main/java/" + pkg.replace('.', '/') + "/SceneMod.java"), "package " + pkg + ";\nimport com.openggf.mods.code.GgfMod;\nimport com.openggf.mods.code.ModContext;\npublic final class SceneMod implements GgfMod { public void register(ModContext context) { context.registerStartupScene(StarterScene::new); } }\n");
             writeText(root.resolve("src/main/java/" + pkg.replace('.', '/') + "/StarterScene.java"), "package " + pkg + ";\nimport com.openggf.mods.scene.*;\npublic final class StarterScene implements ModScene { private int ticks; public void enter(SceneContext ctx) { } public void update(SceneContext ctx) { ticks++; if (ctx.buttonPressed(SceneButtons.B)) ctx.exitToGameTitle(); } public void draw(SceneContext ctx, SceneCanvas canvas) { canvas.clear(0x102040); canvas.text(\"MY SCENE \" + ticks, 16, 16, 0xFFFFFFFF); } }\n");
         }
-        writeText(root.resolve("src/main/resources/META-INF/openggf-mod.yaml"), "formatVersion: 1\nid: \"" + id + "\"\nname: \"" + displayName(id) + "\"\nversion: 1.0.0\nauthors: [Mod Author]\ndescription: Original " + kind + " starter.\nengineApiRange: \">=0.7.0 <0.8.0\"\ntype: patch\nbaseGame: s2\ndependencies: []\naudioOverrides: " + (kind.equals("music") ? "{129: theme}" : "{}") + "\n" + manifestExtras);
+        writeText(root.resolve("src/main/resources/META-INF/openggf-mod.yaml"), "formatVersion: 1\nid: \"" + id + "\"\nname: \"" + displayName(id) + "\"\nversion: 1.0.0\nauthors: [Mod Author]\ndescription: Original " + kind + " starter.\nengineApiRange: \"" + starterApiRange() + "\"\ntype: patch\nbaseGame: s2\ndependencies: []\naudioOverrides: " + (kind.equals("music") ? "{129: theme}" : "{}") + "\n" + manifestExtras);
         String pom = render("simple-pom.xml.template", Map.of("{{MOD_ID}}", id, "{{PACKAGE}}", pkg, "{{CONVERSION}}", conversion));
         writeText(root.resolve("pom.xml"), pom);
+    }
+
+    static String starterApiRange() {
+        return ModApiVersion.CURRENT.toString();
     }
 
     private static void writeTestSupport(Path root, String id, String pkg) throws IOException {
