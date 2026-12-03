@@ -129,9 +129,13 @@ public class MGZTriggerPlatformObjectInstance extends AbstractObjectInstance
         // variant also consumes an earlier source on the same pass. A slow $1x
         // platform allocated after its source retains the one-pass bridge: that
         // engine ordering can be the reverse of the native SST order.
+        // Tunnelbot_SetTriggerAndDelete (sonic3k.asm:184903-184906)
+        // publishes all bits before the later platform slots. loc_3466E
+        // consumes that live byte immediately for either vertical speed.
         boolean activationVisibleThisPass = wasActivated
                 || (mode == Mode.HORIZONTAL_DELETE && activated)
-                || (activated && hasDashTriggerVisibleThisPass());
+                || (activated && (Sonic3kLevelTriggerManager.testAll(triggerIndex)
+                        || hasDashTriggerVisibleThisPass()));
         if (!completed && activationVisibleThisPass) {
             advanceActiveMotion();
             // loc_3461E (sonic3k.asm:71011-71020) and

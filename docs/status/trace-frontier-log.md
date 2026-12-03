@@ -137492,3 +137492,40 @@ The other 30 replay reports are byte-identical. The candidate passes
 344 of 364 cases, including the 61 keep-green checks and all 39 added
 component checks. The same 20 strict replay assertions remain, with
 zero execution errors or skips.
+
+## 2026-12-03 — Marble Garden Tunnelbot trigger before platform contact
+
+In the original Knuckles movie, `Tunnelbot_SetTriggerAndDelete`
+(sonic3k.asm:184903-184906) writes `$FF` to the trigger byte at BK2
+109166 (f1925). Both later platform slots move before their solid calls.
+The two-pixel platform moves to Y `$061A`, and the one-pixel platform
+moves to Y `$0619`, following `loc_3466E` (sonic3k.asm:71034-71071).
+
+At BK2 109178 (f1937), the first platform moves to Y `$0632` and
+reaches `loc_1E06E` (sonic3k.asm:41533-41545) with zero X penetration.
+It sets the platform's push bit and advances Knuckles' status from `$01`
+to `$21`. The focused [platform coverage](../architecture/validation/levels/s3k-mgz-act1.md#tunnelbot-trigger-and-platform-contact)
+covers both platform speeds and the separate dash-trigger slot order.
+
+The paired Java 25 run uses parent `841e554ef9` and the
+[same selectors](#2026-12-03--marble-garden-standard-wall-contact), adding
+`TestS3kSonicTailsMgzSegmentTraceReplay`,
+`TestS3kMgzTriggerPlatformObject`, `MgzDashTriggerObjectInstanceTest`,
+`TestS3kMgzDashTriggerAdjacentSpindash`,
+`TestS3kMgzDashTriggerNoSpindashDonation`, and `TestTunnelbotTouchState`.
+The Maven profile and flags are unchanged.
+
+| Replay | Parent frontier | Candidate frontier | Strict groups | Compared keys / planned rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kKnucklesSuperMgzSegmentTraceReplay` | f1937 status byte `$21/$01` | f1938 status byte `$01/$21` | 3 → 3 | 8,832 / 8,833 |
+
+The candidate clears two frame-and-field pairs and adds 21 Push
+mismatches at f1938–1958. Those rows already had mapping mismatches.
+The replay has zero newly divergent rows, and its first mismatch is one
+frame later.
+
+The other 32 reports are byte-identical, including the Sonic+Tails MGZ
+control measured on the same parent. The run passes 371 of 392 cases,
+including the keep-green set and 27 additional component checks.
+The 21 carried strict replay failures include that control's existing
+f29755 mismatch. The run has zero execution errors or skips.
