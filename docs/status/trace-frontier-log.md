@@ -135040,3 +135040,16 @@ covers Sonic and both flagged and reverse controls.
 f1966 y 0x0571/0x0591 to f2205 x 0x0F60/0x0F5D with error groups falling from 1736 to 1213 across 42161 compared rows.
 Java 25 `-Ptrace-replay-r7` compared against the merged lane at
 `d7ada89d8b` with all four S3K keep-green selections present.
+
+## 2026-12-03 — Super transformation touch in IceCap
+
+`Sonic_Transform`, `Tails_Transform`, and `Knux_Transform` write
+`$81` before the same player dispatch reaches TouchResponse
+(sonic3k.asm:23521-23527,28712-28718,32631-32636). Movement already
+in progress completes. The focused witness drives the ordinary jump
+edge with Knuckles near a ROM ring and checks both outcomes.
+
+`TestS3kKnucklesSuperIczSegmentTraceReplay` advanced from
+f3696 rings 70/71 to f6971 x_sub 0x2D75/0x5D75 with error groups falling from 1109 to 1108 across 20008 compared rows.
+Java 25 `-Ptrace-replay-r7` compared against the merged lane at
+`d7ada89d8b` with all four S3K keep-green selections present.

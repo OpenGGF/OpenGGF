@@ -16,6 +16,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Ordinary Sonic 3 & Knuckles Super transformations suppress touch and ring
+  attraction in the same player update.
+
+
 - Solo Tails takes the cartridge's alternate route through Launch Base's
   forward tube elevator.
 
