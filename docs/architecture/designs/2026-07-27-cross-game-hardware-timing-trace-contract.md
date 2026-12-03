@@ -1182,6 +1182,44 @@ Phase evidence must be structural. It may come from mode and lifecycle state
 already recorded for comparison, but must not be inferred from a fixture
 name, route, position, animation, or a convenient row shape.
 
+### 2026-12-03 ordinary S3K LevelLoop module-step hold
+
+`LevelLoop` advances the level counter after `Wait_VSync`, then dispatches
+objects, screen events, and `Process_Kos_Module_Queue`
+(sonic3k.asm:7916-7943). The module step calls `Queue_Kos` for the current
+child (sonic3k.asm:2758-2774). `VInt_0_Main` advances the lag counter and
+returns to the suspended iteration (sonic3k.asm:588-604).
+
+The native observer shares the saved `vint_return_pc` acquisition with
+the partial-object-pass recorder. Its module-step observation requires
+the ordinary LevelLoop call to still be pending at the interrupt and
+return on the held row. The audited returns are `loc_1AB04` in
+`Process_Sprites` (sonic3k.asm:36024-36034) and `loc_5502C` in the
+screen-event palette search (sonic3k.asm:112726-112748).
+
+An S3K V5 complete-run level member may carry one
+`s3k_level_loop_module_hold` record per held physical row in
+`hardware_timing.jsonl`. The exact fields are `event`, `raw_frame` and
+the integer `vint_return_pc`. The record precedes any readiness edges on
+that row. The preceding row advances the level clock. The held row
+retains that clock while VInt and lag advance once. Both rows belong
+to the same member. Unknown or post-step return PCs, duplicate
+observations, and mismatched clocks are rejected.
+
+The timing port offers a boolean for the currently represented ordinary
+level iteration. Production leaves only its module-queue pre-step pending
+on the first row. The existing held closure runs that step after VInt
+without a second object pass. Readiness stays on its original boundaries.
+The record contains no queue identity, state values, or instructions for
+the timing port to run gameplay. The ordinary held-counter rule remains
+the fallback when this structural observation is absent.
+
+ZoneSlice f24523 resumes the palette scan before submitting `$16A926`.
+MHZ9 f3932 resumes the object scan before submitting the same child.
+AIZ f22935 already exposes continuation `$365AA2`. The interrupt on
+f22936 returns to `sub_1B070` (sonic3k.asm:36737-36765) in sprite
+rendering, after the module step.
+
 ### 3. External work completion
 
 This is the sole new authority proposed by this design. It applies when:

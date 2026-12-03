@@ -692,7 +692,12 @@ public final class LevelFrameStep {
             context.runtimeArtCoordinator()
                     .deferProductionSubmissionForHeldLoopTail();
         }
-        serviceBoundary(context, HardwareServiceBoundary.POST_OBJECTS);
+        if (phase == PlcLifecyclePhase.ORDINARY_LEVEL && frame.defersLoopTailPreparation()) {
+            HardwareBoundaryDispatch.serviceOrdinaryLevelPostObjects(context.runtimeArtCoordinator(),
+                    context.hardwareTiming(), context.hardwareTimingBoundaryObserver());
+        } else {
+            serviceBoundary(context, HardwareServiceBoundary.POST_OBJECTS);
+        }
 
         // ROM LevelLoop (docs/skdisasm/sonic3k.asm:7919) services the direct queue
         // runs after this iteration's Process_Kos_Module_Queue (7908) and before

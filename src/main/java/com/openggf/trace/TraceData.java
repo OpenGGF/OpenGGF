@@ -94,6 +94,7 @@ public class TraceData {
             ? loadAuxEvents(auxPath, metadata)
             : Collections.emptyMap();
         HardwareTimingSchedule hardwareTimingSchedule = HardwareTimingStreamLoader.load(traceDirectory, metadata);
+        validateLevelLoopModuleHolds(frames, hardwareTimingSchedule);
 
         TraceData trace = new TraceData(metadata, frames, events, hardwareTimingSchedule);
         trace.sourceDirectory = traceDirectory;
@@ -157,6 +158,7 @@ public class TraceData {
             ? loadAuxEvents(auxPath, metadata)
             : Collections.emptyMap();
         HardwareTimingSchedule hardwareTimingSchedule = HardwareTimingStreamLoader.load(traceDirectory, metadata);
+        validateLevelLoopModuleHolds(List.of(), hardwareTimingSchedule);
 
         TraceData trace = new TraceData(
                 metadata, Collections.emptyList(), events, hardwareTimingSchedule);
@@ -185,6 +187,27 @@ public class TraceData {
     }
     public HardwareTimingSchedule hardwareTimingSchedule() { return hardwareTimingSchedule; }
     public int frameCount() { return frames.size(); }
+
+    private static void validateLevelLoopModuleHolds(
+            List<TraceFrame> frames, HardwareTimingSchedule schedule) throws IOException {
+        for (int row : schedule.levelLoopModuleHoldRows()) {
+            if (row < 2 || row >= frames.size()) {
+                throw new IOException("missing LevelLoop module-hold rows at frame " + row);
+            }
+            TraceFrame previous = frames.get(row - 2);
+            TraceFrame body = frames.get(row - 1);
+            TraceFrame held = frames.get(row);
+            if (previous.frame() != row - 2 || body.frame() != row - 1 || held.frame() != row
+                    || previous.gameplayFrameCounter() < 0
+                    || ((body.gameplayFrameCounter() - previous.gameplayFrameCounter()) & 0xffff) != 1
+                    || !TraceExecutionModel.isIterationHeldIntoNextRow(body, held)
+                    || ((held.vblankCounter() - body.vblankCounter()) & 0xffff) != 1
+                    || body.lagCounter() < 0 || held.lagCounter() < 0
+                    || ((held.lagCounter() - body.lagCounter()) & 0xffff) != 1) {
+                throw new IOException("invalid LevelLoop module-hold clocks at frame " + row);
+            }
+        }
+    }
 
     /**
      * Returns the playable character names recorded in this trace, in order.

@@ -137880,3 +137880,25 @@ zero newly divergent rows. The corrected spike contact shifts the
 ship-escape sequence, changing 15 field/row pairs on 14 rows that
 already diverged. MHZ5 and MHZ9 stay green. The parked MHZ6 titleless
 load report is identical and serves as an Act 2 handoff control.
+
+### 2026-12-03 — MHZ ordinary level-loop module step
+
+In ZoneSlice, `VInt_0_Main` (sonic3k.asm:588-604) interrupts
+`loc_5502C` (sonic3k.asm:112744-112748) after the object pass and before
+the module step. The resumed `LevelLoop` (sonic3k.asm:7916-7943) submits
+child `$16A926` at held f24523 through `Process_Kos_Module_Queue`
+(sonic3k.asm:2758-2774). MHZ9 observes the same pre-step order at f3932
+with the interrupt inside `loc_1AB04` (sonic3k.asm:36024-36034). The AIZ
+control takes the interrupt after it has already queued its continuation.
+
+The dedicated V5 phase record preserves both native orders. The two
+captures add three observations and preserve all 139 original readiness
+edges. ZoneSlice moves from f24522 direct Kosinski busy to f27720 Sonic
+X speed. Mismatch groups fall from 159 to 156, with three removed field
+differences and zero additions across the same 28,004 compared rows.
+AIZ, MHZ5, MHZ9, and the eight stock S1/S2 reports match their parents.
+
+The exact Java 25 gate used the same `d001ceef59` clock prerequisite
+as the parent. It passed 287 of 288 checks. The only assertion is the
+remaining ZoneSlice frontier. The timing guard exercises both the
+missing observation and AIZ's post-step return.
