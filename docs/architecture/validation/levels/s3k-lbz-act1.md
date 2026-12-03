@@ -238,3 +238,19 @@ continues independently through Robotnik's second rise, reaches
 the $3EA0 limit, and deletes itself. The focused witness removes
 Robotnik and confirms the admitted worker still advances the limit
 with its own $4000 accumulator.
+
+### Miniboss tracking on the hit frame (2026-12-03)
+
+`Touch_Enemy` (sonic3k.asm:20945-20958) closes the body hitbox as
+soon as it accepts the attack. The miniboss still dispatches the
+tracking routine at `loc_724E2` (sonic3k.asm:151524-151569) before
+`loc_7285A` (sonic3k.asm:151879-151891) installs the rising flash
+routine. The focused test checks that the first dispatch moves by
+the tracking velocity and consumes one flash count. Subsequent
+dispatches rise two pixels until the tracking routine returns.
+The tracker reads P1's current X at `loc_72502`
+(sonic3k.asm:151539-151543). The arm publishes its own coordinates
+through `loc_72902` (sonic3k.asm:151938-151941), and the next touch
+scan reads the same coordinates at `Touch_Width` and `Touch_Height`
+(sonic3k.asm:20710-20740). The zone slice checks that the outer arm
+hits Tails on the native frame and knocks him away from the arm.

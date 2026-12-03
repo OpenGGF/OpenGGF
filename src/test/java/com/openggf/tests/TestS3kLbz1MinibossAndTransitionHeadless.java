@@ -73,26 +73,31 @@ class TestS3kLbz1MinibossAndTransitionHeadless {
     }
 
     @Test
-    void minibossHitReactionRisesTwoPixelsPerFrameThenRestoresTracking() {
+    void minibossCompletesTrackingOnTheHitDispatchThenRisesDuringFlash() {
         HeadlessTestFixture fixture = lbzFixture();
         AbstractPlayableSprite player = fixture.sprite();
         LbzMinibossInstance miniboss = spawnMiniboss();
         miniboss.forceOpenForTest(ARENA_X, ARENA_Y);
-        player.setCentreX((short) ARENA_X);
-        player.setCentreY((short) (ARENA_Y + 0x38));
+        player.setCentreX((short) (ARENA_X + 5));
+        player.setXSpeed((short) -0x0100);
+        player.setCentreY((short) (ARENA_Y + 0x38 - 0x20));
 
         miniboss.onPlayerAttack(player, enemyTouch());
         int yAfterHit = miniboss.getY();
 
-        // ROM loc_72558: subq.w #2,y_pos every frame of the $20 hit window.
+        // loc_724E2 runs before loc_7285A installs routine $0A.
         miniboss.update(0, player);
-        assertEquals((yAfterHit - 2) & 0xFFFF, miniboss.getY(),
-                "Routine $A must raise the boss 2px per flash frame.");
+        assertEquals(ARENA_X + 1, miniboss.getX(),
+                "The current x_pos is one pixel outside the tracking deadband.");
+        assertEquals((yAfterHit - 1) & 0xFFFF, miniboss.getY(),
+                "The hit dispatch still executes the original tracking movement.");
+        assertEquals(0x0A, miniboss.getRoutineForTest());
+        assertEquals(0x1F, miniboss.getHitReactionTimerForTest());
         for (int frame = 1; frame < 0x20; frame++) {
             miniboss.update(frame, player);
         }
-        assertEquals((yAfterHit - 2 * 0x20) & 0xFFFF, miniboss.getY(),
-                "loc_72840 restores the saved routine only after all $20 flash frames.");
+        assertEquals((yAfterHit - 1 - 2 * 0x1F) & 0xFFFF, miniboss.getY(),
+                "loc_72558 rises two pixels on each subsequent flash dispatch.");
         assertEquals(0, miniboss.getHitReactionTimerForTest());
         assertEquals(0x08, miniboss.getRoutineForTest(),
                 "The boss returns to the player-tracking routine after the flash.");
@@ -306,7 +311,7 @@ class TestS3kLbz1MinibossAndTransitionHeadless {
         assertNotNull(initialRegions);
         assertEquals(miniboss.getPanelXForTest(0, false), initialRegions[1].x(),
                 "The child tail publishes its live X to the collision response list.");
-        assertEquals(miniboss.getPanelTouchYForTest(0, false), initialRegions[1].y(),
+        assertEquals(miniboss.getPanelYForTest(0, false), initialRegions[1].y(),
                 "The child tail publishes its live Y to the collision response list.");
 
         int frame = 1;
@@ -318,11 +323,11 @@ class TestS3kLbz1MinibossAndTransitionHeadless {
         TouchResponseProvider.TouchRegion[] outerRegions = miniboss.getMultiTouchRegions();
         assertNotNull(outerRegions);
         assertEquals(miniboss.getPanelXForTest(5, false), outerRegions[6].x());
-        assertEquals(miniboss.getPanelTouchYForTest(5, false), outerRegions[6].y());
+        assertEquals(miniboss.getPanelYForTest(5, false), outerRegions[6].y());
     }
 
     @Test
-    void minibossEscapeArmTouchUsesInterleavedParentYPhase() {
+    void minibossArmTouchUsesTheLiveChildPositionDuringFlash() {
         HeadlessTestFixture fixture = lbzFixture();
         AbstractPlayableSprite player = fixture.sprite();
         LbzMinibossInstance miniboss = spawnMiniboss();
@@ -332,15 +337,12 @@ class TestS3kLbz1MinibossAndTransitionHeadless {
 
         miniboss.onPlayerAttack(player, enemyTouch());
         miniboss.update(0, player);
+        miniboss.update(1, player);
 
-        assertEquals(
-                miniboss.getPanelTouchYForTest(0, false),
-                (miniboss.getPanelYForTest(0, false) + 1) & 0xFFFF,
-                "Later child slots observe the parent between native two-pixel escape steps.");
         TouchResponseProvider.TouchRegion[] regions = miniboss.getMultiTouchRegions();
         assertNotNull(regions);
-        assertEquals(miniboss.getPanelTouchYForTest(0, false), regions[0].y(),
-                "The escape child region must use the same interleaved Y phase.");
+        assertEquals(miniboss.getPanelYForTest(0, false), regions[0].y(),
+                "The touch scan consumes the child position published by its own slot.");
     }
 
     @Test

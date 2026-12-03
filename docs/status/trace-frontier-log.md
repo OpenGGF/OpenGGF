@@ -138076,3 +138076,66 @@ error or skip. All 11 Sonic 1 results controls, 26 Sonic 2 title
 and act-transition controls, 61 required S3K cases and the focused
 ICZ checks passed. The other 13 reports were byte-identical,
 including the green ICZ and LBZ slices and the green FBZ segment.
+
+## 2026-12-03 S3K Launch Base miniboss hit dispatch
+
+Matched parent `9e5d2c5001`. On the first nonfatal hit, the cartridge
+still executes the tracking movement at `loc_724E2`
+(sonic3k.asm:151524-151569) before `loc_7285A`
+(sonic3k.asm:151879-151891) installs the rising flash routine.
+At f11308 this moves the body from ($3EC0,$0160) to
+($3EC1,$015F). The parent replay moved it instead to
+($3EC0,$015E) because the attack callback changed the routine.
+The local fix preserves the tracking step and starts the flash
+in the dispatch tail.
+
+At f11483 (one-based movie input 205,184), the native P1 movement
+writes -$0358. The native touch top and body hitbox bottom
+both reach $01B5. `Touch_Enemy` (sonic3k.asm:20945-20958)
+negates the speed to $0358 for contact with slot 28 ($FFB818).
+The parent engine body was one pixel too high at the point of
+contact. The focused test fails on the parent and passes with
+the fix.
+
+The first qualification exposed an earlier hurt in the green zone
+slice. In the original slice movie, the outer arm in slot 35 has
+position ($3EBC,$018B) before f21228's touch scan, then
+($3EBE,$0189) before f21229. Tails reaches ($3EBD,$0197) on the
+second scan. `Touch_Width` and `Touch_Height`
+(sonic3k.asm:20710-20740) use the child slot's coordinates. The
+second scan reaches `HurtCharacter` (sonic3k.asm:21126-21143) with
+slot 35 and produces X speed -$0200. The first candidate's old
+one-pixel Y offset triggered that contact a frame early. Exposing
+raw panel Y alone moved the hit to the right frame and still
+produced +$0200. Reading the live P1 `x_pos` word at `loc_72502`
+(sonic3k.asm:151539-151543) also restores the arm's X alignment.
+The paired replay with both changes restores the byte-identical
+green slice and preserves the standalone advance.
+
+The segment advances from f11483 `y_speed` to f14568 `tails_x`
+($1330/$1335). Error groups rise from 2,864 to 3,381. The run
+removes 147,978 field/row differences and adds 45,598, all on rows
+that previously diverged. Both arms compare 32,581 of 32,740 planned
+rows. The only removed report field is the pending-submission
+diagnostic at the closing row, whose other completion comparison
+still runs.
+
+```sh
+scratch=$(mktemp -d "${OPENGGF_TRACE_SCRATCH:?set a disk-backed scratch directory}/task-XXXXXXXX")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestS3kSonicTailsAiz4SegmentTraceReplay,TestS3kSonicTailsAiz5SegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kSonicTailsHcz3SegmentTraceReplay,TestS3kSonicTailsHcz4SegmentTraceReplay,TestFbzFinalEggCapsule,TestFbzBossGraphRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestFbzPlaneTransition,TestFbzToSandopolisTransition,TestS3kLbz1MinibossAndTransitionHeadless,TestS3kLbz1KnucklesSequenceHeadless,TestS3kLbzMinibossGraphRewind,TestLbz1RobotnikKosOwnerRewind,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kIczZoneSliceTraceReplay" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/surefire-l11-round15-final \
+  -Dopenggf.trace.reports=target/trace-l11-round15-final "-Dopenggf.test.tmpdir=$scratch" test -B
+```
+
+The revised Java 25 run confirmed the standalone delta and all 13
+other reports matched the parent byte for byte. All 61 S3K keep-green
+cases, the focused Sonic and Tails miniboss checks, and the miniboss
+rewind tests passed. Of 193 tests, 185 passed, with zero execution
+errors or skips. Six failures were strict replay assertions. The
+Knuckles camera assertion reproduced on the parent. The old Knuckles
+deadband test supplied a pre-movement position directly, so its fixture
+now supplies the live position available at the boss dispatch.
+The revised test fails on the parent and passes with the fix. A separate
+run of all 30 Knuckles cases with the revised test passes 29, leaving
+only the inherited camera assertion.
