@@ -135033,3 +135033,26 @@ With the published entry clock composed, HPZ3 reaches f2294 Tails mapping
 from 287 to 15 in the full 3,937-row replay gate. The comparator counts
 3,791 rows on the parent and 3,774 with the corrected seed. It removes 55,516
 field/row mismatches and adds 3,014 starting at f2343.
+
+## 2026-12-03 — Restore the second saved elemental shield at standalone entry
+
+`SpawnLevelMainSprites_SpawnPowerup` (sonic3k.asm:8299-8310) skips
+the ending scene, the competition zones and Slot Machine.
+`loc_69E0` (sonic3k.asm:8311-8322) checks the first saved byte
+for elemental bits before reading `Saved2_status_secondary`.
+The amended standalone rule follows both branches. The Act 3
+ring flag still controls the ring bank.
+
+Sonic and Tails' DEZ236 recording has a zero ring flag,
+`Saved_status_secondary = $00`, and `Saved2_status_secondary = $13`.
+The Fire Shield is present in the original ROM at f105. The prior
+standalone replay lacked it and reported Sonic's Y speed as
+`−$02B0` instead of zero.
+
+The amended replay passes all 214 rows, clearing 64 error groups.
+The other 31 selected standalone comparison reports are unchanged.
+The Sonic and Tails Pachinko entry reaches the same load routine, but
+its two saved bytes are both `$21`. The primary byte supplies Lightning
+before the ROM reads Saved2. Its existing f122 frontier is outside this
+amendment. The saved-byte tests cover both Pachinko branches and check
+that a prepared run-chain destination keeps its live shield.

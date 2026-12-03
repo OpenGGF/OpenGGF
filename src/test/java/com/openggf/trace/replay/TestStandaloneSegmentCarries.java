@@ -2,6 +2,7 @@ package com.openggf.trace.replay;
 
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
+import com.openggf.game.ShieldType;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
@@ -9,16 +10,22 @@ import com.openggf.tests.rules.SonicGame;
 import com.openggf.tests.trace.TraceFixtureRoot;
 import com.openggf.tests.trace.TraceReplayTestSession;
 import com.openggf.trace.TraceData;
+import com.openggf.trace.TraceFixtures;
 import com.openggf.trace.TraceReplayBootstrap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** ROM-saved values a standalone segment imports once; run-chain destinations keep their own. */
@@ -133,6 +140,65 @@ class TestStandaloneSegmentCarries {
         // Only the standalone start import writes rings; the entry hands on the live count.
         TraceReplaySessionBootstrap.applyBonusStageEntry(trace);
         assertEquals(7, rings());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"13,0,true", "13,1,false", "14,0,false", "18,1,false",
+            "19,0,true", "20,0,true", "21,0,false", "22,1,true", "23,1,true"})
+    void saved2ShieldUsesTheNativePowerupLoadGate(int zone, int act, boolean restore) {
+        assertEquals(restore ? ShieldType.FIRE : null,
+                TraceSegmentCarriedStateImport.saved2ShieldForLoad(zone, act,
+                        Map.of("saved_status_secondary", 0, "saved2_status_secondary", 0x13)));
+    }
+
+    @Test
+    void saved2ShieldRequiresAnObservedLoadAndNoPrimaryElementalShield() {
+        assertNull(TraceSegmentCarriedStateImport.saved2ShieldForLoad(11, 1,
+                Map.of("saved_status_secondary", 0x21, "saved2_status_secondary", 0x13)));
+        assertNull(TraceSegmentCarriedStateImport.saved2ShieldForLoad(11, 1,
+                Map.of("saved2_status_secondary", 0x13)));
+        assertEquals(ShieldType.FIRE, TraceSegmentCarriedStateImport.saved2ShieldForLoad(11, 1,
+                Map.of("saved_status_secondary", 1, "saved2_status_secondary", 0x13)));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void deathEggSanctuaryEntryRestoresItsSavedFireShieldOnceWithoutAct3() throws Exception {
+        var trace = boot(S3K + "dez23_6", 23, 1);
+        assertEquals(0, trace.metadata().levelEntryRam().get("act3_flag"));
+
+        TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+        assertEquals(ShieldType.FIRE, fixture.sprite().getShieldType());
+
+        fixture.sprite().removeShield();
+        TraceReplaySessionBootstrap.applyBootstrap(withoutHardwareTiming(trace), fixture, -1);
+        assertNull(fixture.sprite().getShieldType(), "bootstrap does not restore it a second time");
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void runChainDestinationKeepsItsLiveShield() throws Exception {
+        var trace = boot(S3K + "dez23_6", 23, 1);
+        fixture.sprite().giveShield(ShieldType.LIGHTNING);
+
+        TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(withoutHardwareTiming(trace), fixture, false);
+
+        assertEquals(ShieldType.LIGHTNING, fixture.sprite().getShieldType());
+    }
+
+    @Test
+    void pachinkoPrimarySavedShieldPreemptsTheSaved2Fallback() throws Exception {
+        var trace = TraceData.load(TraceFixtureRoot.resolve(
+                Path.of("src/test/resources/traces", S3K + "pachinko")));
+        var ram = trace.metadata().levelEntryRam();
+        assertEquals(0x21, ram.get("saved_status_secondary"));
+        assertEquals(0x21, ram.get("saved2_status_secondary"));
+        assertNull(TraceSegmentCarriedStateImport.saved2ShieldForLoad(0x14, 0, ram));
+    }
+
+    private static TraceData withoutHardwareTiming(TraceData trace) {
+        var frames = IntStream.range(0, trace.frameCount()).mapToObj(trace::getFrame).toList();
+        return TraceFixtures.trace(trace.metadata(), frames);
     }
 
     @Test

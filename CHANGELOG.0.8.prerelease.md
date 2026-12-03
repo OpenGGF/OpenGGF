@@ -32,9 +32,10 @@ under the matching area heading; see the
   entrance before their first forced step.
 
 - **Standalone Sonic 3 & Knuckles replays** carry the prior level's Act 3
-  rings and elemental shield when the recording observes its ring persistence flag. The
-  destination screen event applies the bank at the native boundary. Gumball,
-  Pachinko and Slots keep the rings of the level they were opened from.
+  rings when the recording observes the ring persistence flag. The destination
+  screen event applies the bank at the native boundary. Standalone entries
+  restore the second saved elemental shield where the cartridge reads that
+  byte. Gumball, Pachinko and Slots keep their source level's rings.
 
 - **Hydrocity** underwater fans release bubbles while they slow down, bubble
   makers come back when you return to them, and the Act 1 boss's vortex
