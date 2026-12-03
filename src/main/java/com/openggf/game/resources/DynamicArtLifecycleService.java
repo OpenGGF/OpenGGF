@@ -3,6 +3,7 @@ package com.openggf.game.resources;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.level.render.SpriteDplcFrame;
 import com.openggf.level.render.TileLoadRequest;
+import com.openggf.sprites.render.PlayerSpriteRenderer;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -35,6 +36,23 @@ public final class DynamicArtLifecycleService
             "sonic", "knuckles", "tails", "tails-tails",
             "ss-sonic", "ss-knuckles", "ss-tails", "ss-tails-tails");
     private final PlayerArtTransferPlan plan;
+    private final PlayerBankDmaQueue residentPlayerArt = new PlayerBankDmaQueue();
+
+    void queueResidentPlayerArt(PlayerSpriteRenderer renderer, int frame) {
+        residentPlayerArt.submit(renderer, frame);
+    }
+
+    public void serviceResidentPlayerArt() {
+        residentPlayerArt.drain();
+    }
+
+    public void discardResidentPlayerArtForLevelLoad() {
+        residentPlayerArt.resetForLevelLoad();
+    }
+
+    public void discardPendingResidentPlayerArt() {
+        residentPlayerArt.discardPending();
+    }
 
     /** The module resolves source banks once; rewind never switches ROM ownership. */
     public DynamicArtLifecycleService(PlayerArtTransferPlan plan) {
@@ -252,6 +270,7 @@ public final class DynamicArtLifecycleService
     }
 
     public record RewindState(
+            PlayerBankDmaQueue.State residentPlayerArt,
             Map<String, Integer> lastMappingFrames,
             List<Descriptor> ledger,
             List<BufferedEdge> bufferedEdges,
@@ -1380,7 +1399,7 @@ public final class DynamicArtLifecycleService
 
     @Override
     public RewindState capture() {
-        return new RewindState(lastMappingFrames,
+        return new RewindState(residentPlayerArt.capture(), lastMappingFrames,
                 List.copyOf(ledger.values()), bufferedEdges,
                 vblankQueuedTransferIds, gapTransitions,
                 publishedOutstanding, latest.frame(), latest.edges(),
@@ -1405,6 +1424,7 @@ public final class DynamicArtLifecycleService
     @Override
     public void restore(RewindState snapshot) {
         Objects.requireNonNull(snapshot, "snapshot");
+        residentPlayerArt.restore(snapshot.residentPlayerArt());
         lastMappingFrames.clear();
         lastMappingFrames.putAll(snapshot.lastMappingFrames());
         ledger.clear();
@@ -1463,6 +1483,7 @@ public final class DynamicArtLifecycleService
 
     @Override
     public void resetForMissingSnapshot() {
+        residentPlayerArt.resetForLevelLoad();
         resetState();
     }
 
