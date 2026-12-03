@@ -66,6 +66,8 @@ under the matching area heading; see the
   the boss, and the title card queues the arena's teleporter art.
 - **Lava Reef's Toxomister clouds** release their player after the body
   leaves the active window, preserving the last native slowdown pass.
+- **Lava Reef's drill miniboss** publishes contact once the drop starts
+  and resolves solid contact on the first slam dispatch after impact.
 - **Sonic 3 & Knuckles checkpoint stars** follow the cartridge's bonus
   orbit and begin accepting contact at the native orbital position.
 - **Sky Sanctuary** uses the eased arena boundary for Tails' next update.

@@ -349,6 +349,9 @@ Fireworm initialization. The [Act 2 matrix](../architecture/validation/levels/s3
 records the coverage and remaining breadth for the shared implementations.
 The [sinking-rock transfer record](../architecture/validation/levels/s3k-lrz-act1.md#sinking-rock-rider-transfer-2026-12-02)
 covers the rock-to-spring handoff and the adjacent jump-off and rewind checks.
+The [miniboss drop and slam checks](../architecture/validation/levels/s3k-lrz-act1.md#miniboss-drop-and-slam-contact)
+cover collision-list publication and the first solid dispatch. The complete
+Lava Reef replay retains its earlier ring mismatch.
 
 LRZ title-owned enemy art (2026-11-07): the [submission audit](../architecture/audits/2026-11-07-lrz-enemy-art-submission.md)
 and [Act1](../architecture/validation/levels/s3k-lrz-act1.md) /

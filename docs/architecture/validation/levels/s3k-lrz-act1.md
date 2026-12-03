@@ -2168,3 +2168,24 @@ X velocity at `-$0033` and the ring bank at `$0133`.
 The focused object test checks the last attached pass, both deferred
 deletions, and rewind across that boundary. It complements the existing
 cloud contact, rebound and presentation tests.
+
+## Miniboss drop and slam contact
+
+`loc_786BC` (sonic3k.asm:160232-160237) arms the drop, and `loc_786DA`
+(sonic3k.asm:160240-160243) first publishes its slot. The players run
+earlier and read that slot through `Touch_Process`
+(sonic3k.asm:20691-20699) on their following pass.
+
+On impact `loc_786EA` (sonic3k.asm:160246-160255) installs the slam
+routine. `loc_7871A` (sonic3k.asm:160258-160266) calls `SolidObjectFull`
+when that routine first executes, before processing the hit and wait state.
+In the original Sonic + Tails recording, the drill publishes after
+Tails's read on row 23830, hurts him on row 23831, and starts solid
+contact on row 23833. The earlier recovery branch also publishes through
+`loc_78768` (sonic3k.asm:160280-160287).
+
+The focused checks cover the drop, impact, slam and recovery publication
+and the first solid contact. The solid witness leaves an airborne player
+at Y `$07AD` on impact and shows contact move him to `$07A3` on the
+following dispatch. Both fatal-slam witnesses and the hand-shot-centre
+witness pass with the two changes composed.

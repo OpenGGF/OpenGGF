@@ -17,6 +17,7 @@ import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -247,6 +248,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
     private int flags38;
     private int mappingFrame = INITIAL_MAPPING_FRAME;
     private int collisionFlagsByte;
+    private boolean touchPublished;
     /** {@code $25(a0)}: the {@code collision_flags} the touch code stowed when the hit landed. */
     private int savedCollisionFlags;
     /** {@code $1C(a0)}: the low byte of the attacking player's object address. */
@@ -340,6 +342,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
 
     @Override
     protected void updateBossLogic(int vIntRunCount, PlayableEntity player) {
+        touchPublished = false;
         art.service(services());
         if (!arenaGateComplete && defeatPhase == DEFEAT_NONE) {
             updateArenaGate();
@@ -361,8 +364,20 @@ public final class LrzMinibossInstance extends AbstractBossInstance
             case ROUTINE_HOVER_WAIT, ROUTINE_PRE_DESCENT_WAIT, ROUTINE_PRE_DROP_WAIT -> objWait();
             case ROUTINE_RISE_TO_TOP -> riseToTravelTop(vIntRunCount, player);
             case ROUTINE_SWING -> swing(vIntRunCount, player);
-            case ROUTINE_DROP -> drop();
-            case ROUTINE_SLAM -> slam();
+            // loc_786BC (sonic3k.asm:160232-160237) arms the drop.
+            // loc_786DA and loc_7871A publish the slot on their own dispatches
+            // (sonic3k.asm:160240-160243,160258-160266).
+            case ROUTINE_DROP -> {
+                drop();
+                touchPublished = true;
+            }
+            case ROUTINE_SLAM -> {
+                // loc_786EA (sonic3k.asm:160246-160255) installs this routine during the drop.
+                // loc_7871A (sonic3k.asm:160258-160266) calls SolidObjectFull on its own dispatch.
+                checkpointAll(getX());
+                slam();
+                touchPublished = true;
+            }
             case ROUTINE_RETURN_TO_BOTTOM -> returnToTravelBottom();
             default -> { }
         }
@@ -554,6 +569,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         // and collision_flags is cleared outright.
         if (getAnimFrame() < RECOVERY_INVULNERABLE_ANIM_FRAME) {
             sub78C14();
+            touchPublished = true;
         } else {
             sub78CCA();
             collisionFlagsByte = 0;
@@ -780,8 +796,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
     /**
      * {@code loc_7871A} (sonic3k.asm:160258-160267): the slam frame is solid
      * ({@code SolidObjectFull d1=$33 d2=4 d3=0}), takes hits through {@code sub_78C14}, and only
-     * then runs {@code Obj_Wait}. The solid pass itself is the engine's, driven by
-     * {@link #getSolidParams()} and gated by {@link #isSolidFor}.
+     * then runs {@code Obj_Wait}. The dispatch resolves the solid pass before this hit and wait logic.
      */
     private void slam() {
         sub78C14();
@@ -1156,6 +1171,11 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         return collisionFlagsByte;
     }
 
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return touchPublished;
+    }
+
     /** {@code sub_78C14} owns the invulnerability window, not the shared S2-shaped handler. */
     @Override
     protected boolean usesBaseHitHandler() {
@@ -1177,6 +1197,11 @@ public final class LrzMinibossInstance extends AbstractBossInstance
     @Override
     public SolidObjectParams getSolidParams() {
         return SolidObjectParams.of(SOLID_HALF_WIDTH, SOLID_AIR_HALF_HEIGHT, SOLID_GROUND_HALF_HEIGHT);
+    }
+
+    @Override
+    public SolidExecutionMode solidExecutionMode() {
+        return SolidExecutionMode.MANUAL_CHECKPOINT;
     }
 
     /** {@code SolidObjectFull} is called from {@code loc_7871A} only: the slam frame. */
