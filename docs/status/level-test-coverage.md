@@ -42,6 +42,10 @@ has a focused defeat-to-results witness covering the landed countdown and
 the grounded victory pose on allocation. ZoneSlice covers the signed Tails
 lock and results art on the following object passes.
 
+The Mushroom Hill Act 2 [slope-repel check](../architecture/validation/levels/s3k-mhz-act2.md#walking-pose-at-slope-repel--2026-12-03)
+covers the directional pose on the first locked pass and its animation
+through the lock in ZoneSlice.
+
 The [Mushroom Hill Act 2 arena art checks](../architecture/validation/levels/s3k-mhz-act2.md#arena-pillar-and-spike-art--2026-12-02)
 cover the two camera-gated KosM submissions for each native player mode and
 the resident Pillar pattern upload. The

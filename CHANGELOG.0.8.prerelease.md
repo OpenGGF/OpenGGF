@@ -203,6 +203,9 @@ under the matching area heading; see the
 - Super and Hyper Sonic use the original single balance pose at ledges in
   Sonic 3 & Knuckles.
 
+- Sonic 3 & Knuckles preserves the walking pose when a slope slip locks
+  movement on the same pass.
+
 - **Mushroom Hill Act 1** queues the miniboss body and log art on arena setup.
   The miniboss seeds its random sequence from the interrupt clock.
   Tree chips initialize on their birth pass and can hit players after their

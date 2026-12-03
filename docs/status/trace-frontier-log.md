@@ -137374,3 +137374,18 @@ signpost in `Process_Sprites` (sonic3k.asm:36005-36034), so
 Restoring the full timer and the grounded results dispatch removes the
 three input differences with no additions across 28,004 compared rows.
 The slice next differs at f16759 in Tails' animation.
+
+### 2026-12-03 — MHZ2 walking pose before slope repel
+
+At ZoneSlice f16759, Tails enters `Tails_Stand_Path`
+(sonic3k.asm:27551-27568) with Wait and inertia `$0041`. `loc_14CD4`
+(sonic3k.asm:28160-28163) publishes Walk and inertia `$0065`. Then
+`loc_11E4E` (sonic3k.asm:23961-23972) arms move lock `$1E` and
+`loc_11E70` (sonic3k.asm:23975-23979) kicks inertia to `$00E5`.
+Java produced the same inertia and lock but let the new lock suppress
+Walk. Publish the pending directional pose before applying the slip.
+
+The movement witness fails on the parent and passes with the fix.
+ZoneSlice removes 63 animation and mapping differences and adds zero
+across 28,004 compared rows. The first remaining difference is Sonic's
+Y at f19873. MHZ5 and MHZ9 remain green.

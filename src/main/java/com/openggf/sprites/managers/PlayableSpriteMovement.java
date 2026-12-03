@@ -4812,10 +4812,17 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 
 		int angle = sprite.getAngle() & 0xFF;
 		boolean s3kSlipKick = movementRules != null && movementRules.slopeRepelUsesS3kSlipKick();
-		if (s3kSlipKick) {
-			if (((angle + 0x18) & 0xFF) < 0x30) return;
-			if (Math.abs(sprite.getGSpeed()) >= SLOPE_REPEL_MIN_SPEED) return;
+		boolean angleAllowsSlip = s3kSlipKick ? ((angle + 0x18) & 0xFF) >= 0x30 : !isOnFlatGround();
+		if (!angleAllowsSlip || Math.abs(sprite.getGSpeed()) >= SLOPE_REPEL_MIN_SPEED) return;
 
+		// Tails_Stand_Path calls directional acceleration before Player_SlopeRepel
+		// (sonic3k.asm:27558-27568). Preserve that pose when the later slip
+		// arms a new lock or makes the player airborne.
+		// ObjSonic_MdGround follows the same order (Level/_Objects/Sonic/Main.asm:694-704).
+		if (pendingDirectionalPose) {
+			sprite.getAnimationManager().publishGroundPoseAnimation(romVisibleLevelFrameCounter());
+		}
+		if (s3kSlipKick) {
 			sprite.setMoveLockTimer(MOVE_LOCK_FRAMES);
 			int slipAngle = (angle + 0x30) & 0xFF;
 			if (slipAngle >= 0x60) {
@@ -4829,17 +4836,6 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			return;
 		}
 
-		if (isOnFlatGround()) return;
-		if (Math.abs(sprite.getGSpeed()) >= SLOPE_REPEL_MIN_SPEED) return;
-
-		// ObjSonic_MdGround (Level/_Objects/Sonic/Main.asm:694-704) runs the
-		// directional writes in ObjSonic_MoveGndLeft (Level/_Objects/Sonic/Main.asm:1235-1262)
-		// and ObjSonic_MoveGndRight (Level/_Objects/Sonic/Main.asm:1291-1315)
-		// before ObjSonic_CheckFallOff (Level/_Objects/Sonic/Main.asm:1974-2000).
-		// Publish the pending pose while the new lock cannot suppress it.
-		if (pendingDirectionalPose) {
-			sprite.getAnimationManager().publishGroundPoseAnimation(romVisibleLevelFrameCounter());
-		}
 		sprite.setGSpeed((short) 0);
 		sprite.setAir(true);
 		sprite.setSlopeRepelJustSlipped(true);

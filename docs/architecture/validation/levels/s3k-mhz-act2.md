@@ -1733,3 +1733,14 @@ same loop tail. `Process_Kos_Module_Queue` (sonic3k.asm:2758-2772)
 prepares the direct request there. `TestSonic3kMHZEvents` checks
 the omitted row across the swap and rewind, and verifies that pollen
 retirement at zero closes the spawn gate.
+
+### Walking pose at slope repel — 2026-12-03
+
+`Tails_Stand_Path` (sonic3k.asm:27551-27568) runs directional acceleration
+before terrain attachment and slope repel. `loc_14CD4`
+(sonic3k.asm:28160-28163) writes Walk before `loc_11E4E`
+(sonic3k.asm:23961-23972) arms the move lock. The shallow branch in
+`loc_11E70` (sonic3k.asm:23975-23979) adds `$80` and leaves Tails grounded.
+`TestPlayableSpriteMovement` exercises the first lock pass through
+ordinary movement. ZoneSlice covers the animation byte and mappings
+through the lock. Cold-route and native presentation coverage remain open.
