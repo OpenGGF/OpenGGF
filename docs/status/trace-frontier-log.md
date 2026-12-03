@@ -137134,3 +137134,10 @@ tests=$tests,TestRewindArchitectureGuard,TestRemainingRewindTailInventory,TestRe
 python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
   "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
 ```
+## 2026-12-03 — Death Egg Spikebonker slot lifetime
+
+The Spikebonker pivot at `loc_91AD2` (sonic3k.asm:199086-199092) allocates the collision head as a separate object. `loc_85094` (sonic3k.asm:179045-179048) and `Go_Delete_Sprite` (sonic3k.asm:179227-179230) keep the body and children in their slots until their next dispatch. The merged Java mace freed a slot that the spring took, displacing subsequent tube allocations.
+
+The solo Tails SSZ-labelled replay records the wide tube taking the grounded rider in its lower slot before the narrow tube can release him.
+
+`TestS3kTailsFullChainSszSegmentTraceReplay f7566 player_mapping_frame 0x0032/0x0031 -> f9712 status_byte 0x0028/0x0008 groups 883 -> 882 rows 23127 -> 23127 removed/added 1 0 newly red 0 same payload False same gate True`
