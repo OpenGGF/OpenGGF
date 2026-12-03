@@ -16,6 +16,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 3 & Knuckles music:** DAC pan reaches FM6, drum samples can finish
+  after the track ends, and HOLD keeps the native note-fill countdown.
+  PSG volume and signed modulation envelopes follow the cartridge driver,
+  including its code-table operands and byte-wrapped durations.
+
 - **Death Egg's miniboss arms** use their native sprite width for edge
   balance. **Sky Sanctuary's carrier and solid clouds** expose their
   live object identities to Tails' off-screen recovery check.
@@ -919,6 +924,8 @@ under the matching area heading; see the
   timer edges publish through a game-neutral handler lifecycle; real-intro and
   independent last-offset rewind witnesses cover the publication boundaries.
 
+- S3K headless capture and route planning preserve the camera set by the
+  native level load before player placement.
 - **Sonic 3 & Knuckles** places solo Tails four pixels below the ROM
   entry position on level starts and saved-position returns, after native camera setup.
 - **Mushroom Hill Act 2** keeps its entry camera bound until the title
