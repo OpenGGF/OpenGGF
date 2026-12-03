@@ -9,6 +9,7 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RewindRecreateContext;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.TrigLookupTable;
@@ -20,7 +21,7 @@ import java.util.List;
  *
  * <p>ROM: {@code Obj_MHZ_Pollen}, {@code loc_3DBE0}, {@code loc_3DC18}.
  */
-public class MhzPollenParticleInstance extends AbstractObjectInstance implements RewindRecreatable {
+public class MhzPollenParticleInstance extends AbstractObjectInstance implements RewindRecreatable, RomWorldPositionedObject {
     public enum ArtMode {
         POLLEN,
         BIG_LEAF
@@ -155,6 +156,12 @@ public class MhzPollenParticleInstance extends AbstractObjectInstance implements
         if (renderer != null) {
             renderer.drawFrameIndex(mappingFrame, getX(), getY(), false, false);
         }
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        motion.x = (motion.x + offsetX) & 0xFFFF;
+        motion.y = (motion.y + offsetY) & 0xFFFF;
     }
 
     @Override

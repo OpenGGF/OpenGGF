@@ -12,6 +12,7 @@ import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.objects.TouchResponseProvider;
@@ -29,7 +30,7 @@ import java.util.List;
  * mapping frame and emits the falling log chips used during the trunk break
  * animation.
  */
-public final class MhzMinibossTreeInstance extends AbstractObjectInstance implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+public final class MhzMinibossTreeInstance extends AbstractObjectInstance implements SpawnRewindRecreatable, RomWorldPositionedObject, ObjectVisualFacing.NonDirectional {
     private static final int BOSS_TREE_FRAME_OFFSET = 0x42;
     private static final int DEFAULT_MAPPING_FRAME = 5;
     private static final int PRIORITY_BUCKET = 7; // ObjDat_MHZMinibossTree priority $380
@@ -40,6 +41,11 @@ public final class MhzMinibossTreeInstance extends AbstractObjectInstance implem
 
     public MhzMinibossTreeInstance(ObjectSpawn spawn) {
         super(spawn, "MHZMinibossTree");
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        updateDynamicSpawn((getX() + offsetX) & 0xFFFF, (getY() + offsetY) & 0xFFFF);
     }
 
     @Override
@@ -58,7 +64,7 @@ public final class MhzMinibossTreeInstance extends AbstractObjectInstance implem
         mappingFrame = nextFrame;
         if (nextFrame < DEFAULT_MAPPING_FRAME) {
             boolean slowBounceChip = shouldSpawnSlowBounceChip(nextFrame);
-            spawnChild(() -> new MhzMinibossTreeChipInstance(spawn.x(), spawn.y(), nextFrame, slowBounceChip));
+            spawnChild(() -> new MhzMinibossTreeChipInstance(getX(), getY(), nextFrame, slowBounceChip));
         }
     }
 
@@ -100,7 +106,7 @@ public final class MhzMinibossTreeInstance extends AbstractObjectInstance implem
         if (renderer == null) {
             return;
         }
-        renderer.drawFrameIndex(mappingFrame, spawn.x(), spawn.y(), false, false);
+        renderer.drawFrameIndex(mappingFrame, getX(), getY(), false, false);
     }
 
     @Override

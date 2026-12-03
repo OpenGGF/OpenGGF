@@ -745,6 +745,8 @@ under the matching area heading; see the
   drifts away without grabbing another player. Carrying parachutes now check
   terrain at the upper and lower corners of both sides. Spilled rings now wait
   for their owner slot to dispatch before claiming slots for the rest of the spill.
+  The Act 2 handoff retains live Act 1 object slots and shifts the eligible
+  objects with the level.
   Fast twisted-vine entries preserve the existing movement lock when the
   cartridge skips writing a new one.
   Swing-vine segments and handles now occupy their own object slots, which

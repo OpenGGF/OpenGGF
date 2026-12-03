@@ -12,6 +12,7 @@ import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.Sonic3kMonitorObjectInstance;
 import com.openggf.game.sonic3k.objects.MhzShipPropellerInstance;
 import com.openggf.game.sonic3k.objects.MhzShipSequenceControllerInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossArenaHelperInstance;
@@ -1144,6 +1145,44 @@ class TestSonic3kMHZEvents {
         var requestCaptor = ArgumentCaptor.forClass(SeamlessLevelTransitionRequest.class);
         verify(observedLevel).applySynchronousScreenEventTransition(requestCaptor.capture());
         return requestCaptor.getValue();
+    }
+
+    @Test
+    void actHandoffCarriesSettledRingMonitorInItsSlotAndRewindsItsPosition() {
+        var fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 0)
+                .startPosition((short) 0x43C0, (short) 0x07AC)
+                .startPositionIsCentre().build();
+        fixture.stepIdleFrames(1);
+        var level = GameServices.level();
+        // The signpost has already revealed this monitor and it has landed.
+        // Start the component test with a solid, nonpersistent ring monitor.
+        var monitor = new Sonic3kMonitorObjectInstance(
+                new ObjectSpawn(0x43A8, 0x07B0, Sonic3kObjectIds.MONITOR, 3, 0, false, 0));
+        var outgoingManager = level.getObjectManager();
+        int slot = outgoingManager.firstFreeDynamicSlot();
+        assertTrue(slot >= 4 && slot < 94);
+        outgoingManager.addDynamicObjectAtSlot(monitor, slot);
+        int previousY = monitor.getY();
+
+        ((Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider()).signalActTransition();
+        captureSynchronousAct2Reload(getMhzEvents(), level, level.getFrameCounter() + 1);
+
+        assertEquals(1, level.getCurrentAct());
+        var manager = level.getObjectManager();
+        assertTrue(manager.getActiveObjects().contains(monitor));
+        assertEquals(slot, monitor.getSlotIndex());
+        assertEquals(0x01A8, monitor.getX());
+        assertEquals(previousY, monitor.getY());
+
+        var registry = fixture.gameplayMode().getRewindRegistry();
+        var boundary = registry.capture();
+        monitor.offsetNativePositionWordsPreserveSubpixel(0x20, -0x10);
+        registry.restore(boundary);
+        var restored = manager.activeObjectsOfType(Sonic3kMonitorObjectInstance.class).stream()
+                .filter(object -> object.getSlotIndex() == slot).findFirst().orElseThrow();
+        assertEquals(0x01A8, restored.getX());
+        assertEquals(previousY, restored.getY());
     }
 
     @Test
