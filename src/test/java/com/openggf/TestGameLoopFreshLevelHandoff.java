@@ -4,12 +4,15 @@ import com.openggf.control.InputHandler;
 import com.openggf.game.GameMode;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.TitleCardProvider;
+import com.openggf.game.internal.NativeLevelLoadPhaseAdmission;
 import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.graphics.FadeManager;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.NativeLevelLoadAccess;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -27,6 +30,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
@@ -121,6 +125,27 @@ class TestGameLoopFreshLevelHandoff {
         assertEquals(FadeManager.FadeState.NONE, fade.getState(),
                 "the entered title card shows LoadPalette_Immediate's line 0");
         assertEquals(parentsBefore + 4, moduleParents(), "Obj_TitleCardInit owns four ROM archives");
+    }
+
+    @Test
+    void decodedLayoutDeterminesVerticalWrapBeforeFirstObjectPass() throws Exception {
+        var level = context.getLevelManager();
+        var setupWrapMask = new AtomicInteger(-1);
+        NativeLevelLoadAccess.beginRepresentedTimingRun(level, phase -> {
+            if (phase.phase() == NativeLevelLoadPhaseAdmission.Phase.LEVEL_SETUP) {
+                assertEquals(16, level.getCurrentLevel().getLayerHeightBlocks(0));
+                setupWrapMask.set(context.getCamera().screenYWrapValue());
+            }
+            return NativeLevelLoadPhaseAdmission.Decision.RESUME;
+        });
+
+        invoke("doZoneAct", new Class<?>[]{int.class, int.class, int.class, boolean.class},
+                Sonic3kZoneIds.ZONE_ICZ, 0, -1, false);
+        for (int row = 0; row < 2_000 && setupWrapMask.get() < 0; row++) {
+            loop.step();
+        }
+
+        assertEquals(0x7FF, setupWrapMask.get(), "loc_53648 installs ICZ1's decoded wrap mask during ScreenInit");
     }
 
     @Test

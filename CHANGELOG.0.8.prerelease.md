@@ -16,6 +16,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Fresh Sonic 3 & Knuckles level loads set vertical wrap from the decoded
+  terrain before gameplay. IceCap wraps at the cartridge boundary.
+
 - Terrain attachment uses the wall or floor orientation selected by the
   current terrain probe. This keeps Sonic attached after the vertical
   AutoSpin trigger in IceCap when the wall lies within reach.
