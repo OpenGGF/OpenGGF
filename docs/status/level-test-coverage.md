@@ -31,7 +31,9 @@ advance. Other configuration and native presentation obligations remain open.
 The Mushroom Hill [miniboss seed](../architecture/validation/levels/s3k-mhz-act1.md#miniboss-interrupt-seed--2026-12-03),
 [leaf-blower Switch and carriers](../architecture/validation/levels/s3k-mhz-act2.md#leaf-blower-switch-and-lift-dispatch--2026-12-03),
 and [ship escape](../architecture/validation/levels/s3k-mhz-act2.md#ship-escape-facing--2026-12-03)
-have focused first-dispatch and rewind checks. ZoneSlice and MHZ9 reach
+have focused first-dispatch and rewind checks. The
+[ship redraw](../architecture/validation/levels/s3k-mhz-act2.md#ship-foreground-redraw--2026-12-03)
+checks intermediate state and the launch gate. ZoneSlice and MHZ9 reach
 later comparison frontiers. The wider route and presentation obligations
 remain open.
 

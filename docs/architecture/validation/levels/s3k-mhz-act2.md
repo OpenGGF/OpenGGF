@@ -1678,3 +1678,19 @@ before applying ship motion. `TestMhzBossObjects` exercises the
 ship crossing Player 2's X and changing the facing on the subsequent
 pass while preserving vertical flip. The strict MHZ9 replay covers
 the same dispatch through the ship escape.
+
+### Ship foreground redraw — 2026-12-03
+
+`loc_54DBE` (sonic3k.asm:112516-112524) sets the delayed redraw position
+to `$0320` and the row count to `$000A`. The first pass starts on that
+dispatch. `Draw_PlaneVertBottomUp` (sonic3k.asm:103475-103503) subtracts
+one row at a time and runs its second row only if the first leaves a
+nonnegative count. At `loc_54E9C` (sonic3k.asm:112597-112627), ship setup
+starts after the sixth pass. The resulting controller raises the launch
+signal at `loc_55888` (sonic3k.asm:113545-113555). The boss waits for it at
+`loc_763D8` (sonic3k.asm:157304-157314).
+
+`TestSonic3kMHZEvents` checks the row and position words, rewind during
+the redraw, controller admission, and the background threshold. The
+scope is the foreground event and its launch timing. Native row pixels,
+wider viewports, and full-route presentation remain open.

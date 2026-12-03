@@ -1802,18 +1802,32 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
+        var manager = (Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider();
         events.setShipTransitionFlag(true);
 
-        events.update(1, 1);
+        for (int pass = 1; pass <= 5; pass++) {
+            events.update(1, pass);
+            assertFalse(events.isShipTransitionFlagSet());
+            assertEquals(0x0C, events.getEventRoutine());
+            assertEquals(0x0320 - pass * 0x20, events.getShipRedrawPosition());
+            assertEquals(10 - pass * 2, events.getShipRedrawRowCount());
+            assertFalse(events.isShipHIntActive(), "zero rows still requires the last redraw dispatch");
+            assertFalse(GameServices.level().getObjectManager().getActiveObjects().stream()
+                    .anyMatch(MhzShipSequenceControllerInstance.class::isInstance));
+            if (pass == 3) {
+                LevelEventSnapshot snapshot = manager.capture();
+                events.update(1, pass + 1);
+                manager.restore(snapshot);
+                assertEquals(4, events.getShipRedrawRowCount());
+                assertEquals(0x02C0, events.getShipRedrawPosition());
+            }
+        }
 
-        assertFalse(events.isShipTransitionFlagSet(),
-                "MHZ2_ScreenEvent should clear Events_fg_4 when starting the ship sequence");
-        assertEquals(0x10, events.getEventRoutine(),
-                "MHZ2_ScreenEvent should fall through from routine $0C and advance to routine $10 once the ship setup completes");
-        assertEquals(0x0320, events.getShipRedrawPosition(),
-                "MHZ2_ScreenEvent should mirror Draw_delayed_position=$0320 for the ship redraw");
-        assertEquals(0x000A, events.getShipRedrawRowCount(),
-                "MHZ2_ScreenEvent should mirror Draw_delayed_rowcount=$000A for the ship redraw");
+        events.update(1, 6);
+
+        assertEquals(0x10, events.getEventRoutine());
+        assertEquals(0x0270, events.getShipRedrawPosition());
+        assertEquals(-1, events.getShipRedrawRowCount());
         assertTrue(events.isShipHIntActive(),
                 "MHZ2_ScreenEvent should install the ship H-int handler after the redraw handoff");
         assertEquals(0x80, events.getShipHIntCounter(),
@@ -1822,6 +1836,13 @@ class TestSonic3kMHZEvents {
                 GameServices.level().getCurrentLevel().getPalette(1),
                 GameServices.rom().getRom().readBytes(Sonic3kConstants.PAL_MHZ2_SHIP_ADDR, 32),
                 0);
+    }
+
+    private static void startShipSequence(Sonic3kMHZEvents events) {
+        events.setShipTransitionFlag(true);
+        for (int pass = 1; pass <= 6; pass++) {
+            events.update(1, pass);
+        }
     }
 
     @Test
@@ -1833,9 +1854,7 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
-        events.setShipTransitionFlag(true);
-
-        events.update(1, 1);
+        startShipSequence(events);
 
         List<MhzShipSequenceControllerInstance> controllers = GameServices.level().getObjectManager()
                 .getActiveObjects()
@@ -1895,8 +1914,7 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
-        events.setShipTransitionFlag(true);
-        events.update(1, 1);
+        startShipSequence(events);
         MhzShipSequenceControllerInstance controller = GameServices.level().getObjectManager()
                 .getActiveObjects()
                 .stream()
@@ -1937,8 +1955,7 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
-        events.setShipTransitionFlag(true);
-        events.update(1, 1);
+        startShipSequence(events);
         MhzShipSequenceControllerInstance controller = GameServices.level().getObjectManager()
                 .getActiveObjects()
                 .stream()
@@ -1949,9 +1966,12 @@ class TestSonic3kMHZEvents {
         MhzZoneRuntimeState runtimeState =
                 assertInstanceOf(MhzZoneRuntimeState.class, GameServices.zoneRuntimeRegistry().current());
 
-        for (int frame = 1; frame <= 770; frame++) {
+        for (int frame = 1; frame < 770; frame++) {
             controller.update(frame, fixture.sprite());
         }
+        assertFalse(runtimeState.isShipControllerSignalFlagSet(),
+                "loc_55888 leaves the boss launch gated above the signed threshold");
+        controller.update(770, fixture.sprite());
 
         assertTrue(runtimeState.isShipControllerSignalFlagSet(),
                 "loc_5583E should set Events_fg_4 when seeded _unkEE98 reaches the scroll-lock threshold");
@@ -1980,8 +2000,7 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
-        events.setShipTransitionFlag(true);
-        events.update(1, 1);
+        startShipSequence(events);
         MhzShipSequenceControllerInstance controller = GameServices.level().getObjectManager()
                 .getActiveObjects()
                 .stream()
@@ -1994,7 +2013,7 @@ class TestSonic3kMHZEvents {
         fixture.camera().setX((short) 0x3C90);
         controller.update(1, fixture.sprite());
 
-        events.update(1, 2);
+        events.update(1, 7);
 
         assertEquals(0x3C90, runtimeState.shipHScrollCameraCopy(),
                 "MHZ2 sub_54F8C should mirror Camera_X_pos_copy into HScroll_table+$008");
@@ -2017,8 +2036,7 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
-        events.setShipTransitionFlag(true);
-        events.update(1, 1);
+        startShipSequence(events);
         MhzShipSequenceControllerInstance controller = GameServices.level().getObjectManager()
                 .getActiveObjects()
                 .stream()
@@ -2032,7 +2050,7 @@ class TestSonic3kMHZEvents {
         controller.update(1, fixture.sprite());
         events.setScreenShakeOffsetForTest(4);
 
-        events.update(1, 2);
+        events.update(1, 7);
 
         assertEquals(0x3C94, runtimeState.shipHScrollCameraCopy(),
                 "MHZ2_ScreenEvent should add Screen_shake_offset to Camera_X_pos_copy before sub_54F8C");
@@ -2053,17 +2071,16 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
-        events.setShipTransitionFlag(true);
-        events.update(1, 1);
+        startShipSequence(events);
         fixture.camera().setX((short) 0x3C90);
         events.applyShipControllerFrame(0x00C0, 0);
-        events.update(1, 2);
+        events.update(1, 7);
         fixture.sprite().setCentreX((short) 0x4000);
         fixture.sprite().setCentreY((short) 0x0300);
         ObjectControlState.nativeBit7FullControl().applyTo(fixture.sprite());
 
         events.applyShipControllerFrame(0x00010000, 4);
-        events.update(1, 3);
+        events.update(1, 8);
 
         assertEquals(0x4001, fixture.sprite().getCentreX() & 0xFFFF,
                 "sub_54F8C should add old HScroll_table minus new ship H-scroll to object_control=$81 player x_pos");
@@ -2080,8 +2097,7 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
-        events.setShipTransitionFlag(true);
-        events.update(1, 1);
+        startShipSequence(events);
         MhzShipSequenceControllerInstance controller = GameServices.level().getObjectManager()
                 .getActiveObjects()
                 .stream()
@@ -2091,7 +2107,7 @@ class TestSonic3kMHZEvents {
                 .orElseThrow();
         fixture.camera().setX((short) 0x3C90);
         controller.update(1, fixture.sprite());
-        events.update(1, 2);
+        events.update(1, 7);
         MhzZoneRuntimeState runtimeState =
                 assertInstanceOf(MhzZoneRuntimeState.class, GameServices.zoneRuntimeRegistry().current());
         int[] hScroll = new int[M68KMath.VISIBLE_LINES];
@@ -2226,8 +2242,7 @@ class TestSonic3kMHZEvents {
                 .build();
 
         Sonic3kMHZEvents events = getMhzEvents();
-        events.setShipTransitionFlag(true);
-        events.update(1, 1);
+        startShipSequence(events);
         MhzShipSequenceControllerInstance controller = GameServices.level().getObjectManager()
                 .getActiveObjects()
                 .stream()
@@ -2247,7 +2262,7 @@ class TestSonic3kMHZEvents {
 
         fixture.camera().setX((short) 0x3C90);
         controller.update(1, fixture.sprite());
-        events.update(1, 2);
+        events.update(1, 7);
         propellers.forEach(propeller -> propeller.update(2, fixture.sprite()));
 
         assertEquals(2, propellers.size(),
