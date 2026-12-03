@@ -6,6 +6,7 @@ import com.openggf.game.InitialProcessSpritesLifecycle;
 import com.openggf.game.LevelLoadContext;
 import com.openggf.game.LevelLoadRuntimeAccess;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.game.SidekickSpawnOffset;
 import com.openggf.game.StaticFixup;
@@ -54,6 +55,13 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
 
     public Sonic3kLevelInitProfile(Sonic3kLevelEventManager levelEventManager) {
         this.levelEventManager = levelEventManager;
+    }
+
+    @Override
+    public boolean startsInactiveLevelRequestsAtLoopTail() {
+        // LevelLoop consumes Restart_level_flag after Process_Sprites
+        // (sonic3k.asm:7925-7929).
+        return true;
     }
 
     @Override
@@ -124,6 +132,13 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                         var level = ((Sonic3k) manager.getGame()).loadFreshLevelPrefix(ctx.getLevelIndex(), selected);
                         ctx.setLevel(level);
                         com.openggf.level.NativeLevelLoadAccess.installPrefix(manager, level);
+                        // loc_60DE clears the whole status byte with Object_RAM
+                        // (sonic3k.asm:7649-7651), including source facing.
+                        for (var sprite : GameServices.sprites().getAllSprites()) {
+                            if (sprite instanceof AbstractPlayableSprite playable) {
+                                PlayableSpriteInternalAccess.clearScriptedNativeStatus(playable);
+                            }
+                        }
                     }),
                     step.apply("InitAnimatedContent"),
                     ioStep("InstallTitleOnlyObjectSystem", "loc_62B6 precedes Load_Sprites", () -> {

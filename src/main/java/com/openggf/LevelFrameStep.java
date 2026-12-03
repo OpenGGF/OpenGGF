@@ -241,7 +241,7 @@ public final class LevelFrameStep {
      * <p>The supplied clock preserves the caller's captured or live binding.
      * A failed service never spends its clock tick.
      */
-    static void serviceHeldVBlank(
+    public static void serviceHeldVBlank(
             LevelFrameContext context, PlcLifecycleFrame frame, Runnable advanceClock) {
         Objects.requireNonNull(advanceClock, "advanceClock");
         if (!frame.claimHeldVBlankService()) return;

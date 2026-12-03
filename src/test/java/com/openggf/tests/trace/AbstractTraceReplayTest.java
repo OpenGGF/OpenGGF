@@ -66,6 +66,8 @@ import com.openggf.trace.live.LiveTraceComparator;
 import com.openggf.trace.replay.CdStageReplaySession;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 import com.openggf.trace.replay.TraceSegmentCarriedState;
+import com.openggf.trace.timing.InitializationTimingReplayPort;
+import com.openggf.trace.timing.InitializationTimingStreamLoader;
 import com.openggf.trace.DivergenceReport.CarriedEntryDiagnostics;
 import com.openggf.trace.replay.TraceReplayEngineSnapshot;
 import com.openggf.tests.trace.s3k.S3kRequiredCheckpointGuard;
@@ -501,8 +503,17 @@ public abstract class AbstractTraceReplayTest {
 
             FrontierReplayStopper frontierStopper = FrontierReplayStopper.fromSystemProperties(verificationScope);
             if ("s3k".equals(meta.game())) {
-                hardwareTimingReplayClosed = replayS3kTrace(
-                        trace, meta, fixture, binder, replayStart, frontierStopper);
+                var schedule = InitializationTimingStreamLoader.load(traceDir, meta);
+                var initialization = schedule.hasRecordedInput()
+                        ? new InitializationTimingReplayPort(schedule)
+                        : null;
+                if (initialization != null) fixture.installInitializationTimingReplay(initialization);
+                try {
+                    hardwareTimingReplayClosed = replayS3kTrace(
+                            trace, meta, fixture, binder, replayStart, frontierStopper, initialization);
+                } finally {
+                    if (initialization != null) fixture.clearInitializationTimingReplay();
+                }
             } else {
                 replayGeneralTrace(
                         trace, meta, fixture, binder, replayStart, frontierStopper);
@@ -817,13 +828,15 @@ public abstract class AbstractTraceReplayTest {
     private boolean replayS3kTrace(TraceData trace, TraceMetadata meta,
                                 HeadlessTestFixture fixture, TraceBinder binder,
                                 TraceReplayBootstrap.ReplayStartState replayStart,
-                                FrontierReplayStopper frontierStopper) {
+                                FrontierReplayStopper frontierStopper,
+                                InitializationTimingReplayPort initialization) {
         int driveTraceIndex = replayStart.startingTraceIndex();
         TraceFrame previousDriveFrame = driveTraceIndex > 0
                 ? trace.getFrame(driveTraceIndex - 1) : null;
         S3kReplayCheckpointDetector detector = new S3kReplayCheckpointDetector();
         S3kRequiredCheckpointGuard checkpointGuard = new S3kRequiredCheckpointGuard();
         Integer semanticTimingPrefixLastRawFrame = semanticTimingPrefixLastRawFrame(trace);
+        int destinationSourceRow = -1;
 
         if (driveTraceIndex > 0) {
             // Seed only the diagnostic checkpoint detector for trace prefix
@@ -870,6 +883,7 @@ public abstract class AbstractTraceReplayTest {
                 driveTraceIndex < trace.frameCount() ? trace.getFrame(driveTraceIndex) : null);
         while (driveTraceIndex < trace.frameCount()) {
             TraceFrame driveFrame = trace.getFrame(driveTraceIndex);
+            if (initialization != null) initialization.beginRawFrame(driveFrame.frame());
             fixture.beginTraceRow(driveTraceIndex, driveFrame.frame());
             TraceExecutionPhase phase =
                     TraceReplayBootstrap.phaseForReplay(trace, previousDriveFrame, driveFrame);
@@ -879,6 +893,7 @@ public abstract class AbstractTraceReplayTest {
                     driveFrame,
                     driveTraceIndex + 1 < trace.frameCount()
                             ? trace.getFrame(driveTraceIndex + 1) : null);
+            boolean alreadyDrivingDestination = initialization != null && fixture.drivesRecordedBonusEntry();
             int validationTraceIndex = driveTraceIndex;
             int bk2Input = TraceReplayFrameClosureDriver.driveS3k(
                     phase,
@@ -907,6 +922,10 @@ public abstract class AbstractTraceReplayTest {
                                     validationTraceIndex, driveFrame, phase);
                         }
                     });
+
+            if (initialization != null && !alreadyDrivingDestination && fixture.drivesRecordedBonusEntry()) {
+                destinationSourceRow = driveFrame.frame();
+            }
 
             if (phase == TraceExecutionPhase.VBLANK_ONLY
                     && driveTraceIndex == replayStart.startingTraceIndex()
@@ -1008,15 +1027,24 @@ public abstract class AbstractTraceReplayTest {
             if (semanticTimingPrefixLastRawFrame != null) {
                 if (validateSemanticTimingPrefix(
                         driveFrame.frame(), semanticTimingPrefixLastRawFrame)) {
+                    if (initialization != null) initialization.verifyRunComplete();
                     fixture.closeHardwareTimingReplayPrefix(semanticTimingPrefixLastRawFrame);
                     return true;
                 }
             } else if (replayTerminalReached()) {
+                if (initialization != null) initialization.verifyRunComplete();
                 return false;
             }
 
             driveTraceIndex++;
             previousDriveFrame = driveFrame;
+        }
+        if (initialization != null) {
+            if (destinationSourceRow >= 0 && fixture.drivesRecordedBonusEntry()) {
+                initialization.verifyStandaloneLeafComplete(destinationSourceRow, meta.traceFrameCount() - 1);
+            } else {
+                initialization.verifyRunComplete();
+            }
         }
         return false;
     }

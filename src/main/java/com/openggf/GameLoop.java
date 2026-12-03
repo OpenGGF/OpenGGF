@@ -911,6 +911,13 @@ public class GameLoop {
         return bonusFrames.dispatchPendingEntry(true);
     }
 
+    /** The source fade and the destination title are the pre-gameplay bonus entry. */
+    public boolean isEnteringRecordedBonusStage() {
+        return currentGameMode == GameMode.LEVEL && bonusSession.isTransitionPending()
+                || currentGameMode == GameMode.TITLE_CARD
+                        && titleCardLifecycle.destination() == PostTitleCardDestination.BONUS_STAGE;
+    }
+
     /** Drives a recorded bonus row, or returns null when the recorder owns the row. */
     public LevelFrameResult stepRecordedBonusFrame(LogicalInputSnapshot input, boolean gameplayRow,
             Runnable beforeGameplay, LevelFrameStep.StepWrapper stepWrapper) {

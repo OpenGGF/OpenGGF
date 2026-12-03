@@ -12,4 +12,6 @@ public interface NativeFreshLevelLoadProfile {
     default boolean resumesPendingLoadBeforeGameplay() { return false; }
     /** Whether this continuation resumes Level on the row of its final results fade wait. */
     default boolean continuesResultsLoadAfterFadeWait() { return false; }
+    /** Whether an inactive object-started level request branches at the source loop tail. */
+    default boolean startsInactiveLevelRequestsAtLoopTail() { return false; }
 }

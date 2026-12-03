@@ -15,6 +15,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.NativeLevelLoadAccess;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.TestEnvironment;
@@ -146,6 +147,21 @@ class TestGameLoopFreshLevelHandoff {
         }
 
         assertEquals(0x7FF, setupWrapMask.get(), "loc_53648 installs ICZ1's decoded wrap mask during ScreenInit");
+    }
+
+    @Test
+    void nativePrefixClearsFacingBeforeTheTitleCanDispatch() throws Exception {
+        var level = context.getLevelManager();
+        fixture.sprite().setDirection(Direction.LEFT);
+        NativeLevelLoadAccess.beginRepresentedTimingRun(level,
+                phase -> NativeLevelLoadPhaseAdmission.Decision.RESUME);
+
+        level.loadZoneAndActAtFreshTitleCardBoundary(Sonic3kZoneIds.ZONE_ICZ, 0);
+
+        assertTrue(NativeLevelLoadAccess.isPending(level));
+        assertEquals(0, fixture.sprite().getCentreX());
+        assertEquals(Direction.RIGHT, fixture.sprite().getDirection(),
+                "loc_60DE clears the player slot status before the title loop");
     }
 
     @Test

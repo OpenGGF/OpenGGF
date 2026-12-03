@@ -280,6 +280,25 @@ return instead interrupts the first playable's `KPLC_ConvertArtFromS3K` before
 The recorder must preserve that
 order as well. Neither case authorizes replay to choose a slot or copy native
 art conversion progress.
+#### Standalone leaf ending during a destination load
+
+A standalone leaf can retain the destination's `Level:` tail. For example,
+`loc_2D4CA` (sonic3k.asm:61959-61971) sets the bonus restart, which
+`LevelLoop` (sonic3k.asm:7921-7929) consumes after its source object pass.
+The destination then enters `loc_6000` (sonic3k.asm:7566-7573) and runs its
+own display and initialization phases. The leaf can end before the call
+to `Render_Sprites` in `loc_6468` (sonic3k.asm:7880-7886).
+
+The standalone companion records every literal observation through its final
+physical row. At ordinary fixture completion, the port can certify a pending
+phase only when the driver observed the live handoff out of source gameplay,
+matched the destination's first `display_clear` after that source row, and
+consumed the final row's `HOLD` for the same load. A pending source phase,
+an earlier terminal hold, or any unconsumed observation fails verification.
+The phase stays held until the standalone fixture is torn down. This
+verification supplies no additional service, readiness, or release and
+does not apply to continuous runs. `TestStandaloneInitializationTimingClosureGuard`
+checks both invalid boundaries against the same pending phase.
 
 ### 2026-11-13 approved extension: unserviced VBlank (lost V-INT) admission
 
