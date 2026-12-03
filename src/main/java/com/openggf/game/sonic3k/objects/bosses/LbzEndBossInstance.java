@@ -711,6 +711,10 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             cameraGate.begin(camera,
                     new S3kSharedBossCameraGate.LockBounds(ARENA_Y, ARENA_Y, ARENA_X, ARENA_X),
                     120);
+            // loc_73906 (sonic3k.asm:153440-153456) initializes the gate.
+            // The next dispatch reaches loc_7395A (sonic3k.asm:153459-153460)
+            // and performs its first boundary writes and music countdown.
+            return;
         }
         boolean complete = cameraGate.update(camera, () -> {
             var services = tryServices();
@@ -1389,7 +1393,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             animIndex = 0;
             animTimer = 0;
             frame = 0;
-            initialDispatchesRemaining = 2;
+            initialDispatchesRemaining = 1;
             syncPositionWithParent();
             currentX += 0x70;
             currentY -= 0x18;
@@ -1408,11 +1412,10 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             if (!beginUpdate(vIntRunCount)) {
                 return;
             }
-            // loc_73D8E only installs ObjDat3_740F8, velocity, animation data,
-            // and the first wait callback. The child is allocated after the
-            // parent slot, then receives its initialization dispatch on the
-            // next Process_Sprites pass; movement begins one dispatch later at
-            // loc_73DB6.
+            // CreateChild1_Normal (sonic3k.asm:177015-177032) allocates after
+            // the parent, so sub_1AAFC (sonic3k.asm:36024-36032) reaches the child
+            // in this sweep. loc_73D8E sets up the runner on that dispatch.
+            // loc_73DB6 moves it on the next pass (sonic3k.asm:153864-153877).
             if (initialDispatchesRemaining > 0) {
                 initialDispatchesRemaining--;
                 updateDynamicSpawn();

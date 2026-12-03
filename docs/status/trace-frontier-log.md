@@ -138354,3 +138354,63 @@ the AIZ/HCZ controls. All 61 required S3K cases and 67 powered-form,
 palette and rewind cases pass. The five non-LBZ assertions match the
 parent by test and message. Maven reports 4m26s of build and test
 time after shared machine and Maven queue admission.
+
+## 2026-12-03 — Launch Base launcher gate and runner dispatch
+
+The isolated movement blob from L3 `0b82ecbc0f` (bundle 4
+`be609d405a`) on L11 parent `b90b36dddd` reproduces the f25143
+`camera_y` frontier ($05B7/$05B2). In the original BK2, the launcher
+in slot 11 stores its arena destination at f25141. f25142 is
+`VBLANK_ONLY`. On f25143 Tails moves to X $3888.B500 before the
+launcher publishes the target Y $05A0 and min X $390E.
+`loc_73906` (sonic3k.asm:153440-153456) prepares the gate, and
+`loc_7395A` (sonic3k.asm:153459-153460) reaches `loc_85CF2` and
+`loc_85D06` (sonic3k.asm:180603-180618) on the next dispatch.
+`Do_ResizeEvents` (sonic3k.asm:38806-38835) then eases the live
+maximum to $05B4 after camera Y reaches $05B7. At f25145 Tails reads
+the updated left bound and clamps X to $391E.
+
+Separating setup from the first gate update fixes these rows. The
+gate-only variant exposes a later one-pass delay in the runner and
+camera pan at f25348, and it reopens the green slice at f37599.
+The original segment and slice show the runner reaching routine $02
+in the same sweep that allocates it at X $3B70, then moving to $3B6E
+on its next dispatch. `CreateChild1_Normal`
+(sonic3k.asm:177015-177032) allocates after the boss, so
+`sub_1AAFC` (sonic3k.asm:36024-36032) visits it in the same sweep.
+`loc_73D8E` and `loc_73DB6` (sonic3k.asm:153864-153877) account for
+one initialization dispatch and subsequent movement. The combined
+variant corrects both offsets.
+
+Both focused witnesses fail on the parent and pass with the combined
+fix. The composed standalone advances to f25909 `tails_y`
+($062A/$062B), from 1,082 to 157 groups. It removes 145,784
+field/row differences and adds 902 on previously divergent rows.
+The slice stays green and byte-identical at 46,057 compared rows of
+46,244 planned. Both standalone arms reach the same full 32,740-row
+gate and compare all 32,562 gameplay rows. The 18 report entries
+removed are all `VBLANK_ONLY` unmatched hardware-completion diagnostics.
+
+The ordinary lane check uses its own Maven build. The L3 blob was
+used only in the isolated replay composition above.
+
+```sh
+scratch=$(mktemp -d "${OPENGGF_TRACE_SCRATCH:?set a disk-backed scratch directory}/task-XXXXXXXX")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestS3kSonicTailsAiz4SegmentTraceReplay,TestS3kSonicTailsAiz5SegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kSonicTailsHcz3SegmentTraceReplay,TestS3kSonicTailsHcz4SegmentTraceReplay,TestFbzFinalEggCapsule,TestFbzBossGraphRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestFbzPlaneTransition,TestFbzToSandopolisTransition,TestS3kLbz1MinibossAndTransitionHeadless,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kIczZoneSliceTraceReplay,TestLbzSpinLauncherObjectInstance,TestLbzRollingDrumInstance,TestLbzRollingDrumDeletion,TestSonic3kSuperStateRewind,TestSonic3kEndingSuperState,TestSonic3kSuperUnderwaterPaletteData,TestSonic3kSuperTransformationEligibility,TestSonic3kModSuperFormGate,TestSonic3kFormPresentation,TestS3kSuperPaletteOwnershipMigrationGuard,TestLbzEndBossInstance,TestLbzEndBossKosOwnerRewind,TestLbzEndBossLaunchRewind,TestS3kLbzEndBossChildLinksRewind,TestS3kSharedBossCameraGate,TestLbz2EndSequenceRegistry" -Dtrace.print.summary=true \
+  -Dopenggf.surefire.reports=target/surefire-l11-round20 \
+  -Dopenggf.trace.reports=target/trace-l11-round20 \
+  "-Dopenggf.test.tmpdir=$scratch" test -B
+```
+
+The Java 25 lane run finds the supported locked-on ROM and passes
+285 of 291 cases with zero execution errors or skips. All 61
+required S3K cases and 42 launcher, gate, and rewind checks pass.
+The same six strict replay cases remain red. In the lane alone,
+the LBZ standalone retains the f14827 mapping assertion and
+improves from 1,083 to 158 groups with the same field/row delta as
+the composition. The five other strict assertions match the
+parent by case and message. All 13 sibling reports are
+byte-identical, including the green LBZ and ICZ slices, green
+FBZ, and the AIZ/HCZ comparisons. Maven build and tests take 3m37s
+after shared machine and Maven admission.
