@@ -177,7 +177,9 @@ under the matching area heading; see the
   alongside the two fixed fields. Rewind preserves each field's parent,
   collision centre and lifetime. The Act 2 boss stops the timer on its
   own update, preserving Super Sonic's final powered movement after the
-  finishing hit.
+  finishing hit. The boss holds the camera's left edge during the capsule
+  results and starts the walk-to-cannon callback on the next update after
+  restoring player control.
 
 - **Sonic 3 & Knuckles path markers** apply collision and sprite priority
   changes from their loaded object slots.

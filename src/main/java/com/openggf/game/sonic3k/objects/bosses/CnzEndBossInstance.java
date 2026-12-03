@@ -185,11 +185,12 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
             hitInvulnerabilityTimer--;
             if (hitInvulnerabilityTimer == 0) installBossPalette();
         }
-        if (!defeatHandoffComplete) {
+        if (defeatHandoffComplete) {
+            updatePostDefeatSequence(player);
+        } else {
             updateNativeBoss(player);
+            updateDefeatWait();
         }
-        updateDefeatWait();
-        updatePostDefeatSequence(vIntRunCount, player);
     }
 
     private void updateNativeBoss(PlayableEntity player) {
@@ -636,25 +637,29 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
                 CnzEggCapsuleInstance.CompletionContinuation.CNZ_END_BOSS_SEQUENCE));
     }
 
-    private void updatePostDefeatSequence(int vIntRunCount, PlayableEntity player) {
-        if (!defeatHandoffComplete || transitionRequested) {
+    private void updatePostDefeatSequence(PlayableEntity player) {
+        if (transitionRequested) {
             return;
         }
-        if (!capsuleResultsComplete && services().gameState().isEndOfLevelFlag()) {
-            // loc_6E724 reads _unkFAA8 itself after the lower-slot
-            // Obj_LevelResults clears it; Obj_EggCapsule is not an
-            // intermediate notification owner (sonic3k.asm:146152-146168).
-            capsuleResultsComplete = true;
+        if (!postCapsuleReleaseComplete) {
+            // loc_6E724 (sonic3k.asm:146102-146118) pins the live minimum on
+            // every wait pass, including the dispatch that releases both players.
+            var camera = services().camera();
+            camera.setMinXCurrent(camera.getX());
+            if (capsuleResultsComplete || services().gameState().isEndOfLevelFlag()) {
+                capsuleResultsComplete = true;
+                releasePostCapsuleState();
+            }
+            return;
         }
-        if (capsuleResultsComplete && !cannonSpawned) {
-            releasePostCapsuleStateOnce();
+        if (!cannonSpawned) {
             if (player instanceof AbstractPlayableSprite sprite
                     && (sprite.getCentreX() & 0xFFFF) >= CANNON_TRIGGER_X) {
                 spawnEndCannon();
             }
             return;
         }
-        if (!cannonSpawned || !(player instanceof AbstractPlayableSprite sprite)) {
+        if (!(player instanceof AbstractPlayableSprite sprite)) {
             return;
         }
         // loc_6E7B6 resumes pinning the left boundary once loc_6E778 has
@@ -748,10 +753,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         }
     }
 
-    private void releasePostCapsuleStateOnce() {
-        if (postCapsuleReleaseComplete) {
-            return;
-        }
+    private void releasePostCapsuleState() {
         restorePlayerControl();
         restoreLevelMusic();
         setStoredMinY(0x0200);

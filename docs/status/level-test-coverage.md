@@ -476,6 +476,11 @@ records both seeded 320 px BizHawk replays and all five engine products
 through the Act 2 control handoff. All 14 completion and rewind cases pass
 with the replacement inputs.
 
+The [CNZ2 capsule results checks](../architecture/validation/levels/s3k-cnz-act2.md#capsule-results-camera-minimum--2026-12-03)
+cover the retained boss's live camera minimum, player release and cannon
+dispatch. The strict standalone first mismatch moves to f35910, and the
+release and slice comparisons remain green.
+
 The [HCZ2 animation restarts](../architecture/validation/levels/s3k-hcz2.md#dying-full-bounds-and-spindash-release-2026-12-02)
 cover the affected object and animation passes in the standalone movies.
 
