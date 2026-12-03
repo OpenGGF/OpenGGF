@@ -10,6 +10,7 @@ import com.openggf.game.internal.SpriteTableBuildProfile;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelState;
 import com.openggf.game.internal.RingExtraLifeReplacesPickupSound;
+import com.openggf.game.internal.VerticalRingPlacement;
 import com.openggf.physics.BackgroundPlaneCollisionProvider;
 import com.openggf.physics.Direction;
 import com.openggf.graphics.GraphicsManager;
@@ -39,6 +40,7 @@ import java.util.BitSet;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.ToIntFunction;
 
 /**
  * Handles ring collection state, sparkle animation, rendering, and lost-ring behavior.
@@ -59,6 +61,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     private static final int ATTRACT_TOUCH_RADIUS = 6;
 
     private final RingPlacement placement;
+    private final Camera verticalPlacementCamera;
     private NativeCompetitionRingStreaming nativeCompetitionStreaming;
     private final RingRenderer renderer;
     private final LostRingPool lostRings;
@@ -101,8 +104,13 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         this.lostRingObjectId = lostRingId != null
                 ? lostRingId.lostRingObjectId() : LostRingObjectInstance.DEFAULT_OBJECT_ID;
         RingRules ringRules = moduleRingRules(module);
+        var verticalPlacement = module != null ? module.getGameService(VerticalRingPlacement.class) : null;
+        var level = levelManager != null ? levelManager.getCurrentLevel() : null;
+        this.verticalPlacementCamera = verticalPlacement != null && level != null
+                && verticalPlacement.appliesTo(level.getZoneIndex()) ? GameServices.camera() : null;
         this.placement = new RingPlacement(spawns,
-                ringRules != null && ringRules.stageRingSweepUsesRawCameraWindow());
+                ringRules != null && ringRules.stageRingSweepUsesRawCameraWindow(),
+                verticalPlacementCamera != null);
         this.renderer = (spriteSheet != null && spriteSheet.getFrameCount() > 0)
                 ? new RingRenderer(spriteSheet)
                 : null;
@@ -172,7 +180,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     }
 
     public void reset(int cameraX) {
-        placement.reset(cameraX);
+        placement.reset(placementCameraCoordinate(cameraX));
         if (nativeCompetitionStreamingActive()) {
             nativeCompetitionStreaming.reset(placement.getAllSpawns(), cameraX);
             refreshNativeCompetitionRingInterest();
@@ -181,6 +189,10 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         spinBounds = null;
         releaseAttractedRingSlots();
         resetNativeRingPhase();
+    }
+
+    private int placementCameraCoordinate(int cameraX) {
+        return verticalPlacementCamera != null ? Short.toUnsignedInt(verticalPlacementCamera.getY()) : cameraX;
     }
 
     /**
@@ -211,7 +223,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             var roster = nativeCompetitionRoster();
             nativeCompetitionStreaming.update(roster.camera(0).getX(), roster.camera(1).getX());
             refreshNativeCompetitionRingInterest();
-        } else placement.update(cameraX);
+        } else placement.update(placementCameraCoordinate(cameraX));
         if (nativeCompetitionStreamingActive()) {
             if (collectStageRingsInUpdate && !stageRingsUseObjectTouchCollection) {
                 // Native RunObjects reaches MainCharacter before Sidekick.
@@ -844,9 +856,12 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         int wrap = camera.isVerticalWrapEnabled() ? camera.getVerticalWrapRange() : 0;
         List<RingSpawn> spawns = placement.getAllSpawns();
         List<RingSpawn> dormant = null;
-        for (int index = firstSpawnAtOrAfter(spawns, viewLeft); index < spawns.size(); index++) {
+        boolean vertical = placement.vertical;
+        int first = vertical ? 0 : firstSpawnAtOrAfter(spawns, viewLeft, RingSpawn::x);
+        for (int index = first; index < spawns.size(); index++) {
             RingSpawn ring = spawns.get(index);
-            if (ring.x() >= viewRight) break;
+            if (ring.x() >= viewRight && !vertical) break;
+            if (ring.x() < viewLeft || ring.x() >= viewRight) continue;
             if (ring.x() >= nativeLeft && ring.x() < nativeRight) continue;
             if (placement.activeIndexMembership.get(index) || placement.isCollected(index)) continue;
             int dy = ring.y() - top;
@@ -859,11 +874,12 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
 
     private static final int DORMANT_RING_MARGIN = 16;
 
-    private static int firstSpawnAtOrAfter(List<RingSpawn> spawns, int x) {
+    private static int firstSpawnAtOrAfter(List<RingSpawn> spawns, int edge,
+                                           ToIntFunction<RingSpawn> coordinate) {
         int low = 0, high = spawns.size();
         while (low < high) {
             int mid = (low + high) >>> 1;
-            if (spawns.get(mid).x() < x) low = mid + 1; else high = mid;
+            if (coordinate.applyAsInt(spawns.get(mid)) < edge) low = mid + 1; else high = mid;
         }
         return low;
     }
@@ -1766,7 +1782,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             }
         }
         int cursorIndex = placement.cursorIndex;
-        int lastCameraX = placement.lastCameraX;
+        int lastCameraCoordinate = placement.lastCameraCoordinate;
         int[] activeSpawnIndices = placement.snapshotActiveSpawnIndices();
 
         // --- Shared spilled-ring spin owner ---
@@ -1794,7 +1810,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 collectedWords,
                 sparkleTimers.toArray(RingSnapshot.SparkleEntry[]::new),
                 cursorIndex,
-                lastCameraX,
+                lastCameraCoordinate,
                 activeSpawnIndices,
                 0,                // lostRingActiveCount: per-ring pool retired (object loop owns rings)
                 spin[0],          // spillAnimCounter
@@ -1819,7 +1835,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             }
         }
         placement.cursorIndex = snap.placementCursorIndex();
-        placement.lastCameraX = snap.placementLastCameraX();
+        // The existing snapshot slot holds the active axis of this level's ring table.
+        placement.lastCameraCoordinate = snap.placementLastCameraX();
         placement.restoreActiveSpawnIndices(snap.activeSpawnIndices());
 
         // --- Shared spilled-ring spin owner ---
@@ -1899,24 +1916,31 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         private static final int EXTRA_AHEAD = 0x140; // 320; native -> 0x280 window
         private static final int UNLOAD_BEHIND = 0x300;
         private static final int RAW_WINDOW_MARGIN = 0x08;
+        private static final int VERTICAL_WINDOW_HEIGHT = 0xF0;
         private static final int NO_SPARKLE = -1;
 
         private final boolean useRawCameraWindow;
+        private final boolean vertical;
         private final BitSet collected = new BitSet();
         private int[] activeIndices = new int[256];
         private int activeIndexCount;
         private final BitSet activeIndexMembership = new BitSet();
         private int[] sparkleStartFrames;
         private int cursorIndex = 0;
-        private int lastCameraX = Integer.MIN_VALUE;
+        private int lastCameraCoordinate = Integer.MIN_VALUE;
         private long[] coordinateKeys;
         private int[] coordinateIndices;
         private boolean[] coordinateOccupied;
 
-        private RingPlacement(List<RingSpawn> spawns, boolean useRawCameraWindow) {
-            super(sortedByX(spawns), EXTRA_AHEAD, UNLOAD_BEHIND,
+        private RingPlacement(List<RingSpawn> spawns, boolean useRawCameraWindow, boolean vertical) {
+            super(vertical ? List.of() : sortedByX(spawns), EXTRA_AHEAD, UNLOAD_BEHIND,
                     com.openggf.level.spawn.PlacementViewportWidth::simulation);
             this.useRawCameraWindow = useRawCameraWindow;
+            this.vertical = vertical;
+            if (vertical) {
+                setStoredOrder(true);
+                replaceSpawns(sortedByY(spawns));
+            }
             this.sparkleStartFrames = new int[this.spawns.size()];
             Arrays.fill(this.sparkleStartFrames, NO_SPARKLE);
             rebuildCoordinateIndex();
@@ -1924,14 +1948,14 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
 
         /** Replaces spawns and resets all collection/sparkle state. */
         private void replaceSpawnsAndReset(List<RingSpawn> newSpawns) {
-            replaceSpawns(sortedByX(newSpawns));
+            replaceSpawns(vertical ? sortedByY(newSpawns) : sortedByX(newSpawns));
             clearActiveIndices();
             collected.clear();
             sparkleStartFrames = new int[this.spawns.size()];
             Arrays.fill(sparkleStartFrames, NO_SPARKLE);
             rebuildCoordinateIndex();
             cursorIndex = 0;
-            lastCameraX = Integer.MIN_VALUE;
+            lastCameraCoordinate = Integer.MIN_VALUE;
         }
 
         private void rebuildCoordinateIndex() {
@@ -1966,6 +1990,13 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             return sorted;
         }
 
+        private static List<RingSpawn> sortedByY(List<RingSpawn> spawns) {
+            // Restore the ROM's order for equal Y after the ring decoder's X sort.
+            List<RingSpawn> sorted = new ArrayList<>(spawns);
+            sorted.sort(Comparator.comparingInt(RingSpawn::y).thenComparingInt(RingSpawn::placementId));
+            return sorted;
+        }
+
         private int findSpawnIndex(int x, int y) {
             long key = coordinateKey(x, y);
             int mask = coordinateKeys.length - 1;
@@ -1988,13 +2019,13 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             return (int) key;
         }
 
-        private void reset(int cameraX) {
+        private void reset(int cameraCoordinate) {
             clearActiveIndices();
             collected.clear();
             Arrays.fill(sparkleStartFrames, NO_SPARKLE);
             cursorIndex = 0;
-            lastCameraX = cameraX;
-            refreshWindow(cameraX);
+            lastCameraCoordinate = cameraCoordinate;
+            refreshWindow(cameraCoordinate);
         }
 
         private boolean isCollected(int index) {
@@ -2028,24 +2059,26 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             sparkleStartFrames[index] = NO_SPARKLE;
         }
 
-        private void update(int cameraX) {
+        private void update(int cameraCoordinate) {
             if (spawns.isEmpty()) {
                 return;
             }
-            if (lastCameraX == Integer.MIN_VALUE) {
-                reset(cameraX);
+            if (lastCameraCoordinate == Integer.MIN_VALUE) {
+                reset(cameraCoordinate);
                 return;
             }
 
-            int delta = cameraX - lastCameraX;
-            if (delta < 0 || delta > (getLoadAhead() + getUnloadBehind())) {
-                refreshWindow(cameraX);
+            int delta = cameraCoordinate - lastCameraCoordinate;
+            if (vertical) {
+                if (delta != 0) refreshWindow(cameraCoordinate);
+            } else if (delta < 0 || delta > (getLoadAhead() + getUnloadBehind())) {
+                refreshWindow(cameraCoordinate);
             } else {
-                spawnForward(cameraX);
-                trimActive(cameraX);
+                spawnForward(cameraCoordinate);
+                trimActive(cameraCoordinate);
             }
 
-            lastCameraX = cameraX;
+            lastCameraCoordinate = cameraCoordinate;
         }
 
         private void spawnForward(int cameraX) {
@@ -2074,11 +2107,19 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             activeIndexCount = write;
         }
 
-        private void refreshWindow(int cameraX) {
-            int windowStart = ringWindowStart(cameraX);
-            int windowEnd = ringWindowEnd(cameraX);
-            int start = lowerBound(windowStart);
-            int end = upperBound(windowEnd);
+        private void refreshWindow(int cameraCoordinate) {
+            int start;
+            int end;
+            if (vertical) {
+                // loc_E904 (sonic3k.asm:18305-18328) initializes the Y window.
+                // loc_E9CA (sonic3k.asm:18424-18477) refreshes it after the player pass.
+                int top = Math.max(1, cameraCoordinate - RAW_WINDOW_MARGIN);
+                start = firstSpawnAtOrAfter(spawns, top, RingSpawn::y);
+                end = firstSpawnAtOrAfter(spawns, top + VERTICAL_WINDOW_HEIGHT, RingSpawn::y);
+            } else {
+                start = lowerBound(ringWindowStart(cameraCoordinate));
+                end = upperBound(ringWindowEnd(cameraCoordinate));
+            }
             cursorIndex = end;
             clearActiveIndices();
             for (int i = start; i < end; i++) {

@@ -256,7 +256,8 @@ under the matching area heading; see the
   to Tails. Triangle bumpers can bounce Tails outside the viewport.
   The energy trap claims its original slot before layout objects load.
   Triangle bumpers, flippers and platforms leave the board at the native
-  vertical boundary.
+  vertical boundary. Placed rings follow the board's vertical camera window,
+  so the lightning shield attracts them on the original player pass.
 
 - **Lava Reef doors** clear the player’s pushing state when an opening door moves out of contact.
 
