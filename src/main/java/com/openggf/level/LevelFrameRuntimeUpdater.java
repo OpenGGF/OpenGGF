@@ -23,18 +23,12 @@ final class LevelFrameRuntimeUpdater {
         this.levelManager = levelManager;
     }
 
-    void resetLevelFrameCounter(int frame) {
-        levelManager.frameCounter = frame;
-        resetWaterSurfaceClock();
-    }
-
     void resetWaterSurfaceClock() {
         frozenWaterSurfaceFrames = 0;
         waterSurfaceFrozen = false;
     }
 
-    void advanceLevelFrameCounter() {
-        levelManager.frameCounter++;
+    void advanceWaterSurfaceClock() {
         var state = levelManager.boundaryGameState();
         var phase = state == null ? Continuation.NONE
                 : NativeGameStateOps.campaignPauseContinuation(state);

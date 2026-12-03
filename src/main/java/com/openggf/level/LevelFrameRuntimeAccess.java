@@ -7,6 +7,18 @@ public final class LevelFrameRuntimeAccess {
     private LevelFrameRuntimeAccess() {
     }
 
+    static void advanceLevelFrameCounter(LevelManager level) {
+        level.frameCounter++;
+        var updater = level.frameRuntimeUpdater;
+        if (updater != null) updater.advanceWaterSurfaceClock();
+    }
+
+    static void resetLevelFrameCounter(LevelManager level, int frame) {
+        level.frameCounter = frame;
+        var updater = level.frameRuntimeUpdater;
+        if (updater != null) updater.resetWaterSurfaceClock();
+    }
+
     public static void updateWithoutHudTimer(LevelManager level) {
         level.updateAfterObjects(false);
     }
