@@ -137060,3 +137060,35 @@ tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstra
 python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
   "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
 ```
+## 2026-12-03 — Lava Reef miniboss drop and slam contact
+
+`TestS3kSonicTailsLrzSegmentTraceReplay` advances from row 23830 (Tails X
+velocity `$0000` / `-$0200`) to row 24580 (`tails_y`, `0x07A4` /
+`0x07A3`) on `ad72845b8a`. The all-fields comparison still covers
+38,813 of 38,885 rows. Mismatch groups fall from 2,218 to 2,034. The
+patch clears 1,584 whole rows and 16,284 field pairs, and adds 49 pairs
+on already divergent rows.
+
+The native wait continuation `loc_786BC` (sonic3k.asm:160232-160237) arms
+the drop. `loc_786DA` (sonic3k.asm:160240-160243) adds it to the collision
+list on the moving pass. The impact continuation `loc_786EA`
+(sonic3k.asm:160246-160255) installs the slam. `loc_7871A`
+(sonic3k.asm:160258-160266) first resolves `SolidObjectFull` on its own
+dispatch, before its hit and wait logic.
+
+Both fresh parent reports on L1's `10b1f5f98f` match the archived
+reports byte for byte. The Sonic + Tails complete-emerald segment report
+is unchanged in this pair, with its earlier row 19060 failure. Complete
+LRZ keeps the row 18604 ring mismatch and the 38,637 / 38,755 gate.
+It has zero newly divergent and zero newly matching rows, with 2,800 to
+2,732 mismatch groups. The change removes 1,019 field pairs and adds
+1,986 on 1,610 already divergent rows between 18828 and 38249. Rows
+19089 through 19207 match in both arms. The isolated publication-only
+change had diverged on those 119 rows.
+
+Java 25 ordinary qualification uses
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments`
+with the four LRZ and HPZ22 replay classes, three drill test classes,
+and the S3K keep-green set. All focused tests pass, and the four
+remaining strict replay assertions reach their comparison gates
+with zero execution errors or skips.
