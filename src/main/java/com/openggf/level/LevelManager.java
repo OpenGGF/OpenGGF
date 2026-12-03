@@ -3203,18 +3203,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 LevelEventProvider levelEvents = activeGameModule().getLevelEventProvider();
                 boolean deferPlacement = levelEvents != null
                         && levelEvents.defersInitialObjectPlacementUntilAfterLevelEvents(currentZone, currentAct);
-                if (positionedNativeStart) {
-                    com.openggf.level.objects.ObjectManagerInternalAccess.resetPositionedEntry(
-                            objectManager, camera.getX(), persistentRespawnState, deferPlacement);
-                } else if (deferPlacement) {
-                    // The zone's ScreenInit owns one or more allocations before
-                    // the first Load_Sprites pass. Clear and position the cursors,
-                    // but let level-event initialization claim those SST slots
-                    // before the first object update materializes placements.
-                    objectManager.resetForSynchronousActTransition(camera.getX());
-                } else {
-                    objectManager.reset(camera.getX(), persistentRespawnState);
-                }
+                LevelCameraInitialization.resetRelocatedPlacement(objectManager, camera.getX(),
+                        persistentRespawnState, positionedNativeStart, deferPlacement);
             }
             // Get_LevelSizeStart precedes Load_Rings in a native fresh load.
             // Bind an existing ring owner here; initRings binds the later owner.
