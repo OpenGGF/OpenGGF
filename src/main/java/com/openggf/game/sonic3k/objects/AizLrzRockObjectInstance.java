@@ -368,6 +368,16 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean preservesNativePushLatchAcrossSkippedSolidCheckpoints() {
+        // SolidObjectFull skips offscreen Player_2 (sonic3k.asm:41045-41054).
+        // Once P2 is visible, loc_1DF88 (sonic3k.asm:41435-41438) reaches the
+        // miss tail even for an offscreen rock. loc_1E0A2 / sub_1E0C2
+        // (sonic3k.asm:41557-41577) release the rock's latch and publish the
+        // animation word even if the player already cleared Status_Push.
+        return true;
+    }
+
+    @Override
     public boolean usesInclusiveRightEdge() {
         // Obj_AIZLRZEMZRock calls SolidObjectFull (sonic3k.asm:43975). For a player
         // who is not standing on the rock, SolidObjectFull_1P branches to loc_1DF88 ->

@@ -135294,3 +135294,44 @@ tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstra
 python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
   "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
 ```
+
+## 2026-12-03 — Complete Lava Reef delayed rock animation release
+
+On `840d158a24`, both f15123 animation passes enter Walk with previous
+Roll, cursor 2 and timer 1. They publish mapping `$07` and leave previous
+Walk, cursor 1 and timer 2. The original movie then executes the intact
+rock at `($2219,$0192)` in slot 5. Player 2 is visible again and his own
+push bit is already clear. The rock remains offscreen with push bit `$40`.
+`loc_1DF88` (sonic3k.asm:41435-41438) enters the miss tail, and
+`loc_1E0A2` (sonic3k.asm:41557-41567) writes `$0001` to Tails's animation
+word before `sub_1E0C2` clears the latch (sonic3k.asm:41573-41577).
+The rock is present until f15125 in the native slot observation.
+
+`Animate_Tails` (sonic3k.asm:29393-29404) takes the reset at f15124 and
+publishes `$07` again. The engine had cleared the rock latch without
+publishing previous Run, so the animator used its existing cursor and
+published `$08`. The rock now supplies the retained-latch policy to the
+solid solver. The solver checks player visibility before releasing the
+latch, then publishes the word for the next animation dispatch.
+
+With the retained-rock code from L8's `f13f55615f` composed, the complete
+replay advances from f15124 to f15281, Tails X `$24F1/$24EA`. It removes
+exactly three incorrect mappings at f15124, f15127 and f15130. Error
+groups fall from 3,609 to 3,606 at the same gate of 38,637 of 38,755 rows.
+The ordinary lane comparison gives the same advance and removes the same
+three pairs. Each of the four control reports matches its parent,
+including the full comparison gate, bootstrap, and auxiliary inventory.
+
+Queued Java 25 Maven passed 195 of 200 tests. The five strict replay
+assertions were the only failures, with zero execution errors or skips.
+The delayed-release test fails on the parent at previous Run publication
+and passes with the rock policy. The focused solid, rewind, broad-catch,
+and S3K keep-green checks passed.
+
+```bash
+tests=TestS3kSonicTailsLrzSegmentTraceReplay,TestS3kLrzCompleteRunTraceReplay,TestS3kTailsFullChainLrz2SegmentTraceReplay,TestS3kTailsFullChainHpz22SegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay
+tests=$tests,TestAizLrzRockPlayerParticipation,TestSolidObjectManager,TestSolidOnScreenRenderFlag,TestS3kLrzRouteRewindSpots,TestRewindArchitectureGuard,TestRemainingRewindTailInventory,TestRewindHarnessCoverageRatchet,TestBroadCatchSwallowingGuard
+tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+  "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
+```

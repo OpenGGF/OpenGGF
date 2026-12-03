@@ -364,8 +364,9 @@ public class TestSolidObjectManager {
                 "Inline processing keeps the ride latched when ROM skips the offscreen Player_2 solid pass");
     }
 
-    @Test
-    void rockRetainsOffscreenSidekickPushUntilAnActiveSolidMiss() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void rockRetainsOffscreenSidekickPushUntilAnActiveSolidMiss(boolean rockOffscreenWhenSidekickReturns) {
         var module = new Sonic3kGameModule();
         var rock = new AizLrzRockObjectInstance(new ObjectSpawn(
                 100, 100, Sonic3kObjectIds.AIZLRZ_ROCK, 0x40, 0, false, 0));
@@ -400,12 +401,22 @@ public class TestSolidObjectManager {
         assertTrue(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, rock));
         assertEquals(Sonic3kAnimationIds.PUSH.id(), sidekick.getAnimationId());
 
+        if (rockOffscreenWhenSidekickReturns) {
+            // The player can leave Push during a skipped pass while the rock retains its latch.
+            sidekick.setPushing(false);
+            sidekick.setAnimationId(Sonic3kAnimationIds.WALK.id());
+            sidekick.getAnimationManager().publishPreviousAnimationId(Sonic3kAnimationIds.WALK.id());
+            ((AbstractObjectInstance) rock).captureNativeDisplayVisibility(false);
+        }
+        sidekick.setMappingFrame(0x07);
         sidekick.setRenderFlagOnScreen(true);
         manager.update(0, main, List.of(sidekick), 2, false, true, false);
         assertFalse(sidekick.getPushing(), "an active solid miss clears Status_Push");
         assertFalse(ObjectManagerInternalAccess.objectPushedBy(manager, sidekick, rock));
         assertEquals(Sonic3kAnimationIds.WALK.id(), sidekick.getAnimationId());
-        assertEquals(Sonic3kAnimationIds.RUN.id(), sidekick.getAnimationManager().captureRewindState().lastAnimationId());
+        assertEquals(Sonic3kAnimationIds.RUN.id(), sidekick.getAnimationManager().captureRewindState().lastAnimationId(),
+                "the retained rock push latch publishes previous Run on the first dispatched miss");
+        assertEquals(0x07, sidekick.getMappingFrame(), "the miss leaves the current mapping for this dispatch");
     }
 
     @Test

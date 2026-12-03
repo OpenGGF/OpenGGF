@@ -332,7 +332,8 @@ covers the separate solid and landing widths and the Sonic + Tails edge landing.
 
 The [Lava Reef rock contact record](../architecture/validation/levels/s3k-lrz-act1.md#offscreen-sidekick-rock-contact)
 covers Tails's retained push during an offscreen skip and its release on a
-visible solid miss.
+resumed solid miss. The check includes an offscreen rock that still owns
+the latch after Tails clears his own push bit.
 
 The [Lava Reef wall ride record](../architecture/validation/levels/s3k-lrz-act1.md#wall-ride-capture-state)
 covers the rolling approach, capture state and unchanged rider position.
