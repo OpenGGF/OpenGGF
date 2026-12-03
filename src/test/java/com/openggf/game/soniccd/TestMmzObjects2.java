@@ -133,7 +133,10 @@ class TestMmzObjects2 {
         int y = centre.getY();
         runner.stepIdleFrames(1);                       // Routine2: the player is $30 below, inside the +-$30 window (:234-250)
         assertEquals(4, centre.routine());
+        assertEquals(0, centre.solidYVelocity(), "obj.y_speed is still clear before the first fall");
         runner.stepIdleFrames(1);                       // Routine4: addi.l #$8000,oY while the probe is above the floor (:287-310)
+        // move.w #$80,obj.y_speed (trap_3.asm:308): SolidObject .MoveY carries a rider by it (Object Solid.asm:385-391).
+        assertEquals(0x80, centre.solidYVelocity());
         runner.stepIdleFrames(19);
         assertEquals(y + 10, centre.getY(), "twenty calls of half a pixel");
     }

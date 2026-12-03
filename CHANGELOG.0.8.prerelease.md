@@ -1105,6 +1105,10 @@ under the matching area heading; see the
   Madness Past act 1 through its signpost, tally and Act 2 Present exit state.
   The engine matches the recording's player and camera through the last trace
   row. Metallic Madness lasers shrink Sonic on the original contact frame.
+  In Sonic CD, a jump clears the look double-tap timer, so the first Down after
+  landing starts a spin dash instead of looking down. A falling Metallic Madness
+  spike crusher carries the player standing on it at its own speed, and it
+  crushes a grounded player beneath it.
   In Stardust Speedway and Metallic Madness, a curled Dango bumps rolling
   Sonic away and reacts as an ordinary enemy to standing Sonic, including the
   rebound on defeat. Kabasira's shot bursts on rolling contact and can be
@@ -1655,6 +1659,8 @@ under the matching area heading; see the
     tally to end the run, so a finisher used to stay on the finish screen.
 
 ## Modding and tools
+
+- **Starfall Frontier** draws the deep Hydrocity background with its first animated frame, replacing the numbered placeholder tiles that showed behind Sonic below depth 80.
 
 - Standalone Sonic 2 and Knuckles in Sonic 2 run segments carry the recorded
   emerald count into the level so Super transformations can occur on cue.
