@@ -135275,3 +135275,29 @@ versus 3,790 on the parent because matching rows split existing groups.
 The first other error remains player Y at frame 412.
 `TestLevelEntryProvenance`, `TestLevelEntryRamMetadata` and
 `TestTraceSegmentCarriedStateResolution` pass all 39 selected cases.
+
+## 2026-12-03 — S2 ordinary title art after a prepared level load
+
+The ordinary EHZ1 to EHZ2 handoff keeps the same prepared production load
+through its completion receipt via `f87ddd8b5c`. Carry that load’s title
+ownership into gap admission. The real title loop runs `RunObjects`
+between counted interrupts (s2.asm:5060-5066), and `LoadTailsDynPLC`
+submits the changed mapping there (s2.asm:41659-41689). Re-arming the
+legacy gap hold after the receipt buffered those submissions until the
+end of the card.
+
+BizHawk 2.11 on the original stock REV01 movie records mapping `$10`
+submitted at BK2 32921 and drained at 32922, then `$11` submitted at
+32929 and drained at 32930. The prepared replay now matches all 12 art
+edges in the gap, up from ten, and removes 14,289 strict error groups
+from the EHZ2 report. All 11 reached segment reports match the stock
+reference byte-for-byte, and all ten reached strict gaps pass.
+
+The Java 25 `-Dmse=off -Ptrace-replay` gate selected
+`TestS2CompleteEmeraldRunChain`, `TestTraceRunReplayWalkerControlFlow`
+and `TestSpecialStageReturnLoadReceipt` in the off-tree stock
+composition with the first six native load observations. The 44 focused
+cases passed with zero skips. The chain itself stops at load six phase
+10 at BK2 57004, where the engine batches Obj34 while the ROM dispatches
+each title slot separately. This checkpoint delivers the verified
+ordinary handoff alone.
