@@ -10,9 +10,12 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import static com.openggf.mods.scene.RomSpriteRequest.Compression.KOSINSKI_MODULED;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Exact locked-on pixel qualification before replacing any creator native-art path. */
@@ -56,6 +59,59 @@ class TestStarfallLevelKitEquivalence {
                 }
             }
         }
+    }
+    /** Level art holds numbered filler wherever an AnimateTiles routine uploads; no backdrop may still show it. */
+    @Test void noDrawnBackdropShowsNumberedFillerArt() throws Exception {
+        SceneRomArt rom=SceneRomArtFactory.forModule(new com.openggf.game.sonic3k.Sonic3kGameModule(),GameServices.rom().getRom());
+        // Hydrocity 2's filler at $2D2-$31D (76 tiles of two digit glyphs) supplies the glyph shapes.
+        byte[] entry=rom.read(0x091F0C+3*24,24);
+        int primary=word(rom.read(pointer(entry,0),2))/32,secondary=pointer(entry,4);
+        int[] palette=new int[16];for(int n=1;n<16;n++)palette[n]=0xFF000000|n;
+        SceneImage sheet=rom.tiles(secondary,KOSINSKI_MODULED,0,16,(0x31E-primary+15)/16,false,palette);
+        Set<Integer> glyphs=new HashSet<>();
+        for(int tile=0x2D2-primary;tile<0x31E-primary;tile++)
+            for(int half=0;half<2;half++)glyphs.add(glyph(sheet,tile%16*8+half*4,tile/16*8));
+        assertTrue(!glyphs.contains(-1)&&glyphs.size()>=10&&glyphs.size()<=24,"filler digits found: "+glyphs.size());
+        assertTrue(filler(sheet,0,sheet.height(),glyphs)>=76,"control: the raw filler is detected");
+        try(ExampleModHarness harness=ExampleModHarness.build(Path.of("examples/starfall-frontier"),work)) {
+            Class<?> biome=harness.loader().loadClass("starfall.Biome");
+            Class<?> bank=harness.loader().loadClass("starfall.BiomeArt");
+            for(Object value:biome.getEnumConstants()) {
+                String name=((Enum<?>)value).name();
+                // AngelIslandArt draws the provider's Angel Island 1 picture; every other bank is a BiomeArt.
+                int[] acts=List.of("SANDOPOLIS","HYDROCITY","LAVA_REEF").contains(name)?new int[]{0,1}:
+                        name.equals("HIDDEN_PALACE")?new int[]{1}:new int[]{0};
+                for(int act:acts) {
+                    SceneBackdrop backdrop=null;int top=0;
+                    if(name.equals("ANGEL_ISLAND"))backdrop=rom.zoneBackdrop(0,0);
+                    else {
+                        Object art=bank.getConstructor(SceneRomArt.class,biome,int.class).newInstance(rom,value,act);
+                        backdrop=(SceneBackdrop)bank.getField("backdrop").get(art);
+                        top=bank.getField("backdropTop").getInt(art);
+                    }
+                    int count=filler(backdrop.image(),top&~7,Math.min(top+224,backdrop.image().height()),glyphs);
+                    assertEquals(0,count,name+":"+act+" numbered filler tiles in the drawn rows");
+                }
+            }
+        }
+    }
+    /** Cells whose two halves are both digit shapes in one colour over another. */
+    private int filler(SceneImage image,int top,int bottom,Set<Integer> glyphs) {
+        int found=0;
+        for(int y=top;y+8<=bottom;y+=8)for(int x=0;x+8<=image.width();x+=8)
+            if(glyphs.contains(glyph(image,x,y))&&glyphs.contains(glyph(image,x+4,y)))found++;
+        return found;
+    }
+    /** Digit shape of a cell half on its corner colour; -1 unless two-coloured. Row 7 holds a marker dot in some sets. */
+    private int glyph(SceneImage image,int x,int y) {
+        int base=image.pixel(x,y),mask=0,other=0;
+        for(int n=0;n<28;n++) {
+            int pixel=image.pixel(x+n%4,y+n/4);
+            if(pixel==base)continue;
+            if(mask!=0&&pixel!=other)return -1;
+            other=pixel;mask|=1<<n;
+        }
+        return mask==0?-1:mask;
     }
     private SceneImage[] rawMaterials(SceneRomArt rom,Class<?> bank,String name,int zone,int act) throws Exception {
         // The retained custom-background decoder is the pre-migration ROM block oracle.

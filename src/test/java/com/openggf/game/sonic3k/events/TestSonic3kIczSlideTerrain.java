@@ -1,8 +1,14 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.game.GameServices;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.physics.Direction;
+import com.openggf.tests.HeadlessTestFixture;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SecondaryAbility;
+import com.openggf.sprites.NativePositionOps;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -79,6 +85,40 @@ class TestSonic3kIczSlideTerrain {
 
         assertFalse(player.isSliding(), "leaving ICZ slide terrain clears status_secondary bit 7");
         assertEquals(5, player.getMoveLockTimer(), "ROM writes move_lock=5 when slide terrain ends");
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void slideAccelerationRunsAfterCameraSamplesGroundSpeed() {
+        var fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_ICZ, 0)
+                .withSkippedZoneIntro()
+                .build();
+        var player = fixture.sprite();
+        NativePositionOps.writeXPosPreserveSubpixel(player, (short) 0x529A);
+        NativePositionOps.writeYPosPreserveSubpixel(player, (short) 0x0404);
+        player.setAir(false);
+        player.setOnObject(false);
+        player.setRolling(true);
+        player.setGSpeed((short) 0x07FE);
+        var camera = fixture.camera();
+        camera.setFrozen(false);
+        camera.setFocusedSprite(player);
+        camera.setX((short) 0x5191);
+        camera.setY((short) 0x0398);
+        camera.setMinY((short) -0x100);
+        camera.setMaxY((short) 0x0800);
+        camera.setYPosBias((short) 0x60);
+
+        GameServices.level().updateZoneFeaturesAfterObjectExecution();
+        camera.updatePosition();
+
+        assertEquals((short) 0x039E, camera.getY(),
+                "MoveCameraY uses the six-pixel cap before the $40 slide step");
+        assertEquals((short) 0x07FE, player.getGSpeed());
+        GameServices.module().getLevelEventProvider().update();
+        assertEquals((short) 0x083E, player.getGSpeed(),
+                "the later terrain pass still publishes the slide inertia this frame");
     }
 
     private static AbstractPlayableSprite testPlayer() {

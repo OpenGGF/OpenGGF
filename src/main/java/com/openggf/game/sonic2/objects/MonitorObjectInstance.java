@@ -56,6 +56,9 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
     private static final int FALLING_INITIAL_VEL = -0x180;  // Upward pop velocity when hit from below
     private static final int FALLING_GRAVITY = 0x38;        // Same gravity as other objects
 
+    @com.openggf.game.rewind.RewindTransient(reason = "Immutable monitor attack rule passed through recreation")
+    private final boolean acceptsGlideAttacks;
+
     private MonitorType type;
     private ObjectAnimationState animationState;
     private boolean broken;
@@ -81,7 +84,12 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
     private int lastTouchAnimationScriptCount;
 
     public MonitorObjectInstance(ObjectSpawn spawn, String name) {
+        this(spawn, name, false);
+    }
+
+    MonitorObjectInstance(ObjectSpawn spawn, String name, boolean acceptsGlideAttacks) {
         super(spawn, name);
+        this.acceptsGlideAttacks = acceptsGlideAttacks;
         this.type = MonitorType.fromSubtype(spawn.subtype());
         this.broken = this.type == MonitorType.BROKEN;
 
@@ -98,7 +106,7 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
 
     @Override
     public MonitorObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-        return new MonitorObjectInstance(ctx.spawn(), "Monitor");
+        return new MonitorObjectInstance(ctx.spawn(), "Monitor", acceptsGlideAttacks);
     }
 
     private void ensureInitialized() {
@@ -248,7 +256,11 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
         // ROM: Touch_Monitor checks anim(a0) == AniIDSonAni_Roll here, not the
         // broader rolling status bit. The animation transition lags status changes
         // by a frame in some cases, which affects monitor break timing.
-        if (player.getAnimationId() != Sonic2AnimationIds.ROLL.id()) {
+        // KiS2 Touch_Monitor (docs/kis2disasm/s2.asm:88719-88739) also accepts
+        // the glide and glide-slide states on this downward/stationary path.
+        int airAbility = player.getDoubleJumpFlag();
+        boolean glideAttack = acceptsGlideAttacks && (airAbility == 1 || airAbility == 3);
+        if (player.getAnimationId() != Sonic2AnimationIds.ROLL.id() && !glideAttack) {
             lastTouchBranch = "not-roll-return";
             return;
         }
@@ -422,19 +434,11 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
         if (currentlyRidingThisMonitor) {
             return true;
         }
-        if (player.getAnimationId() == Sonic2AnimationIds.ROLL.id()
-                && hasNearbyOozLauncherResidueSource(player)) {
-            // Obj3D's off-screen release clears obj_control/on_object but does
-            // not write anim (docs/s2disasm/s2.asm:51159-51170). In the OOZ1
-            // monitor route, the ROM anim byte has already returned to Walk
-            // before Obj26 samples it, while the engine can still carry Obj3D's
-            // object-written Roll for the same airborne release. Treat only that
-            // live Obj3D release residue as the non-roll anim byte Obj26 sees;
-            // ordinary rolling jumps and LauncherBall captures still use Roll.
-            player.setAnimationId(Sonic2AnimationIds.WALK);
-            return true;
-        }
-        return player.getAnimationId() != Sonic2AnimationIds.ROLL.id();
+        // SolidObject_Monitor_Sonic (s2.asm:25617-25622) samples anim.
+        // Keep the existing launcher contact admission local to this predicate.
+        // An actual landing publishes its pose through the floor reset.
+        return player.getAnimationId() != Sonic2AnimationIds.ROLL.id()
+                || hasNearbyOozLauncherResidueSource(player);
     }
 
     private boolean hasNearbyOozLauncherResidueSource(AbstractPlayableSprite player) {

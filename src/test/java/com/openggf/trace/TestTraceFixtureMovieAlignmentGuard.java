@@ -480,11 +480,16 @@ class TestTraceFixtureMovieAlignmentGuard {
                             + " (which ends at " + cursor + ")");
                 }
                 Path payload = manifest.resolveSibling(dir);
-                int rows = readInputColumn(payload).length;
-                if (rows > 0 && rows != count) {
-                    failures.add(manifest + " [" + dir + "]: manifest states"
-                            + " trace_frame_count=" + count + " but the payload has "
-                            + rows + " rows");
+                if (isCdTitle(root, segment)) {
+                    Path bk2 = manifest.resolveSibling(root.path("source_bk2").asText());
+                    checkTitlePhysicalWindow(payload, bk2, offset, count);
+                } else {
+                    int rows = readInputColumn(payload).length;
+                    if (rows > 0 && rows != count) {
+                        failures.add(manifest + " [" + dir + "]: manifest states"
+                                + " trace_frame_count=" + count + " but the payload has "
+                                + rows + " rows");
+                    }
                 }
                 cursor = offset + count;
                 previous = dir;
@@ -544,11 +549,39 @@ class TestTraceFixtureMovieAlignmentGuard {
                 if (!Files.isDirectory(dir)) {
                     continue;
                 }
+                if (isCdTitle(root, segment)) {
+                    // TITLEM has no sampled pad byte. The window test checks its service rows.
+                    continue;
+                }
                 segments.add(new Segment(dir, bk2,
                         segment.path("bk2_frame_offset").asInt(), relativize(dir)));
             }
         }
         return segments;
+    }
+
+    private static boolean isCdTitle(JsonNode manifest, JsonNode segment) {
+        return "scd".equals(manifest.path("game").asText())
+                && "title_screen".equals(segment.path("kind").asText())
+                && "scd_title".equals(segment.path("trace_profile").asText());
+    }
+
+    private void checkTitlePhysicalWindow(Path dir, Path bk2, int offset, int count) throws IOException {
+        assertTrue((long) offset + count <= movie(bk2).size(),
+                () -> "TITLEM member is outside its movie window: " + dir);
+        JsonNode metadata = MAPPER.readTree(dir.resolve("metadata.json").toFile());
+        assertEquals(offset, metadata.path("bk2_frame_offset").asInt(-1), "TITLEM metadata movie offset");
+        assertEquals(count, metadata.path("trace_frame_count").asInt(-1), "TITLEM metadata row count");
+        Path physics = TraceFiles.resolve(dir, "physics.csv");
+        assertTrue(physics != null, () -> "Missing TITLEM observations: " + dir);
+        try (BufferedReader reader = openText(physics)) {
+            assertEquals("frame,vint_counter,vint_routine", reader.readLine(), "TITLEM observation fields");
+            int row = 0;
+            for (String line; (line = reader.readLine()) != null; row++) {
+                assertTrue(line.startsWith(row + ","), "TITLEM physical row " + row);
+            }
+            assertEquals(count, row, "TITLEM physical row count");
+        }
     }
 
     private List<Path> listManifests() throws IOException {

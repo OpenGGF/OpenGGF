@@ -13,6 +13,8 @@ import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -68,6 +70,35 @@ class TestS3kLbz1GroundLaunchIntroHeadless {
         assertTrue(emerged, "The ICZ2 fresh-zone handoff must launch Sonic above the snow and release input.");
         assertFalse(fixture.sprite().isObjectControlled());
         assertFalse(hasGroundLaunchIntro());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"knuckles", "tails"})
+    void freshSoloSetupArmsGroundLaunchBeforeOrdinaryPlayerMovement(String character) {
+        SonicConfigurationService.getInstance().setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, character);
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_LBZ, 0)
+                .withFreshLevelStartLifecycle()
+                .build();
+        var level = GameServices.level();
+        var player = fixture.sprite();
+        short buriedY = player.getCentreY();
+
+        assertEquals(character, player.getCode());
+        assertFalse(level.hasPendingFreshLevelTransitionBoundary());
+        assertTrue(hasGroundLaunchIntro());
+        assertTrue(level.consumePendingInitialProcessSpritesPass());
+        assertTrue(player.isObjectControlled(), "loc_6468 runs the launch controller's setup pass");
+        assertTrue(player.isObjectMappingFrameControl(), "sub_39A78 writes object_control=$03");
+
+        fixture.stepIdleFrames(29);
+        assertEquals(buriedY, player.getCentreY());
+        assertEquals(0, player.getYSpeed());
+        assertEquals(0, player.getMappingFrame());
+
+        fixture.stepIdleFrames(1);
+        assertEquals((short) -0x0B00, player.getYSpeed());
+        assertFalse(player.isObjectMappingFrameControl(), "sub_39AB4 changes object_control to $01");
     }
 
     @Test

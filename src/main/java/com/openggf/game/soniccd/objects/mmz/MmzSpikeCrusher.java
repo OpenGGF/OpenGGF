@@ -49,6 +49,7 @@ public final class MmzSpikeCrusher extends MmzObject implements ReevaluatingSoli
     private int added = 1;                       // oVar3B
     private int underTimer;                      // oVar30
     private boolean landed;                      // oVar3F
+    private int ySpeed;                          // obj.y_speed: SolidObject moves a rider by it
     private int mapFrame;
     private boolean initialised;
 
@@ -155,8 +156,10 @@ public final class MmzSpikeCrusher extends MmzObject implements ReevaluatingSoli
         ySub = savedSub;                                                     // move.l (sp)+,oY(a0)
         if (distance >= 0) {
             addToY(0x8000);                                                  // addi.l #$8000,oY
+            ySpeed = 0x80;                                                   // move.w #$80,obj.y_speed (trap_2.asm:329, trap_3.asm:308)
         } else {
-            landed = true;                                                   // loc_20D01C: oVar3F = $FF
+            ySpeed = 0;                                                      // loc_20D01C: clr.w obj.y_speed (trap_2.asm:337, trap_3.asm:316)
+            landed = true;                                                   // oVar3F = $FF (:339)
             // R82x also clears oVar34 here (:336-342); nothing reads the centre part's copy.
         }
     }
@@ -195,6 +198,12 @@ public final class MmzSpikeCrusher extends MmzObject implements ReevaluatingSoli
     public int mapFrame() { return mapFrame; }
 
     public boolean landed() { return landed; }
+
+    /**
+     * {@code obj.y_speed}: $80 while the part falls, cleared on landing. SolidObject moves a rider by it and crushes
+     * a grounded player under a part moving down (Object Solid.asm:385-391, 445-455).
+     */
+    @Override public int solidYVelocity() { return ySpeed; }
     public int routine() { return routine; }
 
     @Override protected boolean despawnsByCheckObjDespawn() { return true; }

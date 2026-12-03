@@ -12,6 +12,9 @@ import com.openggf.sprites.playable.SuperState;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.sprites.playable.SuperStateController;
 import com.openggf.sprites.playable.Tails;
+import com.openggf.sprites.animation.SpriteAnimationEndAction;
+import com.openggf.sprites.animation.SpriteAnimationScript;
+import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.animation.SpriteAnimationSet;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
 import com.openggf.tests.FullReset;
@@ -23,6 +26,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -66,6 +70,31 @@ class TestSonic3kSuperStateRewind {
     void constructionMayDispatchResetBeforeSubclassFieldsInitialize() {
         assertDoesNotThrow(() -> new Sonic3kSuperStateController(
                 new Sonic("sonic", (short) 0, (short) 0)));
+    }
+
+    @Test
+    void ordinarySuperRingClockWaitsThroughTheHurtLandingPass() throws Exception {
+        Sonic sonic = new Sonic("sonic", (short) 0, (short) 0);
+        Sonic3kSuperStateController controller = new Sonic3kSuperStateController(sonic);
+        setField(SuperStateController.class, controller, "state", SuperState.SUPER);
+        setField(SuperStateController.class, controller, "ringDrainCounter", 0);
+        sonic.setRingCount(54);
+        controller.beginPaletteRevert(0x1E);
+        sonic.setHurt(true);
+        sonic.captureOnObjectAtFrameStart();
+
+        controller.update();
+        assertEquals(0, controller.captureRewindState().ringDrainCounter());
+        assertEquals(2, controller.captureRewindState().paletteTimer());
+
+        sonic.setHurt(false);
+        controller.update();
+        assertEquals(0, controller.captureRewindState().ringDrainCounter(),
+                "landing does not change the already-selected hurt dispatch");
+
+        sonic.captureOnObjectAtFrameStart();
+        controller.update();
+        assertEquals(60, controller.captureRewindState().ringDrainCounter());
     }
 
     @Test
@@ -189,6 +218,62 @@ class TestSonic3kSuperStateRewind {
     }
 
     @Test
+    void poweredKnucklesRetainsHisNativeRunThresholdThroughRewind() {
+        var knuckles = new Knuckles("knuckles", (short) 0, (short) 0);
+        GameServices.sprites().clearAllSprites();
+        GameServices.sprites().addSprite(knuckles, "knuckles");
+        knuckles.setRingCount(50);
+        knuckles.setAnimationProfile(new ScriptedVelocityAnimationProfile().setRunSpeedThreshold(0x600));
+        var knucklesController = new Sonic3kSuperStateController(knuckles);
+        knuckles.setSuperStateController(knucklesController);
+
+        assertTrue(knucklesController.activateFromAirAbility());
+        for (int pass = 0; pass < 16; pass++) {
+            knucklesController.update();
+        }
+        assertEquals(SuperState.SUPER, knucklesController.getState());
+        assertEquals(0x600, ((ScriptedVelocityAnimationProfile) knuckles.getAnimationProfile()).getRunSpeedThreshold());
+        var powered = knuckles.captureRewindState();
+
+        knucklesController.debugDeactivate();
+        knuckles.restoreRewindState(powered);
+
+        assertEquals(SuperState.SUPER, knucklesController.getState());
+        assertEquals(0x600, ((ScriptedVelocityAnimationProfile) knuckles.getAnimationProfile()).getRunSpeedThreshold());
+    }
+
+    @Test
+    void superTailsRetainsHisNativeRunThresholdThroughRewind() {
+        for (int i = 0; i < 7; i++) {
+            GameServices.gameState().markSuperEmeraldCollected(i);
+        }
+        var tails = new Tails("tails", (short) 0, (short) 0);
+        GameServices.sprites().clearAllSprites();
+        GameServices.sprites().addSprite(tails, "tails");
+        tails.setRingCount(50);
+        tails.setAnimationProfile(new ScriptedVelocityAnimationProfile().setRunSpeedThreshold(0x600));
+        var tailsController = new Sonic3kSuperStateController(tails);
+        tails.setSuperStateController(tailsController);
+
+        assertTrue(tailsController.activateFromAirAbility());
+        for (int pass = 0; pass < 16; pass++) {
+            tailsController.update();
+        }
+
+        assertEquals(SuperState.SUPER, tailsController.getState());
+        assertEquals(S3kFormTier.SUPER_TAILS, tailsController.getActiveFormTier());
+        assertEquals(0x600, ((ScriptedVelocityAnimationProfile) tails.getAnimationProfile()).getRunSpeedThreshold());
+        var powered = tails.captureRewindState();
+
+        tailsController.debugDeactivate();
+        tails.restoreRewindState(powered);
+
+        assertEquals(SuperState.SUPER, tailsController.getState());
+        assertEquals(S3kFormTier.SUPER_TAILS, tailsController.getActiveFormTier());
+        assertEquals(0x600, ((ScriptedVelocityAnimationProfile) tails.getAnimationProfile()).getRunSpeedThreshold());
+    }
+
+    @Test
     void activeHyperTierRoundTripsWithoutReInferringFromEmeraldState() {
         for (int i = 0; i < 7; i++) {
             GameServices.gameState().markSuperEmeraldCollected(i);
@@ -225,6 +310,33 @@ class TestSonic3kSuperStateRewind {
         controller.reset();
         assertEquals(S3kFormTier.NORMAL, controller.getActiveFormTier());
         assertTrue(!sonic.isSuperSonic());
+    }
+
+    @Test
+    void landingAnimationCanReplaceTheTransformWriteAndSurviveRewind() throws Exception {
+        SpriteAnimationSet normalAnimations = new SpriteAnimationSet();
+        SpriteAnimationSet poweredAnimations = new SpriteAnimationSet();
+        poweredAnimations.addScript(0, new SpriteAnimationScript(
+                1, List.of(1), SpriteAnimationEndAction.LOOP, 0));
+        sonic.setAnimationSet(normalAnimations);
+        setControllerField("superAnimSet", poweredAnimations);
+
+        assertTrue(controller.activateFromAirAbility());
+        assertEquals(0x1F, sonic.getAnimationId());
+        assertSame(poweredAnimations, sonic.getAnimationSet());
+
+        // Player_TouchFloor follows Sonic_Transform inside the air dispatch.
+        sonic.setAnimationId(0);
+        controller.update();
+        PerObjectRewindSnapshot snapshot = sonic.captureRewindState();
+        controller.debugDeactivate();
+        sonic.restoreRewindState(snapshot);
+        sonic.getAnimationManager().update(1);
+
+        assertEquals(SuperState.TRANSFORMING, controller.getState());
+        assertEquals(0, sonic.getAnimationId());
+        assertEquals(1, sonic.getMappingFrame());
+        assertSame(poweredAnimations, sonic.getAnimationSet());
     }
 
     @Test

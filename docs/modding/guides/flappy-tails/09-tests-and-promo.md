@@ -88,6 +88,19 @@ java --enable-native-access=ALL-UNNAMED -cp "$CP" com.openggf.mods.code.ExampleM
   --audio /abs/out/tour.wav --video /abs/out/tour.mp4
 ```
 
+Footage that claims one-button play must be driven by recorded input, not by the autopilot. Fly the
+run with the autopilot first and print the tick of every press from a few lines of Java that call the mod's
+own `Run` and `Autopilot` (the same seed flies the same run), write the presses as a controller log with
+`A` held for a few ticks, then replay it with the autopilot off and the same seed and check that the
+pictures match the autopilot run's. `--input-csv log.csv` feeds a `frame,held,pressed` log (the pad's bit
+order, Up, Down, Left, Right, B, C, A, Start from bit 0, so A is 64) as player 1's controller;
+`--keep-from n` runs earlier ticks without drawing or writing so a take can start mid-run;
+`--frames dir` saves one numbered 400x224 picture per kept tick (use `--scale 1 --every 0`);
+`--input-out f` writes the kept ticks' input; and `--stem sfx` records the effects with the music
+silenced by the engine's presentation-only mix gains, so the driver plays the same notes (`--stem music`
+and `--stem full` give the other two, and `full` equals `sfx` plus `music` to within two sample units).
+Debug jumps (`seed:`, `play:`) belong at the first tick, before the first kept picture.
+
 At `--scale 5` the frame is 2000x1120: crop 40 pixels from each side and 20 from top and bottom
 for a pixel-exact 1920x1080. The capture runs as fast as it can, not in real time; the video
 and sound are still in step, because both are produced per tick.

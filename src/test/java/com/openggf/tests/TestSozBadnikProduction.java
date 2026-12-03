@@ -4,9 +4,12 @@ import com.openggf.configuration.*;
 import com.openggf.game.*;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.rewind.*;
+import com.openggf.game.sonic3k.objects.Sonic3kInvisibleBlockObjectInstance;
 import com.openggf.game.sonic3k.objects.badniks.*;
 import com.openggf.level.objects.*;
 import com.openggf.tests.rules.*;
+import com.openggf.sprites.NativePositionOps;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import java.util.EnumMap;
@@ -112,6 +115,176 @@ class TestSozBadnikProduction {
         manager.validateRewindReferenceClosure();
         fixture.stepFrame(false,false,false,false,false);
         same(after,registry.capture(),family+" retirement forward replay");
+    }
+
+    @Test
+    void sandwormBodyKeepsItsSlotThroughTheOffscreenDeleteMarker() {
+        var fixture = HeadlessTestFixture.builder().withSkippedZoneIntro().withZoneAndAct(8, 0)
+                .startPosition((short) 0xA30, (short) 0xBDC).startPositionIsCentre()
+                .withFreshLevelStartLifecycle().build();
+        fixture.stepIdleFrames(12);
+        var manager = GameServices.level().getObjectManager();
+        var body = manager.getActiveObjects().stream()
+                .filter(object -> object.getName().equals("SandwormSegment"))
+                .map(AbstractObjectInstance.class::cast)
+                .findFirst().orElseThrow();
+        AbstractObjectInstance parent = manager.activeObjectsOfType(SandwormBadnikInstance.class).stream()
+                .filter(object -> object.getX() == body.getX())
+                .findFirst().orElseThrow();
+        int parentSlot = parent.getSlotIndex();
+        int slot = body.getSlotIndex();
+        int y = body.getY();
+        int cameraX = body.getX() + 0x180;
+        fixture.camera().setX((short) cameraX);
+
+        manager.update(cameraX, fixture.sprite(), java.util.List.of(), 12, false);
+        assertEquals(0x95, manager.objectIdInSlot(slot), "the parent retirement installs flicker in place");
+        assertEquals(y, body.getY(), "the newly installed routine moves on its next dispatch");
+        assertEquals(0x0008, ((RomObjectCodePointerProvider) body).romObjectCodePointerHighWord());
+        assertEquals(0x95, manager.objectIdInSlot(parentSlot));
+        assertEquals(0x0001, ((RomObjectCodePointerProvider) parent).romObjectCodePointerHighWord());
+
+        manager.update(cameraX, fixture.sprite(), java.util.List.of(), 13, false);
+        assertEquals(y - 1, body.getY(), "Obj_FlickerMove moves before testing its range");
+        assertEquals(0x95, manager.objectIdInSlot(slot), "Go_Delete_Sprite_3 leaves the slot occupied");
+        assertEquals(0x0001, ((RomObjectCodePointerProvider) body).romObjectCodePointerHighWord());
+        assertFalse(manager.occupiedDynamicSlotIds().containsKey(parentSlot), "the parent delete ran");
+
+        var registry = fixture.gameplayMode().getRewindRegistry();
+        var pending = registry.capture();
+        manager.update(cameraX, fixture.sprite(), java.util.List.of(), 14, false);
+        assertFalse(manager.occupiedDynamicSlotIds().containsKey(slot), "Delete_Current_Sprite clears the slot");
+
+        manager.setRewindInPlaceRestoreEnabledForTest(false);
+        registry.restore(pending);
+        var restored = manager.getActiveObjects().stream()
+                .filter(AbstractObjectInstance.class::isInstance)
+                .map(AbstractObjectInstance.class::cast)
+                .filter(object -> object.getSlotIndex() == slot)
+                .findFirst().orElseThrow();
+        assertNotSame(body, restored);
+        assertEquals(0x0001, ((RomObjectCodePointerProvider) restored).romObjectCodePointerHighWord());
+        manager.update(cameraX, fixture.sprite(), java.util.List.of(), 14, false);
+        assertFalse(manager.occupiedDynamicSlotIds().containsKey(slot), "restored marker clears on the same dispatch");
+    }
+
+    @Test
+    void shellRiderKeepsPushAfterMovingAwayFromInvisibleBlock() {
+        var fixture = HeadlessTestFixture.builder().withSkippedZoneIntro().withZoneAndAct(8, 0)
+                .startPosition((short) 0xE50, (short) 0xF0).startPositionIsCentre()
+                .withFreshLevelStartLifecycle().build();
+        fixture.stepIdleFrames(8);
+        var manager = GameServices.level().getObjectManager();
+        var shell = manager.getActiveObjects().stream()
+                .filter(object -> object.getName().equals("RocknShell"))
+                .findFirst().orElseThrow();
+        var player = fixture.sprite();
+        int centreY = shell.getY() - 0x11 - player.getYRadius();
+        var block = manager.createDynamicObject(() -> new Sonic3kInvisibleBlockObjectInstance(
+                new ObjectSpawn(shell.getX() + 13, centreY - 22, 0x28, 0x10, 0, false, 0)));
+        manager.forceRidingObjectForBootstrap(player, shell);
+        NativePositionOps.writeXPosResetSubpixel(player, shell.getX());
+        NativePositionOps.writeYPosResetSubpixel(player, centreY);
+        player.setAir(false);
+        player.setPushing(false);
+        player.setXSpeed((short) -0x280);
+        player.setGSpeed((short) -0x280);
+        player.setYSpeed((short) 0);
+
+        block.snapshotPreUpdatePosition();
+        manager.processImmediateInlineSolidCheckpoint(block, player, java.util.List.of());
+        assertEquals(block.getX() - 27, player.getCentreX(), "the underside edge separates sideways");
+        assertEquals(-0x280, player.getXSpeed(), "moving away preserves velocity");
+        assertTrue(player.getPushing(), "loc_1E06E sets push after the grounded squash-edge escape");
+
+        shell.snapshotPreUpdatePosition();
+        manager.processImmediateInlineSolidCheckpoint(shell, player, java.util.List.of());
+        assertSame(shell, manager.getRidingObject(player));
+        assertTrue(player.getPushing(), "the later shell ride preserves the earlier block's push");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"3,0", "0,56"})
+    void rocknShellLeftContactStopsInertiaOnlyDuringSeparation(int penetration, int expectedGroundSpeed) {
+        var fixture = HeadlessTestFixture.builder().withSkippedZoneIntro().withZoneAndAct(8, 0)
+                .startPosition((short) 0xE50, (short) 0xF0).startPositionIsCentre()
+                .withFreshLevelStartLifecycle().build();
+        fixture.stepIdleFrames(8);
+        var manager = GameServices.level().getObjectManager();
+        var shell = manager.getActiveObjects().stream()
+                .filter(object -> object.getName().equals("RocknShell"))
+                .findFirst().orElseThrow();
+        var player = fixture.sprite();
+        player.setAir(true);
+        player.setOnObject(false);
+        int leftEdge = shell.getX() - 0x23;
+        int centreY = shell.getY() - 0x10 - player.getYRadius() + 1;
+        NativePositionOps.writeXPosResetSubpixel(player, leftEdge + penetration);
+        NativePositionOps.writeYPosResetSubpixel(player, centreY);
+        player.setXSpeed((short) 0);
+        player.setGSpeed((short) 0x38);
+        player.setYSpeed((short) 0xA8);
+
+        shell.snapshotPreUpdatePosition();
+        manager.processImmediateInlineSolidCheckpoint(shell, player, java.util.List.of());
+
+        assertEquals(leftEdge, player.getCentreX());
+        assertEquals(centreY, player.getCentreY());
+        assertEquals(0xA8, player.getYSpeed());
+        assertEquals(expectedGroundSpeed, player.getGSpeed());
+        assertTrue(player.getAir());
+        assertFalse(player.getPushing());
+    }
+
+    @Test
+    void poweredSkorpExplosionKeepsContactUntilItsSlotExecutes() {
+        var fixture = HeadlessTestFixture.builder().withSkippedZoneIntro().withZoneAndAct(8, 0)
+                .startPosition((short) 0x330, (short) 0x5A4).startPositionIsCentre()
+                .withFreshLevelStartLifecycle().build();
+        fixture.stepIdleFrames(6);
+        var manager = GameServices.level().getObjectManager();
+        var skorp = manager.activeObjectsOfType(SkorpBadnikInstance.class).getFirst();
+        var player = fixture.sprite();
+        NativePositionOps.writeXPosResetSubpixel(player, skorp.getX());
+        NativePositionOps.writeYPosResetSubpixel(player, skorp.getY() - 18);
+        player.setAir(true);
+        player.setRolling(true);
+        player.setAnimationId(2);
+        player.setYSpeed((short) 0x38);
+        player.resetBadnikChain();
+        int score = GameServices.gameState().getScore();
+        int slot = skorp.getSlotIndex();
+
+        manager.snapshotTouchResponseState(true);
+        manager.poweredAttacks().apply(player);
+        assertTrue(skorp.isDestroyed());
+        assertEquals(0x38, player.getYSpeed());
+        assertEquals(score + 100, GameServices.gameState().getScore());
+        var explosion = manager.activeObjectsOfType(ExplosionObjectInstance.class).stream()
+                .filter(object -> object.getSlotIndex() == slot).findFirst().orElseThrow();
+
+
+        var registry = fixture.gameplayMode().getRewindRegistry();
+        var pending = registry.capture();
+        manager.runTouchResponsesForPlayer(player, 7, true);
+        assertEquals(-0x38, player.getYSpeed());
+        assertEquals(score + 300, GameServices.gameState().getScore());
+
+
+        manager.setRewindInPlaceRestoreEnabledForTest(false);
+        registry.restore(pending);
+        var restored = manager.activeObjectsOfType(ExplosionObjectInstance.class).stream()
+                .filter(object -> object.getSlotIndex() == slot).findFirst().orElseThrow();
+        assertNotSame(explosion, restored);
+        manager.runTouchResponsesForPlayer(player, 7, true);
+        assertEquals(-0x38, player.getYSpeed());
+        assertEquals(score + 300, GameServices.gameState().getScore());
+
+        restored.update(7, player);
+        player.setYSpeed((short) 0x38);
+        manager.runTouchResponsesForPlayer(player, 8, true);
+        assertEquals(0x38, player.getYSpeed());
+        assertEquals(score + 300, GameServices.gameState().getScore());
     }
 
     private static void same(CompositeSnapshot expected,CompositeSnapshot actual,String label) {

@@ -1,11 +1,16 @@
 package com.openggf.tests;
 
+import com.openggf.GameLoop;
+import com.openggf.InputBindingFactory;
+import com.openggf.control.InputHandler;
+
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.game.GameServices;
+import com.openggf.game.GameMode;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.session.GameplaySessionFactory;
@@ -50,6 +55,11 @@ public final class HeadlessTestFixture implements TraceReplayFixture {
     /** Returns a new builder for constructing a fixture. */
     public static Builder builder() {
         return new Builder();
+    }
+
+    @Override
+    public Bk2Movie recordedMovie() {
+        return runner.recordedMovie();
     }
 
     // ---- Convenience delegates ----
@@ -645,7 +655,15 @@ public final class HeadlessTestFixture implements TraceReplayFixture {
 
             // 13. Resolve the active session context and create runner
             GameplayModeContext gameplayMode = TestEnvironment.activeGameplayMode();
-            HeadlessTestRunner runner = new HeadlessTestRunner(sprite);
+            HeadlessTestRunner runner = new HeadlessTestRunner(sprite, () -> {
+                // Standalone fixtures have no host loop. Give a recorded bonus
+                // visit its one production loop without changing ordinary steps.
+                var loop = new GameLoop(new InputHandler(
+                        InputBindingFactory.supplier(GameServices.configuration())));
+                loop.setGameplayMode(gameplayMode);
+                loop.setGameMode(GameMode.LEVEL);
+                return loop;
+            });
 
             // 14. Wire BK2 recording if provided
             if (bk2Movie != null) {

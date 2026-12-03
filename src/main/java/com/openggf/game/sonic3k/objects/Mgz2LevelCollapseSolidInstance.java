@@ -87,6 +87,14 @@ public final class Mgz2LevelCollapseSolidInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean suppressesObjectEdgeBalance() {
+        // loc_51818 sets status bit 7 (sonic3k.asm:107007-107016).
+        // Tails' loc_14A16 skips object-edge balance on that bit
+        // (sonic3k.asm:27847-27872).
+        return true;
+    }
+
+    @Override
     public boolean usesInclusiveRightEdge() {
         // Obj_MGZ2LevelCollapseSolid jumps to SolidObjectFull2. Its entry X
         // gate rejects only values above d1*2, so the exact right edge remains

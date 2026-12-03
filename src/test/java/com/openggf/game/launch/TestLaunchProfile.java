@@ -47,9 +47,9 @@ class TestLaunchProfile {
         assertEquals(LaunchToggle.OFF, s1.withPrevious(REWIND, SONIC_1).rewind());
 
         assertEquals("s2", s1.withNext(CROSS_GAME, SONIC_1).crossGameSource());
-        assertEquals("s3k", s1.withPrevious(CROSS_GAME, SONIC_1).crossGameSource());
+        assertEquals("scd", s1.withPrevious(CROSS_GAME, SONIC_1).crossGameSource());
         assertEquals("s1", LaunchProfile.stockFor(SONIC_2).withNext(CROSS_GAME, SONIC_2).crossGameSource());
-        assertEquals("s2", LaunchProfile.stockFor(SONIC_3K).withPrevious(CROSS_GAME, SONIC_3K).crossGameSource());
+        assertEquals("scd", LaunchProfile.stockFor(SONIC_3K).withPrevious(CROSS_GAME, SONIC_3K).crossGameSource());
 
         assertEquals(LaunchToggle.ON, s1.withNext(DEBUG_TOOLS, SONIC_1).debugTools());
         assertEquals(LaunchToggle.OFF, s1.withPrevious(DEBUG_TOOLS, SONIC_1).debugTools());
@@ -91,10 +91,11 @@ class TestLaunchProfile {
         LaunchProfile s1UsingS3kCharacters =
                 new LaunchProfile(false, "s3k", false, "global", "knuckles", "knuckles");
 
-        LaunchProfile s1StockDonor = s1UsingS3kCharacters.withNext(CROSS_GAME, SONIC_1);
-        assertEquals("off", s1StockDonor.crossGameSource());
-        assertEquals("sonic", s1StockDonor.mainCharacter());
-        assertEquals("none", s1StockDonor.sidekick());
+        LaunchProfile s1UsingCdDonor = s1UsingS3kCharacters.withNext(CROSS_GAME, SONIC_1);
+        assertEquals("scd", s1UsingCdDonor.crossGameSource());
+        assertEquals("sonic", s1UsingCdDonor.mainCharacter());
+        assertEquals("none", s1UsingCdDonor.sidekick());
+        assertEquals("off", s1UsingCdDonor.withNext(CROSS_GAME, SONIC_1).crossGameSource());
 
         LaunchProfile s1S2Donor = s1UsingS3kCharacters.withPrevious(CROSS_GAME, SONIC_1);
         assertEquals("s2", s1S2Donor.crossGameSource());

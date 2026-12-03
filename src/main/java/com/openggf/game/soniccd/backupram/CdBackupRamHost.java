@@ -33,6 +33,23 @@ public interface CdBackupRamHost {
         @Override public void commit(Images images) { }
     };
 
+    /** Validate the movie's internal device image and keep only a session-local copy. */
+    static CdBackupRamHost replayInternalImage(byte[] image) throws IOException {
+        Images initial = new Images(image.clone(), null);
+        String damage = CdBackupRam.damage(initial);
+        if (damage != null || CdBackupRamVolume.of(initial.internal()).search(CdSaveRecord.FILE_NAME).isEmpty()) {
+            throw new IOException("Invalid Sonic CD movie backup RAM: "
+                    + (damage == null ? "saved game is missing" : damage));
+        }
+        return new CdBackupRamHost() {
+            @Override public Optional<Images> load() {
+                return Optional.of(new Images(initial.internal().clone(), null));
+            }
+
+            @Override public void commit(Images images) { }
+        };
+    }
+
     /**
      * Atomic durable commits through the engine's save owner: one {@link SaveManager} slot whose payload is
      * the raw device images (Base64). {@code writeSlotAsync} encodes on the calling frame and renames a

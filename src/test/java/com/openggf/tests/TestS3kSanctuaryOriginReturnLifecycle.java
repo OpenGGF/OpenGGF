@@ -305,11 +305,9 @@ class TestS3kSanctuaryOriginReturnLifecycle {
             }
             assertEquals(saved.playerX(), GameServices.sprites().getMainPlayable().getCentreX(),
                     "actual Saved2 assembly position before ordinary destination movement");
-            // Results' actual SpawnLevelMainSprites return owner applies the
-            // literal Player_mode2 +4 to P1 (loc_6B42/asm8388). Pad exits use
-            // the distinct existing ordinary reload path above.
-            int returnSpawnY = saved.playerY()
-                    + (outcome != null && row.main().equals("tails") ? 4 : 0);
+            // The pad sets Restart_level_flag and Saved2 eligibility (loc_90C58,
+            // sonic3k.asm:198141-198156). Both exits then run loc_6B42.
+            int returnSpawnY = saved.playerY() + (row.main().equals("tails") ? 4 : 0);
             assertEquals(returnSpawnY, GameServices.sprites().getMainPlayable().getCentreY());
             waitForReleasedWorld(loop, lives, 7, 0, row);
             origin.assertOwners(row);

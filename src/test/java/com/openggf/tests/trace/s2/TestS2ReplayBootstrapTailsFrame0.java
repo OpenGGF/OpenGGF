@@ -27,6 +27,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
@@ -109,21 +110,21 @@ class TestS2ReplayBootstrapTailsFrame0 {
         TraceData trace = TraceData.load(run.resolve("seg12_arz1"));
         TraceMetadata meta = trace.metadata();
         TraceReplaySessionBootstrap.prepareConfiguration(trace, meta);
+        assertFalse(TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace));
         HeadlessTestFixture fixture = HeadlessTestFixture.builder()
                 .withEntryProvenance(TraceReplayBootstrap.entryProvenanceForTraceReplay(trace))
                 .withZoneAndAct(Sonic2ZoneConstants.ZONE_ARZ, 0)
-                .startPosition(meta.startX(), meta.startY())
-                .startPositionIsCentre()
                 .withFreshLevelStartLifecycle()
                 .withRecording(run.resolve(meta.sourceBk2()))
                 .withRecordingStartFrame(TraceReplayBootstrap.recordingStartFrameForTraceReplay(trace))
                 .build();
 
-        TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
-        TraceReplaySessionBootstrap.applyBootstrap(trace, fixture, -1);
+        assertNotNull(TraceReplaySessionBootstrap.prepareNativeS2TitleEntry(trace, fixture));
+        TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(trace, fixture, false);
 
-        assertArrayEquals(trace.preTracePlayerHistorySnapshot().yHistory(),
-                fixture.sprite().copyYHistory(), "Tails' initial history uses the saved spawn Y");
+        assertEquals(1, GameServices.level().getCheckpointState().getLastCheckpointIndex());
+        assertArrayEquals(trace.preTracePlayerHistorySnapshot().yHistory(), fixture.sprite().copyYHistory(),
+                "The production checkpoint path records the ROM spawn Y before terrain snap");
     }
 
     @ParameterizedTest(name = "{0} bootstrap history matches ROM prelude snapshot")

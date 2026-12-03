@@ -7,6 +7,10 @@ import org.junit.jupiter.api.Test;
 import com.openggf.graphics.GLCommand;
 import org.mockito.Mockito;
 import com.openggf.game.DamageCause;
+import com.openggf.game.ShieldType;
+import com.openggf.game.sonic3k.objects.CnzMinibossSparkInstance;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.sonic2.objects.bosses.Sonic2MCZBossInstance;
 import com.openggf.game.sonic3k.objects.AizEndBossInstance;
@@ -236,6 +240,22 @@ public class TestTouchResponseManager {
         objectManager.update(0, player, List.of(), 1);
 
         assertFalse(obj.wasTouched, "Should not overlap when object is far above");
+    }
+
+    @Test
+    void topEdgeWrapUsesWordBorrowBeforeCheckingOverlap() {
+        when(player.getCentreY()).thenReturn((short) 9);
+        when(player.getYRadius()).thenReturn((short) 14);
+        setupTableSize(6, 16, 16);
+        var enemy = new MockTouchObject(160, 27, 6);
+        objectManager.addDynamicObject(enemy);
+
+        objectManager.update(0, player, List.of(), 1);
+        assertFalse(enemy.wasTouched);
+
+        when(player.getCentreY()).thenReturn((short) 12);
+        objectManager.update(0, player, List.of(), 2);
+        assertTrue(enemy.wasTouched);
     }
 
     @Test
@@ -1129,6 +1149,37 @@ public class TestTouchResponseManager {
         objectManager.update(0, player, List.of(), 1);
 
         verify(player).applyHurtOrDeath(anyInt(), eq(DamageCause.FIRE), anyBoolean());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ShieldType.class, names = {"BASIC", "FIRE", "LIGHTNING"})
+    void cnzCoilSparkChecksLightningShieldBeforeHurt(ShieldType shield) {
+        CnzMinibossSparkInstance spark = new CnzMinibossSparkInstance(
+                new ObjectSpawn(160, 112, 0, 0, 0, false, 0));
+        when(player.hasShield()).thenReturn(true);
+        when(player.getShieldType()).thenReturn(shield);
+        setupTableSize(0x12, 16, 16);
+        spark.update(0, player);
+        objectManager.addDynamicObject(spark);
+
+        objectManager.update(0, player, List.of(), 1);
+
+        // Obj_CNZMinibossSparks sets bit 5 (sonic3k.asm:145393-145399).
+        // Touch_ChkHurt returns before damage on the matching shield bit.
+        verify(player, times(shield == ShieldType.LIGHTNING ? 0 : 1))
+                .applyHurtOrDeath(160, DamageCause.NORMAL, false);
+    }
+
+    @Test
+    void lightningShieldStillTakesHurtFromUnflaggedObjects() {
+        when(player.hasShield()).thenReturn(true);
+        when(player.getShieldType()).thenReturn(ShieldType.LIGHTNING);
+        setupTableSize(8, 16, 16);
+        objectManager.addDynamicObject(new MockShieldTouchObject(160, 112, 0x88, 0));
+
+        objectManager.update(0, player, List.of(), 1);
+
+        verify(player).applyHurtOrDeath(160, DamageCause.NORMAL, false);
     }
 
     // ==================== Overlap Persistence Tests ====================

@@ -42,6 +42,16 @@ public class HczEndBossEggCapsuleInstance extends AbstractS3kUprightEggCapsuleIn
     @Override public int getPieceCount() { return 1; }
     @Override public SolidExecutionMode solidExecutionMode() { return SolidExecutionMode.AUTO_AFTER_UPDATE; }
 
+    @Override
+    public boolean preservesObjectManagedRideWhileNotSolidFor(PlayableEntity player) {
+        // Set_PlayerEndingPose (sonic3k.asm:182073-182083) writes signed control
+        // before the body solid. loc_1E1CA (sonic3k.asm:41712-41727) leaves the
+        // standing bit set and returns before moving the rider.
+        return player instanceof AbstractPlayableSprite sprite
+                && sprite.isObjectControlled() && !sprite.isObjectControlAllowsCpu()
+                && (resultControlOwners.players().contains(sprite) || sidekickPoseOwners.players().contains(sprite));
+    }
+
     @Override public void update(int vIntRunCount, PlayableEntity playerEntity) {
         if (!buttonSpawned) {
             buttonSpawned = true;
@@ -78,6 +88,12 @@ public class HczEndBossEggCapsuleInstance extends AbstractS3kUprightEggCapsuleIn
         // Publishing anim now retains its current mapping until the next
         // player pass; the CPU pose request likewise targets the next P2 slot.
         lockForResults(player);
+        // Set_PlayerEndingPose clears the body's push bits before SolidObjectFull
+        // (sonic3k.asm:182073-182082). The separate button keeps its own bits.
+        var manager = services().objectManager();
+        if (manager != null) {
+            manager.solidContacts().releaseObjectPushLatchForAllPlayers(this);
+        }
         advanceTailsEndingPoseCheck();
         // sub_868F8 calls AllocateObject, which scans from the beginning of
         // Dynamic_object_RAM rather than allocating after the capsule. The
@@ -134,10 +150,8 @@ public class HczEndBossEggCapsuleInstance extends AbstractS3kUprightEggCapsuleIn
 
         @Override
         protected boolean skipsSameFrameUpdateAfterSpawn() {
-            // sub_868F8 uses AllocateObject for Obj_LevelResults. Keep its
-            // first Obj_LevelResultsInit dispatch on the following
-            // Process_Sprites pass (sonic3k.asm:181991-182009,
-            // 182027-182046).
+            // sub_868F8 (sonic3k.asm:181991-182009) uses AllocateObject for
+            // Obj_LevelResults. Its first dispatch is on the following pass.
             return true;
         }
 

@@ -8,6 +8,8 @@ import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindSnapshotDiff;
 import com.openggf.game.sonic3k.objects.S3kFreshTitleCardOwnerObjectInstance;
 import com.openggf.game.sonic3k.objects.S3kFreshTitleCardElementObjectInstance;
+import com.openggf.game.session.LevelEntryProvenance;
+import com.openggf.level.LevelEntryInitialization;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.game.session.SessionManager;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -35,6 +37,38 @@ class TestS3kFreshTitleCardSstGraph {
     void reset() {
         SonicConfigurationService.getInstance().clearSessionOverrides();
         SessionManager.clear();
+    }
+
+    @Test
+    void positionedReturnReservesTitleSlotsBeforeInitialPlacement() throws Exception {
+        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_3K);
+        configureViewportPreset(320);
+        var provenance = LevelEntryProvenance.POSITIONED_RETURN_SPAWN;
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(1, 1)
+                .withEntryProvenance(provenance)
+                .startPosition((short) 0x37C0, (short) 0x04C0)
+                .startPositionIsCentre()
+                .withFreshLevelStartLifecycle().build();
+        var level = GameServices.level();
+        // The saved origin and its camera bound are installed before loc_6468.
+        LevelEntryInitialization.initializeCamera(level, provenance, 0x1000);
+        level.initLevelEventsForLevel();
+        assertTrue(level.consumePendingInitialProcessSpritesPass());
+
+        assertTitleSlot(8, "FreshTitleCardOwner", 0, 0);
+        assertTitleSlot(9, "FreshTitleCardElement", 0x120, 0xE0);
+        assertTitleSlot(10, "FreshTitleCardElement", 0x17C, 0x100);
+        assertTitleSlot(11, "FreshTitleCardElement", 0x184, 0x120);
+        assertTitleSlot(12, "FreshTitleCardElement", 0xE0, 0xC0);
+        assertFalse(owner(8).ownsRuntimeArtAdmission());
+
+        for (int frame = 0; frame < 64 && elementsFor(8) > 0; frame++) {
+            fixture.stepIdleFrames(1);
+        }
+        assertEquals(0, elementsFor(8));
+        assertNotNull(owner(8), "the parent visits its slot before the last child retires");
+        fixture.stepIdleFrames(1);
+        assertNull(owner(8));
     }
 
     @Test

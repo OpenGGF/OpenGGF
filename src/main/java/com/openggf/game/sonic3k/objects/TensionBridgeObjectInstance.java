@@ -600,13 +600,23 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
         int centerX = segmentStartX() + (firstSegment + (count >> 1)) * SEGMENT_WIDTH - 8;
         ObjectSpawn groupSpawn = new ObjectSpawn(centerX, baseY,
                 Sonic3kObjectIds.TENSION_BRIDGE, firstSegment, 0, false, baseY);
-        return spawnChild(() -> new BridgeDisplayGroup(groupSpawn, this));
+        BridgeDisplayGroup group = spawnChild(() -> new BridgeDisplayGroup(groupSpawn, this));
+        // sub_38756 (sonic3k.asm:75608-75611) initializes a display object only
+        // after successful slot allocation. A rejected child has no rewind identity.
+        return group.getSlotIndex() >= 0 && !group.isDestroyed() ? group : null;
+    }
+
+    private void detachDisplayGroup(BridgeDisplayGroup group) {
+        if (firstDisplayGroup == group) firstDisplayGroup = null;
+        if (secondDisplayGroup == group) secondDisplayGroup = null;
     }
 
     @Override
     public void onUnload() {
         if (firstDisplayGroup != null) ObjectLifetimeOps.expireDynamic(firstDisplayGroup);
         if (secondDisplayGroup != null) ObjectLifetimeOps.expireDynamic(secondDisplayGroup);
+        firstDisplayGroup = null;
+        secondDisplayGroup = null;
     }
 
     private int segmentStartX() {
@@ -632,6 +642,17 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
         public BridgeDisplayGroup recreateForRewind(RewindRecreateContext ctx) {
             var owner = ctx.capturedParent(TensionBridgeObjectInstance.class);
             return owner == null ? null : new BridgeDisplayGroup(ctx.spawn(), owner);
+        }
+
+        @Override
+        protected void onRemovedFromObjectManager() {
+            bridge.detachDisplayGroup(this);
+        }
+
+        @Override
+        protected void onDroppedAsUnmatchedRewindReconstructionChild() {
+            bridge.detachDisplayGroup(this);
+            ObjectLifetimeOps.expireDynamic(this);
         }
 
         @Override

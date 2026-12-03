@@ -223,3 +223,40 @@ and whole-manager malformed-payload rejection. The causal follow-up corrects
 end-boss waits and transition-object admission/first dispatch. All eleven replay
 JSON reports are exactly baseline-identical; 1792 focused/rewind/guard checks pass. The audit
 retains the inherited eight failing replay classes and wider coverage limits.
+
+## Passive top launcher contact (2026-12-01)
+
+`TestS3kMgzTopPlatformParityHeadless` exercises an earlier launcher's live
+write through a fresh landing and the next continued ride. The Sonic+Tails
+standalone comparison matches the launcher's five contact rows and first
+differs on Sonic's push bit at frame 19312. The continuous campaign still
+misses the end-boss arena after a later trigger-platform divergence.
+[Replay commands and residuals](../../../status/trace-frontier-log.md#2026-12-01--hydrocity-cutscene-exit-bounds-and-marble-garden-launcher-contact).
+
+## Switch reset at the seamless Act 2 reload (2026-12-02)
+
+`TestS3kMgzLbzCarriedResultsTitleOwnership` checks that switches survive
+preparation and are clear in the newly loaded act. The live Sonic+Tails
+campaign confirms the destination switch value and the trigger-platform
+position before contact. It completes MGZ and admits Carnival Night,
+with later MGZ comparator differences and the full route still open.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-02--marble-garden-clears-switches-at-the-act-2-reload).
+
+## Adjacent trigger-platform contact order (2026-12-02)
+
+`TestS3kMgzTriggerPlatformObject` runs both orders through live object
+dispatch. A side platform that runs first waits one pass to set pushing, and
+a side platform that runs after the other platform lands Sonic sets it on the
+landing pass. The Sonic+Tails standalone segment and the older zone slice
+exercise the two orders on their original movies. Other layout, team and
+viewport combinations retain the limits above.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-column-release-and-marble-garden-platform-order).
+
+## Collapse-carrier edge pose (2026-12-02)
+
+`TestSonic3kMgz2CollapseEvents` covers the shared edge-balance rule on the
+collapsing carrier and its existing delete threshold. The original
+Sonic+Tails standalone movie checks Wait on the carrier. Continuous
+campaign timing and the wider route, team and viewport obligations remain
+open.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-solid-contact-and-marble-garden-collapse-pose).

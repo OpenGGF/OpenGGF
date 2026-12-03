@@ -11,7 +11,6 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.StubObjectServices;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -45,7 +44,7 @@ class TestMhzMinibossLifetime {
         ObjectManager[] holder = new ObjectManager[1];
         AudioManager audio = mock(AudioManager.class);
         ObjectPlayerQuery players = new ObjectPlayerQuery(() -> null, List::of);
-        StubObjectServices services = new StubObjectServices() {
+        MhzMinibossTestServices services = new MhzMinibossTestServices() {
             @Override public ObjectManager objectManager() { return holder[0]; }
             @Override public Camera camera() { return camera; }
             @Override public AudioManager audioManager() { return audio; }

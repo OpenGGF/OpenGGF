@@ -1,10 +1,9 @@
 package com.openggf.game.internal;
 
-/**
- * Game service marker: the object spawner walks the level's object layout in its stored order
- * and stops at the first entry beyond the window, so entries load (and take free slots) in
- * that order even where the layout is not sorted by X (Sonic CD {@code SpawnObjects}). Without
- * it the shared placement sorts the layout by chunk.
- */
+/** The spawner follows the stored layout order and stops at the first record beyond the window. */
 public interface StoredOrderObjectLayout {
+    /** Retail cartridge layouts retain ROM order. Edited inventories keep the engine's spatial ordering. */
+    StoredOrderObjectLayout ROM = () -> false;
+
+    boolean includesEditedLayouts();
 }

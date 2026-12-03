@@ -238,6 +238,16 @@ class TestGameplayCaptureToolArgs {
     }
 
     @Test
+    void interactivePacingCanInterpolateOnePicturePerService() {
+        var options = GameplayCaptureTool.Arguments.parse(new String[] {
+                "--zone", "ehz", "--act", "1", "--out-dir", "out",
+                "--interactive-pacing", "--interpolation"});
+        assertTrue(options.interactivePacing());
+        assertTrue(options.interpolation());
+        assertEquals(1, options.picturesPerFrame());
+    }
+
+    @Test
     void picturePhasesDivideTheLogicFrameEvenlyAndNeverReachTheNextOne() {
         for (int count = 2; count <= GameplayCaptureTool.MAX_PICTURES_PER_FRAME; count++) {
             for (int phase = 0; phase < count; phase++) {

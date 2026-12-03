@@ -1201,3 +1201,42 @@ The [AIZ publication audit](../../audits/2026-11-16-s3k-aiz-event-publication.md
 records the AIZ1 ownership/rewind checks, matched route comparisons and AIZ2
 forest-loop picture preservation. Existing character, donor, team, viewport and
 native pixel obligations remain open; this local change does not certify an act.
+
+## Saved-return bootstrap — 2026-12-01
+
+`TestLevelEntryProvenance#savedAiz1EntryLoadsWithoutThePlaneIntroWhenIntrosAreEnabled`
+drives a declared Sonic-and-Tails saved return through production level loading
+and the first object pass. It checks the bootstrap mode, the absence of the
+plane actor and movement custody after the first step. The ordinary intro stays
+covered by the opening Sonic-and-Tails segment. Return coverage is bounded to
+the normal viewport and team, through the rock contact. Retained placement
+state and broader return-world and presentation coverage remain open.
+
+[Lane replay results](../../../status/trace-frontier-log.md#aiz1-saved-return-bootstrap--2026-12-01)
+
+### Star-post death return
+
+`TestSonic3kBootstrapResolver#resolvesPostIntroBootstrapForAizStarPostDeath`
+loads AIZ1 with intros enabled, verifies that a zero checkpoint index still
+selects the intro with an activation mark present, then reloads through the
+production checkpoint-death path. The saved index selects the post-intro load
+block and the recreated AIZ event handler skips the plane. `LoadLevelLoadBlock`
+(`sonic3k.asm:9737-9746`) and `SpawnLevelMainSprites` (`sonic3k.asm:8143-8158`)
+both test `Last_star_post_hit`.
+
+
+### Scroll lock on the dead player dispatch
+
+`TestMainDeathVerticalWrap#killAllowsScrollUntilTheFirstDeadPlayerDispatch`
+checks the camera on a fatal hit and the ensuing death dispatch for Sonic,
+Tails and Knuckles. It also exercises both Sonic 2 cases as controls.
+`Kill_Character` enters routine $06 (sonic3k.asm:21172-21195).
+`loc_17CA2`, `loc_123AA` and `loc_157C8` call `sub_123C2`
+(sonic3k.asm:24578-24588), which locks scrolling during that routine.
+
+The Knuckles Super Emerald campaign reaches the same death and removes all
+142 comparison errors from its second AIZ visit before the existing reload
+boundary. The opening Sonic-and-Tails replay and the AIZ1 skip controls also
+pass. The full campaign and broader death-path presentation remain open.
+
+[Lane replay results](../../../status/trace-frontier-log.md#s3k-death-camera-dispatch--2026-12-02)

@@ -504,6 +504,8 @@ public final class RouteTapeWorkspace {
         return goals.legs().stream().map(leg -> switch (leg.goal()) {
             case com.openggf.route.RouteGoal.Achieve a ->
                     new GoalRow(leg.id(), playerChip(a.condition()), goalSummary(a.condition()));
+            case com.openggf.route.RouteGoal.TargetHit hit ->
+                    new GoalRow(leg.id(), "P1", targetHitSummary(hit));
             case com.openggf.route.RouteGoal.Motion motion ->
                     new GoalRow(leg.id(), motion.player().name(), motionSummary(motion));
             case com.openggf.route.RouteGoal.Wait wait ->
@@ -576,6 +578,7 @@ public final class RouteTapeWorkspace {
         for (var leg : program.legs()) {
             String goal = switch (leg.goal()) {
                 case com.openggf.route.RouteGoal.Achieve achieve -> predicateText(achieve.condition());
+                case com.openggf.route.RouteGoal.TargetHit hit -> targetHitSummary(hit);
                 case com.openggf.route.RouteGoal.Motion motion -> motion.player() + " " + motionSummary(motion);
                 case com.openggf.route.RouteGoal.Wait wait -> "Wait " + wait.rows() + " neutral rows";
                 case com.openggf.route.RouteGoal.EnterBoundary ignored -> UiMessages.text("editor.route_tape.goal_boundary");
@@ -612,6 +615,10 @@ public final class RouteTapeWorkspace {
     }
 
     /** A target in words: a placed object by layout index, or a live object by type. */
+    private static String targetHitSummary(com.openggf.route.RouteGoal.TargetHit hit) {
+        return "Hit " + targetText(hit.target()) + hit.hitPhase().map(phase -> " (" + phase + ")").orElse("");
+    }
+
     public static String targetText(com.openggf.route.ObjectTarget target) {
         return switch (target) {
             case com.openggf.route.ObjectTarget.Placement p -> UiMessages.text("editor.route_tape.target_placed", Map.of(

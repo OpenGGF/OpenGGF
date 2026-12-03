@@ -266,7 +266,7 @@ public record LaunchProfile(
         List<String> values = new ArrayList<>();
         values.add(OFF);
         for (MasterTitleScreen.GameEntry candidate : MasterTitleScreen.GameEntry.values()) {
-            if (candidate != entry && candidate.cartridge()) {
+            if (candidate != entry) {
                 values.add(candidate.gameId);
             }
         }
@@ -311,7 +311,7 @@ public record LaunchProfile(
     }
 
     private String effectiveCharacterDonor(MasterTitleScreen.GameEntry entry) {
-        return StockGameCatalog.isCartridgeCode(crossGameSource) ? crossGameSource : gameId(entry);
+        return StockGameCatalog.isStockCode(crossGameSource) ? crossGameSource : gameId(entry);
     }
 
     private static List<String> sidekickCandidatesForDonor(String donor) {

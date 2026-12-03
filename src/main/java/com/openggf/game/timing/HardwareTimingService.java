@@ -80,6 +80,14 @@ public final class HardwareTimingService
 
     public HardwareWorkHandle submit(HardwareWorkSubmission submission) {
         Objects.requireNonNull(submission, "submission");
+        if (submission.kind() == HardwareWorkKind.DISC_WORK) {
+            DiscWorkRole.fromIdentity(submission.compressionVariant());
+            if (submission.romSourceAddress() < 0 || submission.compressedLength() <= 0
+                    || submission.destinationAddress() != 0 || submission.destinationLength() != 0
+                    || submission.moduleCount() != 0 || submission.exportableAcrossSegment()) {
+                throw new IllegalArgumentException("Invalid disc work submission identity");
+            }
+        }
         long ordinal = nextOrdinals.getOrDefault(submission.kind(), 0L);
         if (ordinal == Long.MAX_VALUE) {
             throw new IllegalStateException(
@@ -101,8 +109,14 @@ public final class HardwareTimingService
 
     public void service(HardwareServiceBoundary boundary) {
         Objects.requireNonNull(boundary, "boundary");
+        if (boundary.isDiscWork()) {
+            serviceDiscWork(boundary);
+            lastServicedBoundary = boundary;
+            return;
+        }
         int workUnits = scheduler.workUnitsAt(boundary);
         for (HardwareWorkKind kind : WORK_KINDS) {
+            if (kind == HardwareWorkKind.DISC_WORK) continue;
             boolean live = admissionPolicyFor(kind)
                     == HardwareReadinessAdmissionPolicy.LIVE;
             if (live) {
@@ -130,6 +144,22 @@ public final class HardwareTimingService
             }
         }
         lastServicedBoundary = boundary;
+    }
+
+    private void serviceDiscWork(HardwareServiceBoundary boundary) {
+        HardwareTimingJob job = firstAwaitingAdmission(HardwareWorkKind.DISC_WORK);
+        if (job == null || discWorkBoundary(job) != boundary || !job.preparation().isPrepared()) {
+            return;
+        }
+        // The owner has already prepared the work. This boundary transfers readiness only.
+        job.capturePreparedPayload();
+        if (admissionPolicyFor(HardwareWorkKind.DISC_WORK) == HardwareReadinessAdmissionPolicy.LIVE) {
+            job.admitReadiness();
+        }
+    }
+
+    private static HardwareServiceBoundary discWorkBoundary(HardwareTimingJob job) {
+        return DiscWorkRole.fromIdentity(job.submission().compressionVariant()).boundary();
     }
 
     public boolean isPending(HardwareWorkHandle handle) {
@@ -852,6 +882,10 @@ public final class HardwareTimingService
                                 + "; engine pending: "
                                 + HardwareTimingJob.describe(engineHead.handle()));
             }
+            if (kind == HardwareWorkKind.DISC_WORK
+                    && discWorkBoundary(engineHead) != boundary) {
+                throw new UnmatchedRecordedCompletionException("Disc work role cannot use boundary " + boundary);
+            }
             if (!engineHead.hasPreparedPayload()
                     || !engineHead.preparation().isPrepared()) {
                 throw new UnmatchedRecordedCompletionException(
@@ -941,7 +975,7 @@ public final class HardwareTimingService
                 checked.put(kind, HardwareReadinessAdmissionPolicy.LIVE);
                 continue;
             }
-            if (policy == null && kind == HardwareWorkKind.SCD_STAGE_LOAD) {
+            if (policy == null && kind == HardwareWorkKind.DISC_WORK) {
                 checked.put(kind, HardwareReadinessAdmissionPolicy.LIVE);
                 continue;
             }
@@ -974,7 +1008,7 @@ public final class HardwareTimingService
         EnumMap<HardwareWorkKind, HardwareReadinessAdmissionPolicy> policies =
                 new EnumMap<>(HardwareWorkKind.class);
         for (HardwareWorkKind kind : HardwareWorkKind.values()) {
-            policies.put(kind, kind.recordable() && kind != HardwareWorkKind.SCD_STAGE_LOAD
+            policies.put(kind, kind.recordable() && kind != HardwareWorkKind.DISC_WORK
                     ? HardwareReadinessAdmissionPolicy.RECORDED
                     : HardwareReadinessAdmissionPolicy.LIVE);
         }

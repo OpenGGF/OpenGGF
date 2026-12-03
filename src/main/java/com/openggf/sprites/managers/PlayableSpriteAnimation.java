@@ -60,6 +60,12 @@ public class PlayableSpriteAnimation {
         lastAnimationId = nativePrevAnimId;
     }
 
+    void initializePreviousAnimationIdIfUnset() {
+        if (lastAnimationId < 0) {
+            lastAnimationId = 0;
+        }
+    }
+
     public PlayableSpriteAnimation(AbstractPlayableSprite sprite) {
         this.sprite = sprite;
     }
@@ -747,12 +753,15 @@ public class PlayableSpriteAnimation {
             sprite.setAnimationTick(0);
             return;
         }
-        if (flipType >= 5 && profile != null && profile.getTumbleTypeFrameBase(1) >= 0) {
-            // S3K Anim_Tumble loc_129F6: flip types above 4 ignore the flip-type
-            // sign and use (flip_angle+$B)/$16+$31, mirrored horizontally only by
-            // Status_Facing (sonic3k.asm:25173-25188).
-            sprite.setRenderFlips(facingLeft, false);
-            publishMappingFrame((((d0 + 0x0B) & 0xFF) / 0x16) + base);
+        if (flipType >= 4 && profile != null && profile.getTumbleTypeFrameBase(1) >= 0) {
+            // S3K loc_1297C (sonic3k.asm:25124-25170): type 4 reflects the
+            // left-facing angle and sets both flips, regardless of the type sign.
+            // loc_129F6 (sonic3k.asm:25173-25188) uses +$B and horizontal flip
+            // only for higher types. Type 4 facing right uses +$B with no flips.
+            boolean reflect = flipType == 4 && facingLeft;
+            int adjusted = (reflect ? 0x8F - d0 : d0 + 0x0B) & 0xFF;
+            sprite.setRenderFlips(facingLeft, reflect);
+            publishMappingFrame(adjusted / 0x16 + base);
             sprite.setAnimationTick(0);
             return;
         }

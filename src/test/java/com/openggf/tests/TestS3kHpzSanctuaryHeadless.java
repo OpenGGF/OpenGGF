@@ -6,10 +6,12 @@ import com.openggf.game.sonic3k.objects.HPZSSEntryControlObjectInstance;
 import com.openggf.game.sonic3k.objects.HPZSanctuaryFallingCrystalObjectInstance;
 import com.openggf.game.sonic3k.objects.HPZSuperEmeraldObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.resources.KosinskiModuleQueue;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -28,6 +30,32 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @RequiresRom(SonicGame.SONIC_3K)
 public class TestS3kHpzSanctuaryHeadless {
+
+    @Test
+    void initialSanctuaryDispatchQueuesBothNativeArtArchivesInOrder() {
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(0x17, 1)
+                .withFreshLevelStartLifecycle()
+                .build();
+        var queue = fixture.gameplayMode().getKosinskiModuleQueue();
+        var before = queue.queuedArchives();
+
+        // Level loc_6468 dispatches B5 before the first LevelLoop queue step.
+        assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+        var submitted = queue.queuedArchives().stream()
+                .filter(archive -> !before.contains(archive))
+                .toList();
+        assertEquals(List.of(0x1759AC, 0x17588A), submitted.stream()
+                .map(KosinskiModuleQueue.ArchiveState::archiveAddress)
+                .toList());
+        assertEquals(List.of(0x9580, 0x9100), submitted.stream()
+                .map(KosinskiModuleQueue.ArchiveState::destinationVramBytes)
+                .toList());
+        assertFalse(GameServices.level().consumePendingInitialProcessSpritesPass());
+        assertEquals(submitted, queue.queuedArchives().stream()
+                .filter(archive -> !before.contains(archive))
+                .toList());
+    }
 
     @ParameterizedTest
     @ValueSource(ints = {0x17})

@@ -4,6 +4,7 @@ import com.openggf.level.PictureSelection;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.AudioManagerTestDiagnostics;
 import com.openggf.audio.NullAudioBackend;
+import com.openggf.configuration.DisplayPacing;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.control.InputHandler;
 import com.openggf.control.LogicalInputSnapshot;
@@ -613,6 +614,54 @@ class TestLiveFrameRuntime {
         }
     }
 
+    @Test void pacingPhaseCanBlendAtRegionRateAndRespectsExactPictureRequests() {
+        var host = new InterpolatedHost(60, 60);
+        host.quarterSpeed = true;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runtime.iterate();
+        for (double alpha : new double[] {.25, .5, .75, 0}) {
+            iterate(runtime, 16_666_667);
+            assertEquals(new PictureSelection.Between(alpha), host.requests.getLast().selection());
+        }
+        host.screenshot = true;
+        runtime.iterate();
+        assertEquals(PictureSelection.LATEST, host.requests.getLast().selection());
+        host.capture = true;
+        iterate(runtime, 16_666_667);
+        assertInstanceOf(LivePictureRequest.CaptureLatest.class, host.requests.getLast());
+        host.capture = false;
+        host.enabled = false;
+        iterate(runtime, 16_666_667);
+        assertEquals(PictureSelection.LATEST, host.requests.getLast().selection());
+    }
+
+    @Test void lockedVsyncStillUsesPacingPhase() {
+        var host = new InterpolatedHost(60, 60);
+        host.quarterSpeed = true;
+        host.vsync = new FakeVsync(60);
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runUntilLocked(runtime, runtime.iterate());
+        for (int i = 0; i < 4; i++) {
+            assertEquals(1, runtime.iterate().services());
+            assertEquals(new PictureSelection.Between((host.ticks % 4) / 4.0),
+                    host.requests.getLast().selection());
+        }
+        assertEquals("LOCKED", runtime.statistics().cadence());
+        assertEquals(LiveFrameRuntime.InterpolationStatus.BLENDING, runtime.statistics().interpolation());
+    }
+
+    @Test void pacingPhaseIncludesTheFractionOfAServiceOnHighRefresh() {
+        var host = new InterpolatedHost(60, 120);
+        host.quarterSpeed = true;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runtime.iterate();
+        iterate(runtime, 16_666_667);
+        assertEquals(1, host.ticks);
+        assertEquals(0, iterate(runtime, 8_333_333).services());
+        var phase = assertInstanceOf(PictureSelection.Between.class, host.requests.getLast().selection());
+        assertEquals(.375, phase.alpha(), 1e-8);
+    }
+
     @ParameterizedTest @CsvSource({"50,75", "50,144", "50,165", "60,75", "60,144", "60,165"})
     void interpolatedActualCallerPreservesEveryTickStateAndPcm(int hz, int cap) throws Exception {
         var runtime = open(hz, cap);
@@ -637,20 +686,26 @@ class TestLiveFrameRuntime {
 
     private final class InterpolatedHost implements LiveFrameRuntime.Owner {
         final int hz, cap;
-        boolean enabled = true, paused, capture, forced, screenshot;
+        boolean enabled = true, paused, capture, forced, screenshot, quarterSpeed;
         Object boundary = "visit";
         int ticks;
         long work;
+        FakeVsync vsync;
         final List<LivePictureRequest> requests = new ArrayList<>();
         final List<Boolean> retained = new ArrayList<>();
         InterpolatedHost(int hz, int cap) { this.hz = hz; this.cap = cap; }
         public LiveFrameRuntime.HostState hostState() {
             return new LiveFrameRuntime.HostState(hz, cap, true, paused, boundary, capture, forced,
-                    com.openggf.configuration.DisplayPacing.EXACT, DisplayOutput.UNKNOWN, false, enabled, screenshot, false);
+                    vsync == null ? DisplayPacing.EXACT : DisplayPacing.AUTO,
+                    vsync == null ? DisplayOutput.UNKNOWN : new DisplayOutput(1, 60),
+                    vsync != null, enabled, screenshot, false);
         }
         public boolean tick(boolean active) { ticks++; retained.add(active); now += work; return true; }
+        public PictureSelection.Between pacingPicture(double hostPhase) {
+            return quarterSpeed ? new PictureSelection.Between((ticks % 4 + hostPhase) / 4) : null;
+        }
         public boolean draw(LivePictureRequest picture) { requests.add(picture); screenshot = false; return true; }
-        public void swap() { }
+        public void swap() { if (vsync != null) vsync.swap(); }
         public void swapInterval(int interval) { assertEquals(1, interval); }
         public void serviceDevice() { }
     }
