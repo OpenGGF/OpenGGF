@@ -8,7 +8,9 @@ import com.openggf.game.session.LevelEntryProvenance;
 import com.openggf.game.sonic3k.Sonic3kBootstrapResolver;
 import com.openggf.game.sonic3k.Sonic3kLoadBootstrap;
 import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
+import com.openggf.game.sonic3k.objects.LevelIntroPlayerRunInstance;
 import com.openggf.level.LevelContinuationCarry;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.trace.TraceData;
@@ -152,7 +154,18 @@ class TestLevelEntryProvenance {
                 assertEquals(com.openggf.game.ShieldType.LIGHTNING, fixture.sprite().getShieldType());
                 assertAct3RingsAreConsumedOnce(163);
             }
-            case "ssz" -> assertTrue(fixture.sprite().isControlLocked(), "DEZ1's loc_44A26 locks P1");
+            case "ssz" -> {
+                assertFalse(fixture.sprite().isControlLocked(),
+                        "loc_6468 clears the initial P1 lock after Process_Sprites");
+                assertEquals(0, fixture.sprite().getForcedInputMask(),
+                        "The initial release clears the intro runner's held Right");
+
+                var introRunners = manager.activeObjectsOfType(LevelIntroPlayerRunInstance.class);
+                assertEquals(1, introRunners.size());
+                introRunners.getFirst().update(0, fixture.sprite());
+                assertTrue(fixture.sprite().isControlLocked(), "DEZ1's loc_44A26 locks P1 on dispatch");
+                assertEquals(AbstractPlayableSprite.INPUT_RIGHT, fixture.sprite().getForcedInputMask());
+            }
             case "ddz" -> {
                 assertEquals(0x800, fixture.sprite().getGSpeed(), "loc_5D8BC installs the ending pose speed");
                 assertTrue(GameServices.sprites().getRegisteredSidekicks().isEmpty(), "loc_5D8BC clears P2");
