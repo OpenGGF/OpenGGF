@@ -355,8 +355,9 @@ under the matching area heading; see the
 - **Lava Reef's collapsing slabs** preserve existing riders on the pass that
   starts the collapse, release the spawn for reuse, and play the collapse sound
   once. They resume catching players on the following pass. The rock crusher
-  starts moving the left camera bound on its second dispatch and restores
-  Fireworm and Iwamodoki art when it retires.
+  starts moving the left camera bound on its second dispatch, allocates its
+  sprite mask after the crusher's own slot, and restores Fireworm and
+  Iwamodoki art when it retires.
 
 - **Lava Reef hazards** follow the cartridge's object order. A Toxomister wakes
   when its wider waiting sprite reaches the screen edge and gives its cloud a
