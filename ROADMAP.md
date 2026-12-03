@@ -8,6 +8,22 @@ Master carries 0.7.20261105, develop 0.8.prerelease and next 0.9.prerelease. Imp
 additions keep their explicit experimental/support limits; 0.8 graduation does
 not require removing them from 0.7. See the [availability matrix](docs/project/v0.7-roadmap.md#feature-availability-during-07).
 
+## 0.9 planned work
+
+### Preserve frame delivery under load
+
+- Add a runtime fallback inspired by the original games' lag handling. When
+  recent frame times repeatedly exceed the budget, reduce optional presentation
+  work first, such as interpolation or post-processing. Restore opted-in extras
+  gradually after sustained headroom returns.
+- Preserve ordered input, simulation, audio, and rewind state. Never skip an
+  admitted gameplay tick or its required picture to catch up. If the essential
+  work still exceeds budget, let play slow down and offer lighter settings.
+  Keep the original games' timing and lag rules independent of host load.
+- Validate on constrained and representative low-end hardware. Use paced
+  gameplay, including act transitions, to check over-budget streaks and confirm
+  that every admitted gameplay tick and its required picture still run.
+
 The proposal and retrospectives below record planning after `v0.4.20260304`;
 their dated measurements and former scope statements are historical.
 

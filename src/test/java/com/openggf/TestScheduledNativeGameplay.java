@@ -152,10 +152,21 @@ class TestScheduledNativeGameplay {
         if (jitter) {
             long[] intervals = {1, 7_000_003, 80_000_000, 33_333_333, 900_017};
             int index = 0;
-            while (previous < SECOND) {
-                long delta = Math.min(intervals[index++ % intervals.length], SECOND - previous);
-                iterate(runtime, delta); previous += delta;
-                while (runtime.statistics().pendingTicks() > 0) iterate(runtime, 0);
+            if (fps >= hz) {
+                while (observed.size() < hz) {
+                    assertTrue(index < 10 * hz, "full-rate services must make progress under repeated stalls");
+                    var result = iterate(runtime, intervals[index++ % intervals.length]);
+                    assertTrue(result.services() <= 1);
+                    if (result.services() == 1) assertTrue(result.presented());
+                }
+                assertTrue(runtime.statistics().discardedWallNanos() > 0);
+                assertTrue(clock - SECOND > SECOND, "the same native route takes more wall time");
+            } else {
+                while (previous < SECOND) {
+                    long delta = Math.min(intervals[index++ % intervals.length], SECOND - previous);
+                    iterate(runtime, delta); previous += delta;
+                    while (runtime.statistics().pendingTicks() > 0) iterate(runtime, 0);
+                }
             }
         } else {
             for (int picture = 1; picture <= fps; picture++) {

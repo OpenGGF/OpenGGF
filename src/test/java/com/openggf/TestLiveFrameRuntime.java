@@ -108,13 +108,16 @@ class TestLiveFrameRuntime {
     private final class FakeVsync {
         final double period;
         int interval = 1;
+        boolean blocking = true;
         long lastVblank = Long.MIN_VALUE;
         FakeVsync(double displayHz) { period = SECOND / displayHz; }
         void swap() {
-            long next = (long) Math.floor(now / period) + 1;
-            if (lastVblank != Long.MIN_VALUE) next = Math.max(next, lastVblank + interval);
-            lastVblank = next;
-            now = Math.round(next * period);
+            if (blocking) {
+                long next = (long) Math.floor(now / period) + 1;
+                if (lastVblank != Long.MIN_VALUE) next = Math.max(next, lastVblank + interval);
+                lastVblank = next;
+                now = Math.round(next * period);
+            }
             swaps++;
         }
     }
@@ -228,7 +231,9 @@ class TestLiveFrameRuntime {
         assertFalse(early.presented(), "an early wake has no completed service to show");
         assertEquals(0, iterate(runtime, 7_000_000).services());
         assertTrue(screen.samples.isEmpty());
-        assertEquals(3, iterate(runtime, 36_000_000).services()); // 50 ms admits three ticks.
+        assertEquals(1, iterate(runtime, 36_000_000).services()); // 50 ms drops excess wall debt.
+        iterate(runtime, 16_666_667);
+        iterate(runtime, 16_666_667);
         iterate(runtime, 16_666_667);
         assertEquals(List.of(1, 0, 1, 0), screen.samples.stream()
                 .map(s -> s.player1().actionPressedMask()).toList());
@@ -442,6 +447,58 @@ class TestLiveFrameRuntime {
         assertEquals("NOT_BLOCKING", runtime.statistics().reason());
         assertTrue(iterations.size() <= 2 * 60 + 2, "a refused probe returns to service-deadline wakes");
         assertEquals(120, screen.samples.size(), "the refused probe neither added nor dropped services");
+    }
+
+    @ParameterizedTest @CsvSource({"false", "true"})
+    void fullRatePresentsEachServiceBeforeTheNextEvenBetweenRenderDeadlines(boolean interpolate) throws Exception {
+        open(60, 75);
+        config.setConfigValue(SonicConfiguration.DISPLAY_INTERPOLATION, interpolate);
+        var events = new ArrayList<String>();
+        screen.after = () -> events.add("tick " + screen.samples.size());
+        var runtime = runtime(picture -> events.add("draw " + screen.samples.size()),
+                () -> events.add("swap " + screen.samples.size()));
+        runtime.iterate();
+        iterate(runtime, 13_333_334); // Consume the optional deadline before any service is due.
+        events.clear();
+
+        assertTrue(iterate(runtime, 3_333_333).presented());
+        var stalled = iterate(runtime, 100_000_000);
+        assertEquals(1, stalled.services());
+        assertTrue(stalled.presented());
+        assertEquals(0, runtime.statistics().pendingTicks());
+        assertEquals(83_333_333, runtime.statistics().discardedWallNanos());
+        assertEquals(0, iterate(runtime, 16_666_666).services());
+        assertTrue(iterate(runtime, 1).presented());
+        assertEquals(List.of("tick 1", "draw 1", "swap 1", "tick 2", "draw 2", "swap 2",
+                "tick 3", "draw 3", "swap 3"), events);
+    }
+
+    @Test void autoAtAdvertised59LocksAndPreservesPicturesAfterDemotion() throws Exception {
+        open(60, 60);
+        config.setConfigValue(SonicConfiguration.FPS, "AUTO");
+        var vsync = new FakeVsync(60_000.0 / 1001);
+        var runtime = paced(vsync, picture -> pictures++);
+        output = new DisplayOutput(1, 59);
+        runUntilLocked(runtime, runtime.iterate());
+        vsync.blocking = false;
+        assertEquals(1, runtime.iterate().services(), "the demoting swap has its locked picture");
+        assertEquals("EXACT", runtime.statistics().cadence());
+        assertEquals("NOT_BLOCKING", runtime.statistics().reason());
+        assertEquals(0, runtime.iterate().services());
+
+        int before = swaps;
+        var stalled = iterate(runtime, 100_000_000);
+        assertEquals(1, stalled.services());
+        assertTrue(stalled.presented());
+        assertEquals(1, swaps - before);
+        assertEquals(0, runtime.statistics().pendingTicks());
+
+        config.setConfigValue(SonicConfiguration.FPS, 59);
+        runtime.iterate();
+        assertEquals(59, runtime.statistics().pictureCap());
+        var thinned = iterate(runtime, 16_666_667);
+        assertEquals(1, thinned.services());
+        assertFalse(thinned.presented(), "an explicit 59 FPS cap retains the thinning gate");
     }
 
     @Test void focusLossWhileLockedWaitsInExactAndRegainReprobes() throws Exception {
@@ -798,6 +855,28 @@ class TestLiveFrameRuntime {
         var result = iterate(runtime, 16_666_667);
         assertInstanceOf(PictureSelection.Latest.class, host.requests.getLast().selection());
         assertTrue(result.wakeAtNanos() <= now, "overdue service work wakes immediately");
+    }
+
+    @Test void stallDrawsLatestOnceAndInterpolationResumesWithTheNextService() {
+        var host = new InterpolatedHost(60, 144);
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runtime.iterate();
+        iterate(runtime, 16_666_667);
+        assertInstanceOf(PictureSelection.Between.class, host.requests.getLast().selection());
+
+        var stalled = iterate(runtime, 50_000_000);
+        assertEquals(1, stalled.services());
+        assertInstanceOf(PictureSelection.Latest.class, host.requests.getLast().selection());
+        assertEquals(LiveFrameRuntime.InterpolationStatus.BEHIND, runtime.statistics().interpolation());
+        assertEquals(now + 16_666_667, stalled.wakeAtNanos());
+        int picturesBefore = host.requests.size();
+        var optionalDeadline = iterate(runtime, 7_000_000);
+        assertEquals(0, optionalDeadline.services());
+        assertFalse(optionalDeadline.presented(), "the same service must neither redraw latest nor blend behind it");
+        assertEquals(picturesBefore, host.requests.size());
+
+        assertEquals(1, iterate(runtime, 9_666_667).services());
+        assertInstanceOf(PictureSelection.Between.class, host.requests.getLast().selection());
     }
 
     @Test void interpolationAt120HzUsesExactIntervalOneAnd60HzStillLocksWithoutBlends() throws Exception {

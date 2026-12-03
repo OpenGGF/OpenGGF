@@ -23,7 +23,7 @@ class TestFixedSimulationScheduler {
     }
 
     @Test void phaseRefusesDebtClippingAbortAndWholeTickDue() {
-        var scheduler = new FixedSimulationScheduler(60, 144, 4, 250_000_000);
+        var scheduler = new FixedSimulationScheduler(60, 30, 4, 250_000_000);
         assertEquals(new FixedSimulationScheduler.Available(0.3), scheduler.observePhase(5_000_000));
         assertInstanceOf(FixedSimulationScheduler.Unavailable.class, scheduler.observePhase(16_666_667));
         scheduler.advance(100_000_000);
@@ -75,7 +75,7 @@ class TestFixedSimulationScheduler {
     @ParameterizedTest
     @CsvSource({"50", "60"})
     void jitterAndShortStallsCatchUpWithoutChangingBehavior(int hz) {
-        var scheduler = new FixedSimulationScheduler(hz, 144, 4, SECOND);
+        var scheduler = new FixedSimulationScheduler(hz, 30, 4, SECOND);
         var state = new TickState();
         var reference = new TickState();
         List<Long> actual = new ArrayList<>();
@@ -128,23 +128,26 @@ class TestFixedSimulationScheduler {
     @ParameterizedTest
     @CsvSource({"50,180000", "60,216000"})
     void anHourOfSyntheticTimeHasNoCumulativeRoundingDrift(int hz, int expectedTicks) {
-        var scheduler = new FixedSimulationScheduler(hz, 144, 64, SECOND);
+        var scheduler = new FixedSimulationScheduler(hz, 144, 4, SECOND);
         long ticks = 0;
-        for (int second = 0; second < 3_600; second++) {
-            var batch = scheduler.advance(SECOND);
+        long previous = 0;
+        for (int tick = 1; tick <= expectedTicks; tick++) {
+            long deadline = (tick * SECOND + hz - 1) / hz;
+            var batch = scheduler.advance(deadline - previous);
+            previous = deadline;
             ticks += batch.ticks();
             assertTrue(batch.render());
             assertEquals(0, batch.pendingTicks());
-            assertEquals(0, batch.tickRemainderUnits());
             assertEquals(0, batch.discardedWallNanos());
         }
         assertEquals(expectedTicks, ticks);
+        assertEquals(0, scheduler.advance(0).tickRemainderUnits());
     }
 
     @ParameterizedTest
     @CsvSource({"50,46", "60,56"})
     void longStallDiscardsWallDebtButDoesNotInventSkippedTickIdentities(int hz, int pending) {
-        var scheduler = new FixedSimulationScheduler(hz, 60, 4, SECOND);
+        var scheduler = new FixedSimulationScheduler(hz, 30, 4, SECOND);
         var state = new TickState();
         var batch = scheduler.advance(5 * SECOND);
         assertEquals(4, batch.ticks());
@@ -169,7 +172,7 @@ class TestFixedSimulationScheduler {
     @CsvSource({"50,1220000000,19", "60,1600000000,24"})
     void sustainedOverloadKeepsBatchesBoundedAndReportsDegradedWallTime(
             int hz, long expectedDiscardedNanos, int expectedDebt) {
-        var scheduler = new FixedSimulationScheduler(hz, 144, 6, 500_000_000);
+        var scheduler = new FixedSimulationScheduler(hz, 30, 6, 500_000_000);
         long discarded = 0;
         long ticks = 0;
         FixedSimulationScheduler.Batch batch = null;
@@ -190,7 +193,7 @@ class TestFixedSimulationScheduler {
 
     @Test
     void resetDropsPauseOrRestoreDebtAndReanchorsBothCadences() {
-        var scheduler = new FixedSimulationScheduler(60, 144, 2, SECOND);
+        var scheduler = new FixedSimulationScheduler(60, 30, 2, SECOND);
         assertTrue(scheduler.advance(500_000_000).pendingTicks() > 0);
         scheduler.reset(); // Caller excludes paused wall time and resets its monotonic anchor.
         var resumed = scheduler.advance(0);
@@ -199,19 +202,49 @@ class TestFixedSimulationScheduler {
         assertEquals(0, resumed.tickRemainderUnits());
         assertFalse(resumed.render());
         assertEquals(16_666_667, resumed.nanosUntilTick());
-        assertEquals(6_944_445, resumed.nanosUntilRender());
+        assertEquals(33_333_334, resumed.nanosUntilRender());
         assertEquals(1, scheduler.advance(16_666_667).ticks());
     }
 
     @Test
     void hugeElapsedTimeCannotOverflowAndStillAllowsOnlyOnePicture() {
-        var scheduler = new FixedSimulationScheduler(60, 144, 4, SECOND);
+        var scheduler = new FixedSimulationScheduler(60, 30, 4, SECOND);
         var batch = scheduler.advance(Long.MAX_VALUE);
         assertEquals(4, batch.ticks());
         assertEquals(56, batch.pendingTicks());
         assertEquals(Long.MAX_VALUE - SECOND, batch.discardedWallNanos());
         assertTrue(batch.render());
         assertFalse(scheduler.advance(0).render());
+    }
+
+    @ParameterizedTest @CsvSource({"50,20000000,40000000", "60,16666667,33333334"})
+    void fullRatePreservesRemainderUntilTwoServicesAreDue(int hz, long period, long twoPeriods) {
+        var scheduler = new FixedSimulationScheduler(hz, hz, 4, period);
+        var normal = scheduler.advance(twoPeriods - 1);
+        assertEquals(1, normal.ticks());
+        assertTrue(normal.tickRemainderUnits() > 0);
+        assertEquals(0, normal.discardedWallNanos());
+        assertEquals(1, normal.nanosUntilTick());
+        assertEquals(1, scheduler.advance(1).ticks(), "normal jitter keeps its original tick phase");
+
+        scheduler.reset();
+        scheduler.advance(period / 2);
+        var stalled = scheduler.advance(twoPeriods - period / 2);
+        assertEquals(1, stalled.ticks());
+        assertEquals(0, stalled.pendingTicks());
+        assertEquals(0, stalled.tickRemainderUnits());
+        assertEquals(twoPeriods - period, stalled.discardedWallNanos());
+        assertEquals(period, stalled.nanosUntilTick());
+        assertInstanceOf(FixedSimulationScheduler.Unavailable.class, scheduler.observePhase(0));
+        assertEquals(0, scheduler.advance(period - 1).ticks());
+        assertEquals(1, scheduler.advance(1).ticks());
+
+        scheduler.reset();
+        var huge = scheduler.advance(Long.MAX_VALUE);
+        assertEquals(1, huge.ticks());
+        assertEquals(0, huge.pendingTicks());
+        assertEquals(Long.MAX_VALUE - period, huge.discardedWallNanos());
+        assertEquals(period, huge.nanosUntilTick());
     }
 
     @Test
