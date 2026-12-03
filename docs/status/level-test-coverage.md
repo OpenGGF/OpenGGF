@@ -350,6 +350,8 @@ including the component movement and rewind witnesses.
 
 The [Lava Reef falling spike record](../architecture/validation/levels/s3k-lrz-act1.md#falling-spike-landing-width)
 covers the separate solid and landing widths and the Sonic + Tails edge landing.
+The [dispatch check](../architecture/validation/levels/s3k-lrz-act1.md#falling-spike-solid-dispatch)
+covers damage clearing on touchdown and side contact on the following pass.
 
 The [Lava Reef rock contact record](../architecture/validation/levels/s3k-lrz-act1.md#offscreen-sidekick-rock-contact)
 covers Tails's retained push during an offscreen skip and its release on a

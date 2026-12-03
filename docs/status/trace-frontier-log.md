@@ -136867,3 +136867,36 @@ tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstra
 python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
   "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
 ```
+
+## 2026-12-03 — Complete Lava Reef falling spike solid dispatch
+
+On `be00ea1ea1`, the complete replay first differs at f15281. The native
+spike centred at `($24FD,$01B4)` finishes its touchdown pass through
+`loc_428FE` after `loc_428D6` (sonic3k.asm:88034-88046) clears collision
+flags and installs `loc_42904`. Tails ends the pass at `$24F1`.
+On f15282, `loc_42904` (sonic3k.asm:88049-88055) runs `SolidObjectFull`
+and `loc_1E06E` moves Tails from `$24EF` to `$24EA`
+(sonic3k.asm:41533-41536). The parent engine applied that side correction
+on touchdown. The spike now invokes its solid checkpoint when its landed
+routine is dispatched. The focused object-manager check fails on the
+parent's early displacement and passes on the candidate.
+
+The strict complete replay advances to f18337, Sonic Y `$0798/$0793`.
+Error groups drop from 3,606 to 3,605. It clears all 44 wrong Tails X
+values at f15281–f15324 and adds no wrong frame-field pairs. The full
+comparison still covers 38,637 of 38,755 planned rows, with zero warnings
+and the same bootstrap, compared fields and auxiliary inventory.
+
+The Sonic + Tails LRZ, solo Tails LRZ2 and solo Tails HPZ22 reports match
+their parent byte for byte. Queued Java 25 Maven passed 196 of 200 tests.
+The four strict replay assertions were the only failures, with zero
+execution errors or skips. The falling spike, solid manager, route
+rewind, rewind guards, broad-catch guard and S3K keep-greens passed.
+
+```bash
+tests=TestS3kSonicTailsLrzSegmentTraceReplay,TestS3kLrzCompleteRunTraceReplay,TestS3kTailsFullChainLrz2SegmentTraceReplay,TestS3kTailsFullChainHpz22SegmentTraceReplay
+tests=$tests,TestLrzFallingSpikeObjectInstance,TestLrzFallingSpikeRewindSpot,TestSolidObjectManager,TestS3kLrzRouteRewindSpots,TestRewindArchitectureGuard,TestRemainingRewindTailInventory,TestRewindHarnessCoverageRatchet,TestBroadCatchSwallowingGuard
+tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+  "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
+```

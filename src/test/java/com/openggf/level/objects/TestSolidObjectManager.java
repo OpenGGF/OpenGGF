@@ -36,6 +36,7 @@ import com.openggf.game.sonic3k.objects.AizTransitionFloorObjectInstance;
 import com.openggf.game.sonic3k.objects.CnzTrapDoorInstance;
 import com.openggf.game.sonic3k.objects.IczTensionPlatformObjectInstance;
 import com.openggf.game.sonic3k.objects.LrzCollapsingBridgeInstance;
+import com.openggf.game.sonic3k.objects.LrzFallingSpikeObjectInstance;
 import com.openggf.game.sonic3k.objects.SozSpawningSandBlocksObjectInstance;
 import com.openggf.game.sonic3k.objects.LrzDoorObjectInstance;
 import com.openggf.graphics.GLCommand;
@@ -417,6 +418,45 @@ public class TestSolidObjectManager {
         assertEquals(Sonic3kAnimationIds.RUN.id(), sidekick.getAnimationManager().captureRewindState().lastAnimationId(),
                 "the retained rock push latch publishes previous Run on the first dispatched miss");
         assertEquals(0x07, sidekick.getMappingFrame(), "the miss leaves the current mapping for this dispatch");
+    }
+
+    @Test
+    void fallingSpikeResolvesSideContactOnTheDispatchAfterLanding() {
+        var spike = new LrzFallingSpikeObjectInstance(new ObjectSpawn(
+                100, 100, Sonic3kObjectIds.LBZ_CUP_ELEVATOR, 4, 0, false, 0));
+        var main = new TestPlayableSprite((short) 0, (short) 0);
+        main.setCentreX((short) 100);
+        var sidekick = new TestPlayableSprite((short) 0, (short) 0);
+        sidekick.useGameRules(GameRules.SONIC_3K);
+        sidekick.setCpuControlled(true);
+        sidekick.setRenderFlagOnScreen(true);
+        sidekick.setCentreX((short) 88);
+        sidekick.setCentreY((short) 78);
+        sidekick.applyCustomRadii(7, 14);
+        sidekick.setAir(true);
+        sidekick.setXSpeed((short) -0x200);
+        var services = new TestObjectServices().withGameModule(new Sonic3kGameModule())
+                .withCamera(new Camera(SonicConfigurationService.createStandalone()))
+                .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry())
+                .withSidekicks(List.of(sidekick));
+        ObjectManager manager = buildManager(spike, services);
+        services.withDirectObjectManager(manager);
+
+        manager.update(0, main, List.of(sidekick), 0, false, true, false);
+        assertTrue(spike.isFalling());
+        try (var terrain = mockStatic(ObjectTerrainUtils.class)) {
+            terrain.when(() -> ObjectTerrainUtils.checkFloorDist(100, 100, 12))
+                    .thenReturn(new TerrainCheckResult(-1, (byte) 0, 1));
+            manager.update(0, main, List.of(sidekick), 1, false, true, false);
+        }
+
+        assertTrue(spike.isLanded());
+        assertEquals(0, spike.getCollisionFlags());
+        assertEquals(88, sidekick.getCentreX(), "the landing dispatch does not call SolidObjectFull");
+
+        manager.update(0, main, List.of(sidekick), 2, false, true, false);
+        assertEquals(100 - spike.getSolidParams().halfWidth(), sidekick.getCentreX(),
+                "loc_42904 resolves the side contact on the following dispatch");
     }
 
     @Test
