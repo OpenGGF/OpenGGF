@@ -345,3 +345,15 @@ starts the next level with the finale's high look-up bias. It checks the
 first native tracking pass after `Get_LevelSizeStart`
 (sonic3k.asm:38108-38134) resets `Distance_from_top`. The Launch Base
 slice observes that camera Y on the first Marathon Hill load row.
+
+## Offscreen spin launcher contact (2026-12-03)
+
+`TestSolidObjectManager#offscreenLbzSpinLauncherStillLaunchesCpuSidekick`
+drives the normal object and solid pass with a retained clear render bit on
+both the launcher and CPU sidekick. `loc_28E28` (sonic3k.asm:56549-56556)
+calls `sub_1DD24` directly. The fresh-contact entry `loc_1DECE`
+(sonic3k.asm:41360-41394) reads the slope and classifies the overlap
+regardless of visibility. `sub_28E76` (sonic3k.asm:56583-56604) then
+launches Tails from the exit, preserving the position fractions.
+The regression checks the exit position, both fractions, speeds, and
+rolling state. Route, presentation, and donor obligations remain open.
