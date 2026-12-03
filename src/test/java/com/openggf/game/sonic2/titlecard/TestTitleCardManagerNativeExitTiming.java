@@ -90,6 +90,14 @@ class TestTitleCardManagerNativeExitTiming {
             manager.update();
             assertTrue(manager.shouldRunPlayerPhysics(), "locked object pass " + pass);
             assertFalse(manager.shouldReleaseControl(), "control stays locked during the object pass");
+            if (pass == 1) {
+                assertFalse(TitleCardNativeDisplayAccess.read(manager).leaving());
+                var beforeLeadingPass = manager.capture();
+                manager.completeLockedIteration();
+                assertTrue(TitleCardNativeDisplayAccess.read(manager).leaving());
+                manager.restore(beforeLeadingPass);
+                assertFalse(TitleCardNativeDisplayAccess.read(manager).leaving());
+            }
             manager.completeLockedIteration();
             assertEquals(pass == 26, manager.shouldReleaseControl(), "exit test after pass " + pass);
         }

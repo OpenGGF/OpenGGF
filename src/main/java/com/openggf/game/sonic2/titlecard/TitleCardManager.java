@@ -260,9 +260,9 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
     private int lastLoadedZone = -1;  // Track which zone's letters we've loaded
 
     /**
-     * Object passes dispatched since {@code Level:} armed the title-card leave
-     * flags, or {@code 0} while the card is still in its pre-{@code InitPlayers}
-     * phases. Pass 1 is the {@code jsr (RunObjects).l} at
+     * Object passes since the final tile-upload wait returned, or {@code 0}
+     * while the card is still in its pre-{@code InitPlayers} phases.
+     * Pass 1 is the {@code jsr (RunObjects).l} at
      * docs/s2disasm/s2.asm:5006; passes 2..26 are the 25 iterations of the
      * leave loop at docs/s2disasm/s2.asm:5060-5066.
      */
@@ -755,21 +755,18 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
                 // sets the plane velocity before the leading RunObjects.
                 level.advanceCameraDrivenScrollForFrame();
             }
-            enterLeftSwooshExit();
+            beginLeadingObjectPass();
         }
     }
 
-    private void enterLeftSwooshExit() {
+    private void beginLeadingObjectPass() {
         state = TitleCardState.EXIT_LEFT_SWOOSH;
         stateTimer = 0;
-        // This frame is the s2.asm:5003-5006 pass: InitPlayers has run and
-        // RunObjects dispatches the players once, but the leave flags at
-        // :5056-5058 are only armed after it, so no leave piece moves yet.
+        // LoadZoneTiles has returned. The caller runs the leading RunObjects
+        // (s2.asm:5003-5007) before Level_StartGame arms the leave flags.
         leavePass = LEAVE_PRELOOP_PASSES;
         if (obj34 == null) { createElements(); obj34.settle(); }
-        // The load's leading object pass finishes arrival before leave is armed.
         obj34.tick();
-        obj34.armLeave();
     }
 
     /** Models {@code tst.l (Plc_Buffer).w} (docs/s2disasm/s2.asm:4923). */
@@ -795,6 +792,11 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
 
     @Override
     public void completeLockedIteration() {
+        if (leavePass == LEAVE_PRELOOP_PASSES && obj34 != null && !obj34.leave) {
+            // RunObjects and BuildSprites precede the leave writes
+            // (s2.asm:5003-5007, 5056-5060). Leave is armed before the next wait.
+            obj34.armLeave();
+        }
         // Level's leave loop tests TitleCard_Background after RunObjects and
         // RunPLC_RAM, then clears Control_Locked and enters Level_StartGame
         // without another WaitForVint (s2.asm:5060-5080; KiS2:5374-5405).
@@ -815,7 +817,8 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         presentationOmitted = true;
         createElements();
         obj34.settle();
-        enterLeftSwooshExit();
+        beginLeadingObjectPass();
+        completeLockedIteration();
     }
 
     /** Competition owns Level_TtlCard's waits; the campaign state machine is unchanged.
@@ -840,7 +843,8 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
     }
 
     public void beginCompetitionLeave() {
-        enterLeftSwooshExit();
+        beginLeadingObjectPass();
+        completeLockedIteration();
     }
 
     /** Obj34_BackgroundOutInit owns one DeformBgLayer call before its first out pass. */
