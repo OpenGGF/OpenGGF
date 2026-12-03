@@ -3,6 +3,7 @@ package com.openggf.level.render;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.HScrollBuffer;
 import com.openggf.graphics.ParallaxShaderProgram;
 import com.openggf.graphics.QuadRenderer;
@@ -218,26 +219,44 @@ public class BackgroundRenderer {
      * @param gpuTilemap True (always, GPU tilemap is the only supported path)
      */
     public void beginTilePass(int width, int height, boolean gpuTilemap) {
-        bindTileTarget(width, height, false);
+        bindTileTarget(width, height, false, null);
     }
 
     int beginProjectedTilePass(int width, int screenHeight) {
-        bindTileTarget(width, screenHeight, true);
+        bindTileTarget(width, screenHeight, true, null);
         return fboAllocHeight - screenHeight;
     }
 
-    private void bindTileTarget(int width, int height, boolean projected) {
+    /** The level queue may own its default framebuffer for this pass. */
+    int beginSceneTilePass(int width, int height, boolean projected) {
+        int[] hostViewport = GraphicsSceneInternalAccess.ownedSceneViewport(graphicsManager);
+        if (hostViewport != null) {
+            bindTileTarget(width, height, projected, hostViewport);
+        } else if (projected) {
+            return beginProjectedTilePass(width, height);
+        } else {
+            beginTilePass(width, height, true);
+        }
+        return projected ? fboAllocHeight - height : 0;
+    }
+
+    private void bindTileTarget(int width, int height, boolean projected, int[] hostViewport) {
         if (!initialized)
             return;
 
         this.renderWidth = width;
         this.renderHeight = projected ? fboAllocHeight : height;
 
-        // A scene-picture pass may own distinct draw/read FBOs and a viewport
-        // that differs from the manager's cached display viewport.
-        savedTilePassDrawFbo = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
-        savedTilePassReadFbo = glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
-        glGetIntegerv(GL_VIEWPORT, savedViewport);
+        if (hostViewport == null) {
+            // Private pictures may have distinct draw/read bindings and their own viewport.
+            savedTilePassDrawFbo = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
+            savedTilePassReadFbo = glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
+            glGetIntegerv(GL_VIEWPORT, savedViewport);
+        } else {
+            savedTilePassDrawFbo = 0;
+            savedTilePassReadFbo = 0;
+            System.arraycopy(hostViewport, 0, savedViewport, 0, 4);
+        }
 
         // Tile alpha stores descriptor metadata, so preserve its bytes without
         // blending. Keep GL state in this initialized pass owner; recording
@@ -254,10 +273,11 @@ public class BackgroundRenderer {
         // is sufficient for gl_FragCoord to work correctly.
 
         glClearColor(0, 0, 0, 0);
-        if (projected && !glIsEnabled(GL_SCISSOR_TEST)) {
+        if (projected && (hostViewport != null || !glIsEnabled(GL_SCISSOR_TEST))) {
             // The allocation can still be wide after loading a scene that uses
             // the period pass. Clear only the rectangle this pass will sample.
-            glGetIntegerv(GL_SCISSOR_BOX, savedClearScissor);
+            if (hostViewport == null) glGetIntegerv(GL_SCISSOR_BOX, savedClearScissor);
+            else System.arraycopy(hostViewport, 0, savedClearScissor, 0, 4);
             glEnable(GL_SCISSOR_TEST);
             glScissor(0, topAlignedY, width, height);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -521,11 +541,19 @@ public class BackgroundRenderer {
             // The mask framebuffer uses logical display pixels even when the
             // output window is scaled/letterboxed. Its own viewport is the
             // coordinate system consumed later by the sprite-priority shader.
-            glGetIntegerv(GL_VIEWPORT, priorityViewport);
-            viewportX = priorityViewport[0];
-            viewportY = priorityViewport[1];
-            realWidth = priorityViewport[2];
-            realHeight = priorityViewport[3];
+            if (GraphicsSceneInternalAccess.ownedSceneViewport(gm) != null) {
+                var tilePriority = gm.getTilePriorityFBO();
+                viewportX = 0;
+                viewportY = 0;
+                realWidth = tilePriority.getWidth();
+                realHeight = tilePriority.getHeight();
+            } else {
+                glGetIntegerv(GL_VIEWPORT, priorityViewport);
+                viewportX = priorityViewport[0];
+                viewportY = priorityViewport[1];
+                realWidth = priorityViewport[2];
+                realHeight = priorityViewport[3];
+            }
         }
 
         // Set dimensions and scroll
@@ -612,8 +640,8 @@ public class BackgroundRenderer {
 
     /**
      * Ensure the FBO is at least the given size. Grow-only — never shrinks.
-     * Call once at level load time to pre-allocate for the maximum BG width,
-     * avoiding mid-frame GPU reallocation hitches.
+     * Level loading reserves the ordinary raster size. Tile passes request a
+     * larger allocation only when their raster actually needs it.
      */
     public void ensureCapacity(int width, int height) {
         if (!initialized || width <= fboAllocWidth && height <= fboAllocHeight) {

@@ -170,6 +170,12 @@ public final class RewindStateBuffer {
             return values;
         }
 
+        void readBytesInto(byte[] values) {
+            requireAvailable(values.length);
+            System.arraycopy(data, position, values, 0, values.length);
+            position += values.length;
+        }
+
         public int remaining() {
             return data.length - position;
         }

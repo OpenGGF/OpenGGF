@@ -13,24 +13,17 @@ import com.openggf.game.rewind.identity.PlayerRefId;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 
 public final class DefaultSolidExecutionRegistry
         implements SolidExecutionRegistry, RewindSnapshottable<SolidExecutionSnapshot> {
-    /**
-     * Expected entry count for the per-player maps built in the solid path:
-     * a leader plus its sidekicks. {@code IdentityHashMap}'s no-arg constructor
-     * expects 21 entries and sizes a 64-slot backing table accordingly, which is
-     * an order of magnitude more than these maps ever hold — and they are built
-     * for every solid object every frame. Exceeding the hint is merely a resize,
-     * never a correctness problem.
-     */
-    private static final int TEAM_SIZE_HINT = 4;
+    private IdentityHashMap<ObjectInstance, SolidCheckpointBatch> current = new IdentityHashMap<>();
+    private IdentityHashMap<ObjectInstance, SolidCheckpointBatch> previousBatches = new IdentityHashMap<>();
 
-    private final IdentityHashMap<ObjectInstance, IdentityHashMap<PlayableEntity, PlayerStandingState>> previous =
-            new IdentityHashMap<>();
-    private final IdentityHashMap<ObjectInstance, SolidCheckpointBatch> current =
-            new IdentityHashMap<>();
+    // Rewind snapshots carry standing flags and stable identities only.
+    // These entries supply the history until the next completed frame.
+    private final IdentityHashMap<ObjectInstance, IdentityHashMap<PlayableEntity, PlayerStandingState>>
+            restoredPrevious = new IdentityHashMap<>();
+
     private ObjectSolidExecutionContext currentContext = ObjectSolidExecutionContext.inert();
 
     private Object frameIdentity = new Object();
@@ -56,11 +49,18 @@ public final class DefaultSolidExecutionRegistry
 
     @Override
     public PlayerStandingState previousStanding(ObjectInstance object, PlayableEntity player) {
-        IdentityHashMap<PlayableEntity, PlayerStandingState> perPlayer = previous.get(object);
-        if (perPlayer == null) {
+        if (!restoredPrevious.isEmpty()) {
+            var restored = restoredPrevious.get(object);
+            return restored == null ? PlayerStandingState.NONE
+                    : restored.getOrDefault(player, PlayerStandingState.NONE);
+        }
+        var batch = previousBatches.get(object);
+        if (batch == null || batch.perPlayer().isEmpty()) {
             return PlayerStandingState.NONE;
         }
-        return perPlayer.getOrDefault(player, PlayerStandingState.NONE);
+        var result = batch.perPlayer().get(player);
+        return result == null ? PlayerStandingState.NONE
+                : PlayerStandingStates.intern(result.kind(), result.standingNow(), result.pushingNow());
     }
 
     @Override
@@ -84,19 +84,11 @@ public final class DefaultSolidExecutionRegistry
 
     @Override
     public void finishFrame() {
-        previous.clear();
-        // forEach rather than entrySet: both maps here are identity-keyed, and
-        // IdentityHashMap's entry iterator allocates a fresh Map.Entry for every
-        // element it hands back. This runs once per solid object per frame, with
-        // an inner pass per player, so entry-wise iteration was allocating
-        // garbage proportional to the level's solid-object count every frame.
-        current.forEach((object, batch) -> {
-            IdentityHashMap<PlayableEntity, PlayerStandingState> perPlayer =
-                    new IdentityHashMap<>(TEAM_SIZE_HINT);
-            batch.perPlayer().forEach((player, result) -> perPlayer.put(player,
-                    new PlayerStandingState(result.kind(), result.standingNow(), result.pushingNow())));
-            previous.put(object, perPlayer);
-        });
+        var recycled = previousBatches;
+        previousBatches = current;
+        current = recycled;
+        current.clear();
+        restoredPrevious.clear();
     }
 
     @Override
@@ -120,19 +112,21 @@ public final class DefaultSolidExecutionRegistry
         }
         var identities = objectManager.captureIdentityContext().requireIdentityTable();
         List<SolidExecutionSnapshot.PreviousStandingEntry> entries = new ArrayList<>();
-        for (Map.Entry<ObjectInstance, IdentityHashMap<PlayableEntity, PlayerStandingState>> objectEntry
-                : previous.entrySet()) {
-            ObjectRefId objectId = identities.encodeObject(objectEntry.getKey());
+        boolean restored = !restoredPrevious.isEmpty();
+        var previousObjects = restored ? restoredPrevious.keySet() : previousBatches.keySet();
+        for (ObjectInstance object : previousObjects) {
+            ObjectRefId objectId = identities.encodeObject(object);
             if (objectId == null) {
                 continue;
             }
-            for (Map.Entry<PlayableEntity, PlayerStandingState> playerEntry
-                    : objectEntry.getValue().entrySet()) {
-                PlayerRefId playerId = identities.encodePlayer(playerEntry.getKey());
+            var players = restored ? restoredPrevious.get(object).keySet()
+                    : previousBatches.get(object).perPlayer().keySet();
+            for (PlayableEntity player : players) {
+                PlayerRefId playerId = identities.encodePlayer(player);
                 if (playerId == null) {
                     continue;
                 }
-                PlayerStandingState state = playerEntry.getValue();
+                PlayerStandingState state = previousStanding(object, player);
                 entries.add(new SolidExecutionSnapshot.PreviousStandingEntry(
                         objectId,
                         playerId,
@@ -154,7 +148,8 @@ public final class DefaultSolidExecutionRegistry
     @Override
     public void restore(SolidExecutionSnapshot s) {
         frameIdentity = new Object();
-        previous.clear();
+        previousBatches.clear();
+        restoredPrevious.clear();
         current.clear();
         currentContext = ObjectSolidExecutionContext.inert();
         LevelManager levelManager = GameServices.levelOrNull();
@@ -166,9 +161,8 @@ public final class DefaultSolidExecutionRegistry
         for (SolidExecutionSnapshot.PreviousStandingEntry entry : s.previousStanding()) {
             ObjectInstance object = identities.resolveObject(entry.objectId(), true);
             PlayableEntity player = identities.resolvePlayer(entry.playerId(), true);
-            previous.computeIfAbsent(object, ignored -> new IdentityHashMap<>(TEAM_SIZE_HINT))
-                    .put(player, new PlayerStandingState(
-                            entry.kind(), entry.standing(), entry.pushing()));
+            restoredPrevious.computeIfAbsent(object, ignored -> new IdentityHashMap<>(4))
+                    .put(player, PlayerStandingStates.intern(entry.kind(), entry.standing(), entry.pushing()));
         }
     }
 }

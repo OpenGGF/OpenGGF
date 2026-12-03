@@ -34,27 +34,42 @@ final class NativeSpriteOwnership implements AutoCloseable {
     static <T> List<Layer<T>> layers(List<T> frontToBack, Predicate<T> isGhost) {
         java.util.Objects.requireNonNull(frontToBack, "native layers");
         java.util.Objects.requireNonNull(isGhost, "ghost predicate");
-        if (frontToBack.isEmpty()) return List.of();
-        var layers = new ArrayList<Layer<T>>();
-        int start = 0;
-        boolean ghost = isGhost.test(frontToBack.getFirst()), containsGhost = ghost;
-        for (int index = 1; index < frontToBack.size(); index++) {
-            boolean nextGhost = isGhost.test(frontToBack.get(index));
-            containsGhost |= nextGhost;
-            if (nextGhost == ghost) continue;
-            addLayer(layers, ghost, frontToBack.subList(start, index));
-            start = index;
-            ghost = nextGhost;
+        var ranges = ranges(frontToBack.size(), index -> isGhost.test(frontToBack.get(index)));
+        if (ranges.isEmpty()) return List.of();
+        var layers = new ArrayList<Layer<T>>(ranges.size());
+        for (var range : ranges) {
+            layers.add(new Layer<>(range.rank(), range.ghost(),
+                    List.copyOf(frontToBack.subList(range.start(), range.end()))));
         }
-        if (!containsGhost) return List.of();
-        addLayer(layers, ghost, frontToBack.subList(start, frontToBack.size()));
         return List.copyOf(layers);
     }
 
-    private static <T> void addLayer(List<Layer<T>> layers, boolean ghost, List<T> entries) {
-        if (layers.size() >= 255)
+    record Range(int rank, boolean ghost, int start, int end) { }
+
+    static List<Range> ranges(int count, java.util.function.IntPredicate isGhost) {
+        if (count == 0) return List.of();
+        int start = 0;
+        boolean ghost = isGhost.test(0);
+        List<Range> ranges = null;
+        for (int index = 1; index < count; index++) {
+            boolean nextGhost = isGhost.test(index);
+            if (nextGhost == ghost) continue;
+            if (ranges == null) ranges = new ArrayList<>();
+            addRange(ranges, ghost, start, index);
+            start = index;
+            ghost = nextGhost;
+        }
+        if (ranges == null) {
+            return ghost ? List.of(new Range(0, true, 0, count)) : List.of();
+        }
+        addRange(ranges, ghost, start, count);
+        return ranges;
+    }
+
+    private static void addRange(List<Range> ranges, boolean ghost, int start, int end) {
+        if (ranges.size() >= 255)
             throw new IllegalArgumentException("Native ghost replay exceeds 255 ordered spans");
-        layers.add(new Layer<>(layers.size(), ghost, List.copyOf(entries)));
+        ranges.add(new Range(ranges.size(), ghost, start, end));
     }
 
     /** Real spans own source coverage first; ghosts then blend back-to-front without owning it. */
@@ -91,7 +106,7 @@ final class NativeSpriteOwnership implements AutoCloseable {
             begin = (x, y, width, height) -> {
                 if (graphics.nativeSpriteOwnershipActive()) throw new IllegalStateException("Native sprite scope already executing");
                 if (graphics.getSpritePriorityShaderProgram() == null) throw new IllegalStateException("Native sprite priority shader unavailable");
-                scope = layered ? NativeSpriteOwnership.openLayered(graphics) : NativeSpriteOwnership.open(graphics);
+                scope = open(graphics, layered, graphics.ownedSceneViewport());
                 activate.accept(scope);
             };
         }
@@ -110,33 +125,12 @@ final class NativeSpriteOwnership implements AutoCloseable {
         }
     }
 
+    private static final boolean CHECK_GL_ERRORS = NativeSpriteOwnership.class.desiredAssertionStatus();
+
     private final GraphicsManager graphics;
     private final boolean layered;
-    private final int drawFramebuffer = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
-    private final int readFramebuffer = glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
-    private final int renderbuffer = glGetInteger(GL_RENDERBUFFER_BINDING);
-    private final int program = glGetInteger(GL_CURRENT_PROGRAM);
-    private final int vertexArray = glGetInteger(GL_VERTEX_ARRAY_BINDING);
-    private final int arrayBuffer = glGetInteger(GL_ARRAY_BUFFER_BINDING);
-    private final int activeTexture = glGetInteger(GL_ACTIVE_TEXTURE);
-    private final int shadowSampler;
-    private final int[] textures = new int[7];
-    private final int[] viewport = integers(GL_VIEWPORT, 4);
-    private final int[] scissor = integers(GL_SCISSOR_BOX, 4);
-    private final boolean scissorEnabled = glIsEnabled(GL_SCISSOR_TEST);
-    private final boolean stencilEnabled = glIsEnabled(GL_STENCIL_TEST);
-    private final boolean depthEnabled = glIsEnabled(GL_DEPTH_TEST);
-    private final boolean depthWrite = glGetBoolean(GL_DEPTH_WRITEMASK);
-    private final boolean blendEnabled = glIsEnabled(GL_BLEND);
-    private final int blendSrcRgb = glGetInteger(GL_BLEND_SRC_RGB);
-    private final int blendDstRgb = glGetInteger(GL_BLEND_DST_RGB);
-    private final int blendSrcAlpha = glGetInteger(GL_BLEND_SRC_ALPHA);
-    private final int blendDstAlpha = glGetInteger(GL_BLEND_DST_ALPHA);
-    private final int blendEquationRgb = glGetInteger(GL_BLEND_EQUATION_RGB);
-    private final int blendEquationAlpha = glGetInteger(GL_BLEND_EQUATION_ALPHA);
-    private final int clearStencil = glGetInteger(GL_STENCIL_CLEAR_VALUE);
-    private final Face front = Face.capture(false);
-    private final Face back = Face.capture(true);
+    private final CallerState caller;
+    private final int[] viewport;
     private final NativeSpriteScratch scratch;
     private int ownedStencil;
     private int originalDepthRenderbuffer;
@@ -146,37 +140,59 @@ final class NativeSpriteOwnership implements AutoCloseable {
     private boolean begun;
     private boolean closed;
 
-    private NativeSpriteOwnership(GraphicsManager graphics) {
-        this(graphics, false);
-    }
-
-    private NativeSpriteOwnership(GraphicsManager graphics, boolean layered) {
+    private NativeSpriteOwnership(GraphicsManager graphics, boolean layered, int[] hostViewport) {
         this.graphics = graphics;
         this.layered = layered;
         this.scratch = graphics.nativeSpriteScratch();
-        for (int unit = 0; unit < textures.length; unit++) {
-            glActiveTexture(GL_TEXTURE0 + unit);
-            textures[unit] = glGetInteger(GL_TEXTURE_BINDING_2D);
+        caller = hostViewport == null ? new CallerState() : null;
+        viewport = caller == null ? hostViewport : integers(GL_VIEWPORT, 4);
+    }
+
+    /** Full state capture remains the contract for standalone and foreign draws. */
+    private static final class CallerState {
+        private final int drawFramebuffer = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
+        private final int readFramebuffer = glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
+        private final int renderbuffer = glGetInteger(GL_RENDERBUFFER_BINDING);
+        private final int program = glGetInteger(GL_CURRENT_PROGRAM);
+        private final int vertexArray = glGetInteger(GL_VERTEX_ARRAY_BINDING);
+        private final int arrayBuffer = glGetInteger(GL_ARRAY_BUFFER_BINDING);
+        private final int activeTexture = glGetInteger(GL_ACTIVE_TEXTURE);
+        private final int shadowSampler;
+        private final int[] textures = new int[7];
+        private final int[] scissor = integers(GL_SCISSOR_BOX, 4);
+        private final boolean scissorEnabled = glIsEnabled(GL_SCISSOR_TEST);
+        private final boolean stencilEnabled = glIsEnabled(GL_STENCIL_TEST);
+        private final boolean depthEnabled = glIsEnabled(GL_DEPTH_TEST);
+        private final boolean depthWrite = glGetBoolean(GL_DEPTH_WRITEMASK);
+        private final boolean blendEnabled = glIsEnabled(GL_BLEND);
+        private final int blendSrcRgb = glGetInteger(GL_BLEND_SRC_RGB);
+        private final int blendDstRgb = glGetInteger(GL_BLEND_DST_RGB);
+        private final int blendSrcAlpha = glGetInteger(GL_BLEND_SRC_ALPHA);
+        private final int blendDstAlpha = glGetInteger(GL_BLEND_DST_ALPHA);
+        private final int blendEquationRgb = glGetInteger(GL_BLEND_EQUATION_RGB);
+        private final int blendEquationAlpha = glGetInteger(GL_BLEND_EQUATION_ALPHA);
+        private final int clearStencil = glGetInteger(GL_STENCIL_CLEAR_VALUE);
+        private final Face front = Face.capture(false);
+        private final Face back = Face.capture(true);
+
+        CallerState() {
+            for (int unit = 0; unit < textures.length; unit++) {
+                glActiveTexture(GL_TEXTURE0 + unit);
+                textures[unit] = glGetInteger(GL_TEXTURE_BINDING_2D);
+            }
+            // Unit 6 is active here. OpenGL 4.1 exposes SAMPLER_BINDING through
+            // the active texture unit, not the indexed query supported by newer GL.
+            shadowSampler = glGetInteger(GL_SAMPLER_BINDING);
+            glActiveTexture(activeTexture);
         }
-        // Unit 6 is active here. OpenGL 4.1 exposes SAMPLER_BINDING through
-        // the active texture unit, not the indexed query supported by newer GL.
-        shadowSampler = glGetInteger(GL_SAMPLER_BINDING);
-        glActiveTexture(activeTexture);
     }
 
     static NativeSpriteOwnership open(GraphicsManager graphics) {
-        NativeSpriteOwnership scope = new NativeSpriteOwnership(graphics);
-        try {
-            scope.begin();
-            return scope;
-        } catch (RuntimeException | Error failure) {
-            try { scope.close(); } catch (RuntimeException | Error cleanup) { failure.addSuppressed(cleanup); }
-            throw failure;
-        }
+        return open(graphics, false, null);
     }
 
-    private static NativeSpriteOwnership openLayered(GraphicsManager graphics) {
-        NativeSpriteOwnership scope = new NativeSpriteOwnership(graphics, true);
+    private static NativeSpriteOwnership open(GraphicsManager graphics, boolean layered, int[] hostViewport) {
+        NativeSpriteOwnership scope = new NativeSpriteOwnership(graphics, layered, hostViewport);
         try {
             scope.begin();
             return scope;
@@ -190,15 +206,17 @@ final class NativeSpriteOwnership implements AutoCloseable {
         if (viewport[0] < 0 || viewport[1] < 0 || viewport[2] <= 0 || viewport[3] <= 0) {
             throw new IllegalStateException("Native SAT ownership requires a nonnegative, nonempty viewport");
         }
-        int bits = stencilBits();
-        if (bits != 0 && bits != 8) {
-            throw new IllegalStateException("Native SAT ownership requires an 8-bit stencil image, found " + bits);
-        }
-        if (drawFramebuffer == 0 && bits == 0) {
-            throw new IllegalStateException("The native SAT default framebuffer has no stencil image");
-        }
-        if (drawFramebuffer != 0 || !scratch.ownsDefaultStencil()) {
-            preparePreservedCoverage(bits);
+        if (caller != null) {
+            int bits = stencilBits(caller.drawFramebuffer);
+            if (bits != 0 && bits != 8) {
+                throw new IllegalStateException("Native SAT ownership requires an 8-bit stencil image, found " + bits);
+            }
+            if (caller.drawFramebuffer == 0 && bits == 0) {
+                throw new IllegalStateException("The native SAT default framebuffer has no stencil image");
+            }
+            if (caller.drawFramebuffer != 0 || !scratch.ownsDefaultStencil()) {
+                preparePreservedCoverage(bits);
+            }
         }
         // Drop renderer tracking without disabling attributes on the caller's VAO.
         PatternRenderCommand.resetFrameState();
@@ -208,7 +226,9 @@ final class NativeSpriteOwnership implements AutoCloseable {
         glClearStencil(layered ? 255 : 0);
         contentsChanged = true;
         glClear(GL_STENCIL_BUFFER_BIT);
-        requireNoError("clearing native SAT coverage");
+        if (caller != null || CHECK_GL_ERRORS) {
+            requireNoError("clearing native SAT coverage");
+        }
         restoreScissor();
         glEnable(GL_STENCIL_TEST);
         glStencilFunc(layered ? GL_LESS : GL_EQUAL, 0, 0xFF);
@@ -257,15 +277,15 @@ final class NativeSpriteOwnership implements AutoCloseable {
             glBindFramebuffer(GL_READ_FRAMEBUFFER, scratch.backupFramebuffer());
             glReadBuffer(GL_NONE);
             requireComplete(GL_DRAW_FRAMEBUFFER);
-            glBindFramebuffer(GL_READ_FRAMEBUFFER, drawFramebuffer);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, caller.drawFramebuffer);
             glBlitFramebuffer(viewport[0], viewport[1], viewport[0] + viewport[2], viewport[1] + viewport[3],
                     0, 0, viewport[2], viewport[3], GL_STENCIL_BUFFER_BIT, GL_NEAREST);
             requireNoError("saving native SAT stencil contents");
             backedUp = true;
-            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFramebuffer);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, caller.drawFramebuffer);
         }
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, readFramebuffer);
-        glBindRenderbuffer(GL_RENDERBUFFER, renderbuffer);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, caller.readFramebuffer);
+        glBindRenderbuffer(GL_RENDERBUFFER, caller.renderbuffer);
     }
 
     private void selectLayer(int rank, boolean ghost) {
@@ -286,57 +306,82 @@ final class NativeSpriteOwnership implements AutoCloseable {
             if (backedUp && contentsChanged) {
                 glDisable(GL_SCISSOR_TEST);
                 glBindFramebuffer(GL_READ_FRAMEBUFFER, scratch.backupFramebuffer());
-                glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFramebuffer);
+                glBindFramebuffer(GL_DRAW_FRAMEBUFFER, caller.drawFramebuffer);
                 glBlitFramebuffer(0, 0, viewport[2], viewport[3], viewport[0], viewport[1],
                         viewport[0] + viewport[2], viewport[1] + viewport[3], GL_STENCIL_BUFFER_BIT, GL_NEAREST);
                 requireNoError("restoring native SAT stencil contents");
             }
         } finally {
-            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFramebuffer);
-            if (attached) {
-                glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_RENDERBUFFER, 0);
-                if (originalDepthRenderbuffer != 0) {
-                    glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
-                            GL_RENDERBUFFER, originalDepthRenderbuffer);
+            if (caller == null) {
+                restoreHostState();
+            } else {
+                glBindFramebuffer(GL_DRAW_FRAMEBUFFER, caller.drawFramebuffer);
+                if (attached) {
+                    glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_RENDERBUFFER, 0);
+                    if (originalDepthRenderbuffer != 0) {
+                        glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+                                GL_RENDERBUFFER, originalDepthRenderbuffer);
+                    }
                 }
+                glBindFramebuffer(GL_READ_FRAMEBUFFER, caller.readFramebuffer);
+                glBindRenderbuffer(GL_RENDERBUFFER, caller.renderbuffer);
+                // A failed begin may leave scratch storage or attachments half specified; the
+                // next scope recreates them. Completed scopes keep the context-owned images.
+                if (!begun) scratch.delete();
+                caller.front.restore(GL_FRONT);
+                caller.back.restore(GL_BACK);
+                glClearStencil(caller.clearStencil);
+                enable(GL_STENCIL_TEST, caller.stencilEnabled);
+                enable(GL_DEPTH_TEST, caller.depthEnabled);
+                glDepthMask(caller.depthWrite);
+                glBlendEquationSeparate(caller.blendEquationRgb, caller.blendEquationAlpha);
+                glBlendFuncSeparate(caller.blendSrcRgb, caller.blendDstRgb, caller.blendSrcAlpha, caller.blendDstAlpha);
+                enable(GL_BLEND, caller.blendEnabled);
+                restoreScissor();
+                glBindVertexArray(caller.vertexArray);
+                glBindBuffer(GL_ARRAY_BUFFER, caller.arrayBuffer);
+                glUseProgram(caller.program);
+                glBindSampler(6, caller.shadowSampler);
+                for (int unit = 0; unit < caller.textures.length; unit++) {
+                    glActiveTexture(GL_TEXTURE0 + unit);
+                    glBindTexture(GL_TEXTURE_2D, caller.textures[unit]);
+                }
+                glActiveTexture(caller.activeTexture);
             }
-            glBindFramebuffer(GL_READ_FRAMEBUFFER, readFramebuffer);
-            glBindRenderbuffer(GL_RENDERBUFFER, renderbuffer);
-            // A failed begin may leave scratch storage or attachments half specified; the
-            // next scope recreates them. Completed scopes keep the context-owned images.
-            if (!begun) scratch.delete();
-            front.restore(GL_FRONT);
-            back.restore(GL_BACK);
-            glClearStencil(clearStencil);
-            enable(GL_STENCIL_TEST, stencilEnabled);
-            enable(GL_DEPTH_TEST, depthEnabled);
-            glDepthMask(depthWrite);
-            glBlendEquationSeparate(blendEquationRgb, blendEquationAlpha);
-            glBlendFuncSeparate(blendSrcRgb, blendDstRgb, blendSrcAlpha, blendDstAlpha);
-            enable(GL_BLEND, blendEnabled);
-            restoreScissor();
-            glBindVertexArray(vertexArray);
-            glBindBuffer(GL_ARRAY_BUFFER, arrayBuffer);
-            glUseProgram(program);
-            glBindSampler(6, shadowSampler);
-            for (int unit = 0; unit < textures.length; unit++) {
-                glActiveTexture(GL_TEXTURE0 + unit);
-                glBindTexture(GL_TEXTURE_2D, textures[unit]);
-            }
-            glActiveTexture(activeTexture);
-            // Future pattern commands must rebind their own state after these foreign bindings.
+            // Future pattern commands must bind their own state.
             PatternRenderCommand.resetFrameState();
         }
     }
 
     private void restoreScissor() {
-        glScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
-        enable(GL_SCISSOR_TEST, scissorEnabled);
+        if (caller == null) {
+            glDisable(GL_SCISSOR_TEST);
+        } else {
+            glScissor(caller.scissor[0], caller.scissor[1], caller.scissor[2], caller.scissor[3]);
+            enable(GL_SCISSOR_TEST, caller.scissorEnabled);
+        }
+    }
+
+    /** The stock scene owns its stencil and subsequent draws bind their own resources. */
+    private void restoreHostState() {
+        glStencilFunc(GL_ALWAYS, 0, -1);
+        glStencilMask(-1);
+        glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+        glClearStencil(0);
+        glDisable(GL_STENCIL_TEST);
+        glDepthMask(true);
+        glDisable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        restoreScissor();
+        glBindVertexArray(0);
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+        glUseProgram(0);
+        glActiveTexture(GL_TEXTURE0);
     }
 
     /** Named images retain their format; window-system stencil needs no depth backup. */
     private int stencilFormat(int samples) {
-        if (drawFramebuffer == 0) {
+        if (caller.drawFramebuffer == 0) {
             // Only stencil is blitted. Its eight bits do not depend on the default
             // depth representation, which need not have an equivalent packed GL format.
             return GL_STENCIL_INDEX8;
@@ -348,7 +393,7 @@ final class NativeSpriteOwnership implements AutoCloseable {
         if (kind == GL_RENDERBUFFER) {
             glBindRenderbuffer(GL_RENDERBUFFER, object);
             try { return glGetRenderbufferParameteri(GL_RENDERBUFFER, GL_RENDERBUFFER_INTERNAL_FORMAT); }
-            finally { glBindRenderbuffer(GL_RENDERBUFFER, renderbuffer); }
+            finally { glBindRenderbuffer(GL_RENDERBUFFER, caller.renderbuffer); }
         }
         if (kind == GL_TEXTURE) {
             int level = glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, GL_STENCIL_ATTACHMENT,
@@ -368,7 +413,11 @@ final class NativeSpriteOwnership implements AutoCloseable {
     }
 
     static int stencilBits() {
-        int attachment = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING) == 0 ? GL_STENCIL : GL_STENCIL_ATTACHMENT;
+        return stencilBits(glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING));
+    }
+
+    static int stencilBits(int drawFramebuffer) {
+        int attachment = drawFramebuffer == 0 ? GL_STENCIL : GL_STENCIL_ATTACHMENT;
         int kind = glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, attachment,
                 GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
         return kind == GL_NONE ? 0 : glGetFramebufferAttachmentParameteri(GL_DRAW_FRAMEBUFFER, attachment,

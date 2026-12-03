@@ -1,7 +1,6 @@
 package com.openggf.data.compression;
 
 import java.io.IOException;
-import java.nio.ByteBuffer;
 import java.nio.channels.ReadableByteChannel;
 
 /**
@@ -34,8 +33,12 @@ public class NemesisReader {
      * @throws IOException If an I/O error occurs while reading from the input channel.
      */
     public static byte[] decompress(ReadableByteChannel inputChannel, boolean printDebugInformation) throws IOException {
-        final ByteReader reader = new ByteReader(inputChannel);
+        try (var reader = new CompressionChannelInput(inputChannel)) {
+            return decode(reader, printDebugInformation);
+        }
+    }
 
+    private static byte[] decode(CompressionChannelInput reader, boolean printDebugInformation) throws IOException {
         int header = (reader.read() << 8) | reader.read();
         boolean xorMode = (header & 0x8000) != 0;
         int patternCount = header & 0x7FFF;
@@ -61,7 +64,7 @@ public class NemesisReader {
         return output;
     }
 
-    private static void buildCodeTable(ByteReader reader, int[] codeLengths, int[] codeEntries) throws IOException {
+    private static void buildCodeTable(CompressionChannelInput reader, int[] codeLengths, int[] codeEntries) throws IOException {
         int paletteIndex = 0;
         int control = reader.read();
 
@@ -164,31 +167,12 @@ public class NemesisReader {
         }
     }
 
-    private static final class ByteReader {
-        private final ReadableByteChannel channel;
-        private final ByteBuffer buffer = ByteBuffer.allocate(1);
-
-        private ByteReader(ReadableByteChannel channel) {
-            this.channel = channel;
-        }
-
-        int read() throws IOException {
-            buffer.clear();
-            int bytesRead = channel.read(buffer);
-            if (bytesRead != 1) {
-                throw new IOException("Unexpected end of input data");
-            }
-            buffer.flip();
-            return buffer.get() & 0xFF;
-        }
-    }
-
     private static final class BitReader {
-        private final ByteReader reader;
+        private final CompressionChannelInput reader;
         private int buffer;
         private int bitCount;
 
-        private BitReader(ByteReader reader) {
+        private BitReader(CompressionChannelInput reader) {
             this.reader = reader;
         }
 

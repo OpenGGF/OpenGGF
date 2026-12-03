@@ -38,7 +38,7 @@ class TestLevelMotionHistory {
         var held = history.offer(PictureSelection.between(0));
         assertSame(second.frame(), held.frame());
         assertEquals(SpriteMotionProjection.Offset.ZERO, held.camera());
-        assertEquals(SpriteMotionProjection.Offset.ZERO, held.sprites().offset(second.frame().tiles().getFirst()));
+        assertEquals(SpriteMotionProjection.Offset.ZERO, held.sprites().offset(second.frame(), 0));
         history.invalidate();
         assertNull(history.offer(PictureSelection.between(.5)));
         history.observe(second);
@@ -50,7 +50,7 @@ class TestLevelMotionHistory {
         var field = LevelMotionHistory.class.getDeclaredField("previous"); field.setAccessible(true);
         var previous = (LevelMotionHistory.Previous) field.get(history);
         assertEquals(first.sample().motion().owners(), previous.sample().motion().owners());
-        assertNull(previous.sample().motion().owner(first.frame().tiles().getFirst()));
+        assertNull(previous.sample().motion().owner(0));
         assertNotSame(first.sample().motion(), previous.sample().motion());
     }
     @Test void cutRevisionsSurviveReplacedPreparationsAndOnlyCutTheirPublishedGeneration() {
@@ -66,12 +66,12 @@ class TestLevelMotionHistory {
         assertNull(packets.forFrame(abandoned.frame()));
         history.observe(packets.forFrame(replacement.frame()));
         var published = history.offer(PictureSelection.between(.5));
-        assertEquals(SpriteMotionProjection.Offset.ZERO, published.sprites().offset(replacement.frame().tiles().getFirst()));
+        assertEquals(SpriteMotionProjection.Offset.ZERO, published.sprites().offset(replacement.frame(), 0));
         var next = picture(14, Map.of(cut, 1L)); history.observe(next);
         assertEquals(new SpriteMotionProjection.Offset(-2, 0),
-                history.offer(PictureSelection.between(.5)).sprites().offset(next.frame().tiles().getFirst()));
+                history.offer(PictureSelection.between(.5)).sprites().offset(next.frame(), 0));
         var cutAgain = picture(16, Map.of(cut, 2L)); history.observe(cutAgain);
         assertEquals(SpriteMotionProjection.Offset.ZERO,
-                history.offer(PictureSelection.between(.5)).sprites().offset(cutAgain.frame().tiles().getFirst()));
+                history.offer(PictureSelection.between(.5)).sprites().offset(cutAgain.frame(), 0));
     }
 }

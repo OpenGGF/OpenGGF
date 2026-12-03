@@ -324,13 +324,11 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             String resourceName, Consumer<String> warningSink) {
         LoadTimeProfile manifest;
         try {
-            var resource = Sonic3kGameModule.class.getResourceAsStream(resourceName);
+            var resource = Sonic3kGameModule.class.getResource(resourceName);
             if (resource == null) {
                 throw new IllegalStateException("missing S3K load-time manifest " + resourceName);
             }
-            try (resource) {
-                manifest = ProfiledLoadTimeManifest.load(resource, warningSink);
-            }
+            manifest = ProfiledLoadTimeManifest.loadResource(resource, warningSink);
         } catch (IOException exception) {
             throw new IllegalStateException(
                     "failed to load S3K load-time manifest " + resourceName, exception);

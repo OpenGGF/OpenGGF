@@ -26,7 +26,7 @@ class TestMotionPacket {
         return new MotionPacket.Owner(new LevelMotionOwners.ObjectKey(ObjectRefId.dynamic(3, 0, ordinal)),
                 125, 240, MotionPacket.Anchoring.FOLLOW);
     }
-    @Test void frozenSidecarRetainsExactCollectionOriginAndUsesTileIdentity() {
+    @Test void frozenSidecarRetainsExactCollectionOriginAndUsesTileIndex() {
         var owner = owner(10);
         var capture = SpriteMotionInternalAccess.collect(graphics, 100, 200,
                 () -> SpritePresentationRenderer.prepare(graphics, 100, 200, () -> {
@@ -37,8 +37,10 @@ class TestMotionPacket {
         assertEquals(100, capture.motion().cameraX());
         assertEquals(200, capture.motion().cameraY());
         assertEquals(capture.frame().tiles().getFirst(), capture.frame().tiles().getLast());
-        assertSame(owner, capture.motion().owner(capture.frame().tiles().getFirst()));
-        assertNull(capture.motion().owner(capture.frame().tiles().getLast()));
+        assertNotSame(capture.frame().tiles().getFirst(), capture.frame().tiles().getFirst());
+        assertNull(capture.frame().forRewind(0, ignored -> null).motion);
+        assertSame(owner, capture.motion().owner(0));
+        assertNull(capture.motion().owner(1));
         assertThrows(UnsupportedOperationException.class, () -> capture.motion().owners().clear());
         assertNull(graphics.spriteMotionCollection);
         assertNull(graphics.spriteMotionOwner);
@@ -63,7 +65,7 @@ class TestMotionPacket {
                     graphics.endSpriteSatCollectionAndReplay();
                 }));
         assertEquals(1, capture.frame().tiles().size());
-        assertSame(owner, capture.motion().owner(capture.frame().tiles().getFirst()));
+        assertSame(owner, capture.motion().owner(0));
     }
     @Test void anchorFreeScreenTagsSurviveSatReplay() {
         var capture = SpriteMotionInternalAccess.collect(graphics, 10, 20,
@@ -75,15 +77,14 @@ class TestMotionPacket {
                                     SpriteMaskReplayRole.NORMAL, 0, 1, 0, 1, "screen")));
                     graphics.endSpriteSatCollectionAndReplay();
                 }));
-        var tile = capture.frame().tiles().getFirst();
-        assertTrue(capture.motion().screen(tile));
-        assertNull(capture.motion().owner(tile));
+        assertTrue(capture.motion().screen(0));
+        assertNull(capture.motion().owner(0));
         assertTrue(capture.motion().owners().isEmpty(), "Screen positioning invents no world anchor");
         var camera = new SpriteMotionProjection.Offset(-4, 2);
         var projection = new SpriteMotionProjection(capture.motion(), java.util.Map.of(), .5, camera);
-        assertEquals(camera, projection.offset(tile));
+        assertEquals(camera, projection.offset(capture.frame(), 0));
         assertThrows(AssertionError.class, () -> assertEquals(SpriteMotionProjection.Offset.ZERO,
-                projection.offset(tile)), "A dropped SCREEN tag must fail the projection comparison");
+                projection.offset(capture.frame(), 0)), "A dropped SCREEN tag must fail the projection comparison");
     }
     @Test void failedCollectionAndNestedOwnerScopesCannotLeakMetadata() {
         var outer = owner(1); var inner = owner(2);
@@ -118,13 +119,39 @@ class TestMotionPacket {
                                         SpritePresentation.Part.BODY, false, 200, head), () ->
                                         graphics.renderPatternWithId(3, new PatternDesc(), 20, 30)))));
         assertTrue(capture.frame().tiles().size() > 1, "The central composer must replace and enlarge the source");
-        for (var tile : capture.frame().tiles()) assertSame(owner, capture.motion().owner(tile));
+        for (int i = 0; i < capture.frame().tileCount(); i++) assertSame(owner, capture.motion().owner(i));
     }
+    @Test void replacementCarriesBindingsThroughReorderWithoutBorrowingFromAnotherPicture() {
+        var owner = owner(1);
+        var capture = SpriteMotionInternalAccess.collect(graphics, 0, 0, () ->
+                SpritePresentationRenderer.prepare(graphics, 0, 0, () -> {
+                    SpriteMotionInternalAccess.withOwner(graphics, owner,
+                            () -> graphics.renderPatternWithId(3, new PatternDesc(), 20, 30));
+                    graphics.renderPatternWithId(3, new PatternDesc(), 20, 30);
+                }));
+        var source = capture.frame();
+        var replacements = new SpriteMotionInternalAccess.Replacements(source);
+        replacements.replacement(1, source.tile(1));
+        replacements.replacement(0, source.tile(0));
+        replacements.replacement(0, source.tile(0));
+        var composed = replacements.frame(List.of(), java.util.Map.of());
+        replacements.clear();
+        var offset = new SpriteMotionProjection.Offset(4, 6);
+        var projection = new SpriteMotionProjection(capture.motion(), java.util.Map.of(owner.key(), offset),
+                1, SpriteMotionProjection.Offset.ZERO);
+        assertEquals(SpriteMotionProjection.Offset.ZERO, projection.offset(composed, 0));
+        assertEquals(offset, projection.offset(composed, 1));
+        assertEquals(offset, projection.offset(composed, 2));
+        assertEquals(SpriteMotionProjection.Offset.ZERO,
+                projection.offset(new SpritePresentation.Frame(composed.tiles()), 1));
+    }
+
     @Test void inactivePreparationLeavesNativeFramesUnchangedAndAllocatesNoSidecar() {
         var frame = SpritePresentationRenderer.prepare(graphics, 10, 20,
                 () -> graphics.renderPatternWithId(3, new PatternDesc(), 20, 30));
         assertNull(graphics.spriteMotionCollection);
         assertNull(graphics.spriteMotionOwner);
+        assertNull(frame.motion);
         assertEquals(10, frame.tiles().getFirst().x());
         assertEquals(10, frame.tiles().getFirst().y());
     }

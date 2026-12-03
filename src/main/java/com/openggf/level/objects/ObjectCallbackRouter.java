@@ -1,5 +1,7 @@
 package com.openggf.level.objects;
 
+import com.openggf.game.PlayableEntity;
+import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
 
@@ -10,7 +12,7 @@ import java.util.IdentityHashMap;
 import java.util.function.Supplier;
 import java.util.function.Function;
 
-/** Session-bound router for creator-owned object callbacks. */
+/** Dispatches object callbacks while preserving creator ownership and initial-dispatch lifetime. */
 final class ObjectCallbackRouter {
     static {
         if (RenderPriority.MAX - RenderPriority.MIN >= 8) {
@@ -66,7 +68,7 @@ final class ObjectCallbackRouter {
     }
 
     <T> T call(ObjectInstance instance, Supplier<T> callback) {
-        var original = initialDispatch != null ? initialDispatch.currentReservation() : null;
+        var original = currentReservation();
         String owner = owners.get(instance);
         T result = callWithOwner(owner, callback);
         InitialObjectDispatchController.requireCurrent(original);
@@ -75,21 +77,180 @@ final class ObjectCallbackRouter {
 
     /** Native reads avoid allocating a bound callback. Creator reads still cross their boundary. */
     int slotIndex(AbstractObjectInstance object) {
-        var original = initialDispatch != null ? initialDispatch.currentReservation() : null;
-        String owner = owners.get(object);
-        int slot = owner == null || boundary == null ? object.getSlotIndex()
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        int slot = owner == null ? object.getSlotIndex()
                 : callWithOwner(owner, object::getSlotIndex);
         InitialObjectDispatchController.requireCurrent(original);
         return slot;
     }
 
     boolean isDestroyed(ObjectInstance object) {
-        var original = initialDispatch != null ? initialDispatch.currentReservation() : null;
-        String owner = owners.get(object);
-        boolean destroyed = owner == null || boundary == null ? object.isDestroyed()
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        boolean destroyed = owner == null ? object.isDestroyed()
                 : callWithOwner(owner, object::isDestroyed);
         InitialObjectDispatchController.requireCurrent(original);
         return destroyed;
+    }
+
+    // Capture the reservation before dispatch and check it after normal return.
+    // A thrown callback keeps its original failure, even if it retired the frame.
+    void executeSolid(ObjectExecutionController execution, ObjectInstance object, PlayableEntity player,
+            List<? extends PlayableEntity> sidekicks, boolean inlineSolidResolution, boolean postMovement) {
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        if (owner == null) {
+            execution.execute(object, player, sidekicks, inlineSolidResolution, postMovement);
+        } else {
+            callWithOwner(owner, () -> {
+                execution.execute(object, player, sidekicks, inlineSolidResolution, postMovement);
+                return null;
+            });
+        }
+        InitialObjectDispatchController.requireCurrent(original);
+    }
+
+    void update(ObjectManager manager, ObjectInstance object, PlayableEntity player) {
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        if (owner == null) {
+            object.update(manager.vblaCounter(), player);
+        } else {
+            callWithOwner(owner, () -> {
+                object.update(manager.vblaCounter(), player);
+                return null;
+            });
+        }
+        InitialObjectDispatchController.requireCurrent(original);
+    }
+
+    SolidCheckpointBatch resolveCheckpoint(ObjectSolidContactController contacts, ObjectInstance object,
+            PlayableEntity player, List<? extends PlayableEntity> sidekicks, boolean postMovement,
+            boolean compatibilityCallbacks, SolidEntryRegisters registers) {
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        var result = owner == null
+                ? contacts.resolveCheckpointBatchInternal(object, player, sidekicks,
+                        postMovement, compatibilityCallbacks, registers)
+                : callWithOwner(owner, () -> contacts.resolveCheckpointBatchInternal(object, player, sidekicks,
+                        postMovement, compatibilityCallbacks, registers));
+        return InitialObjectDispatchController.afterCallback(original, result);
+    }
+
+    boolean publishesTouchResponse(ObjectInstance object) {
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        boolean result = owner == null ? object.publishesTouchResponseListEntryThisFrame()
+                : callWithOwner(owner, object::publishesTouchResponseListEntryThisFrame);
+        InitialObjectDispatchController.requireCurrent(original);
+        return result;
+    }
+
+    SolidExecutionMode solidExecutionMode(ObjectInstance object, SolidObjectProvider provider) {
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        SolidExecutionMode result = owner == null ? provider.solidExecutionMode()
+                : callWithOwner(owner, provider::solidExecutionMode);
+        InitialObjectDispatchController.requireCurrent(original);
+        return result;
+    }
+
+    int positionX(ObjectInstance object) {
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        int result = owner == null ? object.getX() : callWithOwner(owner, object::getX);
+        InitialObjectDispatchController.requireCurrent(original);
+        return result;
+    }
+
+    int pieceCount(ObjectInstance object, MultiPieceSolidProvider provider) {
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        int result = owner == null ? provider.getPieceCount() : callWithOwner(owner, provider::getPieceCount);
+        InitialObjectDispatchController.requireCurrent(original);
+        return result;
+    }
+
+    int pieceX(ObjectInstance object, MultiPieceSolidProvider provider, int piece) {
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        int result = owner == null ? provider.getPieceX(piece)
+                : callWithOwner(owner, () -> provider.getPieceX(piece));
+        InitialObjectDispatchController.requireCurrent(original);
+        return result;
+    }
+
+    SolidObjectParams solidParams(ObjectInstance object, SolidObjectProvider provider) {
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        SolidObjectParams result = owner == null ? provider.getSolidParams()
+                : callWithOwner(owner, provider::getSolidParams);
+        InitialObjectDispatchController.requireCurrent(original);
+        return result;
+    }
+
+    int tailCallD4(ObjectInstance object, SolidObjectProvider provider, int entryX) {
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        int result = owner == null ? provider.tailCallD4(entryX)
+                : callWithOwner(owner, () -> provider.tailCallD4(entryX));
+        InitialObjectDispatchController.requireCurrent(original);
+        return result;
+    }
+
+    int executionSlotIndex(AbstractObjectInstance object) {
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        int result = owner == null ? object.getExecutionSlotIndex()
+                : callWithOwner(owner, object::getExecutionSlotIndex);
+        InitialObjectDispatchController.requireCurrent(original);
+        return result;
+    }
+
+    boolean checksOutOfRangeAfterRoutine(ObjectInstance object) {
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        boolean result = owner == null ? object.checksOutOfRangeAfterRoutine()
+                : callWithOwner(owner, object::checksOutOfRangeAfterRoutine);
+        InitialObjectDispatchController.requireCurrent(original);
+        return result;
+    }
+
+    void snapshotPreUpdatePosition(ObjectInstance object) {
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        if (owner == null) {
+            object.snapshotPreUpdatePosition();
+        } else {
+            callWithOwner(owner, () -> {
+                object.snapshotPreUpdatePosition();
+                return null;
+            });
+        }
+        InitialObjectDispatchController.requireCurrent(original);
+    }
+
+    void snapshotTouchResponseState(ObjectInstance object) {
+        var original = currentReservation();
+        String owner = boundaryOwner(object);
+        if (owner == null) {
+            object.snapshotTouchResponseState();
+        } else {
+            callWithOwner(owner, () -> {
+                object.snapshotTouchResponseState();
+                return null;
+            });
+        }
+        InitialObjectDispatchController.requireCurrent(original);
+    }
+
+    private InitialObjectDispatchController.Reservation currentReservation() {
+        return initialDispatch != null ? initialDispatch.currentReservation() : null;
+    }
+
+    private String boundaryOwner(ObjectInstance object) {
+        return boundary != null ? owners.get(object) : null;
     }
 
     private <T> T callWithOwner(String owner, Supplier<T> callback) {
@@ -124,7 +285,7 @@ final class ObjectCallbackRouter {
     }
 
     <T extends ObjectInstance> T construct(String owner, Supplier<T> factory) {
-        var original = initialDispatch != null ? initialDispatch.currentReservation() : null;
+        var original = currentReservation();
         String previous = currentOwner;
         currentOwner = owner;
         try {
@@ -167,7 +328,7 @@ final class ObjectCallbackRouter {
         boolean isFor(ObjectInstance instance) { return receiver == instance; }
 
         void runRetirement(Runnable callback) {
-            var original = initialDispatch != null ? initialDispatch.currentReservation() : null;
+            var original = currentReservation();
             callWithOwner(owner, () -> { callback.run(); return null; });
             InitialObjectDispatchController.requireCurrent(original);
         }
@@ -185,7 +346,7 @@ final class ObjectCallbackRouter {
     }
 
     void runAndUnregister(ObjectInstance instance, Runnable callback) {
-        var original = initialDispatch != null ? initialDispatch.currentReservation() : null;
+        var original = currentReservation();
         try { run(instance, callback); }
         finally { if (original == null || original.ownsManager()) owners.remove(instance); }
     }

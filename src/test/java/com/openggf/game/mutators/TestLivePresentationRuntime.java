@@ -62,6 +62,23 @@ class TestLivePresentationRuntime {
         assertEquals(9,SpritePresentationRenderer.pattern(saved.trails().getFirst().frame().patternVersions().get(42)).getPixel(0,0));
         for(var pose:f.runtime.trails()) { var tile=pose.frame().tiles().getFirst();assertEquals(2,tile.rowStart());assertEquals(7,tile.rowEnd());assertTrue(tile.hFlip());assertTrue(tile.priority()); }
     }
+    @Test void retainingATrailReindexesTheAdmittedActorBinding() {
+        var f = fixture();
+        trail(f, 1);
+        var actor = frame(10, 2, false);
+        var skipped = new Tile(Layer.OBJECT, 43, 0, false, false, false, 0, 0, 8, 8, false, 0, false, 1);
+        var owner = new MotionPacket.Owner("sonic", 10, 40, MotionPacket.Anchoring.FOLLOW);
+        var picture = MotionPacketFixture.picture(List.of(skipped, actor.tile(0)), actor.patternVersions(),
+                0, 0, MotionPacket.Screen.INSTANCE, owner);
+        f.runtime.remember(picture.frame(), 0, 0);
+        var pose = f.runtime.trails().getFirst().frame();
+        assertEquals(actor, pose);
+        var offset = new SpriteMotionProjection.Offset(3, 4);
+        var projection = new SpriteMotionProjection(picture.packet(), Map.of(owner.key(), offset),
+                1, SpriteMotionProjection.Offset.ZERO);
+        assertEquals(offset, projection.offset(pose, 0));
+    }
+
     @Test void decodeAndPreviewKeepActiveCapturedPicturesAndRenderOwnership() {
         var f=fixture();trail(f,1);f.runtime.remember(frame(1,2,false),0,0);
         var graphics=new GraphicsManager();graphics.initHeadless();

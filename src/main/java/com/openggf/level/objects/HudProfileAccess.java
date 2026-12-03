@@ -212,14 +212,14 @@ public final class HudProfileAccess {
             else if (id >= 0 && tile.layer() == SpritePresentation.Layer.HUD)
                 labelLeft.merge(id, tile.x(), Math::min);
         }
-        var tiles = new ArrayList<SpritePresentation.Tile>(frame.tiles().size());
-        int[] retainedBefore = new int[frame.tiles().size() + 1];
+        var tiles = new com.openggf.graphics.SpriteMotionInternalAccess.Replacements(frame);
+        int[] retainedBefore = new int[frame.tileCount() + 1];
         boolean changed = false;
-        for (int index = 0; index < frame.tiles().size(); index++) {
+        for (int index = 0; index < frame.tileCount(); index++) {
             retainedBefore[index] = tiles.size();
-            var tile = frame.tiles().get(index); int id = readoutId(tile);
+            var tile = frame.tile(index); int id = readoutId(tile);
             var pair = id < 0 ? null : runtime.pair(id);
-            if (pair == null) { tiles.add(tile); continue; }
+            if (pair == null) { tiles.replacement(index, tile); continue; }
             changed = true;
             if (runtime.hidden()) continue;
             var row = pair.readout(); float scale = (float)pair.scale();
@@ -227,7 +227,7 @@ public final class HudProfileAccess {
             float localX = counter ? row.labelWidth() + (row.labelWidth() == 0 ? 0 : 4)
                     + tile.x() - counterLeft.get(id) : tile.x() - labelLeft.get(id);
             float localY = tile.y() - row.top();
-            tiles.add(new SpritePresentation.Tile(tile.layer(), tile.patternId(), tile.palette(), tile.hFlip(), tile.vFlip(),
+            tiles.replacement(index, new SpritePresentation.Tile(tile.layer(), tile.patternId(), tile.palette(), tile.hFlip(), tile.vFlip(),
                     tile.priority(), (float)pair.x() + localX * scale, (float)pair.y() + localY * scale,
                     tile.width() * scale, tile.height() * scale, tile.priorityShader(), tile.occlusionMask(),
                     tile.ghost(), tile.ghostAlpha(), tile.rowStart(), tile.rowEnd(),
@@ -236,11 +236,11 @@ public final class HudProfileAccess {
                     tile.ghostColour(), tile.pixelOperation()));
         }
         if (!changed) return frame;
-        retainedBefore[frame.tiles().size()] = tiles.size();
+        retainedBefore[frame.tileCount()] = tiles.size();
         var primitives = new ArrayList<SpritePresentation.Primitive>();
         for (var primitive : frame.primitives()) primitives.add(new SpritePresentation.Primitive(
                 retainedBefore[primitive.beforeTile()], primitive.layer(), primitive.primitive(), primitive.subject()));
-        return new SpritePresentation.Frame(tiles, primitives, frame.patternVersions());
+        return tiles.frame(primitives, frame.patternVersions());
     }
 
     private static int readoutId(SpritePresentation.Tile tile) {

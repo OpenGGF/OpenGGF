@@ -3545,7 +3545,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void finishScenePass(boolean sceneSuppressed) {
-		graphicsManager.flush();
+		if (!sceneSuppressed && getCurrentGameMode() == GameMode.LEVEL) GraphicsSceneInternalAccess.flushHostScene(graphicsManager);
+		else graphicsManager.flush();
 		if (!sceneSuppressed) {
 			textInputOverlay.render(inputHandler, getProjectionMatrixBuffer(), (int) projectionWidth, (int) realHeight);
 			applyDisplayShaderPhase(ShaderPhase.SCENE);

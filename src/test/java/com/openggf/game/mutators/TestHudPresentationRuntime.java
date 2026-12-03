@@ -8,6 +8,8 @@ import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.session.*;
 import com.openggf.graphics.FadeManager;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.MotionPacket;
+import com.openggf.graphics.SpriteMotionInternalAccess;
 import com.openggf.graphics.SpritePresentation;
 import com.openggf.graphics.pipeline.UiRenderPipeline;
 import com.openggf.level.Pattern;
@@ -335,6 +337,31 @@ class TestHudPresentationRuntime {
         activate(ORBIT,1); runtime.closeScreens(); assertSame(nativeFrame,project(nativeFrame));
         activate(HIDE,1); var saved=runtime.capture(); runtime.retire();
         assertSame(nativeFrame,project(nativeFrame)); assertThrows(IllegalStateException.class,()->runtime.restore(saved));
+    }
+
+    @Test void hudProjectionKeepsTheBindingsOfReplacedAndShiftedTiles() {
+        var owner = new MotionPacket.Owner("world", 40, 50, MotionPacket.Anchoring.FOLLOW);
+        for (var mode : List.of(BOUNCE, HIDE)) {
+            activate(mode, 4);
+            var capture = SpriteMotionInternalAccess.collect(graphics, 0, 0, () -> project(
+                    SpritePresentationRenderer.prepare(graphics, 0, 0, () -> {
+                        SpriteMotionInternalAccess.withOwner(graphics, MotionPacket.Screen.INSTANCE,
+                                () -> hud.draw(level, null));
+                        SpritePresentation.layer(graphics, SpritePresentation.Layer.OBJECT);
+                        SpriteMotionInternalAccess.withOwner(graphics, owner, () -> graphics.renderPatternWithId(
+                                42, new com.openggf.level.PatternDesc(), 40, 50));
+                    })));
+            var frame = capture.frame();
+            int last = frame.tileCount() - 1;
+            assertEquals(42, frame.patternId(last));
+            assertSame(owner, capture.motion().owner(last));
+            if (mode == HIDE) assertEquals(0, last);
+            else {
+                assertTrue(last > 0);
+                assertTrue(frame.subject(0).id().startsWith("projected-"));
+                assertTrue(capture.motion().screen(0));
+            }
+        }
     }
 
     @Test void projectionIsReadOnlyAndRepeatedProjectionDoesNotTransformTwice() {
