@@ -1746,7 +1746,8 @@ under the matching area heading; see the
 
 - Pause and Start now open ordinary pause in Mutator Lab. Press and hold
   Player 1 Up from pause to open the catalogue. The pause plate shows the
-  current Up binding and fills as you hold it.
+  current Up binding and fills as you hold it. The Lab follows the selected
+  display aspect and widescreen draw mode, and its HUD follows the selected anchor.
 
 - Native route programmes can require signed approach speed, ground or air
   state, and a takeoff window when planning or replaying a launch.

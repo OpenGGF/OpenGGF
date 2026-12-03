@@ -1459,7 +1459,7 @@ public final class LevelRenderer {
         if (homing == null || lm.graphicsManager == null || lm.camera == null) return;
         int cameraX = lm.camera.getXWithShake(), cameraY = lm.camera.getYWithShake();
         homing.observeFrame(frame, cameraX, cameraY);
-        homing.drawEffects(lm.graphicsManager, cameraX, cameraY);
+        homing.drawEffects(lm.graphicsManager, CameraPresentationAccess.leftWithShake(lm.camera), cameraY);
     }
 
     /** Homing reticle and Instagib heat, drawn over the displayed sprite table. */
@@ -1467,7 +1467,7 @@ public final class LevelRenderer {
         var homing = com.openggf.game.session.WorldSessionPolicyAccess.getService(lm.getWorldSession(),
                 com.openggf.game.mutators.HomingAttackRuntime.class);
         if (homing == null || lm.graphicsManager == null || lm.camera == null) return;
-        homing.drawOverlay(lm.graphicsManager, lm.camera.getXWithShake(), lm.camera.getYWithShake());
+        homing.drawOverlay(lm.graphicsManager, CameraPresentationAccess.leftWithShake(lm.camera), lm.camera.getYWithShake());
     }
 
     private void drawPublishedSprites(java.util.function.Predicate<SpritePresentation.Layer> visible) {
