@@ -136294,3 +136294,21 @@ and the physical queue tests. The remaining strict assertions are
 ZoneSlice at f12846 and MHZ6 at f4454. There are no execution errors,
 skips or comparator warnings. The ZoneSlice comparison uses L12's
 published `d001ceef59` clock prerequisite.
+
+### 2026-12-03 — MHZ2 arena layout and propeller admission
+
+The replacement layout at `loc_5528A` (sonic3k.asm:112987-113005)
+removes stale foreground terrain. Tails falls through the space at
+f23231 and collects the ring at f23835, restoring the ring-limited tally.
+The cartridge's pollen counter is `$FF` at f26501. Applying the
+byte decrement in `loc_3DBE0` (sonic3k.asm:81828-81843) suppresses
+the landing burst and restores results slot 6, ahead of the boss.
+
+Matched replay probes show idle art queues at f27094 and native
+propeller admission on f27095. They also agree on results art
+admission at f26502. MHZ9 stays green with its full handoff gate.
+ZoneSlice compares 28,004 of 28,156 planned rows, with 380
+mismatch groups down from 894. It removes 30,583 field/row pairs and
+adds 1,773 pairs on rows already red against the pre-propeller
+commit. No newly failing rows or queue differences are added.
+The first remaining difference is Tails' signed input at f12846.
