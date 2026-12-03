@@ -3190,7 +3190,6 @@ class TestMhzBossObjects {
                 "loc_863D6 also clears the pressed byte");
         // loc_863E2 clears the raw Ctrl_2 word (sonic3k.asm:181459-181460); it
         // never touches the engine forced-input mask, so assert on Ctrl_2 itself.
-        var cpu = new com.openggf.sprites.playable.SidekickCpuController(sidekick);
         cpu.setController2Input(AbstractPlayableSprite.INPUT_LEFT, AbstractPlayableSprite.INPUT_LEFT);
         sidekick.setControlLocked(false);
         sidekickLock.update(10, null);
