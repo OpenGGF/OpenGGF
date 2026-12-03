@@ -135118,3 +135118,30 @@ carried-state resolutions, nine standalone-carry controls and 11 replay
 invariant checks. The only three assertions in the 43-test selection were the
 unchanged cold-leaf comparisons. There were no execution errors, skips, or
 newly divergent rows.
+
+## 2026-12-03 — S2 special-stage return sidekick placement
+
+`Level_ClrRam` clears Tails’ object slot before `Obj79_LoadData` restores
+Sonic’s integer position and `InitPlayers` places Tails at Sonic’s center
+minus `$20` in X and plus 4 in Y (s2.asm:4806-4808,44776-44779,5191-5195).
+The original stock movie records zero Y fraction from spawn through the
+leading Obj02 dispatch, all 25 remaining locked dispatches and the first
+playing row on each of the first three special-stage returns.
+
+The matched Java 25 `-Dmse=off -Ptrace-replay` controls on `9fa78fe10d` had
+a focused placement assertion of Y 174 expected and 170 actual. Using
+native center writes with cleared fractions makes that witness pass. All
+57 stock S2, KiS2 and stock S3K comparison payloads are byte-identical.
+The three inherited chain assertions retain their identities and messages.
+Both arms compared six tests with zero execution errors or skips.
+
+The separate held stock prepared title pass also runs `TailsCPU_Init`
+before movement at the leading dispatch, as `Obj02_Control` does
+(s2.asm:38963-38979,39094-39103). That diagnostic clears all three first-row
+Y-fraction differences and all 81,750 previous strict groups across those
+three returns. With the first five loads captured, the dry interrupt
+inside Obj18 preserves both requests submitted on BK2 46347 until the
+native 46349 drain. All eight SS4 return gap edges match. The ordinary
+EHZ1-to-EHZ2 title art still differs at BK2 32921, and the sixth load’s
+additional timing phases are outside the diagnostic capture. The prepared
+continuation remains held.

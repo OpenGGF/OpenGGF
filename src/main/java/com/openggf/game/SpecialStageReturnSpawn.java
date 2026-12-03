@@ -3,6 +3,7 @@ package com.openggf.game;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.level.LevelManager;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
@@ -28,8 +29,10 @@ public final class SpecialStageReturnSpawn {
             List<AbstractPlayableSprite> sidekicks,
             LevelManager levelManager) {
         for (AbstractPlayableSprite sidekick : sidekicks) {
-            sidekick.setX((short) (playable.getX() - 0x20));
-            sidekick.setY((short) (playable.getY() + 4));
+            // InitPlayers (s2.asm:5191-5195) and SpawnLevelMainSprites_SpawnPlayers
+            // (sonic3k.asm:8396-8399) position a freshly cleared slot by its center.
+            NativePositionOps.writeXPosResetSubpixel(sidekick, playable.getCentreX() - 0x20);
+            NativePositionOps.writeYPosResetSubpixel(sidekick, playable.getCentreY() + 4);
             sidekick.setXSpeed((short) 0);
             sidekick.setYSpeed((short) 0);
             sidekick.setGSpeed((short) 0);
