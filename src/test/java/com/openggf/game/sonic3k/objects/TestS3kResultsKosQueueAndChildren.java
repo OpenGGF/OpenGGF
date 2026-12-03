@@ -8,6 +8,7 @@ import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.tests.HardwareBoundaryPump;
 import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
+import com.openggf.game.sonic3k.Sonic3kObjectArt;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -32,6 +33,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @RequiresRom(SonicGame.SONIC_3K)
 class TestS3kResultsKosQueueAndChildren {
+
+    @Test
+    void lavaReefBossResultsUseActTwoDigitAndNameArt() throws Exception {
+        fixture();
+        var queue = S3kRuntimeArtCoordinator.current().moduleQueue();
+        var art = new Sonic3kObjectArt(null, TestEnvironment.objectServices().romReader());
+        var queued = art.queueResultsArt(GameServices.rom().getRom(), PlayerCharacter.TAILS_ALONE,
+                0, Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ, queue);
+
+        assertEquals(Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR,
+                queue.descriptor(queued.handles().get(1)).sourceAddress());
+        var name = queue.descriptor(queued.handles().get(2));
+        assertEquals(Sonic3kConstants.ART_KOSM_RESULTS_TAILS_ADDR, name.sourceAddress());
+        assertEquals(0xB400, name.destinationAddress());
+    }
 
     @Test
     void existingQueueDelaysPublicationUntilThreeActualResultsArchivesAndTwelveSstsExist()

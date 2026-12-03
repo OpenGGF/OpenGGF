@@ -3585,5 +3585,8 @@ covers powered Sonic's ordinary touch bounds and the
 The next strict mismatch is Sonic's Y position at row 7252.
 
 The [solo Tails HPZ22 results-pose check](trace-frontier-log.md#2026-12-03--lava-reef-results-pose-retains-the-lava-ride)
-covers the flat lava surface's retained ride. The next strict
-difference occurs in Tails's animation at row 8249.
+covers the flat lava surface's retained ride. The
+[results-art queue check](trace-frontier-log.md#2026-12-03--lava-reef-boss-results-name-art)
+covers the Act 2 name-art destination and restores the results release.
+The next strict difference occurs in Tails's Y position at the
+destination load on row 8702.

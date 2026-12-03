@@ -859,7 +859,9 @@ under the matching area heading; see the
   powered forms, including when the airborne ability flag is set.
 
 - **Lava Reef results pose:** The flat lava surface keeps an existing rider
-  grounded when object control holds the player in the ending pose.
+  grounded when object control holds the player in the ending pose. The boss
+  results load the character name at the Act 2 art address, letting the
+  tally finish and release the player.
 
 - **Hydrocity Zone Act 2:** the boss turbine starts the rising water platform
   on the correct frame, so rolling Tails lands at the original height. The
