@@ -136934,3 +136934,34 @@ tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstra
 python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
   "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
 ```
+## 2026-12-03 — Lava Reef boss results name art
+
+`Obj_LevelResultsInit` selects subtype $FFFF for the Lava Reef boss
+arena and uses it for both the Act 2 digit and the character-name art
+destination at tile $5A0, byte address $B400 (sonic3k.asm:62563-62575,
+62587-62594). `Obj_LevelResultsCreate` waits for `Kos_modules_left` to
+clear before it allocates the results children (sonic3k.asm:62631-62638).
+The queued, synchronous, and restored results art use the same selection.
+
+In the original solo Tails HPZ22 movie, the native subtype is set at
+row 7681. The results children appear at 7689, the tally ends at 8140,
+and `loc_2DCF8` clears the results wait at 8248. `loc_79A08` restores
+control and Tails's $05 animation at 8249 (sonic3k.asm:161847-161861).
+The engine's previous $AF00 name-art request left the recorded $B400
+completion unmatched, stalling the results in Create. The focused
+test checks both queued ROM sources and the $B400 destination.
+
+The queued Java 25 run used `maven_queue.py -Dmse=off -Ptrace-replay-r7
+-Dtest=… test -B` from `343869ff7c` with the results-art change, six
+replays, three results test classes and the S3K keep-green set. Of 90
+tests, 85 passed and five replay assertions remained. No tests skipped
+or aborted. Sonic+Tails HPZ22 stayed green. Canonical HPZ, Sonic+Tails
+MGZ, and the two solo Tails HCZ controls reproduced their exact parent
+reports. The queue witness failed on the parent and passed with the fix.
+
+Solo Tails HPZ22 advances from row 8249, animation $05/$13, to row
+8702, Y $0AEC/$0AF0 at the destination load. The comparison gate
+still completes, with 12,729 rows compared out of 12,956 planned
+versus 12,747 on the parent. The change removes 16,955 mismatched
+frame-and-field pairs and adds 2,570 on rows that already failed.
+The remaining pairs form 480 groups versus 353 on the parent.

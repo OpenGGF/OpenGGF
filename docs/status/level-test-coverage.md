@@ -3695,3 +3695,8 @@ with component checks for early and late collision-list readers.
 now reaches its full comparison gate across the restart. A focused test
 covers the single first-dispatch Flicky art request and the initialization
 wait. Strict restart physics remain open from row 7682.
+covers the flat lava surface's retained ride. The
+[results-art queue check](trace-frontier-log.md#2026-12-03--lava-reef-boss-results-name-art)
+covers the Act 2 name-art destination and restores the results release.
+The next strict difference occurs in Tails's Y position at the
+destination load on row 8702.
