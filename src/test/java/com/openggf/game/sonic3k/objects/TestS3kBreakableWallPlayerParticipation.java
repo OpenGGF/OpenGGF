@@ -156,6 +156,34 @@ class TestS3kBreakableWallPlayerParticipation {
     }
 
     @Test
+    void standardWallRequiresSideContactBeforeKnucklesCanBypassThePushGate() {
+        TestablePlayableSprite knuckles = player("knuckles", 0x1010, 0x103B);
+        knuckles.setAir(true);
+        knuckles.setXSpeed((short) 0x034C);
+        ObjectManager objectManager = mock(ObjectManager.class);
+        when(objectManager.solidContacts()).thenReturn(mock(ObjectSolidContactController.class));
+        TestableBreakableWallObjectInstance wall = new TestableBreakableWallObjectInstance(
+                new ObjectSpawn(0x1000, 0x1000, Sonic3kObjectIds.BREAKABLE_WALL, 0, 0, false, 0));
+        wall.setServices(queryOnlyKnucklesServices(knuckles, List.of(), objectManager));
+        PlayerSolidContactResult underside = new PlayerSolidContactResult(
+                ContactKind.BOTTOM, false, false, false, false,
+                new PreContactState((short) 0x034C, (short) -0x0100, true, true, 2), null, 0);
+        wall.setCheckpointBatch(new SolidCheckpointBatch(wall, Map.of(knuckles, underside)));
+
+        wall.update(1, knuckles);
+
+        assertFalse(wall.isDestroyed());
+        assertEquals(0x1010, knuckles.getCentreX() & 0xFFFF);
+        assertEquals(0, knuckles.getGSpeed());
+
+        wall.setCheckpointBatch(new SolidCheckpointBatch(wall, Map.of(knuckles, airborneSideContact(0x034C))));
+        wall.update(2, knuckles);
+
+        assertTrue(wall.isDestroyed());
+        assertEquals(0x034C, knuckles.getGSpeed() & 0xFFFF);
+    }
+
+    @Test
     void mgzSpinWallRequiresTransientSideContactInsteadOfPersistentGrabOwnership() {
         TestablePlayableSprite sonic = player("sonic", 0x0F00, 0x1000);
         sonic.setWallCling(true);
