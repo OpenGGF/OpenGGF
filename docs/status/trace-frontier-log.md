@@ -135515,3 +135515,48 @@ and changes all 13 Level retirements back to `completed`. Oil Ocean's
 transfer 124480 then fails the phase comparison at the first title V-int,
 BK2 170293. The worktree was restored to the verified production source
 before staging.
+
+## 2026-12-03 — Solo Tails Y at the synchronous title boundary
+
+`loc_6310` (sonic3k.asm:7788-7795) publishes the destination start
+position while the player slot is still at routine zero. Once
+`loc_6468` (sonic3k.asm:7880-7885) assembles the players, solo
+Tails' `loc_6B42` (sonic3k.asm:8415-8422) adds four to that Y word.
+
+BizHawk 2.11 records `$0120` at input 54316 and `$0124` at 54331
+on the Gumball load. The Hydrocity-to-Marble Garden handoff publishes
+`$0F00` at input 87651 and `$0F04` at 87697. The synchronous loader
+retains both positions from the engine load. The held boundary exposes the
+start Y and restores the assembled player at release. A ROM-backed
+canonical-entry test checks both values through rewind.
+
+| Replay | Parent frontier | Candidate frontier | Strict groups | Comparison keys / planned rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kTailsFullChainHcz2SegmentTraceReplay` | f1574 Y `$0120/$0124` | Green | 1 → 0 | 1,483 / 1,590 |
+| `TestS3kTailsFullChainHcz6SegmentTraceReplay` | f5119 Y `$0F00/$0F04` | Green | 1 → 0 | 5,020 / 5,165 |
+
+Both runs use Java 25 on local merge `466724733b` over develop
+`d4ab919292` with the already-qualified setup-unlock and DEZ arm commits.
+The candidate adds only this start-Y fix and its witness.
+The selection includes all 30 r7 HCZ/MGZ/CNZ leaves for KnucklesSuper,
+Mega and the solo Tails full chain, plus two Sonic and Tails controls.
+
+```bash
+mapfile -t classes < <(rg --files src/test/java/com/openggf/tests/trace/s3k \
+    | rg '/(knucklessuper|megarun|tailsfullchain)/Test[^/]*(Hcz|Mgz|Cnz)[^/]*SegmentTraceReplay\.java$' \
+    | sed 's|.*/||; s/\.java$//' | sort)
+classes+=(TestS3kSonicTailsHcz4SegmentTraceReplay TestS3kSonicTailsCnzSegmentTraceReplay
+    TestS3kAiz1SkipHeadless TestSonic3kLevelLoading TestSonic3kBootstrapResolver
+    TestSonic3kDecodingUtils TestS3kCanonicalEntryLifecycle TestDezMinibossArm)
+selection=$(IFS=,; printf '%s' "${classes[*]}")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+    "-Dtest=$selection" -Dopenggf.headless.gl=surfaceless-egl \
+    -Dopenggf.test.reel.enabled=false -Dtrace.print.summary=true test -B
+```
+
+The candidate passes 159 of 181 cases. The 22 remaining failures are
+unchanged strict replay assertions, with zero execution errors or skips.
+Thirty reports are byte-identical, and the two target reports remove
+one field/row pair each with no additions. All 61 keep-green checks pass.
+The separate [HCZ2 coverage matrix](../architecture/validation/levels/s3k-hcz2.md#solo-tails-start-position-across-a-held-title-boundary)
+records the scope of the boundary and rewind checks.

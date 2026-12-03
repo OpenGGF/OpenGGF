@@ -316,6 +316,27 @@ class TestS3kCanonicalEntryLifecycle {
                 "Obj_LevelIntro_PlayerRun tracks the post-SpawnPlayers body");
     }
 
+    @Test
+    void soloTailsPublishesNativeStartYBeforeFinalTitleAssembly() throws IOException {
+        var row = new Entry(new Act("HCZ2", 1, 1), "tails", WidescreenAspect.NATIVE_4_3, "off");
+        var fixture = boot(row);
+        var level = GameServices.level();
+        var player = fixture.sprite();
+        level.loadZoneAndActAtFreshTitleCardBoundary(2, 0);
+        assertTrue(level.hasPendingFreshLevelTransitionBoundary());
+        assertEquals(0, player.getCentreY());
+        var rewind = fixture.gameplayMode().getRewindRegistry();
+        var held = rewind.capture();
+
+        for (int pass = 0; pass < 2; pass++) {
+            level.publishFreshLevelTransitionInitialBoundary();
+            assertEquals(0x0F00, player.getCentreY(), "Get_LevelSizeStart publishes the raw start Y");
+            level.completeFreshLevelTransitionBoundary();
+            assertEquals(0x0F04, player.getCentreY(), "loc_6B42 publishes the assembled Tails position");
+            if (pass == 0) rewind.restore(held);
+        }
+    }
+
     private HeadlessTestFixture boot(Entry row) {
         config.clearSessionOverrides();
         // Apply the actual supported menu profile. No raw width, position, counters,

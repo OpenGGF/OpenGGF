@@ -16,6 +16,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Solo Tails title transitions** show the destination's start position
+  before the cartridge's four-pixel adjustment at player assembly.
+
 - Death Egg's gravity-tube riders continue tumbling in the cartridge's
   direction when they leave a tube while moving left.
 
