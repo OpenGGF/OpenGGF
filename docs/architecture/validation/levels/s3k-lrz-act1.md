@@ -2129,6 +2129,16 @@ calls `SolidObjectFull` on the next dispatch.
 checks that touchdown clears damage without displacing Tails and that
 the following dispatch resolves his side contact.
 
+## Miniboss hand-shot contact geometry
+
+`loc_78A1C` (sonic3k.asm:160538-160540) moves the hand shot and
+publishes it through `Sprite_CheckDeleteTouchXY`. `Touch_Width`
+(sonic3k.asm:20710-20718) and `Touch_Height` (sonic3k.asm:20730-20735)
+read the shot's centre and subtract the collision radii.
+`TestLrzMinibossHitPath#handShotTouchesAtItsNativeCentre` checks the
+one-pixel miss above the shot and the next pass's hit. The deflection
+and rewind check exercises the same shot after its damage is cleared.
+
 ## Offscreen sidekick rock contact
 
 `AIZLRZEMZRock_MainSolid` runs `SolidObjectFull` for the intact rock
