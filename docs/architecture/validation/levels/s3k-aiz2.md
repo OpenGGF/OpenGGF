@@ -30,6 +30,7 @@ The initial native/default binding covers all three solo mains at 320; the finit
 | BOSS / LOAD: end-boss graph, splash and sequence | `TestS3kAizEndBossGraphRewind`, `TestAiz2BossEndSequenceObjects`, `TestAizEndBossInstance` | Component/late boss contracts; independent arena entry and all required character routes remain open. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
 | BOSS / ART: end-boss head initialization | `TestAizEndBossHeadArt`, `TestAizEndBossInstance#bossMainInitRunsOnTheDispatchAfterTheMusicCallback`, `TestS3kAizEndBossGraphRewind#shipHeadRestoresItsOwnerAndContinuesMidAnimation` | [Head-init check](#native-aiz2-boss-head-art-2026-11-22) covers the Knuckles EggRobo module, the Sonic and Tails Eggman controls, two queue restore/replay cycles and Eggman's head-to-ship graph rewind. The compared Mega slice verifies the first submission window. |
 | BOSS / CAMERA: end-boss repositioning | `AIZEndBoss_ScrollCamera`, `TestAizEndBossInstance#firstRepositionExpandsArenaOnEachScrollDispatch`, `TestS3kAizTraceReplay` | The focused check covers routine entry, the first two bound writes, minimum limit, the wait-underflow write of routine `$2` and the next dispatch. The Sonic+Tails replay compares the live camera through the boss and AIZ to HCZ handoff. Other character, viewport, donor and team routes remain inherited obligations. |
+| BOSS / HIT: first contact after emerge and bomb attacks | `TestAizEndBossInstance#revealedRawAnimationUsesRomCallbackTimingBeforeHover`, `TestAizNativeDifficultyPresets#stockShotUsesNativeCountdownInitAndConstantBombVelocity`, `TestS3kAizEndBossGraphRewind`, and [replay comparisons](../../../status/trace-frontier-log.md#2026-12-01--aiz2-propeller-flame-and-bomb-dispatch) | The boss publishes collision on reveal. The propeller fires on timer underflow, the flame and bomb complete their setup before publishing touch, and the bomb retains its velocity during motion. Both Sonic+Tails movies compare through the encounter and AIZ2 closes with zero errors. Broader character, viewport, donor and team obligations remain open. |
 | OBJECT / CAMERA: forest ring and team bounds | `TestAiz2ForestRingCameraGeneration`, `TestS3kAiz2BigRingFormation`, `TestS3kAiz2BigRingCollision`, `TestS3kAiz2SidekickBoundsSync` | Local scene/bounds contracts; configuration and before/active/after placement breadth remain open. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
 | LIFE / LOAD: physical post, actual death/restart and incoming/outgoing worlds | Native checkpoint/death/reload owners and the edges listed above | All 140 supported preset/donor/main/roster products are qualified by `TestS3kAiz2EntryMatrix#actualDeathReloadPreservesTheSupportedProductAndReplaysEachIncomingWorldTwice`: two actual deaths/reloads, exactly one life lost per restart, new world owners, outgoing live-history retirement, restored current roster/camera and two complete-world 45-frame restore/replay cycles after each released destination. Physical post activation and incoming/outgoing route edges remain separate obligations. |
 | PRESENT: actual viewport, palette/scroll/plane and audio | Act-owned ROM art/AniPLC/AnPal/event and music/SFX owners | Decoded playable source is checked at entry. Scene pixels, native audiovisual timing and viewport-edge parity require their own bounded native/GPU evidence. |
@@ -1692,3 +1693,57 @@ first strict mismatch moved from row 1117 to row 1168 (`player_animation_id`).
 The continuous replay stopped before HCZ at the separate death/reload at BK2
 cursor 25811. The [November 29 comparison](../../../status/trace-frontier-log.md#2026-11-29--mega-aiz2-ordinary-boss-glide-rebound)
 records the later glide correction and its remaining stop.
+
+## Standalone spike startup — 2026-12-01
+
+`loc_6468` (`sonic3k.asm:7880-7887`) loads placements and calls
+`Process_Sprites` before the first `LevelLoop` iteration. The initial
+`Obj_Spikes` dispatch (`sonic3k.asm:48970-49015`) installs its main
+routine and returns. `loc_242CE` (`sonic3k.asm:49290-49296`) advances
+the spike for the first time on the next dispatch. The startup regression
+checks the placed spike at `$0340,$0280` after setup and at
+`$0340,$0288` after row zero, matching the native recording.
+
+The standalone bootstrap now consumes the level's pending setup pass
+once. Its redundant object prelude had started the spike one row early.
+The remaining AIZ3 mismatch is a ring at row 519. The predecessor
+recording shows the ring count increasing at the same coordinates at
+row 3620. The event stream lacks the layout identity of that collection.
+The [ordinary placement history rule](../../designs/2026-11-03-segment-carried-run-state.md#ordinary-placement-history)
+requires replaying placement-identified events.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments -Dopenggf.headless.gl=surfaceless-egl "-Dtest=TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestS3kSonicTailsAiz4SegmentTraceReplay,TestS3kSonicTailsAiz5SegmentTraceReplay,TestS3kSonicTailsPachinkoBonusTraceReplay,TestS3kSonicTailsPachinko2BonusTraceReplay,TestS3kSonicTailsPachinko3BonusTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestAiz2ForestRingCameraGeneration,TestTraceReplaySessionBootstrapClockParity,TestTraceSegmentCarriedStateResolution" -Dopenggf.surefire.reports=target/surefire-l8-aiz-only -Dopenggf.trace.reports=target/trace-reports/l8-aiz-only test -B
+```
+
+The verified ROM run passed 80 of 86 cases with zero execution errors or
+skips. AIZ3 advances from row 453 `status_byte` to row 519 `rings`,
+with 1,451 to 1,436 grouped errors over 8,221 compared rows. Fifteen
+error groups spanning 16 field/row pairs clear. The other seven replay
+reports equal baseline and all eight reach their gates. Maven ran for
+1:58 after roughly 43 minutes in the machine queue and 376 seconds
+waiting for Maven admission.
+
+### Bootstrap composition (2026-12-02)
+
+The rebased witness runs on L12's `39fda578c0` single setup pass.
+The focused Java 25 run used the verified S3K ROM and selected AIZ opening,
+AIZ3, `TestLevelEntryProvenance`, AIZ1 skip, the AIZ2 forest loop, S3K
+loading, bootstrap and decoding, and the bootstrap clock and carried-state
+resolution suites.
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestLevelEntryProvenance,TestAiz2ForestRingCameraGeneration,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestTraceReplaySessionBootstrapClockParity,TestTraceSegmentCarriedStateResolution \
+  -Dopenggf.surefire.reports=target/surefire-l8-s4-rebase \
+  -Dopenggf.trace.reports=target/trace-l8-s4-rebase test -B
+```
+
+87 of 88 tests passed with zero skips or execution errors. The spike
+witness passed. All eight provenance cases passed, including the native
+late-zone starts and the original LRZ boss lava instance. Opening AIZ
+matched all 2,290 rows. AIZ3 completed its 8,221-of-8,235 comparison gate
+with identical error spans, starting at row 519 with the retained ring
+(75 expected, 76 actual).

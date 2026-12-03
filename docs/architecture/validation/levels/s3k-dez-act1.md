@@ -1155,3 +1155,12 @@ all six panels, the gate crossing and the return of player control.
 the CD movement routine keeps its rolling radii at the direct floor contact.
 These checks start in the turbine area. Cold donated Act 1 and wider donated
 viewports remain open.
+
+## Standalone entry assembly (2026-12-01)
+
+`TestLevelEntryProvenance#standaloneFreshAssemblyDispatchesLateZoneStartupObjects`
+checks that the Sonic+Tails start-table entry retains
+`Obj_LevelIntro_PlayerRun` from level load and dispatches its P1 lock in
+the uncounted assembly pass. The DEZ1 comparison is the segment
+named `ssz` in the Sonic+Tails complete-emerald fixture.
+[Trace results](../../../status/trace-frontier-log.md#2026-12-01--late-zone-startup-dispatch).

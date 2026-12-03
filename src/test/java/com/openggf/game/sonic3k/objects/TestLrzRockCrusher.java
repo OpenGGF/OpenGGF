@@ -214,6 +214,16 @@ class TestLrzRockCrusher {
         assertEquals(0x0EA0, harness.camera.getMaxX() & 0xFFFF, "word_901B8 entry 4");
         assertEquals(0x06A0, harness.camera.getMaxYTarget() & 0xFFFF, "word_901B8 entry 5");
         assertEquals(0x0EA0, harness.crusher.cameraTargetX(), "$1C(a0)");
+        assertEquals(0x0100, harness.camera.getMinX() & 0xFFFF,
+                "the entry dispatch ends with child creation, before loc_90210 writes min X");
+        assertEquals(0x0200, harness.camera.getMinY() & 0xFFFF);
+
+        harness.camera.setX((short) 0x0E44);
+        harness.camera.setMaxY(harness.camera.getMaxYTarget());
+        harness.crusher.update(2, null);
+        assertEquals(0x0E44, harness.camera.getMinX() & 0xFFFF,
+                "the first routine-zero dispatch uses the new camera position");
+        assertEquals(0x06A0, harness.camera.getMinY() & 0xFFFF);
     }
 
     /** {@code word_901C4} (:197159) is the other subtype's window and its limits. */

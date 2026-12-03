@@ -314,6 +314,27 @@ class TestS3kSszTeleporterPads {
         assertNull(padNear(0x1500, 0xCF0), "out of Load_Sprites range from this checkpoint");
     }
 
+    @Test
+    void finalArenaPublishesTheEasedDeathPlaneBeforeTheNextTailsSlot() {
+        var fixture = bootAtCheckpoint(320, 0x1A40, 0x620, "tails");
+        var camera = fixture.camera();
+        var cpu = GameServices.sprites().getRegisteredSidekicks().getFirst().getCpuController();
+        var events = GameServices.module().getLevelEventProvider();
+        camera.setX((short) 0x19A0);
+        camera.setY((short) 0x609);
+        camera.setMaxY((short) 0x1000);
+        camera.setMaxYTarget((short) 0x1000);
+        cpu.setLevelBounds((int) camera.getMinX(), (int) camera.getMaxX(), (int) camera.getMaxY());
+
+        events.updateAfterCameraBoundaryEasing();
+        assertEquals(0x5C0, camera.getMaxYTarget());
+        assertEquals(0x1000, cpu.getMaxYBound(-1));
+        camera.updateBoundaryEasing();
+        events.updateAfterCameraBoundaryEasing();
+        assertEquals(0x606, camera.getMaxY());
+        assertEquals(0x606, cpu.getMaxYBound(-1));
+    }
+
     /** {@code byte_466E8} is what the engine hands the sloped-solid routine. */
     @Test
     void theSlopeTableIsTheRomTable() throws IOException {
@@ -379,10 +400,14 @@ class TestS3kSszTeleporterPads {
      * ({@code tst.b (Last_star_post_hit).w}) and the pads can be reached directly.
      */
     private static HeadlessTestFixture bootAtCheckpoint(int width, int x, int y) {
+        return bootAtCheckpoint(width, x, y, "");
+    }
+
+    private static HeadlessTestFixture bootAtCheckpoint(int width, int x, int y, String sidekick) {
         var config = SonicConfigurationService.getInstance();
         config.clearSessionOverrides();
         config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
-        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, sidekick);
         config.setSessionOverride(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED, false);
         config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT,
                 WidescreenAspect.NATIVE_4_3.name());

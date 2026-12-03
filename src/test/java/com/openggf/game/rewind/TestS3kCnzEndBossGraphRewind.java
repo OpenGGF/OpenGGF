@@ -18,9 +18,12 @@ import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.StubObjectServices;
+import com.openggf.level.objects.TouchResponseProvider;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.reflect.Field;
 import java.util.Comparator;
@@ -210,41 +213,159 @@ class TestS3kCnzEndBossGraphRewind {
         writeEnumField(sourceBoss, "routine", "INIT");
         step(harness, 1);
         writeEnumField(sourceBoss, "routine", "CHARGE");
-        writeIntField(sourceBoss, "routineTimer", 0);
+        writeIntField(sourceBoss, "routineTimer", 1);
         step(harness, 2);
 
+        step(harness, 3);
         List<ObjectInstance> sourceFields = liveBySimpleName(objectManager, "CnzEndBossFieldChild");
-        assertEquals(2, sourceFields.size(), "production CHARGE entry must allocate both field lobes");
-        Map<ObjectInstance, ObjectRefId> ids = idsFor(objectManager,
-                sourceFields.get(0), sourceFields.get(1));
-        ObjectRefId bossId = objectId(objectManager, sourceBoss);
-        Map<ObjectRefId, Integer> slots = slotsFor(objectManager, sourceBoss, ids);
-        Map<ObjectRefId, Integer> offsets = new LinkedHashMap<>();
-        Map<ObjectRefId, Integer> frames = new LinkedHashMap<>();
-        for (ObjectInstance field : sourceFields) {
-            offsets.put(ids.get(field), readIntField(field, "xOffset"));
-            frames.put(ids.get(field), readIntField(field, "frame"));
+        assertEquals(6, sourceFields.size(),
+                "loc_6E632 creates two parent lobes and the four loc_6EA02 arms create one each");
+        assertTrue(sourceFields.stream().noneMatch(ObjectInstance::publishesTouchResponseListEntryThisFrame),
+                "new field lobes return from setup before Draw_And_Touch_Sprite");
+
+        step(harness, 4);
+        for (ObjectInstance lobe : sourceFields) {
+            assertEquals((lobe.getSpawn().subtype() & 2) == 0,
+                    lobe.publishesTouchResponseListEntryThisFrame(),
+                    "loc_6EB0C consumes one additional pass for subtype bit 1");
         }
-        assertEquals(List.of(-0x0C, 0x0C), offsets.values().stream().sorted().toList(),
-                "field graph must retain the signed ChildObjDat offsets");
+
+        step(harness, 5);
+        ObjectRefId bossId = objectId(objectManager, sourceBoss);
+        Map<ObjectInstance, ObjectRefId> ids = idsFor(objectManager, sourceFields.toArray(ObjectInstance[]::new));
+        Map<ObjectRefId, Integer> slots = slotsFor(objectManager, sourceBoss, ids);
+        Map<ObjectRefId, ObjectRefId> armIds = new LinkedHashMap<>();
+        Map<ObjectRefId, Integer> frames = new LinkedHashMap<>();
+        Map<ObjectRefId, Integer> xOffsets = new LinkedHashMap<>();
+        for (ObjectInstance lobe : sourceFields) {
+            ObjectRefId id = ids.get(lobe);
+            ObjectInstance arm = (ObjectInstance) readObjectField(lobe, "arm");
+            if (arm != null) {
+                armIds.put(id, objectId(objectManager, arm));
+                assertTrue(slotOf(lobe) > slotOf(arm));
+                assertEquals(arm.getSpawn().subtype(), lobe.getSpawn().subtype());
+            }
+            xOffsets.put(id, readIntField(lobe, "xOffset"));
+            frames.put(id, readIntField(lobe, "frame"));
+            var region = ((TouchResponseProvider) lobe).getMultiTouchRegions()[0];
+            int expectedX = arm == null
+                    ? sourceBoss.getCentreX() + xOffsets.get(id)
+                    : readIntField(arm, "centreX");
+            assertEquals(expectedX, region.x());
+            assertEquals(sourceBoss.getCentreY() + 0x54, region.y());
+            assertEquals(0xAB, region.collisionFlags());
+            assertEquals(0x20, region.shieldReactionFlags());
+            assertTrue(lobe.publishesTouchResponseListEntryThisFrame());
+        }
+        assertEquals(4, armIds.size());
+        assertEquals(4, armIds.values().stream().distinct().count(),
+                "each arm owns one lobe");
+        assertEquals(List.of(-0x0C, 0, 0, 0, 0, 0x0C),
+                xOffsets.values().stream().sorted().toList());
+
+        RewindRegistry registry = registryFor(objectManager);
+        CompositeSnapshot snapshot = registry.capture();
+        objectManager.removeDynamicObject(sourceFields.getFirst());
+        registry.restore(snapshot);
+
+        CnzEndBossInstance restoredBoss = objectById(objectManager, CnzEndBossInstance.class, bossId);
+        assertSlots(objectManager, slots);
+        for (ObjectInstance sourceField : sourceFields) {
+            ObjectRefId id = ids.get(sourceField);
+            ObjectInstance restored = objectById(objectManager, id);
+            assertFresh(sourceField, restored);
+            assertFalse(restored.isDestroyed(), "restored field " + id + " remains live");
+            assertSame(restoredBoss, readObjectField(restored, "boss"));
+            assertSame(armIds.containsKey(id) ? objectById(objectManager, armIds.get(id)) : null,
+                    readObjectField(restored, "arm"));
+            assertEquals(xOffsets.get(id).intValue(), readIntField(restored, "xOffset"));
+            assertEquals(frames.get(id).intValue(), readIntField(restored, "frame"));
+        }
+        step(harness, 6);
+        assertEquals(6, liveBySimpleName(objectManager, "CnzEndBossFieldChild").size(),
+                "rewind replay must not duplicate lobe allocation");
+
+        writeIntField(restoredBoss, "routineTimer", 0);
+        step(harness, 7);
+        var retiring = liveBySimpleName(objectManager, "CnzEndBossFieldChild");
+        assertEquals(6, retiring.size());
+        assertTrue(retiring.stream().allMatch(ObjectInstance::publishesTouchResponseListEntryThisFrame),
+                "the dispatch that calls Go_Delete_Sprite still reaches Draw_And_Touch_Sprite");
+        step(harness, 8);
+        assertEquals(0, liveBySimpleName(objectManager, "CnzEndBossFieldChild").size(),
+                "the following dispatch deletes all six lobes");
+    }
+
+    @Test
+    // The final hit spawns S3kBossExplosionChild, whose frames are ROM AniRaw data.
+    @RequiresRom(SonicGame.SONIC_3K)
+    void activeArmFieldsRetireOnArmScatterAfterBossFields() throws Exception {
+        Harness harness = Harness.create();
+        ObjectManager objectManager = harness.objectManager();
+        CnzEndBossInstance boss = objectManager.createDynamicObject(
+                () -> new CnzEndBossInstance(BOSS_SPAWN));
+        writeEnumField(boss, "routine", "INIT");
+        step(harness, 1);
+        writeEnumField(boss, "routine", "CHARGE");
+        writeIntField(boss, "routineTimer", 1);
+        for (int frame = 2; frame <= 5; frame++) step(harness, frame);
+        var fields = liveBySimpleName(objectManager, "CnzEndBossFieldChild");
+        var armFields = fields.stream().filter(lobe -> readUnchecked(lobe, "arm") != null).toList();
+        assertEquals(6, fields.size());
+        assertEquals(4, armFields.size());
+        harness.services().gameState().setCurrentBossId(Sonic3kObjectIds.CNZ_END_BOSS);
+        writeIntField(boss, "hitCount", 1);
+        boss.onPlayerAttack(null, null);
+
+        step(harness, 6);
+        assertEquals(6, liveBySimpleName(objectManager, "CnzEndBossFieldChild").size());
+        step(harness, 7);
+        var surviving = liveBySimpleName(objectManager, "CnzEndBossFieldChild");
+        assertEquals(4, surviving.size());
+        assertTrue(surviving.containsAll(armFields),
+                "sub_6EC1E checks each lobe's own parent before retiring it");
+
+        writeIntField(boss, "defeatWaitTimer", 0);
+        step(harness, 8);
+        assertTrue(armFields.stream().allMatch(ObjectInstance::publishesTouchResponseListEntryThisFrame));
+        step(harness, 9);
+        assertEquals(0, liveBySimpleName(objectManager, "CnzEndBossFieldChild").size());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 3, 4, 5})
+    void chargeFieldAllocationsKeepTheOnlyAdmittedPrefixAfterRewind(int slotsAvailable)
+            throws Exception {
+        Harness harness = Harness.create();
+        ObjectManager objectManager = harness.objectManager();
+        objectManager.setRewindInPlaceRestoreEnabledForTest(false);
+        CnzEndBossInstance boss = objectManager.createDynamicObject(
+                () -> new CnzEndBossInstance(BOSS_SPAWN));
+        writeEnumField(boss, "routine", "INIT");
+        step(harness, 1);
+        writeEnumField(boss, "routine", "CHARGE");
+        writeIntField(boss, "routineTimer", 1);
+        step(harness, 2);
+        objectManager.reserveAllButNFreeSlots(slotsAvailable);
+
+        step(harness, 3);
+        List<ObjectInstance> admitted = liveBySimpleName(objectManager, "CnzEndBossFieldChild");
+        assertEquals(slotsAvailable, admitted.size());
+        var ordered = admitted.stream().sorted(Comparator.comparingInt(
+                TestS3kCnzEndBossGraphRewind::slotOf)).toList();
+        assertEquals(List.of(0, 2, 0, 2, 4, 6).subList(0, slotsAvailable),
+                ordered.stream().map(lobe -> lobe.getSpawn().subtype()).toList(),
+                "CreateChild1_Normal visits the two boss lobes before the four arm allocations");
 
         RewindRegistry registry = registryFor(objectManager);
         CompositeSnapshot snapshot = registry.capture();
         registry.restore(snapshot);
-
-        CnzEndBossInstance restoredBoss = objectById(
-                objectManager, CnzEndBossInstance.class, bossId);
-        assertSlots(objectManager, slots);
-        for (ObjectInstance sourceField : sourceFields) {
-            ObjectRefId id = ids.get(sourceField);
-            ObjectInstance restoredField = objectById(objectManager, id);
-            assertFresh(sourceField, restoredField);
-            assertFalse(restoredField.isDestroyed(), "restored field " + id + " must remain live");
-            assertSame(restoredBoss, readObjectField(restoredField, "boss"));
-            assertEquals(offsets.get(id).intValue(), readIntField(restoredField, "xOffset"));
-            assertEquals(frames.get(id).intValue(), readIntField(restoredField, "frame"));
-        }
-        assertEquals(2, liveBySimpleName(objectManager, "CnzEndBossFieldChild").size());
+        assertEquals(slotsAvailable, liveBySimpleName(objectManager, "CnzEndBossFieldChild").size(),
+                "missing roles stay absent after reconstruction");
+        step(harness, 4);
+        step(harness, 5);
+        assertEquals(slotsAvailable, liveBySimpleName(objectManager, "CnzEndBossFieldChild").size(),
+                "only the first field dispatch attempts allocation");
     }
 
     @Test

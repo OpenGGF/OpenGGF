@@ -8,9 +8,11 @@ import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
+import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
 import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.objects.S3kInLevelTitleCardElementObjectInstance;
 import com.openggf.game.sonic3k.objects.S3kResultsScreenObjectInstance;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.resources.S3kKosDecompressionSnapshot;
@@ -67,11 +69,35 @@ class TestS3kMgzLbzCarriedResultsTitleOwnership {
                                 Sonic3kConstants.ARTTILE_MGZ_SPIKER),
                         new KosParent(Sonic3kConstants.ART_KOSM_MGZ_MANTIS_ADDR,
                                 Sonic3kConstants.ARTTILE_MGZ_MANTIS)),
-                30,
-                3,
+                0,
+                0,
                 false);
 
         verifyCarriedResultsLifecycle(route);
+    }
+
+    @Test
+    void mgzClearsTheSourceSwitchesWhenThePreparedActReloadCommits() {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(Sonic3kZoneIds.ZONE_MGZ, 0).build();
+        var level = GameServices.level();
+        var sourceObjects = level.getObjectManager();
+        Sonic3kLevelTriggerManager.setBit(0xB, 0);
+        Sonic3kLevelTriggerManager.setBit(0xF, 7);
+        int[] sourceSwitches = Sonic3kLevelTriggerManager.snapshot().triggers();
+
+        armProductionTransition(Sonic3kZoneIds.ZONE_MGZ);
+        fixture.stepFrame(false, false, false, false, false);
+        assertEquals(0, level.getCurrentAct(), "the result flag only starts preparing the target");
+        assertArrayEquals(sourceSwitches, Sonic3kLevelTriggerManager.snapshot().triggers(),
+                "the source keeps its switches while the target art is pending");
+
+        for (int pass = 0; level.getCurrentAct() == 0 && pass < 600; pass++) {
+            fixture.stepFrame(false, false, false, false, false);
+        }
+        assertEquals(1, level.getCurrentAct(), "the zone event commits the actual Act 2 load");
+        assertNotSame(sourceObjects, level.getObjectManager());
+        assertArrayEquals(new int[sourceSwitches.length], Sonic3kLevelTriggerManager.snapshot().triggers(),
+                "MGZ1BGE_Transition runs Clear_Switches before Act 2 placement");
     }
 
     @Test
@@ -305,6 +331,9 @@ class TestS3kMgzLbzCarriedResultsTitleOwnership {
             assertEquals(0x04A0, GameServices.camera().getMaxXTarget() & 0xFFFF);
             assertFalse(lbz.isPostTitleAct2SizeChangeActiveForTest());
         }
+        boolean usesNativeTitleChildren = route.zone() == Sonic3kZoneIds.ZONE_MGZ;
+        int lastChildRetirement = -1;
+        int largestNativeTitleGraph = 0;
         int titleFrames = 0;
         int observedResetDispatches = 0;
         int observedExitDelayDispatches = 0;
@@ -313,7 +342,23 @@ class TestS3kMgzLbzCarriedResultsTitleOwnership {
         var previousTitleState = title.capture();
         while (!title.isComplete() && titleFrames++ < 2_000) {
             boolean sizeWorkersActive = lbz != null && lbz.isPostTitleAct2SizeChangeActiveForTest();
+            int previousChildren = targetObjects.activeObjectsOfType(
+                    S3kInLevelTitleCardElementObjectInstance.class).size();
             fixture.stepFrame(false, false, false, false, false);
+            var nativeChildren = targetObjects.activeObjectsOfType(
+                    S3kInLevelTitleCardElementObjectInstance.class);
+            largestNativeTitleGraph = Math.max(largestNativeTitleGraph, nativeChildren.size());
+            if (usesNativeTitleChildren) {
+                for (var child : nativeChildren) {
+                    assertTrue(child.getSlotIndex() > results.getSlotIndex(),
+                            "Obj_TitleCardCreate allocates after the retained results slot");
+                }
+                if (previousChildren > 0 && nativeChildren.isEmpty()) {
+                    lastChildRetirement = titleFrames;
+                    assertFalse(title.isComplete(), "title parent has already polled before its last child retires");
+                    assertFalse(GameServices.gameState().isEndOfLevelFlag());
+                }
+            }
             var currentTitleState = title.capture();
             if (lbz != null && !sizeWorkersActive && lbz.isPostTitleAct2SizeChangeActiveForTest()) {
                 assertArrayEquals(new int[]{0x4000, 0x4000, 0x8000},
@@ -356,8 +401,16 @@ class TestS3kMgzLbzCarriedResultsTitleOwnership {
                 "the carried title owner must publish exactly one display-time gamestate reset");
         assertEquals(route.expectedExitDispatches(), observedExitDelayDispatches,
                 "the title owner must execute every route-owned exit delay dispatch before COMPLETE");
-        assertTrue(title.ownsHeldLevelCounter(),
-                "the carried title must retain reset/countdown timing ownership through COMPLETE");
+        if (usesNativeTitleChildren) {
+            assertEquals(4, largestNativeTitleGraph, "all four title children occupy real SST slots");
+            assertEquals(lastChildRetirement + 1, titleFrames,
+                    "the parent retires on the first poll after the last child");
+            assertTrue(GameServices.gameState().isEndOfLevelFlag());
+            assertFalse(title.ownsHeldLevelCounter(), "the real object pass owns the MGZ title");
+        } else {
+            assertTrue(title.ownsHeldLevelCounter(),
+                    "the carried title must retain reset/countdown timing ownership through COMPLETE");
+        }
         assertExactParentOccurrences(timing, route.enemyParents(), 1,
                 "the provider pump after COMPLETE admits the exact target enemy batch once");
 

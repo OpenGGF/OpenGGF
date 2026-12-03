@@ -11,6 +11,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.*;
 import com.openggf.level.resources.PlcParser;
 import com.openggf.physics.SwingMotion;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
@@ -22,7 +23,9 @@ public final class LrzAutoscrollObjectInstance extends AbstractObjectInstance
     private final PlayerControlOwners visualControlOwners = new PlayerControlOwners();
 
     @Override public void releasePlayersForVisualDirection() {
-        for (var player : visualControlOwners.players()) player.setControlLocked(false);
+        for (var player : visualControlOwners.players()) {
+            applyPlayerLock(player, false);
+        }
         visualControlOwners.clear();
     }
 
@@ -33,6 +36,7 @@ public final class LrzAutoscrollObjectInstance extends AbstractObjectInstance
     private int code = 0x78F50, timer, routine, subtype, dx, dy, savedX, savedY;
     private int art, priority, width, height, collision;
     private boolean visible, displayed, renderOnScreen, nativeStatus7, pendingDelete, swingDown, impact, flicker;
+    private boolean publishedTouch;
     private long flashArt = -1, debrisArt = -1, missileArt = -1;
     private transient S3kRawAnimation raw;
 
@@ -60,6 +64,7 @@ public final class LrzAutoscrollObjectInstance extends AbstractObjectInstance
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         visible = false;
+        publishedTouch = false;
         if (pendingDelete) {
             ObjectLifetimeOps.expireDynamic(this);
             return;
@@ -207,8 +212,11 @@ public final class LrzAutoscrollObjectInstance extends AbstractObjectInstance
                 parent = null;
             }
             case 0x79266 -> {
-                if (expired())
+                if (expired()) {
                     goDelete();
+                } else {
+                    publishedTouch = true;
+                }
             }
             case 0x79278 -> {
                 attributes(0x795E4);
@@ -232,6 +240,9 @@ public final class LrzAutoscrollObjectInstance extends AbstractObjectInstance
                     // independent. Unlike the unused ROM word, retain no dead Java owner.
                     parent = null;
                 }
+                // The callback can change the code, but loc_79304 still reaches Draw_And_Touch_Sprite
+                // on this pass (sonic3k.asm:161275-161291).
+                publishedTouch = true;
                 draw();
             }
             case 0x79334 -> {
@@ -397,14 +408,29 @@ public final class LrzAutoscrollObjectInstance extends AbstractObjectInstance
     private void lockPlayers(boolean locked) {
         for (var player : services().playerQuery().playersFor(
                      ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED))
-            if (player instanceof com.openggf.sprites.playable.AbstractPlayableSprite sprite) {
+            if (player instanceof AbstractPlayableSprite sprite) {
                 if (locked) visualControlOwners.add(sprite);
                 else visualControlOwners.remove(sprite);
-                sprite.setControlLocked(locked);
-                if (locked)
-                    sprite.clearLogicalInputState();
+                applyPlayerLock(sprite, locked);
             }
     }
+
+    private static void applyPlayerLock(AbstractPlayableSprite player, boolean locked) {
+        // loc_78F82 (sonic3k.asm:160993-160998) sets signed locks and clears
+        // both logical words. loc_78FAE (sonic3k.asm:161009-161014) releases the locks.
+        player.setControlLocked(locked);
+        if (locked) {
+            player.clearLogicalInputState();
+        }
+        var cpu = player.getCpuController();
+        if (cpu != null) {
+            cpu.setController2SignedLocked(locked);
+            if (locked) {
+                cpu.clearController2LogicalLatch();
+            }
+        }
+    }
+
     private void goDelete() {
         // Go_Delete_Sprite installs Delete_Current_Sprite: no later dispatch reads
         // parent3. Drop that unused Java link during the native one-frame retirement.
@@ -535,6 +561,13 @@ public final class LrzAutoscrollObjectInstance extends AbstractObjectInstance
     public int getOnScreenHalfHeight() {
         return height;
     }
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // loc_791FE draws the falling missile, and loc_7921A only prepares its impact
+        // collision byte. loc_79266 enrolls it on the subsequent update (sonic3k.asm:161206-161240).
+        return publishedTouch;
+    }
+
     @Override
     public int getCollisionFlags() {
         return collision;

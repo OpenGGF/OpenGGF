@@ -7,7 +7,10 @@ import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.rewind.RewindSnapshotDiff;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.objects.PachinkoItemOrbObjectInstance;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.rings.RingManager;
 import com.openggf.level.rings.RingSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -22,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Independent component boundary, not a reproduction or attribution of Pachinko row 122.
  * The fixture's ROM placement enters real attraction and its real SST allocator.
- * Only the RingManager touch and owner-update phases are dispatched; no full-frame claim.
+ * The cases dispatch the touch and object-owner phases without advancing a full frame.
  * Additional controls restore the real pending world, without snapshot hydration,
  * private ring writes, assigned slot, timer or RNG input.
  *
@@ -68,6 +71,51 @@ class TestS3kAttractedRingAwardPhase {
                         "sparkle retains the same naturally allocated SST"),
                 () -> assertEquals(1, after[0].sparkleStartFrame()),
                 () -> assertControlOne(player));
+    }
+
+    @Test
+    void earlierItemOrbPreemptsTheRetainedRingTouch() {
+        var component = component();
+        var level = GameServices.level();
+        var objects = level.getObjectManager();
+        var placement = component.placement();
+        var player = component.player();
+        var rings = component.rings();
+        GameServices.camera().setY((short) Math.max(0, placement.y() - 0x60));
+        GameServices.parallax().initZone(level.getCurrentZone(), level.getCurrentAct(),
+                GameServices.camera().getX(), GameServices.camera().getY());
+        var orb = new PachinkoItemOrbObjectInstance(
+                new ObjectSpawn(placement.x(), placement.y(),
+                        Sonic3kObjectIds.PACHINKO_ITEM_ORB, 0, 0, false, 0));
+        objects.addDynamicObject(orb);
+        var attracted = allocateThroughAttraction(component);
+        assertTrue(orb.getSlotIndex() < attracted.objectSlotIndex());
+
+        level.prepareTouchResponseSnapshots();
+        level.updateObjectPositionsPostPhysicsWithoutTouches(null, false);
+        level.prepareTouchResponseSnapshots();
+        var beforeTouch = component.registry().capture();
+        level.applyTouchResponses(player);
+        assertFalse(rings.capture().attractedRings()[0].collected(),
+                "Touch_Loop stops on the earlier overlapping item orb");
+        var afterOrbTouch = component.registry().capture();
+
+        orb.setDestroyed(true);
+        level.updateObjectPositionsPostPhysicsWithoutTouches(null, false);
+        level.prepareTouchResponseSnapshots();
+        level.applyTouchResponses(player);
+        assertTrue(rings.capture().attractedRings()[0].collected(),
+                "the next retained list lets the overlapping ring accept touch");
+
+        objects.setRewindInPlaceRestoreEnabledForTest(false);
+        component.registry().restore(beforeTouch);
+        assertWorld(beforeTouch, component.registry().capture());
+        assertNotSame(orb, objects.activeObjectsOfType(PachinkoItemOrbObjectInstance.class).getFirst());
+
+        level.applyTouchResponses(player);
+        assertFalse(rings.capture().attractedRings()[0].collected(),
+                "the earlier orb must win again using the restored touch order");
+        assertWorld(afterOrbTouch, component.registry().capture());
     }
 
     @Test

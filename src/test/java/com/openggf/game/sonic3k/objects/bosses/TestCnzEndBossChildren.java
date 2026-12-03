@@ -74,6 +74,12 @@ class TestCnzEndBossChildren {
         left.setServices(services);
         right.setServices(services);
 
+        for (int frame : new int[] {0xFFFE, 0xFFFF}) {
+            left.update(frame, null);
+            right.update(frame, null);
+        }
+
+        assertEquals(List.of(), services.playedSfx, "the setup dispatches play no continuous sound");
         for (int frame : new int[] {0, 1, 15, 16}) {
             left.update(frame, null);
             right.update(frame, null);
@@ -417,6 +423,8 @@ class TestCnzEndBossChildren {
         arm.setServices(new StubObjectServices());
         setBossRoutine(boss, CnzEndBossInstance.Routine.CHARGE);
 
+        arm.update(0, null);
+        assertEquals(1, arm.frameForTest(), "loc_6E9C0 starts spin without advancing the animation");
         int[] expected = {3, 1, 3, 1, 1, 1, 1, 1, 3};
         for (int frame : expected) {
             arm.update(0, null);

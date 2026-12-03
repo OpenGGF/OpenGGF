@@ -1,5 +1,18 @@
 # S3K Lava Reef Act 2 coverage matrix
 
+Rock side breaks (2026-12-02). Knuckles leaves active glide when a rock
+breaks on side contact. The focused witness checks that the rock restores
+the incoming speed, chooses the falling direction and preserves the current
+mapping and collision radius. The powered Knuckles replay follows the falling
+animation and movement through the next bonus-room request.
+
+Retained title timing (2026-12-02). The Act 1 results object survives the
+seamless reload and becomes the Act 2 title card. The powered Knuckles replay
+verifies that the rings survive the results exit and reset on the title card's
+movement gate. `TestFbzRomWorldPositionContract` checks that the screen-space
+owner receives explicit timing without a coordinate offset. The matched AIZ
+and FBZ offset checks exercise the ordinary transition path.
+
 Title-owned enemy-art batch (2026-11-07): the [LRZ submission audit](../../audits/2026-11-07-lrz-enemy-art-submission.md)
 records the missing native Fireworm-segments/Iwamodoki/Toxomister recipe for both
 acts. `TestLrzEnemyKosOwner` proves admission, ROM order/destinations, completion
@@ -1857,6 +1870,22 @@ preparation permits source and pure-unit work only; its gameplay driver and
 all historical passive observation packages remain disabled.
 
 
+## Resident resources at the seamless handoff — 2026-12-02
+
+`loc_56BD2` (sonic3k.asm:115320-115339) submits the secondary chunks
+to `Chunk_table+$180` and blocks to `Block_table+$128` before the art
+module. The background event claims the direct writes while Act 1's
+layout is live. `loc_56CAA` (sonic3k.asm:115393-115406) then loads the
+Act 2 layout and solids while keeping the resident enemy art.
+`TestS3kLrzSeamlessActChangeHeadless` checks the ordered direct entries
+and the reload's module submissions through the following dispatch.
+
+The same reload preserves the results and end-sign flags. The
+headless witness sets the live results flag before the handoff and
+checks it after the reload. The powered Knuckles segment keeps its
+ending pose through the rebase and reaches the later results-to-title
+handoff.
+
 ## Incoming crusher timer causal correction — 2026-10-29
 
 The [Act1 timer record](s3k-lrz-act1.md#native-crusher-timer-first-dispatch--2026-10-29)
@@ -1897,3 +1926,11 @@ animation byte `$09` from CD or Sonic 1. It checks scatter on CD's full timed
 spin-dash release and the six direction changes needed to shake off the gas
 with Sonic 1. This is object coverage. A full donor route through the corridor
 remains open.
+
+## Shared hazard dispatch (2026-12-02)
+
+The [Act 1 dispatch record](s3k-lrz-act1.md#native-hazard-dispatch-2026-12-02)
+covers the shared Toxomister, fireball launcher and Fireworm implementations.
+The focused selection exercises their dispatch or contact through the nearby
+object, route and rewind tests. The R7 route witnesses start in Act 1.
+Act 2 cold-route breadth, viewport coverage and native visuals remain open.

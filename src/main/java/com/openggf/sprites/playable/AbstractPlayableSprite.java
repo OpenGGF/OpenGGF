@@ -902,7 +902,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 this.forceInputRight = false;
                 this.forcedInputMask = 0;
                 this.forcedAnimationId = -1;
-                this.controlLocked = false;
+                writeControlLocked(false, false);
                 this.hasQueuedControlLockedState = false;
                 this.queuedControlLocked = false;
                 this.hasQueuedForceInputRightState = false;
@@ -1323,7 +1323,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 // subclasses without a captured payload): see restoreSubclassRewindState()
                 // Javadoc for the null contract subclasses must honor.
                 restoreSubclassRewindState(extra.subclassExtra());
-                PlayableEngineRewindExtra.restoreMovement(this, s.objectSubclassExtra());
+                PlayableEngineRewindExtra.restore(this, s.objectSubclassExtra());
                 instaShieldObject = PendingInstaShieldRewindExtra.restore(PlayableEngineRewindExtra.pending(s.objectSubclassExtra()),
                         instaShieldObject, instaShieldRegistered, powerUpSpawner != null
                                 ? () -> instaShieldObject = powerUpSpawner.createInstaShield(this) : null);
@@ -2840,13 +2840,13 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 PlayableNativeActorState.tickInvincibilityDisplayTimer(this);
         }
 
-        public void tickStatus() {
+        public void tickStatus() { tickStatus(null); }
+
+        void tickStatus(com.openggf.game.internal.OrdinarySuperControl ordinarySuperControl) {
                 refreshRuntimeBoundStateIfNeeded();
                 tickInvulnerabilityDisplayTimer();
-                if (!(getSuperStateController() instanceof
-                        com.openggf.game.internal.NativeSuperStateBeforeAnimation)) {
-                        tickInvincibilityDisplayTimer();
-                }
+                if (ordinarySuperControl == null && !(getSuperStateController() instanceof
+                        com.openggf.game.internal.NativeSuperStateBeforeAnimation)) tickInvincibilityDisplayTimer();
                 if (springingFrames > 0) {
                         springingFrames--;
                         if (springingFrames == 0) {
@@ -2857,7 +2857,9 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 // SpriteManager at the ROM Sonic_Display point.
 
                 // Update Super Sonic state (ring drain, palette cycling, transformation)
-                if (controller != null && controller.getSuperState() != null
+                if (ordinarySuperControl != null) {
+                        ordinarySuperControl.updateAfterControl();
+                } else if (controller != null && controller.getSuperState() != null
                         && !(controller.getSuperState() instanceof
                                 com.openggf.game.internal.NativeSuperStateBeforeAnimation)) {
                         controller.getSuperState().update();
@@ -3157,9 +3159,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 // routine 4 (hurt) with routine 6 (dead). These are exclusive
                 // dispatch states, so hurt gravity must not survive the kill.
                 setHurt(false);
-                // Lock camera when dying - prevent following the falling corpse
-                // Only freeze camera for the main player, not for CPU sidekick
-                if (!cpuControlled) {
+                // Some player routines lock scrolling only when dispatching the corpse.
+                if (!cpuControlled && !PlayerStageHooks.locksCameraOnDeadPlayerDispatch(this)) {
                         currentCamera().setFrozen(true);
                 }
                 // The kill routine preserves the post-hit invulnerability timer;
@@ -3298,9 +3299,10 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return controlLocked;
         }
 
-        public void setControlLocked(boolean controlLocked) {
-                this.controlLocked = controlLocked;
-        }
+        /** The sprite owns its lock; only {@code copyLocked} freezes the native hardware-to-logical copy. */
+        void writeControlLocked(boolean locked, boolean copyLocked) { controlLocked = locked; controller.restoreControllerCopyLock(copyLocked); }
+
+        public void setControlLocked(boolean controlLocked) { writeControlLocked(controlLocked, false); }
 
         /**
          * Queues a Control_Locked state change for the next playable frame.
@@ -3328,7 +3330,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          */
         public void applyQueuedControlStateForFrameStart() {
                 if (hasQueuedControlLockedState) {
-                        this.controlLocked = queuedControlLocked;
+                        writeControlLocked(queuedControlLocked, false);
                         hasQueuedControlLockedState = false;
                 }
                 if (hasQueuedForceInputRightState) {
@@ -3785,8 +3787,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 PlayerMovementRules movementRules = playerMovementRulesOrNull();
                 if (isControlLocked()
                                 && getForcedInputMask() == 0
-                                && movementRules != null
-                                && movementRules.controlLockLatchesLogicalInput()) {
+                                && (controller.retainsLockedControllerInput()
+                                    || movementRules != null && movementRules.controlLockLatchesLogicalInput())) {
                         return;
                 }
                 if (hurt
@@ -4282,7 +4284,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 debugMode = !debugMode;
                 // Reset ALL interaction states when entering or leaving debug mode
                 // This prevents getting stuck on LauncherSprings or in other locked states
-                controlLocked = false;
+                writeControlLocked(false, false);
                 pinballMode = false;
                 pinballSpeedLock = false;
                 objectControlled = false;

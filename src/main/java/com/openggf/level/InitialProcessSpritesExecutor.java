@@ -3,6 +3,7 @@ package com.openggf.level;
 import com.openggf.camera.Camera;
 import com.openggf.game.GameModule;
 import com.openggf.game.ZoneFeatureProvider;
+import com.openggf.game.internal.InitialLevelControllerPriming;
 import com.openggf.level.animation.AnimatedPatternManager;
 import com.openggf.level.animation.InitialLevelAnimationPass;
 import com.openggf.level.objects.InitialObjectDispatchScope;
@@ -23,9 +24,10 @@ final class InitialProcessSpritesExecutor {
             Camera camera,
             ZoneFeatureProvider zoneFeatureProvider,
             AnimatedPatternManager animatedPatternManager,
-            int frameCounter) {
+            int frameCounter,
+            Runnable primeControllerPoll) {
         executeObjectsOnly(gameModule, spriteManager, objectManager, camera,
-                zoneFeatureProvider, animatedPatternManager, frameCounter).finishImmediately();
+                zoneFeatureProvider, animatedPatternManager, frameCounter, primeControllerPoll).finishImmediately();
     }
 
     /** Executes and closes the real initial object walk; its animation remains uncommitted. */
@@ -36,7 +38,8 @@ final class InitialProcessSpritesExecutor {
             Camera camera,
             ZoneFeatureProvider zoneFeatureProvider,
             AnimatedPatternManager animatedPatternManager,
-            int frameCounter) {
+            int frameCounter,
+            Runnable primeControllerPoll) {
         var original = ObjectManagerInternalAccess.captureInitialDispatch(objectManager);
         // Optional game/profile ownership: S3K Level/loc_6310 deforms the
         // initial scene before its loc_6468 player/object setup walk. This
@@ -64,7 +67,7 @@ final class InitialProcessSpritesExecutor {
             if (animatedPatternManager instanceof InitialLevelAnimationPass initialAnimation) {
                 initialAnimation.runInitialLevelAnimationPass();
             }
-        });
+        }, profile instanceof InitialLevelControllerPriming ? primeControllerPoll : () -> { });
     }
 
     /** No dispatch scope survives here; only its world/incarnation reservation is retained. */
@@ -72,11 +75,13 @@ final class InitialProcessSpritesExecutor {
         private enum State { NEW, PREPARING, PREPARED, CONSUMED }
         private final Runnable requireCurrent;
         private final Runnable animation;
+        private final Runnable enterLevelLoop;
         private State state = State.NEW;
 
-        private PresentationTail(Runnable requireCurrent, Runnable animation) {
+        private PresentationTail(Runnable requireCurrent, Runnable animation, Runnable enterLevelLoop) {
             this.requireCurrent = requireCurrent;
             this.animation = animation;
+            this.enterLevelLoop = enterLevelLoop;
         }
 
         void prepare(Runnable cpuSpriteTable) {
@@ -101,6 +106,9 @@ final class InitialProcessSpritesExecutor {
             state = State.CONSUMED;
             animation.run();
             requireCurrent.run();
+            // Level loc_64DC (sonic3k.asm:7906-7914) marks all seven non-Start
+            // buttons held in both pads before the first LevelLoop poll.
+            enterLevelLoop.run();
         }
     }
 

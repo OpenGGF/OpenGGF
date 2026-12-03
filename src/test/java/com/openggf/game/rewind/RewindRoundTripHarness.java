@@ -99,6 +99,12 @@ public final class RewindRoundTripHarness {
             new ObjectSpawn(0x100, 0x100, 1, 0, 0, false, 0);
 
     private static final Map<String, String> GRAPH_COVERED_ISOLATED_PROBE_CLASSES = Map.ofEntries(
+            Map.entry("com.openggf.game.sonic3k.objects.HczMinibossEndSignControl",
+                    "com.openggf.game.sonic3k.objects.TestHczMinibossRocketTouchRewind"),
+            Map.entry("com.openggf.game.sonic3k.objects.HczMinibossEndSignControl$PostResultsControl",
+                    "com.openggf.game.sonic3k.objects.TestHczMinibossRocketTouchRewind"),
+            Map.entry("com.openggf.game.sonic3k.objects.HczMinibossInstance$DefeatExplosion",
+                    "com.openggf.game.sonic3k.objects.TestHczMinibossRocketTouchRewind"),
             Map.entry("com.openggf.game.sonic3k.objects.MhzSwingVineObjectInstance$Segment",
                     "com.openggf.game.sonic3k.objects.TestMhzSwingVineObjectInstance"),
             Map.entry("com.openggf.game.sonic3k.objects.MhzSwingVineObjectInstance$Handle",
@@ -674,9 +680,6 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$RobotnikHeadChild",
                     "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance"),
             Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$TailsCpuReleaseChild",
-                    "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance"),
-            Map.entry(
                     "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$TopAttachmentChild",
                     "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance"),
             Map.entry(
@@ -694,6 +697,9 @@ public final class RewindRoundTripHarness {
             Map.entry(
                     "com.openggf.game.sonic3k.objects.MhzMinibossEscapeShardInstance",
                     "com.openggf.game.sonic3k.objects.TestMhzMinibossEscapeShardGraphRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.S3kNativeP2LockInstance",
+                    "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1GraphRewind"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.GumballMachineObjectInstance$GumballSpringChild",
                     "TestS3kBadnikChildGraphRewind"),

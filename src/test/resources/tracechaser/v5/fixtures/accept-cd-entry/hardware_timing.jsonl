@@ -1,3 +1,4 @@
 {"boundary":"disc_data_ready","event":"hardware_work_completed","kind":"disc_work","ordinal":0,"raw_frame":15,"submission_fingerprint":"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}
 {"boundary":"disc_program_entry","event":"hardware_work_completed","kind":"disc_work","ordinal":1,"raw_frame":15,"submission_fingerprint":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
 {"boundary":"disc_program_entry","event":"hardware_work_completed","kind":"disc_work","ordinal":2,"raw_frame":84,"submission_fingerprint":"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+{"event":"stage_load_interrupt_count","load_fingerprint":"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","ordinal":0,"raw_frame":84,"routine_zero_count":0}

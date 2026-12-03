@@ -9,6 +9,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.CnzCannonInstance;
 import com.openggf.game.sonic3k.objects.CnzCylinderInstance;
+import com.openggf.game.sonic3k.objects.Sonic3kInvisibleBlockObjectInstance;
 import com.openggf.game.sonic3k.objects.CorkFloorObjectInstance;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.ObjectManager;
@@ -499,6 +500,45 @@ public class TestS3kCnzDirectedTraversalHeadless {
     }
 
     @Test
+    void cnzInvisibleBlockSeparatesCylinderHeldTailsButRejectsBit7Control() throws Exception {
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_CNZ, 1)
+                .build();
+        fixture.camera().setX((short) 0x13CE);
+        fixture.camera().setY((short) 0x0ACC);
+        AbstractPlayableSprite sidekick = ensureCnzSidekick();
+        sidekick.setCentreX((short) 0x14B6);
+        sidekick.setCentreY((short) 0x0B30);
+        sidekick.setAir(false);
+        sidekick.setRenderFlagOnScreen(true);
+        sidekick.setPushing(false);
+        sidekick.setXSpeed((short) 0);
+        sidekick.setYSpeed((short) 0);
+        sidekick.setGSpeed((short) 0);
+        ObjectControlState.nativeBit7FullControl().applyTo(sidekick);
+
+        var level = GameServices.level();
+        var blockSpawn = level.getCurrentLevel().getObjects().stream()
+                .filter(spawn -> spawn.objectId() == 0x28 && spawn.x() == 0x14D0 && spawn.y() == 0x0B08)
+                .findFirst().orElseThrow();
+        var manager = level.getObjectManager();
+        var block = manager.createDynamicObject(() ->
+                new Sonic3kInvisibleBlockObjectInstance(blockSpawn));
+        block.snapshotPreUpdatePosition();
+        manager.processImmediateInlineSolidCheckpoint(block, fixture.sprite(), List.of(sidekick));
+        assertEquals(0x14B6, sidekick.getCentreX() & 0xFFFF);
+        assertFalse(sidekick.getPushing(), "loc_1DFFE rejects an object-control byte with bit 7 set");
+
+        ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(sidekick);
+        manager.processImmediateInlineSolidCheckpoint(block, fixture.sprite(), List.of(sidekick));
+        assertEquals(0x14B5, sidekick.getCentreX() & 0xFFFF,
+                "loc_1E06E separates the held sidekick against the invisible block");
+        assertTrue(sidekick.getPushing());
+        assertTrue(sidekick.isObjectControlled());
+        assertFalse(sidekick.getAir());
+    }
+
+    @Test
     void cnzCylinderUsesRomRenderHeightForBottomEdgeSidekickSolidPass() throws Exception {
         HeadlessTestFixture fixture = HeadlessTestFixture.builder()
                 .withZoneAndAct(Sonic3kZoneIds.ZONE_CNZ, 0)
@@ -777,6 +817,30 @@ public class TestS3kCnzDirectedTraversalHeadless {
         assertEquals(0, sidekick.getGSpeed());
         assertEquals(0, sidekick.getCentreY() & 0xFFFF,
                 "offscreen P2 recapture skips SolidObjectFull_1P and must preserve the CPU marker Y");
+    }
+
+    @Test
+    void cnzCylinderRangeRetirementLeavesNativeSidekickCaptureOnTheSamePass() {
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_CNZ, 0)
+                .build();
+        AbstractPlayableSprite sidekick = ensureCnzSidekick();
+        prepareRiderForCylinderStanding(sidekick, 0x38C0, 0x0800);
+        ObjectManager objectManager = GameServices.level().getObjectManager();
+        CnzCylinderInstance cylinder = new CnzCylinderInstance(new ObjectSpawn(
+                0x38C0, 0x0800, Sonic3kObjectIds.CNZ_CYLINDER, 0x01, 0, false, 0));
+        objectManager.addDynamicObject(cylinder);
+        cylinder.onSolidContact(sidekick, new SolidContact(true, false, false, true, false), 0);
+
+        sidekick.setRenderFlagOnScreen(false);
+        sidekick.setAir(true);
+        fixture.camera().setX((short) 0x3A00);
+        objectManager.update(0x3A00, fixture.sprite(), List.of(sidekick), 1);
+
+        assertFalse(objectManager.getActiveObjects().contains(cylinder));
+        assertTrue(sidekick.isObjectControlled(), "range deletion preserves the P2 capture from sub_324C0");
+        assertTrue(sidekick.isObjectControlAllowsCpu());
+        assertFalse(sidekick.getAir());
     }
 
     @Test

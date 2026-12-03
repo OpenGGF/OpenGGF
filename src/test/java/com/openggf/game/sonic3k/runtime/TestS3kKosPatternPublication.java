@@ -1,10 +1,14 @@
 package com.openggf.game.sonic3k.runtime;
 
+import com.openggf.camera.Camera;
 import com.openggf.game.GameServices;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.MhzMinibossInstance;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.timing.HardwareServiceBoundary;
 import com.openggf.game.timing.HardwareTimingService;
 import com.openggf.level.objects.ObjectServices;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.resources.KosinskiModuleQueue;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.TestEnvironment;
@@ -18,6 +22,49 @@ import static org.mockito.Mockito.*;
 /** Native Process_Kos_Module_Queue waits for the actual direct FIFO, not a host frame. */
 @RequiresRom(SonicGame.SONIC_3K)
 class TestS3kKosPatternPublication {
+    @Test void mushroomHillMinibossSubmitsBodyThenLogOnItsInitialDispatch() throws Exception {
+        Rig rig = new Rig();
+        when(rig.services.camera()).thenReturn(new Camera());
+        var miniboss = new MhzMinibossInstance(new ObjectSpawn(
+                0, 0, Sonic3kObjectIds.MHZ_MINIBOSS, 0, 0, false, 0));
+        miniboss.setServices(rig.services);
+
+        assertTrue(rig.physical.isIdle());
+        miniboss.update(0, null);
+        var submitted = rig.physical.capture().archives();
+        assertEquals(java.util.List.of(0x1680CA, 0x16908C), submitted.stream()
+                .map(KosinskiModuleQueue.ArchiveState::archiveAddress).toList());
+        assertEquals(java.util.List.of(0x75A0, 0x93E0), submitted.stream()
+                .map(KosinskiModuleQueue.ArchiveState::destinationVramBytes).toList());
+        assertEquals(2, rig.timing.pendingHandles().size());
+        miniboss.update(1, null);
+        assertEquals(submitted, rig.physical.capture().archives());
+
+        rig.bindRecordingSink();
+        rig.drain();
+        assertTrue(rig.timing.pendingHandles().isEmpty());
+        assertEquals(0, rig.writes);
+        rig.coordinator.publishPatternModuleDma();
+        rig.expected(0x1680CA, 0x03AD);
+        rig.expected(0x16908C, 0x049F);
+    }
+
+    @Test void mushroomHillMinibossSurfacesRejectedArtAdmission() throws Exception {
+        Rig rig = new Rig();
+        when(rig.services.camera()).thenReturn(new Camera());
+        for (int index = 0; index < KosinskiModuleQueue.CAPACITY; index++) {
+            assertTrue(rig.physical.enqueue(rig.rom, 0x1680CA, index * 32));
+        }
+        var miniboss = new MhzMinibossInstance(new ObjectSpawn(
+                0, 0, Sonic3kObjectIds.MHZ_MINIBOSS, 0, 0, false, 0));
+        miniboss.setServices(rig.services);
+
+        var failure = assertThrows(IllegalStateException.class, () -> miniboss.update(0, null));
+        assertTrue(failure.getMessage().contains("FIFO rejected ROM source $1680ca"));
+        assertEquals(KosinskiModuleQueue.CAPACITY, rig.physical.queuedArchiveCount());
+        assertTrue(rig.timing.pendingHandles().isEmpty(), "rejection creates no logical admission");
+    }
+
     @Test void residentArtCannotCompleteWhileItsNativeDirectChildHasNotBeenServiced() throws Exception {
         com.openggf.game.session.SessionManager.clear();
         TestEnvironment.activeGameplayMode();

@@ -194,7 +194,7 @@ class TestTraceReplayStartPositionPolicy {
     }
 
     @Test
-    void s3kMovingSidekickDuckToWalkCanHoldOnlyItsAnimateDispatch() throws Exception {
+    void s3kCompleteRowDispatchesSidekickWalkEvenWhenItsMappingRepeats() throws Exception {
         TraceData trace = TraceData.load(Path.of("src/test/resources/traces/s3k/cnz_completerun"));
         TraceFrame previous = trace.getFrame(30485);
         TraceFrame current = trace.getFrame(30486);
@@ -203,14 +203,18 @@ class TestTraceReplayStartPositionPolicy {
 
         assertFalse(trace.getEventsForFrame(current.frame()).stream()
                 .anyMatch(TraceEvent.TailsCpuNormalStep.class::isInstance),
-                "The native hooks-off fixture must use the structural history witness.");
+                "This capture samples the slot without the normal-step hook.");
         assertEquals(4, (after.posTableIndex() - before.posTableIndex()) & 0xFF,
                 "Sonic_RecordPos advances after Tails movement and before Animate_Tails.");
         assertFalse(current.sidekick().physicsStateEquals(previous.sidekick()));
         assertEquals(previous.sidekick().animationId(), current.sidekick().animationId());
         assertEquals(previous.sidekick().mappingFrame(), current.sidekick().mappingFrame());
-        assertEquals(TraceExecutionPhase.FULL_LEVEL_FRAME_WITH_SIDEKICK_ANIMATION_HELD,
-                TraceReplayBootstrap.phaseForReplay(trace, previous, current));
+        // The original movie executes Animate_Tails here. The previous
+        // cylinder pass rewrites prev_anim through loc_1E0A2, which makes
+        // Walk publish the same first mapping on this complete dispatch.
+        TraceExecutionPhase phase = TraceReplayBootstrap.phaseForReplay(trace, previous, current);
+        assertEquals(TraceExecutionPhase.FULL_LEVEL_FRAME, phase);
+        assertTrue(TraceReplayBootstrap.shouldCompareGameplayStateForReplay(phase));
     }
 
     @Test

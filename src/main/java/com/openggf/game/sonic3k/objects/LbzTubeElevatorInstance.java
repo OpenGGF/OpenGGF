@@ -88,6 +88,7 @@ public final class LbzTubeElevatorInstance extends AbstractObjectInstance
     private static final int STATE_WAIT_EXIT = 8;
     private static final int STATE_END_SPIN = 10;
     private static final int STATE_CLOSED = 12;
+    private static final int PHASE_RELEASING = 3;
 
     private static final int[] PLAYER_FRAMES = {
             0x55, 0x59, 0x5A, 0x5B, 0x5A, 0x59,
@@ -235,8 +236,14 @@ public final class LbzTubeElevatorInstance extends AbstractObjectInstance
         if (!contact.standing() || !(playerEntity instanceof AbstractPlayableSprite player)) {
             return;
         }
-        PlayerTubeState tubeState = player == nativeP2OrNull() ? p2 : p1;
-        if (tubeState.phase == 0 && canCapture(player)) {
+        PlayerTubeState tubeState = player == nativeP2OrNull() ? p2 : extensionStates.getOrDefault(player, p1);
+        if (tubeState.phase == PHASE_RELEASING) {
+            // loc_2A1B6 (sonic3k.asm:58304-58318) seats the rider after
+            // Action's solid helper. Keep that final y_pos through the
+            // compatibility pass when it establishes ordinary standing.
+            positionCapturedPlayerY(player);
+            tubeState.phase = 4;
+        } else if (tubeState.phase == 0 && canCapture(player)) {
             // ROM slot order is Action (including SolidObjectFull_Offset), then
             // CheckPlayer. Consume a landing published by the shared solid pass
             // in this same object slot so the capture snap is not one frame late.
@@ -454,6 +461,9 @@ public final class LbzTubeElevatorInstance extends AbstractObjectInstance
         if (player == null) {
             return;
         }
+        if (tubeState.phase == PHASE_RELEASING) {
+            tubeState.phase = 4;
+        }
         if (tubeState.phase == 2 && (player.getDead() || player.isHurt() || player.isDebugMode())) {
             releaseForCleanup(player, tubeState);
             return;
@@ -473,7 +483,7 @@ public final class LbzTubeElevatorInstance extends AbstractObjectInstance
                 player.setControlLocked(false);
                 player.setObjectMappingFrameControl(false);
                 player.setLatchedSolidObjectId(0);
-                tubeState.phase = 4;
+                tubeState.phase = PHASE_RELEASING;
                 // loc_2A1EC follows the WaitExit release branch: native still
                 // publishes this slot's final tube mapping/DPLC after clearing
                 // object_control, but ordinary animation resumes next frame.
@@ -554,6 +564,10 @@ public final class LbzTubeElevatorInstance extends AbstractObjectInstance
 
     private void positionCapturedPlayer(AbstractPlayableSprite player) {
         NativePositionOps.writeXPosPreserveSubpixel(player, x);
+        positionCapturedPlayerY(player);
+    }
+
+    private void positionCapturedPlayerY(AbstractPlayableSprite player) {
         NativePositionOps.writeYPosPreserveSubpixel(player, y + PLAYER_Y_OFFSET - player.getYRadius());
     }
 
@@ -583,7 +597,7 @@ public final class LbzTubeElevatorInstance extends AbstractObjectInstance
     }
 
     private boolean isReleasedPlayerStanding(PlayableEntity player, PlayerTubeState tubeState) {
-        if (tubeState.phase != 4 || player == null) {
+        if (player == null || (tubeState.phase != 4 && tubeState.phase != PHASE_RELEASING)) {
             return false;
         }
         try {

@@ -1097,3 +1097,22 @@ compared with the cartridge and none has an established cause:
   not `loc_591D6`'s mask squares, which are allocated at input 11,450.
 - An 8-pixel jump of the island and cloud bank at input 10,196, with the camera
   and every object at rest.
+
+## Standalone entry assembly (2026-12-01)
+
+`TestLevelEntryProvenance#standaloneFreshAssemblyDispatchesLateZoneStartupObjects`
+checks that the Sonic+Tails ending entry retains its rescue director from
+level load. The director's dispatch precedes LevelLoop, establishes the player's `$0800`
+ground speed and retires the sidekick. The trace fixture names this ending
+segment `ddz`.
+[Trace results](../../../status/trace-frontier-log.md#2026-12-01--late-zone-startup-dispatch).
+
+## Reunion ring drain and credits art (2026-12-01)
+
+`TestSonic3kEndingSuperState` checks the silent 50-ring reunion grant, the
+first drain after 61 player ticks, and the subsequent reload.
+`TestS3kPostCredits` checks that the credits scroll submits the S3 banner
+behind the AND KNUCKLES art and that terminal allocation issues no duplicate.
+The Sonic+Tails standalone ending segment checks these owners together
+through its full recorded window.
+[Trace results](../../../status/trace-frontier-log.md#2026-12-01--ending-reunion-rings-and-credits-art).

@@ -22,10 +22,10 @@ import java.util.List;
 /**
  * The four fragments {@code Obj_Iwamodoki} throws when it detonates:
  * {@code ChildObjDat_8FBD6} -> {@code loc_8FB90} -> {@code loc_8FBB8}
- * (sonic3k.asm:188178-188218, ROM {@code $8FB90}).
+ * (sonic3k.asm:196662-196691, ROM {@code $8FB90}).
  *
  * <p>{@code CreateChild2_Complex} writes the offset and velocity pairs from the table
- * (:188210-188228): {@code (-4,4)} at {@code (-$400,-$200)}, {@code (4,4)} at
+ * (sonic3k.asm:196701-196726): {@code (-4,4)} at {@code (-$400,-$200)}, {@code (4,4)} at
  * {@code ($400,-$200)}, {@code (-8,-8)} at {@code (-$200,-$400)} and {@code (8,-8)} at
  * {@code ($200,-$400)} -- two low and wide, two high and steep.
  *
@@ -40,9 +40,9 @@ import java.util.List;
 public final class IwamodokiShrapnelInstance extends AbstractObjectInstance
         implements TouchResponseProvider, RewindRecreatable {
 
-    /** {@code word_8FBD0}: {@code dc.w $280} (sonic3k.asm:188203). */
+    /** {@code word_8FBD0}: {@code dc.w $280} (sonic3k.asm:196698-196700). */
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x0280);
-    /** {@code dc.b 8,4,0,$98} (:188204). */
+    /** {@code dc.b 8,4,0,$98}. */
     private static final int HALF_WIDTH = 8;
     private static final int HALF_HEIGHT = 4;
     private static final int COLLISION_FLAGS = 0x98;
@@ -56,6 +56,7 @@ public final class IwamodokiShrapnelInstance extends AbstractObjectInstance
     private int mappingFrame;
     private int animTimer;
     private final SubpixelMotion.State motion;
+    private boolean initialized;
     private boolean collisionEnabled = true;
     private static final TouchResponseProfile TOUCH_PROFILE = TouchResponseProfile.fromCanonical(
             com.openggf.game.profiles.touchresponse.TouchResponseProfile.singleRegionShieldDeflect());
@@ -69,7 +70,7 @@ public final class IwamodokiShrapnelInstance extends AbstractObjectInstance
         super(new ObjectSpawn(x & 0xFFFF, y & 0xFFFF, 0, subtype, 0, false, 0),
                 "IwamodokiShrapnel");
         this.subtype = subtype & 0xFF;
-        // move.b subtype(a0),d0 / lsr.b #2,d0 / addq.b #6,d0 (sonic3k.asm:188188-188191).
+        // move.b subtype(a0),d0 / lsr.b #2,d0 / addq.b #6,d0 (sonic3k.asm:196682-196685).
         this.mappingFrame = (this.subtype >> 2) + 6;
         this.animTimer = this.subtype < 4 ? ANIM_DELAY_LOW : ANIM_DELAY_HIGH;
         this.motion = new SubpixelMotion.State(x & 0xFFFF, y & 0xFFFF, 0, 0, xVel, yVel);
@@ -84,7 +85,19 @@ public final class IwamodokiShrapnelInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        // jsr (MoveSprite): the gravity branch (sonic3k.asm:36078).
+        // loc_8FB90 (sonic3k.asm:196677-196686) publishes attributes and
+        // jumps to the visibility/touch tail before loc_8FBB8 can move.
+        if (initialized) {
+            moveAndAnimate();
+        }
+        initialized = true;
+        if (!isOnScreen()) {
+            ObjectLifetimeOps.expireDynamic(this);
+        }
+    }
+
+    private void moveAndAnimate() {
+        // loc_8FBB8 (sonic3k.asm:196689-196691).
         SubpixelMotion.moveSprite(motion, SubpixelMotion.S3K_GRAVITY);
         // Animate_Raw over a two-frame script that ends in $FC, i.e. a loop back to entry 0.
         animTimer--;
@@ -95,10 +108,6 @@ public final class IwamodokiShrapnelInstance extends AbstractObjectInstance
                     : (subtype >> 2) + 6;
         }
         updateDynamicSpawn(motion.x, motion.y);
-        // Sprite_CheckDeleteTouchXY: off the camera in either axis and the fragment is gone.
-        if (!isOnScreen()) {
-            ObjectLifetimeOps.expireDynamic(this);
-        }
     }
 
     /** ROM {@code x_vel(a0)}. */
@@ -126,7 +135,7 @@ public final class IwamodokiShrapnelInstance extends AbstractObjectInstance
 
     @Override
     public int getCollisionFlags() {
-        return collisionEnabled ? COLLISION_FLAGS : 0;
+        return initialized && collisionEnabled ? COLLISION_FLAGS : 0;
     }
 
     @Override
@@ -172,7 +181,7 @@ public final class IwamodokiShrapnelInstance extends AbstractObjectInstance
     @Override
     public boolean isHighPriority() {
         // The child copies the parent's art_tile, make_art_tile(ArtTile_Iwamodoki,0,0)
-        // (sonic3k.asm:188200), whose priority bit is clear.
+        // (sonic3k.asm:196695), whose priority bit is clear.
         return false;
     }
 
@@ -188,6 +197,9 @@ public final class IwamodokiShrapnelInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (!initialized) {
+            return;
+        }
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.IWAMODOKI);
         if (renderer == null) {
             return;

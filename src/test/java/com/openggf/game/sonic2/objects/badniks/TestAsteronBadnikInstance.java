@@ -3,6 +3,7 @@ package com.openggf.game.sonic2.objects.badniks;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ExplosionObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerQuery;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -30,6 +32,38 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class TestAsteronBadnikInstance {
+
+    @Test
+    void spikeRetiresBeforeMovingWhenThePreviousRenderClearedItsOnScreenBit() throws Exception {
+        BadnikProjectileInstance spike = new BadnikProjectileInstance(
+                new ObjectSpawn(0x0100, 253, Sonic2ObjectIds.PROJECTILE, 0x30, 0, false, 0),
+                BadnikProjectileInstance.ProjectileType.ASTERON_SPIKE,
+                0x0100, 253, 0x300, 0x300, false, true, 0, 4);
+        spike.setServices(new StubObjectServices());
+        spike.deferFirstMovementForLoadSubObjectInit();
+        Method publish = AbstractObjectInstance.class.getDeclaredMethod("captureRenderFlagOnScreen", boolean.class);
+        publish.setAccessible(true);
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        try {
+            spike.update(0, null);
+            assertEquals(253, spike.getY());
+
+            spike.update(1, null);
+            assertEquals(256, spike.getY());
+            assertFalse(spike.isDestroyed());
+            assertEquals(4, spike.getOnScreenHalfWidth());
+            publish.invoke(spike, false);
+
+            // The next camera position would re-admit the spike geometrically.
+            AbstractObjectInstance.updateCameraBounds(0, 16, 320, 240, 0);
+            spike.update(2, null);
+
+            assertTrue(spike.isDestroyed());
+            assertEquals(256, spike.getY());
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
+    }
 
     @Test
     void rendersWithRomHighPriorityBit() {

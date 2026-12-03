@@ -803,3 +803,65 @@ records the bounded CNZ death-output witness and SOZ ROM-table/publication plus
 runtime restore/forward checks. These use the default fixture viewport/character;
 whole-route, donor/team breadth, native pixels and full-world lifecycle coverage
 remain inherited obligations. The shake owner change does not certify this act.
+
+## Hyper attack contact (2026-12-01)
+
+`TestSozBadnikProduction#poweredSkorpExplosionKeepsContactUntilItsSlotExecutes`
+uses a placed Skorp. The Hyper attack replaces it in place and awards score.
+`Touch_Loop` (`sonic3k.asm:20694-20699`) still reads its collision byte via
+the retained slot, so an overlapping ordinary attack awards the next chain
+score and changes Sonic's vertical velocity from `+$38` to `-$38`. The test
+forces recreation from whole-world rewind while the explosion is pending and
+repeats the contact. `loc_1E626` (`sonic3k.asm:42226-42237`) clears the byte
+when the explosion executes. The route matrix tracks further donor and
+viewport qualification.
+
+## Invisible block push while riding (2026-12-02)
+
+`TestSozBadnikProduction#shellRiderKeepsPushAfterMovingAwayFromInvisibleBlock`
+seats Sonic on a placed Rockn's shell and overlaps the underside edge of
+an invisible block while moving away from it. It checks sideways
+separation, retained X speed and the pushing bit. The later shell solid
+pass keeps the ride and pushing bit. `loc_1EC6C`
+(`sonic3k.asm:42726-42735`) calls `SolidObjectFull2`.
+`loc_1E134` (`sonic3k.asm:41637-41639`) branches to the ordinary
+side result, where `loc_1E06E` (`sonic3k.asm:41533-41545`) sets push.
+The route matrix tracks the broader configuration coverage.
+
+## Leftward air ceiling overlap (2026-12-02)
+
+`TestCollisionSystemAirLanding#s3kLeftwardDeepCeilingChecksRightWallWithoutSeparatingY`
+drives the ordinary S3K terrain solver at the `$14` depth boundary. It
+checks the two ordered wall corrections, the retained Y position and
+velocity, and restoration of the sensor mask. `Player_HitCeiling` and
+`loc_12054` (`sonic3k.asm:24211-24240`) send this overlap to
+`CheckRightWallDist`. Tails reaches the same branch through `loc_154C4`
+and `loc_154EE` (`sonic3k.asm:29007-29036`). The Sonic and Tails segment
+observes the fallback immediately after Sonic walks off the Rockn shell.
+
+## Rockn shell left-side stop (2026-12-02)
+
+`TestSozBadnikProduction#rocknShellLeftContactStopsInertiaOnlyDuringSeparation`
+drives a placed Rockn shell through its inline solid checkpoint. The three-pixel
+left overlap starts at zero X speed and clears retained ground speed.
+The exact-edge control preserves ground speed. Both cases preserve height,
+vertical speed and airborne state. `loc_8EF3C` (`sonic3k.asm:195417-195431`)
+calls `SolidObjectFull`, whose `loc_1E042` (`sonic3k.asm:41513-41528`)
+clears velocity for the nonzero overlap at zero X speed.
+
+## Sandworm slot retirement (2026-12-02)
+
+`TestSozBadnikProduction#sandwormBodyKeepsItsSlotThroughTheOffscreenDeleteMarker`
+moves the camera past a placed Sandworm. Its parent writes a delete marker
+through `Sprite_CheckDeleteTouch` and `loc_85088`
+(`sonic3k.asm:179103-179110`, `sonic3k.asm:179039-179048`).
+On the same object pass the segment changes to `Obj_FlickerMove` through
+`Child_DrawTouch_Sprite_FlickerMove` and `loc_849D8`
+(`sonic3k.asm:178227-178232`, `sonic3k.asm:178212-178217`).
+The witness checks the body's unchanged position and live code word `$0008`
+at entry to flicker. On the next dispatch `Obj_FlickerMove`
+(`sonic3k.asm:179086-179100`) moves before `Go_Delete_Sprite_3`
+(`sonic3k.asm:179245-179249`) writes the marker `$0001`.
+The marker survives whole-world rewind recreation and clears on the same
+next dispatch of `Delete_Current_Sprite` (`sonic3k.asm:36148-36164`).
+Tails observes these live words through `sub_13EFC` (`sonic3k.asm:26856-26883`).

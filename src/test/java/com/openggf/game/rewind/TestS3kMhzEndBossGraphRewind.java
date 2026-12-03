@@ -3,6 +3,7 @@ package com.openggf.game.rewind;
 import com.openggf.camera.Camera;
 import com.openggf.game.rewind.identity.ObjectRefId;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.S3kNativeP2LockInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.objects.ObjectInstance;
@@ -21,6 +22,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -29,8 +31,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TestS3kMhzEndBossGraphRewind {
     private static final ObjectSpawn BOSS_SPAWN =
             new ObjectSpawn(0x3C40, 0x0320, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 80);
-    private static final String SIDEKICK_LOCK_CLASS =
-            "com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance$MhzEndBossSidekickLockChild";
     private static final String WALKOFF_PREP_CLASS =
             "com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance$MhzEndBossWalkoffPrepChild";
     private static final String PLAYER_TWO_CARRY_CLASS =
@@ -54,7 +54,7 @@ class TestS3kMhzEndBossGraphRewind {
         MhzEndBossInstance sourceBoss = objectManager.createDynamicObject(
                 () -> new MhzEndBossInstance(BOSS_SPAWN));
         ObjectInstance sourceSidekickLock = objectManager.createDynamicObject(
-                TestS3kMhzEndBossGraphRewind::constructSidekickLock);
+                S3kNativeP2LockInstance::forNativeSidekick);
         ObjectInstance sourceWalkoff = objectManager.createDynamicObject(
                 () -> constructWalkoffPrep(sourceBoss));
         ObjectInstance sourcePlayerTwoCarry = objectManager.createDynamicObject(
@@ -88,14 +88,14 @@ class TestS3kMhzEndBossGraphRewind {
 
         MhzEndBossInstance restoredBoss = objectById(objectManager, MhzEndBossInstance.class, bossId);
         ObjectInstance restoredSidekickLock =
-                objectByIdOfType(objectManager, Class.forName(SIDEKICK_LOCK_CLASS), sidekickLockId);
+                objectByIdOfType(objectManager, S3kNativeP2LockInstance.class, sidekickLockId);
         ObjectInstance restoredWalkoff =
                 objectByIdOfType(objectManager, Class.forName(WALKOFF_PREP_CLASS), walkoffId);
         ObjectInstance restoredPlayerTwoCarry =
                 objectByIdOfType(objectManager, Class.forName(PLAYER_TWO_CARRY_CLASS), playerTwoCarryId);
         assertEquals(1, liveObjects(objectManager, MhzEndBossInstance.class).size(),
                 "restore must keep exactly the captured MHZ end boss");
-        assertEquals(1, liveObjectsByName(objectManager, SIDEKICK_LOCK_CLASS).size(),
+        assertEquals(1, liveObjects(objectManager, S3kNativeP2LockInstance.class).size(),
                 "restore must keep exactly the captured sidekick-lock helper");
         assertEquals(1, liveObjectsByName(objectManager, WALKOFF_PREP_CLASS).size(),
                 "restore must keep exactly the captured walkoff helper");
@@ -112,13 +112,15 @@ class TestS3kMhzEndBossGraphRewind {
         assertNotSame(sourceBoss, readObjectField(restoredWalkoff, "parent"),
                 "walkoff helper must not retain the stale pre-restore parent");
         assertTrue(readBooleanField(restoredSidekickLock, "lockIssued"));
+        assertFalse(readBooleanField(restoredSidekickLock, "includeExtraSidekicks"),
+                "rewind preserves the helper's native participant scope");
         assertTrue(readBooleanField(restoredWalkoff, "forcingWalkoff"));
         assertTrue(readBooleanField(restoredPlayerTwoCarry, "initialized"));
     }
 
     @Test
     void mhzEndBossInvisibleControllersUseGenericRecreateWithoutExplicitCodecs() throws Exception {
-        assertTrue(RewindRecreatable.class.isAssignableFrom(Class.forName(SIDEKICK_LOCK_CLASS)));
+        assertTrue(RewindRecreatable.class.isAssignableFrom(S3kNativeP2LockInstance.class));
         assertTrue(RewindRecreatable.class.isAssignableFrom(Class.forName(WALKOFF_PREP_CLASS)));
         assertTrue(RewindRecreatable.class.isAssignableFrom(Class.forName(PLAYER_TWO_CARRY_CLASS)));
     }
@@ -219,10 +221,6 @@ class TestS3kMhzEndBossGraphRewind {
                 .filter(object -> !object.isDestroyed())
                 .sorted(Comparator.comparingInt(ObjectInstance::getX))
                 .toList();
-    }
-
-    private static ObjectInstance constructSidekickLock() {
-        return constructNoArg(SIDEKICK_LOCK_CLASS);
     }
 
     private static ObjectInstance constructPlayerTwoCarry() {

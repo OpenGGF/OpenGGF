@@ -1,5 +1,8 @@
 package com.openggf.tests;
 
+import com.openggf.camera.Camera;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kPlcArtRegistry;
@@ -13,8 +16,11 @@ import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.SolidObjectParams;
+import com.openggf.level.objects.TestObjectServices;
+import com.openggf.physics.Direction;
+import com.openggf.sprites.playable.SolidContactActorFixture;
+import com.openggf.sprites.playable.Sonic;
 import com.openggf.tools.Sonic3kObjectProfile;
 import org.junit.jupiter.api.Test;
 
@@ -25,8 +31,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class TestS3kMgzTriggerPlatformObject {
@@ -166,52 +170,54 @@ class TestS3kMgzTriggerPlatformObject {
     }
 
     @Test
-    void subtypeOneLandingRechecksReversedEarlierSlotSubtypeTwoSibling() {
-        MGZTriggerPlatformObjectInstance landing = new MGZTriggerPlatformObjectInstance(
-                new ObjectSpawn(0x1D20, 0x0354, Sonic3kObjectIds.MGZ_TRIGGER_PLATFORM,
-                        0x14, 0x00, false, 133));
-        MGZTriggerPlatformObjectInstance laterNativeSibling = new MGZTriggerPlatformObjectInstance(
-                new ObjectSpawn(0x1CE0, 0x0314, Sonic3kObjectIds.MGZ_TRIGGER_PLATFORM,
-                        0x24, 0x00, false, 132));
-        landing.setSlotIndex(6);
-        laterNativeSibling.setSlotIndex(4);
-        ObjectServices services = mock(ObjectServices.class);
-        ObjectManager objectManager = mock(ObjectManager.class);
-        com.openggf.game.PlayableEntity player = mock(com.openggf.game.PlayableEntity.class);
-        when(services.objectManager()).thenReturn(objectManager);
-        when(objectManager.activeObjectsOfType(MGZTriggerPlatformObjectInstance.class))
-                .thenReturn(List.of(laterNativeSibling, landing));
-        landing.setServices(services);
-
-        landing.onSolidContact(player,
-                new SolidContact(true, false, false, true, false), 0);
-
-        verify(objectManager).processImmediateInlineSolidCheckpoint(laterNativeSibling, player, List.of());
+    void sideContactBeforeLandingWaitsForTheFollowingPass() {
+        assertPushOrder(5, 8, false);
     }
 
     @Test
-    void subtypeOneLandingDoesNotReplayAlreadyExecutedRightSibling() {
-        MGZTriggerPlatformObjectInstance landing = new MGZTriggerPlatformObjectInstance(
-                new ObjectSpawn(0x3860, 0x0894, Sonic3kObjectIds.MGZ_TRIGGER_PLATFORM,
-                        0x1B, 0x00, false, 210));
-        MGZTriggerPlatformObjectInstance earlierNativeSibling = new MGZTriggerPlatformObjectInstance(
-                new ObjectSpawn(0x38A0, 0x0854, Sonic3kObjectIds.MGZ_TRIGGER_PLATFORM,
-                        0x2B, 0x00, false, 211));
-        landing.setSlotIndex(10);
-        earlierNativeSibling.setSlotIndex(9);
-        ObjectServices services = mock(ObjectServices.class);
-        ObjectManager objectManager = mock(ObjectManager.class);
-        com.openggf.game.PlayableEntity player = mock(com.openggf.game.PlayableEntity.class);
-        when(services.objectManager()).thenReturn(objectManager);
-        when(objectManager.activeObjectsOfType(MGZTriggerPlatformObjectInstance.class))
-                .thenReturn(List.of(earlierNativeSibling, landing));
-        landing.setServices(services);
+    void sideContactAfterLandingPushesOnTheSamePass() {
+        assertPushOrder(7, 5, true);
+    }
 
-        landing.onSolidContact(player,
-                new SolidContact(true, false, false, true, false), 0);
+    private void assertPushOrder(int sideSlot, int landingSlot, boolean pushesOnLanding) {
+        Sonic3kLevelTriggerManager.reset();
+        var configuration = SonicConfigurationService.createStandalone();
+        var camera = new Camera(configuration);
+        camera.setX((short) 0x1C93);
+        camera.setY((short) 0x02A0);
+        var module = new Sonic3kGameModule();
+        var services = new TestObjectServices().withConfiguration(configuration).withCamera(camera)
+                .withGameModule(module);
+        var manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0,
+                null, null, null, camera, services);
+        services.withDirectObjectManager(manager);
+        manager.reset(camera.getX());
+        manager.createDynamicObjectAtSlot(() -> new MGZTriggerPlatformObjectInstance(
+                new ObjectSpawn(0x1CE0, 0x0314, Sonic3kObjectIds.MGZ_TRIGGER_PLATFORM,
+                        0x24, 0, false, 132)), sideSlot);
+        var landing = manager.createDynamicObjectAtSlot(() -> new MGZTriggerPlatformObjectInstance(
+                new ObjectSpawn(0x1D20, 0x0354, Sonic3kObjectIds.MGZ_TRIGGER_PLATFORM,
+                        0x14, 0, false, 133)), landingSlot);
 
-        verify(objectManager, never())
-                .processImmediateInlineSolidCheckpoint(earlierNativeSibling, player, List.of());
+        var player = SolidContactActorFixture.construct(() -> new Sonic("sonic", (short) 0, (short) 0));
+        player.setCentreX((short) 0x1D0B);
+        player.setAir(true);
+        player.setRolling(true);
+        player.setCentreY((short) 0x0305);
+        player.setDirection(Direction.LEFT);
+        player.setXSpeed((short) -0x30);
+        player.setYSpeed((short) 0x03F0);
+
+        manager.refreshPostCameraRenderState();
+
+        // loc_346BE calls SolidObjectFull exactly once at each platform's slot
+        // (sonic3k.asm:71061-71070). Only the later side check sees a grounded Sonic.
+        manager.update(camera.getX(), player, List.of(), 1, false, true, true);
+
+        assertTrue(manager.isRidingObject(player, landing), "Sonic must land on the slower platform");
+        assertEquals(pushesOnLanding, player.getPushing());
+        manager.update(camera.getX(), player, List.of(), 2, false, true, true);
+        assertTrue(player.getPushing());
     }
 
     @Test
