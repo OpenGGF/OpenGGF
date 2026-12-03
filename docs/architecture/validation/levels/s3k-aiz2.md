@@ -1800,12 +1800,20 @@ vertical extents `$20/$40` to `SolidObjectFull2`. The focused check
 exercises Tails' side contact at `$4AF5`, then recreates the child by
 rewinding and verifies the same contact and the parent's retirement edge.
 
-In the qualified Tails route the music actor is in slot 16, while the
-capsule is still in slot 6 and executes its pose check before the bridge
-in slot 8. The native capsule runs in slot 10. The f6633 raw pose still
-differs. The invisible solid clears X at f7606 and leaves vertical
-motion intact. The first remaining physics error is f8004 at the HCZ
-load, where the initial Y is $0020 in the ROM and $0024 in the engine.
+`loc_67DC2` (`sonic3k.asm:136386-136393`) gives the ship its own
+defeat-explosion controller with subtype `$12`. `Obj_WaitForParent`
+(`sonic3k.asm:176817-176825`) follows the ship, and
+`Obj_BossExpControl2` (`sonic3k.asm:176888-176895`) allocates each
+explosion after the controller. A focused test keeps an earlier slot
+free for music and rewinds the controller both while following the ship
+and after selecting its delete routine.
+
+In the qualified Tails route the music actor takes slot 6 and the capsule
+takes slot 10. The capsule's pose check follows the bridge in slot 8,
+matching Tails' `$13` pose at f6633. The invisible solid clears X at f7606
+and leaves vertical motion intact. The sole remaining AIZ5 error is
+f8004 at the HCZ load, where the initial Y is `$0020` in the ROM and
+`$0024` in the engine.
 
 ## Drawbridge display and boss smoke slots
 

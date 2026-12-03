@@ -533,7 +533,6 @@ final class DefaultObjectRewindPolicies {
             // AIZ flipping bridge never terminates; each per-segment solid frame re-adds standing players via
             // onSolidContact, so an empty list self-heals next frame (mirrors SeesawObjectInstance standing refs).
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.AizFlippingBridgeObjectInstance", "standingPlayers"), RewindFieldPolicy.TRANSIENT),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.AizEndBossInstance", "defeatExplosionController"), RewindFieldPolicy.DEFERRED),
             // Hardware queue facades/handles are rebound from their captured ledger ordinals after restore.
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.AizEndBossInstance", "bossArtQueue"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.AizEndBossInstance", "bossArtHandle"), RewindFieldPolicy.TRANSIENT),

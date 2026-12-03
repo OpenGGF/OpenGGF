@@ -214,7 +214,6 @@ public class AizEndBossInstance extends AbstractBossInstance
     private boolean swingDown;
 
     // Defeat sequence
-    private S3kBossExplosionController defeatExplosionController;
     private boolean defeatRenderComplete;
     private boolean postDefeatSequenceActive;
     // AIZEndBoss_StartCapsuleSequence changes this owner's routine pointer;
@@ -246,7 +245,6 @@ public class AizEndBossInstance extends AbstractBossInstance
         waitTimer = -1;
         waitCallback = WaitCallback.NONE;
         defeatRenderComplete = false;
-        defeatExplosionController = null;
         fireSignalActive = false;
         defeatSignal = false;
         eggCapsuleSignal = false;
@@ -852,10 +850,6 @@ public class AizEndBossInstance extends AbstractBossInstance
         // ROM loc_69C36: jmp (BossDefeated_StopTimer).l (sonic3k.asm:139066).
         stopLevelTimerOnBossDefeat();
 
-        // ROM: The ship child (Obj_RobotnikShip) creates its own explosion controller
-        // via Child6_CreateBossExplosion subtype 4 at loc_460DC. In the engine we keep
-        // this on the boss for simplicity — subtype 0 produces the same visual effect.
-        defeatExplosionController = new S3kBossExplosionController(state.x, state.y, 0, services().rng());
         if (services().objectManager() != null) {
             spawnDebris();
         }
@@ -886,11 +880,6 @@ public class AizEndBossInstance extends AbstractBossInstance
     }
 
     private void updateDefeated() {
-        if (defeatExplosionController != null && !defeatExplosionController.isFinished()) {
-            defeatExplosionController.tick();
-            spawnPendingExplosions();
-        }
-
         // ROM Wait_FadeToLevelMusic (sonic3k.asm:179747-179751) and Obj_Wait
         // (sonic3k.asm:178040-178043) are the same shape -- subq.w #1,$2E then
         // bmi through $34 -- so both defeat stages are one countdown over the
@@ -1175,17 +1164,6 @@ public class AizEndBossInstance extends AbstractBossInstance
         }
         if (!childComponents.contains(armChild)) {
             childComponents.add(armChild);
-        }
-    }
-
-    private void spawnPendingExplosions() {
-        if (defeatExplosionController == null) return;
-
-        for (var exp : defeatExplosionController.drainPendingExplosions()) {
-            spawnChild(() -> new S3kBossExplosionChild(exp.x(), exp.y()));
-            if (exp.playSfx()) {
-                services().playSfx(Sonic3kSfx.EXPLODE.id);
-            }
         }
     }
 

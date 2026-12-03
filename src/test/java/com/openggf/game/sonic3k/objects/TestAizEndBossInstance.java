@@ -9,6 +9,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.palette.PaletteSurface;
+import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.level.Block;
@@ -514,6 +515,68 @@ class TestAizEndBossInstance {
 
         assertTrue(Aiz2BossEndSequenceState.isBridgeDropTriggered(),
                 "AIZEndBoss_StartDefeat writes _unkFAA3 before the capsule wait");
+    }
+
+    @Test
+    void shipAllocatesTheExplosionOwnerAndKeepsTheEarlierHoleForMusic() throws Exception {
+        var services = new RecordingServices();
+        services.withCamera(camera);
+        services.withGameState(new GameStateManager());
+        var manager = new com.openggf.level.objects.ObjectManager(
+                List.of(), new Sonic3kObjectRegistry(), 0, null, null,
+                GameServices.graphics(), camera, services);
+        services.withDirectObjectManager(manager);
+        var boss = buildBoss(services);
+        var ship = new AizEndBossShipChild(boss);
+        manager.addDynamicObjectAtSlot(boss, 5);
+        manager.addDynamicObjectAtSlot(ship, 9);
+        boss.getState().lastUpdatedVIntRunCount = 0;
+        ship.update(0, null);
+        boss.getState().defeated = true;
+        boss.getState().lastUpdatedVIntRunCount = 1;
+        ship.update(1, null);
+        var control = manager.getActiveObjects().stream()
+                .filter(AizEndBossShipChild.DefeatExplosionController.class::isInstance)
+                .map(AizEndBossShipChild.DefeatExplosionController.class::cast)
+                .findFirst().orElseThrow();
+        assertEquals(11, control.getSlotIndex());
+        control.update(1, null);
+        var firstExplosion = manager.getActiveObjects().stream()
+                .filter(S3kBossExplosionChild.class::isInstance)
+                .map(S3kBossExplosionChild.class::cast)
+                .findFirst().orElseThrow();
+        assertEquals(12, firstExplosion.getSlotIndex());
+        invokeNoArg(boss, "startDefeat");
+        var music = manager.getActiveObjects().stream()
+                .filter(SongFadeTransitionInstance.class::isInstance)
+                .map(SongFadeTransitionInstance.class::cast)
+                .findFirst().orElseThrow();
+        assertEquals(4, music.getSlotIndex());
+
+        var rewind = new RewindRegistry();
+        rewind.register(manager.rewindSnapshottable());
+        var running = rewind.capture();
+        manager.removeDynamicObject(control);
+        rewind.restore(running);
+        var restoredControl = manager.activeObjectsOfType(
+                AizEndBossShipChild.DefeatExplosionController.class).getFirst();
+        var restoredShip = manager.activeObjectsOfType(AizEndBossShipChild.class).getFirst();
+        assertEquals(11, restoredControl.getSlotIndex());
+        restoredControl.update(2, null);
+        assertFalse(restoredControl.isDestroyed(), "the restored controller resumes its running wait");
+
+        restoredShip.setDestroyed(true);
+        restoredControl.update(3, null);
+        assertFalse(restoredControl.isDestroyed(), "the current dispatch only installs the delete routine");
+        manager.removeDynamicObject(manager.activeObjectsOfType(AizEndBossHeadChild.class).getFirst());
+        manager.removeDynamicObject(restoredShip);
+        var pending = rewind.capture();
+        manager.removeDynamicObject(restoredControl);
+        rewind.restore(pending);
+        var restoredDelete = manager.activeObjectsOfType(
+                AizEndBossShipChild.DefeatExplosionController.class).getFirst();
+        restoredDelete.update(4, null);
+        assertTrue(restoredDelete.isDestroyed());
     }
 
     @Test

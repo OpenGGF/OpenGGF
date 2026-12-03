@@ -135099,3 +135099,27 @@ Zero execution errors, skips or comparator warnings. The green
 Pachinko leaves, the selected Gumball and Slots controls, both AIZ
 replays, and the AIZ1 skip, forest, bootstrap, loader and decoder
 checks pass.
+
+## 2026-12-03 — AIZ2 ship-owned defeat explosions
+
+In `TestS3kTailsFullChainRunChain`, AIZ5 drops from four mismatches
+to one. Defeat music takes slot 6 at f6328 and the floating capsule takes
+slot 10 at f6448. At f6633 the bridge in slot 8 moves before the capsule
+checks its riders. Tails enters the native pose `$13`, clearing the f6633
+animation and the f6634 and f6650 mapping mismatches. The remaining AIZ5
+mismatch is f8004 Y `$0020/$0024` at the Hydrocity load. HCZ1 retains its
+263 animation mismatches, and the campaign still stops at the unchanged
+fifth special-stage return assertion.
+
+The AIZ branch of Robotnik's ship allocates a separate explosion controller
+through `loc_67DC2` (`sonic3k.asm:136386-136393`).
+`Obj_WaitForParent` (`sonic3k.asm:176817-176825`) follows that ship, and
+`Obj_BossExpControl2` (`sonic3k.asm:176888-176895`) uses a later slot
+before consuming a random word. The focused test verifies the allocation
+order and restores the controller on both sides of its delete decision.
+
+Java 25 `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments "-Dtest=<selected classes>" test -B`
+on base `2d17baab05` with this change ran 167 tests. The campaign and its
+read-only observer accounted for the two assertions. There were zero
+execution errors or skips. The AIZ opening, full AIZ slice, forest loop,
+skip, load, boss, and rewind controls passed.
