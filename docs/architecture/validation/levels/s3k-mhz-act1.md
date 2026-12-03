@@ -209,6 +209,11 @@ inspected. This is engine presentation evidence, not native-emulator parity.
 Tails Act 2 completion and wider/donor/other-roster route breadth remain open.
 Execution and integration evidence belongs to the campaign audit.
 
+**Current status.** The committed tape is red on develop (three of seven
+checkpoints). With the solo Tails spawn Y corrected to match loc_6B42,
+BizHawk 2.11 and the engine both show Tails dying at input 1,396 at
+centre (1446, 1418). The tape needs a new native-verified suffix.
+
 
 ## 2026-09-26 — native-pair cold completion
 
@@ -810,6 +815,15 @@ render bounds and actual sprite draw, positive/negative routine-8 dispatches,
 real loop-carry/hScroll restoration, and the boss's injected zone flag owner.
 This adds bounded publication/rewind obligations, not additional route, donor,
 team or visual certification. Existing matrix gaps above remain open.
+
+
+## Sticky vine with donated movement
+
+`TestMhzStickyVineObjectInstance` checks the native charge delay and a sideways
+jump for a player without a spin dash. `TestCdGameDonation` drives a cancelled
+and a full timed dash on real terrain, then checks the vine reaction to each
+and the restored player release state. This covers the interaction. The
+complete Mushroom Hill route with CD or Sonic 1 donation remains open.
 
 ### Falling mushroom platform contact and rewind — 2026-12-01
 

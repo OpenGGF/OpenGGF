@@ -57,6 +57,11 @@ public final class HeadlessTestFixture implements TraceReplayFixture {
         return new Builder();
     }
 
+    @Override
+    public Bk2Movie recordedMovie() {
+        return runner.recordedMovie();
+    }
+
     // ---- Convenience delegates ----
 
     public void stepFrame(boolean up, boolean down, boolean left,
@@ -544,6 +549,17 @@ public final class HeadlessTestFixture implements TraceReplayFixture {
                 // fresh-load path (sharedLevel=false), where LevelManager wires
                 // the spawner itself and this branch is never reached.
                 GameServices.level().refreshPlayablePowerUpSpawners();
+                // resetPerTest replaced the actors but retained the level, so
+                // the S2 profile's Obj01_Init/Obj02_Init speed step did not run
+                // for this roster. Bind and initialize their native words now.
+                if (GameServices.module().getPhysicsProvider()
+                        instanceof com.openggf.game.sonic2.Sonic2PhysicsProvider) {
+                    var world = SessionManager.getCurrentWorldSession();
+                    com.openggf.sprites.playable.PlayableSpriteInternalAccess.initializeNativeSpeedWords(sprite, world);
+                    for (var follower : GameServices.sprites().getSidekicks()) {
+                        com.openggf.sprites.playable.PlayableSpriteInternalAccess.initializeNativeSpeedWords(follower, world);
+                    }
+                }
             }
             if (sprite.getAnimationProfile() == null && GameServices.level() != null) {
                 GameServices.level().refreshPlayableSpriteArt();

@@ -318,7 +318,9 @@ Future). `SonicCdEndingCaptureTool --ending good|bad` films an ending.
   share edits in folders or ZIPs. The importer reloads the referenced stage from
   the matching disc. See the [CD mod contracts](../../modding/ggfmod.md#sonic-cd-runtime-mods).
 - Sonic CD Game Setup saves Borrow from and character choices. Without donation
-  it defaults to Sonic alone. CD itself cannot donate player art.
+  it defaults to Sonic alone. Sonic 1, 2 and 3&K can borrow CD Sonic's art
+  and timed charge moves from the USA disc. CD stages retain peel-out with
+  cartridge art.
   Each donor's supported roster can also be paired as leader/follower, including
   duplicates (14 pairs tested). S1 Tails/Knuckles and S2 Knuckles are refused for
   either role with the missing donor character named. S3K elemental shields are
@@ -392,6 +394,8 @@ sprites, spindash mechanics, and sound effects while you play a different base g
 | Super Sonic cross-delegation | Working |
 | S3K Data Select donated to S1/S2 | Working |
 | S3K sprites in S1/S2 | Experimental |
+| CD Sonic in S1/S2/S3K | Disc-backed art, timed spin dash, super peel-out and charge sounds |
+| S1/S2/S3K characters in Sonic CD | Cartridge-backed donation with CD peel-out available |
 
 Choose **Borrow from** in the game’s **Game Setup**. For direct launches that
 bypass the hub, use `crossGame.enabled` and `crossGame.source` in `config.yaml`.

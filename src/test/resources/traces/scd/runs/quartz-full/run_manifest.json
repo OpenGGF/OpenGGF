@@ -1,0 +1,39 @@
+{
+  "trace_schema": 5,
+  "recorder": "native-bizhawk-headless",
+  "recorder_version": "3.0",
+  "game": "scd",
+  "run_id": "quartz-full",
+  "source_bk2": "quartz-continue.bk2",
+  "segments": [
+    {
+      "dir": "000-R51A",
+      "kind": "level",
+      "trace_profile": "scd_stage",
+      "bk2_frame_offset": 2212,
+      "trace_frame_count": 4756,
+      "zone_id": 3,
+      "act": 1,
+      "stage_file": "R51A"
+    },
+    {
+      "dir": "001-R52A",
+      "kind": "level",
+      "trace_profile": "scd_stage",
+      "bk2_frame_offset": 7318,
+      "trace_frame_count": 2380,
+      "zone_id": 3,
+      "act": 2,
+      "stage_file": "R52A"
+    }
+  ],
+  "transitions": [
+    {
+      "from_segment": 0,
+      "to_segment": 1,
+      "entry_kind": "level_advance",
+      "mode_change_bk2_frame": 6968
+    }
+  ],
+  "dynamic_art_gap_transitions": []
+}

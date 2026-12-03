@@ -46,16 +46,6 @@ public class PlayableSpriteController {
         this.tailsCarry = new TailsCarryController(sprite);
     }
 
-    void setControlLocked(boolean locked) {
-        sprite.controlLocked = locked;
-        controllerCopyLocked = false;
-    }
-
-    void lockControllerCopy() {
-        sprite.controlLocked = true;
-        controllerCopyLocked = true;
-    }
-
     boolean retainsLockedControllerInput() {
         return controllerCopyLocked;
     }

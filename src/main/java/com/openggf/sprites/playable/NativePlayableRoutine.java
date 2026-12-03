@@ -27,7 +27,8 @@ public enum NativePlayableRoutine {
     /**
      * Reads the unsigned {@code Player_1+routine >= 6} gate used by
      * {@code HCZ2_WallMove} and {@code ShakeScreen_Setup}
-     * (sonic3k.asm:106180-106182,104234-104238). Unlike {@link #resolve}, this
+     * (sonic3k.asm:106180-106182,104234-104238) and S2's
+     * {@code RunObjects} (s2.asm:29805-29822). Unlike {@link #resolve}, this
      * reads stored primary state: a debug dispatcher bypass supplies no byte,
      * and creator-overridable getters cannot replace the engine-owned state.
      * The caller supplies the already resolved primary player.

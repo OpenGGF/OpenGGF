@@ -8,9 +8,9 @@ import java.util.Objects;
 /**
  * The special stage's own object RAM, independent of the ordinary level object manager.
  *
- * <p>{@code SSAllocateObject} scans the 120 dynamic $40-byte records from $B200
- * upwards; {@code SSAllocateObjectAfterCurrent} starts at the executing record
- * and consequently finds a free record above it. Allocation order is observable
+ * <p>{@code SSAllocateObject} scans 119 dynamic $40-byte records from $B200
+ * through $CF80. {@code SSAllocateObjectAfterCurrent} shares the exclusive
+ * $CFC0 boundary and finds free records above the executing owner. Allocation order is observable
  * both during RunObjects and within a DisplaySprite priority bucket
  * ({@code SSAllocateObject}/{@code SSAllocateObjectAfterCurrent}, s2.asm:9450-9483).
  * Entries contain values and generation-checked handles only: restoring a stage
@@ -21,6 +21,7 @@ public final class Sonic2SpecialStageSlotPool {
     public static final int FIRST_DYNAMIC_SLOT = 8;
     public static final int BASE_ADDRESS = 0xB000;
     public static final int SLOT_SIZE = 0x40;
+    private static final int DYNAMIC_SLOT_LIMIT = 127; // SS_Dynamic_Object_RAM_End ($CFC0)
 
     public enum Kind {
         SONIC, TAILS, HUD, BANNER, PLAYER_COUNTER, TOTAL_COUNTER, VS_SCORE,
@@ -127,7 +128,7 @@ public final class Sonic2SpecialStageSlotPool {
 
     private Handle allocateFrom(int firstSlot, Kind kind, int objectId,
                                 int priorityBucket, int component, Handle parent) {
-        for (int slot = firstSlot; slot < SLOT_COUNT; slot++) {
+        for (int slot = firstSlot; slot < DYNAMIC_SLOT_LIMIT; slot++) {
             if (slots[slot] == null) {
                 return claim(slot, kind, objectId, priorityBucket, component, parent);
             }
@@ -191,7 +192,7 @@ public final class Sonic2SpecialStageSlotPool {
     }
 
     public boolean hasFreeDynamicSlot() {
-        for (int slot = FIRST_DYNAMIC_SLOT; slot < SLOT_COUNT; slot++) {
+        for (int slot = FIRST_DYNAMIC_SLOT; slot < DYNAMIC_SLOT_LIMIT; slot++) {
             if (slots[slot] == null) {
                 return true;
             }

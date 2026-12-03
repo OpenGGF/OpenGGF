@@ -251,7 +251,10 @@ public class HCZCGZFanObjectInstance extends AbstractObjectInstance implements R
         // ROM: move.b $34(a0),anim_frame_timer(a0) — high byte as frame delay
         animFrameTimer = (speedRamp >> 8) & 0xFF;
 
+        // HCZCGZFan_SpinUp branches to HCZCGZFan_AdvanceFrame, which falls through
+        // the sound and bubble gates (sonic3k.asm:65429-65492).
         advanceFanFrame();
+        runFanSideEffects();
     }
 
     /**
@@ -281,7 +284,10 @@ public class HCZCGZFanObjectInstance extends AbstractObjectInstance implements R
             animFrameTimer = 0;
             advanceFanFrame();
         }
+        runFanSideEffects();
+    }
 
+    private void runFanSideEffects() {
         // Both native side-effect gates read Level_frame_counter+1, not the
         // V_int_run_count supplied to update. A detached object has no level clock.
         var levelManager = services().levelManager();
@@ -296,11 +302,7 @@ public class HCZCGZFanObjectInstance extends AbstractObjectInstance implements R
             // ROM: move.b (Level_frame_counter+1).w,d0 / addq.b #1,d0 / andi.b #$F,d0
             int fc = (levelFrameCounter & 0xFF) + 1;
             if ((fc & SFX_INTERVAL_MASK) == 0) {
-                try {
-                    services().playSfx(Sonic3kSfx.FAN_SMALL.id);
-                } catch (Exception e) {
-                    // Audio not available
-                }
+                services().playSfx(Sonic3kSfx.FAN_SMALL.id);
             }
         }
 

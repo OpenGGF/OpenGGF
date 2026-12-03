@@ -23,6 +23,8 @@ import com.openggf.level.objects.SpawnTrailingZeroIntsRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.Direction;
+import com.openggf.sprites.managers.SpinDashState;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -177,7 +179,21 @@ public class IczSnowPileObjectInstance extends AbstractObjectInstance implements
     }
 
     private boolean shouldBreak(PlayableEntity player) {
-        if (player.getAnimationId() == Sonic3kAnimationIds.SPINDASH.id()) {
+        // sub_8B598 tests charge before the grounded speed check. Donated
+        // profiles can assign $09 to another pose and charge in a rolling pose.
+        if (player instanceof AbstractPlayableSprite sprite
+                && Sonic3kSpinContact.usesAlternateDashAnimation(sprite)) {
+            if (SpinDashState.isCharging(sprite)) {
+                return true;
+            }
+            // ICZ2 places overlapping piles on near-flat ground. Once inside,
+            // repeated speed halving prevents a short approach reaching $600.
+            // A moving ground roll substitutes for a charge only when unavailable.
+            if (!SpinDashState.canCharge(sprite) && sprite.getRolling()
+                    && !sprite.getAir() && sprite.getXSpeed() != 0) {
+                return true;
+            }
+        } else if (player.getAnimationId() == Sonic3kAnimationIds.SPINDASH.id()) {
             return true;
         }
         if (player.getAir()) {

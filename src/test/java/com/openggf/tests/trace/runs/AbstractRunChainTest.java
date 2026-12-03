@@ -1926,7 +1926,7 @@ abstract class AbstractRunChainTest {
                                 // serviceSuppressedRowVint.
                                 serviceSuppressedRowVint(
                                         fadeObjects, fadeVblank, loadOwnedRow);
-                                playback.onLevelFrameAdvanced();
+                                PhysicalMovieRowDrive.advanceIfPending(playback, rowBeingPlayed);
                             }
                             latchSourceTailVblank(seg.segment(), rowBeingPlayed);
                             closeSourceArtWindow.run();

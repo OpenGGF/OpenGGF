@@ -415,6 +415,8 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.internal.StoredOrderObjectLayout.class)
+            return type.cast(com.openggf.game.internal.StoredOrderObjectLayout.ROM);
         if (type == LevelDebugPlacementProvider.class) return type.cast(levelDebugPlacement);
         if (type == TitleAttractDemo.class) return type.cast(attractProgram);
         if (type == com.openggf.game.internal.ProfileSuperHostRules.class)

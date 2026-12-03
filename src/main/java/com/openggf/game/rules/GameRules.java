@@ -379,7 +379,9 @@ public record GameRules(
                     false,
                     false,
                     true,
-                    new PlayerGroundPoseRules((short) 256, false, false),
+                    // Knuckles's edge turn writes anim/prev_anim, cursor 4 and timer 0
+                    // at loc_1728C (sonic3k.asm:31920-31925).
+                    new PlayerGroundPoseRules((short) 256, false, true),
                     new PlayerAirMovementRules(true, false, true, false, true),
                     true,
                     false,

@@ -8,10 +8,8 @@ import com.openggf.game.BonusStageDebugControls;
 import com.openggf.game.BonusStageType;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.bonusstage.slots.S3kSlotBonusStageRuntime;
-import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.PachinkoEnergyTrapObjectInstance;
 import com.openggf.game.sonic3k.objects.GumballMachineObjectInstance;
-import com.openggf.level.objects.ObjectSpawn;
 
 /**
  * S3K-specific bonus stage coordinator.
@@ -33,9 +31,7 @@ public class Sonic3kBonusStageCoordinator extends AbstractBonusStageCoordinator
 
     private static final BonusStageProvider.BootstrapObject PACHINKO_BOOTSTRAP =
             new BonusStageProvider.BootstrapObject(
-                    new ObjectSpawn(0x78, 0x0F30,
-                            Sonic3kObjectIds.PACHINKO_ENERGY_TRAP,
-                            0, 0, false, 0),
+                    PachinkoEnergyTrapObjectInstance.NATIVE_SPAWN,
                     PachinkoEnergyTrapObjectInstance.class,
                     PachinkoEnergyTrapObjectInstance::new);
 

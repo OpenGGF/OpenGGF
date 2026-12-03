@@ -3175,10 +3175,12 @@ class TestMhzBossObjects {
                 "loc_863D6 clears the held byte during the locked pass");
         assertFalse(sidekick.isLogicalJumpPressActive(),
                 "loc_863D6 also clears the pressed byte");
+        // loc_863E2 clears the raw Ctrl_2 word (sonic3k.asm:181459-181460); it
+        // never touches the engine forced-input mask, so assert on Ctrl_2 itself.
+        cpu.setController2Input(AbstractPlayableSprite.INPUT_LEFT, AbstractPlayableSprite.INPUT_LEFT);
         sidekick.setControlLocked(false);
-        sidekick.setForcedInputMask(AbstractPlayableSprite.INPUT_LEFT);
         sidekickLock.update(9, null);
-        assertEquals(0, sidekick.getForcedInputMask(),
+        assertFalse(cpu.isRawController2InputHeld(AbstractPlayableSprite.INPUT_LEFT),
                 "loc_863E2 clears Ctrl_2 when the P2 lock is released");
         assertEquals(true, sidekickLock.isDestroyed(),
                 "loc_863E6 deletes the helper after releasing P2 input");

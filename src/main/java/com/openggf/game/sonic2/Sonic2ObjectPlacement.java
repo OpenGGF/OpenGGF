@@ -42,7 +42,8 @@ public class Sonic2ObjectPlacement {
             pointerIndex = zoneAct.zone() * ACTS_PER_ZONE;
         }
         int listAddr = rom.readPointer16(OFF_OBJECTS_REV01, pointerIndex);
-        return CommonPlacementParser.parseObjectRecords(rom, listAddr);
+        // ObjectsManager_GoingForward stops at the first out-of-range record in Off_Objects.
+        return CommonPlacementParser.parseObjectRecords(rom, listAddr, false);
     }
 
     public String toCsv(List<ObjectSpawn> spawns) {

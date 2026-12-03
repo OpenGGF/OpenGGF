@@ -798,6 +798,10 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
         return renderFlagPassSeen ? renderFlagOnScreen : isWithinOnScreenRenderBounds();
     }
 
+    final boolean wasVisibleInCompletedSpritePass() {
+        return renderFlagPassSeen && renderFlagOnScreen && !awaitingFirstTouchExecution;
+    }
+
     /** Native publication uses the same captured render bit read by object and solid logic. */
     final void captureNativeDisplayVisibility(boolean onScreen) {
         renderFlagOnScreen = onScreen;

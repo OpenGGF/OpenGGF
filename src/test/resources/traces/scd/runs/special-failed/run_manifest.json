@@ -1,0 +1,67 @@
+{
+  "trace_schema": 5,
+  "recorder": "native-bizhawk-headless",
+  "recorder_version": "3.0",
+  "game": "scd",
+  "run_id": "special-failed",
+  "source_bk2": "special-failed.bk2",
+  "segments": [
+    {
+      "dir": "000-R11A",
+      "kind": "level",
+      "trace_profile": "scd_stage",
+      "bk2_frame_offset": 2388,
+      "trace_frame_count": 6365,
+      "zone_id": 0,
+      "act": 1,
+      "stage_file": "R11A"
+    },
+    {
+      "dir": "001-special",
+      "kind": "special_stage",
+      "trace_profile": "scd_special_stage",
+      "special_stage_index": 0,
+      "bk2_frame_offset": 9108,
+      "trace_frame_count": 5137
+    },
+    {
+      "dir": "002-results",
+      "kind": "special_stage_results",
+      "trace_profile": "scd_special_results",
+      "special_stage_index": 0,
+      "bk2_frame_offset": 14289,
+      "trace_frame_count": 505
+    },
+    {
+      "dir": "003-R12A",
+      "kind": "level",
+      "trace_profile": "scd_stage",
+      "bk2_frame_offset": 15244,
+      "trace_frame_count": 1756,
+      "zone_id": 0,
+      "act": 2,
+      "stage_file": "R12A"
+    }
+  ],
+  "transitions": [
+    {
+      "from_segment": 0,
+      "to_segment": 1,
+      "entry_kind": "giant_ring",
+      "mode_change_bk2_frame": 8753
+    },
+    {
+      "from_segment": 1,
+      "to_segment": 2,
+      "entry_kind": "special_results",
+      "mode_change_bk2_frame": 14245
+    },
+    {
+      "from_segment": 2,
+      "to_segment": 3,
+      "entry_kind": "stage_exit",
+      "mode_change_bk2_frame": 14794
+    }
+  ],
+  "dynamic_art_gap_transitions": []
+}

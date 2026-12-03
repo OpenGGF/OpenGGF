@@ -292,9 +292,15 @@ final class LevelActTransitionExecutor {
             if (request.objectOffsetPolicy()
                     == SeamlessLevelTransitionRequest.ObjectOffsetPolicy.ROM_WORLD_OFFSET_RANGE) {
                 int slot = occupant.originalSlot();
-                if (!request.shouldApplyRomWorldOffset(slot, true,
-                        com.openggf.level.objects.ObjectCallbackDispatch.call(callbacks,
-                                instance, instance::participatesInRomWorldTransitionOffset))) continue;
+                boolean worldPositioned = com.openggf.level.objects.ObjectCallbackDispatch.call(
+                        callbacks, instance, instance::participatesInRomWorldTransitionOffset);
+                // A retained title receives timing independently of the world coordinate scan.
+                if (!worldPositioned && titleTiming.explicitTiming()
+                        && titleTiming.titlePublicationOwnedByCarriedObject()) {
+                    runCallback(callbacks, instance,
+                            () -> instance.onCarriedAcrossSeamlessTransition(0, 0, titleTiming));
+                }
+                if (!request.shouldApplyRomWorldOffset(slot, true, worldPositioned)) continue;
                 if (!(instance instanceof RomWorldPositionedObject positioned)) {
                     throw new IllegalStateException("SST slot " + slot
                             + " reports render_flags bit 2 without a native ROM position contract: "

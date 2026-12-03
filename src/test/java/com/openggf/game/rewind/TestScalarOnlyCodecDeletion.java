@@ -6365,7 +6365,7 @@ public class TestScalarOnlyCodecDeletion {
         setIntField(source, "mappingFrame", 0x0F);
         setIntField(source, "rawAnimPairIndex", 2);
         setIntField(source, "rawAnimTimer", 5);
-        setBooleanField(source, "firstAnimationTick", false);
+        setBooleanField(source, "touchPublished", true);
 
         RewindCaptureContext missingCaptureContext =
                 RewindCaptureContext.withIdentityTable(new RewindIdentityTable());
@@ -6410,9 +6410,9 @@ public class TestScalarOnlyCodecDeletion {
                 "standard scalar restore must reapply the captured spark animation index");
         assertEquals(readIntField(source, "rawAnimTimer"), readIntField(recreated, "rawAnimTimer"),
                 "standard scalar restore must reapply the captured spark animation timer");
-        assertEquals(readBooleanField(source, "firstAnimationTick"),
-                readBooleanField(recreated, "firstAnimationTick"),
-                "standard scalar restore must reapply the captured spark first-tick latch");
+        assertEquals(readBooleanField(source, "touchPublished"),
+                readBooleanField(recreated, "touchPublished"),
+                "standard scalar restore must reapply the captured spark touch-publication latch");
     }
 
     @Test
@@ -6447,7 +6447,7 @@ public class TestScalarOnlyCodecDeletion {
         setIntField(sourceSpark, "mappingFrame", 0x0F);
         setIntField(sourceSpark, "rawAnimPairIndex", 2);
         setIntField(sourceSpark, "rawAnimTimer", 5);
-        setBooleanField(sourceSpark, "firstAnimationTick", false);
+        setBooleanField(sourceSpark, "touchPublished", true);
         assertEquals(1, liveObjects(objectManager, CnzMinibossInstance.class).size(),
                 "precondition: exactly one captured CNZ miniboss parent is live before snapshot");
         assertEquals(1, liveObjects(objectManager, CnzMinibossSparkInstance.class).size(),
@@ -6495,9 +6495,9 @@ public class TestScalarOnlyCodecDeletion {
                 "ObjectManager restore must reapply the captured spark animation index");
         assertEquals(readIntField(sourceSpark, "rawAnimTimer"), readIntField(restoredSpark, "rawAnimTimer"),
                 "ObjectManager restore must reapply the captured spark animation timer");
-        assertEquals(readBooleanField(sourceSpark, "firstAnimationTick"),
-                readBooleanField(restoredSpark, "firstAnimationTick"),
-                "ObjectManager restore must reapply the captured spark first-tick latch");
+        assertEquals(readBooleanField(sourceSpark, "touchPublished"),
+                readBooleanField(restoredSpark, "touchPublished"),
+                "ObjectManager restore must reapply the captured spark touch-publication latch");
     }
 
     @Test

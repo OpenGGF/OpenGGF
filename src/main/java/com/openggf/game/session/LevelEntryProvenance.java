@@ -6,6 +6,8 @@ public enum LevelEntryProvenance {
     UNCLASSIFIED_ENTRY,
     /** Production load owns placement, camera and native history initialization. */
     NATIVE_LEVEL_START,
+    /** Start-table entry through the native Act 3 branch that omits the title owner. */
+    NATIVE_TITLELESS_CONTINUATION,
     /** Production restore owns placement; reserved for explicit return provenance. */
     RETURN_LEVEL_START,
     /** Intentional positioning with no claim about fresh/return or spawn ordering. */

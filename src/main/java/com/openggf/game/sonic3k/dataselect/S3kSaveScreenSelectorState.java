@@ -23,6 +23,7 @@ public final class S3kSaveScreenSelectorState {
     private static final int MOVE_FRAMES = 13;
 
     private final IntConsumer sfxPlayer;
+    private int lastEntry = MAX_ENTRY;
     private int currentEntry;
     private int selectorAnchorX;
     private int selectorBiasedX;
@@ -69,8 +70,13 @@ public final class S3kSaveScreenSelectorState {
         this.visible = visible;
     }
 
+    void setLastEntry(int entry) {
+        lastEntry = Math.clamp(entry, MIN_ENTRY, MAX_ENTRY);
+        setCurrentEntry(currentEntry);
+    }
+
     public void setCurrentEntry(int entry) {
-        currentEntry = clamp(entry);
+        currentEntry = Math.clamp(entry, MIN_ENTRY, lastEntry);
         movementDelta = 0;
         movementFramesRemaining = 0;
         SelectorTarget target = computeSettledTarget(currentEntry);
@@ -93,7 +99,7 @@ public final class S3kSaveScreenSelectorState {
     }
 
     public boolean moveRight(boolean deleteMode) {
-        if (currentEntry >= MAX_ENTRY) {
+        if (currentEntry >= lastEntry) {
             return false;
         }
         currentEntry++;
@@ -151,7 +157,7 @@ public final class S3kSaveScreenSelectorState {
 
     private void recomputeDerivedState() {
         int edgeOffset = currentEntry == MIN_ENTRY ? STEP_PIXELS
-                : currentEntry == MAX_ENTRY ? -STEP_PIXELS : 0;
+                : currentEntry == lastEntry ? -STEP_PIXELS : 0;
         selectorBiasedX = selectorAnchorX + edgeOffset;
         mappingFrame = selectorBiasedX >= SELECTOR_EDGE_LEFT && selectorBiasedX <= SELECTOR_EDGE_RIGHT ? 1 : 2;
     }
@@ -174,10 +180,6 @@ public final class S3kSaveScreenSelectorState {
             }
         }
         return new SelectorTarget(selectorX, scrollX);
-    }
-
-    private static int clamp(int entry) {
-        return Math.max(MIN_ENTRY, Math.min(MAX_ENTRY, entry));
     }
 
     private record SelectorTarget(int selectorAnchorX, int cameraX) {

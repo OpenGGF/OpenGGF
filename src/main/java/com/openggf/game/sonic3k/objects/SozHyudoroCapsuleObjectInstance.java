@@ -51,6 +51,12 @@ public final class SozHyudoroCapsuleObjectInstance extends AbstractObjectInstanc
     }
     public boolean opened(){return opened;}
     @Override public SolidObjectParams getSolidParams(){return SolidObjectParams.of(0x2B,0x18,0x18);}
+    @Override
+    public int getTopLandingHalfWidth(PlayableEntity player, int collisionHalfWidth) {
+        // sub_89D9C passes $2B. loc_1E154 (sonic3k.asm:41651-41661) reads
+        // the width_pixels byte from SOZHyudoroCapsule_InitTbl (sonic3k.asm:196179-196183).
+        return getOnScreenHalfWidth();
+    }
     @Override public SolidRoutineProfile getSolidRoutineProfile(){return SolidRoutineProfile.fullSolid(false,true,false);}
     @Override public boolean isSolidFor(PlayableEntity p){return entries>=2;}
     @Override public int getPriorityBucket(){return 3;}

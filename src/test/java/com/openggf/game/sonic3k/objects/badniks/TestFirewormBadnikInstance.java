@@ -92,6 +92,9 @@ class TestFirewormBadnikInstance {
         FirewormHeadInstance toTheRight = head(services());
         toTheRight.update(1, player(BASE_X + 0x40));
         assertEquals(0x100, toTheRight.xVel(), "neg.w d4 when Player 1 is right");
+        assertEquals(BASE_X, toTheRight.getCentreX(), "loc_8F7F4 only seeds travel");
+        toTheRight.update(2, player(BASE_X + 0x40));
+        assertEquals(BASE_X + 1, toTheRight.getCentreX(), "loc_8F812 moves on the next dispatch");
 
         FirewormHeadInstance toTheLeft = head(services());
         toTheLeft.update(1, player(BASE_X - 0x40));
@@ -108,9 +111,9 @@ class TestFirewormBadnikInstance {
         TestablePlayableSprite p1 = player(BASE_X - 0x40);
         FirewormHeadInstance head = head(services);
 
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             head.update(i + 1, p1);
-            if (i < 3) {
+            if (i < 4) {
                 assertEquals(0, segments(services).size(), "still in routine 4 on frame " + i);
             }
         }
@@ -129,7 +132,7 @@ class TestFirewormBadnikInstance {
         TestObjectServices services = services();
         TestablePlayableSprite p1 = player(BASE_X - 0x40);
         FirewormHeadInstance head = head(services);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             head.update(i + 1, p1);
         }
         List<FirewormSegmentInstance> segments = segments(services);
@@ -179,14 +182,14 @@ class TestFirewormBadnikInstance {
         TestObjectServices services = services();
         TestablePlayableSprite p1 = player(BASE_X - 0x40);
         FirewormHeadInstance head = head(services);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             head.update(i + 1, p1);
         }
         assertEquals(-0x100, head.xVel(), "heading left");
 
         int frames = 0;
         while (!head.turning() && frames < 2000) {
-            head.update(frames + 5, p1);
+            head.update(frames + 6, p1);
             frames++;
             if (!head.turning()) {
                 assertTrue(Math.abs(head.yVel()) <= 0x80,
@@ -199,7 +202,7 @@ class TestFirewormBadnikInstance {
 
         int previous = head.xVel();
         while (head.turning() && frames < 4000) {
-            head.update(frames + 5, p1);
+            head.update(frames + 6, p1);
             frames++;
             if (head.turning()) {
                 assertEquals(0x10, head.xVel() - previous, "addi.w #$10,d0 each frame");
@@ -224,7 +227,7 @@ class TestFirewormBadnikInstance {
         TestObjectServices services = services();
         TestablePlayableSprite p1 = player(BASE_X - 0x40);
         FirewormHeadInstance head = head(services);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             head.update(i + 1, p1);
         }
         FirewormSegmentInstance segment = segments(services).get(0);

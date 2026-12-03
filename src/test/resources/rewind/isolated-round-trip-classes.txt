@@ -814,7 +814,6 @@ com.openggf.game.sonic3k.objects.S3kGameOverCardObjectInstance
 com.openggf.game.sonic3k.objects.S3kHiddenMonitorInstance
 com.openggf.game.sonic3k.objects.S3kInLevelTitleCardElementObjectInstance
 com.openggf.game.sonic3k.objects.S3kIncLevelEndXGradualInstance
-com.openggf.game.sonic3k.objects.S3kNativeP2LockInstance
 com.openggf.game.sonic3k.objects.S3kResultsElementObjectInstance
 com.openggf.game.sonic3k.objects.S3kResultsScreenObjectInstance
 com.openggf.game.sonic3k.objects.S3kSignpostInstance

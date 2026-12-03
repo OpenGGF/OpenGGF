@@ -1,13 +1,19 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.camera.Camera;
+import com.openggf.game.GameServices;
+import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.level.ChunkDesc;
 import com.openggf.level.LevelManager;
 import com.openggf.level.SolidTile;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.StubObjectServices;
 import com.openggf.physics.BackgroundPlaneCollisionProvider;
+import com.openggf.tests.HeadlessTestFixture;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -19,6 +25,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -208,6 +215,59 @@ class TestHcz2CutsceneFloorContacts {
         assertEquals(expected, replayed,
                 "restoring into a fresh instance before first contact must replay both native branches");
         verify(level, never()).getChunkDescAt(eq((byte) 1), anyInt(), anyInt());
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void laughExitUsesPreviousVisibilityAndDispatchesCameraWorkersInItsOwnPass() throws Exception {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(Sonic3kZoneIds.ZONE_HCZ, 1).build();
+        Camera camera = fixture.camera();
+        camera.setX((short) 0x1200);
+        camera.setY((short) 0x0480);
+        camera.setMinX((short) 0x1200);
+        camera.setMaxX((short) 0x1200);
+        camera.setMinY((short) 0x0400);
+        var objects = GameServices.level().getObjectManager();
+        var knuckles = objects.createDynamicObjectAtSlot(() -> new CutsceneKnucklesHcz2Instance(
+                new ObjectSpawn(0x1240, 0x0467, Sonic3kObjectIds.CUTSCENE_KNUCKLES, 8, 0, false, 0)), 50);
+        assertNotNull(knuckles);
+        setBoolean(knuckles, "initialized", true);
+        setBoolean(knuckles, "visible", true);
+        setInt(knuckles, "routine", 12);
+        setInt(knuckles, "storedMinY", 0x0300);
+        setInt(knuckles, "storedMaxX", 0x1300);
+
+        objects.refreshPostCameraRenderState();
+        assertFalse(knuckles.isWithinSolidContactBounds(), "the previous box is one pixel outside");
+        camera.setY((short) 0x047F);
+        objects.update(0x1200, fixture.sprite(), List.of(), 0);
+
+        assertTrue(knuckles.isDestroyed(), "loc_62242 reads the retained render bit");
+        var workers = objects.activeObjectsOfType(S3kCameraGradualObjectInstance.class);
+        assertEquals(List.of(S3kCameraGradualObjectInstance.DEC_START_Y, S3kCameraGradualObjectInstance.INC_END_X),
+                workers.stream().map(worker -> worker.getSpawn().subtype()).toList());
+        assertTrue(workers.stream().allMatch(worker -> worker.getSlotIndex() > 50));
+        for (var worker : workers) {
+            Field accumulator = S3kCameraGradualObjectInstance.class.getDeclaredField("accumulator");
+            accumulator.setAccessible(true);
+            assertEquals(0x4000, accumulator.getInt(worker), "higher slots run on the creating pass");
+        }
+
+        var rewind = new RewindRegistry();
+        rewind.register(objects.rewindSnapshottable());
+        var snapshot = rewind.capture();
+        for (int repeat = 0; repeat < 2; repeat++) {
+            if (repeat != 0) {
+                rewind.restore(snapshot);
+                camera.setMaxX((short) 0x1200);
+                camera.setMinY((short) 0x0400);
+            }
+            for (int pass = 1; pass <= 3; pass++) {
+                objects.update(0x1200, fixture.sprite(), List.of(), pass);
+            }
+            assertEquals(0x1201, camera.getMaxX());
+            assertEquals(0x03FF, camera.getMinY());
+        }
     }
 
     private static void assertPosition(CutsceneKnucklesHcz2Instance knuckles, int x, int y, int routine)

@@ -6,6 +6,13 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 public final class RingManagerInternalAccess {
     private RingManagerInternalAccess() { }
 
+    public static boolean touchRetainedAttractedRing(RingManager manager, int slot,
+            AbstractPlayableSprite player, int left, int top, int height, int width,
+            int invulnerableFrames) {
+        return manager != null
+                && manager.touchRetainedAttractedRing(slot, player, left, top, height, width, invulnerableFrames);
+    }
+
     /**
      * Collects a placed ring whose object runs later in the same object pass as the collecting touch, so
      * its first sparkle execution is the touch's own frame (not the next, as for Sonic 1's ring).

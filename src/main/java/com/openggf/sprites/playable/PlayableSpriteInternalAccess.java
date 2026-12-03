@@ -6,7 +6,7 @@ import com.openggf.level.objects.ObjectInstance;
 public final class PlayableSpriteInternalAccess {
     /** Freezes the native hardware-to-logical copy while ordinary control reads the logical word. */
     public static void lockControllerCopy(AbstractPlayableSprite player) {
-        player.controller.lockControllerCopy();
+        player.writeControlLocked(true, true);
     }
 
     public static boolean retainsLockedControllerInput(AbstractPlayableSprite player) {
@@ -362,6 +362,15 @@ public final class PlayableSpriteInternalAccess {
     /** Runs the native display expiry before Sonic_Super can install a fresh timer. */
     public static void tickNativeDisplayInvincibility(AbstractPlayableSprite sprite) {
         sprite.tickInvincibilityDisplayTimer();
+    }
+
+    public static void tickStatus(AbstractPlayableSprite sprite,
+            com.openggf.game.internal.OrdinarySuperControl ordinarySuperControl) {
+        if (ordinarySuperControl == null) {
+            sprite.tickStatus();
+        } else {
+            sprite.tickStatus(ordinarySuperControl);
+        }
     }
 
     /**

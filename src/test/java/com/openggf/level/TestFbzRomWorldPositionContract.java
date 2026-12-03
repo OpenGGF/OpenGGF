@@ -61,6 +61,26 @@ class TestFbzRomWorldPositionContract {
         assertState(identity, 0x0400, 0x5678, 1);
     }
 
+    @Test
+    void explicitTitleTimingReachesTheCarriedScreenSpaceOwner() {
+        NativeObject titleOwner = objectAt(20, 0x0140, 0x1357, false);
+        var request = SeamlessLevelTransitionRequest
+                .builder(SeamlessLevelTransitionRequest.TransitionType.RELOAD_TARGET_LEVEL)
+                .playerOffset(OFFSET_X, 0)
+                .romWorldObjectOffsetRange(4, 94)
+                .showInLevelTitleCard(false)
+                .resetLevelGamestateAtInLevelTitleCardDisplay(true)
+                .inLevelTitleCardResetAdditionalDispatches(com.openggf.game.TitleCardResetGates.NATIVE_WAIT_GATE)
+                .build();
+
+        LevelActTransitionExecutor.offsetCarriedObjectsForTransition(
+                List.of(new TransitionSstOccupant(titleOwner, 20)), request);
+
+        assertState(titleOwner, 0x0140, 0x1357, 0);
+        assertEquals(0, titleOwner.titleOffsetX);
+        assertEquals(CarriedTitlePublicationTiming.from(request), titleOwner.titleTiming);
+    }
+
     private static SeamlessLevelTransitionRequest request() {
         return SeamlessLevelTransitionRequest
                 .builder(SeamlessLevelTransitionRequest.TransitionType.RELOAD_TARGET_LEVEL)
@@ -88,6 +108,8 @@ class TestFbzRomWorldPositionContract {
         private int yFixed;
         private final boolean bit2;
         private int anchorCalls;
+        private int titleOffsetX;
+        private CarriedTitlePublicationTiming titleTiming;
 
         private NativeObject(int x, int y, int xFraction, boolean bit2) {
             super(new ObjectSpawn(x, y, 1, 0, 0, false, 0), "native-test-object");
@@ -112,6 +134,13 @@ class TestFbzRomWorldPositionContract {
         @Override
         public void afterRomWorldTransitionOffset(int offsetX, int offsetY) {
             anchorCalls++;
+        }
+
+        @Override
+        public void onCarriedAcrossSeamlessTransition(
+                int offsetX, int offsetY, CarriedTitlePublicationTiming timing) {
+            titleOffsetX = offsetX;
+            titleTiming = timing;
         }
 
         @Override public void update(int vIntRunCount, PlayableEntity player) { }

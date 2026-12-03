@@ -18,6 +18,7 @@ import com.openggf.level.objects.TouchOverlapStopPolicy;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.level.objects.TouchShieldDeflectCapability;
+import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.AfterEach;
@@ -131,6 +132,9 @@ public class TestMegaChopperBadnikInstance {
         chopper.update(0, player);
         assertTrue(player.isControlLocked(), "capture precondition");
 
+        // loc_64DC marks every non-Start button held in Ctrl_1 before the first LevelLoop
+        // poll (sonic3k.asm:7905-7911), so that frame reports no press edge. Spend it neutral.
+        fixture.stepFrame(false, false, false, false, false);
         // Ctrl_1 presses are R, L, none, R, none, R. Only the first three presses change direction.
         for (int held : new int[] {8, 12, 4, 12, 4, 12}) {
             fixture.stepFrame(false, false, (held & 4) != 0, (held & 8) != 0, false);
@@ -251,6 +255,26 @@ public class TestMegaChopperBadnikInstance {
         assertEquals("RELEASED", readState(megaChopper));
         assertFalse(player.isControlLocked());
         assertEquals(0, player.getForcedInputMask());
+    }
+
+    @Test
+    void foreignPoseNineAllowsCaptureAndSemanticRollReleases() throws Exception {
+        var chopper = capturingChopper();
+        var player = mainPlayer();
+        player.setAnimationProfile(new ScriptedVelocityAnimationProfile().setSpindashAnimId(2));
+        player.setAnimationId(9);
+        touch(chopper, player);
+        chopper.update(0, player);
+        assertEquals("CARRY", readState(chopper));
+
+        chopper.update(1, player);
+        assertTrue(player.isControlLocked());
+
+        player.setRolling(true);
+        player.setAnimationId(3);
+        chopper.update(2, player);
+        assertEquals("RELEASED", readState(chopper));
+        assertFalse(player.isControlLocked());
     }
 
     @Test

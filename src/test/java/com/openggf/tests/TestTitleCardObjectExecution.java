@@ -330,6 +330,9 @@ class TestTitleCardObjectExecution {
             // Obj34_BottomPartOut (11) and Obj34_BackgroundOut (9) at
             // :27558-27644 -- so 26 passes between InitPlayers and
             // Level_MainLoop.
+            var levelState = levelManager.getLevelGamestate();
+            long timerBeforeLeave = 59;
+            levelState.setTimerFrames(timerBeforeLeave);
             int passesWhileCardUp = objectDelta;
             int guard = 2000;
             while (loop.getCurrentGameMode() == GameMode.TITLE_CARD && guard-- > 0) {
@@ -354,10 +357,14 @@ class TestTitleCardObjectExecution {
             assertEquals(0, GameServices.sprites().getFrameCounter(),
                     "the release iteration ends on Level_MainLoop's WaitForVint "
                             + "(s2.asm:5091), before its addq at :5092");
+            assertEquals(timerBeforeLeave, levelState.getTimerFrames(),
+                    "Vint_TitleCard leaves the HUD timer at the same frame");
             int beforeGameplay = objectManager.getVblaCounter();
             loop.step();
             assertEquals(beforeGameplay + 1, objectManager.getVblaCounter(),
                     "the first S2 gameplay wait owns a separate V-int");
+            assertEquals(timerBeforeLeave + 1, levelState.getTimerFrames(),
+                    "the first ordinary pass advances the HUD timer once");
             assertEquals(1, GameServices.sprites().getFrameCounter(),
                     "Level_MainLoop's first pass past the wait performs the addq");
         }

@@ -6,6 +6,7 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.S3kDezGravityTubeObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.physics.Direction;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -359,6 +360,46 @@ class TestS3kDezGravityTubeHeadless {
     void leavingTheTubeUprightLeavesTheFlipAngleAlone() {
         assertEquals(0x20, flipAngleAfterExit(false, 0x20),
                 "upright, the exit skips the whole mirror");
+    }
+
+    @Test
+    void handingOffBetweenHorizontalTubesClearsTheAirborneRidersTumble() {
+        AbstractPlayableSprite sprite = fixture().sprite();
+        var source = place(0x48);
+        var destination = placeAt(OBJECT_X - 2 * HALF_SPAN, OBJECT_Y, 0x08);
+        moveTo(sprite, OBJECT_X, OBJECT_Y);
+        sprite.setAir(false);
+        sprite.setDirection(Direction.LEFT);
+        sprite.setXSpeed((short) -0x300);
+        source.update(0, sprite);
+        source.update(1, sprite);
+        assertEquals(0x40, sprite.getFlipAngle());
+
+        NativePositionOps.writeXPosPreserveSubpixel(sprite, OBJECT_X - HALF_SPAN - 1);
+        source.update(2, sprite);
+        assertTrue(sprite.getAir());
+        assertEquals(0x40, sprite.getFlipAngle());
+        destination.update(2, sprite);
+
+        assertTrue(destination.isRidingForTest(true));
+        assertFalse(sprite.getAir());
+        assertEquals(0, sprite.getFlipAngle());
+        assertEquals(0x80, sprite.getFlipType(), "the new tube publishes its type after TouchFloor");
+        sprite.getAnimationManager().update(3);
+        assertEquals(0x31, sprite.getMappingFrame());
+    }
+
+    @Test
+    void mountingAHorizontalTubeWhileGroundedRetainsTheCurrentFlipAngle() {
+        AbstractPlayableSprite sprite = fixture().sprite();
+        var tube = place(0x08);
+        moveTo(sprite, OBJECT_X, OBJECT_Y);
+        sprite.setAir(false);
+        sprite.setFlipAngle(0x40);
+        tube.update(0, sprite);
+
+        assertTrue(tube.isRidingForTest(true));
+        assertEquals(0x40, sprite.getFlipAngle());
     }
 
     /**
