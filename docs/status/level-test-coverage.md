@@ -3702,3 +3702,7 @@ covers the flat lava surface's retained ride. The
 covers the Act 2 name-art destination and restores the results release.
 The next strict difference occurs in Tails's Y position at the
 destination load on row 8702.
+
+The [Toxomister offscreen retirement check](../architecture/validation/levels/s3k-lrz-act1.md#toxomister-offscreen-retirement)
+covers the last cloud slowdown, deferred body and cloud deletion, and rewind
+across that boundary in Lava Reef Act 1.

@@ -366,6 +366,66 @@ class TestToxomisterBadnikInstance {
         assertEquals(1, shared.attachedPlayerSlot(), "word_8FFD4 entry 3 selects native P1");
     }
 
+    @Test
+    void bodyCoarseMissLeavesOneLastAttachedPassBeforeBothSlotsRetire() {
+        TestObjectServices services = services();
+        var manager = services.objectManager();
+        var body = manager.createDynamicObject(() -> body(0));
+        TestablePlayableSprite player = player();
+        player.setAirForTest(true);
+        wakeToxomister(body, player);
+        ToxomisterCloudInstance cloud = body.cloud();
+        assertNotNull(cloud);
+        assertTrue(body.getSlotIndex() < cloud.getSlotIndex(),
+                "CreateChild10_NormalAdjusted puts the cloud after the body");
+        cloud.onTouchResponse(player, null, 4);
+        cloud.update(4, player);
+        assertEquals(8, cloud.routine());
+
+        int cameraX = BASE_X + 0x100;
+        AbstractObjectInstance.updateCameraBounds(cameraX, BASE_Y - 112,
+                cameraX + 320, BASE_Y + 112, 0);
+        body.update(5, player);
+        assertFalse(body.isDestroyed(), "loc_85094 keeps the body slot for the rest of the pass");
+        assertFalse(body.publishesTouchResponseListEntryThisFrame());
+        assertEquals(0x18, body.getCollisionFlags(), "the pending routine retains its SST byte");
+
+        player.setXSpeed((short) -0x33);
+        player.setYSpeed((short) -0x1DE);
+        cloud.update(5, player);
+        assertEquals(-0x2C, player.getXSpeed(), "loc_8FE50 still runs before Child_AddToTouchList");
+        assertEquals(-0x1A2, player.getYSpeed());
+        assertTrue(cloud.puffsDispersing(), "later puffs see Go_Delete_Sprite's status bit");
+        assertFalse(cloud.publishesTouchResponseListEntryThisFrame());
+        assertFalse(cloud.isDestroyed(), "the cloud slot also remains occupied for this pass");
+        var rewind = manager.rewindSnapshottable();
+        var pendingDeletion = rewind.capture();
+
+        player.setXSpeed((short) -0x33);
+        player.setYSpeed((short) -0x1DE);
+        body.update(6, player);
+        cloud.update(6, player);
+        assertTrue(body.isDestroyedRespawnable(), "offscreen removal permits placement to return");
+        assertTrue(cloud.isDestroyed());
+        assertEquals(-0x33, player.getXSpeed(), "Delete_Current_Sprite does not run the attached routine");
+        assertEquals(-0x1DE, player.getYSpeed());
+
+        manager.removeDynamicObject(body);
+        manager.removeDynamicObject(cloud);
+        rewind.restore(pendingDeletion);
+        var restoredBody = manager.activeObjectsOfType(ToxomisterBadnikInstance.class).getFirst();
+        var restoredCloud = restoredBody.cloud();
+        assertNotNull(restoredCloud);
+        assertFalse(restoredBody.publishesTouchResponseListEntryThisFrame());
+        assertTrue(restoredCloud.puffsDispersing());
+        restoredBody.update(6, player);
+        restoredCloud.update(6, player);
+        assertTrue(restoredBody.isDestroyedRespawnable());
+        assertTrue(restoredCloud.isDestroyed());
+        assertEquals(-0x33, player.getXSpeed());
+        assertEquals(-0x1DE, player.getYSpeed());
+    }
+
     // ----- harness ------------------------------------------------------------------------------
 
     static void wakeToxomister(ToxomisterBadnikInstance body, PlayableEntity player) {

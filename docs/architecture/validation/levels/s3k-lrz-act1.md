@@ -2176,3 +2176,22 @@ animation, leaving the wall controller to publish its mappings.
 `loc_426DA` (sonic3k.asm:87876-87881) releases control and writes Walk
 and previous Run as one word. The last ride mapping stays visible through
 that dispatch. The next player animation dispatch restarts Walk.
+
+## Toxomister offscreen retirement
+
+Sprite_CheckDeleteTouch and loc_85088 / loc_85094
+(sonic3k.asm:179103-179110,179039-179048) retire the placed body after its
+routine. A miss clears the placement's respawn bit, publishes the body's
+status bit 7, and retains its slot until Delete_Current_Sprite runs.
+
+In the Sonic+Tails recording, the body crosses the left coarse boundary
+on row 19059. The later cloud slot runs loc_8FE50 and sub_8FFE0
+(sonic3k.asm:196880-196897,197024-197038) before Child_AddToTouchList
+(178159-178163) checks the parent. The cloud applies the final slowdown,
+then Go_Delete_Sprite (179227-179231) publishes the status the seven puffs
+use to disperse. Both slots delete on row 19060, leaving Tails's
+X velocity at `-$0033` and the ring bank at `$0133`.
+
+The focused object test checks the last attached pass, both deferred
+deletions, and rewind across that boundary. It complements the existing
+cloud contact, rebound and presentation tests.

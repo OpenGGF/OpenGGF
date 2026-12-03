@@ -136994,3 +136994,26 @@ existing replay assertions remained. There were zero skips or execution
 errors. Both arena witnesses failed on the parent and passed with the
 three requests. The replay removes 13 mismatched frame-and-field pairs
 and adds zero. All four control reports retain their parent outcomes.
+## 2026-12-03 — Lava Reef Toxomister retirement
+
+`TestS3kSonicTailsLrzSegmentTraceReplay` advances from row 19060 (Tails X
+velocity `-$0033` / `-$002C`) to row 23830 (`$0000` / `-$0200`).
+The full gate still compares 38,813 of 38,885 rows. The 3,320 error groups
+fall to 2,218, with 4,769 rows cleared and no newly divergent rows.
+
+On the original power-on movie in BizHawk 2.11, the coarse-X miss at
+row 19059 reaches Sprite_CheckDeleteTouch, loc_85088 and loc_85094
+(sonic3k.asm:179103-179110,179039-179048). The body sets status bit 7.
+The cloud runs sub_8FFE0 (197024-197038) on Tails before Child_AddToTouchList
+(178159-178163) sees that bit and schedules the cloud's deletion. The engine
+was releasing the body without publishing its retirement to the cloud.
+The two object slots now retain the pending deletion until their next
+dispatch, and later puffs see the cloud's dispersal in the same pass.
+
+Java 25 queued `-Dmse=off -Ptrace-replay-r7,trace-segments` qualification
+compared the exact L1-composed base `ab1aae8e6e` with the fix. All 92
+non-replay cases pass, including 61 S3K keep-green checks and the focused
+body, cloud and rewind witness. The four replay assertions complete
+without errors or skips. Complete LRZ, solo Tails LRZ2 and solo Tails
+HPZ22 reports are byte-identical. The advanced replay reaches a later
+pending queue diagnostic on an already divergent row.
