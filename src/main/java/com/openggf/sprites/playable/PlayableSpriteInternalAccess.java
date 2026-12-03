@@ -6,7 +6,7 @@ import com.openggf.level.objects.ObjectInstance;
 public final class PlayableSpriteInternalAccess {
     /** Freezes the native hardware-to-logical copy while ordinary control reads the logical word. */
     public static void lockControllerCopy(AbstractPlayableSprite player) {
-        player.controller.lockControllerCopy();
+        player.lockControllerCopy();
     }
 
     public static boolean retainsLockedControllerInput(AbstractPlayableSprite player) {

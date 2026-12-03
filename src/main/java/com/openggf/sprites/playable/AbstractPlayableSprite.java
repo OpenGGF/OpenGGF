@@ -902,7 +902,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 this.forceInputRight = false;
                 this.forcedInputMask = 0;
                 this.forcedAnimationId = -1;
-                controller.setControlLocked(false);
+                writeControlLocked(false);
                 this.hasQueuedControlLockedState = false;
                 this.queuedControlLocked = false;
                 this.hasQueuedForceInputRightState = false;
@@ -3299,8 +3299,20 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return controlLocked;
         }
 
+        /** The sprite owns its lock; an ordinary write ends any frozen controller copy. */
+        private void writeControlLocked(boolean locked) {
+                this.controlLocked = locked;
+                controller.restoreControllerCopyLock(false);
+        }
+
+        /** Locks control and freezes the native hardware-to-logical copy. */
+        void lockControllerCopy() {
+                this.controlLocked = true;
+                controller.restoreControllerCopyLock(true);
+        }
+
         public void setControlLocked(boolean controlLocked) {
-                controller.setControlLocked(controlLocked);
+                writeControlLocked(controlLocked);
         }
 
         /**
@@ -3329,7 +3341,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          */
         public void applyQueuedControlStateForFrameStart() {
                 if (hasQueuedControlLockedState) {
-                        controller.setControlLocked(queuedControlLocked);
+                        writeControlLocked(queuedControlLocked);
                         hasQueuedControlLockedState = false;
                 }
                 if (hasQueuedForceInputRightState) {
@@ -4283,7 +4295,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 debugMode = !debugMode;
                 // Reset ALL interaction states when entering or leaving debug mode
                 // This prevents getting stuck on LauncherSprings or in other locked states
-                controller.setControlLocked(false);
+                writeControlLocked(false);
                 pinballMode = false;
                 pinballSpeedLock = false;
                 objectControlled = false;
