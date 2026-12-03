@@ -31,7 +31,7 @@ import static com.openggf.control.InputActionMasks.*;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-class TestRetailMenuCheats {
+public class TestRetailMenuCheats {
     @Test
     @RequiresRom(SonicGame.SONIC_1)
     void sonic1TitleRequiresTheDirectionalSequenceAndAHeldAtStart() throws Exception {
@@ -253,7 +253,7 @@ class TestRetailMenuCheats {
         }
     }
 
-    static void press(InputHandler input, Consumer<InputHandler> update, int direction,
+    public static void press(InputHandler input, Consumer<InputHandler> update, int direction,
                               int action, boolean start) {
         input.setLogicalOverride(LogicalInputSnapshot.ofPlayers(
                 PlayerInputState.of(direction, direction, action, action, start, start), null));
@@ -261,17 +261,17 @@ class TestRetailMenuCheats {
         input.setLogicalOverride(LogicalInputSnapshot.neutral());
     }
 
-    static final class SoundTest {
+    public static final class SoundTest {
         private final InputHandler input;
         private final Consumer<InputHandler> update;
         private int value;
 
-        SoundTest(InputHandler input, Consumer<InputHandler> update) {
+        public SoundTest(InputHandler input, Consumer<InputHandler> update) {
             this.input = input;
             this.update = update;
         }
 
-        void play(int... sounds) {
+        public void play(int... sounds) {
             for (int sound : sounds) {
                 while (value != sound) {
                     int direction = ((sound - value) & 0x7F) <= 0x40 ? INPUT_RIGHT : INPUT_LEFT;

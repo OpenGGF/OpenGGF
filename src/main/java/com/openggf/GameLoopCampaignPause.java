@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.audio.AudioNativePauseAccess;
 import com.openggf.control.InputHandler;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.game.NativeGameStateOps;
@@ -36,7 +37,8 @@ final class GameLoopCampaignPause {
     }
 
     /** The existing cartridge Start path remains in charge when the cheat is locked. */
-    static boolean holds(LevelFrameContext context, boolean nativeStart, LogicalInputSnapshot input) {
+    static boolean holds(LevelFrameContext context, boolean nativeStart, LogicalInputSnapshot input,
+                         AudioNativePauseAccess.Port audio) {
         var state = context.gameStateManager();
         if (state == null) return false;
         var rules = input != null ? context.gameModule().getGameService(CampaignPauseControls.class) : null;
@@ -45,9 +47,13 @@ final class GameLoopCampaignPause {
         boolean unlocked = rules.unlocked().getAsBoolean();
         if (phase == NONE && !unlocked) return state.applyPauseToggle(nativeStart);
 
-        if (phase == TITLE) return false; // The level pass still owes its title handoff.
-        if (phase == RESUME || phase == ADVANCE) {
-            NativeGameStateOps.setCampaignPauseContinuation(state, phase == ADVANCE ? WAIT : NONE);
+        if (phase == TITLE || phase == RESUME || phase == ADVANCE) {
+            if (audio != null) audio.requestResume();
+            // A level pass retained by B/C re-enters PauseGame at its head.
+            // A retains TITLE until the ordinary pass completes its handoff.
+            if (phase != TITLE) {
+                NativeGameStateOps.setCampaignPauseContinuation(state, phase == ADVANCE ? ENTER : NONE);
+            }
             return false;
         }
 
@@ -63,9 +69,13 @@ final class GameLoopCampaignPause {
         }
         if (!state.applyPauseToggle(phase == ENTER && !state.isGamePaused())) {
             NativeGameStateOps.setCampaignPauseContinuation(state, NONE);
+            if (phase == WAIT && audio != null) audio.requestResume();
             return false;
         }
 
+        // The driver observes the pause write on this wait's presentation.
+        // Its resume write belongs to the distinct following ordinary row.
+        if (phase != WAIT && audio != null) audio.requestPause();
         Continuation next = switch (CampaignPauseControls.cheat(input.player1(), unlocked)) {
             case TITLE -> TITLE;
             case ADVANCE -> ADVANCE;

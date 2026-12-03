@@ -60,7 +60,13 @@ record LiveRewindPacingFrame(GameplayModeContext context, WorldSession world, Le
     }
 
     void restoreBeforeTick(GameplayModeContext current,SpecialStageProvider provider) {
-        if(matches(current,provider))WorldSessionPolicyAccess.restoreHistoryBefore(world,policyHistory);
+        if (!matches(current, provider)) return;
+        WorldSessionPolicyAccess.restoreHistoryBefore(world, policyHistory);
+        if (campaignContinuation != null && !campaignPauseWait) {
+            // Admission already happened. The recorded B/C body runs with
+            // the native pause flag armed, including its HUD and art gates.
+            restoreCampaignPause(current);
+        }
     }
     void endReplay(GameplayModeContext current) {
         if(current!=null)WorldSessionPolicyAccess.endHistoryReplay(current.getWorldSession());
@@ -68,14 +74,16 @@ record LiveRewindPacingFrame(GameplayModeContext context, WorldSession world, Le
 
     void restoreAfterTick(GameplayModeContext current, SpecialStageProvider provider) {
         if (matches(current, provider)) {
-            if (campaignContinuation != null) {
-                var state = current.getGameStateManager();
-                state.setGamePaused(campaignPaused);
-                NativeGameStateOps.setCampaignPauseContinuation(state, campaignContinuation);
-            }
+            if (campaignContinuation != null) restoreCampaignPause(current);
             if (pacing != null) pacing.restore(afterTick);
             WorldSessionPolicyAccess.restoreHistoryAfter(world,policyHistory);
         }
+    }
+
+    private void restoreCampaignPause(GameplayModeContext current) {
+        var state = current.getGameStateManager();
+        state.setGamePaused(campaignPaused);
+        NativeGameStateOps.setCampaignPauseContinuation(state, campaignContinuation);
     }
 
     boolean isCampaignPauseWait(GameplayModeContext current) {

@@ -99,6 +99,10 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     private com.openggf.game.sonic2.Sonic2ZoneFeatureProvider zoneFeatureProvider;
     private com.openggf.game.DebugModeProvider debugModeProvider;
 
+    private final com.openggf.game.internal.CampaignPauseControls campaignPauseControls =
+            new com.openggf.game.internal.CampaignPauseControls(
+                    () -> titleScreen != null && titleScreen.isSlowMotionUnlocked(), true);
+
     Kis2GameModule(GameModule base, PatchContext context) {
         super(base, Kis2Constants.PATCH_ID);
         this.context = context;
@@ -249,8 +253,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     public <T> T getGameService(Class<T> type) {
         if (type == com.openggf.game.internal.CampaignPauseControls.class && kis2Image().isPresent()) {
             // TailsNameCheat writes both unlock bytes (docs/kis2disasm/s2.asm:4924-4940).
-            return type.cast(new com.openggf.game.internal.CampaignPauseControls(
-                    () -> titleScreen != null && titleScreen.isSlowMotionUnlocked(), true));
+            return type.cast(campaignPauseControls);
         }
         if (type == LevelDebugPlacementProvider.class && kis2Image().isPresent()) {
             if (levelDebugPlacement == null) {

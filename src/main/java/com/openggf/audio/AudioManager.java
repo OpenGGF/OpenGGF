@@ -3076,6 +3076,7 @@ public class AudioManager implements MusicRestoreSink {
         private AudioPresentationProducer shadowProducer;
         private SmpsDriverSession shadowSmpsSession;
         private AudioRequestService shadowRequestService;
+        private AudioPresentationForwardService shadowForwardService;
         private int shadowFrameRate;
         private AudioPresentationParityProbe shadowParity;
         private AudioPresentationTuning shadowTuning;
@@ -3339,6 +3340,12 @@ public class AudioManager implements MusicRestoreSink {
                     () -> true, AudioManager.this::drainShadowCommandsAtOwnerBoundary);
             shadowRequestService = base.profile() != null
                     ? base.profile().createAudioRequestService() : null;
+            shadowForwardService = shadowRequestService;
+            if (shadowForwardService == null && base.profile() != null
+                    && base.profile().smpsStatefulCommandPolicy().nativePausePolicy()
+                    != com.openggf.audio.session.SmpsNativePausePolicy.NONE) {
+                shadowForwardService = new NativePauseForwardService();
+            }
             AudioPresentationMixer mixer = new AudioPresentationMixer(maxFrames);
             AudioPresentationSink sink = presentationSink != null
                     ? presentationSink : new NoDeviceAudioSink(sampleRate);
@@ -3348,7 +3355,7 @@ public class AudioManager implements MusicRestoreSink {
                 presentationSink = sink;
             }
             shadowParity = new AudioPresentationParityProbe(sampleRate, frameRate);
-            shadowProducer = shadowRequestService == null
+            shadowProducer = shadowForwardService == null
                     ? new AudioPresentationProducer(sampleRate, frameRate,
                     Math.max(maxFrames, configuredPcmHistoryFrames(sampleRate)),
                     Math.max(1, sampleRate * REVERSE_RELEASE_CROSSFADE_MS / 1000),
@@ -3357,7 +3364,7 @@ public class AudioManager implements MusicRestoreSink {
                     Math.max(maxFrames, configuredPcmHistoryFrames(sampleRate)),
                     Math.max(1, sampleRate * REVERSE_RELEASE_CROSSFADE_MS / 1000),
                     shadowRegistry, shadowCommands, mixer,
-                    sink, smpsSession, shadowRequestService,
+                    sink, smpsSession, shadowForwardService,
                     shadowResolver, commandTimeline, shadowParity);
             if (shadowRequestService instanceof com.openggf.audio.presentation.GamePcmContributor contributor) {
                 contributor.bindOutputRate(sampleRate);
@@ -3423,6 +3430,7 @@ public class AudioManager implements MusicRestoreSink {
             shadowRegistry = null;
             shadowSmpsSession = null;
             shadowRequestService = null;
+            shadowForwardService = null;
             shadowCommands = null;
             shadowFactory = null;
             shadowParity = null;
@@ -4134,8 +4142,8 @@ public class AudioManager implements MusicRestoreSink {
                     presentationBinding.shadowProducer.snapshot(),
                     donorGameIds,
                     donorBindings,
-                    presentationBinding.shadowRequestService == null
-                            ? null : presentationBinding.shadowRequestService.snapshot());
+                    presentationBinding.shadowForwardService == null
+                            ? null : presentationBinding.shadowForwardService.snapshot());
         }
 
         private boolean restoreLogicalSnapshotNow(
@@ -4143,23 +4151,23 @@ public class AudioManager implements MusicRestoreSink {
             AudioPresentationSnapshot previousPresentation =
                     presentationBinding.shadowProducer.snapshot();
             AudioPresentationForwardService.Snapshot previousForwardService =
-                    presentationBinding.shadowRequestService == null
-                            ? null : presentationBinding.shadowRequestService.snapshot();
+                    presentationBinding.shadowForwardService == null
+                            ? null : presentationBinding.shadowForwardService.snapshot();
             boolean previousRingLeft = ringLeft;
             long previousTimelineFrame = commandTimeline.currentFrame();
             int previousTimelineOrder = commandTimeline.nextOrder();
             Map<GameSound, DonorSfxBinding> previousBindings =
                     sourcePublication.copySoundBindings();
             try {
-                if ((presentationBinding.shadowRequestService == null)
+                if ((presentationBinding.shadowForwardService == null)
                         != (snapshot.forwardServiceSnapshot() == null)) {
                     throw new IllegalArgumentException(
                             "audio snapshot forward-service ownership differs from the live profile");
                 }
                 presentationBinding.shadowProducer.restore(snapshot.presentation(), presentationBinding.shadowFactory,
                         preservePresentation);
-                if (presentationBinding.shadowRequestService != null) {
-                    presentationBinding.shadowRequestService.restore(snapshot.forwardServiceSnapshot());
+                if (presentationBinding.shadowForwardService != null) {
+                    presentationBinding.shadowForwardService.restore(snapshot.forwardServiceSnapshot());
                 }
                 ringLeft = snapshot.ringLeft();
                 commandTimeline.restoreCursor(snapshot.commandTimelineFrame(),
@@ -4175,8 +4183,8 @@ public class AudioManager implements MusicRestoreSink {
                 try {
                     presentationBinding.shadowProducer.restore(previousPresentation, presentationBinding.shadowFactory,
                             preservePresentation);
-                    if (presentationBinding.shadowRequestService != null) {
-                        presentationBinding.shadowRequestService.restore(previousForwardService);
+                    if (presentationBinding.shadowForwardService != null) {
+                        presentationBinding.shadowForwardService.restore(previousForwardService);
                     }
                 } catch (RuntimeException rollbackFailure) {
                     failure.addSuppressed(rollbackFailure);
@@ -4263,14 +4271,14 @@ public class AudioManager implements MusicRestoreSink {
             presentationBinding.ensureShadowPresentation();
             if (deferredReverseLogicalSnapshot == null) {
                 if (nativePause != null) {
-                    var previousForward = presentationBinding.shadowRequestService.snapshot();
+                    var previousForward = presentationBinding.shadowForwardService.snapshot();
                     SmpsDriverSession.LiveMutationToken token = presentationBinding.shadowSmpsSession.captureLiveMutation();
                     try {
                         presentationBinding.shadowSmpsSession.replayNativePause(nativePause);
-                        presentationBinding.shadowRequestService.restore(nativeForward);
+                        presentationBinding.shadowForwardService.restore(nativeForward);
                         presentationBinding.shadowSmpsSession.commitLiveMutation(token);
                     } catch (RuntimeException failure) {
-                        try { presentationBinding.shadowRequestService.restore(previousForward); }
+                        try { presentationBinding.shadowForwardService.restore(previousForward); }
                         catch (RuntimeException rollback) { failure.addSuppressed(rollback); }
                         try { presentationBinding.shadowSmpsSession.rollbackLiveMutation(token); }
                         catch (RuntimeException rollback) { failure.addSuppressed(rollback); }
@@ -4419,32 +4427,32 @@ public class AudioManager implements MusicRestoreSink {
             if (rewindReplaySuppressionDepth > 0) return;
             presentationBinding.ensureShadowPresentation();
             presentationBinding.shadowSmpsSession.requireNativePauseSupported();
-            if (!(presentationBinding.shadowRequestService instanceof AudioNativePauseAccess.Mailbox mailbox)) {
+            if (!(presentationBinding.shadowForwardService instanceof AudioNativePauseAccess.Mailbox mailbox)) {
                 throw new UnsupportedOperationException("native pause mailbox is unavailable");
             }
             if (deferredReverseLogicalSnapshot == null) {
-                var previous = presentationBinding.shadowRequestService.snapshot();
+                var previous = presentationBinding.shadowForwardService.snapshot();
                 try { mailbox.submitNativePause(paused); }
                 catch (RuntimeException failure) {
-                    try { presentationBinding.shadowRequestService.restore(previous); }
+                    try { presentationBinding.shadowForwardService.restore(previous); }
                     catch (RuntimeException rollback) { failure.addSuppressed(rollback); }
                     throw failure;
                 }
                 return;
             }
             AudioLogicalSnapshot selected = deferredReverseLogicalSnapshot;
-            AudioPresentationForwardService.Snapshot previous = presentationBinding.shadowRequestService.snapshot();
+            AudioPresentationForwardService.Snapshot previous = presentationBinding.shadowForwardService.snapshot();
             AudioPresentationForwardService.Snapshot staged;
             RuntimeException primary = null;
             try {
-                presentationBinding.shadowRequestService.restore(selected.forwardServiceSnapshot());
+                presentationBinding.shadowForwardService.restore(selected.forwardServiceSnapshot());
                 mailbox.submitNativePause(paused);
-                staged = presentationBinding.shadowRequestService.snapshot();
+                staged = presentationBinding.shadowForwardService.snapshot();
             } catch (RuntimeException failure) {
                 primary = failure;
                 throw failure;
             } finally {
-                try { presentationBinding.shadowRequestService.restore(previous); }
+                try { presentationBinding.shadowForwardService.restore(previous); }
                 catch (RuntimeException rollback) {
                     if (primary != null) primary.addSuppressed(rollback);
                     else throw rollback;
@@ -4461,12 +4469,12 @@ public class AudioManager implements MusicRestoreSink {
             presentationBinding.ensureShadowPresentation();
             // Validate the source-owned snapshot before publishing any detached
             // session selection; a failed validation restores the live source.
-            var previous = presentationBinding.shadowRequestService.snapshot();
+            var previous = presentationBinding.shadowForwardService.snapshot();
             RuntimeException primary = null;
-            try { presentationBinding.shadowRequestService.restore(forward); }
+            try { presentationBinding.shadowForwardService.restore(forward); }
             catch (RuntimeException failure) { primary = failure; throw failure; }
             finally {
-                try { presentationBinding.shadowRequestService.restore(previous); }
+                try { presentationBinding.shadowForwardService.restore(previous); }
                 catch (RuntimeException rollback) {
                     if (primary != null) primary.addSuppressed(rollback);
                     else throw rollback;
@@ -4626,14 +4634,14 @@ public class AudioManager implements MusicRestoreSink {
                     // failures may still leave the characterized partial effects.
                     publishedBindings = sourcePublication.materializeSoundBindings(
                             selected.donorBindings());
-                    if ((presentationBinding.shadowRequestService == null)
+                    if ((presentationBinding.shadowForwardService == null)
                             != (selected.forwardServiceSnapshot() == null)) {
                         throw new IllegalArgumentException("reverse target forward-service ownership differs");
                     }
-                    if (presentationBinding.shadowRequestService != null) {
-                        previousForward = presentationBinding.shadowRequestService.snapshot();
+                    if (presentationBinding.shadowForwardService != null) {
+                        previousForward = presentationBinding.shadowForwardService.snapshot();
                         forwardRestoreAttempted = true;
-                        presentationBinding.shadowRequestService.restore(selected.forwardServiceSnapshot());
+                        presentationBinding.shadowForwardService.restore(selected.forwardServiceSnapshot());
                     }
                 }
                 if (injectFailure
@@ -4662,7 +4670,7 @@ public class AudioManager implements MusicRestoreSink {
                     return true;
                 }
                 if (forwardRestoreAttempted) {
-                    try { presentationBinding.shadowRequestService.restore(previousForward); }
+                    try { presentationBinding.shadowForwardService.restore(previousForward); }
                     catch (RuntimeException rollback) { failure.addSuppressed(rollback); }
                 }
                 if (preparedDuringAttempt) {

@@ -79,7 +79,11 @@ final class LevelFrameRuntimeUpdater {
         if (levelManager.levelGamestate != null) {
             var roster = com.openggf.game.competition.NativeCompetitionRoster.from(worldSession);
             if (roster == null) {
-                if (LevelDebugPlacement.freezesLevelTimer(levelManager, levelManager.boundaryGameState())) return;
+                var game = levelManager.boundaryGameState();
+                // The ordinary body can run with pause set. HUD_Update .chktime
+                // (_inc/HUD Update.asm:33-37), Hud_ChkTime (s2.asm:87894-87898),
+                // and loc_DD64 (sonic3k.asm:17742-17745) hold the timer and Time Over.
+                if (game != null && game.isGamePaused() || LevelDebugPlacement.freezesLevelTimer(levelManager, game)) return;
                 var state = levelManager.levelGamestate;
                 if (!levelManager.isHudSuppressed()) state.update();
                 if (state.isTimeOver() && playable != null) {

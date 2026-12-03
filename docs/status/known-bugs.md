@@ -74,6 +74,19 @@ Entries should include:
 - **Removal condition** — The shared browser can discover a Sonic CD recording
   and start playback with the verified disc and the recorded stage program.
 
+## Campaign pause cheats in recordings and playback
+
+- **Location** — `GameLoopPauseInput.campaignInputAvailable` and the
+  gameplay-only recording boundary in `LevelIterationAdmissionController`.
+- **Symptom** — BK2 playback, trace sessions and hosted runs use the
+  Start-only pause path even if their input unlocked the slow-motion cheat.
+  A movie that uses Pause+A, B or C can diverge at the first cheat command.
+  A user recording ends at the last complete gameplay frame before entering
+  native cheat pause.
+- **Removal condition** — Carry the unlock and pause waits through the
+  recording format, then route playback samples through the same cartridge
+  pause continuation with coverage for A, B and C.
+
 ## S1 Japanese title credits cheat
 
 - **Location** — `Tit_ActivateCheat` and `LevSel_SelectionMade`

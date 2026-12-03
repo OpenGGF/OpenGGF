@@ -18,13 +18,13 @@ import java.util.Map;
  * tests skip when it returns {@code null}. An explicit {@code kis2.rom.path}
  * is classified independently and fails on an invalid image instead of skipping.
  */
-final class Kis2TestRoms {
+public final class Kis2TestRoms {
 
     private Kis2TestRoms() {
     }
 
     /** The full {@code KIS2} lock-on image (3.25 MiB), or {@code null} when no image serves it. */
-    static RomByteReader lockOnDumpOrNull() {
+    public static RomByteReader lockOnDumpOrNull() {
         String explicit = System.getProperty("kis2.rom.path");
         if (explicit != null && !explicit.isBlank()) {
             try {
@@ -50,7 +50,7 @@ final class Kis2TestRoms {
         }
     }
     /** Configure only the caller's standalone test configuration, never persisted preferences. */
-    static void configureExplicitCatalogue(SonicConfigurationService config) {
+    public static void configureExplicitCatalogue(SonicConfigurationService config) {
         String explicit = System.getProperty("kis2.rom.path");
         if (explicit == null || explicit.isBlank()) return;
         lockOnDumpOrNull(); // An explicitly requested wrong/missing image must fail, not skip.

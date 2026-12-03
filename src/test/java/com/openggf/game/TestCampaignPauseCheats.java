@@ -1,20 +1,31 @@
-package com.openggf.game.sonic2.kis2;
+package com.openggf.game;
 
+import com.openggf.audio.AudioAdmissionObserver;
+import com.openggf.audio.AudioManager;
+import com.openggf.audio.AudioRequestObserver;
+import com.openggf.audio.driver.SfxContentionObserver;
+import com.openggf.audio.driver.SmpsDriverServiceObserver;
 import com.openggf.audio.presentation.PresentationMode;
+import com.openggf.audio.synth.ChipWriteObserver;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.debug.playback.Bk2FrameInput;
-import com.openggf.game.GameMode;
-import com.openggf.game.GameServices;
-import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.internal.TitleAttractDemo.TitleClock;
 import com.openggf.game.nativemenu.NativeTitleModeProvider;
 import com.openggf.game.session.EngineTiming;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic1.audio.Sonic1Music;
 import com.openggf.game.sonic1.titlescreen.Sonic1TitleScreenManager;
+import com.openggf.game.sonic2.audio.Sonic2Music;
+import com.openggf.game.sonic2.kis2.Kis2TestRoms;
+import com.openggf.game.sonic2.kis2.Kis2TitleScreen;
+import com.openggf.game.sonic2.kis2.TestRetailMenuCheats;
 import com.openggf.game.sonic2.options.Sonic2NativeModeProvider;
+import com.openggf.game.rewind.RewindSnapshottable;
+import com.openggf.game.rewind.snapshot.PatternAnimatorSnapshot;
 import com.openggf.game.sonic3k.Sonic3kCheatFlags;
+import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
@@ -55,7 +66,6 @@ class TestCampaignPauseCheats {
     @Test @RequiresRom(SonicGame.SONIC_2)
     void knucklesInSonic2() throws Exception {
         exercise(SonicGame.SONIC_2, "knuckles", () -> {
-            assertInstanceOf(Kis2GameModule.class, GameServices.module());
             var title = unlockAtTitle(new int[] {INPUT_UP, INPUT_UP, INPUT_UP, INPUT_DOWN, INPUT_DOWN,
                     INPUT_DOWN, INPUT_LEFT, INPUT_RIGHT, INPUT_LEFT, INPUT_RIGHT}, 0);
             assertTrue(assertInstanceOf(Kis2TitleScreen.class, title).isSlowMotionUnlocked());
@@ -95,12 +105,16 @@ class TestCampaignPauseCheats {
             var c = new Bk2FrameInput(0, 0, ACTION_C, false, "C");
             session.step(c);
             int waiting = rewind.currentFrame();
+            long heldTimer = GameServices.level().getLevelGamestate().getTimerFrames();
             long waitClock = EngineTiming.vIntRunCounter().value();
             assertEquals(before + 3, waiting, "retain the Start frame and the two pause waits");
             session.step(c);
             session.step(c);
             assertEquals(levelFrame + 1, GameServices.level().getFrameCounter());
 
+            rewind.seekTo(waiting + 1);
+            assertEquals(heldTimer, GameServices.level().getLevelGamestate().getTimerFrames(),
+                    "rewind replays the admitted body with the native pause flag set");
             rewind.seekTo(waiting);
             assertEquals(waiting, rewind.currentFrame());
             assertEquals(waitClock, EngineTiming.vIntRunCounter().value());
@@ -117,6 +131,7 @@ class TestCampaignPauseCheats {
             session.step(null);
             session.step(null);
             assertEquals(levelFrame + 3, GameServices.level().getFrameCounter(), "normal cadence returns");
+            assertEquals(heldTimer + 2, GameServices.level().getLevelGamestate().getTimerFrames());
         } finally {
             TestEnvironment.resetAll();
         }
@@ -166,6 +181,7 @@ class TestCampaignPauseCheats {
         }
         var settings = new GameplayCaptureSession.Settings(320, main, "", "off", null, null, null);
         try (var session = new GameplayCaptureSession(settings)) {
+            session.enableAudio();
             var rom = switch (game) {
                 case SONIC_1 -> RomTestUtils.ensureSonic1RomAvailable();
                 case SONIC_2 -> RomTestUtils.ensureSonic2RomAvailable();
@@ -186,21 +202,71 @@ class TestCampaignPauseCheats {
             assertFalse(GameServices.gameState().isGamePaused(), "Start resumes ordinary pause");
 
             unlock.run();
+            GameServices.audio().playMusic(switch (game) {
+                case SONIC_1 -> Sonic1Music.GHZ.id;
+                case SONIC_2 -> Sonic2Music.EMERALD_HILL.id;
+                case SONIC_3K -> Sonic3kMusic.AIZ1.id;
+            });
+            for (int row = 0; row < 60; row++) {
+                session.step(null);
+                session.loop().presentOuterFrame(false, false);
+            }
             step(session, 0, true);
+            session.loop().presentOuterFrame(false, false);
             session.step(null);
+            session.loop().presentOuterFrame(false, false);
+            assertTrue(audioPaused(), "the first pause wait reaches the native driver");
             int paused = level.getFrameCounter();
+            long pausedTimer = level.getLevelGamestate().getTimerFrames();
+            var waterFrame = com.openggf.level.LevelFrameRuntimeAccess.waterSurfaceAnimationFrame(level, paused);
+            var art = patternCounters(level);
+            var tracksBefore = audioTracks();
+            assertFalse(tracksBefore.isEmpty(), "level music must be loaded for the driver check");
             assertAll(
                     () -> {
                         int[] advances = new int[6];
                         int before = paused;
-                        for (int row = 0; row < advances.length; row++) {
-                            step(session, ACTION_B, false);
-                            advances[row] = level.getFrameCounter() - before;
-                            before = level.getFrameCounter();
+                        var keyWrites = new java.util.ArrayList<Integer>();
+                        var observer = new ChipWriteObserver() {
+                            @Override public void onYm2612Write(int port, int register, int value) {
+                                if (port == 0 && register == 0x28) keyWrites.add(value);
+                            }
+                            @Override public void onPsgWrite(int value) { }
+                        };
+                        try (var lease = GameServices.audio().acquireDiagnosticObservers(new AudioManager.DiagnosticObserverSet(
+                                AudioRequestObserver.NONE, AudioAdmissionObserver.NONE, SmpsDriverServiceObserver.NONE,
+                                observer, SfxContentionObserver.NONE))) {
+                            for (int row = 0; row < advances.length; row++) {
+                                keyWrites.clear();
+                                step(session, ACTION_B, false);
+                                session.loop().presentOuterFrame(false, false);
+                                assertEquals((row & 1) == 0, audioPaused(), "driver latch on B row " + row);
+                                if (row > 0 && (row & 1) == 0) {
+                                    assertTrue(keyWrites.containsAll(java.util.List.of(0, 1, 2, 4, 5)),
+                                            "re-entering pause keys off FM1–FM5");
+                                    assertEquals(game != SonicGame.SONIC_3K, keyWrites.contains(6),
+                                            "S3K alone leaves FM6/DAC alone on pause");
+                                } else if (game != SonicGame.SONIC_3K) {
+                                    assertTrue(keyWrites.isEmpty(), "S1/S2 resume does not restart keyed-off notes");
+                                }
+                                advances[row] = level.getFrameCounter() - before;
+                                before = level.getFrameCounter();
+                            }
                         }
                         assertArrayEquals(new int[] {0, 1, 0, 1, 0, 1}, advances, "held B");
+                        assertEquals(pausedTimer, level.getLevelGamestate().getTimerFrames(), "B holds the HUD timer");
+                        assertEquals(waterFrame, com.openggf.level.LevelFrameRuntimeAccess
+                                .waterSurfaceAnimationFrame(level, level.getFrameCounter()), "B holds the water animation clock");
+                        if (game == SonicGame.SONIC_1) {
+                            assertArrayEquals(art, patternCounters(level), "B holds AnimateLevelGfx timers");
+                        }
+                        if (game == SonicGame.SONIC_3K) {
+                            assertNotEquals(tracksBefore, audioTracks(), "S3K sequences on its resume invocation");
+                        } else {
+                            assertEquals(tracksBefore, audioTracks(), "S1/S2 resume skips its driver track walk");
+                        }
                         assertEquals(PresentationMode.FORWARD, session.loop()
-                                .presentationModeForOuterFrame(false, false), "music resumes on the ordinary row");
+                                .presentationModeForOuterFrame(false, false), "native resume continues chip presentation");
                     },
                     () -> {
                         session.step(null);
@@ -208,12 +274,13 @@ class TestCampaignPauseCheats {
                         for (int row = 0; row < 6; row++) step(session, ACTION_C, false);
                         assertEquals(before + 1, level.getFrameCounter(), "held C is one press");
                         assertTrue(GameServices.gameState().isGamePaused(), "C retains pause");
-                        assertEquals(PresentationMode.SILENT, session.loop()
-                                .presentationModeForOuterFrame(false, false), "waiting silences music");
+                        assertEquals(PresentationMode.FORWARD, session.loop()
+                                .presentationModeForOuterFrame(false, false), "native pause continues chip presentation");
                         session.step(null);
                         step(session, ACTION_C, false);
                         session.step(null);
                         assertEquals(before + 2, level.getFrameCounter(), "release and press C again");
+                        assertEquals(pausedTimer, level.getLevelGamestate().getTimerFrames(), "C holds the HUD timer");
                     },
                     () -> {
                         session.step(null);
@@ -225,6 +292,22 @@ class TestCampaignPauseCheats {
         } finally {
             TestEnvironment.resetAll();
         }
+    }
+
+    private static PatternAnimatorSnapshot.HandlerCounter[] patternCounters(com.openggf.level.LevelManager level) {
+        return level.getAnimatedPatternManager() instanceof RewindSnapshottable<?> owner
+                && owner.capture() instanceof PatternAnimatorSnapshot patterns ? patterns.handlerCounters() : null;
+    }
+
+    private static boolean audioPaused() {
+        return GameServices.audio().captureLogicalSnapshot().presentation().smpsSession().nativePause().paused();
+    }
+
+    private static java.util.List<String> audioTracks() {
+        return GameServices.audio().captureLogicalSnapshot().presentation().smpsLogical().sequencers().stream()
+                .flatMap(entry -> entry.snapshot().tracks().stream())
+                .map(track -> track.type() + ":" + track.channelId() + ":" + track.pos() + ":" + track.duration())
+                .toList();
     }
 
     private static void settleLevel(GameplayCaptureSession session) {

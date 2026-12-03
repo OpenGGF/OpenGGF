@@ -289,7 +289,8 @@ public class GameLoop {
         this.liveRewindBoundaryReporter = new GameLoopRewindBoundaryReporter(
                 liveRewindManager, () -> TraceSessionLauncher.active() == null);
         this.levelIterationAdmission = new LevelIterationAdmissionController(context ->
-                liveRewindBoundaryReporter.initialAssemblyCompleted(context, resolveGameplayModeContext(), currentGameMode));
+                liveRewindBoundaryReporter.initialAssemblyCompleted(context, resolveGameplayModeContext(), currentGameMode),
+                com.openggf.audio.AudioNativePauseAccess.bind(audioManager));
         this.userRecordingSessionLauncher = new UserRecordingSessionLauncher(this);
         this.userRecordingControls = new UserRecordingRuntimeControls(
                 new LiveUserRecordingRuntime(configService, userRecordingSessionLauncher, playbackDebugManager,
@@ -739,9 +740,7 @@ public class GameLoop {
                 ? com.openggf.game.mode.ControlledFrameRuntime.controller(resolveGameplayModeContext()) : null;
         // Configuration holds retain their ROM-backed menu soundtrack and feedback.
         // Window/user pause still silences the complete presentation as before.
-        return paused || userPaused || controller != null && controller.presentationPaused()
-                || currentGameMode == GameMode.LEVEL && levelIterationAdmission.campaignPauseWait()
-                && !liveRewindManager.isRewindingOrReleasing();
+        return paused || userPaused || controller != null && controller.presentationPaused();
     }
 
     /**
@@ -1540,6 +1539,7 @@ public class GameLoop {
                 GameLoopPauseInput.campaignSample(inputHandler, configService, playbackDebugManager,
                         hostedRuns, overlayOwnsPause || demoOwnsInput() || isNonRewindableTransitionPending()));
         if (admission == LevelFrameResult.PAUSED) {
+            if (levelIterationAdmission.campaignPauseWait()) beginGameplayAudioFrameForTick();
             levelIterationAdmission.servicePauseWait(gameplayMode, activePlcLifecycleFrame, inputHandler,
                     hostedRuns, liveRewindManager);
             return false;

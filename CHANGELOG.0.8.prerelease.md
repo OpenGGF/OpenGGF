@@ -466,6 +466,9 @@ under the matching area heading; see the
   level and press A for the title, hold B to play every other frame, or
   press C to advance one frame. Start resumes normal play. These controls
   work in Sonic 1, Sonic 2, Knuckles in Sonic 2 and Sonic 3 & Knuckles.
+  The HUD timer stays frozen through slow motion and frame advance. Sound
+  follows each cartridge's driver pause and resume, including the skipped
+  track update on Sonic 1 and Sonic 2 resume frames.
   Entering this pause closes an active user recording at its last complete
   gameplay frame.
 

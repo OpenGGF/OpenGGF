@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.audio.AudioNativePauseAccess;
 import com.openggf.control.InputHandler;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.debug.playback.PlaybackDebugManager;
@@ -28,6 +29,7 @@ import java.util.function.Supplier;
 /** Owns level/title admission and deferred seamless-boundary completion. */
 final class LevelIterationAdmissionController {
     private final Consumer<GameplayModeContext> initialAssemblyCompleted;
+    private final AudioNativePauseAccess.Port campaignPauseAudio;
     private boolean seamlessBoundaryCompletionPending;
     private boolean freshLoadThisIteration;
     private boolean campaignPauseWait;
@@ -48,7 +50,13 @@ final class LevelIterationAdmissionController {
     }
 
     LevelIterationAdmissionController(Consumer<GameplayModeContext> initialAssemblyCompleted) {
+        this(initialAssemblyCompleted, null);
+    }
+
+    LevelIterationAdmissionController(Consumer<GameplayModeContext> initialAssemblyCompleted,
+                                      AudioNativePauseAccess.Port campaignPauseAudio) {
         this.initialAssemblyCompleted = Objects.requireNonNull(initialAssemblyCompleted);
+        this.campaignPauseAudio = campaignPauseAudio;
     }
 
     void beginIteration() {
@@ -208,7 +216,7 @@ final class LevelIterationAdmissionController {
 
     private boolean holdsPause(LevelFrameContext context, boolean startEdge, LogicalInputSnapshot campaignInput,
                                UserRecordingRuntimeControls recordingControls) {
-        boolean held = GameLoopCampaignPause.holds(context, startEdge, campaignInput);
+        boolean held = GameLoopCampaignPause.holds(context, startEdge, campaignInput, campaignPauseAudio);
         var state = context.gameStateManager();
         boolean campaignPause = campaignInput != null && state != null && NativeGameStateOps.hasCampaignPauseContinuation(state);
         if (campaignPause) {

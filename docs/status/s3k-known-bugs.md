@@ -7,6 +7,8 @@ deliberate bug-fixes of ROM data), see
 [S3K known discrepancies](../S3K_KNOWN_DISCREPANCIES.md).
 
 For general (cross-game) bugs, see [known-bugs.md](known-bugs.md).
+The [campaign pause cheats playback limitation](known-bugs.md#campaign-pause-cheats-in-recordings-and-playback)
+also applies to movies that unlock the cheat with the Angel Island vine.
 
 ## Hidden Palace is missing from S3K object discovery
 

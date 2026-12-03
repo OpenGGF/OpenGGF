@@ -19,6 +19,11 @@ public final class Sonic3kStatefulCommandPolicy
     }
 
     @Override
+    public com.openggf.audio.session.SmpsNativePausePolicy nativePausePolicy() {
+        return Sonic3kNativePausePolicy.INSTANCE;
+    }
+
+    @Override
     public Identity identity() {
         return IDENTITY;
     }

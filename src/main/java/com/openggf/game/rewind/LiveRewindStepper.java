@@ -74,8 +74,8 @@ final class LiveRewindStepper implements RewindSeekAwareEngineStepper {
         }
         com.openggf.game.internal.BonusStageFrameLifecycle.beforeReplayFrame(owner);
         // The remaining history rows are admitted level ticks. A frame
-        // released by native B/C can still carry Game_paused; replay the
-        // admitted body and restore the retained pause continuation afterward.
+        // released by native B/C still carries Game_paused inside the body.
+        // Bypass pause admission here, then restore its recorded body state.
         if (context.gameStateManager() != null) {
             context.gameStateManager().setGamePaused(false);
         }
