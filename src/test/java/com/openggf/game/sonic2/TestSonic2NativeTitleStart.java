@@ -70,15 +70,17 @@ class TestSonic2NativeTitleStart {
                 level.loadZoneAndAct(4, 0); // Hill Top 1 exercises the patched pattern upload.
                 assertTrue(NativeLevelLoadAccess.isPending(level));
                 assertNull(level.getCurrentLevel().getMap(), "only the title prefix is resident");
+                assertEquals(0, level.getCurrentLevel().getPatternCount(), "zone tile decode has not run");
                 for (int row = 0; row < 300 && NativeLevelLoadAccess.isPending(level); row++) {
                     loop.step();
                 }
 
                 assertFalse(NativeLevelLoadAccess.isPending(level));
-                assertEquals(List.of("level_setup", "initial_placement", "submit playable art",
+                assertEquals(List.of("level_data_decode", "level_setup", "initial_placement", "submit playable art",
                         "hold switcher", "service zero", "initial_presentation"), events);
                 assertTrue(TitleCardNativeDisplayAccess.read(title).leaving());
                 assertNotNull(level.getCurrentLevel().getMap());
+                assertTrue(level.getCurrentLevel().getPatternCount() > 0);
             } finally {
                 config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, oldMain);
                 config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, oldSidekick);

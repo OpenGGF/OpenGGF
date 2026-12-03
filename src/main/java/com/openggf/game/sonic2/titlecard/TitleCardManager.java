@@ -270,6 +270,7 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
     private int leavePass;
     // Owned only by the pending native load, whose phase owner rejects rewind.
     private boolean deferredInitialSetup;
+    private boolean deferredZoneTileDecode;
 
     /** Whether the gameplay-phase Obj34_WaitAndGoAway tail is running. */
     private boolean exitTailActive;
@@ -412,6 +413,13 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
             return;
         }
 
+        prepareLevelDisplayArt(zoneIndex);
+        presentationOmitted = false;
+        createElements();
+    }
+
+    /** LoadTitleCard prepares ROM art before Level_TtlCard constructs the title objects. */
+    public void prepareLevelDisplayArt(int zoneIndex) {
         // Load base art if needed
         if (!artLoaded) {
             loadArt();
@@ -428,8 +436,6 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         // Reset art cache to ensure fresh GPU upload
         artCached = false;
 
-        presentationOmitted = false;
-        createElements();
     }
 
     private void createElements() {
@@ -705,7 +711,8 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
     private void enterZoneTileUpload() {
         state = TitleCardState.ZONE_TILE_UPLOAD;
         stateTimer = 0;
-        zoneTileUploadFramesLeft = POST_ARRIVAL_VBLANKS + zoneTileUploadVBlanks();
+        zoneTileUploadFramesLeft = POST_ARRIVAL_VBLANKS
+                + (deferredZoneTileDecode ? 0 : zoneTileUploadVBlanks());
         LOGGER.fine("Title card entered ZONE_TILE_UPLOAD state at frame " + frameCounter
                 + " for " + zoneTileUploadFramesLeft + " VBlank(s)");
     }
@@ -766,10 +773,22 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
     public void deferInitialSetup() {
         if (deferredInitialSetup) throw new IllegalStateException("Initial title setup already deferred");
         deferredInitialSetup = true;
+        deferredZoneTileDecode = true;
+    }
+
+    public boolean zoneTileDecodeRequested() {
+        return deferredZoneTileDecode && state == TitleCardState.ZONE_TILE_UPLOAD && zoneTileUploadFramesLeft == 0;
+    }
+
+    public void beginDecodedZoneTileUploads() {
+        if (!zoneTileDecodeRequested()) throw new IllegalStateException("Zone tile decode was not requested");
+        deferredZoneTileDecode = false;
+        zoneTileUploadFramesLeft = zoneTileUploadVBlanks();
     }
 
     public boolean finalTileUploadReturned() {
-        return deferredInitialSetup && state == TitleCardState.ZONE_TILE_UPLOAD && zoneTileUploadFramesLeft == 0;
+        return deferredInitialSetup && !deferredZoneTileDecode
+                && state == TitleCardState.ZONE_TILE_UPLOAD && zoneTileUploadFramesLeft == 0;
     }
 
     /** Invoke the Obj34 slots after players and before the dynamic slot walk. */
@@ -781,6 +800,7 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
 
     /** Retire a failed or superseded load's title wait. */
     public void cancelDeferredInitialSetup() {
+        deferredZoneTileDecode = false;
         deferredInitialSetup = false;
     }
 
@@ -1059,7 +1079,7 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
      * Resets the manager state.
      */
     public void reset() {
-        deferredInitialSetup = false;
+        cancelDeferredInitialSetup();
         state = TitleCardState.COMPLETE;
         stateTimer = 0;
         frameCounter = 0;

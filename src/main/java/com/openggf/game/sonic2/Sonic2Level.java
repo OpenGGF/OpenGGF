@@ -51,6 +51,15 @@ public class Sonic2Level extends AbstractLevel {
 
     private TerrainState terrainState = TerrainState.COMPLETE;
     private TerrainSource deferredTerrain;
+    private PatternSource deferredPatterns;
+
+    private record PatternSource(RomByteReader rom, int baseAddress,
+                                 LevelResourcePlan plan, boolean publishGraphics) {
+        List<com.openggf.level.resources.LoadOp> operations() {
+            return plan != null ? plan.getPatternOps()
+                    : List.of(com.openggf.level.resources.LoadOp.kosinskiBase(baseAddress));
+        }
+    }
 
     /** The continuation retains an immutable logical cartridge view. */
     private record TerrainSource(RomByteReader rom, LevelResourcePlan plan,
@@ -197,12 +206,15 @@ public class Sonic2Level extends AbstractLevel {
         super(zoneIndex);
         this.characterPaletteOverride = characterPaletteOverride;
         loadPalettes(rom, characterPaletteAddr, levelPalettesAddr, levelPalettesSize, publishGraphics);
-        loadPatterns(rom, patternsAddr, publishGraphics);
         if (deferTerrain) {
-            deferTerrain(new TerrainSource(RomByteReader.fromRom(rom), null,
+            var source = RomByteReader.fromRom(rom);
+            deferredPatterns = new PatternSource(source, patternsAddr, null, publishGraphics);
+            patterns = new Pattern[0];
+            deferTerrain(new TerrainSource(source, null,
                     chunksAddr, blocksAddr, mapAddr, collisionsAddr, altCollisionsAddr,
                     solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr));
         } else {
+            loadPatterns(rom, patternsAddr, publishGraphics);
             loadSolidTiles(rom, solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr);
             loadChunks(rom, chunksAddr, collisionsAddr, altCollisionsAddr);
             loadBlocks(rom, blocksAddr);
@@ -390,11 +402,14 @@ public class Sonic2Level extends AbstractLevel {
         super(zoneIndex);
         this.characterPaletteOverride = characterPaletteOverride;
         loadPalettes(rom, characterPaletteAddr, levelPalettesAddr, levelPalettesSize);
-        loadPatternsWithPlan(rom, resourcePlan);
         if (deferTerrain) {
-            deferTerrain(new TerrainSource(RomByteReader.fromRom(rom), resourcePlan,
+            var source = RomByteReader.fromRom(rom);
+            deferredPatterns = new PatternSource(source, 0, resourcePlan, true);
+            patterns = new Pattern[0];
+            deferTerrain(new TerrainSource(source, resourcePlan,
                     0, 0, mapAddr, 0, 0, solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr));
         } else {
+            loadPatternsWithPlan(rom, resourcePlan);
             loadSolidTiles(rom, solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr);
             loadChunksWithPlan(rom, resourcePlan);
             loadBlocksWithPlan(rom, resourcePlan);
@@ -404,6 +419,23 @@ public class Sonic2Level extends AbstractLevel {
         this.rings = List.copyOf(ringSpawns);
         this.ringSpriteSheet = ringSpriteSheet;
         loadBoundaries(rom, levelBoundariesAddr);
+    }
+
+    List<com.openggf.level.resources.LoadOp> preparedTileDecodeOperations() {
+        if (deferredPatterns == null) throw new IllegalStateException("No prepared S2 tile decode");
+        return deferredPatterns.operations();
+    }
+
+    /** LoadZoneTiles (s2.asm:6471-6499) decodes tile patterns before its DMA waits. */
+    void materializeTitlePatterns() throws IOException {
+        var source = deferredPatterns;
+        if (source == null) throw new IllegalStateException("No prepared S2 tile decode");
+        try (var patternRom = Rom.fromReader(source.rom(), "S2 zone title patterns")) {
+            if (source.plan() == null) loadPatterns(patternRom, source.baseAddress(), source.publishGraphics());
+            else loadPatternsWithPlan(patternRom, source.plan());
+        } finally {
+            deferredPatterns = null;
+        }
     }
 
     private void deferTerrain(TerrainSource source) {
