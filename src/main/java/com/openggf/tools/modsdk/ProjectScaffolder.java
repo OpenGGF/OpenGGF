@@ -150,7 +150,12 @@ public final class ProjectScaffolder {
     }
 
     static String starterApiRange() {
-        return ModApiVersion.CURRENT.toString();
+        var current = ModApiVersion.CURRENT;
+        String line = current.major() + "." + current.minor();
+        if (current.minor() == Integer.MAX_VALUE) {
+            return ">=" + line + ".0 <=" + line + "." + Integer.MAX_VALUE;
+        }
+        return ">=" + line + ".0 <" + current.major() + "." + (current.minor() + 1) + ".0";
     }
 
     private static void writeTestSupport(Path root, String id, String pkg) throws IOException {
