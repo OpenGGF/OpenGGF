@@ -466,6 +466,7 @@ under the matching area heading; see the
   and exit state. Sonic 1 and Sonic CD freeze the level timer while the cheat
   is armed. Engine free-fly remains available in the Level debug mode setting.
 
+- Rewinding across a seamless act handoff restores the act shown on title cards.
 - Holding rewind as a level reveal fade ends now starts rewinding on the next
   eligible frame and preserves the existing rewind history.
 
