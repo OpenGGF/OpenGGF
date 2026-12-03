@@ -115,8 +115,10 @@ class TestDezFinalCore {
         level.resumeTimer();
         sonic.setDebugMode(false);
         controller.debugActivate();
-        for (int tick = 0; tick < 30; tick++) {
-            controller.update();
+        // AnPal_Load finishes the fade-in and releases the transformation before the
+        // object pass (sonic3k.asm:3137-3138, 4664-4690), so advance whole level frames.
+        for (int frame = 0; frame < 0x80 && controller.getState() == SuperState.TRANSFORMING; frame++) {
+            fixture.stepIdleFrames(1);
         }
         assertEquals(SuperState.SUPER, controller.getState());
 
