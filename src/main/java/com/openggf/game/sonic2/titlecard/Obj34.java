@@ -25,6 +25,7 @@ final class Obj34 {
     private final int[][] planes = new int[2][64*32];
     /** Immutable copy of {@link #planes} shared by every capture until the next write; null when stale. */
     private PlaneImage capturedPlanes;
+    private List<PartState> preparedParts = List.of();
     List<PartState> publishedParts = List.of();
     boolean leave;
     boolean twoPlayer;
@@ -34,8 +35,15 @@ final class Obj34 {
     record PartState(int routine, int frame, int width, int duration, int x, int y,
                      int source, int target, int location, Target dest, Target dest2,
                      int split, boolean alive, boolean displayed) {}
-    record Snapshot(boolean leave, boolean twoPlayer, boolean singleAct, int zoneFrame, int actFrame, List<PartState> parts, List<PartState> publishedParts, PlaneImage planes) {
-        Snapshot { parts=List.copyOf(parts);publishedParts=List.copyOf(publishedParts);java.util.Objects.requireNonNull(planes,"planes"); }
+    record Snapshot(boolean leave, boolean twoPlayer, boolean singleAct, int zoneFrame, int actFrame,
+                    List<PartState> parts, List<PartState> preparedParts, List<PartState> publishedParts,
+                    PlaneImage planes) {
+        Snapshot {
+            parts = List.copyOf(parts);
+            preparedParts = List.copyOf(preparedParts);
+            publishedParts = List.copyOf(publishedParts);
+            java.util.Objects.requireNonNull(planes, "planes");
+        }
         List<Integer> foreground1() { return planes.words(0); }
         List<Integer> foreground2() { return planes.words(1); }
     }
@@ -95,6 +103,7 @@ final class Obj34 {
         }
     }
     void init(int zoneFrame,int actFrame,boolean twoPlayer) {
+        preparedParts = List.of();
         publishedParts=List.of();
         for(int[] plane:planes) Arrays.fill(plane,0);
         capturedPlanes=null;
@@ -132,6 +141,7 @@ final class Obj34 {
         leave=true;
         for(int i=BACKGROUND;i<=LEFT;i++) parts[i].delete();
         armTail();
+        buildSpriteTable();
     }
     void armLeave() {leave=true;parts[LEFT].routine=14;parts[LEFT].location=10;}
     void armTail() {
@@ -141,6 +151,12 @@ final class Obj34 {
      * Obj34_Wait through Obj34_WaitAndGoAway (s2.asm:27379-27637).
      */
     boolean tick() {
+        boolean deletedName = runObjectPass();
+        buildSpriteTable();
+        return deletedName;
+    }
+
+    boolean runObjectPass() {
         boolean initPass=parts[NAME].alive && parts[NAME].routine==0;
         if(initPass) initializeParts();
         boolean deletedName=false;
@@ -258,11 +274,22 @@ final class Obj34 {
         return List.of(new TitleCardNativeDisplayAccess.RowReveal(
                 TitleCardNativeDisplayAccess.Foreground.PLAYER_TWO,y,2),p1);
     }
-    /** VInt publication and DrawLevelTitleCard consume the preceding prepared pass. */
+    /** BuildSprites copies the results of the completed CPU object pass. */
+    void buildSpriteTable() {
+        preparedParts = Arrays.stream(parts).map(Part::capture).toList();
+    }
+
+    /**
+     * Vint0_noWater (s2.asm:586-646) publishes the previous BuildSprites table.
+     * The shipped fixBugs=0 branch uploads it even in single-player mode.
+     */
+    void publishSpriteTable() {
+        publishedParts = preparedParts;
+    }
+
+    /** Vint_TitleCard (s2.asm:1005-1045) also calls DrawLevelTitleCard. */
     void consumeFills() {
-        // Vint_TitleCard (s2.asm:1005-1045) publishes the preceding BuildSprites page.
-        // This is a retained projection, never a second animation clock.
-        publishedParts=Arrays.stream(parts).map(Part::capture).toList();
+        publishSpriteTable();
         for(var fill:pendingFills()) {
             capturedPlanes=null;
             int player=fill.destination().plane()==TitleCardNativeDisplayAccess.Foreground.PLAYER_ONE?0:1;
@@ -284,9 +311,10 @@ final class Obj34 {
     Snapshot capture() {
         if(capturedPlanes==null) capturedPlanes=new PlaneImage(planes[0],planes[1]);
         return new Snapshot(leave,twoPlayer,singleAct,zoneFrame,actFrame,
-            Arrays.stream(parts).map(Part::capture).toList(),publishedParts,capturedPlanes); }
+            Arrays.stream(parts).map(Part::capture).toList(), preparedParts, publishedParts, capturedPlanes); }
     void restore(Snapshot s) {
         leave=s.leave;twoPlayer=s.twoPlayer;singleAct=s.singleAct;zoneFrame=s.zoneFrame;actFrame=s.actFrame;
+        preparedParts = s.preparedParts;
         publishedParts=s.publishedParts;
         for(int i=0;i<6;i++) parts[i]=new Part(s.parts.get(i));
         s.planes.copyInto(planes);
