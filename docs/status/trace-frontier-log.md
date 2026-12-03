@@ -136036,3 +136036,23 @@ rewind checks and four S3K keep-green selectors. It passed 193 of 194
 cases with zero execution errors or skips. The sole assertion is the
 standalone f35910 mismatch. The release and slice reports are
 byte-identical to the parent at 42,242 and 39,878 compared rows.
+
+### 2026-12-03 — Continuous IceCap to Gumball comparison
+
+The recorded IceCap-to-Gumball request changes the native zone to `$13`
+and sets the reload bit at IceCap f17934 (BK2 186449). V5 keeps the
+destination's load rows in the IceCap payload through BK2 186557. The
+headless runner now enters the coordinator's load-tail phase before
+driving those rows. On Gumball's release, the live destination identity
+allows the coordinator to close IceCap and admit the Gumball comparator
+at BK2 186559. Run-chain interior entry carries the production RNG
+through the transition without reseeding it from metadata.
+
+The original Sonic and Tails campaign on the published CNZ composition
+(`d4350525b8`) completes the Gumball comparison. Gumball's first strict
+difference is f323 Tails X speed, ROM `-$0054` versus engine `-$0120`.
+The next walk failure is the missing Gumball exit to IceCap expected
+at BK2 187298. IceCap's comparison report is byte-identical to the
+previous wall-attachment candidate despite the newly closed ownership
+handoff. The selected trace-replay run passes 125 of 126 tests, with
+only the full chain assertion, zero execution errors and zero skips.
