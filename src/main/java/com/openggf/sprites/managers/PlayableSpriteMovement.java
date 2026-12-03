@@ -1801,10 +1801,14 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			}
 			// Shield ability: re-press jump after release while airborne (docs/skdisasm/sonic3k.asm:23432).
 			PlayerMovementRules movementRules = playerMovementRulesOrNull();
-			// KiS2 Sonic_JumpHeight -> Sonic_CheckGoSuper reads Ctrl_1_Press_Logical:
-			// a fresh B edge is valid while A remains held.
-			boolean acceptsOverlappingPress = movementRules != null
-					&& movementRules.air().airAbilityAcceptsOverlappingJumpPress();
+			PlayerCapabilityRules capabilityRules = playerCapabilityRulesOrNull();
+			// Tails_Test_For_Flight (sonic3k.asm:28663-28679) tests each newly
+			// pressed ABC bit even when another action button is already held.
+			boolean nativeTailsFlight = capabilityRules != null && capabilityRules.tailsFlightEnabled()
+					&& sprite.getSecondaryAbility() == SecondaryAbility.FLY;
+			// KiS2 Sonic_CheckGoSuper also admits overlapping action presses.
+			boolean acceptsOverlappingPress = nativeTailsFlight || (movementRules != null
+					&& movementRules.air().airAbilityAcceptsOverlappingJumpPress());
 			if ((jumpReleasedSinceJump || acceptsOverlappingPress)
 					&& inputJumpPress && isAirAbilityWindowOpen()) {
 				if (com.openggf.sprites.playable.CharacterRuntimeHooks.activateAbility(
@@ -1832,7 +1836,6 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 					inputJumpPress = false;
 					return;
 				}
-				PlayerCapabilityRules capabilityRules = playerCapabilityRulesOrNull();
 				if (capabilityRules != null && capabilityRules.jumpRepressClearsRollJumpBeforeAbility()
 						&& sprite.getSecondaryAbility() == SecondaryAbility.INSTA_SHIELD) {
 					// ROM: S3K Sonic_ShieldMoves clears Status_RollJump before

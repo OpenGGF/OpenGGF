@@ -1185,3 +1185,9 @@ culling witnesses still apply. With the fresh-entry pad correction,
 the solo Tails SSZ replay passes through the same DEZ1 encounter and
 reaches all 23,249 planned rows. Variant, donor and full-route
 coverage retain their existing obligations.
+## Tails flight input follow-up (2026-12-03)
+
+`TestPlayableSpriteMovementTailsFlight#nativeTailsFlightAcceptsAnActionPressWhileAnotherActionIsHeld`
+checks that a new action press can start flight while a separate action
+button stays held. The solo Tails standalone replay now matches the
+unroll and camera follow in this sequence and first differs at f15004.

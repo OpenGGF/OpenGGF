@@ -137149,3 +137149,24 @@ At a shallow grounded underside contact, `loc_1E134` (sonic3k.asm:41630-41639) r
 In the SSZ-labelled solo Tails replay, the conveyor separates Tails by $0B pixels while he keeps his existing invisible-block support. The push status and the following mapping span now match.
 
 `TestS3kTailsFullChainSszSegmentTraceReplay f9712 status_byte 0x0028/0x0008 -> f13087 camera_y 0x029B/0x0299 groups 882 -> 880 rows 23127 -> 23127 removed/added 49 0 newly red 0 same payload False same gate True`
+
+## 2026-12-03 — Death Egg Tails flight input
+
+`Tails_Test_For_Flight` (sonic3k.asm:28663-28679) reads each newly pressed
+action button. On f13087 the controller word is $7820. `loc_1515C`
+(sonic3k.asm:28686-28706) restores the standing radii, clears rolling and
+starts flight. The resulting centre is inside the vertical follow window.
+The replay now uses the new C press while A and B remain held.
+
+With the Super Flicky art producer from `97172c7432` in both arms,
+`TestS3kTailsFullChainSszSegmentTraceReplay` advances from f13087 camera Y
+$029B/$0299 to f15004 mapping $AD/$B1. Both arms reach the 23,249-row gate.
+The delta is 35,340 removed and 4,654 added field mismatches, with all additions
+on previously divergent rows.
+
+The report counts 23,127 retained rows on the parent and 23,126 with the
+flight fix. Both run f13607 (zero-based BK2 row 457666) as a VBlank-only
+row in DEZ1 and skip its gameplay comparison. The parent counts one
+structural-only unmatched Kos completion on that row. The flight fix
+allows the matching prepared module to complete, so the extra error
+entry disappears. Native DEZ2 starts later, at f15359.
