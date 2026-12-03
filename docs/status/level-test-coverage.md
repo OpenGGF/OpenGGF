@@ -3676,3 +3676,6 @@ The replay frontier log records the remaining standalone mismatches.
 The [Lava Reef crusher rebound record](../architecture/validation/levels/s3k-lrz-act2.md#crusher-piece-rebound-and-collision-list-order--2026-12-03)
 covers the solo Tails incoming route and the complete and Sonic+Tails controls,
 with component checks for early and late collision-list readers.
+now reaches its full comparison gate across the restart. A focused test
+covers the single first-dispatch Flicky art request and the initialization
+wait. Strict restart physics remain open from row 7682.

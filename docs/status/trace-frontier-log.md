@@ -135652,6 +135652,9 @@ The missing flock request had left the later boss archive at the Flicky
 art's timing ordinal. The standalone candidate submits the archive on
 first object dispatch and waits for the physical module queue before
 initializing. Its renderer uses the existing ROM-backed sheet.
+art's timing ordinal. The flock now submits its archive on its first
+object dispatch and waits for the physical module queue before it
+initializes. Its renderer uses the existing ROM-backed sheet.
 
 The paired Java 25 probe reaches the full comparison gate at 12,747 of
 12,956 rows. The first mismatch is now row 7682, where the ROM is grounded
