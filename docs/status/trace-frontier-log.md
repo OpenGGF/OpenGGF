@@ -135188,3 +135188,40 @@ previously contiguous groups. The other 31 reports are byte-identical.
 The candidate passes 305 of 325 cases, including all 91 added ring
 checks and the 61 keep-green checks. The same 20 strict replay
 assertions remain, with zero execution errors or skips.
+
+## 2026-12-03 — Marble Garden standard wall contact
+
+At BK2 input 108699 (Knuckles f1458), the wall in slot 10 calls
+`SolidObjectFull` from `loc_21568` (sonic3k.asm:45696-45707).
+`loc_1E0F6` and `loc_1E104` (sonic3k.asm:41605-41627) clear ground and
+Y speed and move Knuckles to Y `$068B`. The wall receives `D6=$00040003`.
+The side-bit mask in `loc_215A4` (sonic3k.asm:45715-45718) reduces that
+value to zero after the swap. The wall stays intact. Java previously
+reused the saved X speed as ground speed and stepped Knuckles four
+pixels to the right as part of the breakup.
+
+The [MGZ1 matrix](../architecture/validation/levels/s3k-mgz-act1.md#standard-breakable-wall-contact)
+records the focused underside and airborne side-contact checks. The
+paired Java 25 run uses parent `b37d134a38` and the
+[same replay and component selectors](#2026-12-03--marble-garden-lightning-ring-admission),
+adding `TestS3kBreakableWallPlayerParticipation`,
+`TestMhzBreakableWallObjectInstance`, `TestS3kIczBreakableWallObject`,
+and `TestObjectSolidContactController`. The Maven profile and flags
+are unchanged.
+
+| Replay | Parent frontier | Candidate frontier | Strict groups | Compared keys / planned rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kKnucklesSuperMgzSegmentTraceReplay` | f1458 ground speed `$0000/$034C` | f1937 status byte `$21/$01` | 1,376 → 3 | 8,832 / 8,833 |
+| `TestS3kMegaMgzSegmentTraceReplay` | f1516 ground speed `$0000/$0398` | f6006 X `$0FB5/$0FB6` | 529 → 43 | 8,584 → 8,572 / 8,721 |
+
+Knuckles clears 46,073 frame-and-field pairs and adds zero. Mega
+clears 98,178 pairs and adds 21 on ten previously divergent rows.
+Nine pairs concern speed on f6006–6025. Eight concern queue state
+at f8593 and four at f8695. Both replay gates complete with zero
+newly divergent rows. Mega's 12 fewer comparison keys carried
+unmatched-completion diagnostics on the parent.
+
+The other 30 replay reports are byte-identical. The candidate passes
+344 of 364 cases, including the 61 keep-green checks and all 39 added
+component checks. The same 20 strict replay assertions remain, with
+zero execution errors or skips.

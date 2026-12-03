@@ -787,3 +787,18 @@ Marble Garden replay covers the order of allocation and pickup with an
 earned Lightning Shield. The [paired replay](../../../status/trace-frontier-log.md#2026-12-03--marble-garden-lightning-ring-admission)
 records the remaining divergence. Other rosters, viewports and donor
 configurations retain their existing coverage obligations.
+
+## Standard breakable-wall contact
+
+The underside return in `SolidObjectFull` clears airborne ground speed and
+resolves Y in `loc_1E0F6` through `loc_1E11A` (sonic3k.asm:41605-41627).
+The standard wall consumes Player 1's side bit in `loc_215B2`
+(sonic3k.asm:45724-45737) before applying the Knuckles or Super exception to
+the pushing requirement.
+
+`TestS3kBreakableWallPlayerParticipation#standardWallRequiresSideContactBeforeKnucklesCanBypassThePushGate`
+holds the wall and the resolved velocity after underside contact, then permits
+an airborne side break without a push latch. The
+[paired replays](../../../status/trace-frontier-log.md#2026-12-03--marble-garden-standard-wall-contact)
+measure the ordinary Knuckles and Mega sequences. Broader roster, viewport and
+rewind obligations remain open.

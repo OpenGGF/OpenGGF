@@ -892,6 +892,11 @@ under the matching area heading; see the
 - **Marble Garden Zone Act 1:** the retained results object waits for its
   title-card children to leave before the signpost starts the Act 2 camera
   expansion.
+
+- **Sonic 3 & Knuckles breakable walls:** a hit from below preserves
+  the wall and the resolved velocity. Knuckles can still break a
+  standard wall with an airborne side hit.
+
 - **Marble Garden Act 2 launcher:** the passive top seats riders from the
   position its launcher just published. Autonomous tops retain their own
   pre-movement contact position.
