@@ -1,6 +1,5 @@
 package com.openggf.audio;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.audio.driver.SmpsDriver;
 import com.openggf.audio.driver.SmpsDriverServiceObserver;
@@ -463,12 +462,8 @@ class TestSmpsRestoreOwnerContract {
         }
     }
 
-    @JsonIgnoreProperties({"smpsData", "dacData", "audioManager", "config"})
-    private abstract static class RetainedDependencies { }
-
     private static final class Oracle implements ChipWriteObserver, SmpsDriverServiceObserver {
-        private final ObjectMapper json = new ObjectMapper().addMixIn(
-                SmpsDriverSnapshot.SequencerEntry.class, RetainedDependencies.class);
+        private final ObjectMapper json = TestSmpsConfigAuthorityRomContract.historicalSnapshotMapper();
         private final MessageDigest events;
         private final MessageDigest pcm;
 
