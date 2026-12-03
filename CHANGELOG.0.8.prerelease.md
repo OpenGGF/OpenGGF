@@ -1008,7 +1008,8 @@ under the matching area heading; see the
 
 - **Sonic 2 Chemical Plant:** blue balls use the previous sprite pass to decide
   which gloop sounds to queue, matching the cartridge at screen edges and
-  on the first launch. The sound driver handles alternating playback.
+  on the first launch. The sound driver handles alternating playback. The
+  foreground pylon keeps its reserved slot, preserving spin-tube handoff order.
 
 - **Sonic 2 SEGA and title screens:** the original music-stop request goes
   through the sound mailbox, so an admitted stop waits for a compressed song
