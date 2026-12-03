@@ -16,6 +16,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Flying Battery's stationary wire cage preserves the rider's position when
+  it releases the player and restores their standing size.
+
+
 - Launch Base Flybots use the cartridge's three art slots. A fourth Flybot
   retires before publishing collision, and retirement frees its slot.
 
