@@ -6,6 +6,7 @@ import com.openggf.game.sonic2.objects.Obj98ProjectileLifetime;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
@@ -235,19 +236,22 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
             return;
         }
 
-        // Apply gravity if enabled
-        if (applyGravity) {
-            yVelocity += gravity;
-        }
-
-        // Update position using 16.8 fixed-point (matches ObjectMove in s2.asm:29969-29982)
         motionState.x = currentX;
         motionState.y = currentY;
         motionState.xVel = xVelocity;
         motionState.yVel = yVelocity;
-        SubpixelMotion.moveSprite2(motionState);
+        if (applyGravity && type == ProjectileType.NEBULA_BOMB) {
+            // Obj98_NebulaBombFall (s2.asm:74804-74806) calls ObjectMoveAndFall
+            // (30164-30178), which advances by the incoming Y speed.
+            SubpixelMotion.moveSprite(motionState, gravity);
+            motionState.yVel = (short) motionState.yVel;
+        } else {
+            if (applyGravity) motionState.yVel += gravity;
+            SubpixelMotion.moveSprite2(motionState);
+        }
         currentX = motionState.x;
         currentY = motionState.y;
+        yVelocity = motionState.yVel;
 
         // Animation cycling
         if (type == ProjectileType.AQUIS_BULLET) {
@@ -280,6 +284,19 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
         // Nebula bomb: toggle palette every frame (ROM: bchg #palette_bit_0)
         if (type == ProjectileType.NEBULA_BOMB) {
             paletteBlink = !paletteBlink;
+        }
+    }
+
+    @Override
+    public void refreshPostCameraRenderState() {
+        if (type == ProjectileType.TURTLOID_SHOT && !loadSubObjectInitPending
+                && animFrame == TURTLOID_SHOT_INITIAL_MAPPING) {
+            // Obj98_Init (s2.asm:74790-74791) enters
+            // LoadSubObject (s2.asm:72823-72841), which sets the render bit from
+            // Obj9A_SubObjData2 and returns. The initial mapping submits no
+            // display, so the first Obj98_Main
+            // reads the seeded bit even when the shot starts outside the view.
+            Obj98ProjectileLifetime.initializeVisibility(this);
         }
     }
 

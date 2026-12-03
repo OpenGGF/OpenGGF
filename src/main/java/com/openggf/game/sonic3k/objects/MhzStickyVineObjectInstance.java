@@ -12,6 +12,7 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
@@ -114,7 +115,12 @@ public final class MhzStickyVineObjectInstance extends AbstractObjectInstance im
     }
 
     private void updateActivePlayer(AbstractPlayableSprite player) {
-        if (player.getSpindash()) {
+        // The cartridge refreshes the delay while the rev-counter dash is charging.
+        // Timed charge only arms on a full release. A cancelled charge leaves the vine attached.
+        boolean cartridgeCharge = player.getSpindash();
+        boolean escape = !SpinDashState.canCharge(player) && player.isJumpJustPressed()
+                && (player.isLeftPressed() || player.isRightPressed());
+        if (cartridgeCharge || !spindashReleaseArmed && (SpinDashState.releasedTimedDash(player) || escape)) {
             spindashReleaseArmed = true;
             spindashReleaseTimer = SPINDASH_RELEASE_DELAY;
         }
@@ -124,7 +130,7 @@ public final class MhzStickyVineObjectInstance extends AbstractObjectInstance im
         updateSegmentsToward(playerX, playerY);
         applyStickyPull(player);
 
-        if (spindashReleaseArmed && !player.getSpindash()) {
+        if (spindashReleaseArmed && !cartridgeCharge) {
             spindashReleaseTimer--;
             if (spindashReleaseTimer <= 0) {
                 beginRetraction(player);

@@ -429,7 +429,7 @@ public final class TraceCaptureTool {
         // frame-0 state, replay cursor). Build the recording driver over the
         // already-spawned player sprite and wire the BK2 movie + start frame.
         RecordingFrameDriver frameDriver =
-                new RecordingFrameDriver(GameServices.camera().getFocusedSprite());
+                new RecordingFrameDriver(GameServices.camera().getFocusedSprite(), () -> loop);
         TraceReplayDrive.DriverFixture fixture = new TraceReplayDrive.DriverFixture(frameDriver);
         frameDriver.setBk2Movie(movie,
                 TraceReplayBootstrap.recordingStartFrameForTraceReplay(trace));

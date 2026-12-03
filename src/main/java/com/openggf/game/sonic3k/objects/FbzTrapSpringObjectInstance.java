@@ -18,6 +18,7 @@ import com.openggf.level.objects.SolidRoutineProfile;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.Direction;
+import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
@@ -60,7 +61,8 @@ public final class FbzTrapSpringObjectInstance extends AbstractObjectInstance
         player.setAir(true);
         player.setOnObject(false);
         if (player instanceof AbstractPlayableSprite sprite) {
-            sprite.setSpindash(false);
+            // loc_3CBE4 (sonic3k.asm:80664-80669) cancels the charge on launch.
+            SpinDashState.cancelCharge(sprite);
             sprite.setJumping(false);
             sprite.setAnimationId(0x10);
             if ((subtype & 1) != 0) {

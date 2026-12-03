@@ -14,6 +14,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.StubObjectServices;
 import com.openggf.level.objects.boss.AbstractBossChild;
+import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,36 @@ class TestS2DeathEggRobotGraphRewind {
     @AfterEach
     void resetGraphics() {
         GraphicsManager.getInstance().resetState();
+    }
+
+    @Test
+    void backForearmRetainsFractionsThroughWindupAndTravel() {
+        var manager = Harness.create().objectManager();
+        var graph = RobotGraph.spawn(manager, ROBOT_SPAWN, 0x0868, 0x0108);
+        var forearm = graph.backForearm();
+        var player = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        player.setCentreX((short) 0x0990);
+        player.setCentreY((short) 0x0300);
+        forearm.setPositionAndSnap(0x0900, 0x0120);
+        forearm.yFixed += 0x4000;
+        writeBooleanField(graph.boss(), "backPunchTriggered", true);
+
+        forearm.update(1, player);
+        assertEquals(0x01204000L, forearm.yFixed, "arming the windup does not move the arm");
+        for (int tick = 2; tick <= 17; tick++) {
+            forearm.update(tick, player);
+        }
+        assertEquals(0x0131, forearm.getY(), "sixteen $20 velocity steps carry seventeen pixels");
+        assertEquals(0x01314000L, forearm.yFixed);
+
+        forearm.update(18, player);
+        assertEquals(0x0900, forearm.getX(), "launch writes velocity before the first travel dispatch");
+        forearm.update(19, player);
+        assertEquals(0x08F8, forearm.getX());
+        assertEquals(0x0131C000L, forearm.yFixed);
+        forearm.update(20, player);
+        assertEquals(0x08F0, forearm.getX());
+        assertEquals(0x0132, forearm.getY());
     }
 
     @Test

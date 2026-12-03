@@ -6,6 +6,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
+import com.openggf.game.sonic3k.objects.Sonic3kSpinContact;
 import com.openggf.level.WaterSystem;
 import com.openggf.level.objects.EnemyDefeatBounce;
 import com.openggf.level.objects.ObjectSpawn;
@@ -317,8 +318,7 @@ public final class MegaChopperBadnikInstance extends AbstractS3kBadnikInstance
         if (capturedPlayer.isDebugMode()
                 || capturedPlayer.getDead()
                 || capturedPlayer.isHurt()
-                || capturedPlayer.getAnimationId() == Sonic3kAnimationIds.ROLL.id()
-                || capturedPlayer.getAnimationId() == Sonic3kAnimationIds.SPINDASH.id()
+                || Sonic3kSpinContact.isRollOrCharge(capturedPlayer)
                 || processShakeEscape()) {
             startReleasedFlight();
             return;
@@ -631,9 +631,7 @@ public final class MegaChopperBadnikInstance extends AbstractS3kBadnikInstance
     }
 
     private boolean isPlayerAttackingRom(AbstractPlayableSprite player) {
-        if (player.getInvincibleFrames() > 0
-                || player.getAnimationId() == Sonic3kAnimationIds.SPINDASH.id()
-                || player.getAnimationId() == Sonic3kAnimationIds.ROLL.id()) {
+        if (player.getInvincibleFrames() > 0 || Sonic3kSpinContact.isRollOrCharge(player)) {
             return true;
         }
 

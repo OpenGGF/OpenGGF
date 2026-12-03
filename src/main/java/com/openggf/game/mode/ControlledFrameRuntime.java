@@ -38,6 +38,10 @@ public final class ControlledFrameRuntime {
         return context.controlledPresentation().service(context,
                 () -> sprites.publishHeldInputForLevelEvents(input), () -> sprites.update(input));
     }
+    /** {@link #stepPendingLevelPresentation(GameplayModeContext, InputHandler)} with no buttons held. */
+    public static boolean stepPendingLevelPresentation(GameplayModeContext context) {
+        return stepPendingLevelPresentation(context, new InputHandler());
+    }
     public static boolean prepareSetup(GameplayModeContext context) {
         if (context.controlledPresentation().hasPendingWork(context)) return false;
         return LevelFrameStep.admit(LevelFrameContext.from(context), context.getLevelManager(), false).result()

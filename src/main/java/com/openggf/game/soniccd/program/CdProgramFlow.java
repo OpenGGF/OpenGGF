@@ -47,6 +47,7 @@ public final class CdProgramFlow {
     private final CdStagePayload[][][] rounds;
 
     // IPX variables kept across programs (Main CPU Variables.inc).
+    private boolean campaignSaveEnabled = true;
     private int savedLevel;        // word: zone in the high byte
     private int goodFutures;
     private int titleFlags;
@@ -115,7 +116,7 @@ public final class CdProgramFlow {
 
     /** IPX {@code WriteSaveData} (IPX.asm:1448-1475). */
     private void writeSaveData() {
-        if (backupRam == null) return;
+        if (backupRam == null || !campaignSaveEnabled) return;
         backupRam.writeVariables(new CdSaveVariables(savedLevel, goodFutures, titleFlags, timeAttackUnlock,
                 unkBuRAMVar, curSpecStage, timeStones));
     }
@@ -133,6 +134,10 @@ public final class CdProgramFlow {
      * Called whenever the title screen starts.
      */
     public void enterTitle() {
+        if (!campaignSaveEnabled) {
+            campaignSaveEnabled = true;
+            readSaveData();
+        }
         timeAttackMode = false;                           // move.b d0,timeAttackMode (IPX.asm:56)
         route = null;
         goodFuture = false;
@@ -141,6 +146,7 @@ public final class CdProgramFlow {
 
     /** The title returned exit code {@code d1}; dispatch through {@code .Scenes} (IPX.asm:70-89). */
     public CdProgramRequest titleExited(int exitCode) {
+        campaignSaveEnabled = true;
         return switch (exitCode) {
             case EXIT_DEMO -> demo();
             case EXIT_NEW_GAME -> newGame();
@@ -363,8 +369,37 @@ public final class CdProgramFlow {
         };
     }
 
+    Stage startFromDataSelect(com.openggf.game.dataselect.DataSelectActionType action) {
+        return switch (action) {
+            case LOAD_SLOT -> {
+                readSaveData();
+                int savedZone = savedLevel >>> 8;
+                if (savedZone >= rounds.length) {
+                    throw new IllegalStateException("Invalid Sonic CD campaign checkpoint: " + savedZone);
+                }
+                campaignSaveEnabled = true;
+                levelLoaded = false;
+                yield runZone(savedZone);
+            }
+            case NEW_SLOT_START, NO_SAVE_START -> {
+                campaignSaveEnabled = action == com.openggf.game.dataselect.DataSelectActionType.NEW_SLOT_START;
+                yield newGame();
+            }
+            default -> throw new IllegalArgumentException("Invalid Sonic CD Data Select start: " + action);
+        };
+    }
+
+    public void deleteCampaignCheckpoint() {
+        var previous = backupRam.readVariables();
+        // Bit 6 exposes CONTINUE; the other bits include the Time Attack and bonus unlocks.
+        int titleFlagsWithoutContinue = previous.titleFlags() & ~0x40;
+        backupRam.writeVariables(new CdSaveVariables(0, 0, titleFlagsWithoutContinue,
+                previous.timeAttackUnlock(), previous.unknown(), 0, 0));
+        readSaveData();
+    }
+
     /** {@code NewGame}/{@code RunR1} (IPX.asm:162-174): clear the progress, write it, run act 1. */
-    private CdProgramRequest newGame() {
+    private Stage newGame() {
         levelLoaded = false;                              // move.b d0,plcLoadFlags (IPX.asm:164)
         savedLevel = 0;
         goodFutures = 0;
@@ -386,7 +421,7 @@ public final class CdProgramFlow {
     }
 
     /** {@code RunR1}..{@code RunR8}: WriteSaveData, then act 1 Present. */
-    private CdProgramRequest runZone(int nextZone) {
+    private Stage runZone(int nextZone) {
         writeSaveData();                                  // RunR1 (IPX.asm:172), RunR3..RunR8 (IPX.asm:192, 212, 230, 248, 266, 284)
         zone = nextZone;
         act = 0;
@@ -459,11 +494,11 @@ public final class CdProgramFlow {
     public int demoId() { return demoId; }
     /** Time Attack and campaign variables captured for gameplay rewind. */
     public record TimeAttackState(boolean mode, int time, int level, int lives, Route route, int zone, int act,
-                                  int timeZone, boolean goodFuture, int titleFlags, int timeStones) { }
+                                  int timeZone, boolean goodFuture, int titleFlags, int timeStones, boolean campaignSaveEnabled) { }
 
     public TimeAttackState timeAttackState() {
         return new TimeAttackState(timeAttackMode, timeAttackTime, timeAttackLevel, lives, route, zone, act,
-                timeZone, goodFuture, titleFlags, timeStones);
+                timeZone, goodFuture, titleFlags, timeStones, campaignSaveEnabled);
     }
 
     public void restoreTimeAttackState(TimeAttackState s) {
@@ -478,6 +513,7 @@ public final class CdProgramFlow {
         goodFuture = s.goodFuture();
         titleFlags = s.titleFlags();
         timeStones = s.timeStones();
+        campaignSaveEnabled = s.campaignSaveEnabled();
     }
 
     public boolean timeAttackMode() { return timeAttackMode; }

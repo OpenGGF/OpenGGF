@@ -171,17 +171,17 @@ class TestSitarHeroS2SongCatalogue {
 
     @Test
     void psgRestSentinelSurvivesDurationOnlyLoopAndRecoversOnPitch() {
-        // zPSGSetFreq.restpsg writes FFFF; duration-only zPSGDoNext never
-        // replaces it. A new pitched byte stores a playable frequency again.
-        // The F7 back-edge visits the same silent duration twice before a new
-        // pitch recovers. FM rest stores 0000 and permits those two key-ons.
+        // zPSGSetFreq.restpsg writes FFFF and the FM rest stores 0000; a
+        // duration-only unit replaces neither, and both note-on paths refuse
+        // their sentinel. The F7 back-edge visits the same silent duration
+        // twice before a new pitched byte stores a playable frequency again.
         var data = nativeFixture(2, 0x81, 2, 2, 0x80, 2, 2,
                 0xF7, 0, 2, 26, 0, 0x82, 2, 2, 0xF2);
         var reference = SitarHeroS2NativeProgram.read(data, 100);
         var psg = reference.tracks().stream().filter(t -> t.kind().equals("PSG")).findFirst().orElseThrow();
         var fm = reference.tracks().stream().filter(t -> t.kind().equals("FM")).findFirst().orElseThrow();
         assertEquals(List.of(0, 4, 20, 24), psg.attacks().stream().map(SitarHeroS2NativeProgram.Attack::unit).toList());
-        assertEquals(List.of(0, 4, 12, 16, 20, 24), fm.attacks().stream().map(SitarHeroS2NativeProgram.Attack::unit).toList());
+        assertEquals(List.of(0, 4, 20, 24), fm.attacks().stream().map(SitarHeroS2NativeProgram.Attack::unit).toList());
         assertEquals(28, psg.stopUnit());
         var sequencer = new SmpsSequencer(data, null, () -> { }, Sonic2SmpsSequencerConfig.CONFIG);
         var track = sequencer.getTracks().stream().filter(t -> t.type == SmpsSequencer.TrackType.PSG).findFirst().orElseThrow();

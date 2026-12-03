@@ -41,6 +41,12 @@ class TestSonic3kMonitorContentOverride {
         }
     }
 
+    /**
+     * sub_24280 (sonic3k.asm:49245-49262) moves the monitor into a2 before it hurts the player,
+     * so the knockback source is the monitor's x, not the player's.
+     */
+    private static final int MONITOR_X = 100;
+
     private static AbstractPlayableSprite breaker() {
         var player = mock(AbstractPlayableSprite.class);
         when(player.getCode()).thenReturn("sonic");
@@ -64,7 +70,7 @@ class TestSonic3kMonitorContentOverride {
         assertSame(spawn, ordinary.getSpawn()); assertSame(spawn, hostile.getSpawn());
         assertEquals(3, hostile.getSpawn().subtype(), "The canonical native placement must not be rewritten");
         verify(regularPlayer).addRings(10);
-        verify(hurtPlayer).applyHurtOrDeath(0, false, true);
+        verify(hurtPlayer).applyHurtOrDeath(MONITOR_X, false, true);
         verify(hurtPlayer, never()).addRings(anyInt());
     }
 
@@ -77,7 +83,7 @@ class TestSonic3kMonitorContentOverride {
         when(render.getMonitorSheet()).thenReturn(sheet); when(sheet.getFrameCount()).thenReturn(12);
         when(sheet.getFrame(1)).thenReturn(new SpriteMappingFrame(List.of(icon)));
         monitor.setServices(new TestObjectServices() { @Override public ObjectRenderManager renderManager() { return render; } });
-        var player = breaker(); when(player.getInvulnerableFrames()).thenReturn(10);
+        var player = breaker(); when(player.getInvulnerable()).thenReturn(true); // invulnerability_timer set
         monitor.onTouchResponse(player, new TouchResponseResult(0, 14, 14, TouchCategory.SPECIAL), 0);
         monitor.appendRenderCommands(List.of());
         verify(sheet).getFrame(1);
@@ -112,13 +118,13 @@ class TestSonic3kMonitorContentOverride {
         assertEquals(1, captured.dynamicObjects().stream().filter(e -> e.className().endsWith("$MonitorContentsSlot")).count());
         for (int tick = 13; tick <= 65; tick++) manager.update(0, player, List.of(), tick);
         var finished = adapter.capture();
-        verify(player).applyHurtOrDeath(0, false, true);
+        verify(player).applyHurtOrDeath(MONITOR_X, false, true);
         clearInvocations(player);
         adapter.restore(captured);
         assertEquals(List.of(), RewindSnapshotDiff.diffKey("object-manager", captured, adapter.capture()));
         for (int tick = 13; tick <= 65; tick++) manager.update(0, player, List.of(), tick);
         assertEquals(List.of(), RewindSnapshotDiff.diffKey("object-manager", finished, adapter.capture()));
-        verify(player).applyHurtOrDeath(0, false, true);
+        verify(player).applyHurtOrDeath(MONITOR_X, false, true);
         verify(player, never()).addRings(anyInt());
         var persistence = manager.capturePersistentRespawn();
         manager.reset(0, persistence); manager.update(0, player, List.of(), 66);
@@ -159,7 +165,7 @@ class TestSonic3kMonitorContentOverride {
         assertTrue(contents.stream().noneMatch(ObjectInstance::isDestroyed));
         assertDoesNotThrow(() -> manager.rewindSnapshottable().capture(), "contents retain no shell reference");
         for (int tick = 1; tick <= 34; tick++) manager.update(0, player, List.of(), tick);
-        verify(player, times(2)).applyHurtOrDeath(0, false, true);
+        verify(player, times(2)).applyHurtOrDeath(MONITOR_X, false, true);
         verify(player, never()).addRings(anyInt());
     }
 

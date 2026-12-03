@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.sonic1.objects.TestPlayableSprite;
@@ -87,6 +89,32 @@ class TestDezMinibossTransport {
         min.update(1,null); min.update(2,null); assertFalse(min.isDestroyed()); min.update(3,null);
         assertTrue(min.isDestroyed()); assertEquals(99,camera.getMinY());
     }
+    @Test
+    void tailsReadsTheEasedDeathPlaneOnTheNextObjectPass() {
+        var config = SonicConfigurationService.getInstance();
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+        try {
+            HeadlessTestFixture.builder().withZoneAndAct(11, 1)
+                    .startPosition((short) 0x140, (short) 0x350).startPositionIsCentre().build();
+            var camera = GameServices.camera();
+            var tails = GameServices.sprites().getRegisteredSidekicks().getFirst();
+            var cpu = tails.getCpuController();
+            camera.setY((short) 0x300);
+            camera.setMaxY((short) 0x380);
+            camera.setMaxYTarget((short) 0x340);
+            cpu.setLevelBounds((int) camera.getMinX(), (int) camera.getMaxX(), 0x380);
+
+            camera.updateBoundaryEasing();
+            GameServices.module().getLevelEventProvider().updateAfterCameraBoundaryEasing();
+
+            assertEquals(0x37E, camera.getMaxY());
+            assertEquals(0x37E, cpu.getMaxYBound(-1));
+        } finally {
+            config.clearSessionOverrides();
+        }
+    }
+
     @Test void titleOwnerRequestsOnceOnItsOwnEntryAndRetiresWithoutSpawningSozController() {
         boot(); var manager=GameServices.level().getObjectManager();
         var owner=S3kTitleCardOwnerSlotObjectInstance.inLevel(11,1); manager.addDynamicObject(owner);

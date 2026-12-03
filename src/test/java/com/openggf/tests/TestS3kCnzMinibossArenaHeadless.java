@@ -247,6 +247,51 @@ class TestS3kCnzMinibossArenaHeadless {
     }
 
     @Test
+    void alignedScrollEntersSlowRoutineBeforeReturning() {
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_CNZ, 0)
+                .build();
+        GameServices.gameState().setBackgroundCollisionFlag(false);
+        CnzMinibossScrollControlInstance control = new CnzMinibossScrollControlInstance(
+                new ObjectSpawn(0x3200, 0x0280, Sonic3kObjectIds.CNZ_MINIBOSS, 0, 0, false, 0));
+        control.setServices(TestEnvironment.objectServices());
+        control.forceBossDefeatSignalForTest();
+        control.forceAccumulatedOffsetForTest(0);
+
+        control.update(0, fixture.sprite());
+
+        assertTrue(GameServices.gameState().isBackgroundCollisionFlag(),
+                "loc_52062 falls through into Slow and the already-slow offset can snap in the same pass");
+    }
+
+    @Test
+    void finalScrollSignalsOnTheDispatchAfterReachingTheThreshold() {
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_CNZ, 0)
+                .build();
+        CnzMinibossScrollControlInstance control = new CnzMinibossScrollControlInstance(
+                new ObjectSpawn(0x3200, 0x0280, Sonic3kObjectIds.CNZ_MINIBOSS, 0, 0, false, 0));
+        control.setServices(TestEnvironment.objectServices());
+        control.forceBossDefeatSignalForTest();
+        control.forceAccumulatedOffsetForTest(0);
+        int frame = 0;
+        while (!GameServices.gameState().isBackgroundCollisionFlag() && frame < 3) {
+            control.update(frame++, fixture.sprite());
+        }
+        assertTrue(GameServices.gameState().isBackgroundCollisionFlag(),
+                "The controller must have reached its final scroll routine");
+        control.forceAccumulatedOffsetForTest(0x01BF_0000);
+
+        control.update(frame++, fixture.sprite());
+
+        assertEquals(0x01C0, getCnzEvents().getBossScrollOffsetY());
+        assertFalse(control.isDestroyed(),
+                "Obj_CNZMinibossScrollWait3 checks the threshold before adding its speed");
+        control.update(frame, fixture.sprite());
+        assertTrue(control.isDestroyed());
+    }
+
+    @Test
     void scrollControlPostBossPhasesSnapEnableBackgroundCollisionAndDeleteAt1C0() {
         HeadlessTestFixture fixture = HeadlessTestFixture.builder()
                 .withZoneAndAct(Sonic3kZoneIds.ZONE_CNZ, 0)

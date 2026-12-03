@@ -263,8 +263,8 @@ class TestS3kCnzTubeTraversalHeadless {
                 "object_control=$81 should suppress normal touch responses while the tube owns traversal");
         assertTrue(tube.isPersistent(),
                 "An active Spiral Tube must survive object-window unloading while it controls the player");
-        assertTrue(player.isControlLocked(),
-                "Spiral Tube capture should lock control for the captured player");
+        assertFalse(player.isControlLocked(),
+                "loc_33102 suppresses movement via object_control without changing the pad lock");
         assertFalse(player.getRolling(),
                 "Spiral Tube should not force Status_Roll when the ROM only writes anim=2");
         assertEquals(initialXRadius, player.getXRadius(),
@@ -303,12 +303,13 @@ class TestS3kCnzTubeTraversalHeadless {
         assertEquals(0x030C, expectedExitY,
                 "Release should keep the final y_vel for the same-frame last move");
 
+        player.setControlLocked(true);
         for (int frame = 1; frame <= expectedTravelFrames; frame++) {
             tube.update(frame, player);
         }
 
-        assertFalse(player.isControlLocked(),
-                "Spiral Tube should release control lock at the final route point");
+        assertTrue(player.isControlLocked(),
+                "loc_33260 releases tube ownership and leaves the separate pad lock intact");
         assertFalse(player.isObjectControlled(),
                 "Spiral Tube should release object control at the final route point");
         assertFalse(player.isObjectControlAllowsCpu(),

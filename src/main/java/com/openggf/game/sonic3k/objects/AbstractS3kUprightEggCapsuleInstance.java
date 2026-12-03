@@ -33,7 +33,7 @@ import java.util.List;
  * that child sets the parent trigger bit consumed by the capsule-open routine.
  */
 public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEggCapsuleInstance
-        implements MultiPieceSolidProvider, com.openggf.level.objects.ObjectControlledSolidContactController {
+        implements MultiPieceSolidProvider {
     protected static final int PIECE_BODY = 0;
     protected static final int PIECE_BUTTON = 1;
 
@@ -52,6 +52,9 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
     private final List<PlayableEntity> resultsSolidContactPlayers = new ArrayList<>();
 
     protected final PlayerControlOwners sidekickPoseOwners = new PlayerControlOwners();
+    // The folded button keeps its own native push bits when the body poses a player.
+    private final PlayerControlOwners buttonPushLatches = new PlayerControlOwners();
+    private final PlayerControlOwners buttonPushContacts = new PlayerControlOwners();
     protected S3kBossExplosionController explosionController;
     // Recreated capsules must resume Obj_CreateBossExplosion's timers; its children draw the
     // shared Random_Number seed, which the RNG owner restores separately.
@@ -81,11 +84,11 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
 
     @Override
     public void releasePlayersForVisualDirection() {
+        sidekickEndPoseWaiting = false;
         // Release only players acquired by this capsule; idle removal must not
         // reset an unrelated native holder or the world's team.
         for (var owned : List.copyOf(resultsSolidContactPlayers)) {
             if (owned instanceof AbstractPlayableSprite sprite) {
-                sprite.setObjectControlledSolidContactObject(null);
                 ObjectControlState.none().applyTo(sprite);
                 sprite.setControlLocked(false);
             }
@@ -119,10 +122,16 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        boolean buttonWasTriggered = buttonTriggered;
+        // Obj_EggCapsule dispatches its routine before its SolidObjectFull
+        // tail (sonic3k.asm:181592-181603). A landing at the tail should
+        // reach sub_868F8's grounded check on the following dispatch.
+        updateCapsuleRoutine(vIntRunCount, player);
         checkpointAll();
+    }
+
+    private void updateCapsuleRoutine(int vIntRunCount, PlayableEntity player) {
         if (!opened) {
-            if (buttonWasTriggered) {
+            if (buttonTriggered) {
                 openCapsule();
             }
             return;
@@ -131,17 +140,15 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
         tickExplosionController();
         if (resultsStarted) {
             if (sidekickEndPoseWaiting && endOfLevelFlagSet()) {
-                // This capsule dispatch is the Check_TailsEndPose pass that first
-                // sees the flag; Player_2 has already moved this frame.
-                sidekickEndPoseWaiting = false;
-                applySidekickEndPosesNow(player);
+                // loc_86626 runs Check_TailsEndPose before SolidObjectFull
+                // (sonic3k.asm:181680-181682,182013-182035).
+                sidekickEndPoseWaiting = applySidekickEndPosesNow(player);
             }
             updateAfterResultsStarted(vIntRunCount, player);
             return;
         }
-        postOpenTimer--;
-        if (postOpenTimer < 0
-                && player instanceof AbstractPlayableSprite sprite && !sprite.getAir()) {
+        if (--postOpenTimer < 0 && player instanceof AbstractPlayableSprite sprite
+                && !sprite.getAir() && !sprite.getDead()) {
             startResults(sprite);
         }
     }
@@ -198,8 +205,26 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
 
     @Override
     public void onPieceContact(int pieceIndex, PlayableEntity player, SolidContact contact, int frameCounter) {
-        if (pieceIndex == PIECE_BUTTON && !opened && contact != null && contact.standing()) {
+        if (pieceIndex != PIECE_BUTTON || contact == null) {
+            return;
+        }
+        if (contact.pushing() && player instanceof AbstractPlayableSprite sprite) {
+            buttonPushContacts.add(sprite);
+        }
+        if (!opened && contact.standing()) {
             triggerButton();
+        }
+    }
+
+    @Override
+    public void setPlayerPushing(PlayableEntity player, boolean pushing) {
+        if (player instanceof AbstractPlayableSprite sprite) {
+            if (pushing && buttonPushContacts.players().contains(sprite)) {
+                buttonPushLatches.add(sprite);
+            } else {
+                buttonPushLatches.remove(sprite);
+            }
+            buttonPushContacts.remove(sprite);
         }
     }
 
@@ -305,11 +330,7 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
                 lockForResults(sprite);
             }
         }
-        if (endOfLevelFlagSet()) {
-            queueSidekickEndPoses(player);
-        } else {
-            sidekickEndPoseWaiting = true;
-        }
+        sidekickEndPoseWaiting = true;
         PlayerCharacter character = resolvePlayerCharacter();
         int currentAct = services().currentAct();
         // sub_868F8 calls AllocateObject, so Obj_LevelResults takes the lowest
@@ -334,33 +355,25 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
         return new S3kResultsScreenObjectInstance(character, act);
     }
 
-    private void queueSidekickEndPoses(PlayableEntity player) {
+    private boolean applySidekickEndPosesNow(PlayableEntity player) {
         if (!(player instanceof AbstractPlayableSprite leader)) {
-            return;
+            return true;
         }
+        boolean waiting = false;
         for (PlayableEntity candidate : resultParticipants(leader)) {
-            if (candidate instanceof AbstractPlayableSprite sprite
-                    && sprite != leader && sprite.getCpuController() != null) {
-                // sub_868F8 ends Player_1 immediately; the following
-                // Check_TailsEndPose dispatch ends Player_2 one SST pass later.
-                sidekickPoseOwners.add(sprite);
-                sprite.getCpuController().queueNativeEndingPoseForNextPlayerSlot();
+            if (!(candidate instanceof AbstractPlayableSprite sprite)
+                    || sprite == leader || sprite.getCpuController() == null
+                    || sidekickPoseOwners.players().contains(sprite)) {
+                continue;
             }
-        }
-    }
-
-    private void applySidekickEndPosesNow(PlayableEntity player) {
-        if (!(player instanceof AbstractPlayableSprite leader)) {
-            return;
-        }
-        for (PlayableEntity candidate : resultParticipants(leader)) {
-            if (candidate instanceof AbstractPlayableSprite sprite
-                    && sprite != leader && sprite.getCpuController() != null
-                    && !sprite.getDead() && !sprite.getAir()) {
-                sidekickPoseOwners.add(sprite);
-                S3kSignpostInstance.applySidekickEndingPose(sprite);
+            if (sprite.getDead() || sprite.getAir()) {
+                waiting = true;
+                continue;
             }
+            S3kSignpostInstance.applySidekickEndingPose(sidekickPoseOwners.acquire(sprite));
+            clearCapsuleBodyPushLatches(leader);
         }
+        return waiting;
     }
 
     private List<PlayableEntity> resultParticipants(AbstractPlayableSprite player) {
@@ -384,33 +397,42 @@ public abstract class AbstractS3kUprightEggCapsuleInstance extends AbstractS3kEg
     }
 
     private void lockForResults(AbstractPlayableSprite sprite) {
-        // Set_PlayerEndingPose preserves status and Obj_EggCapsule still tail-calls
-        // SolidObjectFull after its routine dispatch. Keep this capsule as the
-        // sole valid support while object_control=$81 suppresses normal solids.
+        // Set_PlayerEndingPose keeps the capsule's standing bit. Its signed
+        // control still rejects position writes and later fresh contacts.
         if (!resultsSolidContactPlayers.contains(sprite)) {
             resultsSolidContactPlayers.add(sprite);
         }
-        sprite.setObjectControlledSolidContactObject(this);
-        ObjectControlState.nativeBit7FullControl().applyTo(sprite);
+        S3kSignpostInstance.applyMainPlayerEndingPose(sprite);
         sprite.setControlLocked(true);
-        sprite.setXSpeed((short) 0);
-        sprite.setYSpeed((short) 0);
-        sprite.setGSpeed((short) 0);
-        sprite.setAnimationId(Sonic3kAnimationIds.VICTORY);
+        clearCapsuleBodyPushLatches(sprite);
+    }
+
+    private void clearCapsuleBodyPushLatches(AbstractPlayableSprite leader) {
+        // Set_PlayerEndingPose clears status bits 5 and 6 of this SST
+        // (sonic3k.asm:182073-182082). The later button keeps its own bits.
+        var manager = services().objectManager();
+        if (manager == null) {
+            return;
+        }
+        var buttonPushers = buttonPushLatches.players();
+        if (buttonPushers.isEmpty()) {
+            manager.solidContacts().releaseObjectPushLatchForAllPlayers(this);
+            return;
+        }
+        for (var player : resultParticipants(leader)) {
+            if (!buttonPushers.contains(player)) {
+                manager.solidContacts().releaseObjectPushLatch(player, this);
+            }
+        }
     }
 
     @Override
-    public boolean allowsObjectControlledSolidContact(PlayableEntity player,
-            com.openggf.level.objects.ObjectInstance candidate) {
-        return candidate == this && resultsSolidContactPlayers.contains(player);
-    }
-
-    @Override
-    public boolean ownsCarriedPlayerForRewind(PlayableEntity player) {
-        // Set_PlayerEndingPose retains capsule support until the results owner
-        // releases object_control. Relink the recreated SST, not its old instance.
-        return resultsStarted && resultsSolidContactPlayers.contains(player)
-                && player instanceof AbstractPlayableSprite sprite && sprite.isObjectControlled();
+    public boolean preservesObjectManagedRideWhileNotSolidFor(PlayableEntity player) {
+        // The standing bit survives loc_1E1CA's signed object_control
+        // rejection before it writes the rider's X or Y (sonic3k.asm:41707-41722).
+        return resultsStarted && player instanceof AbstractPlayableSprite sprite
+                && sprite.isObjectControlled() && !sprite.isObjectControlAllowsCpu()
+                && (resultsSolidContactPlayers.contains(player) || sidekickPoseOwners.players().contains(sprite));
     }
 
     @Override

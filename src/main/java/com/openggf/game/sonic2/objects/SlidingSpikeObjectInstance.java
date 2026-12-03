@@ -94,7 +94,14 @@ public class SlidingSpikeObjectInstance extends AbstractObjectInstance
 
     private void deletePairWhenRangeLeavesScreen() {
         ObjectServices services = tryServices();
-        if (services == null || services.camera() == null || !isCustomRangeOutOfRange(services.camera().getX())) {
+        if (services == null || services.camera() == null) {
+            return;
+        }
+        // loc_23F0A (s2.asm:50018-50039) checks both travel endpoints against
+        // Camera_X_pos_coarse, which includes the loader's left margin.
+        int cameraX = services.camera().getX();
+        if (!S2ObjectWindowing.markObjGone(minX, cameraX)
+                || !S2ObjectWindowing.markObjGone(maxX, cameraX)) {
             return;
         }
         setDestroyedByOffscreen();
@@ -200,17 +207,6 @@ public class SlidingSpikeObjectInstance extends AbstractObjectInstance
     @Override
     public boolean isCustomOutOfRange(int cameraX) {
         return false;
-    }
-
-    private boolean isCustomRangeOutOfRange(int cameraX) {
-        return !child && outOfRange(minX, cameraX) && outOfRange(maxX, cameraX);
-    }
-
-    private static boolean outOfRange(int x, int cameraX) {
-        int objectCoarse = x & 0xFF80;
-        int cameraCoarse = cameraX & 0xFF80;
-        int distance = (objectCoarse - cameraCoarse) & 0xFFFF;
-        return distance > 0x280;
     }
 
     private static Properties propertiesFor(int subtype) {

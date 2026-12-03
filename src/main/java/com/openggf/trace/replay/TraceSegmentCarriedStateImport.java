@@ -7,7 +7,7 @@ import com.openggf.game.ShieldType;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.specialstage.S3kRunEmeraldLedger;
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageSelection;
-import com.openggf.level.LevelManager;
+import com.openggf.level.LevelContinuationCarry;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.trace.TraceData;
@@ -93,6 +93,12 @@ public final class TraceSegmentCarriedStateImport {
         TraceSegmentCarriedState carried = resolve(trace);
         if ("s2".equals(trace.metadata().game())) {
             applyS2EmeraldCount(carried);
+            applyRetainedCheckpointRings(carried);
+            if (isStageExitReturn(trace)) {
+                // Obj79_LoadData (s2.asm:44788) reloads Saved_Solid_bits, and
+                // Obj02_Init (s2.asm:38929) copies them to the sidekick.
+                applyRecordedSolidBits(trace, player);
+            }
             return carried;
         }
         applyRecordedSolidBits(trace, player);
@@ -101,19 +107,127 @@ public final class TraceSegmentCarriedStateImport {
         return carried;
     }
 
-    static void importS2EmeraldsAtNativeSegmentEntry(TraceData trace) {
-        if ("s2".equals(trace.metadata().game())) {
-            applyS2EmeraldCount(resolve(trace));
+    /** At a native-placement standalone entry, only import the S2-family run counter. */
+    static TraceSegmentCarriedState importS2EmeraldsAtNativeSegmentEntry(TraceData trace) {
+        if (!"s2".equals(trace.metadata().game())) {
+            return null;
         }
+        var carried = resolve(trace);
+        applyS2EmeraldCount(carried);
+        return carried;
+    }
+
+    private static boolean isStageExitReturn(TraceData trace) {
+        return trace.sourceDirectory().flatMap(dir -> locateRun(dir, trace.metadata()))
+                .map(run -> inboundTransition(run.manifest(), run.segmentIndex()))
+                .map(inbound -> "stage_exit".equals(inbound.entryKind()))
+                .orElse(false);
     }
 
     private static void applyS2EmeraldCount(TraceSegmentCarriedState carried) {
         var gameState = GameServices.gameStateOrNull();
         if (gameState != null && carried.chaosEmeraldCount() != null) {
-            // loc_36172 (s2.asm:72583-72593) updates Emerald_count independently
-            // of Got_Emeralds_array. The manifest supplies only the count.
+            // loc_36172 (s2.asm:72583-72593) increments Emerald_count separately
+            // from Got_Emeralds_array. Sonic_CheckGoSuper (s2.asm:37456-37462)
+            // reads that retained count. The manifest samples only the count.
             NativeGameStateOps.restoreEmeraldCount(gameState, carried.chaosEmeraldCount());
         }
+    }
+
+    /**
+     * Obj79_LoadData loads Saved_Ring_count. KiS2 keeps it, and stock S2 clears
+     * Ring_count on the next instruction (kis2disasm/s2.asm:47978-47985). The
+     * game's own checkpoint rule decides, so stock returns import nothing.
+     */
+    private static void applyRetainedCheckpointRings(TraceSegmentCarriedState carried) {
+        var level = GameServices.levelOrNull();
+        if (carried.ringCount() != null && level != null && level.getLevelGamestate() != null
+                && GameServices.module().getPolicies().rules().ring().checkpointRestoresSavedRings()) {
+            level.getLevelGamestate().setRings(carried.ringCount());
+        }
+    }
+
+    /**
+     * Imports the emerald count at a standalone start-table load, and the rings
+     * a bonus stage keeps. The per-emerald state comes from the run's earlier
+     * stage outcomes.
+     */
+    static TraceSegmentCarriedState importEmeraldProgressAtNativeS3kStart(TraceData trace) {
+        var located = trace.sourceDirectory().flatMap(dir -> locateRun(dir, trace.metadata()));
+        if (located.isEmpty()) {
+            return TraceSegmentCarriedState.none("no run manifest names this segment");
+        }
+        RunContext run = located.get();
+        int target = run.segmentIndex();
+        if ("bonus_stage".equals(run.manifest().segments().get(target).kind())) {
+            applyBonusStageRings(resolve(trace));
+        }
+        Integer count = latestChaosEmeraldCount(run.manifest(), target);
+        var ledger = S3kRunEmeraldLedger.fold(run.manifest(), run.runDir(), target);
+        boolean derived = ledger.consistent() && (count == null || count == ledger.chaosEmeraldCount());
+        var unavailable = new ArrayList<String>();
+        if (!derived) {
+            unavailable.add("Collected_emeralds_array: " + (ledger.consistent()
+                    ? "preceding outcomes disagree with the manifest count" : ledger.note()));
+        }
+        var carried = new TraceSegmentCarriedState(
+                run.manifest().runId() + " segment " + target + " (" + run.manifest().segments().get(target).dir() + ")",
+                null, count, derived ? ledger.states() : null, derived ? ledger.superEmeraldCount() : null,
+                List.of(), null, null, null, null, null, null, null, null, null, List.of(), unavailable);
+        if (derived) {
+            applyEmeraldState(carried);
+        } else if (count != null && GameServices.gameStateOrNull() != null) {
+            NativeGameStateOps.restoreEmeraldCount(GameServices.gameState(), count);
+        }
+        return carried;
+    }
+
+    /**
+     * loc_2D4CA (sonic3k.asm:61959-61971) saves the level's Ring_count as it
+     * opens a bonus stage. Each stage reloads it: loc_6A8A (sonic3k.asm:8375-8382)
+     * for Pachinko, loc_4BA32 (sonic3k.asm:98781-98786) for Slots and, for Gumball
+     * Obj_GumballMachine (sonic3k.asm:127467-127469).
+     */
+    private static void applyBonusStageRings(TraceSegmentCarriedState carried) {
+        var level = GameServices.levelOrNull();
+        if (carried.ringCount() != null && level != null && level.getLevelGamestate() != null) {
+            level.getLevelGamestate().setRings(carried.ringCount());
+        }
+    }
+
+    /**
+     * The standalone ring exception requires the observed flag from the prior
+     * exit at loc_63C14 (sonic3k.asm:131250-131259) or loc_7F310
+     * (sonic3k.asm:169871-169879). ScreenEvents consumes the bank at
+     * loc_59B1C (sonic3k.asm:119410-119424) or loc_5A49A (sonic3k.asm:120364-120378).
+     *
+     * <p>The same exits save Player 1's status_secondary to
+     * Saved2_status_secondary, and loc_69E0 (sonic3k.asm:8311-8355) gives the
+     * elemental shield it holds. An unrecorded word gives none.
+     */
+    static void importAct3BankAtStandaloneLevelEntry(TraceMetadata metadata, AbstractPlayableSprite player) {
+        var ram = metadata.levelEntryRam();
+        if (!"s3k".equals(metadata.game()) || ram == null) {
+            return;
+        }
+        int flag = ram.getOrDefault("act3_flag", 0);
+        Integer rings = ram.get("act3_ring_count");
+        var level = GameServices.levelOrNull();
+        if (flag <= 0 || flag > 0xFF || level == null) {
+            return;
+        }
+        boolean hasRings = rings != null && rings >= 0 && rings <= 0xFFFF;
+        ShieldType shield = savedShield(ram.getOrDefault("saved2_status_secondary", 0));
+        if (hasRings || shield != null) {
+            LevelContinuationCarry.installLoadedBank(level, hasRings ? rings : 0, shield, player);
+        }
+    }
+
+    /** loc_6A02 (sonic3k.asm:8326-8355) tests fire, then lightning, then bubble. */
+    private static ShieldType savedShield(int status) {
+        return (status & FIRE_SHIELD) != 0 ? ShieldType.FIRE
+                : (status & LIGHTNING_SHIELD) != 0 ? ShieldType.LIGHTNING
+                : (status & BUBBLE_SHIELD) != 0 ? ShieldType.BUBBLE : null;
     }
 
     /**
@@ -205,7 +319,7 @@ public final class TraceSegmentCarriedStateImport {
         Integer rings = null;
         if (inbound != null) {
             if ("stage_exit".equals(inbound.entryKind())
-                    && "s3k".equals(run.manifest().game())) {
+                    && ("s3k".equals(run.manifest().game()) || "s2".equals(run.manifest().game()))) {
                 rings = inbound.ringsAfter();
             } else if ("s3k".equals(run.manifest().game())
                     && "bonus_stage".equals(segment.kind())) {
@@ -773,13 +887,6 @@ public final class TraceSegmentCarriedStateImport {
                 player.setLrbSolidBit((byte) restore.lrbSolidBit());
             }
         }
-        if (carried.nativeContinuation() != null && level != null) {
-            // Entry restores only the bank. The ordinary destination ScreenEvents
-            // remains the sole live-counter writer/one-shot consumer after entry.
-            var bank = carried.nativeContinuation();
-            com.openggf.level.LevelContinuationCarry.installLoadedCounterBank(
-                    level, bank.ringCount(), bank.timerFrames());
-        }
         GameStateManager gameState = GameServices.gameStateOrNull();
         if (gameState != null && carried.lifeCount() != null) {
             NativeGameStateOps.restoreLives(gameState, carried.lifeCount());
@@ -801,12 +908,7 @@ public final class TraceSegmentCarriedStateImport {
         }
         Integer shield = carried.player1ShieldStatus();
         if (player != null && shield != null && shield != 0) {
-            // loc_6A02 (sonic3k.asm:8326-8355) tests fire, then lightning,
-            // then bubble, and gives Player 1 that shield.
-            ShieldType type = (shield & FIRE_SHIELD) != 0 ? ShieldType.FIRE
-                    : (shield & LIGHTNING_SHIELD) != 0 ? ShieldType.LIGHTNING
-                    : ShieldType.BUBBLE;
-            player.giveShield(type);
+            player.giveShield(savedShield(shield));
         }
     }
 

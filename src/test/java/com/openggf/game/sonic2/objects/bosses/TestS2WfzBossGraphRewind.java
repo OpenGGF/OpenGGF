@@ -82,6 +82,50 @@ class TestS2WfzBossGraphRewind {
     }
 
     @Test
+    void openingAnimationStartsOnItsOwnDispatchAndRetainsItsCursorThroughRewind() {
+        ObjectManager manager = Harness.createWithBoss().objectManager();
+        Sonic2WFZBossInstance boss = only(manager, Sonic2WFZBossInstance.class);
+        boss.getState().routine = 0x08;
+        boss.update(1, null);
+        for (int tick = 2; tick <= 114; tick++) {
+            boss.update(tick, null);
+        }
+        assertEquals(0x0C, boss.getState().routine);
+
+        RewindRegistry rewindRegistry = new RewindRegistry();
+        rewindRegistry.register(manager.rewindSnapshottable());
+        for (int tick = 115; tick <= 126; tick++) {
+            boss.update(tick, null);
+        }
+        CompositeSnapshot snapshot = rewindRegistry.capture();
+        for (int tick = 127; tick <= 156; tick++) {
+            boss.update(tick, null);
+        }
+        assertEquals(0x0C, boss.getState().routine);
+        boss.update(157, null);
+        assertEquals(0x0E, boss.getState().routine);
+
+        rewindRegistry.restore(snapshot);
+        Sonic2WFZBossInstance restored = only(manager, Sonic2WFZBossInstance.class);
+        for (int tick = 127; tick <= 157; tick++) {
+            restored.update(tick, null);
+        }
+        assertEquals(0x0E, restored.getState().routine);
+        assertEquals(boss.getCurrentFrame(), restored.getCurrentFrame());
+    }
+
+    @Test
+    void caseStartOverRunsTheDirectionSetupInTheSamePass() {
+        ObjectManager manager = Harness.createWithBoss().objectManager();
+        Sonic2WFZBossInstance boss = only(manager, Sonic2WFZBossInstance.class);
+        boss.getState().routine = 0x1C;
+
+        boss.update(1, null);
+
+        assertEquals(0x0A, boss.getState().routine);
+    }
+
+    @Test
     void wfzBossParentUsesGenericRecreateWithoutExplicitDynamicCodec() {
         assertTrue(RewindRecreatable.class.isAssignableFrom(Sonic2WFZBossInstance.class),
                 "Sonic2WFZBossInstance must restore through RewindRecreatable graph recreate");

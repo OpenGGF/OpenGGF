@@ -8,6 +8,7 @@ import com.openggf.game.sonic3k.runtime.SszZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SlopedSolidProvider;
 import com.openggf.level.objects.SolidObjectParams;
@@ -43,7 +44,7 @@ import java.util.logging.Logger;
  * behaviour is what the platform geometry is.
  */
 public final class SszSolidCloudObjectInstance extends AbstractObjectInstance
-        implements S3kSlopedTopSolidProvider, SpawnRewindRecreatable {
+        implements S3kSlopedTopSolidProvider, SpawnRewindRecreatable, RomObjectCodePointerProvider {
     private static final Logger LOGGER =
             Logger.getLogger(SszSolidCloudObjectInstance.class.getName());
 
@@ -83,6 +84,12 @@ public final class SszSolidCloudObjectInstance extends AbstractObjectInstance
      */
     public static SszSolidCloudObjectInstance forRow(int index) {
         return new SszSolidCloudObjectInstance(new ObjectSpawn(0, 0, 0, index, 0, false, 0));
+    }
+
+    @Override
+    public int romObjectCodePointerHighWord() {
+        // loc_57812 (sonic3k.asm:116439-116442) installs loc_57B8E in the cloud slot.
+        return 0x0005;
     }
 
     /** Reads this platform's {@code word_5853E} row once the object has its services. */

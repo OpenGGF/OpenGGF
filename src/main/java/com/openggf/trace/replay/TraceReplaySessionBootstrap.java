@@ -3,6 +3,9 @@ package com.openggf.trace.replay;
 import com.openggf.GameLoop;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.debug.playback.Bk2Movie;
+import com.openggf.debug.playback.Bk2SystemAction;
+import com.openggf.debug.playback.Bk2SystemActions;
 import com.openggf.game.BonusStageProvider;
 import com.openggf.game.BonusStageState;
 import com.openggf.game.BonusStageType;
@@ -15,7 +18,6 @@ import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.Sonic3kLevelAnimationManager;
-import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.objects.PachinkoEnergyTrapObjectInstance;
 import com.openggf.game.sonic2.objects.TornadoObjectInstance;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
@@ -35,10 +37,12 @@ import com.openggf.trace.TraceExecutionPhase;
 import com.openggf.trace.TraceFrame;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceReplayBootstrap;
+import com.openggf.trace.catalog.TraceCatalog;
 import com.openggf.trace.timing.HardwareTimingReplayPort;
 import com.openggf.trace.timing.HardwareTimingSchedule;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.logging.Logger;
@@ -269,6 +273,17 @@ public final class TraceReplaySessionBootstrap {
             TraceReplayFixture fixture,
             int preTraceOscOverride,
             boolean forceHardwareTimingReplay) {
+        return applyBootstrap(trace, fixture, preTraceOscOverride, forceHardwareTimingReplay,
+                fixture.recordedMovie());
+    }
+
+    static BootstrapResult applyBootstrap(
+            TraceData trace,
+            TraceReplayFixture fixture,
+            int preTraceOscOverride,
+            boolean forceHardwareTimingReplay,
+            Bk2Movie movie) {
+        int beforeRowZero = vblankCounterBeforeRowZero(trace, movie);
         installHardwareTimingReplay(trace, fixture, forceHardwareTimingReplay);
         int preTraceOsc = TraceReplayBootstrap.preTraceOscillationFramesForTraceReplay(
                 trace, preTraceOscOverride);
@@ -288,8 +303,6 @@ public final class TraceReplaySessionBootstrap {
         int zoneFeaturePreludeFrames =
                 TraceReplayBootstrap.zoneFeatureTitleCardPreludeFramesForTraceReplay(trace);
         var gameplayMode = fixture.gameplayMode();
-        boolean representedS3kCompleteRun =
-                TraceReplayBootstrap.isS3kCompleteRunSegment(trace);
         // The level's own Load_Sprites/Process_Sprites setup pass
         // (Level loc_6468, sonic3k.asm:7881-7892) is NOT discarded here for any
         // trace. It runs below, in bootstrap, before the first driven frame --
@@ -325,7 +338,6 @@ public final class TraceReplaySessionBootstrap {
                 objectPreludeFrames = TraceReplayBootstrap
                         .s2GenericObjectTitleCardPreludeFramesForTraceReplay(trace);
             }
-            int objectDispatchFrames = representedS3kCompleteRun ? 1 : objectPreludeFrames;
             int zoneFeatureVblankOffset =
                     TraceReplayBootstrap.zoneFeatureTitleCardPreludeStartVblankOffsetForTraceReplay(trace);
             if (zoneFeaturePreludeFrames > 0
@@ -334,7 +346,7 @@ public final class TraceReplaySessionBootstrap {
                 var levelManager = gameplayMode.getLevelManager();
                 var camera = GameServices.cameraOrNull();
                 int cameraX = camera != null ? camera.getX() : 0;
-                objectManager.initVblaCounter(trace.initialVblankCounter() - zoneFeatureVblankOffset);
+                objectManager.initVblaCounter(beforeRowZero + 1 - zoneFeatureVblankOffset);
                 for (int i = 0; i < zoneFeaturePreludeFrames; i++) {
                     // V-blank-only row: see the exactly-one-tick-per-serviced-V-blank invariant on ObjectManager.vblaCounter.
                     objectManager.advanceVblaCounter();
@@ -344,11 +356,9 @@ public final class TraceReplaySessionBootstrap {
                             null, cameraX, levelManager.getFeatureZoneId());
                 }
             }
-            objectManager.initVblaCounter(
-                    trace.initialVblankCounter() - objectDispatchFrames - 1);
+            objectManager.initVblaCounter(beforeRowZero - objectPreludeFrames);
         }
-        int objectDispatchFrames = representedS3kCompleteRun ? 1 : objectPreludeFrames;
-        if (objectDispatchFrames > 0
+        if (objectPreludeFrames > 0
                 && gameplayMode != null
                 && gameplayMode.getLevelManager() != null
                 && gameplayMode.getLevelManager().getObjectManager() != null) {
@@ -368,7 +378,7 @@ public final class TraceReplaySessionBootstrap {
                     ? gameplayMode.getSpriteManager().getSidekicks()
                     : List.of();
             int mainPlayablePreludeFrames = Math.min(
-                    objectDispatchFrames,
+                    objectPreludeFrames,
                     GameServices.module().getLevelInitProfile().freshMainPlayablePreludeFrames());
             if (mainPlayablePreludeFrames > 0 && gameplayMode.getSpriteManager() != null) {
                 // S1 GM_Level creates the fresh Sonic slot, then executes it
@@ -404,12 +414,12 @@ public final class TraceReplaySessionBootstrap {
             int sczTornadoPreludeStartY = tornadoPreludeOrder && player != null
                     ? player.getCentreY() - 4
                     : 0;
-            for (int i = consumedPreludeFrames; i < objectDispatchFrames; i++) {
+            for (int i = consumedPreludeFrames; i < objectPreludeFrames; i++) {
                 if ((interleaveSidekickPrelude || soloLeaderHistoryPrelude) && !tornadoPreludeOrder) {
                     gameplayMode.getSpriteManager().warmUpCpuSidekicksOnly(1, levelManager, player);
                 }
                 objectManager.update(cameraX, player, sidekicks,
-                        -(objectDispatchFrames - i), false);
+                        -(objectPreludeFrames - i), false);
                 if (tornadoPreludeOrder) {
                     applyS2TornadoRecordSamplePosition(
                             findRideStartTornado(objectManager), player, i, sczTornadoPreludeStartY);
@@ -458,28 +468,15 @@ public final class TraceReplaySessionBootstrap {
         // about this decision reads the fixture, its metadata, the zone, or the
         // frame index.
         if (gameplayMode != null && gameplayMode.getLevelManager() != null) {
-            // Objects the ROM creates from SpawnLevelMainSprites (loc_690A /
-            // loc_6926, sonic3k.asm:8237-8248) are written into
-            // Dynamic_object_RAM at main-sprite spawn -- which happens as part
-            // of this same setup pass, after the title card. They are therefore
-            // not resident for any earlier Level_MainLoop tick, and the pass
-            // below is their first and only dispatch before LevelLoop. Install
-            // them here rather than before the prelude loop above: that loop
-            // models title-card-era ticks, when no SpawnLevelMainSprites object
-            // exists yet, so dispatching them there gave every such object two
-            // executions before recorded row 0 where the ROM gives one.
-            if (representedS3kCompleteRun && objectDispatchFrames > 0) {
-                var levelEventProvider = GameServices.module().getLevelEventProvider();
-                if (levelEventProvider instanceof Sonic3kLevelEventManager s3kLem) {
-                    s3kLem.restoreCompleteRunSegmentObjectsAfterPreludeReset();
-                }
-            }
+            // loc_6468 (sonic3k.asm:7880-7887) loads S3K placements and runs
+            // their first dispatch here. Keep the placement window and event
+            // objects already installed by the level load.
             gameplayMode.getLevelManager().consumePendingInitialProcessSpritesPass();
         }
         // loc_6468 setup Animate_Tiles precedes any omitted LevelLoop handoff.
         // Submit animation work in that order, after the initial object owners.
         advanceAnimatedTilePreludeForTraceReplay(trace);
-        alignObjectVblankCounterForReplayStart(trace);
+        alignObjectVblankCounterForReplayStart(beforeRowZero);
         applyInitialRngSeedForReplay(trace.metadata());
         TraceReplayBootstrap.SnapshotReport snapshotReport =
                 TraceReplayBootstrap.reportPreTraceObjectSnapshots(trace);
@@ -489,7 +486,7 @@ public final class TraceReplaySessionBootstrap {
     }
 
     /**
-     * Builds a standalone S2-family return or Tornado entry through the
+     * Builds a standalone S2-family Tornado entry through the
      * production title owner. The locked passes between Obj01_Init and
      * Level_MainLoop record the player before the dynamic object slots move it
      * (s2.asm:5004-5008, 5060-5066, 36201-36250).
@@ -528,9 +525,8 @@ public final class TraceReplaySessionBootstrap {
         }
         var gameplay = fixture.gameplayMode();
         // Neutral physical input still dispatches the native Tails CPU routine.
-        var input = new com.openggf.control.InputHandler();
         for (int frames = 0; frames < 600; frames++) {
-            if (!com.openggf.game.mode.ControlledFrameRuntime.stepPendingLevelPresentation(gameplay, input)) {
+            if (!com.openggf.game.mode.ControlledFrameRuntime.stepPendingLevelPresentation(gameplay)) {
                 // The next iteration belongs to Level_MainLoop.
                 gameplay.endDynamicArtComparisonSegment();
                 return carried;
@@ -548,9 +544,20 @@ public final class TraceReplaySessionBootstrap {
             TraceData trace,
             TraceReplayFixture fixture,
             boolean forceHardwareTimingReplay) {
+        return applyPreparedLevelBootstrap(trace, fixture, forceHardwareTimingReplay, null);
+    }
+
+    static BootstrapResult applyPreparedLevelBootstrap(
+            TraceData trace,
+            TraceReplayFixture fixture,
+            boolean forceHardwareTimingReplay,
+            Bk2Movie standaloneMovie) {
+        int beforeRowZero = standaloneMovie == null
+                ? vblankCounterBeforeRowZero(trace)
+                : vblankCounterBeforeRowZero(trace, standaloneMovie);
         installHardwareTimingReplay(trace, fixture, forceHardwareTimingReplay);
         primeLeaderJumpEdgeFromBk2Prelude(fixture);
-        alignObjectVblankCounterForReplayStart(trace);
+        alignObjectVblankCounterForReplayStart(beforeRowZero);
         applyInitialRngSeedForReplay(trace.metadata());
         TraceReplayBootstrap.SnapshotReport snapshotReport =
                 TraceReplayBootstrap.reportPreTraceObjectSnapshots(trace);
@@ -566,13 +573,12 @@ public final class TraceReplaySessionBootstrap {
      * recorded on row zero. A zero-valued trace intentionally seeds {@code -1}
      * rather than masking early, preserving the same first-tick invariant.
      */
-    static void alignObjectVblankCounterForReplayStart(TraceData trace) {
-        Objects.requireNonNull(trace, "trace");
+    private static void alignObjectVblankCounterForReplayStart(int beforeRowZero) {
         var level = GameServices.levelOrNull();
         if (level == null || level.getObjectManager() == null) {
             return;
         }
-        level.getObjectManager().initVblaCounter(vblankCounterBeforeRowZero(trace));
+        level.getObjectManager().initVblaCounter(beforeRowZero);
     }
 
     /**
@@ -586,6 +592,59 @@ public final class TraceReplaySessionBootstrap {
         return trace.initialVblankCounter() - 1;
     }
 
+    /**
+     * Recovers the high word only for an identified, uninterrupted power-on
+     * movie. Row zero observes the end of movie input row bk2_frame_offset.
+     * See the hardware timing contract, section 4, for the epoch and bound.
+     */
+    static int vblankCounterBeforeRowZero(TraceData trace, Bk2Movie movie) {
+        int legacyBase = vblankCounterBeforeRowZero(trace);
+        if (movie == null || trace.frameCount() == 0 || trace.getFrame(0).frame() != 0
+                || legacyBase < -1 || legacyBase >= 0xFFFF || trace.metadata().recordedVIntRunCount() != null) {
+            return legacyBase;
+        }
+        TraceMetadata meta = trace.metadata();
+        boolean genesisClock = switch (meta.game()) {
+            case "s1", "s2", "s3k" -> true;
+            case null, default -> false;
+        };
+        if (!genesisClock || meta.bk2FrameOffset() <= 0) {
+            return legacyBase;
+        }
+        Path runMovie = trace.sourceDirectory()
+                .map(dir -> TraceCatalog.resolveRunSegmentBk2(dir, meta)).orElse(null);
+        if (runMovie == null || movie.getSourcePath() == null
+                || !runMovie.toAbsolutePath().normalize().equals(movie.getSourcePath().toAbsolutePath().normalize())
+                || !isContinuousPowerOnPrefix(movie, meta.bk2FrameOffset())) {
+            return legacyBase;
+        }
+        return reconstructRowZeroVblankCounter(legacyBase + 1, meta.bk2FrameOffset()) - 1;
+    }
+
+    private static boolean isContinuousPowerOnPrefix(Bk2Movie movie, int rowZeroInput) {
+        var header = movie.getHeaderMetadata();
+        if (!"GEN".equals(header.get("Platform")) || rowZeroInput >= movie.getFrameCount()
+                || !"false".equalsIgnoreCase(header.getOrDefault("StartsFromSavestate", "false"))
+                || !"false".equalsIgnoreCase(header.getOrDefault("StartsFromSaveRam", "false"))) {
+            return false;
+        }
+        for (int row = 0; row <= rowZeroInput; row++) {
+            Bk2SystemAction action = Bk2SystemActions.at(movie, row);
+            if (action != Bk2SystemAction.NONE && (row != 0 || action != Bk2SystemAction.POWER)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static int reconstructRowZeroVblankCounter(int lowWord, int rowZeroInput) {
+        int completedFrames = Math.addExact(rowZeroInput, 1);
+        if (lowWord > completedFrames) {
+            throw new IllegalStateException("row-zero V-blank word 0x" + Integer.toHexString(lowWord)
+                    + " exceeds the " + completedFrames + " completed BK2 frames");
+        }
+        return completedFrames - ((completedFrames - lowWord) & 0xFFFF);
+    }
 
     public static void installHardwareTimingReplay(
             TraceData trace,
@@ -1334,9 +1393,15 @@ public final class TraceReplaySessionBootstrap {
     static TraceSegmentCarriedState applyStartPositionAndGroundSnap(TraceData trace,
                                                TraceReplayFixture fixture,
                                                boolean preserveProductionLoadCamera) {
+        TraceSegmentCarriedStateImport.importAct3BankAtStandaloneLevelEntry(trace.metadata(), fixture.sprite());
+        if (TraceReplayBootstrap.hasStandaloneS3kStartTableEntry(trace)) {
+            // Keep the cartridge team, camera and event objects for their first dispatch.
+            return TraceSegmentCarriedStateImport.importEmeraldProgressAtNativeS3kStart(trace);
+        }
         if (!TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace)) {
-            if (TraceReplayBootstrap.entryProvenanceForTraceReplay(trace)
-                    == com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START
+            // The standalone start-table load owns placement. Its retained run
+            // counter still comes from the prior segment before the first row.
+            if (TraceReplayBootstrap.entryProvenanceForTraceReplay(trace) == com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START
                     && TraceReplayBootstrap.replaySeedTraceIndexForTraceReplay(trace) == 0
                     && !TraceReplayBootstrap.hasRecordedPreLevelPrefix(trace)) {
                 TraceSegmentCarriedStateImport.importS2EmeraldsAtNativeSegmentEntry(trace);

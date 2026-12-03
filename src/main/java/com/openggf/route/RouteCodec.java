@@ -336,6 +336,11 @@ public final class RouteCodec {
                     goal.put("kind", "achieve");
                     goal.set("condition", predicate(achieve.condition()));
                 }
+                case RouteGoal.TargetHit hit -> {
+                    goal.put("kind", "target-hit");
+                    goal.set("target", target(hit.target()));
+                    hit.hitPhase().ifPresent(phase -> goal.put("hitPhase", phase));
+                }
                 case RouteGoal.Motion motion -> {
                     goal.put("kind", "motion");
                     goal.put("player", motion.player().name());
@@ -364,6 +369,11 @@ public final class RouteCodec {
                 case "achieve" -> {
                     object(goal, "goal", Set.of("kind", "condition"), Set.of("kind", "condition"));
                     yield new RouteGoal.Achieve(predicate(goal.get("condition")));
+                }
+                case "target-hit" -> {
+                    object(goal, "goal", Set.of("kind", "target", "hitPhase"), Set.of("kind", "target"));
+                    yield new RouteGoal.TargetHit(target(goal.get("target")),
+                            goal.has("hitPhase") ? Optional.of(text(goal, "hitPhase")) : Optional.empty());
                 }
                 case "motion" -> {
                     var required = Set.of("kind", "player", "region", "speed", "minimumSpeed", "direction", "stance");

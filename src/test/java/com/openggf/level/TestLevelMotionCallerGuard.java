@@ -10,14 +10,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TestLevelMotionCallerGuard {
     /**
-     * Engine is the live caller ({@code LevelMotionAccess} delegates to itself). {@code GameplayCaptureSession}
-     * is the one offline exception: its {@code --interpolation} capture films display interpolation on
-     * request (off by default, with the phase taken from the picture index). Every other tool and offline
-     * consumer stays exact.
+     * Engine and the opt-in gameplay capture own picture requests. The shared paced observer is
+     * part of the renderer bridge. Other offline consumers stay exact.
      */
     private static final java.util.Set<String> ALLOWED_CALLERS =
             java.util.Set.of("com/openggf/Engine", "com/openggf/level/LevelMotionAccess",
-                    "com/openggf/tools/GameplayCaptureSession");
+                    "com/openggf/level/LevelMotionAccess$Paced", "com/openggf/tools/GameplayCaptureSession");
 
     @Test void onlyEngineAndTheOptInCaptureSessionMayRequestObservationOrPresentationInProduction() throws Exception {
         var violations = new ArrayList<String>();

@@ -38,6 +38,8 @@ final class LiveFrameRuntime {
         /** Called once per admitted service. The iteration's decision tells the owner whether
          * to retain interpolation history after advancing; false drops old history. */
         boolean tick(boolean interpolationActive);
+        /** Fractional Game Speed can supply a native phase even at one picture per service. */
+        default PictureSelection pacingPicture(double hostPhase) { return null; }
         boolean draw(LivePictureRequest picture);
         void swap();
         /** Sole live writer of the window swap interval. */
@@ -194,7 +196,10 @@ final class LiveFrameRuntime {
         LivePictureRequest picture = exactPicture(false);
         if (host.screenshotPending() || forcedPicture || changed) latestBarrier = true;
         InterpolationStatus inactive = inactiveStatus(host);
-        if (!active || inactive != null) {
+        var paced = !active && !drawn && !latestBarrier ? pacingPicture(host, 0) : null;
+        if (paced != null) {
+            picture = windowPicture(paced);
+        } else if (!active || inactive != null) {
             interpolationStatus = inactive != null ? inactive
                     : changed ? InterpolationStatus.BOUNDARY : InterpolationStatus.DISPLAY_LOCKED;
         } else if (drawn || latestBarrier) {
@@ -202,10 +207,8 @@ final class LiveFrameRuntime {
         } else {
             var phase = scheduler.observePhase(clock.getAsLong() - anchor);
             if (phase instanceof FixedSimulationScheduler.Available available) {
-                picture = new LivePictureRequest.Window(PictureSelection.between(available.alpha()));
-                interpolationStatus = InterpolationStatus.BLENDING;
-                lastAlpha = available.alpha();
-                blendedPictures++;
+                var selection = pacingPicture(host, available.alpha());
+                picture = windowPicture(selection != null ? selection : PictureSelection.between(available.alpha()));
             } else {
                 interpolationStatus = InterpolationStatus.BEHIND;
                 wake = clock.getAsLong();
@@ -237,20 +240,39 @@ final class LiveFrameRuntime {
 
     /** One service per paced swap; a missed vblank is one slow interval, never a catch-up burst. */
     private Step runLocked(HostState host) {
-        if (suspended || boundary != null && !boundary.equals(host.boundary())) policy.boundaryChanged();
+        boolean changed = suspended || boundary != null && !boundary.equals(host.boundary());
+        if (changed) policy.boundaryChanged();
         suspended = false;
         boundary = host.boundary();
         if (!owner.tick(false)) return aborted(0);
         services++;
         host = owner.hostState();
-        if (host.forcedPicture() || !boundary.equals(host.boundary())) policy.boundaryChanged();
-        if (!owner.draw(exactPicture(host.captureActive()))) return aborted(1);
+        boolean changedDuringTick = !boundary.equals(host.boundary());
+        if (host.forcedPicture() || changedDuringTick) policy.boundaryChanged();
+        var paced = changed || changedDuringTick || host.screenshotPending() ? null : pacingPicture(host, 0);
+        if (!owner.draw(paced == null ? exactPicture(host.captureActive()) : windowPicture(paced))) return aborted(1);
         pictures++;
         long returned = swap();
         boundary = owner.hostState().boundary();
         pendingTicks = 0;
         if (policy.observeSwap(returned) == DisplayCadencePolicy.Verdict.EXACT) return rebaseExact(1, returned);
         return new Step(1, true, returned, NO_REANCHOR);
+    }
+
+    private PictureSelection pacingPicture(HostState host, double hostPhase) {
+        return host.interpolation() && host.focused() && !host.hostPaused() && !host.captureActive() && !host.forcedPicture()
+                ? owner.pacingPicture(hostPhase) : null;
+    }
+
+    private LivePictureRequest windowPicture(PictureSelection selection) {
+        if (selection instanceof PictureSelection.Between between) {
+            interpolationStatus = InterpolationStatus.BLENDING;
+            lastAlpha = between.alpha();
+            blendedPictures++;
+        } else {
+            interpolationStatus = InterpolationStatus.EXACT_PICTURE;
+        }
+        return new LivePictureRequest.Window(selection);
     }
 
     private static boolean usable(HostState host) {

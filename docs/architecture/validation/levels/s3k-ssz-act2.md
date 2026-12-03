@@ -561,3 +561,11 @@ The [query/allocation audit](../../audits/performance/2026-10-22-native-object-q
 and its companion implementation records own exact tested states, commands and
 remaining delivery checks. These local checks do not close inherited viewport,
 donor/team, full-route, load/respawn, audiovisual or whole-world rewind products.
+
+## Mecha Sonic's deferred art (2026-12-02)
+
+`TestSszAct2MechaEntry#mechaInitQueuesTheTwoModuleExtraArtInBothActs`
+checks that the normal Act 2 boss initializer submits the same extra art
+job as Act 1. The regression verifies the source, tile destination and
+module count, then advances the boss once to check for duplicate submissions.
+[Trace and component measurements](../../../status/trace-frontier-log.md#2026-12-02--lava-reef-collision-registration-and-mecha-sonic-art).

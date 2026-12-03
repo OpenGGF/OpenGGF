@@ -196,11 +196,6 @@ public class AizEndBossInstance extends AbstractBossInstance
 
     private boolean collisionEnabled;
     /**
-     * The ROM restores {@code collision_flags} from the boss object's update,
-     * after that frame's engine touch-response pass has already run.
-     */
-    private boolean collisionEnablePending;
-    /**
      * Killing hit accepted by Touch_Enemy but not yet admitted by the boss.
      * Touch_Enemy only clears collision_flags, decrements collision_property
      * and sets status bit 7 (sonic3k.asm:20948-20964); the old dispatcher and
@@ -256,7 +251,6 @@ public class AizEndBossInstance extends AbstractBossInstance
         defeatSignal = false;
         eggCapsuleSignal = false;
         collisionEnabled = false;
-        collisionEnablePending = false;
         defeatCheckPending = false;
         highPriorityArt = false;
         mappingFrame = 0;
@@ -386,10 +380,6 @@ public class AizEndBossInstance extends AbstractBossInstance
         }
         if (state.routine != ROUTINE_INIT) {
             serviceBossArtQueue();
-        }
-        if (collisionEnablePending) {
-            collisionEnabled = true;
-            collisionEnablePending = false;
         }
         // Custom palette flash on hit
         if (state.invulnerable) {
@@ -535,7 +525,6 @@ public class AizEndBossInstance extends AbstractBossInstance
 
         // Clear collision during emergence (ROM: clr.b collision_flags)
         collisionEnabled = false;
-        collisionEnablePending = false;
 
         // ROM sub_69C94 restores the palette and clears both the hit-flash
         // timer ($20) and invulnerable status bit before the waterfall phase.
@@ -597,8 +586,9 @@ public class AizEndBossInstance extends AbstractBossInstance
         flags38 &= ~FLAG_HIDDEN;
         highPriorityArt = true;
 
-        // ROM: move.b #$16,collision_flags — becomes hittable
-        collisionEnablePending = true;
+        // AIZEndBoss_Reveal writes $16 before Obj_AIZEndBossMain publishes the
+        // collision-list entry for the next player pass (sonic3k.asm:138115-138123,138179-138187).
+        collisionEnabled = true;
 
         // Spawn flame column child (ROM: ChildObjDat_69D36, offset 0,-$30)
         spawnFlameColumnChild();
@@ -753,7 +743,6 @@ public class AizEndBossInstance extends AbstractBossInstance
 
         // Clear collision while submerged
         collisionEnabled = false;
-        collisionEnablePending = false;
         // ROM loc_693FA calls sub_69C94 here. An active hit flash must not
         // expire later and restore collision behind the waterfall.
         cancelHitFlashAndRestoreNormalPalette();
@@ -855,7 +844,6 @@ public class AizEndBossInstance extends AbstractBossInstance
         flags38 |= FLAG_HIDDEN;
         highPriorityArt = true;
         collisionEnabled = false;
-        collisionEnablePending = false;
         mappingFrame = 0;
 
         defeatSignal = true;

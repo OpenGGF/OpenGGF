@@ -710,6 +710,13 @@ S3K-specific additions (only in `aiz_end_to_end` profile):
 Credits-demo additions: `trace_type: "credits_demo"`, `input_source: "rom_ending_demo"`,
 `credits_demo_index`, `credits_demo_slug`, `emu_frame_start`.
 
+Sonic CD continuous runs may declare `source_bk2_saveram_sha256` in the
+first stage metadata. It binds the BK2's internal backup-RAM startup source to
+the [Sonic CD V5 startup contract](../../architecture/plans/2026-11-30-sonic-cd-trace-parity.md#sonic-cd-v5-movie-backup-ram-start).
+Replay verifies the image before boot and attaches it through session-local
+`CdBackupRam`. Production Continue selects the stage and `LevelStart`
+establishes its V-INT clock.
+
 Optional `pre_trace_oscillation_frames` field, consumed by
 `AbstractTraceReplayTest` to pre-advance the engine's oscillation manager (see 6.1).
 
