@@ -135028,6 +135028,8 @@ hardware timing files in both arms on composed tree `b6008b2dba`.
   FIFO and stopped replay after 3,502 rows. The first non-ring mismatch moves
   from row 34 (direct Kosinski busy) to row 412 (player Y `$0481/$048B`). The
   predecessor's ring bank still differs at row zero, 144/0.
+  The recorded `act3_flag=$FF` selects the titleless branch. The fixture
+  has no recorded `act3_ring_count` for the standalone Act 3 carry.
 - Legacy DEZ reaches the same full gate at 6,040 of 6,103 rows. The first
   non-ring mismatch moves from row zero (camera Y `$0010/$0020`) to row 1374
   (Tails X `$053B/$053A`). Groups fall from 722 to 582. The predecessor's
@@ -135042,3 +135044,27 @@ The native callback reads `$00060E2E`. An isolated manifest-backed probe using
 existing clock reconstruction moves the mismatch past the collapsing-column
 landing to row 4618 and reduces error groups from 3,485 to 2,013. The checked-in
 legacy fixture retains its original layout and clock rules.
+
+## 2026-12-03 — Super Tails Flicky art in Lava Reef's third act
+
+The original Tails power-on movie reaches `Queue_Kos_Module` from
+`Obj_SuperTailsBirds` (sonic3k.asm:35045-35059) at completed input 407109
+(raw HPZ22 row 2183). It submits `ArtKosM_SuperTailsBirds` at ROM `$14C7D4`
+to `ArtTile_Player_1` at VRAM `$D000`. That archive matches direct job
+1073 at raw row 2183 and module job 710 at raw row 2184. The flock waits
+for `Kos_modules_left` to clear before initializing from player one's
+current position (`Obj_SuperTailsBirds_Init`, sonic3k.asm:35060-35080).
+
+On merged parent `678fcb4531`, the replay compared 7,676 of 12,956 planned
+rows without a difference, then exhausted the FIFO on a level restart.
+The missing flock request had left the later boss archive at the Flicky
+art's timing ordinal. The flock now submits its archive on its first
+object dispatch and waits for the physical module queue before it
+initializes. Its renderer uses the existing ROM-backed sheet.
+
+The paired Java 25 probe reaches the full comparison gate at 12,747 of
+12,956 rows. The first mismatch is now row 7682, where the ROM is grounded
+and the engine is airborne after the restart. The comparison reports 367
+groups and zero warnings. The focused regression verifies one submission
+on first dispatch, initialization after the queue drains, and subsequent
+updates independent of unrelated queue work.

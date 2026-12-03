@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.camera.Camera;
+import com.openggf.data.Rom;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.identity.ObjectRefId;
@@ -23,9 +24,11 @@ import com.openggf.level.objects.TouchResponseAttackable;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.level.resources.KosinskiModuleQueue;
 import com.openggf.sprites.playable.Tails;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -72,6 +75,31 @@ class TestSuperTailsFlickyFlockRuntime {
 
         verify(artProvider).ensureStandaloneArtLoaded(
                 Sonic3kObjectArtKeys.SUPER_TAILS_BIRDS);
+    }
+
+    @Test
+    void firstDispatchQueuesBirdArtAndMotionWaitsForThePhysicalQueue() throws IOException {
+        Fixture fixture = new Fixture(List.of(), null);
+        var queue = mock(KosinskiModuleQueue.class);
+        var rom = mock(Rom.class);
+        fixture.services.withRom(rom).withKosinskiModuleQueue(queue);
+        when(queue.enqueue(rom, 0x14C7D4, 0xD000)).thenReturn(true);
+        var before = fixture.flock.birdRuntimeState(0);
+
+        fixture.flock.update(1, fixture.owner);
+        fixture.flock.update(2, fixture.owner);
+        verify(queue, times(1)).enqueue(rom, 0x14C7D4, 0xD000);
+        assertEquals(before, fixture.flock.birdRuntimeState(0));
+
+        when(queue.isIdle()).thenReturn(true);
+        fixture.flock.update(3, fixture.owner);
+        assertNotEquals(before, fixture.flock.birdRuntimeState(0));
+
+        when(queue.isIdle()).thenReturn(false);
+        var afterInit = fixture.flock.birdRuntimeState(0);
+        fixture.flock.update(4, fixture.owner);
+        assertNotEquals(afterInit, fixture.flock.birdRuntimeState(0));
+        verify(queue, times(1)).enqueue(rom, 0x14C7D4, 0xD000);
     }
 
     @Test
@@ -363,6 +391,8 @@ class TestSuperTailsFlickyFlockRuntime {
                 identities.registerObject(targets.get(i), ObjectRefId.dynamic(i + 2, 1, i + 20));
             }
             services = new RuntimeServices(manager, camera, gameState, runtime, p2);
+            // The flock behavior tests run without a hardware scheduler.
+            services.withKosinskiModuleQueue(null);
             flock = new SuperTailsFlickyFlockObjectInstance(owner);
             flock.setServices(services);
         }

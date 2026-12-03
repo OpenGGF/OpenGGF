@@ -851,6 +851,9 @@ under the matching area heading; see the
 
 - **Sky Sanctuary teleporters:** Riders balance at the cartridge's edge.
 
+- **Super Tails:** The attack Flickies queue their cartridge art before they
+  become active, preserving later art loads across a level restart.
+
 - **Hydrocity Zone Act 2:** the boss turbine starts the rising water platform
   on the correct frame, so rolling Tails lands at the original height. The
   water column can lift Super Sonic and players with the invincibility power
