@@ -864,6 +864,7 @@ under the matching area heading; see the
 
 - **Sonic 1 and Sonic 2 title cards** now count each serviced wait toward the
   V-int clock used by objects, preserving the timing phase carried into the act.
+  Sonic 2 and Knuckles in Sonic 2 arm the exit after the first locked object pass.
 
 - **Sonic 2 spindash release:** the sound effect now keeps the cartridge's
   original FM5 transpose byte. The opening FM hit and delayed PSG noise sound
