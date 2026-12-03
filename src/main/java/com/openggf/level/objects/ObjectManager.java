@@ -470,6 +470,21 @@ public class ObjectManager {
 
     void reset(int cameraX, PersistentRespawnState persistentRespawnState,
             boolean materializeInitialWindow, boolean installFixedObjects) {
+        reset(cameraX, persistentRespawnState, materializeInitialWindow, installFixedObjects, List.of());
+    }
+
+    void resetPositionedEntry(int cameraX, PersistentRespawnState respawnState, boolean deferPlacement) {
+        var retained = population.dynamic.stream()
+                .filter(PositionedEntryRetainedObject.class::isInstance)
+                .filter(object -> !object.isDestroyed())
+                .toList();
+        // Reinstall configured occupants before Load_Sprites, as on an ordinary
+        // reset. The title graph is already live; its load-only installer has finished.
+        reset(cameraX, deferPlacement ? null : respawnState, !deferPlacement, true, retained);
+    }
+
+    private void reset(int cameraX, PersistentRespawnState persistentRespawnState,
+            boolean materializeInitialWindow, boolean installFixedObjects, List<ObjectInstance> retained) {
         initialDispatch.retireState();
         if (stageplayDirection != null) {
             stageplayDirection.close();
@@ -512,6 +527,7 @@ public class ObjectManager {
         if (touchResponses != null) {
             touchResponses.reset();
         }
+        retained.forEach(this::addDynamicObject);
         if (installFixedObjects)
             ConfiguredObjectInstaller.install(fixedSstObjects, placement, this::addRewindableAuxiliaryDynamicObject);
         // Materialize the current ObjectPlacementController window immediately after reset.

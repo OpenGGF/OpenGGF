@@ -383,6 +383,11 @@ under the matching area heading; see the
 - **Hydrocity's Mega Chopper** counts new directional presses while attached.
   Releasing one direction while holding the other no longer counts toward escape.
 
+- **Death Egg's act boss** reloads its defeat delay to $3F before the fall.
+- **Positioned S3K captures** retain the live native title-card graph while
+  resetting the previous screen's objects. Fixed-slot objects and authored
+  gizmos are reinstalled before placement. Deferred zones initialize their
+  screen before loading placements. The first poll uses the native button mask.
 - **Knuckles in Hydrocity** starts Act 1 on the cartridge's second falling
   pose and keeps his slide animation on the frame he leaves the floor in Act 2.
 
