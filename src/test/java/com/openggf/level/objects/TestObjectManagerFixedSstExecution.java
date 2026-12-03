@@ -15,6 +15,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -29,6 +30,41 @@ class TestObjectManagerFixedSstExecution {
     @AfterEach
     void tearDown() {
         GraphicsManager.getInstance().resetState();
+    }
+
+    @Test
+    void resumedRunObjectsDispatchesLaterSlotsWithTheLiveInterruptClock() {
+        List<Integer> reads = new ArrayList<>();
+        ObjectManager manager = new ObjectManager(List.of(), new S3kLayoutRegistry(), 0, null, null,
+                GraphicsManager.getInstance(), mock(Camera.class), new StubObjectServices());
+        var child = new RecordingObject("child", new ArrayList<>()) {
+            @Override
+            public void update(int vIntRunCount, PlayableEntity player) {
+                reads.add(vIntRunCount);
+            }
+        };
+        manager.addDynamicObjectAtSlot(new RecordingObject("parent", new ArrayList<>()) {
+            @Override
+            public void update(int vIntRunCount, PlayableEntity player) {
+                reads.add(vIntRunCount);
+                manager.addDynamicObjectAfterCurrent(child);
+            }
+        }, 4);
+
+        try (var walk = manager.prepareObjectSlotWalk(0, null, List.of(), false, false)) {
+            while (reads.isEmpty()) assertTrue(walk.advanceSlot());
+            assertEquals(List.of(0), reads);
+            assertThrows(IllegalStateException.class, () -> manager.update(0, null, List.of(), 1));
+            assertThrows(IllegalStateException.class, manager.rewindSnapshottable()::capture);
+            manager.advanceVblaCounter();
+            walk.finish();
+            assertEquals(List.of(0, 1), reads);
+            assertThrows(IllegalStateException.class, walk::advanceSlot);
+        }
+        try (var walk = manager.prepareObjectSlotWalk(0, null, List.of(), false, false)) {
+            manager.reset(0);
+            assertThrows(IllegalStateException.class, walk::advanceSlot);
+        }
     }
 
     @Test

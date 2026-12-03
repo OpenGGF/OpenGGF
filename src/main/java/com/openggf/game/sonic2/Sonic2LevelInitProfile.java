@@ -8,6 +8,11 @@ import com.openggf.game.LevelLoadContext;
 import com.openggf.game.LevelLoadRuntimeAccess;
 import com.openggf.game.GameServices;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.internal.NativeFreshLevelLoadProfile;
+import com.openggf.game.internal.NativeLevelLoadPlan;
+import com.openggf.game.internal.TitleCardVintPublication;
+import com.openggf.game.sonic2.titlecard.TitleCardManager;
+import com.openggf.level.NativeLevelLoadAccess;
 import com.openggf.game.sonic2.resources.Sonic2PlcService;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.resources.Sonic2RuntimePlcPublisher;
@@ -20,11 +25,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RetailRomRevision;
-import com.openggf.game.internal.NativeFreshLevelLoadProfile;
 import com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Phase;
-import com.openggf.game.internal.NativeLevelLoadPlan;
-import com.openggf.game.sonic2.titlecard.TitleCardManager;
-import com.openggf.level.NativeLevelLoadAccess;
 import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 
 import java.util.List;
@@ -49,8 +50,7 @@ import java.util.logging.Logger;
  * @see <a href="docs/plans/2026-02-27-rom-driven-init-profiles-design.md">
  *      Design doc: Sonic 2 Level Init Profile (57 steps)</a>
  */
-public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements
-        com.openggf.game.internal.LevelMotionPresentation, NativeFreshLevelLoadProfile {
+public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements com.openggf.game.internal.LevelMotionPresentation, NativeFreshLevelLoadProfile {
     private static final Logger LOGGER = Logger.getLogger(
             Sonic2LevelInitProfile.class.getName());
     private static final int LEVEL_ENTRY_FADE_OUT_REQUEST = 0xF9;
@@ -75,6 +75,7 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements
     private final Sonic2PlayerArtModeAuthority playerArtModeAuthority;
     private final Sonic2LevelMusicScheduler levelMusicScheduler;
     private boolean priorWaterFlag;
+    private Sonic2NativeTitleStart nativeTitleStart;
 
     public Sonic2LevelInitProfile(Sonic2LevelEventManager levelEventManager) {
         this(levelEventManager, () -> Sonic2PlayerArtModeAuthority.onePlayer(
@@ -97,7 +98,32 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements
     }
 
     @Override
-    public NativeLevelLoadPlan freshLevelLoadPlan(LevelLoadContext ctx) {
+    public NativeLevelLoadPlan freshLevelLoadPlan(LevelLoadContext context) {
+        var manager = GameServices.level();
+        if (!NativeLevelLoadAccess.hasPhaseAdmission(manager) || !context.permitsInitialProcessSpritesRequest()
+                || !context.isShowTitleCard() || !(manager.getGame() instanceof Sonic2 game)
+                || !GameServices.sprites().getSidekicks().isEmpty()
+                || !(GameServices.module().getTitleCardProvider() instanceof TitleCardManager title)
+                || GameServices.module().getZoneRegistry().modZoneRuntimeContribution(context.getLevelIndex()) != null) {
+            return freshDisplayOnlyPlan(context);
+        }
+        try {
+            var program = game.nativeLevelProgram();
+            if (program == null) return null;
+            context.setTitleCardRequiredInHeadlessMode(true);
+            if (!NativeLevelLoadAccess.retainsTitlePresentation(manager, context)) return null;
+            var start = new Sonic2NativeTitleStart(manager, context, program, title);
+            nativeTitleStart = start;
+            return start.plan(levelLoadSteps(context), () -> {
+                start.close();
+                if (nativeTitleStart == start) nativeTitleStart = null;
+            });
+        } catch (IOException failure) {
+            throw new java.io.UncheckedIOException(failure);
+        }
+    }
+
+    private NativeLevelLoadPlan freshDisplayOnlyPlan(LevelLoadContext ctx) {
         var manager = GameServices.level();
         if (!NativeLevelLoadAccess.hasPhaseAdmission(manager)
                 || !ctx.permitsInitialProcessSpritesRequest()
@@ -161,14 +187,31 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements
 
     @Override
     public boolean resumesPendingLoadBeforeGameplay() {
-        return true;
+        return nativeTitleStart == null || nativeTitleStart.preTitleDisplayPending();
+    }
+
+    @Override
+    public boolean nativeCompletionConsumesTitleRow() {
+        return nativeTitleStart != null;
     }
 
     @Override
     public void serviceLoadZeroRoutineVInt() {
-        // Vint_Lag reaches VintRet without processing the pending player DMA
-        // or polling input (s2.asm:505-508,529-642). ClearScreen already cleared the SAT.
-        NativeLevelLoadAccess.serviceZeroRoutineInitializationVInt(GameServices.level());
+        var level = GameServices.level();
+        if (nativeTitleStart == null || nativeTitleStart.preTitleDisplayPending()) {
+            NativeLevelLoadAccess.serviceZeroRoutineInitializationVInt(level);
+            return;
+        }
+        var water = GameServices.waterOrNull();
+        // Vint0_noWater (s2.asm:586-642), shipped fixBugs=0, uploads the
+        // preceding SAT even in single-player. It does not drain player DMA
+        // or DrawLevelTitleCard's fill requests.
+        if (water != null && water.isLiveWaterFlagSet(level.getRomZoneId(), level.getRomActId())) {
+            throw new IllegalStateException("S2 wet initialization V-int needs the native palette service");
+        }
+        NativeLevelLoadAccess.publishInitialCpuSprites(level);
+        TitleCardVintPublication.publish(GameServices.module().getTitleCardProvider());
+        NativeLevelLoadAccess.serviceZeroRoutineInitializationVInt(level);
     }
 
     @Override
@@ -366,6 +409,10 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements
     @Override
     public void cancelPendingLevelLoadWork() {
         levelMusicScheduler.cancel();
+        if (nativeTitleStart != null) {
+            nativeTitleStart.close();
+            nativeTitleStart = null;
+        }
     }
 
     @Override

@@ -1518,7 +1518,7 @@ public class GameLoop {
         if (GameLoopPlcLifecycle.resumeNativeInitialization(levelManager,
                 this::resolveGameplayModeContext, activePlcLifecycleFrame)) {
             if (displayPending
-                    && !com.openggf.level.NativeLevelLoadAccess.isPending(levelManager)
+                    && !com.openggf.level.NativeLevelLoadAccess.isPreTitleDisplayPending(levelManager)
                     && currentGameMode == GameMode.LEVEL && levelManager.consumeTitleCardRequest()) {
                 // Level installs Obj34 before entering Level_TtlCard (s2.asm:4913-4915).
                 // Bind the production title now; its first V-int belongs to the next row.

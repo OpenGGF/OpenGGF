@@ -67,6 +67,7 @@ public class ObjectManager {
     private int frameCounter;
     private int vblaCounter;
     private boolean updating;
+    private ObjectSlotWalk activeObjectSlotWalk;
     private final InitialObjectDispatchController initialDispatch =
             new InitialObjectDispatchController(this);
     private final ObjectExecutionController execution = new ObjectExecutionController(this);
@@ -368,10 +369,15 @@ public class ObjectManager {
     InitialObjectDispatchController initialDispatch() { return initialDispatch; }
 
     void retireInitialExecution() {
+        activeObjectSlotWalk = null;
         updating = false;
         currentExecSlot = -1;
         processedInExecLoopScratch.clear();
         deferredDynamicExecThisFrame.clear();
+    }
+
+    boolean hasResumableObjectSlotWalk() {
+        return activeObjectSlotWalk != null && activeObjectSlotWalk.resumable;
     }
 
     ObjectSpawn managedSpawn(ObjectInstance instance) {
@@ -591,6 +597,12 @@ public class ObjectManager {
         // Prefix-only construction had no layout; size state before restoring it.
         placement.setTwoAxisCursorPlacement(population.slots.twoAxisCursorPlacement());
         placement.reset(cameraX, respawn, competitionStreaming.upfrontActive());
+        // ObjectsManager_Init falls through to ObjectsManager_Main, publishing
+        // Camera_X_pos_coarse before Level_FromCheckpoint's first RunObjects
+        // (s2.asm:33027-33036, 5003-5008). The empty prefix held the old camera.
+        if (allocationLayout == ObjectSlotLayout.SONIC_2) {
+            s2LatchedObjectManagerCameraX = cameraX;
+        }
         twoAxisCameraYCoarse = Integer.MIN_VALUE;
         syncActiveSpawnsLoad(skipVerticalSpawnLoadFilterForGame);
     }
@@ -799,6 +811,7 @@ public class ObjectManager {
             int touchFrameCounter, boolean enableTouchResponses,
             boolean inlineSolidResolution, boolean solidPostMovement,
             Runnable afterExecBeforePlacement) {
+        requireNoSuspendedObjectWalk();
         vblaCounter++;
         executeObjectPass(cameraX, player, sidekicks, touchFrameCounter, enableTouchResponses,
                 inlineSolidResolution, solidPostMovement, afterExecBeforePlacement);
@@ -807,6 +820,7 @@ public class ObjectManager {
     void executeObjectPass(int cameraX, PlayableEntity player, List<? extends PlayableEntity> sidekicks,
             int touchFrameCounter, boolean enableTouchResponses,
             boolean inlineSolidResolution, boolean solidPostMovement, Runnable afterExecBeforePlacement) {
+        requireNoSuspendedObjectWalk();
         List<? extends PlayableEntity> activeSidekicks = sidekicks != null ? sidekicks : List.of();
         frameCounter++;
         beginNativeSpriteFrame();
@@ -1144,31 +1158,210 @@ public class ObjectManager {
     void runExecLoop(int cameraX, PlayableEntity player,
             List<? extends PlayableEntity> sidekicks,
             boolean inlineSolidResolution, boolean solidPostMovement) {
-        var originalDispatch = initialDispatch.currentReservation();
-        int unloadCameraX = objectUnloadCameraX(cameraX);
-        prepareExecutionOrder();
-        updating = true;
-        currentExecSlot = -1;
-        scheduleDestroyedPlacementChildReleases();
-        boolean objectsRemoved = false;
-        objectLoopBudget.reset();
-        try {
-            for (currentExecSlot = 0; currentExecSlot < population.executionOrder.length; currentExecSlot++) {
-                int slot = slotIndexForExec(currentExecSlot);
-                if (objectLoopBudget.walkEndedBefore(slot)) break;
-                if (displaysSlotWithoutExecuting(slot)) continue;
-                objectsRemoved |= prepareExecutionSlot(player, unloadCameraX);
-                ObjectInstance instance = population.executionOrder[currentExecSlot];
-                if (instance == null) {
-                    dispatchExternalSpriteSlot(cameraX, player);
-                } else if (!ObjectDirectionAccess.suspended(this, instance)) {
-                    objectsRemoved |= executeNonCounterSlot(
-                            instance, player, sidekicks, inlineSolidResolution, solidPostMovement, unloadCameraX);
+        try (var walk = new ObjectSlotWalk(cameraX, player, sidekicks,
+                inlineSolidResolution, solidPostMovement, initialDispatch.currentReservation(), false)) {
+            walk.finish();
+        }
+    }
+
+    ObjectSlotWalk prepareObjectSlotWalk(int cameraX, PlayableEntity player,
+            List<? extends PlayableEntity> sidekicks,
+            boolean inlineSolidResolution, boolean solidPostMovement) {
+        return new ObjectSlotWalk(cameraX, player, sidekicks, inlineSolidResolution,
+                solidPostMovement, initialDispatch.capture(), true);
+    }
+
+    private void requireNoSuspendedObjectWalk() {
+        if (activeObjectSlotWalk != null && !updating) {
+            throw new IllegalStateException("An object slot walk is suspended");
+        }
+    }
+
+    /**
+     * Retains the live RunObjects cursor between complete callbacks. Neither
+     * an object callback nor its solid checkpoint scope survives a cut.
+     */
+    final class ObjectSlotWalk implements AutoCloseable {
+        private final int cameraX;
+        private final int unloadCameraX;
+        private final PlayableEntity player;
+        private final List<? extends PlayableEntity> sidekicks;
+        private final boolean inlineSolidResolution;
+        private final boolean solidPostMovement;
+        private final InitialObjectDispatchController.Reservation original;
+        private final boolean resumable;
+        private int nextIndex;
+        private PreparedObjectSlot pendingCallback;
+        private boolean objectsRemoved;
+        private boolean closed;
+
+        private ObjectSlotWalk(int cameraX, PlayableEntity player,
+                List<? extends PlayableEntity> sidekicks, boolean inlineSolidResolution,
+                boolean solidPostMovement, InitialObjectDispatchController.Reservation original,
+                boolean resumable) {
+            if (activeObjectSlotWalk != null || updating) {
+                throw new IllegalStateException("Object slot walks cannot overlap");
+            }
+            this.cameraX = cameraX;
+            unloadCameraX = objectUnloadCameraX(cameraX);
+            this.player = player;
+            this.sidekicks = sidekicks;
+            this.inlineSolidResolution = inlineSolidResolution;
+            this.solidPostMovement = solidPostMovement;
+            this.original = original;
+            this.resumable = resumable;
+            prepareExecutionOrder();
+            activeObjectSlotWalk = this;
+            updating = true;
+            currentExecSlot = -1;
+            try {
+                scheduleDestroyedPlacementChildReleases();
+                objectLoopBudget.reset();
+            } catch (RuntimeException | Error failure) {
+                close();
+                throw failure;
+            } finally {
+                updating = false;
+            }
+        }
+
+        /** Execute the next slot, including any child installed by an earlier callback. */
+        boolean advanceSlot() {
+            requireCurrent();
+            try {
+                return dispatchNextSlot();
+            } catch (RuntimeException | Error failure) {
+                close();
+                throw failure;
+            } finally {
+                updating = false;
+                currentExecSlot = -1;
+            }
+        }
+
+        private boolean dispatchNextSlot() {
+            if (!beginNextSlot()) return false;
+            if (prepareSlotBody()) executeSlotBody(population.executionOrder[currentExecSlot]);
+            requirePassStillOwned();
+            return true;
+        }
+
+        private boolean beginNextSlot() {
+            if (nextIndex >= population.executionOrder.length
+                    || objectLoopBudget.walkEndedBefore(slotIndexForExec(nextIndex))) {
+                return false;
+            }
+            currentExecSlot = nextIndex++;
+            updating = true;
+            return true;
+        }
+
+        private boolean prepareSlotBody() {
+            if (displaysSlotWithoutExecuting(slotIndexForExec(currentExecSlot))) return false;
+            objectsRemoved |= prepareExecutionSlot(player, unloadCameraX);
+            return true;
+        }
+
+        private void executeSlotBody(ObjectInstance instance) {
+            if (instance == null) {
+                dispatchExternalSpriteSlot(cameraX, player);
+            } else if (!ObjectDirectionAccess.suspended(ObjectManager.this, instance)) {
+                objectsRemoved |= executeNonCounterSlot(instance, player, sidekicks, inlineSolidResolution,
+                        solidPostMovement, unloadCameraX);
+            }
+        }
+
+        /**
+         * Selects the next independently ready ROM callback. Empty/skipped
+         * slots never acquire a timing phase, and a later allocation remains
+         * visible until the cursor reaches it.
+         */
+        PreparedObjectSlot prepareNextNativeCallback() {
+            requireCurrent();
+            if (!resumable) throw new IllegalStateException("Cannot park an immediate object pass");
+            try {
+                while (beginNextSlot()) {
+                    if (prepareSlotBody()) {
+                        ObjectInstance instance = population.executionOrder[currentExecSlot];
+                        if (instance instanceof AbstractObjectInstance actor
+                                && !ObjectDirectionAccess.suspended(ObjectManager.this, actor)) {
+                            int objectId = objectCallbacks.call(actor, actor::getLiveObjectId);
+                            if (objectId > 0) {
+                                requirePassStillOwned();
+                                pendingCallback = new PreparedObjectSlot(currentExecSlot, actor, objectId);
+                                return pendingCallback;
+                            }
+                        }
+                        executeSlotBody(instance);
+                    }
+                    requirePassStillOwned();
                 }
+                return null;
+            } catch (RuntimeException | Error failure) {
+                close();
+                throw failure;
+            } finally {
+                updating = false;
+                currentExecSlot = -1;
+            }
+        }
+
+        final class PreparedObjectSlot {
+            private final int index;
+            private final ObjectInstance instance;
+            private final int objectId;
+
+            private PreparedObjectSlot(int index, ObjectInstance instance, int objectId) {
+                this.index = index;
+                this.instance = instance;
+                this.objectId = objectId;
             }
 
-            if (displayOnlyDynamicSlots) return;
+            int objectId() { return objectId; }
 
+            void execute() {
+                requireAvailable();
+                if (pendingCallback != this || population.executionOrder[index] != instance) {
+                    throw ObjectManagerInternalAccess.supersededInitialDispatch();
+                }
+                pendingCallback = null;
+                currentExecSlot = index;
+                updating = true;
+                try {
+                    executeSlotBody(instance);
+                    requirePassStillOwned();
+                } catch (RuntimeException | Error failure) {
+                    close();
+                    throw failure;
+                } finally {
+                    updating = false;
+                    currentExecSlot = -1;
+                }
+            }
+        }
+
+        private void requirePassStillOwned() {
+            InitialObjectDispatchController.requireCurrent(original);
+            if (resumable && activeObjectSlotWalk != this) {
+                throw ObjectManagerInternalAccess.supersededInitialDispatch();
+            }
+        }
+
+        void finish() {
+            requireCurrent();
+            try {
+                while (dispatchNextSlot()) {
+                    // Drain the same cursor used by a resumable first pass.
+                }
+                if (!displayOnlyDynamicSlots) finishFallbacks();
+            } finally {
+                close();
+            }
+        }
+
+        private void finishFallbacks() {
+            updating = true;
+            currentExecSlot = nextIndex;
             // Slotless dynamics execute before the placed fallback.
             populateDynamicFallbackScratch();
             for (ObjectInstance instance : dynamicFallbackScratch) {
@@ -1180,13 +1373,31 @@ public class ObjectManager {
             for (ObjectInstance instance : activeFallbackScratch) {
                 if (skipFallbackObject(instance)) continue;
                 ObjectSpawn spawn = population.spawnByInstance.get(instance);
-                if (spawn == null
-                        || processedInExecLoopScratch.contains(instance)) continue;
+                if (spawn == null || processedInExecLoopScratch.contains(instance)) continue;
                 objectsRemoved |= executeFallbackObject(instance, spawn, player, sidekicks,
                         inlineSolidResolution, solidPostMovement, unloadCameraX, false);
             }
-        } finally {
-            if (originalDispatch == null || originalDispatch.ownsManager()) {
+        }
+
+        private void requireCurrent() {
+            requireAvailable();
+            if (pendingCallback != null) throw new IllegalStateException("A selected object callback is pending");
+        }
+
+        private void requireAvailable() {
+            if (closed || activeObjectSlotWalk != this || updating) {
+                throw new IllegalStateException("Object slot walk is not available for dispatch");
+            }
+            InitialObjectDispatchController.requireCurrent(original);
+        }
+
+        @Override
+        public void close() {
+            if (closed) return;
+            closed = true;
+            if (activeObjectSlotWalk != this) return;
+            activeObjectSlotWalk = null;
+            if (original == null || original.ownsManager()) {
                 finishExecutionPass(objectsRemoved, true);
             }
         }
@@ -3846,6 +4057,7 @@ public class ObjectManager {
 
             @Override
             public ObjectManagerSnapshot capture() {
+                requireNoSuspendedObjectWalk();
                 RewindCaptureContext rewindContext = rewind.captureIdentityContext();
                 ObjectRewindLifecycle.CapturedPopulation actors = rewind.capture(rewindContext);
                 ObjectManagerSnapshot.SolidContactState solidContactState =
@@ -3867,6 +4079,7 @@ public class ObjectManager {
 
             @Override
             public void restore(ObjectManagerSnapshot s) {
+                requireNoSuspendedObjectWalk();
                 restoreObjectSnapshot(s);
             }
         };

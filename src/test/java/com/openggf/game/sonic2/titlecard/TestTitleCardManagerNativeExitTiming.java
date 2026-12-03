@@ -1,15 +1,47 @@
 package com.openggf.game.sonic2.titlecard;
 
-
+import com.openggf.game.internal.TitleCardVintPublication;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestTitleCardManagerNativeExitTiming {
+
+    @Test
+    void spriteTablePublicationRetainsTheLastCompletedPassAndLeavesFillsPending() {
+        var manager = new TitleCardManager(() -> null, () -> false);
+        var card = new Obj34();
+        card.init(0, 0x12, false);
+        manager.obj34 = card;
+        for (int wait = 0; wait < 35; wait++) {
+            card.consumeFills();
+            card.tick();
+        }
+
+        int builtX = card.parts[Obj34.NAME].x;
+        assertNotEquals(builtX, card.publishedParts.get(Obj34.NAME).x());
+        // A live sprite update without BuildSprites must not reach the display.
+        card.parts[Obj34.NAME].x -= 16;
+        card.parts[Obj34.BACKGROUND].dest = new Obj34.Target(
+                new TitleCardNativeDisplayAccess.Destination(
+                        TitleCardNativeDisplayAccess.Foreground.PLAYER_ONE, 0, 0), null);
+        var planes = card.capture().planes();
+        var fills = card.pendingFills();
+        assertFalse(fills.isEmpty());
+        TitleCardVintPublication.publish(manager);
+        assertEquals(builtX, card.publishedParts.get(Obj34.NAME).x());
+        assertEquals(planes, card.capture().planes());
+        assertEquals(fills, card.pendingFills());
+
+        TitleCardVintPublication.prepare(manager);
+        TitleCardVintPublication.publish(manager);
+        assertEquals(card.parts[Obj34.NAME].x, card.publishedParts.get(Obj34.NAME).x());
+    }
 
     @Test
     void omittedNativeLeaveRetainsTheLeadingPassAndExactBackgroundHandoff() {
@@ -90,6 +122,14 @@ class TestTitleCardManagerNativeExitTiming {
             manager.update();
             assertTrue(manager.shouldRunPlayerPhysics(), "locked object pass " + pass);
             assertFalse(manager.shouldReleaseControl(), "control stays locked during the object pass");
+            if (pass == 1) {
+                assertFalse(TitleCardNativeDisplayAccess.read(manager).leaving());
+                var beforeLeadingPass = manager.capture();
+                manager.completeLockedIteration();
+                assertTrue(TitleCardNativeDisplayAccess.read(manager).leaving());
+                manager.restore(beforeLeadingPass);
+                assertFalse(TitleCardNativeDisplayAccess.read(manager).leaving());
+            }
             manager.completeLockedIteration();
             assertEquals(pass == 26, manager.shouldReleaseControl(), "exit test after pass " + pass);
         }
