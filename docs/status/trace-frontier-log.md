@@ -135074,3 +135074,50 @@ Thirty reports are byte-identical, and the two target reports remove
 one field/row pair each with no additions. All 61 keep-green checks pass.
 The separate [HCZ2 coverage matrix](../architecture/validation/levels/s3k-hcz2.md#solo-tails-start-position-across-a-held-title-boundary)
 records the scope of the boundary and rewind checks.
+
+## 2026-12-03 — Hydrocity platform wait and rider release
+
+The Mega HCZ6 BizHawk fixture shows the standing platform in slot 14
+at f3247 (BK2 79065), the rider airborne and the same slot armed with
+`Delete_Current_Sprite` at f3248, and the slot retired at f3249.
+`HCZEndBossPlatform_SolidWait` (sonic3k.asm:141252-141260) runs its
+last solid and animation passes before calling `Obj_Wait`
+(sonic3k.asm:178040-178048). The signed underflow callback displaces
+the platform's riders and arms the next delete dispatch through
+`HCZEndBossPlatform_Delete` (sonic3k.asm:141263-141265) and
+`Go_Delete_Sprite_2` (sonic3k.asm:179237-179240).
+
+| Replay | Parent frontier | Candidate frontier | Strict groups | Comparison keys / planned rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kMegaHcz6SegmentTraceReplay` | f3248 air `1/0` | Green | 281 → 0 | 8,294 → 8,277 / 8,422 |
+
+The paired parent is `ae7f56a1a6`, with the same inputs as the
+[solo Tails publication run](#2026-12-03--solo-tails-y-at-the-synchronous-title-boundary).
+It includes all 30 owned r7 leaves and the two neighboring Sonic
+and Tails controls. The candidate uses the same selection plus the
+three platform, boss graph, and rewind codec test classes.
+
+```bash
+mapfile -t classes < <(rg --files src/test/java/com/openggf/tests/trace/s3k \
+    | rg '/(knucklessuper|megarun|tailsfullchain)/Test[^/]*(Hcz|Mgz|Cnz)[^/]*SegmentTraceReplay\.java$' \
+    | sed 's|.*/||; s/\.java$//' | sort)
+classes+=(TestS3kSonicTailsHcz4SegmentTraceReplay TestS3kSonicTailsCnzSegmentTraceReplay
+    TestS3kAiz1SkipHeadless TestSonic3kLevelLoading TestSonic3kBootstrapResolver
+    TestSonic3kDecodingUtils TestS3kCanonicalEntryLifecycle TestDezMinibossArm
+    TestHczEndBossWaterColumnControlPolicy TestS3kHczEndBossGraphRewind TestRewindFixS3KBatch4Codecs)
+selection=$(IFS=,; printf '%s' "${classes[*]}")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+    "-Dtest=$selection" -Dopenggf.headless.gl=surfaceless-egl \
+    -Dopenggf.test.reel.enabled=false -Dtrace.print.summary=true test -B
+```
+
+Mega HCZ6 retains the complete 8,422-row replay gate. The 17 removed
+comparison keys carried only unmatched-completion diagnostics. The other
+31 reports are byte-identical. The
+[platform coverage](../architecture/validation/levels/s3k-hcz2.md#final-end-boss-platform-release)
+records the focused zero-timer, rider release, and deferred delete sequence.
+
+The Java 25 run passes 185 of 206 cases. Its 21 failures are unchanged
+strict replay assertions. All 61 keep-green checks and 25 additional
+component and rewind checks pass, with zero execution errors or skips.
+The target removes 58,204 field/row pairs and adds none.
