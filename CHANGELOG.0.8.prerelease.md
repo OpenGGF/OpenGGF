@@ -482,6 +482,8 @@ under the matching area heading; see the
   Landed falling spikes accept riders across the cartridge's full top surface.
   Lava Reef's solid rocks retain Tails's push state while his offscreen
   collision pass is skipped.
+  The wall ride clears the rider's roll and approach angle when it takes
+  control and holds its last pose through release.
   Sinking rocks start rising as soon as their last rider transfers to
   another object. The miniboss spends the active slam
   another object. Rising spike platforms clear the player's push state

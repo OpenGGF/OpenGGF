@@ -355,6 +355,9 @@ The [Lava Reef rock contact record](../architecture/validation/levels/s3k-lrz-ac
 covers Tails's retained push during an offscreen skip and its release on a
 visible solid miss.
 
+The [Lava Reef wall ride record](../architecture/validation/levels/s3k-lrz-act1.md#wall-ride-capture-state)
+covers the rolling approach, capture state and unchanged rider position.
+
 LRZ1 slab and crusher maintenance (2026-12-01): the
 [Act 1 matrix](../architecture/validation/levels/s3k-lrz-act1.md#collapsing-slab-and-crusher-cleanup-2026-12-01)
 records the collapse-pass rider, final release and crusher art submission

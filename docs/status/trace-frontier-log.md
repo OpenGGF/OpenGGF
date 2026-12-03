@@ -136787,3 +136787,42 @@ tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstra
 python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
   "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
 ```
+
+## 2026-12-03 — Lava Reef wall-ride capture and release
+
+The Sonic + Tails LRZ segment on `6c8f3de241` first differs at f13107.
+Native slot 14 takes control of rolling Sonic at `($1E87,$05F2)`.
+The original movie's dispatch enters `sub_42636` (sonic3k.asm:87833-87858)
+with status `$04`, angle `$06` and look delay `$0F`. It publishes `$0A`,
+`$00` and `$00` without touching either position or fraction. The engine
+previously entered the ride with status `$0E` and the old slope angle.
+The retained roll bit also affected the camera's vertical follow.
+
+The native release at f13156 leaves mapping `$E3` and writes raw animation
+`$00` with previous `$01`. `loc_426DA` (sonic3k.asm:87876-87881) writes
+that word after the earlier playable slot skipped `Animate_Sonic` under
+object control `$43`. The following player dispatch begins Walk at
+mapping `$21`. The wall ride now owns the pose throughout that interval
+and publishes the release word through the existing animation API.
+
+The strict Sonic + Tails comparison advances from f13107, Sonic rolling
+`0/1`, to f19060, Tails X velocity `-$0033/-$002C`. Error groups fall from
+5,904 to 3,320 across the same 38,813 of 38,885 rows. It clears 5,953 rows
+and removes 161,596 wrong frame-field pairs. The 8,447 added pairs start
+at f19116 on rows that already failed. The gate, bootstrap, compared
+fields and advertised auxiliary inventory match the parent. Complete LRZ
+at f15124, solo Tails LRZ2 and HPZ22 have identical comparison reports.
+
+The queued Java 25 Maven run passed 129 of 133 tests. The four strict
+replay assertions reached their full gates, with zero execution errors
+or skips. The wall-ride tests cover capture and release in both normal
+and rewind runs. The S3K keep-greens and the route, Stageplay, rewind
+architecture and broad-catch checks passed.
+
+```bash
+tests=TestS3kSonicTailsLrzSegmentTraceReplay,TestS3kLrzCompleteRunTraceReplay,TestS3kTailsFullChainLrz2SegmentTraceReplay,TestS3kTailsFullChainHpz22SegmentTraceReplay
+tests=$tests,TestLrzWallRideObjectInstance,TestLrzWallRideRewindSpot,TestStageplayLateHolderRelease,TestS3kLrzRouteRewindSpots,TestRewindArchitectureGuard,TestRemainingRewindTailInventory,TestRewindHarnessCoverageRatchet,TestBroadCatchSwallowingGuard
+tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+  "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
+```
