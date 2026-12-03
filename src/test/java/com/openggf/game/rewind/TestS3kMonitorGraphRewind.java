@@ -251,7 +251,8 @@ class TestS3kMonitorGraphRewind {
         assertEquals(freeTailSlots == 0 ? 0 : 1,
                 h.events().stream().filter("reward"::equals).count());
         verify(h.player(), times(freeTailSlots > 0 && !eggman ? 1 : 0)).addRings(10);
-        verify(h.player(), times(freeTailSlots > 0 && eggman ? 1 : 0)).applyHurtOrDeath(0, false, true);
+        verify(h.player(), times(freeTailSlots > 0 && eggman ? 1 : 0))
+                .applyHurtOrDeath(MONITOR_SPAWN.x(), false, true);
         assertEquals(rngSeed, h.services().rng().getSeed(), "monitor admission consumes no RNG");
         List<String> replayEvents = List.copyOf(h.events().subList(eventsAtBreak, h.events().size()));
 
@@ -321,7 +322,7 @@ class TestS3kMonitorGraphRewind {
         for (int tick = 1; tick <= 65; tick++) h.manager().update(0x0500, h.player(), List.of(), tick);
         assertFalse(h.events().contains("reward"), "rejected native contents have no reward routine");
         verify(h.player(), never()).addRings(10);
-        verify(h.player(), never()).applyHurtOrDeath(0, false, true);
+        verify(h.player(), never()).applyHurtOrDeath(MONITOR_SPAWN.x(), false, true);
     }
 
     @ParameterizedTest
@@ -402,7 +403,8 @@ class TestS3kMonitorGraphRewind {
             when(player.getRingCount()).thenReturn(1);
             var events = new ArrayList<String>();
             doAnswer(call -> { events.add("reward"); return null; }).when(player).addRings(10);
-            doAnswer(call -> { events.add("reward"); return null; }).when(player).applyHurtOrDeath(0, false, true);
+            doAnswer(call -> { events.add("reward"); return null; }).when(player)
+                    .applyHurtOrDeath(MONITOR_SPAWN.x(), false, true);
             var sprites = mock(SpriteManager.class);
             when(sprites.getSprite("sonic")).thenReturn(player);
             var render = mock(ObjectRenderManager.class);

@@ -78,6 +78,34 @@
       "note": "The boss-clear readiness control requires the user-supplied USA disc."
     },
     {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#savedCampaignMovie",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical Quartz Continue movie requires the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#savedCampaignMovieRejectsAlteredStageLoadCount",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The Quartz Continue negative control requires the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#savedCampaignMovieRejectsMovedReadinessEdge",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The Quartz Continue negative control requires the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#savedCampaignMovieDetectsDroppedLostVInt",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The Quartz Continue negative control requires the user-supplied USA disc."
+    },
+    {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#openingMovieReturnsNaturallyToTitle",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
@@ -90,6 +118,41 @@
       "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
       "allowed_when_absent": "soniccd_disc",
       "note": "The canonical opening-return movie requires the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#attractMovieReplaysDemoAndReturnsToTitle",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical attract-demo movie and its controls require the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#attractMovieRejectsAlteredDemoIdentity",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical attract-demo movie and its controls require the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#attractMovieRejectsMovedTitleReturn",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical attract-demo movie and its controls require the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#attractMovieDetectsAlteredDemoLoadCount",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical attract-demo movie and its controls require the user-supplied USA disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdRunChain#attractMovieDetectsAlteredReturningTitleCounter",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:40",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "The canonical attract-demo movie and its controls require the user-supplied USA disc."
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdRunChain#candidateMovieStartsAtTitleAndEntersNewGame",
@@ -8749,65 +8812,72 @@
       "note": "user's Sonic CD disc"
     },
     {
-      "match": "com.openggf.game.soniccd.TestSonicCdLoadTimeManifest#reloadSelectsTheStageProgramsQueuedPlc",
+      "match": "com.openggf.game.soniccd.TestSonicCdLoadTimeManifest#everyProfiledStageKeepsItsFirstServiceClock",
       "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:97",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:91",
       "allowed_when_absent": "soniccd_disc",
       "note": "user's Sonic CD disc"
     },
     {
-      "match": "com.openggf.game.soniccd.TestSonicCdLoadTimeManifest#noneKeepsTheBaseAtZero",
+      "match": "com.openggf.game.soniccd.TestSonicCdLoadTimeManifest#reloadSelectsTheStageProgramsQueuedPlc",
       "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:132",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:152",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "user's Sonic CD disc"
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestSonicCdLoadTimeManifest#noneCountsOnlyTheProductionServices",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:186",
       "allowed_when_absent": "soniccd_native",
       "note": "BizHawk native reference (and the user's Sonic CD disc)"
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdLoadTimeManifest#normalPlayStageLoadEqualsNative(String)[1]",
       "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:120",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:196",
       "allowed_when_absent": "soniccd_native",
       "note": "BizHawk native reference (and the user's Sonic CD disc)"
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdLoadTimeManifest#normalPlayStageLoadEqualsNative(String)[2]",
       "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:120",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:196",
       "allowed_when_absent": "soniccd_native",
       "note": "BizHawk native reference (and the user's Sonic CD disc)"
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdLoadTimeManifest#normalPlayStageLoadEqualsNative(String)[3]",
       "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:120",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:196",
       "allowed_when_absent": "soniccd_native",
       "note": "BizHawk native reference (and the user's Sonic CD disc)"
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdLoadTimeManifest#normalPlayStageLoadEqualsNative(String)[4]",
       "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:120",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:196",
       "allowed_when_absent": "soniccd_native",
       "note": "BizHawk native reference (and the user's Sonic CD disc)"
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdLoadTimeManifest#normalPlayStageLoadEqualsNative(String)[5]",
       "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:120",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:196",
       "allowed_when_absent": "soniccd_native",
       "note": "BizHawk native reference (and the user's Sonic CD disc)"
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdLoadTimeManifest#normalPlayStageLoadEqualsNative(String)[6]",
       "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:120",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:196",
       "allowed_when_absent": "soniccd_native",
       "note": "BizHawk native reference (and the user's Sonic CD disc)"
     },
     {
       "match": "com.openggf.game.soniccd.TestSonicCdLoadTimeManifest#normalPlayStageLoadEqualsNative(String)[7]",
       "category": "optional-fixture",
-      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:120",
+      "evidence": "src/test/java/com/openggf/game/soniccd/TestSonicCdLoadTimeManifest.java:196",
       "allowed_when_absent": "soniccd_native",
       "note": "BizHawk native reference (and the user's Sonic CD disc)"
     },

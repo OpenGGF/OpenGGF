@@ -714,10 +714,10 @@ public class SwingingPlatformObjectInstance extends AbstractObjectInstance
 
     @Override
     public SolidObjectParams getSolidParams() {
-        return SolidObjectParams.of(
-                zoneConfig.widthPixels,
-                zoneConfig.yRadius,
-                zoneConfig.yRadius + 1);
+        // Obj15_State2 (s2.asm:22559-22568) supplies y_radius + 1 as d3.
+        // PlatformObject2 uses that surface for both entry and continued rides.
+        int platformHalfHeight = zoneConfig.yRadius + 1;
+        return SolidObjectParams.of(zoneConfig.widthPixels, platformHalfHeight, platformHalfHeight);
     }
 
     @Override

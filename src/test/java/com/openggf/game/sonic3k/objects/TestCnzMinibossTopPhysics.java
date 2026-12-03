@@ -899,6 +899,7 @@ class TestCnzMinibossTopPhysics {
                 new ObjectSpawn(0x3339, 0x029A, Sonic3kObjectIds.CNZ_MINIBOSS, 0, 0, false, 0));
         boss.setServices(services);
         CnzMinibossPhaseFixture.releasedStart(boss, fixture);
+        boss.forceOpenForTest();
         CnzMinibossSparkInstance spark = new CnzMinibossSparkInstance(
                 new ObjectSpawn(0x3335, 0x02D6, Sonic3kObjectIds.CNZ_MINIBOSS, 4, 0, false, 0));
         spark.setServices(services);
@@ -915,6 +916,12 @@ class TestCnzMinibossTopPhysics {
 
         ObjectManager objectManager = createIsolatedTouchObjectManager();
         objectManager.addDynamicObject(spark);
+        spark.update(0, tails);
+        assertFalse(spark.publishesTouchResponseListEntryThisFrame(),
+                "Obj_CNZMinibossSparks returns from setup without publishing a collision");
+        spark.update(1, tails);
+        assertTrue(spark.publishesTouchResponseListEntryThisFrame(),
+                "Obj_CNZMinibossSparksMain publishes the active spark");
         spark.snapshotPreUpdatePosition();
         objectManager.runTouchResponsesForPlayer(tails, 1);
 

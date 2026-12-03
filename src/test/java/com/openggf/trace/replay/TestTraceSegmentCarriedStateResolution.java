@@ -48,16 +48,32 @@ class TestTraceSegmentCarriedStateResolution {
     }
 
     @Test
-    void s2FamilyReturnImportsTheRecordedDestinationRings() throws Exception {
+    void s2FamilyReturnResolvesEmeraldsAndTheRecordedReturnRings() throws Exception {
         for (String[] entry : new String[][] {
                 {"kis2", "kis2-full-run-all-emeralds", "seg2_ehz1", "65"},
                 {"s2", "s2-sonic-tails-complete-emeralds", "seg2_ehz1", "0"}}) {
             Path dir = TraceFixtureRoot.resolve(Path.of("src/test/resources/traces",
                     entry[0], "runs", entry[1], entry[2]));
             TraceMetadata meta = TraceMetadata.load(dir.resolve("metadata.json"));
-            assertEquals(Integer.valueOf(entry[3]),
-                    TraceSegmentCarriedStateImport.resolve(dir, meta).ringCount(), entry[1]);
+            var carried = TraceSegmentCarriedStateImport.resolve(dir, meta);
+            assertEquals(Integer.parseInt(entry[3]), carried.ringCount(), entry[1]);
+            assertEquals(1, carried.chaosEmeraldCount(), entry[1]);
         }
+    }
+
+    @Test
+    void s2FamilyDeathRestartLeavesRingsToTheNativeReload() throws Exception {
+        Path run = Path.of("src/test/resources/traces/kis2/runs/kis2-full-run-all-emeralds");
+        Path checkpoint = TraceFixtureRoot.resolve(run.resolve("seg14_arz2"));
+        Path fresh = TraceFixtureRoot.resolve(run.resolve("seg27_scz1"));
+
+        var resumed = TraceSegmentCarriedStateImport.resolve(checkpoint,
+                TraceMetadata.load(checkpoint.resolve("metadata.json")));
+        var restarted = TraceSegmentCarriedStateImport.resolve(fresh,
+                TraceMetadata.load(fresh.resolve("metadata.json")));
+
+        assertNull(resumed.ringCount(), "checkpoint restart uses the live checkpoint bank");
+        assertNull(restarted.ringCount(), "start-table restart carries no rings");
     }
 
     private static int select(TraceSegmentCarriedState s) {

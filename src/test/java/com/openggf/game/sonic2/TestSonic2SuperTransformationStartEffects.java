@@ -30,6 +30,7 @@ import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.sprites.playable.SuperState;
 import com.openggf.sprites.playable.Sonic;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.rules.RequiresRom;
@@ -104,6 +105,37 @@ class TestSonic2SuperTransformationStartEffects {
         assertEquals(0, fixture.sprite().getInvincibleFrames(), "the old monitor timer is cleared at start");
         assertNotNull(stars(), "Obj7E ID is published at the fixed SST before either audio request");
         assertTrue(stars().isOwnedBy(fixture.sprite()));
+    }
+
+    @Test
+    void pausedTimerRevertsTheApexTransformationWithoutReleasingTheNativeLock() {
+        var fixture = ready();
+        var player = fixture.sprite();
+        NativePositionOps.writeYPosResetSubpixel(player, 0x100);
+        player.setRolling(true);
+        player.setYSpeed((short) 0x28);
+        player.currentLevelState().pauseTimer();
+
+        fixture.stepFrame(false, false, false, false, false);
+
+        assertTrue(player.isObjectControlSuppressesMovement(),
+                "REV01 writes obj_control during transformation and the immediate reversion retains it");
+        assertEquals(SuperState.NORMAL, owner(fixture).getState());
+        assertEquals(100, player.getRingCount(), "Sonic_Super reverts before its ring debit");
+        assertEquals(0x600, player.getMax(), "Sonic_RevertToNormal restores normal speed words");
+        assertEquals(0x1F, player.getAnimationId());
+        assertEquals(0x6D, player.getMappingFrame());
+        assertEquals(0xE, owner(fixture).captureRewindState().paletteTimer(),
+                "Reversion leaves the fresh $F palette timer for the global palette pass");
+        int frozenY = player.getCentreY();
+        int frozenFraction = player.getYSubpixelRaw();
+        for (int frame = 0; frame < 45; frame++) {
+            fixture.stepFrame(false, false, false, false, false);
+        }
+        assertEquals(0, player.getAnimationId(), "the transform script itself selects Walk");
+        assertEquals(frozenY, player.getCentreY());
+        assertEquals(frozenFraction, player.getYSubpixelRaw());
+        assertTrue(player.isObjectControlSuppressesMovement());
     }
 
     @Test

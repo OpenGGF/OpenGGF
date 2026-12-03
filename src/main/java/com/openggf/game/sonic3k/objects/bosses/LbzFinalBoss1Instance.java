@@ -5,6 +5,7 @@ import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.rewind.RewindTransient;
+import com.openggf.game.rewind.identity.ObjectRefId;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kLevel;
@@ -19,6 +20,8 @@ import com.openggf.game.sonic3k.events.S3kTransitionWriteSupport;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.S3kBossExplosionChild;
 import com.openggf.game.sonic3k.objects.S3kBossExplosionController;
+import com.openggf.game.sonic3k.objects.S3kExplosionOffsets;
+import com.openggf.game.sonic3k.objects.S3kNativeP2LockInstance;
 import com.openggf.game.sonic3k.objects.S3kResultsScreenObjectInstance;
 import com.openggf.game.sonic3k.objects.SongFadeTransitionInstance;
 import com.openggf.game.sonic3k.resources.S3kKosModuleQueue;
@@ -80,7 +83,11 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
     @Override
     public void releasePlayersForVisualDirection() {
-        for (var player : visualControlOwners.players()) {
+        releaseVisualControl(visualControlOwners);
+    }
+
+    private static void releaseVisualControl(PlayerControlOwners owners) {
+        for (var player : owners.players()) {
             ObjectControlState.none().applyTo(player);
             player.setControlLocked(false);
             player.clearForcedInputMask();
@@ -88,7 +95,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             player.setObjectMappingFrameControl(false);
             if (player.getCpuController() != null) player.getCpuController().setController2SignedLocked(false);
         }
-        visualControlOwners.clear();
+        owners.clear();
     }
 
     private static final Logger LOG = Logger.getLogger(LbzFinalBoss1Instance.class.getName());
@@ -120,7 +127,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
     private static final int FLAG_DETACH_MID = 1 << 1;
     private static final int FLAG_DETACH_BOTTOM = 1 << 2;
     private static final int FLAG_LASER_FIRING_NOTCH = 1 << 3;
-    private static final int FLAG_FINAL_BOSS_2_HANDOFF = 1 << 5;
+    private static final int FLAG_RELEASE_DEFEAT_SHOWER = 1 << 5;
     private static final int STATUS_HIT_SHIFT = 1 << 5;
     private static final int STATUS_HIT_FLASH = 1 << 6;
     private static final int STATUS_DEFEATED = 1 << 7;
@@ -620,7 +627,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         invulnerabilityTimer = 0;
         // The remaining (bottom) segment detaches.
         flags |= 1 << detachCount;
-        spawnChild(() -> new ExplosionShowerChild(getCentreX(), getCentreY(), 4));
+        spawnChild(() -> new ExplosionShowerChild(this));
         if (currentPlayerCharacter() == PlayerCharacter.KNUCKLES) {
             finalePhase = FinalePhase.KNUCKLES_HANDOFF;
         } else {
@@ -661,7 +668,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             return;
         }
         setCentreY(targetY);
-        flags |= FLAG_FINAL_BOSS_2_HANDOFF;
+        flags |= FLAG_RELEASE_DEFEAT_SHOWER;
         spawnFreeChild(() -> new LbzFinalBoss2Instance(
                 new ObjectSpawn(0, 0, Sonic3kObjectIds.LBZ_FINAL_BOSS_2, 0, 0, false, 0)));
         ObjectLifetimeOps.deleteNoRespawn(this);
@@ -691,28 +698,6 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
                 visualControlOwners.acquire(sprite).setControlLocked(true);
                 if (sprite.getCpuController() != null) {
                     sprite.getCpuController().setController2SignedLocked(true);
-                }
-            }
-        }
-    }
-
-    private void updatePositiveSidekickControlLock(boolean restorePlayerControl) {
-        for (PlayableEntity candidate : services().playerQuery()
-                .playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
-            if (candidate == mainPlayer()) {
-                continue;
-            }
-            if (candidate instanceof AbstractPlayableSprite sprite) {
-                if (restorePlayerControl) {
-                    restorePlayableForLaunch(sprite);
-                }
-                visualControlOwners.acquire(sprite).setControlLocked(true);
-                if (sprite.getCpuController() != null) {
-                    // Restore_PlayerControl2 clears the preceding $FF lock.
-                    // loc_863C0 then installs a positive lock, so Tails CPU
-                    // still runs before loc_863D6 clears its logical word.
-                    sprite.getCpuController().setController2SignedLocked(false);
-                    sprite.getCpuController().clearController2LogicalLatch();
                 }
             }
         }
@@ -791,9 +776,25 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         if (finaleTimer >= 0) {
             return;
         }
+        // loc_72BBC (sonic3k.asm:152201-152214) releases Obj_WaitForParent
+        // through bit 5 of $38 and restores both players before AllocateObject.
+        flags |= FLAG_RELEASE_DEFEAT_SHOWER;
         statusBits |= STATUS_HIT_SHIFT;
         restorePlayerForLaunch(player);
-        spawnFreeChild(() -> new TailsCpuReleaseChild(this));
+        var sidekicks = services().playerQuery().sidekicks();
+        for (PlayableEntity sidekick : sidekicks) {
+            if (sidekick instanceof AbstractPlayableSprite sprite) {
+                restorePlayableForLaunch(sprite);
+            }
+        }
+        S3kNativeP2LockInstance lock = spawnFreeChild(S3kNativeP2LockInstance::new);
+        if (lock.getSlotIndex() >= 0 && !lock.isDestroyed()) {
+            for (PlayableEntity sidekick : sidekicks) {
+                if (sidekick instanceof AbstractPlayableSprite sprite) {
+                    visualControlOwners.remove(sprite);
+                }
+            }
+        }
         queueDeathEggSmallArt();
         registerCutsceneAnchor();
         finalePhase = FinalePhase.AUTOWALK;
@@ -868,8 +869,8 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         }
     }
 
-    private void restorePlayableForLaunch(AbstractPlayableSprite sprite) {
-        ObjectControlState.none().applyTo(visualControlOwners.relinquish(sprite));
+    private static void restorePlayableForLaunch(AbstractPlayableSprite sprite) {
+        ObjectControlState.none().applyTo(sprite);
         sprite.setAir(false);
         sprite.setForcedAnimationId(-1);
         sprite.setAnimationId(Sonic3kAnimationIds.WAIT);
@@ -1238,7 +1239,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
     }
 
     public boolean isFinalBoss2HandoffFlagSetForTest() {
-        return (flags & FLAG_FINAL_BOSS_2_HANDOFF) != 0;
+        return (flags & FLAG_RELEASE_DEFEAT_SHOWER) != 0;
     }
 
     public boolean isBossExplosionPlcQueuedForTest() {
@@ -2167,17 +2168,29 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             return com.openggf.game.mutators.ObjectHeadRole.BOSS;
         }
         private transient S3kBossExplosionController controller;
+        private boolean dispatchInitialExplosion;
+        private ObjectRefId followingBossId;
+        private int followingDelay;
+        private boolean followingPendingDelete;
         private final com.openggf.game.rewind.RewindStateful<?> controllerRewind =
                 com.openggf.game.sonic3k.objects.S3kBossExplosionInternalAccess.rewindState(
                         () -> controller, value -> controller = value, () -> services().rng());
 
         private ExplosionShowerChild(int x, int y, int subtype) {
-            // The native explosion controller owns copied coordinates and continues
-            // after the phase-one boss deletes itself during the Knuckles handoff.
-            // It therefore has no structural boss reference to retain across rewind.
-            super(new ObjectSpawn(x & 0xFFFF, y & 0xFFFF, OBJECT_ID, 0, 0, false, 0),
+            // The timed turret and launch showers own their copied coordinates.
+            super(new ObjectSpawn(x & 0xFFFF, y & 0xFFFF, OBJECT_ID, subtype, 0, false, 0),
                     "LBZFinalBoss1ExplosionShower");
             this.controller = new S3kBossExplosionController(x & 0xFFFF, y & 0xFFFF, subtype, services().rng());
+            // Obj_CreateBossExplosion (sonic3k.asm:176750-176775) tail-calls
+            // the zeroed Obj_Wait from a fresh slot.
+            this.dispatchInitialExplosion = true;
+        }
+
+        private ExplosionShowerChild(LbzFinalBoss1Instance boss) {
+            super(new ObjectSpawn(boss.getCentreX() & 0xFFFF, boss.getCentreY() & 0xFFFF, OBJECT_ID, 4, 0, false, 0),
+                    "LBZFinalBoss1ExplosionShower");
+            var manager = services().objectManager();
+            followingBossId = manager == null ? null : manager.objectQuery().identityOf(boss).orElse(null);
         }
 
         @Override
@@ -2191,16 +2204,55 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
         @Override
         public void update(int vIntRunCount, PlayableEntity player) {
+            if (spawn.subtype() == 4) {
+                updateFollowingShower();
+                return;
+            }
             if (controller.isFinished()) {
                 ObjectLifetimeOps.expireDynamic(this);
                 return;
             }
-            controller.tick();
+            if (dispatchInitialExplosion) {
+                dispatchInitialExplosion = false;
+                controller.dispatchCreation();
+            } else {
+                controller.tick();
+            }
             for (S3kBossExplosionController.PendingExplosion pending : controller.drainPendingExplosions()) {
                 if (pending.playSfx()) {
                     services().playSfx(Sonic3kSfx.EXPLODE.id);
                 }
                 spawnChild(() -> new S3kBossExplosionChild(pending.x(), pending.y()));
+            }
+        }
+
+        private void updateFollowingShower() {
+            if (followingPendingDelete) {
+                ObjectLifetimeOps.expireDynamic(this);
+                return;
+            }
+            // Obj_WaitForParent (sonic3k.asm:176818-176826) follows the live
+            // boss until bit 5 or deletion. Resolve by occurrence so the final
+            // delete dispatch can survive rewind without a retired reference.
+            var manager = services().objectManager();
+            var parent = followingBossId == null ? null : manager.objectQuery().resolve(followingBossId).orElse(null);
+            if (!(parent instanceof LbzFinalBoss1Instance boss)
+                    || boss.isDestroyed() || (boss.flags & FLAG_RELEASE_DEFEAT_SHOWER) != 0) {
+                followingPendingDelete = true;
+                return;
+            }
+            updateDynamicSpawn(boss.getCentreX() & 0xFFFF, boss.getCentreY() & 0xFFFF);
+            if (--followingDelay >= 0) {
+                return;
+            }
+            // Obj_BossExpControl1 (sonic3k.asm:176830-176845) keeps the
+            // negative $80 count indefinitely and allocates before RNG.
+            followingDelay = 2;
+            var explosion = spawnChild(() -> S3kBossExplosionChild.createWithNativeInitSfx(getX(), getY()));
+            if (!explosion.isDestroyed()) {
+                int random = services().rng().nextRaw();
+                explosion.setSpawnPosition(getX() + S3kExplosionOffsets.xOffset(random, 0x20),
+                        getY() + S3kExplosionOffsets.yOffset(random, 0x20));
             }
         }
     }
@@ -2254,24 +2306,6 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
                     LbzFinalBossResultsScreenObjectInstance::new);
         }
 
-    }
-
-    /** ROM loc_863C0/loc_863D6: positive P2 lock plus per-frame logical-word clear. */
-    private static final class TailsCpuReleaseChild extends BossChild {
-
-        private TailsCpuReleaseChild(ObjectSpawn spawn) { super(spawn, "LBZFinalBoss1TailsCpuRelease"); }
-        private boolean playerControlRestored;
-
-        private TailsCpuReleaseChild(LbzFinalBoss1Instance boss) {
-            super(boss, "LBZFinalBoss1TailsCpuRelease", 0, 0);
-            this.visible = false;
-        }
-
-        @Override
-        public void update(int vIntRunCount, PlayableEntity player) {
-            boss.updatePositiveSidekickControlLock(!playerControlRestored);
-            playerControlRestored = true;
-        }
     }
 
     private abstract static class LaunchForegroundChild extends AbstractObjectInstance implements RewindRecreatable {

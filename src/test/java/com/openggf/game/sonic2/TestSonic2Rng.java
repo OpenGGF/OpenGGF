@@ -138,12 +138,7 @@ class TestSonic2Rng {
     }
 
     @Test
-    void sharedAnimalAndBossHelpersUseOneRomRandomNumber() {
-        GameRng animalRng = s2Rng(0x13579BDFL);
-        GameRng animalControl = s2Rng(0x13579BDFL);
-        assertEquals(animalControl.nextRaw() & 1, Sonic2Rng.nextAnimalArtVariant(animalRng));
-        assertEquals(animalControl.getSeed(), animalRng.getSeed());
-
+    void sharedBossHelperUsesOneRomRandomNumber() {
         GameRng bossRng = s2Rng(0xCAFEBABEL);
         GameRng bossControl = s2Rng(0xCAFEBABEL);
         int raw = bossControl.nextWord();

@@ -30,9 +30,9 @@ implementation reviewed historically; current campaign act certification pending
 | OBJECT | Mushroom, vine, swing-bar, pulley, wall, pollen and badnik families listed in the original audit. `TestS3kMhzSwingBarLiveRewind.verticalSwingBarHangStateSurvivesRewindRestore` captures a real held player, recreates the bar and resumes through jump release; horizontal case mirrors its own control path. | Per-placement/subtype inventory and act-specific breadth; other families' before/active/after replay. |
 | EVENT | `TestSonic3kMHZEvents.act1ScreenEventArmsMinibossArenaAtRomCameraThreshold`; cutscene `_unkFAA9` latch belongs to the captured runtime and resets on full reload. `TestMhz1CutsceneReferenceClosure` and `TestS3kMhzCutsceneGraphRewind` cover references. | Current production threshold/negative authority and reset matrix. |
 | CAMERA | `act1MinibossSpecialEventLoopsArenaAtRomThreshold`, explicit repeat-participation regression and the local moving-camera presentation audit. | Every required width through arena lock/repeat/release plus rendering. |
-| BOSS | `TestMhzBossObjects.mhzMinibossFatalHitQueuesRomFadeExplosionAndSignpostHandoff`; `TestMhzMinibossLifetime`, `TestMhzMinibossDefeat`, `TestMhzMinibossExplosionAllocation` address fatal update/slot order and explosions. | Current encounter rerun and representative controller fight, phase/rewind breadth. |
+| BOSS | `TestMhzBossObjects` covers the defeat wait's installation dispatch, leaf admission from retained visibility, and tree-chip setup on the birth pass followed by movement and touch on the next pass. `TestMhzMinibossDefeat` checks same-slot signpost control and independent explosion rewind. `TestS3kKosPatternPublication.mushroomHillMinibossSubmitsBodyThenLogOnItsInitialDispatch` covers the two ROM archives and their DMA publication. | Representative controller fights across supported configurations and broader phase/rewind evidence. |
 | LIFE | Full reload resets the door latch per original audit; death/checkpoint behavior cannot be inferred from object recreation alone. | Dedicated short checkpoint, death/restart and repeated-load checks. |
-| LOAD | `act1BackgroundEventRequestsRomSeamlessAct2ReloadWhenResultsSignalArrives`; `$4200` rebase and in-level title handoff. `TestS3kFixedSstTransitionRewind` executes actual MHZ act replacement and retains one pollen owner/identity. | Re-run production handoff, readiness and supported configuration cross-product. |
+| LOAD | `TestSonic3kMHZEvents.resultsSignalRebasesInScreenEventsAndRetainsCameraBoundsUntilTitleEnd` covers the same-dispatch `$4200` rebase, inherited live and target Y bounds, and the title completion gate. `TestS3kFixedSstTransitionRewind` executes actual MHZ act replacement and retains one pollen owner/identity. | Re-run production handoff, readiness and supported configuration cross-product. |
 | REWIND | Swing-bar held-state tests, flame/shard/cutscene graph tests and post-transition capture → restore → capture evidence. | All applicable spots, deterministic forward replay and width/donor/team axes. |
 | PRESENT | `SwScrlMhzTest`, `TestS3kMhzPatternAnimation` and ROM-backed boss art tests; no native AnPal cycle is missing. User manually confirmed corrected miniboss explosions in the historical record. | Current captured moving gameplay, viewport edges and audio ownership. |
 | ROUTE | Prior component sequence reaches results and MHZ2. | Current representative real entry → mandatory mechanics → boss → next playable act; component transitions are insufficient. |
@@ -208,6 +208,11 @@ fight, sign/results and the Act 2 handoff; decoded video and named stills were
 inspected. This is engine presentation evidence, not native-emulator parity.
 Tails Act 2 completion and wider/donor/other-roster route breadth remain open.
 Execution and integration evidence belongs to the campaign audit.
+
+**Current status.** The committed tape is red on develop (three of seven
+checkpoints). With the solo Tails spawn Y corrected to match loc_6B42,
+BizHawk 2.11 and the engine both show Tails dying at input 1,396 at
+centre (1446, 1418). The tape needs a new native-verified suffix.
 
 
 ## 2026-09-26 — native-pair cold completion
@@ -819,3 +824,24 @@ jump for a player without a spin dash. `TestCdGameDonation` drives a cancelled
 and a full timed dash on real terrain, then checks the vine reaction to each
 and the restored player release state. This covers the interaction. The
 complete Mushroom Hill route with CD or Sonic 1 donation remains open.
+
+### Falling mushroom platform contact and rewind — 2026-12-01
+
+`TestMhzMushroomPlatformObjectInstance` checks that contact arms the drop
+in the same slot pass, the delay precedes subpixel motion, and the terrain
+probe runs before the surface settles the rider, including passes without
+an integral Y change. `TestS3kMhzRiderCollectionRewind` restores the
+falling platform and its live standing state across the drop. The
+standalone Sonic/Tails MHZ3 segment matches the movement and camera on the
+platform through to its inherited Hidden Palace load mismatch. This
+covers the selected Act 1 placement and focused drop cases. Cold routes,
+other viewports and teams, native pixels and the shrine load remain open.
+
+### Miniboss flame shield reaction — 2026-12-01
+
+`TestMhzBossObjects#mhzMinibossSetupSpawnsAndRendersRomFlameChildren`
+checks both flame children advertise the native Flame Shield reaction while
+their visible pass still publishes the hurt collision. The Sonic/Tails MHZ6
+standalone replay exercises the shielded overlap at frame 616 and agrees
+through frame 1078. Full act, other teams and widths, native pixels and
+broader boss lifecycle coverage remain inherited obligations.

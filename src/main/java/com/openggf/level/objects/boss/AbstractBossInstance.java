@@ -430,20 +430,11 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
         }
 
         public void processHit(PlayableEntity player) {
-            // ROM: s2.asm:63124 - tst.b collision_flags(a0)
-            if (state.invulnerable || state.defeated) {
+            if (!registerHit()) {
                 return;
             }
 
-            // ROM: collision_property(a0) is hitcount, decremented by Touch_Enemy_Part2
-            state.hitCount--;
-            // Use configurable invulnerability duration
-            state.invulnerabilityTimer = getInvulnerabilityDuration();
-            state.invulnerable = true;
-
-            // ROM: s2.asm:63129 - move.w #SndID_BossHit,d0
-            services().playSfx(getBossHitSfxId());
-            paletteFlasher.startFlash();
+            startHitFeedback();
             onHitTaken(state.hitCount);
 
             if (state.hitCount == 0) {
@@ -451,7 +442,23 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
             }
         }
 
-        private void triggerDefeat() {
+        /** Records damage and closes collision while leaving feedback to the owning dispatch. */
+        public boolean registerHit() {
+            if (state.invulnerable || state.defeated) {
+                return false;
+            }
+            state.hitCount--;
+            state.invulnerable = true;
+            return true;
+        }
+
+        public void startHitFeedback() {
+            state.invulnerabilityTimer = getInvulnerabilityDuration();
+            services().playSfx(getBossHitSfxId());
+            paletteFlasher.startFlash();
+        }
+
+        public void triggerDefeat() {
             if (!prepareDefeatEntry()) {
                 defeatEntryPending = true;
                 return;

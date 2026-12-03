@@ -17,6 +17,7 @@ import com.openggf.game.soniccd.objects.mmz.MmzLaser;
 import com.openggf.game.soniccd.objects.mmz.MmzSpikes;
 import com.openggf.game.soniccd.objects.mmz.MmzTrapDoor;
 import com.openggf.game.soniccd.objects.mmz.MmzMechaBu;
+import com.openggf.game.soniccd.objects.mmz.MmzMoveSpring;
 import com.openggf.game.soniccd.objects.mmz.MmzSpikeCrusher;
 import com.openggf.game.soniccd.objects.mmz.MmzSpikeWall;
 import com.openggf.game.soniccd.objects.mmz.MmzTwinWalker;
@@ -27,6 +28,8 @@ import com.openggf.game.soniccd.objects.mmz.MmzSpinDisc;
 import com.openggf.game.soniccd.objects.mmz.MmzVanishPlatform;
 import com.openggf.game.soniccd.zones.mmz.MmzStageSignals;
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.physics.GroundSensor;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -43,6 +46,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -133,7 +137,10 @@ class TestMmzObjects2 {
         int y = centre.getY();
         runner.stepIdleFrames(1);                       // Routine2: the player is $30 below, inside the +-$30 window (:234-250)
         assertEquals(4, centre.routine());
+        assertEquals(0, centre.solidYVelocity(), "obj.y_speed is still clear before the first fall");
         runner.stepIdleFrames(1);                       // Routine4: addi.l #$8000,oY while the probe is above the floor (:287-310)
+        // move.w #$80,obj.y_speed (trap_3.asm:308): SolidObject .MoveY carries a rider by it (Object Solid.asm:385-391).
+        assertEquals(0x80, centre.solidYVelocity());
         runner.stepIdleFrames(19);
         assertEquals(y + 10, centre.getY(), "twenty calls of half a pixel");
     }
@@ -281,6 +288,44 @@ class TestMmzObjects2 {
         var failure = assertThrows(IllegalStateException.class, () -> target.restoreRewindState(state, absentBody));
         assertTrue(failure.getMessage().contains("Missing required object reference"), failure::getMessage);
         assertTrue(failure.getMessage().contains(bodyEntry.objectId().toString()), failure::getMessage);
+    }
+
+    @Test
+    void movingSpringRebuildsItsRidingSpringOnRewindRestore() throws Exception {
+        boot(CdStagePayload.R83D);
+        var manager = GameServices.level().getObjectManager();
+        var placement = manager.getAllSpawns().stream().filter(spawn -> spawn.objectId() == 0x0F)
+                .findFirst().orElseThrow();
+        NativePositionOps.writeXPosResetSubpixel(sonic, placement.x());
+        NativePositionOps.writeYPosResetSubpixel(sonic, placement.y() - 0x60);
+        GameServices.camera().updatePosition(true);
+        int cameraX = GameServices.camera().getX();
+        manager.reset(cameraX);
+        ObjectManagerInternalAccess.runSpawnerBeforeObjectPass(manager, cameraX);
+        MmzMoveSpring base = assertInstanceOf(MmzMoveSpring.class, manager.getActiveObjectForRewind(placement));
+        runner.stepIdleFrames(2);                       // MoveSpringInit spawns the rider
+        assertEquals(1, riders().size());
+        var registry = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+        var snapshot = registry.capture();
+        runner.stepIdleFrames(8);
+
+        // MoveSpringInit (objects/r8/move_spring.asm:31-43) makes the upward spring with SpawnObjectAfter and
+        // points its oVar34 at the moving spring; SpringObject (objects/spring.asm:144-167) follows that parent
+        // and deletes only on its own oVar36 range check. A rebuilt population keeps the rider.
+        manager.setRewindInPlaceRestoreEnabledForTest(false);
+        registry.restore(snapshot);
+        MmzMoveSpring restoredBase = assertInstanceOf(MmzMoveSpring.class, manager.getActiveObjectForRewind(placement));
+        assertNotSame(base, restoredBase);
+        runner.stepIdleFrames(1);
+        List<ObjectInstance> riders = riders();
+        assertEquals(1, riders.size(), "the riding spring survives the rebuilt population");
+        ObjectInstance rider = riders.get(0);
+        assertEquals(restoredBase.getX(), rider.getX(), "oVar34 copy of the parent's x");
+        assertEquals(restoredBase.getY() - 0x10, rider.getY(), "oVar39 offset -$10 under the parent");
+    }
+
+    private List<ObjectInstance> riders() {
+        return live(0x0A).stream().filter(o -> o.getClass().getSimpleName().equals("MmzAttachedSpring")).toList();
     }
 
     private List<DynamicObjectEntry> bigbomEntries() {

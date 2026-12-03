@@ -126,8 +126,6 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
     private int subPixelX;
     private final Set<PlayableEntity> standingPlayers =
             Collections.newSetFromMap(new IdentityHashMap<>());
-    private final Set<PlayableEntity> accelerationRiders =
-            Collections.newSetFromMap(new IdentityHashMap<>());
 
     private final SolidObjectParams solidParams;
 
@@ -221,7 +219,7 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
 
     private void forEachStandingPlayer(AbstractPlayableSprite main, java.util.function.Consumer<AbstractPlayableSprite> action) {
         for (PlayableEntity participant : playerParticipants(main)) {
-            if (standingPlayers.contains(participant) || accelerationRiders.contains(participant)) {
+            if (standingPlayers.contains(participant)) {
                 action.accept((AbstractPlayableSprite) participant);
             }
         }
@@ -230,10 +228,6 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
     private List<PlayableEntity> playerParticipants(AbstractPlayableSprite updatePlayer) {
         List<PlayableEntity> participants = services().playerQuery().playersFor(PLAYER_PARTICIPATION);
         return Sonic2PlayerParticipants.prependIfAbsent(participants, updatePlayer);
-    }
-
-    private boolean wasStandingAtStateEntry(AbstractPlayableSprite player) {
-        return player != null && standingPlayers.contains(player);
     }
 
     /**
@@ -282,20 +276,15 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
         subPixelX = destX << 8;
 
         // ROM: Check standing_mask and launch each standing player
-        forEachStandingPlayer(player, this::launchPlayerIfStanding);
+        forEachStandingPlayer(player, this::launchPlayer);
         standingPlayers.clear();
-        accelerationRiders.clear();
     }
 
     /**
      * Launch a player if they are standing on this platform.
      * ROM: loc_3C020 (s2.asm lines 80972-80976)
      */
-    private void launchPlayerIfStanding(AbstractPlayableSprite player) {
-        if (!wasStandingAtStateEntry(player) && !accelerationRiders.contains(player)) {
-            return;
-        }
-
+    private void launchPlayer(AbstractPlayableSprite player) {
         // ROM: move.w x_vel(a0),x_vel(a1) - copy platform velocity to player
         player.setXSpeed((short) xVel);
         // ROM: move.w #-$400,y_vel(a1) - upward launch
@@ -400,21 +389,18 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
 
     @Override
     public void onSolidContact(PlayableEntity playerEntity, SolidContact contact, int frameCounter) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        if (!contact.standing()) {
-            return;
-        }
-
-        switch (state) {
-            case STATE_IDLE, STATE_ACCELERATING -> standingPlayers.add(player);
+        if (contact.standing() && (state == STATE_IDLE || state == STATE_ACCELERATING)) {
+            standingPlayers.add(playerEntity);
+        } else {
+            standingPlayers.remove(playerEntity);
         }
     }
 
     @Override
     public void onSolidContactCleared(PlayableEntity player, int frameCounter) {
-        if (state == STATE_ACCELERATING) {
-            return;
-        }
+        // ObjC0_Main (s2.asm:80889-80897) calls PlatformObject after movement.
+        // A jumping rider can receive the current pass's position write before
+        // that tail clears the standing bit for the next pass.
         standingPlayers.remove(player);
     }
 
@@ -427,7 +413,6 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
     private void onStandingIdle(AbstractPlayableSprite player) {
         // ROM: addq.b #2,routine_secondary(a0)
         state = STATE_ACCELERATING;
-        accelerationRiders.clear();
 
         // ROM: move.w #$C00,x_vel(a0)
         xVel = INITIAL_X_VELOCITY;
@@ -441,14 +426,8 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
         subPixelX += xVel;
         currentX = subPixelX >> 8;
 
-        // ROM: Sync both standing players (loc_3BFB4)
-        syncPlayer(player);
-
-        for (PlayableEntity participant : playerParticipants(player)) {
-            if (participant != player && participant.isOnObject()) {
-                syncPlayer((AbstractPlayableSprite) participant);
-            }
-        }
+        // loc_3BF66 (s2.asm:80906-80932) consumes this launcher's standing bits.
+        syncStandingPlayers(player);
     }
 
     /**
@@ -462,7 +441,6 @@ public class SpeedLauncherObjectInstance extends AbstractObjectInstance
 
         // ROM: move.w x_pos(a0),x_pos(a1)
         player.setCentreXPreserveSubpixel((short) currentX);
-        accelerationRiders.add(player);
 
         // ROM: Set player facing direction
         // bclr #status.player.x_flip,status(a1) - clear flip

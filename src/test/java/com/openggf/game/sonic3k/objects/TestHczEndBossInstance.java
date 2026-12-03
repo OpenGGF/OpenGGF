@@ -20,6 +20,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestHczEndBossInstance {
@@ -75,6 +76,36 @@ class TestHczEndBossInstance {
         assertEquals(0x1B, button.getSolidParams().halfWidth());
         assertEquals(4, button.getSolidParams().airHalfHeight());
         assertEquals(6, button.getSolidParams().groundHalfHeight());
+    }
+
+    @Test
+    void capsuleResultsKeepTheExistingBodyRideWithoutCarryingSonic() {
+        var services = new TestObjectServices().withIsolatedObjectManager();
+        var manager = services.objectManager();
+        var capsule = new HczEndBossEggCapsuleInstance(0x4250, 0x07E0);
+        capsule.setServices(services);
+        manager.addDynamicObject(capsule);
+        var sonic = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        sonic.setGameRulesForTest(GameRules.SONIC_3K);
+        sonic.setCentreX((short) (capsule.getX() + 0x1A));
+        int landingY = capsule.getY() - 0x18 - sonic.getYRadius() - 1;
+        sonic.setCentreY((short) landingY);
+        sonic.setAir(false);
+        sonic.setOnObject(true);
+        manager.forceRidingObjectForBootstrap(sonic, capsule);
+
+        capsule.onPieceContact(1, sonic, new SolidContact(true, false, false, true, false), 1);
+        for (int dispatch = 1; dispatch <= 0x42; dispatch++) {
+            capsule.update(dispatch, sonic);
+        }
+        assertTrue(sonic.isObjectControlled(), "Set_PlayerEndingPose has run");
+        manager.processImmediateInlineSolidCheckpoint(capsule, sonic, List.of());
+
+        assertSame(capsule, manager.getRidingObject(sonic));
+        assertTrue(manager.hasObjectStandingBit(sonic, capsule));
+        assertTrue(sonic.isOnObject());
+        assertFalse(sonic.getAir());
+        assertEquals(landingY, sonic.getCentreY(), "loc_1E1CA returns before writing the rider position");
     }
 
     @Test

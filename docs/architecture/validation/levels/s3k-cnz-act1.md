@@ -25,6 +25,20 @@ failed. Four replay-class cases remain failing, including the primary replay.
 The cylinder unit tests and CNZ mechanism/player-reference rewind checks pass;
 this does not qualify complete routes or the remaining configuration products.
 
+## Act 2 reload camera bounds — 2026-12-01
+
+The ROM-backed `TestS3kCnzAct1EventFlow#cnzDoTransitionAppliesRomCoordinateRemapImmediately`
+runs the production reload and checks all four shifted bounds after camera
+easing. `cnzPostTransitionStartsRomAct2LevelSizeGradualAfterTitleCardHandoff`
+covers holding the arena until title completion and starting the gradual
+camera workers on the following object pass. Both passed in the 17-case
+event selection. The
+[title handoff checkpoint](../../../status/trace-frontier-log.md#cnz-title-completion-and-first-camera-worker-dispatch)
+records the confirmed opening cadence in both replays and their next
+camera divergence at the Act 2 Knuckles cutscene. The standalone Sonic and
+Tails segment still diverges at frame 2695, and the existing route and
+configuration coverage gaps still apply.
+
 ## Obligations
 
 | Obligation | Contract / existing binding | Current evidence and shortest remaining action |
@@ -294,6 +308,51 @@ The seven shared cases passed in the focused run; this does not qualify cold
 reachability, live rewind-floor recording, other configurations or complete routes.
 Those inherited obligations remain open. See the
 [shared ownership design](../../designs/2026-11-03-seamless-request-retargeting.md).
+
+## Path-switch placement (2026-12-01)
+
+`TestPlaneSwitcherStateIsolation#twoAxisPathSwitchRequiresALoadedObjectSlot`
+checks a marker whose X position is in the placement window while its Y
+position defers loading. The unloaded crossing leaves Tails' path alone.
+Once the object loads, a new crossing sets the path and sprite priority.
+`TestS3kSonicTailsCnzSegmentTraceReplay` now reaches frame 6817 before its
+first mismatch, a delayed Tails input bit. The comparison gate processed all
+36,644 planned rows. The route and presentation gaps in the matrix above
+remain open.
+
+## Spiral tube pad-lock ownership (2026-12-02)
+
+`TestS3kCnzTubeTraversalHeadless` covers native-style object control during
+capture, route movement, and release while a separate pad lock is active.
+`TestCnzSpiralTubeMultiSidekick` covers pad-lock preservation during cleanup
+and after rider identities are restored. The standalone Sonic and Tails
+replay measures the delayed input seen by Tails during the Act 1 traversal.
+
+## Lightning Shield contact — 2026-12-02
+
+`TestTouchResponseManager#cnzCoilSparkChecksLightningShieldBeforeHurt`
+exercises the open-coil spark through the production touch manager with
+lightning, fire and basic shields. The unflagged contact control still
+reaches hurt with a Lightning Shield. `TestS3kCnz1MinibossCompletionEdge`
+passed all 14 maintained viewport, roster and rewind cases. Other native
+timed-spark and cold-route gaps remain tracked in the
+[trace frontier log](../../../status/trace-frontier-log.md).
+
+## Open-coil spark and post-defeat scroll dispatch — 2026-12-02
+
+`TestCnzMinibossTopPhysics#openCoilSparkAppliesSidekickHurtKnockback`
+checks the setup return and the first active collision publication.
+`TestCnzMinibossAnimationArt` checks electricity animation and draw order.
+The two spark cases in `TestScalarOnlyCodecDeletion` cover identity and
+publication after rewind. `TestS3kCnzMinibossArenaHeadless` checks the
+first deceleration on the aligned dispatch and the final handoff on the
+dispatch after reaching the threshold.
+
+These changes passed all 14 maintained completion cases together and
+preserved both strict CNZ comparator reports. The open-coil spark and
+the two-phase scroll correction also passed the route suite individually.
+Cold starts and the native timing of the other miniboss mechanics
+remain open. See the dated [trace frontier log](../../../status/trace-frontier-log.md).
 
 ## First ordinary player poll after the intro walk
 

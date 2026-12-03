@@ -33,9 +33,11 @@ public final class Sonic3kBootstrapResolver {
         // SpawnLevelMainSprites (sonic3k.asm:8143-8158) skips installing the plane intro.
         // A positioned return carries the same entry kind as a live reload.
         var levelManager = GameServices.levelOrNull();
+        var checkpoint = levelManager == null ? null : levelManager.getCheckpointState();
         if (levelManager != null && (levelManager.hasBigRingReturn()
                 || (zone == Sonic3kZoneIds.ZONE_AIZ
-                    && LevelEntryInitialization.isDeclaredReturnEntry(levelManager)))) {
+                    && (LevelEntryInitialization.isDeclaredReturnEntry(levelManager)
+                        || (checkpoint != null && checkpoint.getLastCheckpointIndex() > 0))))) {
             return new Sonic3kLoadBootstrap(Sonic3kLoadBootstrap.Mode.SKIP_INTRO, null);
         }
 

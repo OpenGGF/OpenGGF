@@ -176,6 +176,13 @@ final class DezMinibossArm extends DezMinibossSprite implements S3kTopSolidProvi
         }
         visible=(control&0x40)!=0; control^=0x40; updateDynamicSpawn(getX(),getY());
     }
+    @Override
+    public int getBalanceWidthPixels() {
+        // Sonic_NotRight (sonic3k.asm:22483-22501) reads width_pixels, set
+        // by loc_7E4CE from word_7EF70 (sonic3k.asm:169560-169562).
+        return halfWidth;
+    }
+
     @Override public SolidExecutionMode solidExecutionMode() { return SolidExecutionMode.MANUAL_CHECKPOINT; }
     @Override public SolidObjectParams getSolidParams() { return SolidObjectParams.of(0x23,8,0x15); }
     @Override public SolidRoutineProfile getSolidRoutineProfile() { return SolidRoutineProfile.fromProvider(this); }

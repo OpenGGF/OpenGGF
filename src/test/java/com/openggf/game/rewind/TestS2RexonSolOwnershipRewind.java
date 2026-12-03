@@ -48,6 +48,22 @@ class TestS2RexonSolOwnershipRewind {
     }
 
     @Test
+    void rexonHeadsUseFreeSlotsBelowTheirParent() throws Exception {
+        ObjectManager manager = manager();
+        RexonBadnikInstance retired = rexon(manager, 160);
+        RexonBadnikInstance parent = rexon(manager, 144);
+        int freeSlot = retired.getSlotIndex();
+        assertTrue(freeSlot < parent.getSlotIndex());
+        manager.removeDynamicObject(retired);
+
+        invoke(parent, "createHeads");
+
+        List<RexonHeadObjectInstance> heads = inventory(parent, "heads");
+        assertEquals(5, heads.size());
+        assertEquals(freeSlot, heads.getFirst().getSlotIndex());
+    }
+
+    @Test
     void progressedRexonFamiliesRestoreExactOwnersSparseChainsAndDeathDropScope() throws Exception {
         ObjectManager manager = manager();
         RexonBadnikInstance first = rexon(manager, 160);

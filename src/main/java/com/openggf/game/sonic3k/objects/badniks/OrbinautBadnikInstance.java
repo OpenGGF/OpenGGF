@@ -107,17 +107,15 @@ public final class OrbinautBadnikInstance extends AbstractS3kBadnikInstance impl
         }
 
         if (!initialized) {
-            // Reserve the native child graph as soon as the coarse placement
-            // window admits the parent. Obj_WaitOffscreen's saved continuation
-            // still keeps motion and orbit cadence dormant until its $20
-            // placeholder has actually reached Render_Sprites.
             if (deferredWaitOffscreenActive) {
                 advanceDeferredWaitOffscreen(player);
             }
-            spawnOrbitingOrbs();
             initialized = true;
             movementEnabled = isWithinRenderSpriteBounds(
                     WAIT_OFFSCREEN_HALF_SIZE, WAIT_OFFSCREEN_HALF_SIZE);
+            if (movementEnabled) {
+                spawnOrbitingOrbs();
+            }
             return;
         }
 
@@ -130,7 +128,12 @@ public final class OrbinautBadnikInstance extends AbstractS3kBadnikInstance impl
                 movementEnableDelay = 2;
             }
             if (movementEnableDelay > 0) {
-                movementEnableDelay--;
+                if (--movementEnableDelay == 0) {
+                    // loc_85B02 (sonic3k.asm:180389-180392) restores the body.
+                    // The following loc_8C64E dispatch creates the orbs
+                    // (sonic3k.asm:191737-191741) before the first movement.
+                    spawnOrbitingOrbs();
+                }
                 return;
             }
             movementEnabled = true;

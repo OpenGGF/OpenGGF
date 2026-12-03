@@ -3,6 +3,8 @@ package com.openggf.game.sonic2.kis2;
 import com.openggf.game.PhysicsModifiers;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.PhysicsProvider;
+import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /**
  * Physics for the Knuckles in Sonic 2 lock-on patch
@@ -24,6 +26,13 @@ public final class Kis2PhysicsProvider implements PhysicsProvider, com.openggf.g
     }
 
     @Override
+    public boolean locksCameraOnDeadPlayerDispatch() {
+        // KiS2 keeps CheckGameOver's Scroll_lock write in Obj01_Dead
+        // (docs/kis2disasm/s2.asm:41117-41139).
+        return true;
+    }
+
+    @Override
     public int jumpImpulse(com.openggf.sprites.playable.AbstractPlayableSprite player, int impulse) {
         // KiS2 c336fede Sonic_Jump :39968-39980 adds $80 even underwater.
         return demoMode.getAsBoolean() ? impulse + 0x80 : impulse;
@@ -36,9 +45,43 @@ public final class Kis2PhysicsProvider implements PhysicsProvider, com.openggf.g
     }
 
     @Override
+    public boolean allowsGlideMovement(AbstractPlayableSprite player) {
+        // Obj01_Modes (docs/kis2disasm/s2.asm:37853-37889) selects the status mode
+        // first. Only Obj01_MdAir tests double_jump_flag (38126-38135). Obj01_MdJump
+        // (39042-39053) runs ordinary air control even after Obj84 forces a roll.
+        return player.getAir() && !player.getRolling();
+    }
+
+    @Override
+    public boolean wallGrabLedgeUsesTopSolidity() {
+        // Knuckles_BeginClimb.checkFloorCommon calls ChkFloorEdge_Part3
+        // (docs/kis2disasm/s2.asm:38327-38338, 47293-47307), which reloads d5.
+        return true;
+    }
+
+    @Override
     public boolean alwaysCapsAirSpeed(com.openggf.sprites.playable.AbstractPlayableSprite player) {
         // KiS2 c336fede Sonic_ChgJumpDir :39763-39796 retains the stock cap in demos.
         return demoMode.getAsBoolean();
+    }
+
+    @Override
+    public boolean fallFromGlideUsesGlideProbes() {
+        // KiS2 c336fede Knuckles_FallingFromGlide, s2.asm lines 38362–38377.
+        return true;
+    }
+
+    @Override
+    public boolean clearRollingOnTerrainLanding(AbstractPlayableSprite player) {
+        // KiS2 c336fede Sonic_ResetOnFloor_Part2, s2.asm lines 40963–40995.
+        // gameRevision=3 uses the previous radius, with no angle test.
+        int centreX = player.getCentreX();
+        int centreY = player.getCentreY();
+        int radiusDelta = (byte) (player.getYRadius() - player.getStandYRadius());
+        player.setRolling(false);
+        NativePositionOps.writeXPosPreserveSubpixel(player, centreX);
+        NativePositionOps.writeYPosPreserveSubpixel(player, centreY + radiusDelta);
+        return true;
     }
 
     @Override

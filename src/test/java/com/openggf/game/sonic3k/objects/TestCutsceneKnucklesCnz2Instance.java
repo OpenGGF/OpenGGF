@@ -3,9 +3,11 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.camera.Camera;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelEventProvider;
+import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.events.CnzObjectEventBridge;
+import com.openggf.game.sonic3k.objects.bosses.CnzEndBossBoundaryController;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
@@ -434,6 +436,72 @@ class TestCutsceneKnucklesCnz2Instance {
                 "ObjSlot_CutsceneKnux height_pixels is $18");
         assertTrue(knuckles.isDestroyed(),
                 "loc_623FE observes the prior Draw_Sprite render flag; the right edge is exclusive");
+    }
+
+    @Test
+    void firstCutsceneReleaseWorkersAllocateAfterParentAndRunInSamePass() throws Exception {
+        HeadlessTestFixture fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_CNZ, 1).build();
+        Camera camera = GameServices.camera();
+        camera.setX((short) 0x1D00);
+        camera.setY((short) 0x0280);
+        camera.setMinX((short) 0x1D00);
+        camera.setMaxX((short) 0x1D00);
+        camera.setMinY((short) 0x0280);
+        AbstractObjectInstance.updateCameraBounds(0x1D00, 0x0280, 0x1E40, 0x0360, 0);
+        var objects = GameServices.level().getObjectManager();
+        var knuckles = objects.createDynamicObjectAtSlot(() -> new CutsceneKnucklesCnz2AInstance(
+                new ObjectSpawn(0x1D00, 0x0280, Sonic3kObjectIds.CUTSCENE_KNUCKLES, 12, 0, false, 0)), 22);
+        assertNotNull(knuckles);
+        setPrivateEnumField(knuckles, "phase", "FINAL_JUMP");
+        setPrivateIntField(knuckles, "currentX", 0x1E5C);
+        setPrivateIntField(knuckles, "currentY", 0x02A0);
+        setPrivateIntField(knuckles, "storedMinX", 0);
+        setPrivateIntField(knuckles, "storedMinY", 0);
+        setPrivateIntField(knuckles, "storedMaxX", 0x6000);
+
+        objects.update(0x1D00, fixture.sprite(), java.util.List.of(), 0);
+
+        var workers = objects.getActiveObjects().stream()
+                .filter(CnzEndBossBoundaryController.class::isInstance)
+                .map(CnzEndBossBoundaryController.class::cast)
+                .sorted(java.util.Comparator.comparingInt(AbstractObjectInstance::getSlotIndex)).toList();
+        assertEquals(3, workers.size());
+        assertTrue(workers.stream().allMatch(worker -> worker.getSlotIndex() > 22),
+                "CreateChild1_Normal allocates after its parent even with lower slots free");
+        assertEquals(java.util.List.of(1, 2, 0),
+                workers.stream().map(worker -> worker.getSpawn().subtype()).toList(),
+                "ChildObjDat_66568 orders min Y, min X, then max X");
+        for (var worker : workers) {
+            assertEquals(0x4000, getPrivateIntField(worker, "accumulator"),
+                    "later siblings execute in the allocating object pass");
+        }
+        var workerSlots = workers.stream().map(AbstractObjectInstance::getSlotIndex).toList();
+        var rewind = new RewindRegistry();
+        rewind.register(objects.rewindSnapshottable());
+        var snapshot = rewind.capture();
+        for (int i = 0; i < 3; i++) objects.update(0x1D00, fixture.sprite(), java.util.List.of(), i + 1);
+        assertEquals(0x1D01, camera.getMaxX() & 0xffff);
+        rewind.restore(snapshot);
+        camera.setMaxX((short) 0x1D00);
+        var restored = objects.getActiveObjects().stream()
+                .filter(CnzEndBossBoundaryController.class::isInstance)
+                .map(CnzEndBossBoundaryController.class::cast).toList();
+        assertEquals(workerSlots, restored.stream().map(AbstractObjectInstance::getSlotIndex).sorted().toList());
+        for (var worker : restored) assertEquals(0x4000, getPrivateIntField(worker, "accumulator"));
+        for (int i = 0; i < 3; i++) objects.update(0x1D00,
+                GameServices.sprites().getMainPlayable(), java.util.List.of(), i + 1);
+        assertEquals(0x1D01, camera.getMaxX() & 0xffff,
+                "restored workers replay their native fixed-point boundary movement");
+
+        var sessionRewind = TestEnvironment.activeGameplayMode().getRewindRegistry();
+        var sessionSnapshot = sessionRewind.capture();
+        assertTrue(sessionSnapshot.entries().containsKey("object-manager"),
+                "the active gameplay session must register the object-manager adapter");
+        sessionRewind.restore(sessionSnapshot);
+        assertEquals(3, GameServices.level().getObjectManager().getActiveObjects().stream()
+                .filter(CnzEndBossBoundaryController.class::isInstance).count(),
+                "the active gameplay session must restore the release workers");
     }
 
     @Test

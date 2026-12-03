@@ -1,14 +1,19 @@
 package com.openggf.game.sonic2.objects.badniks;
 
-import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.GameRng;
+import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
+import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import com.openggf.level.LevelManager;
+import com.openggf.level.ParallaxManager;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.StubObjectServices;
 import com.openggf.level.objects.TouchActorContextPolicy;
 import com.openggf.level.objects.TouchAttackBouncePolicy;
 import com.openggf.level.objects.TouchCategoryDecodeMode;
@@ -30,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -149,6 +155,32 @@ public class TestTurtloidBadnikInstance {
     }
 
     @Test
+    void initializesItsChildrenBeforeMovingAndPreservesXFractionAfterShooting() throws Exception {
+        ParallaxManager parallax = mock(ParallaxManager.class);
+        var services = new StubObjectServices() {
+            @Override public ParallaxManager parallaxManager() { return parallax; }
+        }.withIsolatedObjectManager();
+        var base = ObjectConstructionContext.construct(services,
+                () -> new TurtloidBadnikInstance(
+                        new ObjectSpawn(0x0200, 0x0100, Sonic2ObjectIds.TURTLOID, 0x18, 0, false, 0)));
+        base.setServices(services);
+
+        base.update(1, null);
+        assertEquals(0x0200, base.getX());
+        assertFalse(base.isSolidFor(null));
+        assertEquals(2, services.objectManager().getActiveObjects().size());
+
+        base.update(2, null);
+        assertEquals(0x01FF, base.getX());
+        assertTrue(base.isSolidFor(null));
+
+        setEnumField(base, "state", "SHOOTING");
+        setIntField(base, "timer", 0);
+        base.update(3, null);
+        assertEquals(0x01FF, base.getX());
+    }
+
+    @Test
     public void baseUsesPlatformObjectTopOnlySolidity() {
         TurtloidBadnikInstance base = createTurtloidBaseWithServices();
 
@@ -158,12 +190,13 @@ public class TestTurtloidBadnikInstance {
                 "PlatformObject passes d1 as the standable width without the SolidObject +$B expansion");
         assertTrue(base.usesGroundHalfHeightForTopSolidContact(),
                 "Obj9A passes its PlatformObject surface height in d3, not the d2 register");
-        assertTrue(base.allowsZeroDistanceTopSolidLanding(null),
-                "SCZ Obj9A accepts the exact PlatformObject_ChkYRange boundary used by the level-select trace");
+        assertTrue(base.rejectsZeroDistanceTopSolidLanding(),
+                "PlatformObject_ChkYRange skips Obj9A contact at the exact surface boundary");
     }
 
-    @Test
-    public void projectileSpawnsFromParentBodyPosition() throws Exception {
+    @ParameterizedTest
+    @ValueSource(ints = {0x0070, 0x0530})
+    public void projectileSpawnsFromParentBodyPosition(int bodyY) throws Exception {
         ObjectManager objectManager = mock(ObjectManager.class);
         ObjectRenderManager objectRenderManager = mock(ObjectRenderManager.class);
         com.openggf.level.objects.ObjectServices services = mock(com.openggf.level.objects.ObjectServices.class);
@@ -184,7 +217,7 @@ public class TestTurtloidBadnikInstance {
 
         clearInvocations(objectManager);
         setIntField(base, "currentX", 0x133E);
-        setIntField(base, "currentY", 0x0530);
+        setIntField(base, "currentY", bodyY);
 
         Method fireProjectile = TurtloidBadnikInstance.class.getDeclaredMethod("fireProjectile");
         fireProjectile.setAccessible(true);
@@ -195,8 +228,34 @@ public class TestTurtloidBadnikInstance {
         ObjectInstance projectile = spawned.getValue();
         assertEquals(0x132A, projectile.getX(),
                 "Obj9A loc_37AF2 copies parent x_pos, then subtracts $14");
-        assertEquals(0x053A, projectile.getY(),
+        assertEquals(bodyY + 0xA, projectile.getY(),
                 "Obj9A loc_37AF2 copies parent y_pos, then adds $A");
+    }
+
+    @Test
+    void projectileMovesOnceBeforeUsingThePublishedVisibilityBit() {
+        var spawn = new ObjectSpawn(0x14B, 0x7A, Sonic2ObjectIds.PROJECTILE, 0x1C, 0, false, 0);
+        var shot = new BadnikProjectileInstance(spawn, BadnikProjectileInstance.ProjectileType.TURTLOID_SHOT,
+                spawn.x(), spawn.y(), -0x100, 0, false, false);
+        var services = mock(com.openggf.level.objects.ObjectServices.class);
+        var renderManager = mock(ObjectRenderManager.class);
+        when(services.renderManager()).thenReturn(renderManager);
+        shot.setServices(services);
+        assertEquals(4, shot.getOnScreenHalfWidth());
+        shot.restoreRewindState(shot.captureRewindState().withRenderFlagOnScreen(true, false));
+        shot.update(0, null);
+        assertEquals(0x14B, shot.getX());
+        shot.appendRenderCommands(List.of());
+        verify(renderManager, never()).getRenderer(Sonic2ObjectArtKeys.TURTLOID);
+        shot.update(1, null);
+        assertEquals(0x14A, shot.getX());
+        assertFalse(shot.isDestroyed());
+        shot.appendRenderCommands(List.of());
+        verify(renderManager).getRenderer(Sonic2ObjectArtKeys.TURTLOID);
+        shot.restoreRewindState(shot.captureRewindState().withRenderFlagOnScreen(true, false));
+        shot.update(2, null);
+        assertEquals(0x14A, shot.getX());
+        assertTrue(shot.isDestroyed());
     }
 
     private static TurtloidBadnikInstance createTurtloidBaseWithServices() {

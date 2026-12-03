@@ -32,6 +32,7 @@ import com.openggf.graphics.MotionPacket;
 import com.openggf.graphics.SpriteMotionInternalAccess;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.SpritePriorityLayerHook;
+import com.openggf.level.LevelControllerPoll;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
@@ -644,6 +645,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 	void clearPreparedMotionInput() { admittedMotionPlayerOne = null; }
 
 	private void publishPlayerOneSnapshot(PlayerInputState p1, PlayerInputState p2, boolean suppressInput) {
+		p2 = physicalControllerSample(p2);
 		joypadPressSnapshot = suppressInput
 				? JoypadPressSnapshot.NONE
 				: new JoypadPressSnapshot(
@@ -758,7 +760,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		int p2Logical = 0;
 		int p2ActionPressedMask = 0;
 		if (!suppressInput) {
-			PlayerInputState p2 = handler.logical().player2();
+			PlayerInputState p2 = physicalControllerSample(handler.logical().player2());
 			p2Held = p2.heldMask();
 			p2Logical = p2.pressedMask();
 			p2ActionPressedMask = p2.actionPressedMask();
@@ -1151,8 +1153,14 @@ public class SpriteManager implements PlayableSstDispatcher {
 	}
 
 	private PlayerInputState filterPlayerOne(PlayerInputState raw, GameplayInputFilter filter) {
-		return Objects.requireNonNull(filter.filter(raw),
+		return Objects.requireNonNull(filter.filter(physicalControllerSample(raw)),
 				"gameplay input filter result");
+	}
+
+	private PlayerInputState physicalControllerSample(PlayerInputState input) {
+		if (scriptedActorInputs != null || !LevelControllerPoll.isPrimed(getLevelManager())) return input;
+		return PlayerInputState.of(input.heldMask(), 0, input.actionHeldMask(), 0,
+				input.startHeld(), input.startPressed());
 	}
 
 	private void clearPublishedPlayerOne() {
@@ -2417,12 +2425,16 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// keep their existing status-tail phase.
 		boolean nativeSuperControlPhase = playable.getSuperStateController() instanceof
 				com.openggf.game.internal.NativeSuperStateBeforeAnimation;
+		com.openggf.game.internal.OrdinarySuperControl ordinarySuperControl = null;
 		if (nativeSuperControlPhase && !hurtAtTickStart && !deadAtTickStart) {
 			playable.tickInvulnerabilityDisplayTimerBeforeTouchResponse();
 			com.openggf.sprites.playable.PlayableSpriteInternalAccess.tickNativeDisplayInvincibility(playable);
 			tickDisplayPhaseTimers(playable);
             ((com.openggf.game.internal.NativeSuperStateBeforeAnimation)
                     playable.getSuperStateController()).updateNativeControlBeforeAnimation();
+		} else if (!hurtAtTickStart && !deadAtTickStart) {
+			ordinarySuperControl = com.openggf.sprites.playable.SuperStateInternalAccess
+					.advanceOrdinaryControlBeforeAnimation(playable.getSuperStateController());
 		}
 		playable.recordFollowerHistoryForTick();
 		if (levelManager != null && !hurtAtTickStart && !deadAtTickStart) {
@@ -2455,11 +2467,14 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// collision, Animate_Tails and Draw_Sprite only; allowing another touch
 		// pass lets an already-hurt sidekick trigger SPECIAL objects such as the
 		// MGZ Spiker spring while the ROM cannot.
-		if (!hurtAtTickStart && !playable.getDead() && stageObjectCollisionEnabled(playable)) {
+		// Obj02_Dead (s2.asm:41131-41137) also owns the deferred CPU fall
+		// before the marker warp, which can run with the sprite's dead flag clear.
+		boolean deferredCpuDeath = cpuController != null && cpuController.isDeferredDespawnDeadFallContinuingThisFrame();
+		if (!hurtAtTickStart && !playable.getDead() && !deferredCpuDeath && stageObjectCollisionEnabled(playable)) {
 			levelManager.applyTouchResponses(playable);
 		}
 		levelManager.applyPlaneSwitchers(playable);
-		playable.tickStatus();
+		com.openggf.sprites.playable.PlayableSpriteInternalAccess.tickStatus(playable, ordinarySuperControl);
 		playable.endOfTick();
 	}
 
@@ -2514,10 +2529,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// (0x0807 & 0x07FF = 0x0007), so getCentreY() never crossed the despawn
 		// threshold and MTZ3 trace replay diverged at frame 3719 (tails_y).
 		SidekickCpuController cpu = playable.getCpuController();
-		if (playable.isCpuControlled()
-				&& playable.getDead()
-				&& cpu != null
-				&& cpu.deadFallBypassesScreenYWrapValue()) {
+		if (playable.isCpuControlled() && cpu != null && cpu.deadFallBypassesScreenYWrapValue()) {
 			return;
 		}
 		Camera camera = com.openggf.sprites.playable.PlayableRuntimeContext.cameraOrNull(playable);

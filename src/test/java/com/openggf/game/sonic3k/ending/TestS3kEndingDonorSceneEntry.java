@@ -92,7 +92,11 @@ class TestS3kEndingDonorSceneEntry {
         }
         assertEquals(needsTransformation,transformed,"native Tails Chaos-only reunion omits transformation");
         assertTrue(state.ending().postCreditsStarted(),"donor reunion stalled at native routine"+owner.routine());
-        assertTrue(replayed);assertEquals(needsTransformation?50:0,f.sprite().getRingCount(),"native silent reunion ring write");
+        // loc_5E39E (sonic3k.asm:124549-124553) writes 50 rings as it installs the powered form.
+        // SonicKnux_SuperHyper (sonic3k.asm:23615-23652) then drains one ring per 61 ticks
+        // (Super_frame_count reloads to 60) before the reunion hands over to the credits.
+        int reunionRings=!needsTransformation?0:character.equals("tails")?50:49;
+        assertTrue(replayed);assertEquals(reunionRings,f.sprite().getRingCount(),"native reunion ring write and drain");
         registry.restore(before);
         assertSame(ordinaryController,f.sprite().getSuperStateController(),"restore the pre-entry controller binding");
         assertSame(ordinaryRenderer,f.sprite().getSpriteRenderer(),"restore the pre-entry donor artwork");

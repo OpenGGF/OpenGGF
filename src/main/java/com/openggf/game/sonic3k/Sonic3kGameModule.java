@@ -638,13 +638,24 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     private static final com.openggf.game.internal.GlideLandingDustPolicy GLIDE_LANDING_DUST =
             new com.openggf.game.internal.GlideLandingDustPolicy(false);
 
+    // Player_HitCeiling (sonic3k.asm:24211-24240) and loc_154C4
+    // (sonic3k.asm:29007-29036) divert leftward checks at a depth of $14 or greater.
+    private static final com.openggf.game.internal.LeftwardAirCeilingPolicy LEFTWARD_AIR_CEILING =
+            new com.openggf.game.internal.LeftwardAirCeilingPolicy(0x14);
+
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.internal.StoredOrderObjectLayout.class)
+            return type.cast(com.openggf.game.internal.StoredOrderObjectLayout.ROM);
+        if (type == com.openggf.game.internal.LeftwardAirCeilingPolicy.class)
+            return type.cast(LEFTWARD_AIR_CEILING);
         if (type == LevelDebugPlacementProvider.class && lockedOnDebugCatalogue) {
             return type.cast(levelDebugPlacement);
         }
         if (type == TitleAttractDemo.class) return type.cast(attractProgram());
+        if (type == com.openggf.game.internal.DyingSolidPushPolicy.class)
+            return type.cast(com.openggf.game.internal.DyingSolidPushPolicy.CHECK_FULL_SOLID_BOUNDS);
         // HUD_AddToScore (sonic3k.asm:17681-17701) checks the capped score.
         // loc_5C48A (sonic3k.asm:122965-122979) resets the threshold on Continue.
         if (type == com.openggf.game.internal.ScoreAdditionPolicy.class)
