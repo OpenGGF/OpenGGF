@@ -1694,3 +1694,14 @@ signal at `loc_55888` (sonic3k.asm:113545-113555). The boss waits for it at
 the redraw, controller admission, and the background threshold. The
 scope is the foreground event and its launch timing. Native row pixels,
 wider viewports, and full-route presentation remain open.
+
+### Ship propeller art — 2026-12-03
+
+The foreground hands off at `loc_54F2A` (sonic3k.asm:112638-112643)
+after trying to allocate the controller and the two propeller objects.
+It submits `ArtKosM_MHZShipPropeller` from `$159F10` to VRAM `$A000`
+before activating the ship foreground. `TestSonic3kMHZEvents` checks
+physical and logical queue admission on the last redraw pass and its
+one-shot lifetime. The strict MHZ9 replay verifies the recorded work
+identity through the Flying Battery handoff. Native presentation
+and broader route coverage remain open.
