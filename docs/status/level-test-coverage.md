@@ -37,6 +37,23 @@ checks intermediate state, propeller art admission, and the launch gate. ZoneSli
 later comparison frontiers. The wider route and presentation obligations
 remain open.
 
+The Mushroom Hill [signpost dispatch](../architecture/validation/levels/s3k-mhz-act1.md#miniboss-signpost-results-dispatch--2026-12-03)
+has a focused defeat-to-results witness covering the landed countdown and
+the grounded victory pose on allocation. ZoneSlice covers the signed Tails
+lock and results art on the following object passes.
+
+The [Mushroom Hill Act 2 arena art checks](../architecture/validation/levels/s3k-mhz-act2.md#arena-pillar-and-spike-art--2026-12-02)
+cover the two camera-gated KosM submissions for each native player mode and
+the resident Pillar pattern upload. The
+[arena layout and pollen check](../architecture/validation/levels/s3k-mhz-act2.md#arena-layout-and-pollen-retirement--2026-12-03)
+covers the removed foreground row, layout rewind, and the results slot after
+pollen retirement.
+
+The Mushroom Hill [Act 1 jump](../architecture/validation/levels/s3k-mhz-act1.md#mushmeanie-terminal-animation--2026-12-02)
+and [Act 2 relaunch](../architecture/validation/levels/s3k-mhz-act2.md#mushmeanie-relaunch--2026-12-02)
+checks cover Mushmeanie's terminal animation and shell rewind. Both r7
+Knuckles traces advance. Their later combat and entry mismatches remain open.
+
 Launch Base Act 2 has focused checks for [linked boss platform carry](../architecture/validation/levels/s3k-lbz-act2.md#bobbing-boss-platform-carry-2026-12-01)
 and [spike-ball launch and finale rewind](../architecture/validation/levels/s3k-lbz-act2.md#spike-ball-launch-and-finale-rewind-2026-12-01).
 

@@ -137358,3 +137358,19 @@ cases passed with zero skips. The chain itself stops at load six phase
 10 at BK2 57004, where the engine batches Obj34 while the ROM dispatches
 each title slot separately. This checkpoint delivers the verified
 ordinary handoff alone.
+### 2026-12-03 — MHZ1 signpost countdown and results dispatch
+
+The ZoneSlice signpost lands at f12781 in slot 17. `loc_838AA`
+(sonic3k.asm:176282-176285) sets `$40`. Java had shortened the countdown
+to `$3F`, locking Tails one pass before he could publish delayed Down.
+At f12846 `loc_13EB8` (sonic3k.asm:26824-26826) writes `$0200` before
+`loc_838D6` (sonic3k.asm:176303-176312) sets the signed lock. Tails retains
+that input through f12848.
+
+`Obj_EndSignResults` (sonic3k.asm:176326-176334) applies Sonic's victory pose
+and allocates the results object at f12847. Its slot 5 is behind the
+signpost in `Process_Sprites` (sonic3k.asm:36005-36034), so
+`Obj_LevelResultsInit` (sonic3k.asm:62557-62571) first runs at f12848.
+Restoring the full timer and the grounded results dispatch removes the
+three input differences with no additions across 28,004 compared rows.
+The slice next differs at f16759 in Tails' animation.

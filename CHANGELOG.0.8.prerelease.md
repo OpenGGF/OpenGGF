@@ -208,6 +208,8 @@ under the matching area heading; see the
   Tree chips initialize on their birth pass and can hit players after their
   first movement pass.
   The defeated miniboss keeps its object slot for the signpost controller.
+  The signpost keeps its full landing countdown and applies the grounded
+  victory pose when it allocates the results object.
   The Act 2 handoff rebases the players and camera during the results frame
   and holds the arena's vertical bounds until the carried title card finishes.
 
