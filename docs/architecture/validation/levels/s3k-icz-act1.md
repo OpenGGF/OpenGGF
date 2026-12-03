@@ -915,3 +915,20 @@ checks the zero-velocity pass and the first stopped pass. `loc_8AE62`
 sign. `loc_8AEA0` (sonic3k.asm:189140-189161) keeps the body and its solid
 children active after the slide. The Sonic+Tails segment checks that
 Sonic stays on the lower child through the stop.
+
+## Miniboss camera target timing (2026-12-02)
+
+`TestS3kIczMinibossObject#secondDispatchLocksArenaAndMinibossMusicStartsAfterFadeGate`
+checks that the first object pass preserves the live vertical camera target.
+`sub_85D6A` (sonic3k.asm:180647-180664) stores the destination rectangle.
+`loc_85CF2` (sonic3k.asm:180603-180607) first publishes the target on the
+eligible gate pass. The standalone segment checks the first step of the
+camera easing as Sonic enters the upper arena.
+
+`TestS3kIczMinibossObject#arenaEasingPublishesLiveBottomBoundForNextTailsDispatch`
+checks that the sidekick receives the updated live limit during the
+camera phase. `Do_ResizeEvents` (sonic3k.asm:38806-38835) eases the live
+limit after the object pass. `Tails_Check_Screen_Boundaries`
+(sonic3k.asm:28447-28474) reads that limit on the following pass. The
+zone slice checks Tails' death and marker warp near the upper arena as
+the limit closes in.

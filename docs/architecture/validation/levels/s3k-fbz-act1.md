@@ -853,3 +853,12 @@ checks a rolling Tails entering the vertical cage from the air.
 the cage reads the standing radius for its orbit. The cage uses the same
 vertical speed to set ground speed. The Sonic+Tails segment observes
 this capture immediately before Tails leaves the camera's active area.
+
+## Wall checks after Tails despawns from a cage (2026-12-02)
+
+`TestSidekickCpuDespawnParity#s3kDespawnMarkerReturnsToCatchUpFlightRoutine`
+starts Tails with the vertical cage's wall-check suppression active.
+`sub_13ECA` (sonic3k.asm:26840-26849) replaces the object-control byte,
+clearing its wall-check bit while keeping the native position fractions,
+velocity and animation. The standalone segment checks a ground-wall
+contact after the marker and return to ordinary movement.

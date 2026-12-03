@@ -3668,6 +3668,9 @@ public class SidekickCpuController {
         if (s3kCatchUpMarker) {
             flightTimer = 0;
             sidekick.setDoubleJumpFlag(0);
+            // sub_13ECA (sonic3k.asm:26840-26849) overwrites object_control
+            // with $81, clearing the previous controller's bit-6 wall gate.
+            sidekick.setSuppressGroundWallCollision(false);
         }
         normalFrameCount = 0;
         sidekick.setHurt(false);

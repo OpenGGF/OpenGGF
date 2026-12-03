@@ -3,11 +3,13 @@ package com.openggf.game.sonic3k;
 import com.openggf.game.AbstractLevelEventManager;
 import com.openggf.game.CheckpointRuntimeStateProvider;
 import com.openggf.game.GameServices;
+import com.openggf.game.GameStateManager;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.internal.CameraMinimumYPolicy;
 import com.openggf.game.rewind.schema.ZoneEventSchemaSidecar;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
@@ -918,6 +920,15 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
                 && state.isLbz1KnucklesBoundaryPublishPending();
         boolean fbzPublishPending = fbzEvents != null
                 && fbzEvents.consumeSidekickBoundsPublishAfterCameraEasing();
+        if (currentZone == Sonic3kZoneIds.ZONE_ICZ && camera != null && camera.isMaxYChanging()) {
+            GameStateManager gameState = GameServices.gameStateOrNull();
+            if (gameState != null && gameState.getCurrentBossId() == Sonic3kObjectIds.ICZ_MINIBOSS) {
+                // Do_ResizeEvents (sonic3k.asm:38806-38835) eases the gate's live
+                // limit after sprites. Tails_Check_Screen_Boundaries reads that
+                // new word on its next dispatch (sonic3k.asm:28447-28474).
+                syncSidekickBoundsToCamera();
+            }
+        }
         if (!cnzPublishPending && !lbzPublishPending && !fbzPublishPending) {
             return;
         }
