@@ -135114,3 +135114,37 @@ bit, to row 8249, Tails's animation $05/$13. Groups fall from 367 to
 HPZ222 comparison reports and all 61 S3K keep-green tests. The focused
 witness exercises an established flat-lava ride at the start of the
 results pose and verifies both standing flags and the unchanged Y.
+
+## 2026-12-03 — Hyper screen attack visibility in canonical HPZ
+
+`HyperAttackTouchResponse` walks the completed collision-response list
+and reads each entry's collision byte. `HyperTouch_ChkValue` then tests
+bit 7 of `render_flags` before selecting a collision category
+(sonic3k.asm:21347-21384). The special response sets the native P2
+animation and airborne bit (sonic3k.asm:21437-21447).
+
+At raw HPZ row 6410, the original movie in BizHawk executes
+`HyperTouch_ChkValue` at $1050C on the launched orb at ($1749,$0355).
+Its collision byte is $C6 and its render byte is $04. The ROM branches
+to $10524, and Tails stays grounded with Y speed $0000 through his
+movement pass. The engine admitted the orb through the ordinary touch
+gate and set Tails airborne before his update. The powered attack now
+uses the visibility bit published by the completed sprite pass.
+The focused test keeps the target in the ordinary touch range and
+checks that a clear render bit excludes it from the powered attack.
+
+On the paired runs from `5b50ed97d3`, the replay keeps its full
+comparison gate at 7,474 compared frames out of 7,638 raw rows. The
+first mismatch moves from row 6410, Tails's Y speed $0000/$0038, to
+row 7252, Sonic's Y $005B/$005A. The change removes 1,492 mismatched
+frame-and-field pairs and adds zero. The remaining 18 groups are
+down from 143.
+
+The queued Java 25 run used `maven_queue.py -Dmse=off
+-Ptrace-replay-r7 -Dtest=… test -B` with exact selectors for
+`TestPoweredScreenAttack`, `TestTouchResponseManager`, the cross-game
+Super-form checks, the four S3K keep-green classes, and seven replays.
+It ran 272 tests with zero skips or execution errors. Canonical HPZ and
+solo Tails HPZ22 are the two remaining assertions. Solo Tails HPZ22
+still starts at row 8249 with 353 groups. Sonic and Tails HPZ22, S1
+Green Hill, S2 Emerald Hill, and KiS2 Mystic Cave 1 and 2 remain green.

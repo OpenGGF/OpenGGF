@@ -227,7 +227,8 @@ under the matching area heading; see the
 - **Sonic 3 & Knuckles invisible blocks** keep the original push response
   when a grounded player slips sideways from under an edge.
 
-- **Hyper attacks** preserve a defeated enemy's contact until its explosion
+- **Hyper attacks** affect objects marked visible by the previous sprite
+  pass. They preserve a defeated enemy's contact until its explosion
   initializes, allowing the original rebound when Sonic also touches it.
 
 - **Pachinko orbs** leave the board's active object slots when the camera
