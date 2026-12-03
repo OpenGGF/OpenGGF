@@ -137170,3 +137170,25 @@ row in DEZ1 and skip its gameplay comparison. The parent counts one
 structural-only unmatched Kos completion on that row. The flight fix
 allows the matching prepared module to complete, so the extra error
 entry disappears. Native DEZ2 starts later, at f15359.
+
+## 2026-12-03 — Death Egg Chainspike children and Flicky targeting
+
+The Chainspike body occupies slot 8 at f12644 and creates all four children
+in their native slots at f12645. At f13047, the manager removed the left child
+when its X reached $2FFB, although the body was still live. `loc_91D52` and `loc_91E72`
+(sonic3k.asm:199351-199356,199454-199462) use the parent-status checks in
+`Child_DrawTouch_Sprite` and `Child_AddToTouchList` (178144-178163).
+The children's lifetime now follows those owner checks.
+
+Broken monitor shells leave the response list when `Obj_MonitorAnimate`
+(sonic3k.asm:40548-40556) takes over. `loc_2D5B6` (62051-62053) publishes
+the bonus stars with their live orbit position. Flickies use the previous
+`Render_Sprites` result for those stars and retain the sampled destination
+on the pass `Obj_SuperTailsBirds_GetDestination` (35182-35203) releases it.
+
+With L1's `68090462c9` and L7's `97172c7432` in the composition,
+`TestS3kTailsFullChainSszSegmentTraceReplay` moves from f15004 mapping
+$AD/$B1 to f17056 Y $0380/$0381. The all-fields gate is 23,249 recorded
+rows. The earlier 16 structural unmatched-completion entries occur during
+the Slot Machine load and clear as the engine enters the correct load.
+The gameplay comparison coverage is unchanged.
