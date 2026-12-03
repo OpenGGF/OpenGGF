@@ -136269,3 +136269,28 @@ and MHZ6 frontiers. MHZ5 remains green. Redraw controls in AIZ, HCZ,
 FBZ, ICZ, LBZ, SOZ, LRZ, SSZ, DEZ, DDZ and the ending, both guards, and
 all four S3K keep-green classes pass. There are zero execution errors,
 skips or comparator warnings.
+
+### 2026-12-03 — MHZ9 ship propeller queue
+
+On the last foreground redraw pass, `loc_54F2A`
+(sonic3k.asm:112638-112643) queues `ArtKosM_MHZShipPropeller` from
+`$159F10` to VRAM `$A000` before activating the ship foreground.
+The verified archive produces the native direct and module
+fingerprints at f6134 and f6135. The next direct request at f7052
+then receives ordinal 872.
+
+The matched standalone MHZ9 replay advances from f7052 to green
+with the same 7,192 planned rows and complete comparison gate.
+It removes 20 field/row differences and adds none. The reported
+comparison count falls from 7,033 to 7,018 because the 15 rows that
+only contained unmatched timing diagnostics no longer have those
+diagnostics. ZoneSlice removes 24 queue pairs at f27095–f27098
+and adds seven at the already-red f27094, where its foreground is
+one pass ahead. Its first mismatch and row count stay the same.
+
+The focused Java 25 Maven gate passes 411 of 413 checks, including
+MHZ5, MHZ9, all four S3K keep-green classes, both structural guards
+and the physical queue tests. The remaining strict assertions are
+ZoneSlice at f12846 and MHZ6 at f4454. There are no execution errors,
+skips or comparator warnings. The ZoneSlice comparison uses L12's
+published `d001ceef59` clock prerequisite.

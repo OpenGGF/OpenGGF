@@ -33,7 +33,7 @@ The Mushroom Hill [miniboss seed](../architecture/validation/levels/s3k-mhz-act1
 and [ship escape](../architecture/validation/levels/s3k-mhz-act2.md#ship-escape-facing--2026-12-03)
 have focused first-dispatch and rewind checks. The
 [ship redraw](../architecture/validation/levels/s3k-mhz-act2.md#ship-foreground-redraw--2026-12-03)
-checks intermediate state and the launch gate. ZoneSlice and MHZ9 reach
+checks intermediate state, propeller art admission, and the launch gate. ZoneSlice and MHZ9 reach
 later comparison frontiers. The wider route and presentation obligations
 remain open.
 

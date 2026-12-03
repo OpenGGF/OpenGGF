@@ -1263,11 +1263,26 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
     private void completeAct2ShipSetup() {
         loadPalette(ACT2_SHIP_PALETTE_LINE, Sonic3kConstants.PAL_MHZ2_SHIP_ADDR);
         spawnShipSequenceObjects();
+        queueShipPropellerArt();
         shipHIntActive = true;
         shipHIntCounter = ACT2_SHIP_H_INT_COUNTER;
         shipSecondaryBgCameraXFixed = ACT2_SHIP_SECONDARY_BG_X_FIXED;
         shipEffectiveBgY = ACT2_SHIP_SECONDARY_BG_Y;
         eventRoutine = ACT2_SHIP_ACTIVE_ROUTINE;
+    }
+
+    private void queueShipPropellerArt() {
+        // loc_54F2A (sonic3k.asm:112638-112643) submits the physical archive
+        // after the allocation attempts and before the ship foreground activates.
+        try {
+            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(objectServices(),
+                    Sonic3kConstants.ART_KOSM_MHZ_SHIP_PROPELLER_ADDR,
+                    Sonic3kConstants.ARTTILE_MHZ_SHIP_PROPELLER * Pattern.PATTERN_SIZE_IN_ROM)) {
+                throw new IllegalStateException("MHZ ship propeller art was rejected");
+            }
+        } catch (IOException ex) {
+            throw new IllegalStateException("Unable to submit MHZ ship propeller art", ex);
+        }
     }
 
     private void spawnShipSequenceObjects() {

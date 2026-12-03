@@ -1803,6 +1803,9 @@ class TestSonic3kMHZEvents {
 
         Sonic3kMHZEvents events = getMhzEvents();
         var manager = (Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider();
+        var art = S3kRuntimeArtCoordinator.current();
+        var queue = GameServices.level().getObjectManager().getObjectServices().kosinskiModuleQueue();
+        int propellerSource = 0x159F10;
         events.setShipTransitionFlag(true);
 
         for (int pass = 1; pass <= 5; pass++) {
@@ -1811,6 +1814,9 @@ class TestSonic3kMHZEvents {
             assertEquals(0x0C, events.getEventRoutine());
             assertEquals(0x0320 - pass * 0x20, events.getShipRedrawPosition());
             assertEquals(10 - pass * 2, events.getShipRedrawRowCount());
+            assertTrue(queue.queuedArchives().stream()
+                    .noneMatch(archive -> archive.archiveAddress() == propellerSource));
+            assertFalse(pendingModuleSources(art).contains(propellerSource));
             assertFalse(events.isShipHIntActive(), "zero rows still requires the last redraw dispatch");
             assertFalse(GameServices.level().getObjectManager().getActiveObjects().stream()
                     .anyMatch(MhzShipSequenceControllerInstance.class::isInstance));
@@ -1825,6 +1831,12 @@ class TestSonic3kMHZEvents {
 
         events.update(1, 6);
 
+        var propellerArchives = queue.queuedArchives().stream()
+                .filter(archive -> archive.archiveAddress() == propellerSource)
+                .toList();
+        assertEquals(1, propellerArchives.size());
+        assertEquals(0xA000, propellerArchives.getFirst().destinationVramBytes());
+        assertEquals(1, pendingModuleSources(art).stream().filter(source -> source == propellerSource).count());
         assertEquals(0x10, events.getEventRoutine());
         assertEquals(0x0270, events.getShipRedrawPosition());
         assertEquals(-1, events.getShipRedrawRowCount());
@@ -1836,6 +1848,11 @@ class TestSonic3kMHZEvents {
                 GameServices.level().getCurrentLevel().getPalette(1),
                 GameServices.rom().getRom().readBytes(Sonic3kConstants.PAL_MHZ2_SHIP_ADDR, 32),
                 0);
+
+        events.update(1, 7);
+        assertEquals(1, queue.queuedArchives().stream()
+                        .filter(archive -> archive.archiveAddress() == propellerSource).count(),
+                "The active foreground must not submit the propeller archive again");
     }
 
     private static void startShipSequence(Sonic3kMHZEvents events) {
