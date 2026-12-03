@@ -4595,6 +4595,24 @@ public class TestPlayableSpriteMovement {
         }
 
         @Test
+        public void s3kLeftwardAirborneFlipUsesTheSignedTubeType() throws Exception {
+                setGameRulesForTest(GameRules.SONIC_3K);
+                mockSprite.setFlipType(0x80);
+                mockSprite.setFlipTurned(false);
+                mockSprite.setFlipAngle(0xA8);
+                mockSprite.setFlipSpeed(4);
+                mockSprite.setGSpeed((short) -0x03A4);
+
+                Method method = PlayableSpriteMovement.class.getDeclaredMethod("advanceAirborneFlipAngle");
+                method.setAccessible(true);
+                method.invoke(manager);
+                method.invoke(manager);
+
+                assertEquals(0xB0, mockSprite.getFlipAngle(),
+                                "Player_JumpLeftFlip branches forward for negative flip_type");
+        }
+
+        @Test
         public void testS3kRollStopAnimationChangeRetainsPushing() throws Exception {
                 setGameRulesForTest(GameRules.SONIC_3K);
                 mockSprite.setAnimationProfile(new ScriptedVelocityAnimationProfile()

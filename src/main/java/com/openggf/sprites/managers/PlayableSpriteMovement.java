@@ -1461,7 +1461,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	 * have it advanced by the later animation pass.
 	 */
 	private void advanceAirborneFlipAngle() {
-		advanceAirborneFlipAngle(sprite, sprite.isFlipTurned());
+		// Player_JumpLeftFlip (sonic3k.asm:24049-24058) advances the angle
+		// for negative flip_type, even when inertia is leftward.
+		boolean forward = sprite.isFlipTurned() || (sprite.getFlipType() & 0x80) != 0;
+		advanceAirborneFlipAngle(sprite, forward);
 	}
 
 	static void advanceAirborneFlipAngle(AbstractPlayableSprite sprite, boolean forwardWhileMovingLeft) {
