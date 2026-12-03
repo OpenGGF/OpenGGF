@@ -762,6 +762,28 @@ class TestAudioSourcePublicationContract {
         assertFalse(guard());
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void donorMusicTimelineUsesBaseOverridePolicy(boolean baseDefers) {
+        var defer = GameAudioProfile.MusicDuringOverridePolicy.DEFER_UNTIL_RESTORE;
+        var replace = GameAudioProfile.MusicDuringOverridePolicy.REPLACE_IMMEDIATELY;
+        Profile host = new Profile("host");
+        host.musicDuringOverride = baseDefers ? defer : replace;
+        install(host);
+        Profile donor = new Profile("donor");
+        donor.musicDuringOverride = baseDefers ? replace : defer;
+        var loader = new AudioTestFixtures.StubSmpsLoader();
+        loader.musicResults.put(0x81, new AudioTestFixtures.StubSmpsData("donor song"));
+        audio.registerDonorLoader("donor", loader, EMPTY_DAC, Profile.CONFIG, donor);
+
+        audio.beginCommandTimelineFrame(12);
+        audio.playDonorMusic("donor", 0x81);
+
+        assertEquals(new AudioCommand.PlayMusic(0x81, AudioCommand.MusicRoute.DONOR_SMPS,
+                false, "donor", host.musicDuringOverride),
+                audio.commandTimeline().entries().getLast().command());
+    }
+
     @Test
     void standaloneConstructionPublishesGenerationOneWithoutRomOrLoader() {
         Profile profile = new Profile("standalone");
@@ -877,10 +899,12 @@ class TestAudioSourcePublicationContract {
         static final SmpsSequencerConfig CONFIG = new SmpsSequencerConfig.Builder().build();
         final SmpsLoader loader = new AudioTestFixtures.StubSmpsLoader();
         final String game;
+        MusicDuringOverridePolicy musicDuringOverride = MusicDuringOverridePolicy.REPLACE_IMMEDIATELY;
         Runnable onCreate = () -> { };
         Runnable onConfig = () -> { };
         Profile(String game) { super(null); this.game = game; }
         @Override public String presentationGameId() { return game; }
+        @Override public MusicDuringOverridePolicy getMusicDuringOverridePolicy() { return musicDuringOverride; }
         @Override public SmpsLoader createSmpsLoader(Rom rom) { onCreate.run(); return loader; }
         @Override public SmpsSequencerConfig getSequencerConfig() { onConfig.run(); return CONFIG; }
     }
