@@ -475,6 +475,10 @@ under the matching area heading; see the
   cartridge fuse before releasing riders, and its fragments initialize
   collision before their first movement dispatch.
   crosses the screen edge. Fireworm spawners wait for their wider placeholder
+  when its wider waiting sprite reaches the screen edge. The cloud takes a
+  slot after the body, and its puffs take slots after the cloud. Fireball
+  launchers can fire when their sprite still crosses the screen edge.
+  Fireworm spawners wait for their wider placeholder
   to reach the screen before initializing. Their heads start moving on the
   dispatch after setting their initial direction. Iwamodoki stays solid
   for the full cartridge fuse before releasing riders. Its explosion keeps
