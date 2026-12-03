@@ -344,6 +344,9 @@ under the matching area heading; see the
   Super Tails' Flickies use their reserved slots and select targets from the
   current object pass before moving.
 
+- **Super Tails:** The attack Flickies queue their cartridge art before they
+  become active, preserving later art loads across a level restart.
+
 - **Lava Reef's collapsing slabs** preserve existing riders on the pass that
   starts the collapse, release the spawn for reuse, and play the collapse sound
   once. They resume catching players on the following pass. The rock crusher
