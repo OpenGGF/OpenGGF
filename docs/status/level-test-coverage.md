@@ -330,6 +330,10 @@ including the component movement and rewind witnesses.
 The [Lava Reef falling spike record](../architecture/validation/levels/s3k-lrz-act1.md#falling-spike-landing-width)
 covers the separate solid and landing widths and the Sonic + Tails edge landing.
 
+The [Lava Reef rock contact record](../architecture/validation/levels/s3k-lrz-act1.md#offscreen-sidekick-rock-contact)
+covers Tails's retained push during an offscreen skip and its release on a
+visible solid miss.
+
 LRZ1 slab and crusher maintenance (2026-12-01): the
 [Act 1 matrix](../architecture/validation/levels/s3k-lrz-act1.md#collapsing-slab-and-crusher-cleanup-2026-12-01)
 records the collapse-pass rider, final release and crusher art submission
