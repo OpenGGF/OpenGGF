@@ -117,7 +117,7 @@ ui:
 | `SCREEN_HEIGHT` | `display` / `debug.window.height` | int | `448` | Actual window height in OS pixels. |
 | `SCALE` | `debug.window.scale` | double | `1.0` | **DEPRECATED** additional rendering scale factor. |
 | `FPS` | `display.fps` | AUTO or int | `AUTO` | Window rendering limit beside Interpolation in Display → Picture, applied immediately. `AUTO` (case-insensitive) follows the advertised display refresh, or the region rate if unknown. Numeric values are bounded to 1–1,000,000,000. Simulation and audio use 60 Hz NTSC or 50 Hz PAL independently of this value. VSync and rendering cost can limit actual presentation. |
-| `DISPLAY_INTERPOLATION` | `display.interpolation` | boolean | `false` | Render-only motion interpolation. Smooths pictures above the region rate with the default Auto rendering limit; adds up to one tick of visual latency. Recordings and screenshots stay exact. Applied immediately. |
+| `DISPLAY_INTERPOLATION` | `display.interpolation` | boolean | `false` | Render-only motion interpolation. Smooths motion above the region rate with the default Auto rendering limit. Also smooths level gameplay at fractional Game Speed settings, including at the region rate and under vsync. Adds up to one native tick of visual latency (about 67 ms at 25% in NTSC). Live recordings and screenshots stay exact. Applied immediately. |
 | `DISPLAY_PACING` | `display.pacing` | enum | `AUTO` | Live window cadence, applied immediately. `AUTO` locks region services to the display when its advertised refresh is within 1 Hz of a whole multiple of the region rate, `display.fps` is at least the region rate and the speaker is rate-regulated; a two-second probe must confirm that swaps block at that rate within 0.2%. Locked play runs at the measured display speed (59.94 Hz is 0.1% slow) and falls back to `EXACT` on repeated missed vblanks, non-blocking swaps or an out-of-band rate. `EXACT` keeps services on host time at nominal speed on any display. Tick-indexed gameplay, recordings, captures and traces are identical in both modes. |
 | `LOAD_TIME_SIMULATION` | `gameplay.loadTimeSimulation` | enum | `FAST` | Normal-play ROM-load timing: `NONE` completes as soon as production preparation allows; `PROFILED` uses the generator-owned measured profile data; `FAST` (default) uses the hand-tuned copy of that data (`load-time-profiles/s3k-fast-v1.json`, which also carries the S3K title-screen Sonic frame decodes taken from the original hardware capture), and warns then behaves as `NONE` for a game without a FAST manifest; `REALISTIC` is a retained reserved alias that warns when the profile is resolved and returns `PROFILED`. Sonic CD has its own pair, `load-time-profiles/soniccd-v1.json` (generator-owned, `tools/soniccd/load_time_manifest.py`, measured on the emulator) and `soniccd-fast-v1.json` (the copy FAST reads): `FAST` and `PROFILED` start each stage's `levelVIntCounter` from the measured V-INTs of its load and delay the three video streams' first sector by the measured read (16 V-ints after the request); `NONE` keeps the counter at 0 and the video's fixed 20-V-int seek. These are estimates from emulator timing; a real disc varies read to read. S1/S2 resolve through their default module factory to the supplied immediate profile; their ROM-derived PLC and dynamic-art/DPLC lifecycles remain game-owned and are not retimed by this setting. Trace replay uses its recorded hardware-timing policy and does not consume this setting; queue-state trace diagnostics are comparison-only and never alter this configuration. |
 | `CONFIG_PRESERVE_EXPLICIT_DEFAULTS` | `config.preserveExplicitDefaults` | bool | `false` | Developer override: retain explicitly listed recognized settings, including values equal to defaults, when converting an older full configuration to sparse format. |
@@ -355,7 +355,7 @@ set, and classifies skips with
 | Key | YAML path | Type | Default | Description |
 |-----|-----------|------|---------|-------------|
 | `CROSS_GAME_FEATURES_ENABLED` | `crossGame.enabled` | bool | `false` | Enable cross-game feature donation. When `false`, each game uses only its own native frontend and gameplay assets. |
-| `CROSS_GAME_SOURCE` | `crossGame.source` | string | `"s2"` | Donor game for cross-game features. Supports `"s1"`, `"s2"` and `"s3k"`; CD can host these cartridge donors. |
+| `CROSS_GAME_SOURCE` | `crossGame.source` | string | `"s2"` | Donor game for cross-game features. Supports `"s1"`, `"s2"`, `"s3k"` and `"scd"`. The donor needs its own configured media. Sonic CD uses `roms.soniccd`. |
 | `CROSS_GAME_S1_DATA_SELECT_IMAGE_GEN_OVERRIDE` | `debug.crossGame.s1DataSelectImageGenOverride` | bool | `false` | Force regeneration of the runtime Sonic 1 donated Data Select screenshot cache on the next eligible boot. |
 | `CROSS_GAME_S2_DATA_SELECT_IMAGE_GEN_OVERRIDE` | `debug.crossGame.s2DataSelectImageGenOverride` | bool | `false` | Force regeneration of the runtime Sonic 2 donated Data Select screenshot cache on the next eligible boot. |
 
@@ -557,7 +557,7 @@ profile overrides and skip profile application.
 `crossGameSource: "off"` disables donation for that game launch and restores the built-in
 `crossGame.source` default in the session overlay so the donor choice cannot leak from a
 previous launch. Game Setup labels this key **Borrow from**. When `crossGameSource`
-is `"s3k"`, Game Setup shows the team as chosen on the save screen instead of the
+is `"s3k"` in a cartridge launch, Game Setup shows the team as chosen on the save screen instead of the
 `mainCharacter` and `sidekick` rows, because the donated S3K Data Select screen owns
 team selection. When character rows are shown, their options follow the active donor:
 Sonic is always available, Tails requires Sonic 2 or Sonic 3&K data, and Knuckles
@@ -609,7 +609,7 @@ Allowed launch profile enums:
 
 | Field | Values |
 |-------|--------|
-| `crossGameSource` | `"off"`, `"s1"`, `"s2"`, `"s3k"`; the launched game cannot donate to itself and is clamped to `"off"` when hand-edited. |
+| `crossGameSource` | `"off"`, `"s1"`, `"s2"`, `"s3k"`, `"scd"`; the launched game cannot donate to itself and is clamped to `"off"` when hand-edited. |
 | `aspect` | `"global"`, `"NATIVE_4_3"`, `"WIDE_16_10"`, `"WIDE_16_9"`, `"ULTRA_21_9"`, `"SUPER_32_9"` |
 | `mainCharacter` | `"sonic"`, `"tails"`, `"knuckles"`; selectable values are donor-gated. |
 | `sidekick` | `"none"`, `"sonic"`, `"tails"`, `"knuckles"`; selectable values are donor-gated. |

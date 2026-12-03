@@ -41,7 +41,7 @@ final class FbzS1DonationUpperLoopAssist {
         Decision decision = resolve(
                 runtime.s1DonationUpperLoopAssistState(),
                 CrossGameFeatureProvider.isActive(),
-                rules.playerCapability().spindashEnabled(),
+                rules.playerCapability().spindashEnabled() || rules.playerCapability().timedChargeMoves(),
                 player.getCentreX() & 0xFFFF, player.getCentreY() & 0xFFFF,
                 player.getAir(), player.isLeftPressed(), currentSpeed);
         if (decision.nextState() != runtime.s1DonationUpperLoopAssistState()) {

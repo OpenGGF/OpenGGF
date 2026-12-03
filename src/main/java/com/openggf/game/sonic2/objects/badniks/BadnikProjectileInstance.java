@@ -1,10 +1,12 @@
 package com.openggf.game.sonic2.objects.badniks;
 
-import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
+import com.openggf.game.sonic2.objects.Obj98ProjectileLifetime;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
@@ -51,6 +53,7 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
     private static final int COLLISION_SIZE_ASTERON_SPIKE = 0x18; // From ObjA4_SubObjData2: collision_flags=$98
     private static final int COLLISION_SIZE_NEBULA_BOMB = 0x0B; // From Obj99_SubObjData: collision_flags=$8B
     private static final int COLLISION_SIZE_CLUCKER_SHOT = 0x18; // From ObjAD_SubObjData3: collision_flags=$98
+    private static final int TURTLOID_SHOT_INITIAL_MAPPING = 6;
     private static final int[] AQUIS_BULLET_FRAMES = {5, 6, 7, 6};
     private static final int GRAVITY_COCONUT = 0x20; // Obj98_CoconutFall
     private static final int GRAVITY_SPINY_SPIKE = 0x20; // From disassembly +$20 per frame
@@ -140,6 +143,8 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
                 // Obj9A_SubObjData2: collision_flags=$98 -> HURT (0x80) + size 0x18
                 this.gravity = 0;
                 this.collisionSizeIndex = COLLISION_SIZE_STINGER; // 0x18
+                this.animFrame = TURTLOID_SHOT_INITIAL_MAPPING;
+                this.loadSubObjectInitPending = true;
             }
             case NEBULA_BOMB -> {
                 // Obj99_SubObjData: collision_flags=$8B -> HURT (0x80) + size 0x0B
@@ -153,6 +158,9 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
                 this.gravity = 0;
                 this.collisionSizeIndex = COLLISION_SIZE_CLUCKER_SHOT;
             }
+        }
+        if (obj98Width() != 0 && !loadSubObjectInitPending) {
+            Obj98ProjectileLifetime.initializeVisibility(this);
         }
     }
 
@@ -215,11 +223,12 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if (loadSubObjectInitPending) {
             loadSubObjectInitPending = false;
+            Obj98ProjectileLifetime.initializeVisibility(this);
             return;
         }
-        boolean usesRomRangeUnload = type == ProjectileType.BUZZER_STINGER
-                || type == ProjectileType.OCTUS_BULLET
-                || type == ProjectileType.AQUIS_BULLET;
+        if (obj98Width() != 0 && !Obj98ProjectileLifetime.survivesObjectPass(this)) {
+            return;
+        }
         // Initial delay: projectile stays stationary (Octus bullet: 16 frames)
         if (initialDelay > 0) {
             initialDelay--;
@@ -227,23 +236,22 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
             return;
         }
 
-        // Apply gravity if enabled
-        if (applyGravity) {
-            yVelocity += gravity;
-        }
-
-        // Update position using 16.8 fixed-point (matches ObjectMove in s2.asm:29969-29982)
         motionState.x = currentX;
         motionState.y = currentY;
         motionState.xVel = xVelocity;
         motionState.yVel = yVelocity;
-        SubpixelMotion.moveSprite2(motionState);
+        if (applyGravity && type == ProjectileType.NEBULA_BOMB) {
+            // Obj98_NebulaBombFall (s2.asm:74804-74806) calls ObjectMoveAndFall
+            // (30164-30178), which advances by the incoming Y speed.
+            SubpixelMotion.moveSprite(motionState, gravity);
+            motionState.yVel = (short) motionState.yVel;
+        } else {
+            if (applyGravity) motionState.yVel += gravity;
+            SubpixelMotion.moveSprite2(motionState);
+        }
         currentX = motionState.x;
         currentY = motionState.y;
-
-        if (!usesRomRangeUnload && !isOnScreen(projectileScreenMargin())) {
-            setDestroyed(true);
-        }
+        yVelocity = motionState.yVel;
 
         // Animation cycling
         if (type == ProjectileType.AQUIS_BULLET) {
@@ -267,6 +275,8 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
                 }
             }
             animFrame = cluckerAnimIndex;
+        } else if (type == ProjectileType.TURTLOID_SHOT) {
+            animFrame = 4 + ((vIntRunCount >> 2) & 1);
         } else {
             animFrame = ((vIntRunCount >> 2) & 1);
         }
@@ -277,19 +287,26 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
         }
     }
 
-    private int projectileScreenMargin() {
-        if (type == ProjectileType.ASTERON_SPIKE) {
-            if (xVelocity == 0 && yVelocity < 0) {
-                return 32 + Math.max(1, Math.abs(yVelocity >> 8));
-            }
-            if (xVelocity > 0) {
-                return 4;
-            }
-            if (xVelocity < 0 && yVelocity > 0) {
-                return 32 + Math.max(1, Math.abs(xVelocity >> 8));
-            }
+    @Override
+    public void refreshPostCameraRenderState() {
+        if (type == ProjectileType.TURTLOID_SHOT && !loadSubObjectInitPending
+                && animFrame == TURTLOID_SHOT_INITIAL_MAPPING) {
+            // Obj98_Init (s2.asm:74790-74791) enters
+            // LoadSubObject (s2.asm:72823-72841), which sets the render bit from
+            // Obj9A_SubObjData2 and returns. The initial mapping submits no
+            // display, so the first Obj98_Main
+            // reads the seeded bit even when the shot starts outside the view.
+            Obj98ProjectileLifetime.initializeVisibility(this);
         }
-        return 32;
+    }
+
+    private int obj98Width() {
+        // Obj98's subObjData rows (s2.asm:74851-74873).
+        return switch (type) {
+            case COCONUT, NEBULA_BOMB -> 8;
+            case ASTERON_SPIKE, CLUCKER_SHOT, REXON_FIREBALL, SPINY_SPIKE, TURTLOID_SHOT -> 4;
+            case AQUIS_BULLET, BUZZER_STINGER, OCTUS_BULLET -> 0;
+        };
     }
 
     @Override
@@ -320,6 +337,12 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
     @Override
     public int getY() {
         return currentY;
+    }
+
+    @Override
+    public int getOnScreenHalfWidth() {
+        int width = obj98Width();
+        return width == 0 ? super.getOnScreenHalfWidth() : width;
     }
 
     @Override
@@ -387,9 +410,11 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
                 forceHighPriority = true;
                 break;
             case TURTLOID_SHOT:
+                if (animFrame == TURTLOID_SHOT_INITIAL_MAPPING) {
+                    return; // Obj98_Init returns without calling DisplaySprite.
+                }
                 renderer = renderManager.getRenderer(Sonic2ObjectArtKeys.TURTLOID);
-                // Turtloid shot animation: Ani_TurtloidShot = dc.b 1, 4, 5, $FF
-                frame = 4 + animFrame;
+                frame = animFrame;
                 break;
             case NEBULA_BOMB:
                 renderer = renderManager.getRenderer(Sonic2ObjectArtKeys.NEBULA);

@@ -172,24 +172,36 @@ class TestCnzEndBossDefeatScatter {
 
         setRoutine(boss, CnzEndBossInstance.Routine.CHARGE);
         arm.update(1, null);
-        assertEquals(1, arm.angleForTest(), "CHARGE begins the native bit-3 interval");
+        assertEquals(0, arm.angleForTest(), "loc_6E9C0 installs spin before the first angle advance");
+        assertEquals(1, arm.frameForTest());
+        arm.update(2, null);
+        assertEquals(1, arm.angleForTest());
         assertEquals(3, arm.frameForTest());
 
+        setBoolean(boss, "magneticFieldActive", true);
+        arm.update(3, null);
+        assertEquals(1, arm.angleForTest(), "loc_6EA02 creates the lobe and returns before moving");
+        arm.update(4, null);
+        assertEquals(2, arm.angleForTest());
+
+        setBoolean(boss, "magneticFieldActive", false);
         setRoutine(boss, CnzEndBossInstance.Routine.WIND_DOWN);
-        for (int frame = 2; frame <= 66; frame++) {
+        arm.update(5, null);
+        assertEquals(2, arm.angleForTest(), "loc_6EA40 installs wind-down without moving");
+        for (int frame = 6; frame <= 70; frame++) {
             arm.update(frame, null);
         }
-        assertEquals(66, arm.angleForTest(), "WIND_DOWN moves before each wait callback");
+        assertEquals(67, arm.angleForTest(), "WIND_DOWN moves before each wait callback");
         assertTrue(arm.isRealigningForTest(),
                 "loc_6EA70 enters saved-phase realignment when speed is already one");
 
         setRoutine(boss, CnzEndBossInstance.Routine.DESCEND);
-        arm.update(67, null);
-        assertEquals(67, arm.angleForTest(),
+        arm.update(71, null);
+        assertEquals(68, arm.angleForTest(),
                 "loc_6EA92 keeps realigning after the parent clears bit 3 for descent");
         assertTrue(arm.isRealigningForTest());
 
-        int frame = 68;
+        int frame = 72;
         while (arm.isRealigningForTest() && frame < 0x200) {
             arm.update(frame++, null);
         }
@@ -203,6 +215,8 @@ class TestCnzEndBossDefeatScatter {
         arm.update(frame++, null);
         assertEquals(0, arm.angleForTest(), "the next ALIGN remains inactive at the saved phase");
         setRoutine(boss, CnzEndBossInstance.Routine.CHARGE);
+        arm.update(frame++, null);
+        assertEquals(0, arm.angleForTest());
         arm.update(frame, null);
         assertEquals(1, arm.angleForTest());
     }

@@ -53,12 +53,25 @@ standalone copy. The manifest segment must agree on `bk2_frame_offset` and
 | ROM variable | Engine owner | Recorded source |
 |---|---|---|
 | `Ring_count` | `LevelGamestate.setRings` | inbound transition: `rings_after` on a `stage_exit` return, `rings_before` into a bonus stage. A fresh zone has no inbound record; the ROM clears rings there (loc_63B4) and nothing is imported |
-| `Chaos_emerald_count` | `GameStateManager` emerald states | `emeralds_after`/`emeralds_before` of the latest transition at or before the segment (level play cannot change it) |
+| `Chaos_emerald_count` (S3K), `Emerald_count` (S2/KiS2) | `GameStateManager` emerald states (S3K), `NativeGameStateOps.restoreEmeraldCount` (S2/KiS2) | `emeralds_after`/`emeralds_before` of the latest transition at or before the segment (level play cannot change it) |
 | `Collected_emeralds_array` (0-3 per emerald), `Super_emerald_count` | `GameStateManager.restoreS3kEmeraldProgress` | folded by `S3kRunEmeraldLedger` over the manifest's earlier special stages (see below) |
 | `Collected_special_ring_array` | `GameStateManager.markSpecialRingCollected` | giant-ring touches recorded anywhere in earlier segments of this zone visit, confirmed against the loaded level's giant-ring placements |
 | Player 1 shield (`status_secondary` fire/lightning/bubble) | `AbstractPlayableSprite.giveShield` | this segment's recorded entry row (`interact_state`, row 0) |
 | `top_solid_bit`/`lrb_solid_bit` | `setTopSolidBit`/`setLrbSolidBit` | this segment's recorded entry row (`state_snapshot`, row 0); moved here from `seedSegmentEntrySolidBits` |
 | `Current_special_stage`, `SK_special_stage_flag` (special-stage segments) | stage selection | recorded `special_stage_index` (sampled at the arm, before the search); the set from the ledger |
+
+### Ordinary placement history
+
+The 2026-12-01 ruling makes ordinary object and ring placement memory
+derived state. For standalone entry, reconstruction must replay ROM
+placement logic from recorded destruction and collection events in earlier
+segments of the same zone visit. The native restart path keeps or clears
+that state.
+`loc_1B6CA` (`sonic3k.asm:37469-37480`) and `sub_EB1A`
+(`sonic3k.asm:18599-18610`) preserve their ordinary placement tables when
+`Respawn_table_keep` is set. `Clear_SpriteRingMem`
+(`sonic3k.asm:37988-38018`) releases live object latches and finalizes
+pending ring consumption before the return.
 
 ### Why row 0 for the shield and path bits
 
@@ -144,7 +157,7 @@ was added.
 
 | import | verdict |
 |---|---|
-| `applyBonusStageEntry` rings (row 0) | **Moved.** Ring_count survives the bonus reload, so it is carried. The source is now the manifest's `rings_before`, written by the import; the bonus entry only hands the imported count to the provider as its saved count. Rings import only on S3K returns and bonus entries: S2 manifests record `rings_before`/`rings_after` around `level_advance`, which the S2 reload clears. A first draft imported them, and three green S2 standalone segments went red until the import was gated to S3K. |
+| `applyBonusStageEntry` rings (row 0) | **Moved.** Ring_count survives the bonus reload, so it is carried. The source is now the manifest's `rings_before`, written by the import, on the start-table entry the bonus stages use; the bonus entry only hands the imported count to the provider as its saved count. Rings import only on S3K returns and bonus entries and on KiS2 special-stage returns; stock S2 clears them. |
 | `seedSegmentEntrySolidBits` (row-0 path bits) | **Moved** under the import. These are carried `Saved_solid_bits`/`Saved2_solid_bits`. |
 | `seedSegmentEntryVelocity` (row-0 angle, `anim`, `prev_anim`, `mapping_frame`) | **Removed.** These are not carried state. `Level` clears `Object_RAM` on every load (loc_60DE, sonic3k.asm:7649-7651), so row 0 holds what `SpawnLevelMainSprites` and frame 0 compute. The method's comment claimed they "survive the load"; the clear contradicts it. Measured: with the seed removed, the full `-Ptrace-replay-r7` and `-Ptrace-segments` profiles were identical in every class (status, error count, first error) to the same tree with the seed kept. The engine already computes these values. |
 
@@ -301,17 +314,24 @@ live counters, predecessor physics rows nor destination identity can fill a
 gap. Timer conversion preserves the exact bank, without Saved's second
 decrement or forced frame59.
 
-The existing entry importer installs this bank once into
-`LevelContinuationCarry` at the already-loaded standalone entry. It submits no
-second load and does not write live counters. The ordinary destination screen
-event remains the sole one-shot consumer, and the existing transition snapshot
-captures pending and consumed states for rewind. This does not repair or certify
-earlier cold-load/title scheduling; continuous production transitions retain
-their existing request/load/title-bypass owner. No trace state is applied after
-entry. The protected bootstrap and seven fresh-computed player fields are
-unchanged. Focused tests cover complete/absent/invalid/zero banks, same-destination
-Saved returns, Saved2 water, one-shot consumption, rewind and the four S3K
-keepgreens. Trace comparisons remain bounded and the larger routes remain red.
+The December 2 rulings add the ring and shield words. At standalone level
+entry, `TraceSegmentCarriedStateImport` may stage an observed
+`act3_ring_count` when the recorded `act3_flag` is a nonzero byte.
+A zero or missing flag makes the recorded word ineligible, including a
+stale nonzero word. The timer is comparison data and its presence is
+irrelevant to ring admission. `LevelContinuationCarry` stages the ring
+word without writing the live count. The destination event consumes it
+once and the transition snapshot captures its lifecycle for rewind.
+The same exits save Player 1's `status_secondary` to
+`Saved2_status_secondary`, which loc_69E0 (sonic3k.asm:8311-8355) reads during
+the destination load. Under the same flag condition a recorded
+`saved2_status_secondary` gives its fire, lightning or bubble shield through
+the load's own restore; an unrecorded word gives none. All four recorded
+Act 3 entries above hold `$21`, a lightning shield.
+Run-chain continuations use the bank created by their live predecessor's
+exit. `TestLevelEntryProvenance` exercises standalone and prepared
+destinations, including DEZ3 and LRZ3 consumption. `TestLevelContinuationCarry`
+exercises the live bank lifecycle.
 
 Player velocity, position fractions, animation and routine fields remain
 outside this bank. Level clears player object RAM at loc_60DE
@@ -356,11 +376,32 @@ Full current-base trace profiles, inherited ordinary failures, source-qualified
 skip accounting and remaining limits are in the
 [wave 8 frontier record](../../status/trace-frontier-log.md).
 
-## S2-family destination rings (2026-11-06)
+## S2-family checkpoint entry
 
-The same entry import consumes `rings_after` on an S2-family `stage_exit`.
-The manifest records the destination count: stock S2 returns clear it to zero,
-while the lock-on run retains it. No team/fixture name chooses a value. S1
-result-screen counts are excluded because its next level clears them. Missing
-records stay unresolved. This changes no continuous-chain state or later row.
-The resolver test covers the stock zero and lock-on retained record explicitly.
+Standalone S2 and KiS2 import the emerald count and the checkpoint values the
+ROM saves across the load. An observed checkpoint entry supplies its placement branch and checkpoint ID to the
+level loader. The loader selects the authored Obj79 and runs its normal
+checkpoint assembly, including the game's ring and placement rules. A
+continuous run keeps the checkpoint bank earned during gameplay.
+
+`Obj79_LoadData` loads `Saved_Ring_count`
+(kis2disasm/s2.asm:47978-47985). Stock S2 clears `Ring_count` on the next
+instruction, and the `gameRevision<>3` conditional removes that clear in KiS2.
+A cold KiS2 special-stage return (`stage_exit`) therefore imports the manifest's
+`rings_after` once. `RingRules.checkpointRestoresSavedRings()` is the gate, so a
+stock return keeps its zero.
+
+The same routine reloads `Saved_Solid_bits` (s2.asm:44788), which `Obj02_Init`
+(s2.asm:38929) copies to the sidekick. A cold S2-family special-stage return
+imports the recorded path pair. A death restart or level advance has no
+`stage_exit` transition and imports neither value.
+
+## S2-family emerald count
+
+`loc_36172` (s2.asm:72583-72593) awards the emerald and increments the
+separate count byte. `Sonic_CheckGoSuper` (s2.asm:37456-37462) reads that byte.
+A cold standalone S2 or KiS2 entry applies the latest observed manifest count
+through `TraceSegmentCarriedStateImport` before replay. This includes native
+start-table placement, where the entry only applies the count. Missing
+observations leave the live count alone. The manifest provides no individual
+stage collection flags.

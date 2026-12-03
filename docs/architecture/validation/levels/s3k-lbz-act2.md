@@ -282,3 +282,66 @@ rebuild witness, and focused rewind/consumer verification. This local obligation
 does not certify additional viewport, donor, roster or full-route coverage.
 The smoke correction also witnesses the directed initial-process-sprites scroll
 load before ScreenInit, native/tall immutable sampling, and restore-failure propagation.
+
+## Automatic tunnel exit (2026-12-01)
+
+`TestAutomaticTunnelObjectInstance` covers the normal exit after another
+control write during traversal. Player 1 and Player 2 release on the last
+dispatch while the extension rider retains control acquired by another owner.
+`TestS3kLbzZoneSliceTraceReplay` exercises the native Player 2 exit with the
+sidekick CPU in its catch-up wait routine. Other rosters, donors, viewports
+and native presentation remain open.
+
+## Bobbing boss platform carry (2026-12-01)
+
+`TestLbzEndBossInstance` runs the parent-driven swing and checks that a
+follower's later solid contact uses the X saved by `sub_73FCE`
+(sonic3k.asm:154075-154083) before the move. `TestS3kLbzEndBossChildLinksRewind`
+exercises reconstruction of the platform chain. The Sonic+Tails zone slice
+exercises the carry while an adjacent invisible block owns Sonic's push state.
+Full-route parity and wider viewport, donor, roster and presentation cases
+remain open.
+
+## Spike-ball launch and finale rewind (2026-12-01)
+
+`TestLbzEndBossInstance` checks the unmoved initialization dispatch from
+`loc_73ACC` (sonic3k.asm:153593-153605), the sixteen movement steps under
+`Obj_Wait`, and the first gravity step. `TestLbzEndBossLaunchRewind` covers
+initialization and the first movement in both slot-admission paths.
+
+`TestLbzFinalBoss1GraphRewind` captures and restores the P2 control helper
+after the boss retires. `loc_72BBC` (sonic3k.asm:152201-152214) allocates the
+helper independently. The graph tests cover restoration under slot
+exhaustion, the one-time positive lock and idle-timer clear, logical input
+clearing while held, raw input clearing and slot retirement on external
+unlock, and immediate deletion without P2. The zone slice passes its first
+projectile hit and the finale rewind boundary. Its recorded slot 5 enters
+`loc_863D6` on frame 44451 with the positive lock and disappears on frame
+46111 when the lock reads zero. Wider route and presentation obligations
+remain open.
+
+## Turret explosion timing and spilled rings (2026-12-01)
+
+`TestLbzFinalBoss1Instance#explosionShowerConsumesHarnessRngStream` checks
+that the copied-position shower emits on its first slot dispatch and again
+three dispatches later. The zone slice exercises the resulting slot order when
+Sonic spills his rings during the turret fight. The first returning ring
+bounces in slot 47 on frame 43212 and is collected at 43213.
+
+## Defeat explosions and launch sequencer (2026-12-01)
+
+`TestLbzFinalBoss1GraphRewind#defeatExplosionShowerFollowsBossUntilItsNativeDeleteDispatch`
+checks that the subtype $04 explosion shower follows the boss beyond the
+unsigned $80-count lifetime, retains its final occupied slot for one
+dispatch, and restores after its parent has retired. In the Sonic+Tails
+slice the shower and existing explosions hold the earlier slots until
+`loc_72BBC` sets the native release bit. The launch sequencer is allocated
+below the flame, so its first dispatch begins on the following frame.
+
+## Fresh camera at the Marathon Hill handoff (2026-12-02)
+
+`TestSonic3kLevelStartCamera#freshMhzCameraScrollClearsThePreviousLevelsLookUpBias`
+starts the next level with the finale's high look-up bias. It checks the
+first native tracking pass after `Get_LevelSizeStart`
+(sonic3k.asm:38108-38134) resets `Distance_from_top`. The Launch Base
+slice observes that camera Y on the first Marathon Hill load row.

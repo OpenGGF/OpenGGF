@@ -794,6 +794,7 @@ public final class LaunchConfigPanel {
             case "s1" -> UiMessages.text("launch.value.sonic_1");
             case "s2" -> UiMessages.text("launch.value.sonic_2");
             case "s3k" -> UiMessages.text("launch.value.sonic_3_k");
+            case "scd" -> UiMessages.text("menu.onboarding.sonic_cd");
             default -> UiMessages.text("launch.ui.off");
         };
     }

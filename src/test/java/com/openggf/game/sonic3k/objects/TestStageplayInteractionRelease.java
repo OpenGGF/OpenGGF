@@ -29,8 +29,12 @@ class TestStageplayInteractionRelease {
         verify(player).setObjectControlSuppressesMovement(false);
         var s3k = new PachinkoFlipperObjectInstance(spawn());
         set(s3k, "lockedPlayer", player);
+        clearInvocations(player);
         s3k.releasePlayersForVisualDirection();
-        verify(player).setControlLocked(false);
+        // loc_49D48 clears object_control only (sonic3k.asm:96490); the flipper
+        // never wrote Ctrl_1_locked, so its release leaves the control lock alone.
+        verify(player).setObjectControlSuppressesMovement(false);
+        verify(player, never()).setControlLocked(anyBoolean());
         assertNull(value(s3k, "lockedPlayer"));
         verifyNoInteractions(unrelated);
     }

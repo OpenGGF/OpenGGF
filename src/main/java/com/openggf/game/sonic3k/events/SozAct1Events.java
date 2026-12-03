@@ -20,7 +20,12 @@ final class SozAct1Events extends Sonic3kZoneEvents {
     @Override public void update(int act,int levelFrameCounter){
         var state=S3kRuntimeStates.currentSoz(zoneRuntimeRegistry()).orElseThrow();
         var events=state.events();
-        if(act==1){updateSeamlessEntry(state,levelFrameCounter);return;}
+        if (act == 1) {
+            // loc_56324/loc_56366 (sonic3k.asm:114434-114470) read the
+            // retained Level_frame_counter on the Act 2 fade-in.
+            updateSeamlessEntry(state, levelManager().getFrameCounter());
+            return;
+        }
         var player=spriteManager().getMainPlayable();
         int playerX=player.getCentreX()&65535;
         // Widescreen presentation: end the view where the native 320px arena

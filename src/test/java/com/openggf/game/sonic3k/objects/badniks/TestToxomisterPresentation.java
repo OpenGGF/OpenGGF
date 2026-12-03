@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 
+import static com.openggf.game.sonic3k.objects.badniks.TestToxomisterBadnikInstance.wakeToxomister;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -50,7 +51,7 @@ class TestToxomisterPresentation {
         for (int flags = 0; flags < 4; flags++) {
             var body = new ToxomisterBadnikInstance(new ObjectSpawn(160, 100, 0x9B, 0, flags, false, 0));
             body.setServices(services);
-            body.update(1, null);
+            wakeToxomister(body, null);
             body.appendRenderCommands(new ArrayList<>());
             boolean flipY = (flags & 2) != 0;
             verify(renderer).drawFrameIndex(1, 160, 100, (flags & 1) != 0, flipY);
@@ -69,7 +70,7 @@ class TestToxomisterPresentation {
             body.setServices(services);
             var player = new com.openggf.tests.TestablePlayableSprite("sonic", (short) playerX, (short) 100);
             player.setCentreX((short) playerX);
-            body.update(1, player);
+            wakeToxomister(body, player);
             body.update(8, player);
             clearInvocations(renderer);
             body.appendRenderCommands(new ArrayList<>());
@@ -95,7 +96,7 @@ class TestToxomisterPresentation {
         tails.setCentreX((short) 180);
         services.withSidekicks(java.util.List.of(tails));
         body.setServices(services);
-        body.update(1, sonic);
+        wakeToxomister(body, sonic);
         body.update(8, sonic);
         assertTrue(body.facingRight(), "nearer P2 is to the right");
         var identities = new com.openggf.game.rewind.identity.RewindIdentityTable();

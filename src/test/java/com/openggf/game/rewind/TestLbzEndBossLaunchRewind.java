@@ -109,9 +109,17 @@ class TestLbzEndBossLaunchRewind {
                     .filter(f -> f.clock() == admitted.clock()).findFirst().orElseThrow();
             Occupant ball = firstTick.occupants().stream()
                     .filter(o -> admitted.id().equals(o.id())).findFirst().orElseThrow();
-            assertEquals(14, ball.ball().getFirst(), "higher-slot child runs on its allocation pass");
-            assertEquals(admitted.x() + (admitted.xVel() >> 8), ball.x());
-            assertEquals(admitted.y() + (admitted.yVel() >> 8), ball.y());
+            assertEquals(0, ball.ball().get(1), "higher-slot child initializes on its allocation pass");
+            assertEquals(15, ball.ball().getFirst(), "initialization seeds the full launch wait");
+            assertEquals(admitted.x(), ball.x());
+            assertEquals(admitted.y(), ball.y());
+            Frame secondTick = uninterrupted.frames().stream()
+                    .filter(f -> f.clock() == admitted.clock() + 1).findFirst().orElseThrow();
+            Occupant movedBall = secondTick.occupants().stream()
+                    .filter(o -> admitted.id().equals(o.id())).findFirst().orElseThrow();
+            assertEquals(14, movedBall.ball().getFirst());
+            assertEquals(admitted.x() + (admitted.xVel() >> 8), movedBall.x());
+            assertEquals(admitted.y() + (admitted.yVel() >> 8), movedBall.y());
             assertEquals(exhaustSlots ? 4 : 3, readInt(h.boss(), "launchCount"),
                     "a failed attempt consumes its table entry as well");
             assertTrue(h.balls().isEmpty(), "the admitted replay projectile also retires");

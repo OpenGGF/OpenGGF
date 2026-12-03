@@ -110,7 +110,8 @@ again.
 | Title cards | `titleCard(zone, act)`, slid in at the ROM's speeds and timings |
 | "FLAPPY TAILS", "GET READY", "GAME OVER" | letters cut back out of every zone's title-card name |
 | Score digits | `ArtUnc_HUDDigits` through `tiles(...)` |
-| Rings, explosions, badniks, Eggman, Flickies | `StockSceneArt` recipes with the zones' ROM palettes |
+| Rings, explosions, badniks, Eggman | `StockSceneArt` recipes with the zones' ROM palettes |
+| Super Tails and his Flickies | `PalCycle_SuperTails` and `PalCycle_SuperSonic` read with `palette(...)`; the birds are `ArtKosM_SuperTailsBirds` |
 | Music and sound | the running S3K sound driver, by `mus_*` and `sfx_*` id |
 
 ## How it is made
@@ -192,8 +193,8 @@ java --enable-native-access=ALL-UNNAMED -cp "$CP" com.openggf.mods.code.ExampleM
 - Badniks hover and bob; they do not run their ROM behaviour. Flying Tails cannot hurt them,
   as in the game, except as Super Tails.
 - The flight is the ROM's; the rest (course, scoring, medals, Super Tails' trigger) is this
-  mod's own design. Super Tails borrows the game's sound, music and Flickies but not its
-  palette cycle: his glow is a tint.
+  mod's own design. Super Tails has the game's sound, music, palette cycles and Flicky art, but
+  his Flickies circle him instead of hunting badniks.
 - `ExampleModCapture` renders as fast as it can with offline audio: it shows the game, not
   controller latency.
 

@@ -18,7 +18,7 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
     private final SubpixelMotion.State motion = new SubpixelMotion.State(0,0,0,0,0,0);
     private int mode, subtype, timer, riseTimer, animationTimer, animationFrame;
     private int priorityWord=0x280;
-    private boolean initialized, generatorActive, nativeStatus7;
+    private boolean initialized, generatorActive, nativeStatus7, pendingDelete;
     private boolean displayedLastPass, renderOnScreen, flickerBit, visible = true;
     private LrzBossPlatformObjectInstance parent;
 
@@ -46,6 +46,10 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
     private void moveAndSolid() { SubpixelMotion.moveSprite2(motion); solid(); }
 
     @Override public void update(int vIntRunCount, PlayableEntity player) {
+        if (pendingDelete) {
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
+        }
         displayedLastPass = mode!=PLACED || subtype>=3;
         if(mode==DEBRIS) {
             if(!initialized) { initializeDebris(); return; }
@@ -127,7 +131,22 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
                 || ((getY()-boss.getY()+0x40)&65535)>=0x80) return false;
         // ChildObjDat_7A1BC: ten repeated links, first failure ends the suffix.
         for(int i=0;i<10;i++) if(spawnPlatform(DEBRIS,2*i,0,0,null)==null) break;
-        expire(); services().playSfx(com.openggf.game.sonic3k.audio.Sonic3kSfx.CLANK.id);
+        // sub_79FFE (sonic3k.asm:162424-162438) marks the slot before
+        // Displace_PlayerOffObject clears each native standing bit (180142-180159).
+        nativeStatus7 = true;
+        pendingDelete = true;
+        displayedLastPass = false;
+        visible = false;
+        var manager = services().objectManager();
+        for (var rider : services().playerQuery().playersFor(
+                ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED)) {
+            if (manager.hasObjectStandingBit(rider, this)) {
+                manager.releaseRidingObject(rider, this);
+                rider.setOnObject(false);
+                rider.setAir(true);
+            }
+        }
+        services().playSfx(com.openggf.game.sonic3k.audio.Sonic3kSfx.CLANK.id);
         return true;
     }
 
@@ -189,7 +208,9 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
     }
     @Override public int getX() { return (short)motion.x; }
     @Override public int getY() { return (short)motion.y; }
-    @Override public boolean isSolidFor(PlayableEntity player) { return mode!=UNDERSIDE && mode!=DEBRIS && (mode!=PLACED || subtype>=3); }
+    @Override public boolean isSolidFor(PlayableEntity player) {
+        return !pendingDelete && mode != UNDERSIDE && mode != DEBRIS && (mode != PLACED || subtype >= 3);
+    }
     @Override public SolidRoutineProfile getSolidRoutineProfile() {
         return SolidRoutineProfile.fromProvider(this);
     }
@@ -230,6 +251,9 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
     }
     @Override public int romObjectCodePointerHighWord() { return getRomCodePointer() >>> 16; }
     public int getRomCodePointer() {
+        if (pendingDelete) {
+            return 0x1ABB6; // Delete_Current_Sprite (sonic3k.asm:36148).
+        }
         return switch(mode) {
             case DEBRIS -> initialized ? 0x85102 : 0x79E9C;
             case RISING -> initialized ? 0x79D44 : 0x79D28;

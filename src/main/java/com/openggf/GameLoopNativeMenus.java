@@ -210,9 +210,14 @@ final class GameLoopNativeMenus {
         if (!levelSelectAllowed && exitAction == TitleScreenProvider.TitleScreenAction.LEVEL_SELECT) {
             exitAction = TitleScreenProvider.TitleScreenAction.ONE_PLAYER;
         }
+        var presentation = resolveDataSelectPresentation();
+        var hosted = gameModule.getGameService(com.openggf.game.internal.HostedDataSelect.class);
+        if (hosted != null && !hosted.requestedFromTitle()) {
+            presentation = new DataSelectPresentationResolution(false, null);
+        }
         return startupRouteResolver.resolveTitleAction(
                 gameModule,
-                resolveDataSelectPresentation(),
+                presentation,
                 true,
                 levelSelectAllowed && loop.configService.getBoolean(SonicConfiguration.LEVEL_SELECT_ON_STARTUP),
                 exitAction);

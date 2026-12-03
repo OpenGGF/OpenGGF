@@ -3,6 +3,7 @@ package com.openggf.level;
 import com.openggf.game.InitialProcessSpritesLifecycle;
 import com.openggf.game.LevelLoadContext;
 import com.openggf.game.LevelLoadMode;
+import com.openggf.game.internal.LoadedLevelFrameCounter;
 import com.openggf.game.internal.NativeLevelLoadPhaseAdmission;
 import com.openggf.game.session.SessionManager;
 import com.openggf.level.LevelManager.NativePlcLoadAdmission;
@@ -225,8 +226,10 @@ final class NativeLevelLoadController {
         pending.completion = () -> {
             if (mode != LevelLoadMode.PREVIEW_CAPTURE) manager.applyPersistedEditorEdits();
             manager.restoreCheckpointRuntimeState(context);
-            // The prefix has serviced real V-ints; never restore the pre-load clock.
-            manager.frameCounter = 0;
+            // The host's completed continuation leaves the same level frame as a synchronous load.
+            // Sonic CD has already run iteration 1 (Level/Main.asm:333-335, 400-425).
+            // The prefix has serviced real V-ints, so keep its V-int clock.
+            manager.frameCounter = LoadedLevelFrameCounter.forHost(manager.activeGameModule());
             manager.resetNativeRuntimeFrameBridge();
             if (cause == com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD) manager.markNativeRespawnBoundary();
         };

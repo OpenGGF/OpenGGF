@@ -1,11 +1,38 @@
 package com.openggf.physics;
 
+import com.openggf.game.GameModule;
+import com.openggf.game.sonic2.kis2.Kis2PhysicsProvider;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 class TestGlideWallGrabTerrain {
+    @Test
+    void kis2WallGrabChecksTheLedgeWithTheTopSolidityBit() {
+        var player = mock(AbstractPlayableSprite.class);
+        var module = mock(GameModule.class);
+        when(module.getPhysicsProvider()).thenReturn(new Kis2PhysicsProvider());
+        when(player.currentGameModule()).thenReturn(module);
+        when(player.getXRadius()).thenReturn((short) 10);
+        when(player.getYRadius()).thenReturn((short) 10);
+        when(player.getLrbSolidBit()).thenReturn((byte) 15);
+        when(player.getTopSolidBit()).thenReturn((byte) 14);
+
+        try (var sensors = mockConstruction(GroundSensor.class, (sensor, context) -> {
+            when(sensor.scanWorld(Direction.DOWN, (short) 11, (short) -11, (short) 0, (short) 0, 15))
+                    .thenReturn(new SensorResult((byte) 0, (byte) 6, 1, Direction.DOWN));
+        })) {
+            assertFalse(GlideWallGrabTerrain.align(player, true, false));
+            var sensor = sensors.constructed().getFirst();
+            verify(sensor).scanWorld(Direction.RIGHT, (short) 10, (short) -10, (short) 0, (short) 0, 15);
+            verify(sensor).scanWorld(Direction.RIGHT, (short) 10, (short) 10, (short) 0, (short) 0, 15);
+            verify(sensor).scanWorld(Direction.DOWN, (short) 11, (short) -11, (short) 0, (short) 0, 14);
+        }
+    }
+
     @Test
     void verticalClimbProbesUseTheNativeOffsetsAndSolidityBits() {
         var player = org.mockito.Mockito.mock(com.openggf.sprites.playable.AbstractPlayableSprite.class);

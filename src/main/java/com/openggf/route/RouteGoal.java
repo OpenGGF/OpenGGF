@@ -15,6 +15,35 @@ public sealed interface RouteGoal {
         }
     }
 
+    /**
+     * A hit observed on one live instance across a row. A provider can report a
+     * loss of hit points, a newly asserted defeat flag, or entry into a named hit phase.
+     */
+    record TargetHit(ObjectTarget target, Optional<String> hitPhase) implements RouteGoal {
+        public TargetHit {
+            Objects.requireNonNull(target, "target");
+            Objects.requireNonNull(hitPhase, "hitPhase");
+            if (hitPhase.filter(String::isBlank).isPresent()) {
+                throw new IllegalArgumentException("hit phase must be nonblank");
+            }
+        }
+
+        boolean achieved(RouteSample previous, RouteSample now) {
+            if (previous == null || previous.epoch() != now.epoch()) return false;
+            return target.resolve(previous, PlayerSlot.P1).filter(before ->
+                    now.objects().stream()
+                            .filter(after -> before.instance().equals(after.instance()))
+                            .anyMatch(after -> observedHit(before, after))).isPresent();
+        }
+
+        private boolean observedHit(ObjectView before, ObjectView after) {
+            return (!before.defeated() && after.defeated())
+                    || (after.hitsRemaining() >= 0 && after.hitsRemaining() < before.hitsRemaining())
+                    || hitPhase.filter(phase -> !phase.equals(before.phase())
+                            && phase.equals(after.phase())).isPresent();
+        }
+    }
+
     /** A signed motion threshold in raw 8.8 units. The optional window qualifies the takeoff row. */
     record Motion(PlayerSlot player, Region region, Speed speed, int minimumSpeed,
                   Direction direction, Stance stance, Optional<Region> takeoffWindow,

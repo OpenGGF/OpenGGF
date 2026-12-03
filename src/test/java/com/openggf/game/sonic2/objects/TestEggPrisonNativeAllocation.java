@@ -1,11 +1,13 @@
 package com.openggf.game.sonic2.objects;
 
 import com.openggf.camera.Camera;
+import com.openggf.game.GameRng;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.EggPrisonAnimalInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectServices;
@@ -38,7 +40,23 @@ class TestEggPrisonNativeAllocation {
 
     @AfterEach
     void resetGraphics() {
+        AbstractObjectInstance.resetCameraBoundsForTests();
         GraphicsManager.getInstance().resetState();
+    }
+
+    @Test
+    void bodyRemainsSolidWhenOnlyItsRenderWidthOverlapsTheViewport() {
+        EggPrisonObjectInstance prison = new EggPrisonObjectInstance(SPAWN, "EggPrison");
+        int cameraLeft = SPAWN.x() - 320 - 16;
+        AbstractObjectInstance.updateCameraBounds(cameraLeft, SPAWN.y() - 112,
+                cameraLeft + 320, SPAWN.y() + 112, 0);
+        assertTrue(prison.isWithinSolidContactBounds(),
+                "The Obj3E body's $20 width keeps its SolidObject display gate open");
+
+        AbstractObjectInstance.updateCameraBounds(cameraLeft - 16, SPAWN.y() - 112,
+                cameraLeft + 320 - 16, SPAWN.y() + 112, 0);
+        assertFalse(prison.isWithinSolidContactBounds(),
+                "BuildSprites excludes an edge that exactly meets the right viewport boundary");
     }
 
     @Test
@@ -79,6 +97,26 @@ class TestEggPrisonNativeAllocation {
     }
 
     @Test
+    void dormantEndCheckerKeepsItsSlotAcrossBodyUnloadAndRewind() {
+        Harness h = harness(Set.of(41, 42, 43));
+        h.manager.setRewindInPlaceRestoreEnabledForTest(false);
+        h.step(0);
+        h.manager.removeDynamicObject(h.prison);
+        h.step(1);
+        assertEquals(43, componentSlot(h.manager, "EggPrisonBrokenSlotChild"));
+
+        RewindRegistry registry = new RewindRegistry();
+        registry.register(h.manager.rewindSnapshottable());
+        var detached = registry.capture();
+        var checker = h.manager.getActiveObjects().stream()
+                .filter(o -> o.getName().equals("EggPrison Broken Slot")).findFirst().orElseThrow();
+        h.manager.removeDynamicObject(checker);
+        registry.restore(detached);
+        h.step(2);
+        assertEquals(43, componentSlot(h.manager, "EggPrisonBrokenSlotChild"));
+    }
+
+    @Test
     void lowerLockFirstMovesOnThePassAfterTheBodyArmsIt() throws Exception {
         assertLockArming(Set.of(16, 20, 35), 0);
     }
@@ -96,6 +134,43 @@ class TestEggPrisonNativeAllocation {
     @Test
     void laterBrokenPieceCountsDownOnTheArmingPass() throws Exception {
         assertBrokenArming(Set.of(41, 42, 43), 0xB3);
+    }
+
+    @Test
+    void prisonAnimalsDrawArtInDispatchOrderAndKeepTheirRawWait() throws Exception {
+        Harness h = harness(Set.of(16, 20, 35, 36, 41));
+        h.step(0);
+        h.prison.onButtonTriggered();
+        for (int frame = 1; frame <= 30; frame++) {
+            h.step(frame);
+        }
+
+        h.rng.setSeed(1);
+        GameRng expected = new GameRng(GameRng.Flavour.S1_S2, 1);
+        int firstVariant = expected.nextBits(1);
+        long firstSeed = expected.getSeed();
+        int secondVariant = expected.nextBits(1);
+        assertNotEquals(firstVariant, secondVariant);
+
+        h.step(31);
+        EggPrisonAnimalInstance earlier = animalAt(h.manager, 36);
+        EggPrisonAnimalInstance later = animalAt(h.manager, 41);
+        assertEquals(firstSeed, h.rng.getSeed(), "Only the later slot dispatches on the allocation pass");
+        assertEquals(firstVariant, intField(later, "artVariant"));
+        assertEquals(0x9A, intField(earlier, "waitDelay"));
+        assertEquals(0x92, intField(later, "waitDelay"));
+
+        h.step(32);
+        assertEquals(expected.getSeed(), h.rng.getSeed());
+        assertEquals(secondVariant, intField(earlier, "artVariant"));
+        assertEquals(0x9A, intField(earlier, "waitDelay"), "Obj28_InitRandom leaves the wait intact");
+        assertEquals(0x91, intField(later, "waitDelay"), "The later slot starts Obj28_Prison one pass sooner");
+    }
+
+    private static EggPrisonAnimalInstance animalAt(ObjectManager manager, int slot) {
+        return manager.getActiveObjects().stream().filter(EggPrisonAnimalInstance.class::isInstance)
+                .map(EggPrisonAnimalInstance.class::cast)
+                .filter(animal -> animal.getSlotIndex() == slot).findFirst().orElseThrow();
     }
 
     @Test
@@ -185,7 +260,9 @@ class TestEggPrisonNativeAllocation {
         when(camera.getY()).thenReturn((short) 0x100);
         when(camera.getWidth()).thenReturn((short) 320);
         when(camera.getHeight()).thenReturn((short) 224);
+        GameRng rng = new GameRng(GameRng.Flavour.S1_S2);
         ObjectServices services = new StubObjectServices() {
+            @Override public GameRng rng() { return rng; }
             @Override public ObjectManager objectManager() { return holder[0]; }
             @Override public Camera camera() { return camera; }
         };
@@ -208,7 +285,7 @@ class TestEggPrisonNativeAllocation {
             }
         }
         return new Harness(manager, prison,
-                new TestablePlayableSprite("sonic", (short) 0, (short) 0));
+                new TestablePlayableSprite("sonic", (short) 0, (short) 0), rng);
     }
 
     private static List<Integer> componentSlots(ObjectManager manager) {
@@ -230,7 +307,7 @@ class TestEggPrisonNativeAllocation {
     }
 
     private record Harness(ObjectManager manager, EggPrisonObjectInstance prison,
-                           TestablePlayableSprite player) {
+                           TestablePlayableSprite player, GameRng rng) {
         void step(int frame) { manager.update(0x100, player, List.of(), frame); }
     }
 

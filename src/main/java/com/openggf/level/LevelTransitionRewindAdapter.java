@@ -9,11 +9,14 @@ final class LevelTransitionRewindAdapter
 
     private final LevelTransitionCoordinator transitions;
     private final FreshLevelTransitionBoundaryController freshBoundary;
+    private final InitialProcessSpritesLevelManagerBase initialLevel;
 
     LevelTransitionRewindAdapter(LevelTransitionCoordinator transitions,
-                                 FreshLevelTransitionBoundaryController freshBoundary) {
+                                 FreshLevelTransitionBoundaryController freshBoundary,
+                                 InitialProcessSpritesLevelManagerBase initialLevel) {
         this.transitions = transitions;
         this.freshBoundary = freshBoundary;
+        this.initialLevel = initialLevel;
     }
 
     @Override
@@ -24,7 +27,8 @@ final class LevelTransitionRewindAdapter
     @Override
     public Snapshot capture() {
         return new Snapshot(transitions.captureSanctuaryRewindState(),
-                freshBoundary.captureForRewind(), transitions.sceneActExit);
+                freshBoundary.captureForRewind(), transitions.sceneActExit,
+                initialLevel.isInitialControllerPollPrimed());
     }
 
     @Override
@@ -32,8 +36,10 @@ final class LevelTransitionRewindAdapter
         transitions.restoreSanctuaryRewindState(snapshot.sanctuary());
         freshBoundary.restoreForRewind(snapshot.freshBoundary());
         transitions.sceneActExit = snapshot.actExit();
+        initialLevel.setInitialControllerPollPrimed(snapshot.initialControllerPollPrimed());
     }
 
     record Snapshot(LevelTransitionCoordinator.SanctuaryRewindState sanctuary,
-                    FreshLevelTransitionBoundaryController.RewindState freshBoundary, LevelSceneActAccess.Exit actExit) {}
+                    FreshLevelTransitionBoundaryController.RewindState freshBoundary,
+                    LevelSceneActAccess.Exit actExit, boolean initialControllerPollPrimed) {}
 }

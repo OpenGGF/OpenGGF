@@ -1,5 +1,20 @@
 # S3K Lava Reef Act 1 coverage matrix
 
+## Powered release and run animation — 2026-12-01
+
+The standalone Super Tails and powered Knuckles `lrz_2` fixtures both play
+native Lava Reef Act 1. Super Tails takes the `word_15320` release tier in
+`loc_152A8` (sonic3k.asm:28792-28800). The ordinary Tails release and the
+Sonic/Knuckles powered table retain their own speeds. Knuckles keeps the
+`loc_17E2E` (sonic3k.asm:33177-33186) run threshold when his form activates
+and when the powered profile is restored.
+
+The movement witness checks ordinary and powered release at the same charge.
+The Knuckles witness checks the effective profile after ordinary activation
+and after restoring a powered snapshot. The [completed replay comparisons](../../../status/trace-frontier-log.md#2026-12-01--s3k-lava-reef-1-powered-release-and-run-animation)
+cover the elevator release and terrain landing. The later replay divergences
+and broader route and presentation obligations remain open.
+
 Title-owned enemy-art batch (2026-11-07): the [LRZ submission audit](../../audits/2026-11-07-lrz-enemy-art-submission.md)
 records the missing native Fireworm-segments/Iwamodoki/Toxomister recipe for both
 acts. `TestLrzEnemyKosOwner` proves admission, ROM order/destinations, completion
@@ -61,6 +76,65 @@ Historical slice3 baseline: **21 built a `PlaceholderObjectInstance`**, `$9A` an
 199 after the dash elevator, 171 after slice 3b, 170 after the corkscrew, 98 after the rest of
 3a and 3c, 83 after `$21`, 77 after `$22`, 75 after `$9C`); 331 live rings (332 records minus
 the leading `(0,0)` sentinel). The baseline only ratchets down.
+
+## Rock crusher camera bounds on entry (2026-12-02)
+
+`Obj_LRZRockCrusher` (sonic3k.asm:197095-197155) sets the maximum X
+and target maximum Y before creating its children. `loc_901F4`
+(sonic3k.asm:197170-197200) starts moving the minimum bounds on the
+following object pass. `TestLrzRockCrusher` checks both dispatches
+with different camera positions. The complete Sonic and Tails replay
+crosses this handoff while Tails is still recoiling.
+
+## Collapsing slab and crusher cleanup (2026-12-01)
+
+`TestSolidObjectManager.lrzSlabSkipsOnlyTheCollapsePassAndResolvesBeforeFinalRelease`
+covers an existing Tails ride, Sonic's attempted landing during collapse, and
+the final contact pass before both riders are released. The slab's standing
+latches stay with its live slot when the placement becomes eligible to respawn.
+The witness also checks that the collapse dispatch plays the sound exactly once.
+`TestLrzRockCrusherResources.cleanupRestoresBothEnemyArchivesThroughTheGlobalQueue`
+covers the two ordered archive submissions at crusher retirement. The cartridge
+witnesses are the Sonic + Tails complete run and standalone Knuckles LRZ.
+Broader routes, viewports, donors, and native presentation retain the obligations
+listed in this matrix.
+
+## Native hazard dispatch (2026-12-02)
+
+The Toxomister child-slot witness leaves an earlier slot empty and verifies
+that the cloud still follows the body. The wake witness places the badnik's
+centre outside the viewport and checks the waiting sprite's wider bounds,
+the saved routine's return dispatch, and the first breath. The fireball
+launcher witness puts the launcher's centre outside the viewport and leaves its
+sprite bounds visible on the next dispatch. The Fireworm witness checks the
+position on both the velocity initialization and first movement dispatches.
+`TestIwamodokiBadnikInstance.detonationWaitsForEveryFuseScriptEntry`
+checks the full `byte_8FC30` fuse through the native explosion dispatch.
+`TestIwamodokiBadnikInstance.theFragmentsPublishCollisionBeforeTheirFirstMovement`
+checks the child initialization, collision publication, and first gravity step
+as separate operations.
+The [R7 comparisons](../../../status/trace-frontier-log.md#2026-12-02--s3k-lava-reef-hazard-dispatch)
+cover the corresponding character contacts and record the later frontiers.
+Broader cold routes, viewports, donors and native presentation remain open.
+
+## Sinking-rock rider transfer (2026-12-02)
+
+The sinking rock reads the same standing bit that the solid helpers write.
+The real rock-to-spring route test sees the spring take over the rider and
+checks that the rock rises on its next dispatch. The existing jump-off test
+checks the standing bit survives until the rock's own pass when a player
+jumps. Object and rewind tests seat riders through the manager's bootstrap API.
+The [R7 comparison](../../../status/trace-frontier-log.md#2026-12-02--s3k-lava-reef-sinking-rock-rider-transfer)
+records the observed contact and later route frontier.
+
+## Miniboss defeat during the slam wait (2026-12-02)
+
+The slam's hit callback can replace its native wait continuation.
+`loc_7871A` (sonic3k.asm:160258-160266) still runs the wait tail in that
+same dispatch. The component cases check both a positive timer and the
+underflow into the new callback. The
+[powered Knuckles replay](../../../status/trace-frontier-log.md#2026-12-02--s3k-miniboss-and-capsule-dispatch)
+checks the signpost timing through the victory pose.
 
 ## Sinking-rock art binding correction (2026-09-29)
 
@@ -1500,8 +1574,9 @@ was rejected because the production upload/refresh owner was missing.
 source/destination identity, all three three-piece frames, every decoded pixel,
 renderer refresh and readiness claim. Art binding is viewport/donor/roster
 independent; existing crusher tests retain both camera windows and all widths.
-Native whole-scene matching and broader act certification remain inherited gaps,
-as does the previously documented enemy-art requeue at cleanup.
+Native whole-scene matching and broader act certification remain inherited gaps.
+The [December cleanup follow-up](#collapsing-slab-and-crusher-cleanup-2026-12-01)
+covers the enemy-art requeue.
 
 Issue 3 validation on parent `a43ebce782`: queued Maven `-Dmse=off
 -Dtest=TestLrzRockCrusherResources,TestLrzRockCrusher,TestSonic3kPlcArtRegistry#s3kArtRegistryMappingsStayWithinSaneSpriteSheetLimits,TestPatternSpriteRendererCorruptionGuard
@@ -1982,6 +2057,13 @@ real slot6 support and player balance diagnostic at3791 to native status88.
 The local object-family override removes that animation-only disagreement,
 with no added error cells;103 object/rewind/keep-green checks pass without skips.
 The next frontier is4630 status_byte. The existing broader matrix gaps remain open.
+
+## Dash lift with donated movement
+
+`TestS3kLrzDashElevatorDonors` starts next to the ROM placement at `($8A0,$50C)`,
+lands on it, and uses controller input to drive it. The cases cover charge and
+release with CD, plus lowering, raising, and stopping the lift with Sonic 1.
+The other placements and cold donor routes remain open.
 
 ## Opening door push release
 

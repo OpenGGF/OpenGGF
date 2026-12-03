@@ -1430,3 +1430,63 @@ the position set before the signed ending pose. The Sonic+Tails HCZ4
 replay covers this handoff during its ordinary boss and capsule sequence.
 Wider team and viewport obligations retain the limits above.
 [Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-capsule-standing-through-the-victory-pose).
+## End-boss turbine after the first attack cycle
+
+`Animate_RawGetSlower` (sonic3k.asm:177902-177942) writes the animation timer
+before testing the slowdown limit. The first wrap at the limit writes a timer
+of seven. The following three frames use the stored delay of six. The second
+wrap writes seven again before `HCZEndBossFan_ResetWait`
+(sonic3k.asm:141148-141151) clears collision and returns to Wait. The next
+spin-up takes 172 dispatches with that retained timer. A fresh fan still
+takes 165 dispatches.
+
+The fan callback allocates the platform, whose own animation then creates
+the spray. The spray's first idle dispatch can add two pixels to a player
+below the water line via `HCZEndBossColumn_PushPlayersFromWater`
+(sonic3k.asm:141827-141854). The two-pixel displacement was the first mismatch
+in the KnucklesSuper HCZ7 and Mega HCZ6 replays.
+
+## End-boss capsule results pose
+
+`Set_PlayerEndingPose` (sonic3k.asm:182073-182084) writes full player control
+and the ending animation, then clears the capsule body's two pushing bits.
+This happens before the body calls `SolidObjectFull`. The signed-control
+rejection reaches `loc_1E0A2` (sonic3k.asm:41557-41568), whose Walk write
+depends on that body's remaining push bit. The HCZ capsule clears its body's
+latch before this check. Its separate button retains independent contact state.
+
+The strict KnucklesSuper HCZ7 replay now completes all 9,390 planned rows
+with no mismatches. The live body push is set on frame 8344 and clears on
+8345, preserving raw animation `$13` with the prior `$56` mapping. The
+Sonic+Tails HCZ4 replay also reaches its complete 3,687-row gate with no
+mismatches when composed with the independent capsule ride correction.
+
+## End-boss platform height on the final solid wait
+
+`HCZEndBossPlatform_CheckRiseCallback` (sonic3k.asm:142159-142177) runs the
+descend callback when the moved Y word passes the water baseline.
+`HCZEndBossPlatform_StartSolidWait` (sonic3k.asm:141244-141249) preserves the
+position from that movement. The final `SolidObjectTop` calls use the retained
+Y word and fraction. The original Mega and solo Tails recordings exercise
+the retained Y at `$0359` and `$07D9`, respectively.
+
+The fixed-point witness checks that the solid wait starts at `$07D9.40`
+when the preceding movement crosses `$07D8`. Mega HCZ6 advances from frame
+3242 Y to frame 3248 air status. Solo Tails HCZ6 advances from frame 3868
+Y to its single remaining Y discrepancy at frame 5119. Both complete
+their planned gates. The tests cover these route and contact obligations
+on the original recordings. Wider viewport, donor, and configuration
+products retain their existing coverage obligations.
+## Spinning-column animation handoff (2026-12-02)
+
+`TestS3kHczSpinningColumn` checks that capture publishes the twist mapping
+while preserving the rider's animation frame index and timer. Its jump-release
+check still follows the native launch path. On the original Sonic and Tails
+movie, Tails recaptures into a retiring column with his Walk script active and
+resumes the same script phase on the next player pass.
+
+With the retained-results handoff from `af7bede766` composed in, the standalone
+Sonic and Tails HCZ2 replay compares all 14,149 keys on its 14,208-row gate and
+matches every comparison. This adds evidence for one cross-act team and route.
+Viewport, donor, roster, lifecycle, and native presentation breadth remain
+open. [Replay evidence](../../../status/trace-frontier-log.md#2026-12-02--hcz-spinning-column-preserves-the-animation-cursor).

@@ -1,10 +1,17 @@
 package com.openggf.tests;
 
 import com.openggf.game.GameServices;
+import com.openggf.game.RuntimeArtAdmissionPolicy;
 import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindSnapshotDiff;
+import com.openggf.game.session.LevelEntryProvenance;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.LrzBossPlatformObjectInstance;
+import com.openggf.game.sonic3k.objects.S3kFreshTitleCardOwnerObjectInstance;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
+import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
@@ -145,7 +152,7 @@ class TestS3kLrzBossPlatformsHeadless {
         assertEquals(0x612,floating.getY()); assertEquals(5,floating.getPriorityBucket(),"stream platforms keep ObjDat priority $280");
         manager.reserveAllButNFreeSlots(capacity);
         fixture.stepFrame(false,false,false,false,false);
-        assertTrue(floating.isDestroyed());
+        assertFalse(floating.isDestroyed(), "Go_Delete_Sprite retains the platform slot until its next dispatch");
         var debris=platforms().stream().filter(p->p.getRomCodePointer()==0x85102).toList();
         assertEquals(capacity,debris.size());
         int[] dx={-16,0,16,-8,8,-12,12,-20,20,0};
@@ -157,12 +164,89 @@ class TestS3kLrzBossPlatformsHeadless {
         }
         var registry=fixture.gameplayMode().getRewindRegistry(); var before=registry.capture();
         fixture.stepFrame(false,false,false,false,false); var after=registry.capture();
+        assertTrue(floating.isDestroyed());
         assertEquals(capacity,platforms().stream().filter(p->p.getRomCodePointer()==0x85102).count());
         if(capacity==10) {
             debris.forEach(manager::removeDynamicObject);
             registry.restore(before); same(before,registry.capture());
             fixture.stepFrame(false,false,false,false,false); same(after,registry.capture());
         }
+    }
+
+    @Test void titlelessContinuationHasNoTitleArtWorkOrPredecessorBank() {
+        var fixture = HeadlessTestFixture.builder()
+                .withZoneAndAct(Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ, 0)
+                .withEntryProvenance(LevelEntryProvenance.NATIVE_TITLELESS_CONTINUATION)
+                .withFreshLevelStartLifecycle().build();
+        var level = GameServices.level();
+        var objects = level.getObjectManager();
+        assertTrue(objects.activeObjectsOfType(S3kFreshTitleCardOwnerObjectInstance.class).isEmpty());
+        var provider = (Sonic3kObjectArtProvider) GameServices.module().getObjectArtProvider();
+        for (int tick = 0; tick < 35; tick++) {
+            provider.processRuntimeArtQueue();
+        }
+        assertTrue(GameServices.hardwareTiming().pendingHandles().isEmpty());
+        fixture.stepFrame(false, false, false, false, false);
+        assertEquals(0, level.getLevelGamestate().getRings());
+    }
+
+    @Test void nativeTitleOwnerSubmitsTheLavaReefBossTeleporterModule() {
+        int zone = Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ;
+        HeadlessTestFixture.builder().withZoneAndAct(zone, 0).build();
+        var provider = (Sonic3kObjectArtProvider) GameServices.module().getObjectArtProvider();
+        var timing = GameServices.hardwareTiming();
+        var queue = S3kRuntimeArtCoordinator.current().moduleQueue();
+        provider.prepareRuntimeArtForActTransition(zone, RuntimeArtAdmissionPolicy.TITLE_OWNER);
+        provider.onTitleCardPresentationSkipped();
+
+        for (int tick = 0; tick < 34; tick++) {
+            provider.processRuntimeArtQueue();
+        }
+        assertTrue(timing.pendingHandles().isEmpty(), "the title still owns admission");
+
+        provider.processRuntimeArtQueue();
+
+        var handles = timing.pendingHandles().stream()
+                .filter(handle -> handle.kind() == HardwareWorkKind.KOS_MODULE_QUEUE).toList();
+        assertEquals(1, handles.size(), "LoadEnemyArt selects one entry from PLCKosM_Pachinko");
+        var descriptor = queue.descriptor(handles.getFirst());
+        assertEquals(0x17588A, descriptor.sourceAddress());
+        assertEquals(0xA5C0, descriptor.destinationAddress());
+        assertFalse(timing.isReady(handles.getFirst()));
+        provider.processRuntimeArtQueue();
+        assertEquals(handles, timing.pendingHandles(), "the retired title does not resubmit the batch");
+    }
+
+    @Test void breakingFloatingPlatformDisplacesItsStandingPlayerOnTheSamePass() {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(22, 0).withFreshLevelStartLifecycle().build();
+        var manager = GameServices.level().getObjectManager();
+        var state = com.openggf.game.sonic3k.runtime.S3kRuntimeStates
+                .currentLrz(GameServices.zoneRuntimeRegistry()).orElseThrow().bossAct();
+        state.setStreamDirection(1);
+        GameServices.camera().setX((short) 0xA00);
+        GameServices.camera().setY((short) 0x560);
+        var floating = manager.createDynamicObject(() -> LrzBossPlatformObjectInstance.floating(0xB10));
+        floating.update(0, fixture.sprite());
+        var rider = fixture.sprite();
+        rider.setCentreX((short) floating.getX());
+        rider.setCentreY((short) (floating.getY() - 0xD - rider.getYRadius() - 3));
+        rider.setAir(true);
+        rider.setYSpeed((short) 0x100);
+        floating.snapshotPreUpdatePosition();
+        manager.processImmediateInlineSolidCheckpoint(floating, rider, List.of());
+        assertTrue(manager.hasObjectStandingBit(rider, floating));
+        var boss = manager.createDynamicObject(() -> new RangeTarget(new com.openggf.level.objects.ObjectSpawn(
+                floating.getX(), floating.getY(), 0, 0, 0, false, 0)));
+        state.setBossSlot(boss.getSlotIndex());
+
+        floating.update(1, rider);
+
+        assertTrue(rider.getAir());
+        assertFalse(rider.isOnObject());
+        assertFalse(manager.hasObjectStandingBit(rider, floating));
+        assertFalse(floating.isDestroyed());
+        floating.update(2, rider);
+        assertTrue(floating.isDestroyed());
     }
 
 }

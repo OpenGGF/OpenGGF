@@ -88,6 +88,12 @@ public class HczEndBossEggCapsuleInstance extends AbstractS3kUprightEggCapsuleIn
         // Publishing anim now retains its current mapping until the next
         // player pass; the CPU pose request likewise targets the next P2 slot.
         lockForResults(player);
+        // Set_PlayerEndingPose clears the body's push bits before SolidObjectFull
+        // (sonic3k.asm:182073-182082). The separate button keeps its own bits.
+        var manager = services().objectManager();
+        if (manager != null) {
+            manager.solidContacts().releaseObjectPushLatchForAllPlayers(this);
+        }
         advanceTailsEndingPoseCheck();
         // sub_868F8 calls AllocateObject, which scans from the beginning of
         // Dynamic_object_RAM rather than allocating after the capsule. The

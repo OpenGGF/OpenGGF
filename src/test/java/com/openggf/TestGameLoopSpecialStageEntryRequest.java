@@ -1,6 +1,13 @@
 package com.openggf;
 
+import com.openggf.camera.Camera;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.EmeraldRewardKind;
+import com.openggf.game.GameId;
+import com.openggf.game.GameModule;
+import com.openggf.sprites.managers.SpriteManager;
+import com.openggf.sprites.playable.Tails;
 import com.openggf.game.SpecialStageEntryRequest;
 import com.openggf.game.SpecialStageProvider;
 import com.openggf.game.GameStateManager;
@@ -166,4 +173,28 @@ class TestGameLoopSpecialStageEntryRequest {
         verify(levelManager, never()).requestSanctuaryExit();
         verify(levelManager, never()).markSanctuaryReentry(anyInt(), anyBoolean());
     }
+    @Test
+    void debugResultsWithoutSavedPositionKeepTheAssembledTailsOffset() {
+        var host = mock(GameLoopSpecialStageLifecycle.Host.class);
+        var level = mock(LevelManager.class);
+        var module = mock(GameModule.class);
+        var sprites = mock(SpriteManager.class);
+        var config = mock(SonicConfigurationService.class);
+        var tails = new Tails("tails", (short) 0, (short) 0);
+        tails.setCentreY((short) 1284); // Full level assembly already ran loc_6B42.
+        when(host.level()).thenReturn(level);
+        when(host.module()).thenReturn(module);
+        when(module.getGameId()).thenReturn(GameId.S3K);
+        when(host.sprites()).thenReturn(sprites);
+        when(host.mainCharacterCode()).thenReturn("tails");
+        when(sprites.getSprite("tails")).thenReturn(tails);
+        when(host.camera()).thenReturn(mock(Camera.class));
+        when(host.config()).thenReturn(config);
+        when(config.getString(SonicConfiguration.MAIN_CHARACTER_CODE)).thenReturn("tails");
+
+        SpecialStageTransitionSupport.restoreResultsReturnPlayers(host, 7, 0);
+
+        assertEquals(1284, tails.getCentreY());
+    }
+
 }

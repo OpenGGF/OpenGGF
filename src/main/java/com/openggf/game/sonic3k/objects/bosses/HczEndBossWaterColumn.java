@@ -564,8 +564,8 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
             platformWait = PLATFORM_WAIT;
             xVel = 0;
             yVel = 0;
-            currentY = waterBaseY;
-            yFixed = currentY << 8;
+            // The final solid wait retains the moved Y word and fraction.
+            // HCZEndBossPlatform_StartSolidWait (sonic3k.asm:141244-141249).
             solidActive = true;
             LOG.fine("HCZ Water Column: reached water, entering PLATFORM");
         } else if (routine == ROUTINE_DETACHED_FALL) {

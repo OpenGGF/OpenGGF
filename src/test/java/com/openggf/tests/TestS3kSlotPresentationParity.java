@@ -1,6 +1,8 @@
 package com.openggf.tests;
 
 import com.openggf.LevelFrameResult;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.BonusStageProvider;
 import com.openggf.game.BonusStageState;
 import com.openggf.game.BonusStageType;
@@ -215,6 +217,8 @@ class TestS3kSlotPresentationParity {
         assertNotNull(runtime.activeExitSequenceForTest(), "goal touched");
         runtime.update(1000);
         assertEquals(scalar, controller.scalarIndex(), "no wind-down in the goal iteration");
+        runtime.slotPlayerRuntimeForTest().tick(GameServices.camera().getFocusedSprite(),
+                false, false, false, false, false, 1001);
         runtime.update(1001);
         assertEquals(scalar + 0x40, controller.scalarIndex(), "first loc_4BC1E iteration");
     }
@@ -237,6 +241,30 @@ class TestS3kSlotPresentationParity {
         }
         assertTrue(rings, "bonus HUD shows RINGS");
         assertTrue(lives, "bonus HUD shows the lives icon row");
+    }
+
+    @Test
+    void goalFadeSelectsSonicRollBeforeAnimatingTheTransitionFrame() {
+        SonicConfigurationService.getInstance().setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "knuckles");
+        HeadlessTestFixture fixture = enterSlots();
+        S3kSlotBonusStageRuntime runtime = activeRuntime();
+        fixture.stepIdleFrames(4);
+        AbstractPlayableSprite player = GameServices.camera().getFocusedSprite();
+        runtime.stageController().setScalarIndex(0x17C0);
+        runtime.startGoalExitForTest();
+        player.setGSpeed((short) 0);
+        // The third entry distinguishes AniKnuckles02 ($9A) from AniSonic02 ($96).
+        player.setAnimationFrameIndex(2);
+        player.setAnimationTick(0);
+
+        fixture.stepIdleFrames(1);
+
+        assertTrue(runtime.activeExitSequenceForTest().isFading());
+        assertEquals(0x96, player.getMappingFrame(), "the fade-start dispatch reads the Sonic bank");
+        assertEquals(3, player.getAnimationFrameIndex(), "the bank switch preserves the roll cursor");
+        assertEquals(0, runtime.paletteCycleMode(), "Animate_Palette already ran when the goal fade writes the stop byte");
+        fixture.stepIdleFrames(1);
+        assertEquals(-1, runtime.paletteCycleMode(), "the next palette dispatch sees the stop byte");
     }
 
     @Test
