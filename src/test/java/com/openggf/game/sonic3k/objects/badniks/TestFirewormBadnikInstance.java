@@ -63,16 +63,39 @@ class TestFirewormBadnikInstance {
         spawner.setServices(services);
 
         TestablePlayableSprite far = player(BASE_X + 0x80);
-        spawner.update(1, far);            // Obj_WaitOffscreen's release frame
-        spawner.update(2, far);
+        spawner.update(1, far);            // Submit Map_Offscreen.
+        spawner.refreshPostCameraRenderState();
+        spawner.update(2, far);            // Consume the previous render flag and return.
+        spawner.update(3, far);            // loc_8F770 installs the real spawner.
+        spawner.update(4, far);
         assertFalse(spawner.spawned(), "$80 exactly is not below $80: blo, not bls");
         assertEquals(0, heads(services).size());
 
-        spawner.update(3, player(BASE_X + 0x7F));
+        spawner.update(5, player(BASE_X + 0x7F));
         assertTrue(spawner.spawned(), "routine 4");
         assertEquals(1, heads(services).size(), "ChildObjDat_8FA0E creates exactly one child");
         assertEquals(BASE_Y - 8, heads(services).get(0).getCentreY(), "dc.b 0,-8");
         assertEquals(BASE_X, heads(services).get(0).getCentreX(), "no X offset");
+    }
+
+    @Test
+    void waitingSpriteReleasesFromItsWiderRenderBoundsBeforeSpawnerInitialization() {
+        AbstractObjectInstance.updateCameraBounds(BASE_X - 160, BASE_Y + 0x18,
+                BASE_X + 160, BASE_Y + 0x18 + 224, 0);
+        TestObjectServices services = services();
+        FirewormBadnikInstance spawner = spawner();
+        spawner.setServices(services);
+        TestablePlayableSprite nearby = player(BASE_X - 0x20);
+
+        spawner.update(1, nearby);
+        spawner.refreshPostCameraRenderState();
+        spawner.update(2, nearby);
+        assertFalse(spawner.awake(), "loc_85B02 restores the routine and returns");
+        spawner.update(3, nearby);
+        assertTrue(spawner.awake(), "Map_Offscreen is visible with its $20 half-height");
+        assertEquals(0, heads(services).size(), "loc_8F770 only initializes");
+        spawner.update(4, nearby);
+        assertEquals(1, heads(services).size(), "loc_8F77A may now spawn the head");
     }
 
     /** {@code ObjSlot_Fireworm}: {@code dc.b $C,$C,0,$1A}. */
