@@ -292,6 +292,15 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
         if (type == com.openggf.game.resources.PlayerArtTransferPlan.class) {
             var basePlan = base().getGameService(com.openggf.game.resources.PlayerArtTransferPlan.class);
             var banks = new java.util.HashMap<>(basePlan.banks());
+            // LoadTailsDynPLC_Part2 queues ArtUnc_Tails in TPLC_ReadEntry
+            // (docs/kis2disasm/s2.asm:44803-44829). The decoder reads the same
+            // tiles through the S2 cartridge reader, while the DMA source
+            // address belongs to that cartridge's window on the lock-on bus.
+            banks.replaceAll((owner, bank) -> bank.romArtBase() < 0 ? bank
+                    : new com.openggf.game.resources.PlayerArtBank(
+                            LockOnAddressSpace.busAddress(LockOnAddressSpace.Window.S2, bank.romArtBase()),
+                            bank.vramDestination(), bank.stagingRamAddress(),
+                            bank.stagingByteLength(), bank.convertedRamAddress()));
             // LoadSonicDynPLC_Part2 ($31741A) converts the S&K runs into RAM;
             // its $317538 tail jump queues one contiguous DMA.
             banks.put("knuckles", new com.openggf.game.resources.PlayerArtBank(
