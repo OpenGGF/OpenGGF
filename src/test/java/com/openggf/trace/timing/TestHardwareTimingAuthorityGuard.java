@@ -661,6 +661,8 @@ class TestHardwareTimingAuthorityGuard {
                 "class T { void tick() { runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_DATA_READY); } }"));
         assertDetected(scanCdDiscWorkAccess("com/openggf/trace/TraceBinder.java",
                 "class T { void load() { work.preparedDiscWorkSubmission(); } }"));
+        assertDetected(scanCdDiscWorkAccess("com/openggf/game/soniccd/ending/CdEndingProgram.java",
+                "class T { void tick() { runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_DATA_READY); } }"));
     }
 
     @Test
@@ -737,14 +739,16 @@ class TestHardwareTimingAuthorityGuard {
                     " reaches CD run readiness outside its timing port and run coordinator"));
         }
         String opening = "com/openggf/game/soniccd/fmv/CdFmvScreen.java";
-        if (!relative.equals(opening)) {
+        // The natural ending's owner submits ENDING.MMD and its stream (contract, "Sonic CD natural ending").
+        String ending = "com/openggf/game/soniccd/ending/CdEndingProvider.java";
+        if (!Set.of(opening, ending).contains(relative)) {
             violations.addAll(scanAccess(relative, code,
                     Pattern.compile("\\bserviceHardwareTimingBoundary\\s*\\(\\s*(?:HardwareServiceBoundary\\.)?DISC_DATA_READY"),
                     " services the first disc bank outside its production owner"));
         }
         if (!Set.of("com/openggf/game/soniccd/SonicCdLevelInitProfile.java",
                 "com/openggf/game/soniccd/special/CdSpecialStageProvider.java",
-                opening, "com/openggf/game/soniccd/title/CdTitleScreen.java").contains(relative)) {
+                opening, ending, "com/openggf/game/soniccd/title/CdTitleScreen.java").contains(relative)) {
             violations.addAll(scanAccess(relative, code,
                     Pattern.compile("\\bserviceHardwareTimingBoundary\\s*\\(\\s*(?:HardwareServiceBoundary\\.)?DISC_PROGRAM_ENTRY"),
                     " services disc work outside the production owner"));

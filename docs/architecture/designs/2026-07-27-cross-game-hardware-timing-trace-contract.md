@@ -436,16 +436,130 @@ fingerprint against its verified ISO file and owner before replay. A late
 preparation, wrong identity, wrong boundary, or unused completion fails
 the run. The title hold has no authority over the preceding film.
 
+#### Sonic CD natural ending and returning title
+
+An `ending_return` transition joins the final qualified `scd_stage` member
+of a Metallic Madness act 3 visit to one qualified `scd_title` member in one
+continuous movie. The movie ends on an armed service in that title. The
+stage exit, IPX's outgoing wait, `GameDone`, ENDING.MMD's film and image
+program, ENDING.MMD's own return and the title's pre-service setup all
+consume physical movie rows. Production owns the act 3 exit, the ending
+selection, the film, the image program, natural retirement and the title
+entry. The film span carries provenance only. Qualified title observations
+remain comparison-only and the existing title-lag admission stays local to
+the title member.
+
+The source member ends at a verified stage exit. Native `RunBossLevel`
+returns from the act 3 `RunMMD` with lives remaining, and IPX falls through
+`RunR8` to `GameDone` (`RunBossLevel`, CD Initial Program/IPX.asm:606–629;
+`RunR8`, IPX.asm:283–297). The recorder qualifies IPX's outgoing path after the
+act 3 program returns (`RunMMD`, IPX.asm:1372–1387). On the witness the IPX
+V-INT vector is restored at BK2 row 26030. The recorder then observes
+`GameDone` selecting the ending and submitting its command: `endingID`
+($FF0F24) is 0 with `SCMD_BADEND`, or $7F with `SCMD_GOODEND`
+(`GameDone`, `BadEnding`, `GoodEnding`, IPX.asm:301–326). Act 3 leaves no
+`level_advance`, warp or giant-ring successor.
+
+`SPCmd_LoadBadEnd` and `SPCmd_LoadGoodEnd` load ENDING.MMD into Word RAM.
+Each then loads and runs the Sub CPU stream program for its ending
+(CD System Program/SPX.asm:1418–1462). On the verified USA disc,
+ENDING.MMD executes Start at BK2 row 26162. The observer qualifies its
+relocated entry, opcode and installed V-INT vector $FF27F8. It separately
+observes Start's first return from `Ending_WaitWordRamSwap` at row 26321,
+with that vector installed. This return has the first whole bank of the
+selected stream (`Start` and `Ending_StartupInitialize`, FMV/Main
+(Ending).asm:18–64; `Ending_WaitWordRamSwap`, FMV/Main (Ending).asm:751–785).
+Production prepares the ENDING.MMD and stream disc visit before the program
+boundary. The ending owner submits StreamStart only after it has an
+independently prepared whole bank. The release completes that prepared step
+at the data boundary.
+
+The film, the main CPU teardown and the resident image program that follows
+it are provenance only (`Ending_MainStateLoop` through
+`jmp Ending_ImageStartupInitialize`, FMV/Main (Ending).asm:65–97). On the
+witness the image program installs its vector at row 41240, and
+ENDING.MMD returns to IPX at row 41917. The image program is resident in the
+loaded ENDING.MMD and has no disc edge. There is no later-bank, PCM, CDDA,
+image-program or film-retirement timing input. `mmdReturnCode` decides
+whether `GameDone` replays the ending. A replayed ending is outside this
+proof. After `GameDone` returns, IPX's `.GameLoop` resets the run
+state and runs TITLEM (IPX.asm:50–66).
+
+After natural retirement and the outgoing IPX wait (IPX.asm:1372–1387),
+the ordinary returning title prepares its first armed service. TITLEM
+executes Start at row 41978 with its vector $FF22AA installed. The witness
+releases the TITLEM RunMMD at the title's first armed service
+(`SPCmd_LoadTitle`, SPX.asm:1102–1122; `Start`,
+Title Screen/Main.asm:132–202). That row is the destination member's first
+comparable row, the existing leading-title boundary.
+
+The run requires exactly three ordered readiness edges inside the
+`ending_return` window:
+- `RunMMD`/`disc_program_entry` for ENDING.MMD.
+- `StreamStart`/`disc_data_ready` for the selected stream.
+- `RunMMD`/`disc_program_entry` for TITLEM.
+
+Before replay, the run checks each fingerprint against its verified ISO file
+and owner. A late preparation, wrong identity, wrong boundary or unused
+completion fails the run. The title hold has no authority over the
+preceding stage exit or film.
+
+**Manifest.** The only addition is the `ending_return` entry kind. Its source is a
+`level` member whose stage file is a Metallic Madness act 3 program
+(`R83C` or `R83D`). Its destination is a `title_screen` member with profile
+`scd_title`, and that member is the run's last. `mode_change_bk2_frame` keeps the
+existing rule: it equals the source member's end. The transition carries
+no ending identity, film interval, bank count, image-program row, CDDA or
+PCM field, and no saved position, ring, emerald or admission run. The
+verified disc work identifies the ending through its fingerprints.
+`ending_return` is legal only for `game: scd` and only as the run's final
+transition. `opening_return` and `ending_return` may not appear in one run.
+
+**Never compared.** No physics, aux, film, image-program, palette, PCM or
+CDDA rows are compared, and no ending observation is compared. That covers
+the `endingID` value, the stream bank count, Sub CPU completion, the image
+program's state, the length of `Ending_WaitForSubCpuCompletion`, and rows
+between the source member's end and the title's first comparable row.
+Comparison resumes on the title member with the existing title rules.
+
+**Rejections.** The validator and verified binding reject the following:
+- `ending_return` from any member other than an act 3 Metallic Madness
+  level.
+- A destination that is not a final `scd_title` member.
+- A run with both return kinds.
+- An `ending_return` that is not the last transition.
+- A non-zero ending or transition field.
+- A missing, extra or out-of-order edge among the three.
+- ENDING.MMD or TITLEM recorded at a boundary other than `disc_program_entry`.
+- A stream recorded at a boundary other than `disc_data_ready`.
+- A stream identity that does not match the ending `GameDone` selected.
+- A source member that ends before the qualified IPX return.
+- Any edge recorded at a film, bank, image-program or replay row.
+- A movie that ends before the title's first armed service.
+
+**Controls.**
+- Shifting any of the three edges by one row fails the run.
+- Swapping BADEND.STM and GOODEND.STM identities fails the run.
+- Deleting the StreamStart edge fails the run.
+- A copy of the witness truncated inside the film fails structural validation.
+- A run that ends at act 3 without `ending_return` stays valid, with unchanged
+  level-ending rules.
+
 Lead-in BIOS and boot screens, media transport and later banks, CDDA,
-manually skipped or Visual Mode films, ordinary demo playback and endings
-are outside this proof.
+manually skipped films, Visual Mode films, replayed endings, ordinary demo
+playback, the good-ending route and act 3 entries other than `RunR8`'s are
+outside this proof.
+
+Lead-in BIOS and boot screens, media transport and later banks, CDDA,
+manually skipped or Visual Mode films and ordinary demo playback are outside
+this proof. The natural ending has its own proof below.
 
 | Disc work | Boundary and ownership |
 | --- | --- |
 | Retail stages, New Game, warps, special-stage return, ordinary demo MMDs | `RunMMD` for the actual selected MMD at its first qualified routine-$08 service. Demo controls still come from that demo MMD. |
 | Giant-ring SPMM entry | `RunMMD` for `SPMM__.MMD` at the first serviced entry-fade VSync. Resident results setup has no disc edge. |
-| Opening, title or ending program loads | `RunMMD` for the actual program. OPEN_M at its observed Start execution, and returning TITLEM at its first armed service after live opening retirement and IPX's outgoing wait. Ending entry needs its own witness. |
-| Opening or ending stream start and later disc reads | `StreamStart` for the actual stream at first whole-bank acquisition. `FileRead` for a later independently prepared read at its first verified consumer service. No blanket authorization for later video banks. |
+| Opening, title or ending program loads | `RunMMD` for the actual program. OPEN_M and ENDING.MMD at their observed Start execution, and returning TITLEM at its first armed service after live opening or ending retirement and IPX's outgoing wait. ENDING.MMD is admitted only after a verified Metallic Madness act 3 exit and `GameDone`'s ending selection. |
+| Opening or ending stream start and later disc reads | `StreamStart` for the actual stream at first whole-bank acquisition: OPN.STM at OPEN_M Start's first `WaitWordRAMSwap` return, and the ending stream at ENDING.MMD Start's first `Ending_WaitWordRamSwap` return. `FileRead` for a later independently prepared read at its first verified consumer service. No blanket authorization for later video banks. |
 
 Keep title lag, special-stage fade lag, resident SPMM results setup, and actual lost V-INT separate. Their observations concern interrupt or program admission, even when a disc visit occurs nearby. Preserve the existing `SPMM Results Setup` fingerprint bytes by separating its resident identity derivation from the former disc-entry fingerprint; the old encoding there is a resident identity domain only. The already-compiled live `LoadLevelData` PLC clock remains a live-only profile. Separate it from the retired shared stage identifier and regenerate its profile keys with unchanged bounds and budgets. Existing `cd_read_ready` remains live-only. Neither live pacing path admits recorded completions.
 
@@ -614,7 +728,7 @@ at 1925 returns to IPX. The first R11A routine-$08 service is at row 2388.
 Omitting New Game confirmation removed the exit at 1900 and the R11A
 service from the observed 2,500-row prefix.
 
-V5 declares a leading `title_screen` member with profile `scd_title`.
+V5 declares a leading `title_screen` member with profile `scd_title`. A trailing one follows only an `opening_return` or `ending_return` transition.
 Its first physical row is the first armed VSync. Its last physical row
 includes the last service before TITLEM returns. The member's dedicated
 `title_lag_timing.jsonl` (or gzip form) carries qualified lag events:

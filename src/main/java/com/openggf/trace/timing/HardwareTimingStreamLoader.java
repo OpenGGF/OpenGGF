@@ -129,6 +129,10 @@ public final class HardwareTimingStreamLoader {
             int start = transition.modeChangeBk2Frame();
             var destination = manifest.segments().get(transition.toSegment());
             int end = destination.bk2FrameOffset();
+            if ("ending_return".equals(transition.entryKind())) {
+                requireEndingReturn(path, schedule, start, end);
+                continue;
+            }
             requireDiscProgramEntry(path, schedule, start, end);
             if ("level".equals(destination.kind())) {
                 loadWindows.add(new StageLoadWindow(start, end));
@@ -136,6 +140,24 @@ public final class HardwareTimingStreamLoader {
         }
         validateStageLoadCounts(path, timing, loadWindows);
         return timing;
+    }
+
+    /**
+     * ENDING.MMD at its observed Start, the selected stream at its first whole bank, then the returning TITLEM at
+     * its first armed service: exactly these three ordered edges close the run.
+     */
+    private static void requireEndingReturn(Path path, HardwareTimingSchedule schedule, int start, int title)
+            throws IOException {
+        var edges = schedule.edges();
+        var window = edges.stream().filter(edge -> edge.rawFrame() >= start).toList();
+        if (window.size() != 3 || edges.size() < 3 || !window.equals(edges.subList(edges.size() - 3, edges.size()))
+                || window.get(0).boundary() != HardwareServiceBoundary.DISC_PROGRAM_ENTRY
+                || window.get(1).boundary() != HardwareServiceBoundary.DISC_DATA_READY
+                || window.get(2).boundary() != HardwareServiceBoundary.DISC_PROGRAM_ENTRY
+                || window.get(0).rawFrame() >= window.get(1).rawFrame()
+                || window.get(1).rawFrame() >= window.get(2).rawFrame() || window.get(2).rawFrame() != title) {
+            throw rejected(path, "ending run requires ENDING.MMD, its first stream bank and returning TITLEM services in order");
+        }
     }
 
     private static void requireDiscProgramEntry(Path path, HardwareTimingSchedule schedule, int start, int end)

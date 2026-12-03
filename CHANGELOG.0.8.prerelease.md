@@ -1699,6 +1699,10 @@ under the matching area heading; see the
   using verified program entry and first-bank readiness. The canonical suite
   includes a native USA opening-return movie. Deferred level loads
   preserve the frame count established by the active game's first iteration.
+  Ending-return traces continue a Metallic Madness act 3 clear through the
+  natural ending film into the returning title. Replay releases ENDING.MMD at
+  its Start, holds the ending stream's first bank for its recorded row and
+  returns to the title when the film ends naturally.
 
 - Sonic CD campaign traces can begin with a verified internal backup-RAM
   image in the BK2. Replay lets Continue select the stage and keeps save
