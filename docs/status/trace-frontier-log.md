@@ -135965,3 +135965,44 @@ for the CNZ completion, release and zone-slice replays, the end-boss
 and rewind tests and the four S3K guard classes. All 178 tests passed
 with zero skips. The release and zone-slice reports are byte-identical
 to the parent at 42,242 and 39,878 compared rows with complete gates.
+
+## 2026-12-03 — CNZ1 timed sparks and miniboss contact order
+
+BizHawk 2.11 reaches `HurtCharacter` on the original Sonic and Tails
+movie at BK2 144099, f12229. A2 points to slot 13 running
+`Obj_CNZMinibossTimedSparksMain` with collision `$92` at ($32EE,$02B2).
+Tails enters hurt and changes Y speed from `$FAD0` to `$FC00`.
+`Obj_CNZMinibossStart` runs the palette script before checking the
+player hit, and `CNZMiniboss_MakeTimedSparks` starts two independently
+timed children (sonic3k.asm:144933-144942,145363-145391,145568-145573,145747-145752).
+
+On f12250, `Touch_Enemy` reverses Sonic's velocity while the separate
+top-hit flash timer is still live (sonic3k.asm:20943-20958,145505-145528).
+At BK2 144286–144288 the top moves, resolves solid contact, and tests
+the completed P2 movement (sonic3k.asm:145123-145134,145591-145645).
+The closed coil transfers its hit from its own later slot at BK2
+144315. The parent consumes it after its next movement (sonic3k.asm:145294-145345).
+Focused witnesses exercise the palette and child wait, body rebound,
+top and coil order, and rewind across spark lifetime changes.
+
+On the lane merge `39ca43876e`, the standalone Sonic and Tails replay
+advances from f12229 Tails Y `$02CC/$02CD` (3,465 groups) to f35112
+camera X `$48ED/$48EC` (three groups). Both runs finish the 36,644-row
+all-field gate with zero warnings. The retained comparison count falls
+from 36,512 to 36,495 as 17 unmatched hardware-completion rows at the
+end of the parent replay clear.
+
+The original continuous BK2 advances from the CNZ2 reload at BK2 149786
+to IceCap admission at BK2 168515. Its first non-camera CNZ difference
+is f35910 Sonic X `$4966/$4965` (928 errors). IceCap first differs at
+f3015 Sonic X `$4409/$440B` (57,086 errors) and misses the Gumball
+entry expected at BK2 186559. The earlier Marble Garden f28339 sidekick
+Y difference remains. The run retains its own gameplay state throughout.
+
+The Java 25 qualification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay`
+with the three CNZ replays, the fourteen maintained completion cases,
+the miniboss and rewind witnesses, and the four S3K keep-green selectors.
+It passed 566 of 567 tests with zero execution errors or skips. The sole
+assertion is the standalone f35112 mismatch above. The strict release
+and slice compare 42,242 and 39,878 rows and retain byte-identical reports.
