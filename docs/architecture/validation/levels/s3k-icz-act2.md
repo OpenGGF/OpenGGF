@@ -1,5 +1,61 @@
 # S3K IceCap Act 2 coverage matrix
 
+## Results exit animation — 2026-12-02
+
+`loc_71DE2` (sonic3k.asm:150818-150827) restores the native player pair
+after results. The focused fixture checks the Wait animation words, cleared
+cursor and timer, and retained displayed frame. Both players publish the
+native walking frame on their next dispatch in the standalone replay.
+
+## Signed ending poses and standing contact — 2026-12-02
+
+The capsule keeps an existing rider's standing bit when
+`Set_PlayerEndingPose` (sonic3k.asm:182073-182082) takes control.
+`loc_1E1CA` (sonic3k.asm:41712-41727) skips both position writes in
+that state. The ICZ boss fixtures check retained standing and Y for
+Sonic and Tails. The standalone replay covers both ending poses,
+the button's later push release and the subsequent results wait.
+
+## End capsule's landing and results dispatch — 2026-12-02
+
+`Obj_EggCapsule` (sonic3k.asm:181592-181603) runs its capsule routine
+before its solid tail. The focused end-boss fixture seats Sonic at that
+tail and checks that results start on the next dispatch. The
+[recorded segment](../../../status/trace-frontier-log.md#2026-12-02--s3k-miniboss-and-capsule-dispatch)
+covers the landing through the separate results-pose mismatch.
+
+## End boss camera and platform dispatch — 2026-12-01
+
+`Obj_ICZEndBoss` sets up the fade and destination rectangle on its first
+dispatch. `loc_71C08` (sonic3k.asm:150646-150661) enters the shared camera
+gate on the next pass. The boss's lower child refreshes its X and Y in
+`loc_71F30` (sonic3k.asm:150943-150954) before checking fresh landings
+and carrying standing riders. Its saved entry X supplies the native carry
+operand.
+
+The boss component tests check first dispatch, camera and music activation,
+and refreshed geometry during horizontal movement and vertical shifts.
+The [completed segment replay](../../../status/trace-frontier-log.md#2026-12-01--s3k-icecap-2-end-boss-camera-and-platform-dispatch)
+covers the boss approach and the first player landing on the moving child.
+It still reports a later animation mismatch. Existing whole-act, donor,
+viewport and native-presentation obligations remain open.
+
+## Tension platform landing height — 2026-12-01
+
+`Obj_ICZTensionPlatform` uses the incoming player radius on the upright
+landing pass. Its call at `sub_8BA1C` (sonic3k.asm:190430-190438) reaches
+`loc_1E45A` (sonic3k.asm:42044-42060), which writes the new centre before
+`Player_TouchFloor` can restore standing radii. The continuing ride then
+uses the live radius. The same provider keeps its existing reverse-gravity
+contact path and P1/P2 rider impulses.
+
+`TestSolidObjectManager#iczTensionPlatformSeatsIncomingRadiusBeforeStandingRide`
+drives both the first sidekick landing and the next solid checkpoint.
+`TestS3kSonicTailsIcz2SegmentTraceReplay` compares the two recorded sidekick
+landings at frames 2290 and 3325. Both now match. The completed replay still
+reports a later divergence. See the [frontier measurement](../../../status/trace-frontier-log.md#2026-12-01--s3k-icecap-2-tension-platform-landing-height)
+for the full comparison gate and focused controls.
+
 ## Native rider impulse order — 2026-11-05
 
 The [rider-order audit](../../audits/2026-11-05-icz-rider-order.md) qualifies
@@ -406,3 +462,30 @@ results gate, the single music request and subsequent dispatches; existing boss,
 cutscene and rewind checks cover surrounding lifecycle behavior. This bounded
 request check does not certify audible synthesis, whole-route timing, or broader
 donor/team/viewport and rewind matrices; inherited obligations remain open.
+
+## Snow piles and freezer rescues with donated movement
+
+`TestS3kIczSnowPileObject` drives Sonic 1 into the placed pile at
+`($131D,$5DE)` with a short run-up, then rolls to shatter it below the stock
+`$600` threshold. The object cases cover the native charge byte,
+foreign animation aliases and the low-speed grounded-roll restriction.
+`TestS3kIczFreezerObject` checks that an aliased pose cannot rescue a captive
+and that a descending roll can. Full donor routes remain open.
+
+## Frost capture around the bottom solid (2026-12-02)
+
+`TestS3kIczEndBossObject#newlyActiveFrostPuffCapturesOnItsSideOfTheBottomSolid`
+checks the transition into the active raw-animation range with the puff
+on either side of the bottom solid's slot. `loc_7205E`
+(sonic3k.asm:151054-151065) animates first and tests the updated offset
+in the same dispatch. The test checks Tails' freeze pose and ice-block
+allocation after the source puff, including the earlier case before any
+bottom-solid callback. The Sonic+Tails slice exercises both orders in the
+arena and observes the ice blocks' first movements.
+
+`TestS3kIczEndBossObject#frostPuffKeepsItsSlotUntilTheDeleteDispatch`
+checks the end of the native raw animation. `loc_84600`
+(sonic3k.asm:177706-177711) calls `Go_Delete_Sprite`
+(sonic3k.asm:179227-179231), which installs the delete routine for
+the next dispatch. The slot stays reserved until that dispatch. The
+slice measures the effect on the floor-probe phase of spilled rings.

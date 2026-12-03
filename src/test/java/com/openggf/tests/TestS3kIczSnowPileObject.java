@@ -1,5 +1,11 @@
 package com.openggf.tests;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.game.CrossGameFeatureProvider;
+import com.openggf.game.GameServices;
+import com.openggf.game.rules.GameRules;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.objects.IczSnowPileObjectInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
@@ -7,6 +13,9 @@ import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.StubObjectServices;
+import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.Sonic3kObjectProfile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,8 +24,10 @@ import org.mockito.ArgumentCaptor;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -65,6 +76,115 @@ class TestS3kIczSnowPileObject {
 
         assertTrue(((AbstractObjectInstance) instance).isDestroyed());
         verify(objectManager, times(6)).addDynamicObjectAfterCurrent(any(AbstractObjectInstance.class));
+    }
+
+    @Test
+    void nativeChargeByteBreaksPileWithoutAbilityState() {
+        var pile = new IczSnowPileObjectInstance(spawn(0x1000, 0x1000, 0));
+        pile.setServices(new StubObjectServices());
+        var player = playerAt(0x1000, 0x1000);
+        player.setAnimationId(9);
+
+        pile.update(1, player);
+
+        assertTrue(pile.isDestroyed());
+    }
+
+    @Test
+    void foreignPoseNineAndSlowRollDoNotBreakPileButChargeDoes() {
+        var pile = new IczSnowPileObjectInstance(spawn(0x1000, 0x1000, 0));
+        pile.setServices(new StubObjectServices());
+        var player = playerAt(0x1000, 0x1000);
+        player.setGameRulesForTest(GameRules.SONIC_3K);
+        player.setAnimationProfile(new ScriptedVelocityAnimationProfile().setSpindashAnimId(2));
+        player.setAnimationId(9);
+        player.setXSpeed((short) 0x200);
+        pile.update(1, player);
+        assertFalse(pile.isDestroyed());
+
+        player.setRollingFlagPreserveRadii(true);
+        pile.update(2, player);
+        assertFalse(pile.isDestroyed());
+
+        player.setSpindash(true);
+        pile.update(3, player);
+        assertTrue(pile.isDestroyed());
+    }
+
+    @Test
+    void donorWithoutChargeNeedsHorizontalGroundRollForLowSpeedBreak() {
+        var pile = new IczSnowPileObjectInstance(spawn(0x1000, 0x1000, 0));
+        pile.setServices(new StubObjectServices());
+        var player = playerAt(0x1000, 0x1000);
+        player.setGameRulesForTest(GameRules.SONIC_1);
+        player.setAnimationProfile(new ScriptedVelocityAnimationProfile().setSpindashAnimId(8));
+        player.setRollingFlagPreserveRadii(true);
+        pile.update(1, player);
+        assertFalse(pile.isDestroyed());
+
+        player.setXSpeed((short) 0x100);
+        player.setAirForTest(true);
+        pile.update(2, player);
+        assertFalse(pile.isDestroyed());
+
+        player.setAirForTest(false);
+        pile.update(3, player);
+        assertTrue(pile.isDestroyed());
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void sonic1DonorGroundRollBreaksPlacedSnowPileWithShortRunUp() {
+        int pileX = 0x131D;
+        int pileY = 0x05DE;
+        var donorRom = RomTestUtils.ensureSonic1RomAvailable();
+        assertNotNull(donorRom, "The Sonic 1 donor requires its cartridge ROM");
+        var config = GameServices.configuration();
+        config.setSessionOverride(SonicConfiguration.SONIC_1_ROM, donorRom.getAbsolutePath());
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+        config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, true);
+        config.setSessionOverride(SonicConfiguration.CROSS_GAME_SOURCE, "s1");
+        try {
+            var fixture = HeadlessTestFixture.builder()
+                    .withZoneAndAct(Sonic3kZoneIds.ZONE_ICZ, 1)
+                    .withCrossGameDonation("s1")
+                    .withSkippedZoneIntro()
+                    .startPosition((short) (pileX - 80), (short) (pileY - 22))
+                    .startPositionIsCentre()
+                    .build();
+            var player = fixture.sprite();
+            var manager = GameServices.level().getObjectManager();
+            assertFalse(player.getGameRules().playerCapability().spindashEnabled());
+            assertFalse(player.getGameRules().playerCapability().timedChargeMoves());
+            assertTrue(GameServices.level().getCurrentLevel().getObjects().stream().anyMatch(spawn ->
+                    spawn.objectId() == ICZ_SNOW_PILE_ID && spawn.subtype() == 0
+                            && spawn.x() == pileX && spawn.y() == pileY));
+            IczSnowPileObjectInstance pile = null;
+            boolean rollRequested = false;
+            for (int frame = 0; frame < 90 && (pile == null || !pile.isDestroyed()); frame++) {
+                // Build up roll-entry speed before the pile can slow an upright player.
+                boolean pressDown = !rollRequested && !player.getAir() && player.getCentreX() >= pileX - 43;
+                rollRequested |= pressDown;
+                fixture.stepFrame(false, pressDown, false, !pressDown, false);
+                if (pressDown) {
+                    assertTrue(player.getRolling(),
+                            () -> "Down must start the roll before pile contact at ground speed " + player.getGSpeed());
+                }
+                if (pile == null) {
+                    pile = manager.activeObjectsOfType(IczSnowPileObjectInstance.class).stream()
+                            .filter(candidate -> candidate.getSpawn().x() == pileX).findFirst().orElse(null);
+                }
+                assertFalse(player.getDead());
+            }
+            assertTrue(pile != null && pile.isDestroyed(), "a short ground roll must clear the placed pile");
+            assertTrue(player.getRolling());
+            assertFalse(player.getAir());
+            assertTrue(player.getXSpeed() > 0 && player.getXSpeed() < 0x600);
+        } finally {
+            CrossGameFeatureProvider.getInstance().resetState();
+            config.clearSessionOverrides();
+        }
     }
 
     @Test

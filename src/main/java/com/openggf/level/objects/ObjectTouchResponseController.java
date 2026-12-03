@@ -28,6 +28,7 @@ import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.DamageCause;
+import com.openggf.game.ShieldType;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.sprites.NativePositionOps;
@@ -93,6 +94,7 @@ final class ObjectTouchResponseController {
     private static final int SHIELD_TOUCH_HALF_SIZE = 0x18;
     private static final int SHIELD_TOUCH_SIZE = SHIELD_TOUCH_HALF_SIZE * 2;
     private static final int SHIELD_REACTION_BOUNCE_BIT = 1 << 3;
+    private static final int SHIELD_REACTION_LIGHTNING_BIT = 1 << 5;
     /**
      * ROM Touch_ChkValue lost-ring re-collection gate (s2.asm:85405-85428): a spilled ring
      * is only collected when {@code invulnerable_time < 90}.
@@ -784,9 +786,9 @@ final class ObjectTouchResponseController {
 
     /**
      * Unified multi-region touch check for both player and sidekick.
-     * Each region is checked separately; if any overlaps, the object is treated as
-     * overlapping with the first matching region's collision flags applied.
-     * One hit per object per frame is sufficient — returns after first overlapping region.
+     * Regions are checked in order using their own collision flags. The first
+     * ordinary overlap consumes the scan. Native supplemental hurt checks
+     * return to the next region.
      */
     private boolean processMultiRegionTouch(PlayableEntity player,
             int playerX, int playerY, int playerHeight,
@@ -824,7 +826,7 @@ final class ObjectTouchResponseController {
             int height = table.getHeightRadius(sizeIndex);
             TouchCategory category = decodeCategory(flags, profile);
 
-            boolean overlap = isOverlappingXY(playerX, playerY, playerHeight,
+            boolean overlap = isOverlapping(playerX, playerY, playerHeight,
                     region.x(), region.y(), width, height, playerWidth);
             if (debugState.isEnabled()) {
                 int slotIndex = instance instanceof AbstractObjectInstance aoi
@@ -872,7 +874,10 @@ final class ObjectTouchResponseController {
                     handleTouchResponse(player, instance, listener, result, profile, region.y());
                 }
             }
-            // ROM parity: ReactToItem ALWAYS exits on first overlap, even
+            if (category == TouchCategory.HURT && instance instanceof SupplementalHurtTouchRegions) {
+                continue;
+            }
+            // ROM parity: the ordinary region scan exits on first overlap, even
             // when the response is edge-trigger suppressed. Match the
             // single-region break-on-first-overlap behaviour.
             //
@@ -1027,29 +1032,20 @@ final class ObjectTouchResponseController {
         sidekick.applyHurt(sourceX);
     }
 
-    private boolean isOverlapping(int playerX, int playerY, int playerHeight,
+    private static boolean isOverlapping(int playerX, int playerY, int playerHeight,
             int objectX, int objectY, int objectWidth, int objectHeight, int playerWidth) {
-        int dx = objectX - objectWidth - playerX;
-        if (dx < 0) {
-            int sum = (dx & 0xFFFF) + ((objectWidth * 2) & 0xFFFF);
-            if (sum <= 0xFFFF) {
-                return false;
-            }
-        } else if (dx > playerWidth) {
-            return false;
-        }
+        return overlapsWordAxis(playerX, playerWidth, objectX, objectWidth)
+                && overlapsWordAxis(playerY, playerHeight, objectY, objectHeight);
+    }
 
-        int dy = objectY - objectHeight - playerY;
-        if (dy < 0) {
-            int sum = (dy & 0xFFFF) + ((objectHeight * 2) & 0xFFFF);
-            if (sum <= 0xFFFF) {
-                return false;
-            }
-        } else if (dy > playerHeight) {
-            return false;
-        }
-
-        return true;
+    private static boolean overlapsWordAxis(int playerEdge, int playerSize, int objectCentre, int objectRadius) {
+        // Touch_CheckCollision (s2.asm:85225-85266), React_CheckHitboxOverlap
+        // (_incObj/Sonic ReactToItem.asm:136-176), and Touch_Width
+        // (sonic3k.asm:20710-20747) branch on the unsigned WORD borrow.
+        int distance = ((objectCentre - objectRadius) & 0xFFFF) - (playerEdge & 0xFFFF);
+        return distance < 0
+                ? (distance & 0xFFFF) + 2 * objectRadius > 0xFFFF
+                : distance <= playerSize;
     }
 
     private boolean isRectOverlapping(int playerLeft, int playerTop, int playerWidth, int playerHeight,
@@ -1064,35 +1060,6 @@ final class ObjectTouchResponseController {
                 && playerLeft <= objectRight
                 && playerBottom >= objectTop
                 && playerTop <= objectBottom;
-    }
-
-    /**
-     * Overlap check using raw x/y coordinates instead of ObjectSpawn.
-     * Used by multi-region touch collision.
-     */
-    private boolean isOverlappingXY(int playerX, int playerY, int playerHeight,
-            int objX, int objY, int objectWidth, int objectHeight, int playerWidth) {
-        int dx = objX - objectWidth - playerX;
-        if (dx < 0) {
-            int sum = (dx & 0xFFFF) + ((objectWidth * 2) & 0xFFFF);
-            if (sum <= 0xFFFF) {
-                return false;
-            }
-        } else if (dx > playerWidth) {
-            return false;
-        }
-
-        int dy = objY - objectHeight - playerY;
-        if (dy < 0) {
-            int sum = (dy & 0xFFFF) + ((objectHeight * 2) & 0xFFFF);
-            if (sum <= 0xFFFF) {
-                return false;
-            }
-        } else if (dy > playerHeight) {
-            return false;
-        }
-
-        return true;
     }
 
     /** The native touch category for {@code flags}, as this controller would dispatch them. */
@@ -1442,6 +1409,13 @@ final class ObjectTouchResponseController {
     private void applyHurt(PlayableEntity player, ObjectInstance instance, TouchResponseResult result,
             TouchResponseProfile profile) {
         if (player.getInvulnerable() || stageTouchesAsInvincible(player)) {
+            return;
+        }
+
+        // Touch_ChkHurt (sonic3k.asm:21039-21054) checks the selected
+        // shield against the object's shield_reaction before damage.
+        if (result != null && player.getShieldType() == ShieldType.LIGHTNING
+                && (result.shieldReactionFlags() & SHIELD_REACTION_LIGHTNING_BIT) != 0) {
             return;
         }
 

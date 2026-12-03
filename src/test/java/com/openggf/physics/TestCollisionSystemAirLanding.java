@@ -285,6 +285,42 @@ class TestCollisionSystemAirLanding {
     }
 
     @Test
+    void kis2AngledLandingAppliesTheSignedRadiusDifferenceToY() throws Exception {
+        GameModuleRegistry.setCurrent(new Sonic2GameModule() {
+            @Override
+            public com.openggf.game.PhysicsProvider getPhysicsProvider() {
+                return new com.openggf.game.sonic2.kis2.Kis2PhysicsProvider();
+            }
+        });
+        SessionManager.clear();
+        TestEnvironment.activeGameplayMode();
+        AbstractPlayableSprite sprite = new com.openggf.sprites.playable.Knuckles(
+                "knuckles", (short) 0, (short) 0) {
+            @Override
+            public com.openggf.game.rules.GameRules getGameRules() {
+                return com.openggf.game.sonic2.kis2.Kis2Rules.RULES;
+            }
+        };
+        sprite.applyExternalPhysicsProfile(com.openggf.game.sonic2.kis2.Kis2Physics.KNUCKLES);
+        sprite.setAir(true);
+        sprite.setGroundMode(GroundMode.RIGHTWALL);
+        sprite.setRolling(true);
+        sprite.setCentreXPreserveSubpixel((short) 0x100);
+        sprite.setCentreYPreserveSubpixel((short) 0x200);
+
+        CollisionSystem collision = new CollisionSystem(new TerrainCollisionManager());
+        Method reset = CollisionSystem.class.getDeclaredMethod(
+                "resetWallCeilingLandingState", AbstractPlayableSprite.class, int.class);
+        reset.setAccessible(true);
+        reset.invoke(collision, sprite, 0xB0);
+
+        assertEquals(0x100, sprite.getCentreX());
+        assertEquals(0x1FB, sprite.getCentreY());
+        assertEquals(19, sprite.getYRadius());
+        assertFalse(sprite.getRolling());
+    }
+
+    @Test
     void s3kObjectControlledAngledLandingPublishesWalkUnlessSpindashing() throws Exception {
         GameModuleRegistry.setCurrent(new Sonic3kGameModule());
         Sonic sprite = new Sonic("sonic", (short) 0, (short) 0);

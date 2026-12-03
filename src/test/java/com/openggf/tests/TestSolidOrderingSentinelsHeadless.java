@@ -196,13 +196,19 @@ class TestSolidOrderingSentinelsHeadless {
 
         AbstractPlayableSprite localPlayer = localFixture.sprite();
         AbstractPlayableSprite localSidekick = createSidekick();
-        SpringboardObjectInstance springboard = spawnSpringboard(0x0120, 0x0100);
-        localPlayer.setCentreX((short) 0x0140);
-        localPlayer.setCentreY((short) 0x00F5);
+        int boardX = 0x0120;
+        int boardY = 0x0100;
+        SpringboardObjectInstance springboard = spawnSpringboard(boardX, boardY);
+        // Approach the $18 slope sample from above so both players land on the
+        // high side. SlopedSolid includes four pixels in its vertical overlap.
+        int landingX = boardX + 0x10;
+        int approachFeetY = boardY - 0x18 - 4;
+        localPlayer.setCentreX((short) landingX);
+        localPlayer.setCentreY((short) (approachFeetY - localPlayer.getYRadius()));
         localPlayer.setAir(true);
         localPlayer.setYSpeed((short) 0x0180);
-        localSidekick.setCentreX((short) 0x0140);
-        localSidekick.setCentreY((short) 0x00F5);
+        localSidekick.setCentreX((short) landingX);
+        localSidekick.setCentreY((short) (approachFeetY - localSidekick.getYRadius()));
         localSidekick.setAir(true);
         localSidekick.setYSpeed((short) 0x0180);
         localFixture.camera().updatePosition(true);

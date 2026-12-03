@@ -1,8 +1,7 @@
 package com.openggf.game.internal;
 
 /**
- * Title-card capability: which locked object passes also run the level's
- * scroll and dynamic-event routine.
+ * Title-card capability for level work reached during a locked object pass.
  *
  * <p>A title card that executes level objects while it is locked may still
  * omit the routine the main loop runs after them. Sonic 2's leave loop only
@@ -16,4 +15,7 @@ package com.openggf.game.internal;
 public interface LockedTitleCardLevelStepGate {
     /** Whether the locked pass now running reaches the scroll/event routine. */
     boolean runsLevelScrollAndEventsThisLockedPass();
+
+    /** Whether the locked pass reaches the HUD clock service. */
+    boolean runsHudTimerThisLockedPass();
 }

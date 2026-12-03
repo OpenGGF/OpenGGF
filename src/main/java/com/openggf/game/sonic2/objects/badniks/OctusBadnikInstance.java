@@ -49,17 +49,7 @@ public class OctusBadnikInstance extends AbstractBadnikInstance implements Rewin
     private static final int RISE_DELAY = 0x20; // 32 frames
     private static final int INITIAL_Y_VEL = -0x200; // Rise speed
     private static final int Y_ACCEL = 0x10; // Deceleration/acceleration per frame
-    // KNOWN FITTED CONSTANT -- deliberately retained, do not "correct" in isolation.
-    // The ROM literal is #60 (s2.asm:60457) and Obj4A_Hover is a post-decrement/bmi
-    // countdown (s2.asm:60461-60468), so the ROM hovers for 61 dispatches and the
-    // faithful seed here would be 60. The engine seeds 59 because its Octus begins
-    // its descent one object pass late for a cause that is still unattributed;
-    // 59 cancels that lateness. Correcting it to 60 alone turns
-    // TestS2OozLevelSelectTraceReplay from green to a missed enemy bounce at frame
-    // 6639. Measured and RULED OUT as its partner: the missing routine-0 Init
-    // dispatch (added below), the Obj4A_MoveUp transition-frame move, and the
-    // Obj4A_MoveDown pre-move comparison -- none of them restores the bounce.
-    private static final int HOVER_DURATION = 59;
+    private static final int HOVER_DURATION = 60; // Obj4A_MoveUp (s2.asm:60566-60575)
     // ObjectMoveAndFall applies #$38 gravity after moving with the old y_vel
     // (s2.asm:30164-30177).
     private static final int OBJECT_GRAVITY = 0x38;
@@ -118,8 +108,8 @@ public class OctusBadnikInstance extends AbstractBadnikInstance implements Rewin
         }
         if (floor != null && floor.foundSurface() && floor.distance() < 0) {
             currentY += floor.distance();
+            // Obj4A_Init (s2.asm:60507-60518) corrects only the integer word of y_pos.
             motionState.y = currentY;
-            motionState.ySub = 0;
             yVelocity = 0;
             motionState.yVel = 0;
             state = State.WAIT_FOR_PLAYER;
@@ -162,8 +152,9 @@ public class OctusBadnikInstance extends AbstractBadnikInstance implements Rewin
         if (player == null || player.isDebugMode()) {
             return;
         }
-        int dx = player.getCentreX() - currentX;
-        if (Math.abs(dx) < DETECT_RANGE) {
+        // Obj4A_WaitForCharacter (s2.asm:60540-60550) accepts either signed edge.
+        int dx = (short) (currentX - player.getCentreX());
+        if (Math.abs(dx) <= DETECT_RANGE) {
             // ROM Obj4A_WaitForCharacter only advances the routine/timer here;
             // the x-flip set during Obj4A_Init is reused when firing the bullet.
             state = State.DELAY_BEFORE_RISE;
@@ -217,7 +208,7 @@ public class OctusBadnikInstance extends AbstractBadnikInstance implements Rewin
     }
 
     private void updateHovering() {
-        // ROM Obj4A_Hover (s2.asm:60570-60577):
+        // Obj4A_Hover (s2.asm:60577-60586):
         //   subq.w #1, objoff_2C(a0)
         //   bmi.s +
         //   rts

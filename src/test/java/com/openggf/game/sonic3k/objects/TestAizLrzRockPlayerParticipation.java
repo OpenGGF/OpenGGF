@@ -17,6 +17,8 @@ import com.openggf.level.objects.ObjectRegistry;
 import com.openggf.level.objects.ObjectSlotLayout;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
+import com.openggf.physics.Direction;
+import com.openggf.sprites.playable.Knuckles;
 import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.Test;
 
@@ -63,6 +65,40 @@ class TestAizLrzRockPlayerParticipation {
                 "Obj_AIZLRZEMZRock checks anim(a1)==2 for push breaks, not the rolling status bit");
         assertEquals(0x0480, sonic.getXSpeed() & 0xFFFF,
                 "Player_1 should receive the ROM-saved x_vel from $30(a0)");
+    }
+
+    @Test
+    void sideBreakEndsKnucklesGlideInTheRockDispatch() {
+        var knuckles = new Knuckles("knuckles", (short) 0x1100, (short) 0x1000);
+        knuckles.setAir(true);
+        knuckles.applyCustomRadii(10, 10);
+        knuckles.setDoubleJumpFlag(1);
+        knuckles.setAnimationId(0x20);
+        knuckles.setForcedAnimationId(0x20);
+        knuckles.setMappingFrame(0xC0);
+        knuckles.setAbilityMappingFrameControl(true);
+
+        var rock = new TestableAizLrzRockObjectInstance(
+                new ObjectSpawn(0x1000, 0x1000, Sonic3kObjectIds.AIZLRZ_ROCK, 0xF4, 0, false, 0));
+        rock.setCheckpointBatch(new SolidCheckpointBatch(rock, Map.of(
+                knuckles, sideContact(-0x044C, false, 0x20)
+        )));
+        var services = new QueryOnlyPlayerServices(knuckles, List.of());
+        services.configuration().setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "knuckles");
+        rock.setServices(services.withIsolatedObjectManager());
+
+        rock.update(1, knuckles);
+
+        assertTrue(rock.isDestroyed());
+        assertEquals(2, knuckles.getDoubleJumpFlag());
+        assertEquals(Sonic3kAnimationIds.GLIDE_DROP.id(), knuckles.getAnimationId());
+        assertEquals(Sonic3kAnimationIds.GLIDE_DROP.id(), knuckles.getForcedAnimationId());
+        assertEquals(0xC0, knuckles.getMappingFrame());
+        assertFalse(knuckles.isObjectMappingFrameControl());
+        assertEquals(Direction.LEFT, knuckles.getDirection());
+        assertEquals(-0x044C, knuckles.getXSpeed());
+        assertEquals(-0x044C, knuckles.getGSpeed());
+        assertEquals(10, knuckles.getYRadius());
     }
 
     @Test

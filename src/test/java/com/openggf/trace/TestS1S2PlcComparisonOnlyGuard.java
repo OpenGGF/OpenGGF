@@ -94,7 +94,7 @@ class TestS1S2PlcComparisonOnlyGuard {
         // Sonic CD records prepared stage entry at the run root. Video seek time remains live-only.
         if (!admittedKinds.equals(Set.of(
                 "KOS_MODULE_QUEUE", "KOS_DECOMPRESSION_QUEUE", "NEMESIS_PLC_QUEUE",
-                "SCD_STAGE_LOAD", "CD_READ_READY"))) {
+                "DISC_WORK", "CD_LEVEL_INIT", "CD_READ_READY"))) {
             fail("hardware timing may admit only declared cross-game art work, but was "
                     + admittedKinds);
         }
@@ -103,7 +103,7 @@ class TestS1S2PlcComparisonOnlyGuard {
                 .map(Enum::name)
                 .collect(java.util.stream.Collectors.toUnmodifiableSet());
         if (!recordable.equals(Set.of(
-                "KOS_MODULE_QUEUE", "KOS_DECOMPRESSION_QUEUE", "NEMESIS_PLC_QUEUE", "SCD_STAGE_LOAD"))) {
+                "KOS_MODULE_QUEUE", "KOS_DECOMPRESSION_QUEUE", "NEMESIS_PLC_QUEUE", "DISC_WORK"))) {
             fail("only the four recorded kinds may appear in a trace stream, but was " + recordable);
         }
     }

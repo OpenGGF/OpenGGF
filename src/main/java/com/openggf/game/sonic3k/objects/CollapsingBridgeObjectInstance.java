@@ -749,7 +749,6 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
                 if (mode == CollapseMode.TRIGGER && triggerIndex >= 0
                         && Sonic3kLevelTriggerManager.testAny(triggerIndex)) {
                     collapseTriggered = true;
-                    // ROM: clr.b respawn_addr(a0) — prevent respawn after trigger collapse
                 }
 
                 if (collapseTriggerPending) {
@@ -773,7 +772,13 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
                 // retained from the preceding Render_Sprites pass before it
                 // calls MoveSprite (sonic3k.asm:45357-45366).
                 if (!romRenderFlag) {
-                    setDestroyedByOffscreen();
+                    if (mode == CollapseMode.TRIGGER) {
+                        // loc_20B40 (sonic3k.asm:45339-45347) clears the
+                        // respawn address when the trigger arms.
+                        ObjectLifetimeOps.deleteNoRespawn(this);
+                    } else {
+                        setDestroyedByOffscreen();
+                    }
                     return;
                 }
 
@@ -800,6 +805,16 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
                 }
 
             }
+        }
+    }
+
+    @Override
+    public void onUnload() {
+        if (mode == CollapseMode.TRIGGER && collapseTriggered && getRespawnStateIndex() >= 0) {
+            // The same cleared address leaves the placement loaded if
+            // Sprite_OnScreen_Test retires the bridge before the fall routine
+            // (loc_1B5C4, sonic3k.asm:37329-37336).
+            ObjectLifetimeOps.markSpawnRemembered(services().objectManager(), spawn);
         }
     }
 
@@ -1135,15 +1150,12 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
         player.setOnObject(false);
         player.setPushing(false);
         // Check_CollapsePlayerRelease writes prev_anim=1 after clearing the
-        // standing bits (sonic3k.asm:45389-45423). This intentionally restarts
+        // standing bits (sonic3k.asm:45394-45428). This intentionally restarts
         // an unchanged Roll animation on the following player slot.
         player.getAnimationManager().publishPreviousAnimationId(1);
-        try {
-            if (services().objectManager() != null) {
-                services().objectManager().releaseRidingObject(player, this);
-            }
-        } catch (Exception e) {
-            // Keep release logic robust when called outside a fully-wired runtime.
+        var objectServices = tryServices();
+        if (objectServices != null && objectServices.objectManager() != null) {
+            objectServices.objectManager().releaseRidingObject(player, this);
         }
     }
 

@@ -30,6 +30,7 @@ The initial native/default binding covers all three solo mains at 320; the finit
 | BOSS / LOAD: end-boss graph, splash and sequence | `TestS3kAizEndBossGraphRewind`, `TestAiz2BossEndSequenceObjects`, `TestAizEndBossInstance` | Component/late boss contracts; independent arena entry and all required character routes remain open. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
 | BOSS / ART: end-boss head initialization | `TestAizEndBossHeadArt`, `TestAizEndBossInstance#bossMainInitRunsOnTheDispatchAfterTheMusicCallback`, `TestS3kAizEndBossGraphRewind#shipHeadRestoresItsOwnerAndContinuesMidAnimation` | [Head-init check](#native-aiz2-boss-head-art-2026-11-22) covers the Knuckles EggRobo module, the Sonic and Tails Eggman controls, two queue restore/replay cycles and Eggman's head-to-ship graph rewind. The compared Mega slice verifies the first submission window. |
 | BOSS / CAMERA: end-boss repositioning | `AIZEndBoss_ScrollCamera`, `TestAizEndBossInstance#firstRepositionExpandsArenaOnEachScrollDispatch`, `TestS3kAizTraceReplay` | The focused check covers routine entry, the first two bound writes, minimum limit, the wait-underflow write of routine `$2` and the next dispatch. The Sonic+Tails replay compares the live camera through the boss and AIZ to HCZ handoff. Other character, viewport, donor and team routes remain inherited obligations. |
+| BOSS / HIT: first contact after emerge and bomb attacks | `TestAizEndBossInstance#revealedRawAnimationUsesRomCallbackTimingBeforeHover`, `TestAizNativeDifficultyPresets#stockShotUsesNativeCountdownInitAndConstantBombVelocity`, `TestS3kAizEndBossGraphRewind`, and [replay comparisons](../../../status/trace-frontier-log.md#2026-12-01--aiz2-propeller-flame-and-bomb-dispatch) | The boss publishes collision on reveal. The propeller fires on timer underflow, the flame and bomb complete their setup before publishing touch, and the bomb retains its velocity during motion. Both Sonic+Tails movies compare through the encounter and AIZ2 closes with zero errors. Broader character, viewport, donor and team obligations remain open. |
 | OBJECT / CAMERA: forest ring and team bounds | `TestAiz2ForestRingCameraGeneration`, `TestS3kAiz2BigRingFormation`, `TestS3kAiz2BigRingCollision`, `TestS3kAiz2SidekickBoundsSync` | Local scene/bounds contracts; configuration and before/active/after placement breadth remain open. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
 | LIFE / LOAD: physical post, actual death/restart and incoming/outgoing worlds | Native checkpoint/death/reload owners and the edges listed above | All 140 supported preset/donor/main/roster products are qualified by `TestS3kAiz2EntryMatrix#actualDeathReloadPreservesTheSupportedProductAndReplaysEachIncomingWorldTwice`: two actual deaths/reloads, exactly one life lost per restart, new world owners, outgoing live-history retirement, restored current roster/camera and two complete-world 45-frame restore/replay cycles after each released destination. Physical post activation and incoming/outgoing route edges remain separate obligations. |
 | PRESENT: actual viewport, palette/scroll/plane and audio | Act-owned ROM art/AniPLC/AnPal/event and music/SFX owners | Decoded playable source is checked at entry. Scene pixels, native audiovisual timing and viewport-edge parity require their own bounded native/GPU evidence. |
@@ -1723,6 +1724,30 @@ reports equal baseline and all eight reach their gates. Maven ran for
 1:58 after roughly 43 minutes in the machine queue and 376 seconds
 waiting for Maven admission.
 
+### Bootstrap composition (2026-12-02)
+
+The rebased witness runs on L12's `39fda578c0` single setup pass.
+The focused Java 25 run used the verified S3K ROM and selected AIZ opening,
+AIZ3, `TestLevelEntryProvenance`, AIZ1 skip, the AIZ2 forest loop, S3K
+loading, bootstrap and decoding, and the bootstrap clock and carried-state
+resolution suites.
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestLevelEntryProvenance,TestAiz2ForestRingCameraGeneration,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestTraceReplaySessionBootstrapClockParity,TestTraceSegmentCarriedStateResolution \
+  -Dopenggf.surefire.reports=target/surefire-l8-s4-rebase \
+  -Dopenggf.trace.reports=target/trace-l8-s4-rebase test -B
+```
+
+87 of 88 tests passed with zero skips or execution errors. The spike
+witness passed. All eight provenance cases passed, including the native
+late-zone starts and the original LRZ boss lava instance. Opening AIZ
+matched all 2,290 rows. AIZ3 completed its 8,221-of-8,235 comparison gate
+with identical error spans, starting at row 519 with the retained ring
+(75 expected, 76 actual).
+
 ## Breakable-rock placement across a special stage — 2026-12-02
 
 `loc_1BA64` (`sonic3k.asm:37874-37888`) and
@@ -1731,10 +1756,13 @@ on load and store its address in the rock.
 `AIZLRZEMZRock_SpawnDebrisPieces` uses the rock's slot for the first
 fragment (44561-44611). `AIZLRZEMZRock_MoveDebris` eventually calls
 `Delete_Current_Sprite` (44088-44097,36148-36164), leaving the bit set.
-At special-stage entry, `Clear_SpriteRingMem` (37988-38002) clears the
-bit through the address of each live placed actor it visits, starting
-after the first dynamic slot. `loc_61892` (128461-128465) marks the table
-for retention on the return.
+At special-stage entry, `Clear_SpriteRingMem` (37988-38002) preincrements
+from the physical `Dynamic_object_RAM` base (slot 3), just as
+`AllocateObject` (37950-37968) does. It visits every allocatable level
+slot, starting at slot 4, and clears bit 7 through each populated slot's
+nonzero respawn address. Direct slot 3 actors in the title, special-stage
+and continue routines are outside ordinary placement.
+`loc_61892` (128461-128465) marks the table for retention on the return.
 
 `TestAizLrzRockPlayerParticipation` checks that the original slot retains
 its placement through the break and first movement, and that the fragment

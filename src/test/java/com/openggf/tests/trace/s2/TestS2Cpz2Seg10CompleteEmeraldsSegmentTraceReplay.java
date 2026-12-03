@@ -41,9 +41,8 @@ import java.nio.file.Path;
  * {@code $0E} at this segment's entry and {@code $0C} at seg8/seg9 entry --
  * the save/restore behaviour of {@code Obj79_SaveData} / {@code Obj79_LoadData}
  * (s2.asm:44740, 44787) over {@code Obj01_Init}'s {@code $C} default
- * (s2.asm:36192-36199). {@code TraceReplaySessionBootstrap
- * .seedSegmentEntrySolidBits} seeds that entry pair for a metadata-start
- * segment; path selection stays engine-derived thereafter. The frame-394
+ * (s2.asm:36192-36199). The special-stage return's
+ * {@code TraceSegmentCarriedStateImport} imports that entry pair once; path selection stays engine-derived thereafter. The frame-394
  * divergence is gone and {@code x}/{@code y} are exact to frame 6600/6611.
  *
  * <p><b>What is left in this lane.</b> The S2 art-loading frontier: 2302 of the

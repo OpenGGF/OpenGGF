@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.level.objects.ObjectVisualFacing;
 
+import com.openggf.game.CharacterKey;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.ShieldType;
@@ -28,6 +29,7 @@ import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.physics.Direction;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.sprites.NativePositionOps;
@@ -65,6 +67,8 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
     private static final int BIT_BREAK_BOTTOM = 0x08;
     private static final int KNUCKLES_ONLY_STANDING_NIBBLE = 0x0F;
     private static final int SIDE_BREAK_SPEED_THRESHOLD = 0x480;
+    private static final int GLIDE_ACTIVE = 1;
+    private static final int GLIDE_FALLING = 2;
     private static final ObjectPlayerParticipationPolicy PLAYER_PARTICIPATION =
             ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS;
 
@@ -344,6 +348,16 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         }
         player.setGSpeed(player.getXSpeed());
         player.setPushing(false);
+        // AIZLRZEMZRock_SetPushDebrisDirection (sonic3k.asm:44291-44303)
+        // ends an active glide after restoring X speed. The player's animation
+        // has already run, so this dispatch leaves the glide's mapping intact.
+        if (CharacterKey.KNUCKLES.equals(player.characterKey()) && player.getDoubleJumpFlag() == GLIDE_ACTIVE) {
+            player.setDoubleJumpFlag(GLIDE_FALLING);
+            player.setAnimationId(Sonic3kAnimationIds.GLIDE_DROP);
+            player.setForcedAnimationId(Sonic3kAnimationIds.GLIDE_DROP);
+            player.setAbilityMappingFrameControl(false);
+            player.setDirection(player.getXSpeed() < 0 ? Direction.LEFT : Direction.RIGHT);
+        }
         // AIZLRZEMZRock_BreakFromPush chooses its velocity bank after the
         // initial +4 to the player's centre, before the possible -8 correction.
         // (sonic3k.asm:44278-44289).

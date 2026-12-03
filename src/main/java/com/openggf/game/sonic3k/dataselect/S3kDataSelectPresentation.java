@@ -8,6 +8,8 @@ import com.openggf.control.InputHandler;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
+import com.openggf.game.internal.HostedDataSelect;
+import com.openggf.game.internal.DataSelectPreviewSource;
 import com.openggf.game.dataselect.AbstractDataSelectProvider;
 import com.openggf.game.dataselect.DataSelectAction;
 import com.openggf.game.dataselect.DataSelectActionType;
@@ -165,8 +167,10 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
     @Override
     public void initialize() {
         sessionController.reset();
-        sessionController.loadAvailableTeams(config.getString(SonicConfiguration.DATA_SELECT_EXTRA_PLAYER_COMBOS));
+        com.openggf.game.dataselect.NativeDataSelectLaunchFlow.loadAvailableTeams(sessionController,
+                config.getString(SonicConfiguration.DATA_SELECT_EXTRA_PLAYER_COMBOS));
         reloadSlotSummaries();
+        selectorState.setLastEntry(sessionController.deleteRowIndex());
         selectorState.setCurrentEntry(menuModel().getSelectedRow());
         displayedSelectedRow = menuModel().getSelectedRow();
         boolean assetsLoaded = loadAssets();
@@ -379,7 +383,9 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
             try {
                 DataSelectGameProfile legacyProfile =
                         hostProfile instanceof DataSelectGameProfile gameProfile ? gameProfile : null;
-                summaries.add(saveManager.readSlotSummary(hostProfile.gameCode(), slot, legacyProfile));
+                var hosted = hostedSlots();
+                summaries.add(hosted != null ? hosted.summarize(slot)
+                        : saveManager.readSlotSummary(hostProfile.gameCode(), slot, legacyProfile));
             } catch (IOException e) {
                 summaries.add(hostProfile.summarizeFreshSlot(slot));
             }
@@ -431,7 +437,7 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
         cachedLaunchErrorMessage = launchErrorMessage;
 
         cachedObjectState = new S3kSaveScreenObjectState(
-                assets.getSaveScreenLayoutObjects(),
+                layoutForSlots(),
                 selectorState,
                 buildVisualState(),
                 buildSelectedSlotIcon(),
@@ -498,9 +504,19 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
         return S3kSaveScreenObjectState.SlotVisualKind.OCCUPIED;
     }
 
+    private HostedDataSelect hostedSlots() {
+        return hostProfile instanceof HostedDataSelect hosted ? hosted : null;
+    }
+
+    private void deleteSlot(int slot) {
+        var hosted = hostedSlots();
+        if (hosted != null) hosted.delete(slot);
+        else saveManager.deleteSlot(hostProfile.gameCode(), slot);
+    }
+
     private void handleControllerAction(DataSelectAction action) {
         if (action.type() == DataSelectActionType.DELETE_SLOT) {
-            saveManager.deleteSlot(hostProfile.gameCode(), action.slot());
+            deleteSlot(action.slot());
             reloadSlotSummaries();
             menuModel().setClearRestartIndex(0);
             return;
@@ -547,7 +563,7 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
     private void commitDeletePrompt() {
         if (deleteTargetRow >= 1 && deleteTargetRow <= hostProfile.slotCount()) {
             menuSfxPlayer.accept(Sonic3kSfx.PERFECT.id);
-            saveManager.deleteSlot(hostProfile.gameCode(), deleteTargetRow);
+            deleteSlot(deleteTargetRow);
             reloadSlotSummaries();
         }
         startDeleteRetreat();
@@ -645,11 +661,14 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
         deleteSignAnimTimer = 0;
     }
 
+    private S3kSaveScreenLayoutObjects layoutForSlots() {
+        var layout = assets != null && assets.isLoaded()
+                ? assets.getSaveScreenLayoutObjects() : S3kSaveScreenLayoutObjects.original();
+        return layout.withSlotCount(hostProfile.slotCount());
+    }
+
     private int deleteHomeWorldX() {
-        if (assets != null && assets.isLoaded()) {
-            return assets.getSaveScreenLayoutObjects().deleteIcon().worldX();
-        }
-        return S3kSaveScreenLayoutObjects.original().deleteIcon().worldX();
+        return layoutForSlots().deleteIcon().worldX();
     }
 
     private boolean isFreshSlotSelection(int selectedRow) {
@@ -728,7 +747,7 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
         S3kSaveScreenLayoutObjects.SaveSlotObject slotObject = assets.getSaveScreenLayoutObjects().slots().get(slotIndex);
         int hostIconIndex = resolveHostSelectedSlotIconIndex(summary);
         if (hostIconIndex >= 0) {
-            return new S3kSaveScreenObjectState.SelectedSlotIcon(
+            var icon = new S3kSaveScreenObjectState.SelectedSlotIcon(
                     slotIndex,
                     slotObject.worldX(),
                     slotObject.worldY(),
@@ -736,6 +755,7 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
                     false,
                     hostIconIndex,
                     0x17);
+            return hostedSlots() == null || assets.getSelectedSlotIconFrame(icon) != null ? icon : null;
         }
         if (hostProfile.resolveSlotPreview(summary.payload()) != null) {
             return null;
@@ -864,6 +884,10 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
             return List.of();
         }
         Map<String, Object> payload = summary.payload();
+        var hosted = hostedSlots();
+        if (hosted != null) {
+            return hosted.collectibleIndices(payload).stream().map(index -> 0x10 + index).toList();
+        }
         List<Integer> chaosEmeralds = S3kSaveProgressions.chaosEmeraldsForPayload(payload);
         if (chaosEmeralds.isEmpty()) {
             return List.of();
@@ -1131,6 +1155,7 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
         private final RomSource romSource;
         private final String hostGameCode;
         private S3kDataSelectDataLoader loader;
+        private Map<Integer, SelectedSlotPreviewLoader.LoadedPreview> hostedSelectedIconPreviews = Map.of();
         private Map<Integer, SelectedSlotPreviewLoader.LoadedPreview> s1SelectedIconPreviews = Map.of();
         private Map<Integer, SelectedSlotPreviewLoader.LoadedPreview> s2SelectedIconPreviews = Map.of();
         private boolean s1HostPreviewMode;
@@ -1222,79 +1247,36 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
             return loader != null ? loader.getTextPatterns() : new com.openggf.level.Pattern[0];
         }
 
+        private SelectedSlotPreviewLoader.LoadedPreview generatedPreview(int iconIndex) {
+            var hosted = hostedSelectedIconPreviews.get(iconIndex);
+            if (hosted != null) return hosted;
+            if (s2HostPreviewMode) return s2SelectedIconPreviews.get(iconIndex);
+            return s1HostPreviewMode ? s1SelectedIconPreviews.get(iconIndex) : null;
+        }
+
         @Override
         public com.openggf.level.Pattern[] getSlotIconPatterns(int iconIndex) {
-            if (s2HostPreviewMode) {
-                SelectedSlotPreviewLoader.LoadedPreview preview = s2SelectedIconPreviews.get(iconIndex);
-                if (preview != null) {
-                    return preview.patterns();
-                }
-            }
-            if (s1HostPreviewMode) {
-                SelectedSlotPreviewLoader.LoadedPreview preview = s1SelectedIconPreviews.get(iconIndex);
-                if (preview != null) {
-                    return preview.patterns();
-                }
-            }
+            var preview = generatedPreview(iconIndex);
+            if (preview != null) return preview.patterns();
             return loader != null ? loader.getSlotIconPatterns(iconIndex) : new com.openggf.level.Pattern[0];
         }
 
         @Override
-        public com.openggf.level.Palette getSelectedSlotIconPalette(S3kSaveScreenObjectState.SelectedSlotIcon selectedSlotIcon) {
-            if (selectedSlotIcon == null) {
-                return null;
-            }
-            if (s2HostPreviewMode) {
-                SelectedSlotPreviewLoader.LoadedPreview preview = s2SelectedIconPreviews.get(selectedSlotIcon.iconIndex());
-                if (preview != null) {
-                    return preview.palette();
-                }
-                return null;
-            }
-            if (s1HostPreviewMode) {
-                SelectedSlotPreviewLoader.LoadedPreview preview = s1SelectedIconPreviews.get(selectedSlotIcon.iconIndex());
-                if (preview != null) {
-                    return preview.palette();
-                }
-            }
-            return null;
+        public com.openggf.level.Palette getSelectedSlotIconPalette(S3kSaveScreenObjectState.SelectedSlotIcon icon) {
+            var preview = icon == null ? null : generatedPreview(icon.iconIndex());
+            return preview == null ? null : preview.palette();
         }
 
         @Override
         public com.openggf.level.render.SpriteMappingFrame getSelectedSlotIconFrame(
-                S3kSaveScreenObjectState.SelectedSlotIcon selectedSlotIcon) {
-            if (selectedSlotIcon == null) {
-                return null;
-            }
-            int iconIndex = selectedSlotIcon.iconIndex();
-            if (s2HostPreviewMode) {
-                SelectedSlotPreviewLoader.LoadedPreview preview = s2SelectedIconPreviews.get(iconIndex);
-                if (preview != null) {
-                    return preview.frame();
-                }
-                return null;
-            }
-            if (s1HostPreviewMode) {
-                SelectedSlotPreviewLoader.LoadedPreview preview = s1SelectedIconPreviews.get(iconIndex);
-                if (preview != null) {
-                    return preview.frame();
-                }
-            }
-            return null;
+                S3kSaveScreenObjectState.SelectedSlotIcon icon) {
+            var preview = icon == null ? null : generatedPreview(icon.iconIndex());
+            return preview == null ? null : preview.frame();
         }
 
         @Override
-        public boolean useScaledSelectedSlotIconFrame(S3kSaveScreenObjectState.SelectedSlotIcon selectedSlotIcon) {
-            if (selectedSlotIcon == null) {
-                return false;
-            }
-            if (s2HostPreviewMode) {
-                return s2SelectedIconPreviews.containsKey(selectedSlotIcon.iconIndex());
-            }
-            if (s1HostPreviewMode) {
-                return s1SelectedIconPreviews.containsKey(selectedSlotIcon.iconIndex());
-            }
-            return false;
+        public boolean useScaledSelectedSlotIconFrame(S3kSaveScreenObjectState.SelectedSlotIcon icon) {
+            return icon != null && generatedPreview(icon.iconIndex()) != null;
         }
 
         @Override
@@ -1377,6 +1359,11 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider {
          * emerald tiles on the save card.</p>
          */
         private void loadHostPreviewAssets() {
+            var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
+            var previews = world == null ? null : world.getGameModule().getGameService(DataSelectPreviewSource.class);
+            if (previews != null) {
+                hostedSelectedIconPreviews = new SelectedSlotPreviewLoader().loadAll(previews.loadCachedPreviews());
+            }
             Rom hostRom = null;
             if (GameServices.rom() != null) {
                 try {

@@ -1,5 +1,6 @@
 package com.openggf.trace.replay;
 
+import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.trace.timing.HardwareTimingReplayPort;
@@ -16,6 +17,11 @@ public interface TraceReplayFixture {
     AbstractPlayableSprite sprite();
 
     GameplayModeContext gameplayMode();
+
+    /** The actual input movie, if this fixture has attached one. */
+    default Bk2Movie recordedMovie() {
+        return null;
+    }
 
     /** Registers the replay port and its stateless production-boundary observer. */
     void installHardwareTimingReplay(HardwareTimingReplayPort replayPort);

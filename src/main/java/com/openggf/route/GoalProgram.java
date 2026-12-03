@@ -84,6 +84,7 @@ public record GoalProgram(Guard routeGuard, List<Leg> legs, int startRow) {
                 if (current != null) {
                     boolean done = switch (current.goal()) {
                         case RouteGoal.Achieve achieve -> achieve.condition().test(sample);
+                        case RouteGoal.TargetHit hit -> hit.achieved(previous, sample);
                         case RouteGoal.Motion motion -> {
                             flight = motion.advance(flight, previous, sample);
                             yield flight == RouteGoal.Motion.Flight.COMPLETE;

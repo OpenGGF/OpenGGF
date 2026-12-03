@@ -114,12 +114,26 @@ public final class ObjectManagerInternalAccess {
         manager.completeDeferredPlacement();
     }
 
-    /** Level objects resume in the tail of a wait that already counted its VBlank. */
-    public static void runTitleReleaseObjectPass(ObjectManager manager, int cameraX,
+    /** Run level objects after the owner has already counted the VBlank service. */
+    public static void runObjectPassAfterVBlank(ObjectManager manager, int cameraX,
             com.openggf.game.PlayableEntity player, List<? extends com.openggf.game.PlayableEntity> sidekicks,
-            int touchFrameCounter) {
+            int touchFrameCounter, boolean enableTouchResponses) {
         manager.executeObjectPass(cameraX, player, sidekicks, touchFrameCounter,
-                false, false, false, null);
+                enableTouchResponses, false, false, null);
+    }
+
+    /** An ordinary world can replace the dynamic slots' routines with retained display. */
+    @FunctionalInterface
+    public interface DynamicDeathDisplay {
+        boolean activeBeforePlayer(com.openggf.sprites.playable.AbstractPlayableSprite primary);
+    }
+
+    /** Preserve the normal frame envelope while suppressing the dynamic slots' routines. */
+    public static void runDisplayOnlyDynamicSlots(ObjectManager manager, Runnable pass) {
+        Class<?> caller = com.openggf.util.EngineCallerAccess.callerOutside(ObjectManagerInternalAccess.class);
+        if (caller.getClassLoader() != ObjectManagerInternalAccess.class.getClassLoader())
+            throw new SecurityException("Dynamic display-only admission belongs to the engine host");
+        manager.runDisplayOnlyDynamicSlots(pass);
     }
 
     /** RunObjects was skipped; V-int and placement still belong to their actual owners. */
@@ -155,20 +169,23 @@ public final class ObjectManagerInternalAccess {
         manager.placement.enableSpawnerBeforeObjectPass();
     }
 
+    /** Selects the cursor input order before an initial load or a layout replacement. */
+    public static void configureStoredLayoutOrder(ObjectManager manager, com.openggf.game.GameModule module,
+            boolean editedLayout) {
+        var order = module.getGameService(com.openggf.game.internal.StoredOrderObjectLayout.class);
+        manager.placement.setStoredLayoutOrder(order != null && (!editedLayout || order.includesEditedLayouts()));
+    }
+
     /**
      * The counter-based spawner's game rules: {@link com.openggf.game.internal.SpawnerBeforeObjectPass} (see
      * {@link ObjectPlacementController#enableSpawnerBeforeObjectPass()}) and
-     * {@link com.openggf.game.internal.StoredOrderObjectLayout} (see {@link ObjectPlacementController#useStoredLayoutOrder()})
-     * and {@link com.openggf.game.internal.UntrackedEntriesSpawnWhileLive} (see
+     * {@link com.openggf.game.internal.UntrackedEntriesSpawnWhileLive} (see
      * {@link ObjectPlacementController#spawnUntrackedEntriesWhileLive()}) and
      * {@link com.openggf.game.internal.FailedSpawnUnmarksEntry} (see {@link ObjectPlacementController#unmarkEntryOnFailedSpawn()}).
      */
     public static void configureCounterSpawner(ObjectManager manager, com.openggf.game.GameModule module) {
         if (module.getGameService(com.openggf.game.internal.SpawnerBeforeObjectPass.class) != null) {
             manager.placement.enableSpawnerBeforeObjectPass();
-        }
-        if (module.getGameService(com.openggf.game.internal.StoredOrderObjectLayout.class) != null) {
-            manager.placement.useStoredLayoutOrder();
         }
         if (module.getGameService(com.openggf.game.internal.UntrackedEntriesSpawnWhileLive.class) != null) {
             manager.placement.spawnUntrackedEntriesWhileLive();

@@ -160,17 +160,17 @@ public final class HardwareTimingReplayPort
         enterUnrepresentedGap();
     }
 
-    boolean stageEntryDue() {
+    boolean discWorkDue() {
         var edge = nextEdge();
         return rawFrameLatch != null && edge != null && edge.rawFrame() == rawFrameLatch
-                && edge.boundary() == HardwareServiceBoundary.STAGE_LOAD_ENTRY;
+                && edge.boundary().isDiscWork();
     }
 
     /** Finish the physical row before letting the CD run compare or move its cursor. */
-    public void verifyStageEntryRow() {
+    public void verifyDiscWorkRow() {
         requireActive();
-        if (stageEntryDue()) {
-            reportUnconsumedEdge("at stage-entry boundary", nextEdge());
+        if (discWorkDue()) {
+            reportUnconsumedEdge("at disc work boundary", nextEdge());
         }
     }
 
@@ -178,6 +178,11 @@ public final class HardwareTimingReplayPort
         requireActive();
         Objects.requireNonNull(boundary, "boundary");
         if (rawFrameLatch == null) {
+            return;
+        }
+        if (boundary.isDiscWork()) {
+            dropEdgesBefore(rawFrameLatch);
+            consumeAtBoundary(boundary, false);
             return;
         }
         if (lastAppliedBoundary != null
@@ -259,7 +264,7 @@ public final class HardwareTimingReplayPort
                             next.submissionFingerprint());
                 }
             } catch (UnmatchedRecordedCompletionException failure) {
-                if (boundary == HardwareServiceBoundary.STAGE_LOAD_ENTRY) {
+                if (boundary.isDiscWork()) {
                     consumedIdentities.remove(identity);
                     throw failure;
                 }
@@ -278,6 +283,7 @@ public final class HardwareTimingReplayPort
                 throw failure;
             }
             edgeCursor++;
+            if (boundary.isDiscWork()) return;
         }
     }
 
@@ -604,8 +610,8 @@ public final class HardwareTimingReplayPort
      * {@link #requireNoUndrainedUnmatchedCompletions()}. It cannot vanish.
      */
     private void reportUnconsumedEdge(String where, HardwareCompletionEdge edge) {
-        if (edge.boundary() == HardwareServiceBoundary.STAGE_LOAD_ENTRY) {
-            throw new IllegalStateException("Unconsumed stage readiness " + where + ": " + describe(edge));
+        if (edge.boundary().isDiscWork()) {
+            throw new IllegalStateException("Unconsumed disc readiness " + where + ": " + describe(edge));
         }
         unmatchedCompletions.add(
                 describe(edge) + ": unconsumed hardware completion edge "

@@ -1,5 +1,6 @@
 package com.openggf.physics;
 
+import com.openggf.game.internal.PlayerStageRoutines;
 import com.openggf.level.objects.ClimbableWall;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.sprites.NativePositionOps;
@@ -17,10 +18,16 @@ public final class GlideWallGrabTerrain {
     /** Aligns a successful grab; a rejected fit leaves position and velocity alone. */
     public static boolean align(AbstractPlayableSprite sprite, boolean facingRight, boolean reverseGravity) {
         GroundSensor sensor = new GroundSensor(sprite, Direction.DOWN, (byte) 0, (byte) 0, true);
+        var module = sprite.currentGameModule();
+        boolean topSolidLedge = module != null
+                && module.getPhysicsProvider() instanceof PlayerStageRoutines routines
+                && routines.wallGrabLedgeUsesTopSolidity();
         Alignment fit = findAlignment(sprite.getXRadius(), sprite.getYRadius(), facingRight,
                 reverseGravity, (direction, x, y) -> {
+                    boolean ledge = direction == Direction.DOWN || direction == Direction.UP;
+                    int solidity = ledge && topSolidLedge ? sprite.getTopSolidBit() : sprite.getLrbSolidBit();
                     SensorResult result = sensor.scanWorld(direction, (short) x, (short) y,
-                            (short) 0, (short) 0, sprite.getLrbSolidBit());
+                            (short) 0, (short) 0, solidity);
                     // Read immediately: GroundSensor reuses its result between probes.
                     int terrain = result == null ? Integer.MAX_VALUE : result.distance();
                     int wall = climbableWallDistance(sprite, direction, x, y);
@@ -138,9 +145,8 @@ public final class GlideWallGrabTerrain {
             // Only the left exact-fit branch adds one pixel before success.
             return new Alignment(facingRight ? 0 : 1, 0);
         }
-        // .checkFloorCommon probes beyond the wall at y-11 using the live
-        // lrb_solid_bit, not the top-solid mask. S3K's reverse-gravity branch
-        // mirrors Y and the correction. KiS2 retains the normal-gravity path.
+        // .checkFloorCommon probes beyond the wall at y-11. S3K's
+        // reverse-gravity branch mirrors Y and the correction.
         int distance = probe.distance(reverseGravity ? Direction.UP : Direction.DOWN,
                 side + (facingRight ? 1 : -1), reverseGravity ? 11 : -11);
         if (distance < 0 || distance >= 12) return null;

@@ -261,7 +261,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         xVelocity = -TRACK_SPEED;
         swingVelocity = SWING_MAX;
         swingDown = false;
-        spawnNativeChildren();
+        spawnNativeChildren(false);
     }
 
     private Sonic3kObjectArtProvider cnzArtProvider() {
@@ -281,7 +281,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         }
     }
 
-    private CnzEndBossRobotnikShipChild spawnNativeChildren() {
+    private CnzEndBossRobotnikShipChild spawnNativeChildren(boolean recreateFields) {
         CnzEndBossRobotnikShipChild ship =
                 spawnChild(() -> new CnzEndBossRobotnikShipChild(this));
         magnetChild = spawnChild(() -> new CnzEndBossMagnetChild(this));
@@ -289,7 +289,11 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         // loc_6E994 receives subtypes 0,2,4,6 and derives quarter-turn phases.
         for (int childIndex = 0; childIndex < 4; childIndex++) {
             int phase = childIndex << 6;
-            spawnChild(() -> new CnzEndBossArmChild(this, phase));
+            CnzEndBossArmChild arm = spawnChild(() -> new CnzEndBossArmChild(this, phase));
+            if (recreateFields && arm != null) {
+                arm.setServices(services());
+                arm.recreateFieldForRewind();
+            }
         }
         return ship;
     }
@@ -299,7 +303,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         // loc_6E4F2 creates this fixed six-slot graph on the first native
         // routine dispatch. Rebuild candidates so restore can adopt the exact
         // captured ship/magnet/arm identities and their scalar state.
-        CnzEndBossRobotnikShipChild ship = spawnNativeChildren();
+        CnzEndBossRobotnikShipChild ship = spawnNativeChildren(true);
 
         // Offer fixed phase roles under their live spawning owners. Scratch ship
         // candidates are not published/bound by the lifecycle yet.
@@ -405,10 +409,14 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
             if (!waitExpired()) return;
             magneticFieldActive = true;
             routineTimer = MAGNET_ACTIVE_WAIT;
-            spawnChild(() -> new CnzEndBossFieldChild(this, -0x0C));
-            spawnChild(() -> new CnzEndBossFieldChild(this, 0x0C));
-            // The freshly allocated field children execute later in the same
-            // native object pass, so their first pull is visible immediately.
+            // ChildObjDat_6EDE4 (sonic3k.asm:146774-146779) stops on
+            // allocation failure; each arm allocates its own lobe later.
+            CnzEndBossFieldChild left = spawnChild(() -> new CnzEndBossFieldChild(this, -0x0C));
+            if (left.getSlotIndex() >= 0) {
+                spawnChild(() -> new CnzEndBossFieldChild(this, 0x0C));
+            }
+            // sub_6EC3A (sonic3k.asm:146584-146594) reads the new boss bit
+            // on this pass, independently of the children's collision setup.
             applyMagnetPull();
             return;
         }
@@ -574,8 +582,9 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         if (!isBossModeAlreadyOwnedExternally()) {
             return;
         }
+        // loc_6ECF6 (sonic3k.asm:146672-146675) changes the boss dispatch
+        // without clearing the charge bit. Active arms still own their lobes.
         routine = Routine.DEFEATED;
-        magneticFieldActive = false;
         hitInvulnerabilityTimer = 0;
         defeatWaitTimer = 0x3F;
         defeatWaitJustStarted = true;

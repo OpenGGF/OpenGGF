@@ -638,3 +638,16 @@ planner tries the first eligible takeoff row and up to four later eligible rows
 with different jump holds. It ranks partial attempts by their progress toward
 the landing rectangle. Both editor forms will also need a landing rectangle
 control.
+
+### Target hit goals
+
+A `target-hit` leg uses the same object target as a defeat leg. It completes
+when that instance loses hit points or first reports defeat. An optional
+`hitPhase` also recognizes entry into that named provider phase, for example
+a switch reporting `pressed`. The object must be present on both sides of
+the input row in the same epoch. Spawning, disappearing, or selecting a
+different instance never counts as a hit.
+
+Search reuses the bounded encounter controller policies. Frozen replay
+checks the same state transition. A sequence can use one leg to hit a switch
+and another to damage the target it exposes.

@@ -1,0 +1,62 @@
+{
+  "trace_schema": 5,
+  "recorder": "native-bizhawk-headless",
+  "recorder_version": "3.0",
+  "game": "scd",
+  "run_id": "attract-demo",
+  "source_bk2": "attract-demo.bk2",
+  "segments": [
+    {
+      "kind": "title_screen",
+      "trace_profile": "scd_title",
+      "dir": "000-title",
+      "bk2_frame_offset": 1332,
+      "trace_frame_count": 1682
+    },
+    {
+      "kind": "title_screen",
+      "trace_profile": "scd_title",
+      "dir": "001-title",
+      "bk2_frame_offset": 8901,
+      "trace_frame_count": 1682
+    },
+    {
+      "dir": "002-DEMO11A",
+      "kind": "level",
+      "trace_profile": "scd_stage",
+      "bk2_frame_offset": 11012,
+      "trace_frame_count": 2086,
+      "zone_id": 0,
+      "act": 1,
+      "stage_file": "DEMO11A"
+    },
+    {
+      "kind": "title_screen",
+      "trace_profile": "scd_title",
+      "dir": "003-title",
+      "bk2_frame_offset": 13258,
+      "trace_frame_count": 842
+    }
+  ],
+  "transitions": [
+    {
+      "from_segment": 0,
+      "to_segment": 1,
+      "entry_kind": "opening_return",
+      "mode_change_bk2_frame": 3014
+    },
+    {
+      "from_segment": 1,
+      "to_segment": 2,
+      "entry_kind": "demo_entry",
+      "mode_change_bk2_frame": 10583
+    },
+    {
+      "from_segment": 2,
+      "to_segment": 3,
+      "entry_kind": "demo_return",
+      "mode_change_bk2_frame": 13098
+    }
+  ],
+  "dynamic_art_gap_transitions": []
+}

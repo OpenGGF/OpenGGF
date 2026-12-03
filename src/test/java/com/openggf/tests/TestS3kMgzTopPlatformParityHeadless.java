@@ -6,6 +6,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.BreakableWallObjectInstance;
 import com.openggf.game.sonic3k.objects.CollapsingBridgeObjectInstance;
+import com.openggf.game.sonic3k.objects.MGZTopLauncherObjectInstance;
 import com.openggf.game.sonic3k.objects.MGZTopPlatformObjectInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kMonitorObjectInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kSpringObjectInstance;
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -98,6 +100,44 @@ class TestS3kMgzTopPlatformParityHeadless {
         sprite.clearWallClingState();
         teleportToReproArea();
         fixture.stepIdleFrames(1);
+    }
+
+    @Test
+    void passivePlatformLandsFromTheLauncherSlotPosition() throws Exception {
+        int cameraX = fixture.camera().getX() & 0xFFFF;
+        int x = cameraX + 110;
+        int y = (fixture.camera().getY() & 0xFFFF) + 80;
+        ObjectManager objects = GameServices.level().getObjectManager();
+        var launcher = objects.createDynamicObjectAtSlot(() -> new MGZTopLauncherObjectInstance(
+                new ObjectSpawn(x, y, 0x5C, 0, 0, false, 0)), 50);
+        assertNotNull(launcher);
+        sprite.setCentreX((short) (x - 80));
+        objects.update(cameraX, sprite, List.of(), 0, false, true, true);
+        var top = objects.activeObjectsOfType(MGZTopPlatformObjectInstance.class).stream()
+                .filter(platform -> platform.getX() == x && platform.getY() == y).findFirst().orElseThrow();
+        assertTrue(top.getSlotIndex() > launcher.getSlotIndex());
+
+        Field descending = MGZTopLauncherObjectInstance.class.getDeclaredField("descending");
+        descending.setAccessible(true);
+        descending.setBoolean(launcher, true);
+        sprite.setCentreX((short) (x - 4));
+        sprite.setCentreY((short) (y - 0x0D - sprite.getYRadius() + 2));
+        sprite.setAir(true);
+        sprite.setYSpeed((short) 0x0400);
+        sprite.setXSpeed((short) 0);
+        objects.refreshPostCameraRenderState();
+
+        objects.update(cameraX, sprite, List.of(), 1, false, true, true);
+
+        assertEquals(y + 1, top.getY(), "the earlier launcher slot lowers the passive top");
+        assertSame(top, objects.getRidingObject(sprite));
+        assertEquals(y + 1 - 0x0C - sprite.getYRadius() - 1, sprite.getCentreY(),
+                "loc_1E154 seats the rider from the live launcher position and d2=$C");
+
+        objects.update(cameraX, sprite, List.of(), 2, false, true, true);
+        assertSame(top, objects.getRidingObject(sprite));
+        assertEquals(y + 2 - 0x0D - sprite.getYRadius(), sprite.getCentreY(),
+                "MvSonicOnPtfm uses d3=$D at the new position on the next pass");
     }
 
     @Test

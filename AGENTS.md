@@ -125,10 +125,14 @@ Trace production lives in the optional pinned `tools/tracechaser/` submodule (`g
    resumable load. For a matching phase, it may hold or resume an independently
    prepared ROM-backed production continuation and admit observed zero-routine
    interrupt service. It cannot move interrupts across an unproven clock/RNG read.
-   Timing input supplies no gameplay values, counters or decoder progress, calls
-   no gameplay owners, creates or selects no work, uses no physics/aux comparison
-   data and never keys on frame/zone/route/game names. Consult the contract for
-   implemented kinds and fixtures. Never infer implementation or coverage from scope.
+   Timing input supplies no gameplay values, counters or decoder progress.
+   The one exception is the Sonic CD stage-load initial-base extension, which
+   permits only the observed count of routine-zero interrupts for one matching
+   fresh stage load, replacing its live estimate before the first gameplay
+   service. The timing port calls no gameplay owners, creates or selects
+   no work, uses no physics/aux comparison data and never keys on
+   frame/zone/route/game names. Consult the contract for implemented kinds
+   and fixtures. Never infer implementation or coverage from scope.
 5. V5 (`trace_schema: 5`) alone governs metadata/rows/timing/manifests. Recorder provenance never selects behavior; `lua_script_version` is removed. Commit compressed trace payloads only.
 6. Objects use injected `services()`, never `getInstance()`. Gameplay tile edits use `ZoneLayoutMutationPipeline` / `LevelMutationSurface`; editor commands/initial decoders are exempt.
 7. Model shipped `FixBugs = 0` / `fixBugs = 0`; comment which conditional branch, why, and fixed-branch differences. The [S2 Sideways exception](docs/status/known-discrepancies.md#s2-sideways-platform-safe-admission-and-owned-child-retirement) omits failed-allocation corruption and cleared/reused-slot cross-writes: preserve bounded Java admission/lifetime, no SST/RAM emulation or relaxed strict rewind/trace checks. It sets no global fixed-bug policy.

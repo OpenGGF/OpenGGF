@@ -3,11 +3,13 @@ package com.openggf.game.sonic3k.objects.bosses;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.sonic3k.objects.AbstractS3kUprightEggCapsuleInstance;
 import com.openggf.game.sonic3k.objects.S3kResultsScreenObjectInstance;
 import com.openggf.level.objects.AbstractResultsScreen;
 import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.SpawnCoordinateRewindRecreatable;
 
@@ -96,8 +98,18 @@ public final class IczEndBossEggCapsuleInstance extends AbstractS3kUprightEggCap
             }
             super.onExitReady();
             if (services().runPolicy().returnsToHostOnActCompletion()) return;
-            // loc_71DE2 restores music after results, before the player runs
-            // through ICZ2's corridor (sonic3k.asm:150750-150763).
+            // loc_71DE2 (sonic3k.asm:150818-150827) restores native P1/P2
+            // before the corridor. The results release has published anim=WAIT.
+            // Restore_PlayerControl2 (sonic3k.asm:180455-180461) also clears
+            // Air and the script cursor/timer and sets prev_anim to WAIT.
+            for (var player : services().playerQuery().playersFor(ObjectPlayerParticipationPolicy.NATIVE_P1_P2)) {
+                if (player instanceof AbstractPlayableSprite sprite) {
+                    sprite.clearAirForNativeControlRestore();
+                    sprite.getAnimationManager().publishPreviousAnimationId(Sonic3kAnimationIds.WAIT.id());
+                    sprite.setAnimationFrameIndex(0);
+                    sprite.setAnimationTick(0);
+                }
+            }
             int music = services().levelManager() != null
                     ? services().levelManager().getApparentLevelMusicId()
                     : services().getCurrentLevelMusicId();

@@ -173,6 +173,11 @@ class TestOwnerAwareStandaloneModule {
     void concreteStandaloneObjectTouchListenerRunsInsideOwnerBoundary() {
         BoundaryFixture fixture = objectFixture(Callback.TOUCH, true);
         com.openggf.game.PlayableEntity player = mock(com.openggf.game.PlayableEntity.class);
+        // Touch_Width / Touch_Height compare unsigned words (sonic3k.asm:20710-20747):
+        // a box edge of -8 ($FFF8) or -1 ($FFFF) misses a zero-size object at (0,0), so
+        // the player's box starts on the object (x_pos-8 = 0, y_pos-(radius-3) = 0).
+        doReturn((short) 8).when(player).getCentreX();
+        doReturn((short) 1).when(player).getCentreY();
         assertOwnerAbort(fixture, () -> fixture.manager.runTouchResponsesForPlayer(player, 1));
     }
 

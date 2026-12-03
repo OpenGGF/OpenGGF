@@ -101,7 +101,7 @@ final class GoalExpander implements PrefixSearch.Expander {
             if(child!=null) search.push(frontier,child);
             return null;
         }
-        boolean encounter = defeatTarget(leg).isPresent();
+        boolean encounter = encounterTarget(leg).isPresent();
         int horizon = encounter ? ENCOUNTER_HORIZON : HORIZON;
         var families = new ArrayList<Policy>();
         for (int hold : HOLDS) families.add(steer(leg, hold, hold));
@@ -283,6 +283,7 @@ final class GoalExpander implements PrefixSearch.Expander {
     private static boolean achieved(Leg leg, RouteSample previous, RouteSample now) {
         return switch (leg.goal()) {
             case RouteGoal.Achieve achieve -> achieve.condition().test(now);
+            case RouteGoal.TargetHit hit -> hit.achieved(previous, now);
             case RouteGoal.Motion ignored -> throw new IllegalStateException("motion requires flight state");
             case RouteGoal.Wait ignored -> false; // elapsed rows are evaluated by the trial
             case RouteGoal.EnterBoundary ignored -> now.epoch() != previous.epoch();
@@ -298,7 +299,7 @@ final class GoalExpander implements PrefixSearch.Expander {
         Optional<ObjectView> target = target(leg, end);
         int targetX = target.map(ObjectView::centreX).orElse(regionX(leg).orElse(p.centreX()));
         int targetY = target.map(ObjectView::centreY).orElse(regionY(leg).orElse(p.centreY()));
-        var defeat = defeatTarget(leg);
+        var defeat = encounterTarget(leg);
         if (defeat.isPresent()) {
             var boss = defeat.get().resolve(end, PlayerSlot.P1);
             return encounterScore(p.dead(), state.startHits(), boss.map(ObjectView::hitsRemaining).orElse(null),
@@ -500,10 +501,10 @@ final class GoalExpander implements PrefixSearch.Expander {
     private Policy encounter(Leg leg, int policy) {
         return (t, now, previous) -> {
             PlayerView p = now.p1();
-            var boss = defeatTarget(leg).flatMap(target -> target.resolve(now, PlayerSlot.P1));
+            var boss = encounterTarget(leg).flatMap(target -> target.resolve(now, PlayerSlot.P1));
             int centre = boss.map(ObjectView::centreX).orElse(p.centreX());
             int target = centre;
-            if (boss.isPresent() && boss.get().hitsRemaining() > 0) {
+            if (boss.isPresent() && canAttack(leg, boss.get())) {
                 int bx = boss.get().centreX();
                 target = bx + OFFSETS[policy];
                 if (policy == 6) target = bx - 136;
@@ -515,7 +516,7 @@ final class GoalExpander implements PrefixSearch.Expander {
             double speed = p.xSpeed() / 256.0;
             int lane = speed > desired + 0.2 ? LEFT : speed < desired - 0.2 ? RIGHT : 0;
             boolean held = (previous.p1() & A) != 0;
-            boolean jump = boss.isPresent() && boss.get().hitsRemaining() > 0 && (p.air() ? held : !held);
+            boolean jump = boss.isPresent() && canAttack(leg, boss.get()) && (p.air() ? held : !held);
             if (policy == 10) {
                 lane = DOWN;
                 jump = !held;
@@ -528,7 +529,13 @@ final class GoalExpander implements PrefixSearch.Expander {
         };
     }
 
-    private static Optional<ObjectTarget> defeatTarget(Leg leg) {
+    private static boolean canAttack(Leg leg, ObjectView target) {
+        if (leg.goal() instanceof RouteGoal.TargetHit) return !target.defeated();
+        return target.hitsRemaining() > 0;
+    }
+
+    private static Optional<ObjectTarget> encounterTarget(Leg leg) {
+        if (leg.goal() instanceof RouteGoal.TargetHit hit) return Optional.of(hit.target());
         if (leg.goal() instanceof RouteGoal.Achieve achieve && achieve.condition() instanceof SamplePredicate.Defeated d) {
             return Optional.of(d.target());
         }
@@ -536,11 +543,12 @@ final class GoalExpander implements PrefixSearch.Expander {
     }
 
     private static int hits(Leg leg, RouteSample sample) {
-        return defeatTarget(leg).flatMap(t -> t.resolve(sample, PlayerSlot.P1)).map(ObjectView::hitsRemaining).orElse(-1);
+        return encounterTarget(leg).flatMap(t -> t.resolve(sample, PlayerSlot.P1)).map(ObjectView::hitsRemaining).orElse(-1);
     }
 
     /** The object a leg's goal names, resolved in {@code sample}. */
     private static Optional<ObjectView> target(Leg leg, RouteSample sample) {
+        if (leg.goal() instanceof RouteGoal.TargetHit hit) return hit.target().resolve(sample, PlayerSlot.P1);
         if (!(leg.goal() instanceof RouteGoal.Achieve achieve)) return Optional.empty();
         return objectTarget(achieve.condition()).flatMap(t -> t.resolve(sample, PlayerSlot.P1));
     }

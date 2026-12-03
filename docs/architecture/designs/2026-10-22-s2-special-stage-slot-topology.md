@@ -10,8 +10,9 @@ by the separate H32 SAT renderer work. It does not establish exact renderer pari
 (including Tails alone), HUD at 2, banner at 3 and player counters at 4.
 Player initialization installs shadows at 5/6 and Tails' tails at 7.
 `SSAllocateObject` / `SSAllocateObjectAfterCurrent` (s2.asm:9450-9483)
-share slots 8..127, addresses `$B200..$CFC0`, and search from the bottom or
-strictly above the executing owner respectively. Holes, rather than allocation
+share 119 slots (8..126, addresses `$B200..$CF80`). The first search starts
+at the bottom, and the second starts above the executing owner. Both end
+before `SS_Dynamic_Object_RAM_End` at `$CFC0`. Holes, rather than allocation
 chronology, determine execution and same-bucket sprite order.
 
 `SSObjectsManager` (s2.asm:6935-7001) checks free capacity before reading even a

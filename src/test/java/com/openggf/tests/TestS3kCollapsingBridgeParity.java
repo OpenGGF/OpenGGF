@@ -67,6 +67,38 @@ class TestS3kCollapsingBridgeParity {
     }
 
     @Test
+    void smashKeepsAirborneRiderLatchUntilFragmentZeroDispatch() throws Exception {
+        var manager = GameServices.level().getObjectManager();
+        var bridge = manager.createDynamicObject(() -> new CollapsingBridgeObjectInstance(
+                new ObjectSpawn(1000, 1000, 0x0F, 0, 0, false, 0)));
+        initialiseStandardBridge(bridge);
+        rider.setCentreX((short) 1000);
+        rider.setCentreY((short) 961);
+        manager.forceRidingObjectForBootstrap(rider, bridge);
+        rider.setOnObject(true);
+        rider.setAir(true);
+
+        manager.update(880, rider, java.util.List.of(), 0, false, true, true);
+
+        assertTrue(rider.isOnObject(), "the smash installs a new callback before that callback can release");
+        assertTrue(manager.hasObjectStandingBit(rider, bridge));
+        manager.update(880, rider, java.util.List.of(), 1, false, true, true);
+        assertFalse(rider.isOnObject());
+        assertFalse(manager.hasObjectStandingBit(rider, bridge));
+    }
+
+    private static void initialiseStandardBridge(CollapsingBridgeObjectInstance bridge) throws Exception {
+        var init = CollapsingBridgeObjectInstance.class.getDeclaredMethod("initHpzLrzShared", int.class);
+        init.setAccessible(true);
+        init.invoke(bridge, 0);
+        for (String name : java.util.List.of("state", "collapseTimer")) {
+            var field = CollapsingBridgeObjectInstance.class.getDeclaredField(name);
+            field.setAccessible(true);
+            field.setInt(bridge, 1);
+        }
+    }
+
+    @Test
     void mgzCollapseWave_isNotSolidForUntrackedPlayers() throws Exception {
         CollapsingBridgeObjectInstance bridge = newMgzBridge(0x00);
         Sonic bystander = new Sonic("sonic", (short) 0, (short) 0);
@@ -237,6 +269,23 @@ class TestS3kCollapsingBridgeParity {
         } finally {
             AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
         }
+    }
+
+    @Test
+    void triggeredIczBridgeFallRetiresWithItsPlacementLatched() throws Exception {
+        var bridge = new CollapsingBridgeObjectInstance(new ObjectSpawn(0, 0, 0x0F, 0x80, 0, false, 0));
+        Method initIcz = CollapsingBridgeObjectInstance.class.getDeclaredMethod("initICZ", int.class);
+        initIcz.setAccessible(true);
+        initIcz.invoke(bridge, 0x80);
+        setIntField(bridge, "state", 3);
+        setIntField(bridge, "y", 0x7000);
+        bridge.refreshPostCameraRenderState();
+
+        bridge.update(0, rider);
+
+        assertTrue(bridge.isDestroyed());
+        assertFalse(bridge.isDestroyedRespawnable(),
+                "loc_20B40 has cleared the placement address before a triggered bridge enters the fall routine");
     }
 
     @Test

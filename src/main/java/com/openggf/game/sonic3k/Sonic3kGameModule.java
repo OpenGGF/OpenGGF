@@ -646,12 +646,16 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.internal.StoredOrderObjectLayout.class)
+            return type.cast(com.openggf.game.internal.StoredOrderObjectLayout.ROM);
         if (type == com.openggf.game.internal.LeftwardAirCeilingPolicy.class)
             return type.cast(LEFTWARD_AIR_CEILING);
         if (type == LevelDebugPlacementProvider.class && lockedOnDebugCatalogue) {
             return type.cast(levelDebugPlacement);
         }
         if (type == TitleAttractDemo.class) return type.cast(attractProgram());
+        if (type == com.openggf.game.internal.DyingSolidPushPolicy.class)
+            return type.cast(com.openggf.game.internal.DyingSolidPushPolicy.CHECK_FULL_SOLID_BOUNDS);
         // HUD_AddToScore (sonic3k.asm:17681-17701) checks the capped score.
         // loc_5C48A (sonic3k.asm:122965-122979) resets the threshold on Continue.
         if (type == com.openggf.game.internal.ScoreAdditionPolicy.class)
