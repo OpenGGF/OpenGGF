@@ -135027,3 +135027,38 @@ samples that landing at frame 7751. The wider draft that also changes
 the crusher pieces allocates the block ahead of the rock. The rock then
 reclaims Sonic from the block on frame 7734 and leaves three errors on
 two formerly clean rows.
+
+## 2026-12-03 — Lava Reef smashing spike platform push release
+
+`loc_431E0` calls `SolidObjectFull` after publishing the platform's new
+Y position (sonic3k.asm:88656-88674). At frame 8507 the platform moves from
+`$0651` to `$0650` while Tails steps one pixel outside its side. The
+bounds-miss branch at `loc_1E0A2` tests the platform's own push bit
+(sonic3k.asm:41557-41566), and `sub_1E0C2` clears it and Tails' push bit
+(sonic3k.asm:41573-41577). The moving platform now keeps its solid latch
+on the live instance across changes to its position. The focused regression
+exercises the side contact and the next bounds miss while the platform
+is rising.
+
+Against `e51aa1d1dd`, `TestS3kLrzCompleteRunTraceReplay` advances from
+frame 8507 Tails status `$0001/$0021` to frame 9983 ground speed
+`$0030/$0000`. Both runs compare 38,637 of 38,755 rows. The fix removes
+225,789 field-row differences and adds 31,940 on previously failing
+rows starting at frame 10021. The handoff at frame 7734 and the
+history read at frame 7751 remain clean. The terminal pending-submission
+diagnostic disappears because the candidate has no pending recorded
+submissions at the comparison boundary.
+
+The six sibling replay gates retain their compared rows and first-error
+frames. ICZ2 stays green. Four sibling reports are identical including
+ICZ2. The Sonic and Tails LRZ segment removes 13 field-row differences
+and adds 21 on previously failing rows from frame 15144. Solo Tails
+LRZ2 removes 15 mapping differences and adds one on the already failing
+frame 3329. No replay gains a newly failing row.
+
+Java 25 `-Ptrace-replay-r7,trace-segments` passes 111 of 117 selected
+cases, including 14 focused spike-platform tests, 21 crusher tests,
+61 S3K keep-green checks and 10 rewind guards. The six remaining
+failures are strict trace assertions with zero execution errors,
+skips or comparison warnings. Reports are in
+`target/l1-dec03-platform-checkpoint`.

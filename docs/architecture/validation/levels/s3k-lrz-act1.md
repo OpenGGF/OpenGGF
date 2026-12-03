@@ -2085,3 +2085,15 @@ its mask allocator from `loc_90154` (sonic3k.asm:197125-197137).
 The complete Sonic and Tails replay verifies the later camera easing and
 the rock-to-block standing transfer in the same run.
 [Replay evidence](../../../status/trace-frontier-log.md#2026-12-03--lava-reef-crusher-sprite-mask-slot)
+
+
+## Smashing spike platform push release
+
+The rising platform updates its vertical offset in `loc_431AA`
+(sonic3k.asm:88637-88649). It then moves and calls the solid helper at
+`loc_431E0` (sonic3k.asm:88656-88674). On an X bounds miss, `loc_1E0A2`
+tests the push bit in the same live object slot (sonic3k.asm:41557-41566).
+`sub_1E0C2` clears it and the player's push bit (sonic3k.asm:41573-41577).
+`TestLrzSmashingSpikePlatformRewindSpot#risingPlatformClearsTheSamePushLatchAfterThePlayerLeavesItsSide`
+establishes a side push, then steps outside the contact width as the
+platform moves up another pixel.
