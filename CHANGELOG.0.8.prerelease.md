@@ -149,6 +149,9 @@ under the matching area heading; see the
 - **Sonic 3 & Knuckles** preserves Tails' signed vertical position through his
   final death tick. The next control tick applies the normal level wrap.
 
+- **Hurt recovery** checks the level walls after clearing recoil, including
+  when a solid caught the player on the previous frame.
+
 - IceCap's swinging platforms return beneath their chain anchors after short swings,
   and their solid platforms stay active after a detached swing stops sliding.
   Riders on ice cubes use the original balance width. New landings keep

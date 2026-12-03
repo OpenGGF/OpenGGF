@@ -905,6 +905,9 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				sprite.setYSpeed((short) (sprite.getYSpeed() - reduction));
 			}
 			com.openggf.sprites.playable.PlayableHurtRecovery.completeGroundedLanding(sprite);
+			// Tails loc_15700 (sonic3k.asm:29247-29251) still checks the
+			// bounds after sub_15716 clears the hurt routine and recoil.
+			doLevelBoundary(hurtAtDispatch);
 		} else if (sprite.getAir()) {
 			modeAirborne();
 		} else if (sprite.getRolling()) {
@@ -4509,10 +4512,13 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 
 	/** Sonic_LevelBound: Check level boundaries (s2.asm:37233) */
 	private void doLevelBoundary() {
-		// ROM: When object_control is set, level boundary checks are skipped
-		// (Obj01_Control skips movement routines entirely).
+		doLevelBoundary(sprite.isHurt());
+	}
+
+	private void doLevelBoundary(boolean hurtRoutine) {
+		// Obj01_Control skips movement routines when object_control is set.
 		// Obj01_Hurt_Normal calls Sonic_LevelBound outside that normal-control gate.
-		if (sprite.isObjectControlSuppressesMovement() && !sprite.isHurt()) {
+		if (sprite.isObjectControlSuppressesMovement() && !hurtRoutine) {
 			return;
 		}
 		Camera camera = camera();

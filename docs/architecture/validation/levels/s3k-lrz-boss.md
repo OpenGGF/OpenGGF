@@ -711,3 +711,16 @@ The Sonic+Tails checkpoint return now matches the native carry at f2043.
 Its next strict mismatch is f2764. Other roster and continuous-route
 obligations remain open.
 [Trace measurements](../../../status/trace-frontier-log.md#2026-12-03--lava-reef-stream-platform-standing-ownership).
+
+## Hurt recovery at the arena wall (2026-12-03)
+
+The lava can catch Tails during the hurt routine. On the next dispatch,
+the player checks the level bounds after recovery clears the recoil speeds.
+The lava object then samples its slope at the clamped X and applies its
+fractional current. `TestPlayableHurtObjectControlMovement` covers this
+order with a standing player whose stopped recoil leaves him inside the
+wall's clamp range.
+
+The Sonic+Tails checkpoint return now matches the native wall and lava
+writes at f2764. Its next strict mismatch is Tails' animation at f4032.
+[Trace measurements](../../../status/trace-frontier-log.md#2026-12-03--hurt-recovery-still-checks-the-arena-wall).
