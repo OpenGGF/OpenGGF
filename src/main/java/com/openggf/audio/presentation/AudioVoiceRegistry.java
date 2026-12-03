@@ -351,7 +351,9 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
             // the chant against the chip's own DAC output.
             if (smpsSession != null && smpsSession.ownsSegaPcmTransport()) {
                 stopRawPcm();
-                smpsSession.beginSegaPcmTransport(replace.pcm());
+                if (smpsSession.beginSegaPcmTransport(replace.pcm())) {
+                    clearForGlobalStopWithoutWrites();
+                }
             } else {
                 replaceRawPcm(replace.voice());
             }
@@ -360,14 +362,14 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
                             SmpsDriverServiceObserver.LifecycleKind.SEGA_PCM_ENTER));
         } else if (command instanceof AudioPresentationCommand
                 .StopRawPcmAndRetainGlobalStop) {
-            if (stopRawPcmOrTransport()) {
+            if (stopRawPcmOrTransport(true)) {
                 sfxInstantiation.observeLifecycle(
                         SmpsDriverServiceObserver.LifecycleEvent.pcm(
                                 SmpsDriverServiceObserver.LifecycleKind
                                         .SEGA_PCM_LEAVE));
             }
         } else if (command instanceof StopRawPcm) {
-            if (stopRawPcmOrTransport()) {
+            if (stopRawPcmOrTransport(false)) {
                 sfxInstantiation.observeLifecycle(
                         SmpsDriverServiceObserver.LifecycleEvent.pcm(
                                 SmpsDriverServiceObserver.LifecycleKind.SEGA_PCM_LEAVE));
@@ -429,7 +431,8 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
             return null;
         }
         releaseSfxBlockWhenFadeInEnds();
-        if (sfxBlocked) {
+        if (sfxBlocked || smpsSession.willStopAllSoundBeforeSfxAdmission()
+                || smpsSession.segaPcmMailboxHeld()) {
             // Native policy, not a fault: the drivers drop SFX requests while
             // the extra-life jingle owns the music (S3K zUpdateMusic .clr_sfx,
             // Sound/Z80 Sound Driver.asm:662-679; S1/S2 f_1up_playing and
@@ -1243,8 +1246,18 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
 
     boolean areSfxRequestsBlocked() {
         assertOwnerBoundary();
-        releaseSfxBlockWhenFadeInEnds();
-        return sfxBlocked;
+        return blocksSfxBeforeDispatch();
+    }
+
+    boolean blocksSfxBeforeDispatch() {
+        assertOwnerBoundary();
+        return (sfxBlocked && !sfxBlockFadeInFinished())
+                || (smpsSession != null && (smpsSession.willStopAllSoundBeforeSfxAdmission()
+                        || smpsSession.segaPcmMailboxHeld()));
+    }
+
+    boolean musicOverrideRestorePending() {
+        return pendingRestore;
     }
 
     private void blockOverrideSfx() {
@@ -1287,13 +1300,16 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
      * admitted, whatever the flag said a frame earlier.
      */
     private void releaseSfxBlockWhenFadeInEnds() {
-        if (!sfxBlocked || !sfxBlockHeldThroughFadeIn || smpsSession == null) {
-            return;
-        }
-        if (!smpsSession.isMusicFadingIn()) {
+        if (sfxBlocked && sfxBlockFadeInFinished()) {
             sfxBlocked = false;
             sfxBlockHeldThroughFadeIn = false;
         }
+    }
+
+    private boolean sfxBlockFadeInFinished() {
+        return sfxBlockHeldThroughFadeIn && smpsSession != null
+                && !smpsSession.isMusicFadingIn()
+                && !smpsSession.silentFadeInBlocksNextRequest();
     }
 
     public void setPendingRestore(boolean pending) {
@@ -1401,7 +1417,12 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
     private boolean restoreMusicOverride() {
         if (overrideCount == 0) {
             pendingRestore = false;
-            releaseOverrideSfx();
+            if (smpsSession != null && smpsSession.hasSilentFadeIn()) {
+                activeMusic = null;
+                releaseOrHoldOverrideSfxAtRestore();
+            } else {
+                releaseOverrideSfx();
+            }
             return false;
         }
         MusicSlot restored = overrideStack[overrideCount - 1];
@@ -1576,7 +1597,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
 
     private void admitSampleSfx(SampleVoiceDescriptor descriptor) {
         releaseSfxBlockWhenFadeInEnds();
-        if (sfxBlocked) {
+        if (sfxBlocked || (smpsSession != null && smpsSession.willStopAllSoundBeforeSfxAdmission())) {
             warnRejected(descriptor.voiceId(),
                     "sample SFX blocked at presentation boundary");
             return;
@@ -1662,9 +1683,11 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
      * Presents {@code cmd_StopSEGA} to a driver-owned transport, or stops the
      * presentation voice, whichever is playing the chant.
      */
-    private boolean stopRawPcmOrTransport() {
+    private boolean stopRawPcmOrTransport(boolean fromMailbox) {
         if (smpsSession != null && smpsSession.segaPcmTransportActive()) {
-            smpsSession.requestSegaPcmTransportStop();
+            if (!fromMailbox || !smpsSession.segaPcmMailboxHeld()) {
+                smpsSession.requestSegaPcmTransportStop();
+            }
             return true;
         }
         return stopRawPcm();

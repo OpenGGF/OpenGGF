@@ -22,7 +22,13 @@ public final class MutatorsMod implements GgfMod {
         context.registerMutator(LevelFilters.bonusStages());
         context.registerMutator(ViolentExplosions.definition());
         context.registerMutator(HomingAttack.definition());
-        for (String game : List.of("s1", "s2", "s3k")) context.registerGamePatch(new Patch(game));
+        context.registerMutator(BetaFlight.definition());
+        context.registerMutator(StartingState.rings());
+        context.registerMutator(StartingState.time());
+        context.registerMutator(StartingState.score());
+        context.registerMutator(StartingState.lives());
+        context.registerMutator(HungryForRings.definition());
+        for (String game : List.of("s1", "s2", "s3k", "scd")) context.registerGamePatch(new Patch(game));
     }
     public static final class Patch implements GamePatch {
         private final NativeLabProfile profile;
@@ -34,7 +40,14 @@ public final class MutatorsMod implements GgfMod {
         @Override public boolean activatesFor(GameplayLaunchRequest request) {
             return request.gameId().equals(profile.game()) && profile.supportsNativeCharacter(request.mainCharacter());
         }
-        @Override public Set<LogicalRom> romPrerequisites() { return Set.of(profile.rom()); }
+        @Override public Set<LogicalRom> romPrerequisites() {
+            return switch (profile.game()) {
+                case "s1" -> Set.of(LogicalRom.S1);
+                case "s2" -> Set.of(LogicalRom.S2);
+                case "scd" -> Set.of(); // The native host opens and verifies the disc.
+                default -> Set.of(LogicalRom.S3K);
+            };
+        }
         @Override public List<String> providedMainCharacters() { return List.of(); }
         @Override public GameModule apply(GameModule base, PatchContext context) { return new Module(base, context); }
     }

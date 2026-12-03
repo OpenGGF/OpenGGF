@@ -48,7 +48,7 @@ class TestMhzPollenLevelInit {
     }
 
     @Test
-    void placementResetRestoresFixedPollenSpawnerBeforeTitleCardPrelude() {
+    void placementResetInstallsFixedPollenSpawner() {
         HeadlessTestFixture.builder()
                 .withZoneAndAct(Sonic3kZoneIds.ZONE_MHZ, 0)
                 .startPosition((short) 0x1200, (short) 0x0700)
@@ -59,11 +59,6 @@ class TestMhzPollenLevelInit {
         objectManager.reset(GameServices.camera().getX());
         assertEquals(1, pollenSpawnerCount(objectManager),
                 "the fixed-SST installer restores the pollen spawner as part of the placement reset");
-
-        GameServices.module().getLevelEventProvider().restoreEventOwnedObjectsAfterPlacementReset();
-
-        assertEquals(1, pollenSpawnerCount(objectManager),
-                "the legacy event-owned restore hook must remain idempotent after fixed-SST installation");
     }
 
     @Test
@@ -76,7 +71,6 @@ class TestMhzPollenLevelInit {
 
         ObjectManager objectManager = GameServices.level().getObjectManager();
         objectManager.resetForPreludeHydration(GameServices.camera().getX());
-        GameServices.module().getLevelEventProvider().restoreEventOwnedObjectsAfterPlacementReset();
         objectManager.preloadInitialSpawnsForHydration();
 
         MhzPollenSpawnerInstance spawner = objectManager.getActiveObjects().stream()

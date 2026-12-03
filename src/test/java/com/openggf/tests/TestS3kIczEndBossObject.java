@@ -5,6 +5,10 @@ import com.openggf.data.Rom;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rules.GameRules;
+import com.openggf.game.solid.ObjectSolidExecutionContext;
+import com.openggf.game.solid.SolidCheckpointBatch;
+import com.openggf.game.solid.SolidExecutionRegistry;
 import com.openggf.game.RuntimeArtCoordinator;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
@@ -31,13 +35,16 @@ import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ResultsHardwareTimingFixture;
 import com.openggf.level.objects.SolidContact;
+import com.openggf.level.objects.ObjectSolidContactController;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.StubObjectServices;
+import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.sprites.playable.Sonic;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -86,6 +93,9 @@ class TestS3kIczEndBossObject {
         assertEquals("IczEndBossInstance", instance.getClass().getSimpleName());
     }
 
+    // One init pass, a 120-to-negative gate, then the first descent dispatch.
+    private static final int DESCENT_START_PASS = 123;
+
     @Test
     void initialStateMatchesRomSetupBeforeSharedBossGateCompletes() throws Exception {
         ObjectInstance instance = new Sonic3kObjectRegistry().create(
@@ -105,7 +115,7 @@ class TestS3kIczEndBossObject {
     }
 
     @Test
-    void cameraGateLocksArenaAndStartsEndBossMusicAfterFadeGate() throws Exception {
+    void arenaInitializationReturnsBeforeStartingTheCameraAndMusicGate() throws Exception {
         ObjectInstance instance = new Sonic3kObjectRegistry().create(
                 new ObjectSpawn(0x4490, 0x05B8, ICZ_END_BOSS_ID, 0, 0, false, 0));
         AbstractObjectInstance object = (AbstractObjectInstance) instance;
@@ -115,7 +125,17 @@ class TestS3kIczEndBossObject {
         services.camera.setMaxY((short) 0x0700);
         object.setServices(services);
 
-        instance.update(1, mock(PlayableEntity.class));
+        PlayableEntity player = mock(PlayableEntity.class);
+        instance.update(1, player);
+
+        assertEquals(0, services.camera.getMinX() & 0xFFFF);
+        assertEquals(0, services.camera.getMinY() & 0xFFFF);
+        assertEquals(0x0700, services.camera.getMaxYTarget() & 0xFFFF);
+        assertEquals(Sonic3kObjectIds.ICZ_END_BOSS, services.gameState.getCurrentBossId());
+        assertEquals(1, services.fadeOutCalls);
+        assertEquals(0, services.lastMusicId);
+
+        instance.update(2, player);
 
         assertEquals(0x4390, services.camera.getMinX() & 0xFFFF);
         assertEquals(0x4390, services.camera.getMaxX() & 0xFFFF);
@@ -123,16 +143,19 @@ class TestS3kIczEndBossObject {
         assertEquals(0x0700, services.camera.getMaxY() & 0xFFFF,
                 "loc_85CA4 writes Camera_target_max_Y_pos, not Camera_max_Y_pos, so vertical easing stays smooth");
         assertEquals(0x05F8, services.camera.getMaxYTarget() & 0xFFFF);
-        assertEquals(Sonic3kObjectIds.ICZ_END_BOSS, services.gameState.getCurrentBossId());
-        assertEquals(1, services.fadeOutCalls);
+
+        for (int frame = 3; frame < DESCENT_START_PASS - 1; frame++) {
+            instance.update(frame, player);
+        }
         assertEquals(0, services.lastMusicId);
 
-        for (int frame = 2; frame <= 122; frame++) {
-            instance.update(frame, mock(PlayableEntity.class));
-        }
-
+        instance.update(DESCENT_START_PASS - 1, player);
         assertEquals(Sonic3kMusic.BOSS.id, services.lastMusicId);
         assertTrue((Boolean) instance.getClass().getMethod("isArenaGateCompleteForTesting").invoke(instance));
+        assertEquals(0, invokeInt(instance, "getCurrentRoutine"),
+                "loc_71C0E switches the continuation before the first descent setup");
+
+        instance.update(DESCENT_START_PASS, player);
         assertEquals(2, invokeInt(instance, "getCurrentRoutine"),
                 "The first live Obj_ICZEndBoss frame runs setup and enters the descent routine");
         assertEquals(0xCF, invokeInt(instance, "getRoutineTimerForTesting"));
@@ -153,8 +176,12 @@ class TestS3kIczEndBossObject {
         services.camera.setMaxY((short) 0x0700);
         object.setServices(services);
 
-        instance.update(1, mock(PlayableEntity.class));
+        PlayableEntity player = mock(PlayableEntity.class);
+        instance.update(1, player);
+        assertEquals(0, services.camera.getMinX() & 0xFFFF);
+        assertEquals(0, services.camera.getMinY() & 0xFFFF);
 
+        instance.update(2, player);
         assertEquals(0x4350, services.camera.getMinX() & 0xFFFF,
                 "sub_85CA4 writes the current Camera_X_pos into Camera_min_X_pos until the boss gate reaches $4390");
         assertEquals(0x7000, services.camera.getMaxX() & 0xFFFF,
@@ -244,7 +271,7 @@ class TestS3kIczEndBossObject {
         org.mockito.Mockito.verify(platformRenderer, org.mockito.Mockito.atMost(3))
                 .drawFrameIndex(anyInt(), anyInt(), anyInt(), eq(false), eq(false), eq(2));
 
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
         for (int i = 0; i < 8; i++) {
             instance.getClass().getMethod("forceHitForTesting").invoke(instance);
             instance.update(300 + i, mock(PlayableEntity.class));
@@ -257,7 +284,7 @@ class TestS3kIczEndBossObject {
     void descentTimerEntersSwingLoopWithRomVelocityAndFlags() throws Exception {
         ObjectInstance instance = createTriggeredBoss();
 
-        stepFrames(instance, 122 + 0xD0);
+        stepFrames(instance, DESCENT_START_PASS + 0xD0);
 
         assertEquals(4, invokeInt(instance, "getCurrentRoutine"));
         assertEquals(0x3F, invokeInt(instance, "getRoutineTimerForTesting"));
@@ -270,7 +297,7 @@ class TestS3kIczEndBossObject {
     void objWaitTimersFireOnRomPreDecrementFrame() throws Exception {
         ObjectInstance instance = createTriggeredBoss();
 
-        stepFrames(instance, 122 + 0xD0);
+        stepFrames(instance, DESCENT_START_PASS + 0xD0);
 
         assertEquals(4, invokeInt(instance, "getCurrentRoutine"),
                 "Obj_Wait subtracts before checking BMI, so a $CF wait expires after $D0 frames, not $D1");
@@ -280,7 +307,7 @@ class TestS3kIczEndBossObject {
     void swingMotionUsesRomInitialDirectionAndVelocityLimit() throws Exception {
         ObjectInstance instance = createTriggeredBoss();
 
-        stepFrames(instance, 122 + 0xD0);
+        stepFrames(instance, DESCENT_START_PASS + 0xD0);
 
         instance.update(500, mock(PlayableEntity.class));
 
@@ -301,7 +328,7 @@ class TestS3kIczEndBossObject {
     void bodyRenderingUsesIczPaletteBaseAndRobotnikShipUsesShipPalette() throws Exception {
         ObjectInstance instance = createTriggeredBoss();
 
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
 
         assertEquals(1, invokeInt(instance, "getBossPaletteLineForTesting"));
         assertEquals(1, invokeInt(instance, "getBodyPaletteBaseForTesting"));
@@ -324,7 +351,7 @@ class TestS3kIczEndBossObject {
         services.camera.setY((short) 0x05F8);
         object.setServices(services);
 
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
         // ObjectManager paints bucket 7 down to 0 and each list's low then high class:
         // the bottom platform and body sit in the $280 list, the top child in $200
         // (word_72312), so it lands on top of both.
@@ -349,7 +376,7 @@ class TestS3kIczEndBossObject {
     void bottomChildExposesRomHurtCollisionRegion() throws Exception {
         ObjectInstance instance = createTriggeredBoss();
 
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
 
         TouchResponseProvider.TouchRegion[] regions =
                 ((TouchResponseProvider) instance).getMultiTouchRegions();
@@ -451,7 +478,7 @@ class TestS3kIczEndBossObject {
     void bottomSpikeRegionTracksAnimatedBottomChildPosition() throws Exception {
         ObjectInstance instance = createTriggeredBoss();
 
-        stepFrames(instance, 122 + 0xD1 + 0x50);
+        stepFrames(instance, DESCENT_START_PASS + 0xD1 + 0x50);
 
         assertTrue(invokeInt(instance, "getBottomChildLocalYOffsetForTesting") > 0);
         assertEquals(invokeInt(instance, "getBottomChildYForTesting") + 8,
@@ -471,13 +498,9 @@ class TestS3kIczEndBossObject {
         assertEquals(0, invokeInt(instance, "getBottomChildLocalYOffsetForTesting"),
                 "loc_71F92 arms routine 4 but does not change child offset on that dispatch");
 
-        int previousBottomY = invokeInt(instance, "getBottomChildYForTesting");
         instance.update(901, mock(PlayableEntity.class));
         assertEquals(1, invokeInt(instance, "getBottomChildLocalYOffsetForTesting"));
         assertEquals(0x41, invokeInt(instance, "getBottomChildShiftTimerForTesting"));
-        assertEquals(invokeInt(instance, "getBottomChildYForTesting") - previousBottomY,
-                invokeInt(instance, "getBottomChildWholePixelDeltaForTesting"),
-                "continued ride correction is sourced from the published child displacement");
 
         for (int pass = 0; pass < 0x42; pass++) {
             instance.update(902 + pass, mock(PlayableEntity.class));
@@ -489,57 +512,53 @@ class TestS3kIczEndBossObject {
     }
 
     @Test
-    void foldedBottomChildPublishesItsNativeFreshLandingPhase() throws Exception {
-        ObjectInstance instance = createTriggeredBoss();
-        SolidObjectProvider boss = (SolidObjectProvider) instance;
-        PlayableEntity player = mock(PlayableEntity.class);
-        when(player.getYRadius()).thenReturn((short) 0x0E);
-
-        for (int frame = 0; frame < 900
-                && invokeInt(instance, "getBottomChildShiftTimerForTesting") == 0; frame++) {
-            instance.update(frame, mock(PlayableEntity.class));
-        }
-        instance.update(901, mock(PlayableEntity.class));
-        assertEquals(1, boss.getTopLandingSnapAdjustment(player, 0x13),
-                "loc_71F30 resolves its child-local surface one pixel before the folded parent pass");
-        assertEquals(0, boss.getTopLandingSnapAdjustment(player, 0x0F),
-                "a one-pixel radius restoration uses the ordinary SolidObjectFull surface");
-
-        for (int pass = 0; pass < 0x42; pass++) {
-            instance.update(902 + pass, mock(PlayableEntity.class));
-        }
-        assertEquals(0, boss.getTopLandingSnapAdjustment(player, 0x13),
-                "routine 2 landings use the ordinary child surface after the $43 shift finishes");
-    }
-
-    @Test
-    void foldedBottomChildUsesItsSavedEntryXForFreshContact() throws Exception {
+    void foldedBottomChildUsesRefreshedXForFreshContact() throws Exception {
         ObjectInstance instance = createTriggeredBoss();
         MultiPieceSolidProvider boss = (MultiPieceSolidProvider) instance;
         PlayableEntity player = mock(PlayableEntity.class);
 
-        for (int frame = 0; frame < 900; frame++) {
+        for (int frame = 1; frame < 900; frame++) {
             instance.snapshotPreUpdatePosition();
             int entryX = instance.getX();
-            instance.update(1200 + frame, player);
-            if (instance.getX() != entryX) {
-                assertEquals(entryX, boss.getPieceFreshContactX(0, player),
-                        "loc_71F30 saves x_pos before folded parent motion is published");
-                assertEquals(instance.getPreUpdateY()
-                                + invokeInt(instance, "getBottomChildLocalYOffsetForTesting") + 0x2D,
-                        boss.getPieceFreshContactY(0, player),
-                        "fresh contact keeps the child-local offset on its saved parent Y");
+            instance.update(frame, player);
+            if (entryX != instance.getX()) {
+                assertEquals(boss.getPieceX(0), boss.getPieceFreshContactX(0, player),
+                        "the saved X is d4 for carrying existing riders");
                 return;
             }
         }
-        assertTrue(false, "boss swing did not publish a horizontal step");
+        throw new AssertionError("boss did not publish a horizontal step");
+    }
+
+    @Test
+    void foldedBottomChildUsesRefreshedYForLandingsAndRides() throws Exception {
+        ObjectInstance instance = createTriggeredBoss();
+        MultiPieceSolidProvider boss = (MultiPieceSolidProvider) instance;
+        PlayableEntity player = mock(PlayableEntity.class);
+        when(player.getYRadius()).thenReturn((short) 0x0E);
+
+        for (int frame = 1; frame < 900; frame++) {
+            instance.snapshotPreUpdatePosition();
+            instance.update(frame, player);
+            if (invokeInt(instance, "getBottomChildLocalYOffsetForTesting") == 0) {
+                continue;
+            }
+            assertEquals(boss.getPieceY(0), boss.getPieceFreshContactY(0, player),
+                    "loc_71F30 refreshes the child before SolidObjectFull reads its Y");
+            assertEquals(0, boss.getTopLandingSnapAdjustment(player, 0x13),
+                    "fresh curled landings use the refreshed child position with the normal radius rules");
+            assertEquals(0, boss.getContinuedRideSnapAdjustment(player, 0x13),
+                    "MvSonicOnPtfm uses the same current child Y");
+            return;
+        }
+        throw new AssertionError("boss did not publish a bottom child shift");
     }
 
     @Test
     void bottomSpikedPartIsAlsoTheRomSolidPlatform() throws Exception {
         ObjectInstance instance = createTriggeredBoss();
 
-        stepFrames(instance, 122 + 0xD1 + 0x50);
+        stepFrames(instance, DESCENT_START_PASS + 0xD1 + 0x50);
 
         assertTrue(instance instanceof SolidObjectProvider);
         SolidObjectProvider solid = (SolidObjectProvider) instance;
@@ -555,7 +574,7 @@ class TestS3kIczEndBossObject {
     void defeatedBottomSpikedPartStopsRunningSolidObjectFull() throws Exception {
         ObjectInstance instance = createTriggeredBoss();
 
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
         SolidObjectProvider solid = (SolidObjectProvider) instance;
         assertTrue(solid.isSolidFor(mock(PlayableEntity.class)));
 
@@ -571,7 +590,7 @@ class TestS3kIczEndBossObject {
     void damagedBottomPlatformFallsWithObjFlickerMoveGravity() throws Exception {
         ObjectInstance instance = createTriggeredBoss();
 
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
         for (int i = 0; i < 6; i++) {
             instance.getClass().getMethod("forceHitForTesting").invoke(instance);
             instance.update(300 + i, mock(PlayableEntity.class));
@@ -588,7 +607,7 @@ class TestS3kIczEndBossObject {
     void sixthHitStartsRomDamagedRiseBeforeFinalDefeat() throws Exception {
         ObjectInstance instance = createTriggeredBoss();
 
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
         for (int i = 0; i < 6; i++) {
             instance.getClass().getMethod("forceHitForTesting").invoke(instance);
             instance.update(300 + i, mock(PlayableEntity.class));
@@ -612,7 +631,7 @@ class TestS3kIczEndBossObject {
     void damagedPhaseBreaksTopShellAndEmitsFastTopSteam() throws Exception {
         ObjectInstance instance = createTriggeredBoss();
 
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
         for (int i = 0; i < 6; i++) {
             instance.getClass().getMethod("forceHitForTesting").invoke(instance);
             instance.update(320 + i, mock(PlayableEntity.class));
@@ -649,7 +668,7 @@ class TestS3kIczEndBossObject {
     void damagedTopSteamUsesRomStaggeredSideSmokeTimers() throws Exception {
         ObjectInstance instance = createTriggeredBoss();
 
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
         for (int i = 0; i < 6; i++) {
             instance.getClass().getMethod("forceHitForTesting").invoke(instance);
             instance.update(320 + i, mock(PlayableEntity.class));
@@ -669,7 +688,7 @@ class TestS3kIczEndBossObject {
     void damagedTopSteamRepeatsOnRomTwentyFourFrameInterval() throws Exception {
         ObjectInstance instance = createTriggeredBoss();
 
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
         for (int i = 0; i < 6; i++) {
             instance.getClass().getMethod("forceHitForTesting").invoke(instance);
             instance.update(320 + i, mock(PlayableEntity.class));
@@ -853,7 +872,7 @@ class TestS3kIczEndBossObject {
         services.camera.setY((short) 0x05F8);
         object.setServices(services);
 
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
         for (int i = 0; i < 6; i++) {
             instance.getClass().getMethod("forceHitForTesting").invoke(instance);
             instance.update(700 + i, player);
@@ -1219,6 +1238,96 @@ class TestS3kIczEndBossObject {
                 "A loc_7205E child already inside raw anim_frame 4..8 runs sub_8A9C6 in its current later-slot pass");
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void newlyActiveFrostPuffCapturesOnItsSideOfTheBottomSolid(boolean beforeBottom) throws Exception {
+        ObjectInstance instance = new Sonic3kObjectRegistry().create(
+                new ObjectSpawn(0x4490, 0x05B8, ICZ_END_BOSS_ID, 0, 0, false, -1));
+        AbstractObjectInstance boss = (AbstractObjectInstance) instance;
+        boss.setSlotIndex(10);
+        RecordingServices services = new RecordingServices();
+        AbstractPlayableSprite player = mock(AbstractPlayableSprite.class);
+        AbstractPlayableSprite main = mock(AbstractPlayableSprite.class);
+        services.withPlayerQuery(new ObjectPlayerQuery(() -> main, () -> List.of(player)));
+        services.camera.setX((short) 0x4390);
+        services.camera.setY((short) 0x05F8);
+        when(services.objectManager.allocateChildSlotsAfter(boss.getSpawn(), 6, 10))
+                .thenReturn(beforeBottom
+                        ? new int[] {11, 12, 13, 30, 31, 32}
+                        : new int[] {11, 12, 13, 14, 15, 16});
+        when(services.objectManager.allocateSlotAfter(anyInt())).thenAnswer(invocation ->
+                Math.max(16, invocation.getArgument(0, Integer.class)) + 1);
+        boss.setServices(services);
+
+        int warmingPuff = -1;
+        int pass = 0;
+        while (pass < 720 && warmingPuff < 0) {
+            instance.update(++pass, main);
+            int count = invokeInt(instance, "getFrostPuffCountForTesting");
+            for (int index = 0; index < count; index++) {
+                if (frostPuffHasStarted(instance, index) && !frostPuffCanCapture(instance, index)) {
+                    warmingPuff = index;
+                    break;
+                }
+            }
+        }
+        assertTrue(warmingPuff >= 0);
+        bindPlayerToFrostPuff(instance, player, warmingPuff);
+
+        for (int wait = 0; wait < 16 && !frostPuffCanCapture(instance, warmingPuff); wait++) {
+            instance.update(++pass, main);
+            if (!beforeBottom) {
+                publishBossSolidContact(instance, player, pass);
+            }
+        }
+
+        assertTrue(frostPuffCanCapture(instance, warmingPuff));
+        // Earlier puffs must freeze and allocate the block before any bottom solid callback.
+        org.mockito.Mockito.verify(player).setAnimationId(0x1A);
+        org.mockito.Mockito.verify(services.objectManager)
+                .addDynamicObjectAfterSlot(any(IczFreezerObjectInstance.FrozenPlayerBlock.class), eq(17 + warmingPuff));
+    }
+
+    @Test
+    void frostPuffKeepsItsSlotUntilTheDeleteDispatch() throws Exception {
+        ObjectInstance instance = new Sonic3kObjectRegistry().create(
+                new ObjectSpawn(0x4490, 0x05B8, ICZ_END_BOSS_ID, 0, 0, false, -1));
+        AbstractObjectInstance boss = (AbstractObjectInstance) instance;
+        boss.setSlotIndex(10);
+        RecordingServices services = new RecordingServices();
+        services.camera.setX((short) 0x4390);
+        services.camera.setY((short) 0x05F8);
+        when(services.objectManager.allocateChildSlotsAfter(boss.getSpawn(), 6, 10))
+                .thenReturn(new int[] {11, 12, 13, 14, 15, 16});
+        when(services.objectManager.allocateSlotAfter(anyInt())).thenAnswer(invocation ->
+                Math.max(16, invocation.getArgument(0, Integer.class)) + 1);
+        boss.setServices(services);
+        PlayableEntity player = mock(PlayableEntity.class);
+
+        int pass = 0;
+        while (pass < 760 && invokeInt(instance, "getFrostPuffFrameForTesting", 0) != 0x0F) {
+            instance.update(++pass, player);
+        }
+        assertEquals(0x0F, invokeInt(instance, "getFrostPuffFrameForTesting", 0));
+
+        // The final mapping has a delay of six, then the $F4 command arms deletion.
+        for (int i = 0; i < 7; i++) {
+            instance.update(++pass, player);
+        }
+        org.mockito.Mockito.verify(services.objectManager, org.mockito.Mockito.never()).releaseDynamicSlot(17);
+
+        instance.update(++pass, player);
+        org.mockito.Mockito.verify(services.objectManager).releaseDynamicSlot(17);
+    }
+
+    private static boolean frostPuffHasStarted(ObjectInstance boss, int index) throws Exception {
+        return (Boolean) boss.getClass().getMethod("isFrostPuffVisibleForTesting", int.class).invoke(boss, index);
+    }
+
+    private static boolean frostPuffCanCapture(ObjectInstance boss, int index) throws Exception {
+        return (Boolean) boss.getClass().getMethod("isFrostPuffCaptureActiveForTesting", int.class).invoke(boss, index);
+    }
+
     @Test
     void frostPuffRangeTableUsesStartOffsetPlusExtent() throws Exception {
         ObjectInstance instance = new Sonic3kObjectRegistry().create(
@@ -1338,7 +1447,7 @@ class TestS3kIczEndBossObject {
     void robotnikShipChildIsVisibleAndTracksBossCentre() throws Exception {
         ObjectInstance instance = createTriggeredBoss();
 
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
 
         assertTrue((Boolean) instance.getClass().getMethod("isRobotnikShipVisibleForTesting").invoke(instance));
         assertEquals(((AbstractObjectInstance) instance).getX(), invokeInt(instance, "getRobotnikShipXForTesting"));
@@ -1358,7 +1467,7 @@ class TestS3kIczEndBossObject {
         services.camera.setX((short) 0x4390);
         services.camera.setY((short) 0x05F8);
         object.setServices(services);
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
 
         for (int i = 0; i < 8; i++) {
             instance.getClass().getMethod("forceHitForTesting").invoke(instance);
@@ -1395,7 +1504,7 @@ class TestS3kIczEndBossObject {
         services.camera.setX((short) 0x4390);
         services.camera.setY((short) 0x05F8);
         object.setServices(services);
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
 
         for (int i = 0; i < 8; i++) {
             instance.getClass().getMethod("forceHitForTesting").invoke(instance);
@@ -1449,7 +1558,7 @@ class TestS3kIczEndBossObject {
         services.camera.setX((short) 0x4390);
         services.camera.setY((short) 0x05F8);
         object.setServices(services);
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
 
         for (int i = 0; i < 8; i++) {
             instance.getClass().getMethod("forceHitForTesting").invoke(instance);
@@ -1486,7 +1595,7 @@ class TestS3kIczEndBossObject {
         services.camera.setX((short) 0x4390);
         services.camera.setY((short) 0x05F8);
         object.setServices(services);
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
 
         for (int i = 0; i < 8; i++) {
             instance.getClass().getMethod("forceHitForTesting").invoke(instance);
@@ -1515,7 +1624,7 @@ class TestS3kIczEndBossObject {
         services.camera.setX((short) 0x4390);
         services.camera.setY((short) 0x05F8);
         object.setServices(services);
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
 
         for (int i = 0; i < 8; i++) {
             instance.getClass().getMethod("forceHitForTesting").invoke(instance);
@@ -1556,7 +1665,7 @@ class TestS3kIczEndBossObject {
         services.camera.setX((short) 0x4390);
         services.camera.setY((short) 0x05F8);
         object.setServices(services);
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
 
         for (int i = 0; i < 8; i++) {
             instance.getClass().getMethod("forceHitForTesting").invoke(instance);
@@ -1582,7 +1691,7 @@ class TestS3kIczEndBossObject {
         services.camera.setX((short) 0x4390);
         services.camera.setY((short) 0x05F8);
         object.setServices(services);
-        stepFrames(instance, 122);
+        stepFrames(instance, DESCENT_START_PASS);
 
         for (int i = 0; i < 8; i++) {
             instance.getClass().getMethod("forceHitForTesting").invoke(instance);
@@ -1660,6 +1769,102 @@ class TestS3kIczEndBossObject {
     }
 
     @Test
+    void iczEggCapsuleWaitsForTheDispatchAfterLandingToStartResults() {
+        var capsule = new IczEndBossEggCapsuleInstance(0x4560, 0x06A3);
+        var services = new RecordingServices();
+        var player = mock(AbstractPlayableSprite.class);
+        when(player.getAir()).thenReturn(true);
+        capsule.setServices(services.withPlayerQuery(new ObjectPlayerQuery(() -> player, List::of)));
+        capsule.onPieceContact(1, player, new SolidContact(true, false, false, true, false), 1);
+        for (int pass = 1; pass <= 0x45; pass++) {
+            capsule.update(pass, player);
+        }
+
+        services.solidExecution = new ObjectSolidExecutionContext(SolidExecutionRegistry.inert(),
+                capsule, call -> {
+                    assertFalse(services.gameState.isEndOfLevelActive());
+                    when(player.getAir()).thenReturn(false);
+                    return new SolidCheckpointBatch(capsule, java.util.Map.of());
+                });
+        capsule.update(0x46, player);
+
+        assertFalse(services.gameState.isEndOfLevelActive(),
+                "sub_868F8 tests the incoming airborne state before the capsule seats the player");
+
+        services.solidExecution = ObjectSolidExecutionContext.inert();
+        capsule.update(0x47, player);
+        assertTrue(services.gameState.isEndOfLevelActive());
+        org.mockito.Mockito.verify(player).setAnimationId(Sonic3kAnimationIds.VICTORY);
+    }
+
+    @Test
+    void iczEndingPoseKeepsTheCapsuleStandingBitWithoutCarryingTheRider() {
+        var services = new TestObjectServices().withIsolatedObjectManager();
+        var manager = services.objectManager();
+        var capsule = new IczEndBossEggCapsuleInstance(0x4560, 0x06A3);
+        capsule.setServices(services);
+        manager.addDynamicObject(capsule);
+        var player = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        player.setGameRulesForTest(GameRules.SONIC_3K);
+        player.setCentreX((short) capsule.getX());
+        int landingY = capsule.getY() - 0x18 - player.getYRadius() - 1;
+        player.setCentreY((short) landingY);
+        player.setAir(false);
+        player.setOnObject(true);
+        manager.forceRidingObjectForBootstrap(player, capsule);
+
+        capsule.onPieceContact(1, player, new SolidContact(true, false, false, true, false), 1);
+        for (int dispatch = 1; dispatch <= 0x45; dispatch++) {
+            capsule.update(dispatch, player);
+        }
+        assertTrue(player.isObjectControlled(), "precondition: Set_PlayerEndingPose has run");
+        manager.processImmediateInlineSolidCheckpoint(capsule, player, List.of());
+
+        assertEquals(landingY, player.getCentreY(),
+                "loc_1E1CA returns before carrying a results-controlled rider");
+        assertTrue(manager.hasObjectStandingBit(player, capsule));
+        assertTrue(player.isOnObject());
+        assertFalse(player.getAir());
+    }
+
+    @Test
+    void iczEndingPoseKeepsTheCpuSidekickOnItsExistingCapsuleRide() {
+        var leader = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        var sidekick = new TestablePlayableSprite("tails", (short) 0, (short) 0);
+        leader.setGameRulesForTest(GameRules.SONIC_3K);
+        sidekick.setGameRulesForTest(GameRules.SONIC_3K);
+        var cpu = new SidekickCpuController(sidekick, leader);
+        sidekick.setCpuController(cpu);
+        sidekick.setCpuControlled(true);
+        var services = new TestObjectServices().withSidekicks(List.of(sidekick)).withIsolatedObjectManager();
+        var manager = services.objectManager();
+        var capsule = new IczEndBossEggCapsuleInstance(0x4560, 0x06A3);
+        capsule.setServices(services);
+        manager.addDynamicObject(capsule);
+
+        leader.setAir(false);
+        sidekick.setCentreX((short) capsule.getX());
+        int landingY = capsule.getY() - 0x18 - sidekick.getYRadius() - 1;
+        sidekick.setCentreY((short) landingY);
+        sidekick.setAir(false);
+        sidekick.setOnObject(true);
+        manager.forceRidingObjectForBootstrap(sidekick, capsule);
+        capsule.onPieceContact(1, leader, new SolidContact(true, false, false, true, false), 1);
+        for (int dispatch = 1; dispatch <= 0x45; dispatch++) {
+            capsule.update(dispatch, leader);
+        }
+        cpu.recordDiagnosticPostPhysics();
+        capsule.update(0x46, leader);
+        assertTrue(sidekick.isObjectControlled(), "precondition: P2 entered its ending pose");
+        manager.processImmediateInlineSolidCheckpoint(capsule, leader, List.of(sidekick));
+
+        assertEquals(landingY, sidekick.getCentreY());
+        assertTrue(sidekick.isOnObject(), "the signed ending pose retains the native P2 ride");
+        assertFalse(sidekick.getAir());
+        assertTrue(manager.hasObjectStandingBit(sidekick, capsule));
+    }
+
+    @Test
     void iczEggCapsuleKeepsLevelStartLockedToCurrentCameraUntilResultsHandoff() {
         IczEndBossEggCapsuleInstance capsule = new IczEndBossEggCapsuleInstance(0x4560, 0x06A3);
         RecordingServices services = new RecordingServices();
@@ -1687,6 +1892,51 @@ class TestS3kIczEndBossObject {
         assertEquals(0x4560, services.camera.getMinX() & 0xFFFF,
                 "The left lock must survive through the frame that creates Obj_LevelResults");
         assertTrue(services.gameState.isEndOfLevelActive());
+    }
+
+    @Test
+    void iczResultsRestoresTheNativeAnimationWordsBeforeTheNextPlayerPass() throws Exception {
+        var leader = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        var sidekick = new TestablePlayableSprite("tails", (short) 0, (short) 0);
+        for (var sprite : List.of(leader, sidekick)) {
+            sprite.setAir(true);
+            sprite.setAnimationId(Sonic3kAnimationIds.VICTORY);
+            sprite.getAnimationManager().publishPreviousAnimationId(Sonic3kAnimationIds.WALK.id());
+            sprite.setAnimationFrameIndex(3);
+            sprite.setAnimationTick(7);
+            sprite.setMappingFrame(0x42);
+        }
+        var services = new RecordingServices();
+        services.withPlayerQuery(new ObjectPlayerQuery(() -> leader, () -> List.of(sidekick)));
+        var capsule = new IczEndBossEggCapsuleInstance(0x4560, 0x06A3);
+        var createResults = IczEndBossEggCapsuleInstance.class.getDeclaredMethod(
+                "createResultsScreen", com.openggf.game.PlayerCharacter.class, int.class);
+        createResults.setAccessible(true);
+        var results = com.openggf.level.objects.ObjectConstructionContext.construct(services, () -> {
+            try {
+                return (AbstractObjectInstance) createResults.invoke(capsule,
+                        com.openggf.game.PlayerCharacter.SONIC_AND_TAILS, 1);
+            } catch (ReflectiveOperationException exception) {
+                throw new AssertionError(exception);
+            }
+        });
+        results.setServices(services);
+        results.update(0, leader);
+
+        var exit = results.getClass().getDeclaredMethod("onExitReady");
+        exit.setAccessible(true);
+        exit.invoke(results);
+
+        for (var sprite : List.of(leader, sidekick)) {
+            assertEquals(Sonic3kAnimationIds.WAIT.id(), sprite.getAnimationId());
+            assertEquals(Sonic3kAnimationIds.WAIT.id(),
+                    sprite.getAnimationManager().captureRewindState().lastAnimationId(),
+                    "Restore_PlayerControl2 assigns prev_anim with the selected animation");
+            assertEquals(0, sprite.getAnimationFrameIndex());
+            assertEquals(0, sprite.getAnimationTick());
+            assertFalse(sprite.getAir());
+            assertEquals(0x42, sprite.getMappingFrame(), "the next player pass owns the displayed mapping");
+        }
     }
 
     @Test
@@ -2068,12 +2318,14 @@ class TestS3kIczEndBossObject {
         private final List<ObjectInstance> spawnedChildren = new ArrayList<>();
         private final ObjectManager objectManager;
         private final ObjectRenderManager renderManager = mock(ObjectRenderManager.class);
+        private ObjectSolidExecutionContext solidExecution = ObjectSolidExecutionContext.inert();
         private Level currentLevel;
         private int fadeOutCalls;
         private int lastMusicId;
 
         private RecordingServices() {
             objectManager = mock(ObjectManager.class);
+            when(objectManager.solidContacts()).thenReturn(mock(ObjectSolidContactController.class));
             doAnswer(this::recordSpawnedChild).when(objectManager).addDynamicObjectAfterCurrent(any());
             doAnswer(this::recordSpawnedChild).when(objectManager).addDynamicObjectAfterCurrentNextFrame(any());
             doAnswer(this::recordSpawnedChild).when(objectManager).addDynamicObject(any());
@@ -2114,6 +2366,11 @@ class TestS3kIczEndBossObject {
         @Override
         public ObjectManager objectManager() {
             return objectManager;
+        }
+
+        @Override
+        public ObjectSolidExecutionContext solidExecution() {
+            return solidExecution;
         }
 
         @Override

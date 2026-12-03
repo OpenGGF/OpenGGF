@@ -9,6 +9,7 @@ import com.openggf.game.MenuFieldLines;
 import com.openggf.game.MenuStyle;
 import com.openggf.graphics.PixelFont;
 import com.openggf.trace.catalog.TraceEntry;
+import com.openggf.game.playback.PlaybackFacts;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -149,6 +150,7 @@ public final class TracePlaybackFeedback {
     private static String facts(TraceEntry entry) {
         List<String> facts = new ArrayList<>();
         if (entry.isRun()) facts.add(entry.runManifest().segments().size() + " segments");
+        else if (entry.cdPayload() != null) facts.add(PlaybackFacts.traceStart(entry));
         else {
             String label = entry.displayLabel();
             int special = label.indexOf("SPECIAL STAGE ");

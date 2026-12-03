@@ -124,6 +124,18 @@ class TestKis2PlacementOracle {
     }
 
     @Test
+    void aquaticRuinAct2KeepsTheOutOfOrderBlockBeforeTheBubbleGenerator() {
+        var objects = placement.load(new ZoneAct(15, 1));
+        assertEquals(0x1C20, objects.get(232).x());
+        assertEquals(0x74, objects.get(232).objectId());
+        assertEquals(0x1B60, objects.get(233).x());
+        assertEquals(0x1B99, objects.get(238).x());
+        assertEquals(0x24, objects.get(238).objectId());
+        assertEquals(0x1C20, objects.get(243).x());
+        assertEquals(0x74, objects.get(243).objectId());
+    }
+
+    @Test
     void metropolisAct1KeepsTheStockCountButNotTheStockContent() {
         List<ObjectSpawn> kis2 = placement.load(new ZoneAct(4, 0));
         List<ObjectSpawn> stockSpawns = stock.load(new ZoneAct(4, 0));

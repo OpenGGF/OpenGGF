@@ -55,7 +55,7 @@ class TestForegroundWindowRendering {
             }
             palette = texture(colors, 16, 4);
             int[] descriptors = new int[64];
-            Arrays.fill(descriptors, 0x8002);
+            Arrays.fill(descriptors, 0xC002); // High priority, palette line 2, pattern 2.
             descriptors[5 * 8] = 0; // Transparent window cell must reveal the backdrop, not Plane A.
             ForegroundWindow window = new ForegroundWindow(8, 8, 40, descriptors);
             for (int offset : new int[]{0, 8, 32}) {
@@ -74,7 +74,7 @@ class TestForegroundWindowRendering {
             glClear(GL_COLOR_BUFFER_BIT);
             renderer.setForegroundWindow(window);
             draw(renderer, atlas, palette, 32, 1, true);
-            assertPixel(12, 44, 255, 0, 0);
+            assertPixel(12, 44, 255, 170, 0);
             assertPixel(4, 44, 0, 0, 0);
             assertPixel(12, 36, 0, 0, 0);
 

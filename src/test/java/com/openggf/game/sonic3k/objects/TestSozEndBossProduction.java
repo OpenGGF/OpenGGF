@@ -209,8 +209,9 @@ class TestSozEndBossProduction {
         var capsules=GameServices.level().getObjectManager().activeObjectsOfType(SozEndBossEggCapsule.class);
         if(!capsules.isEmpty() && capsules.getFirst().isResultsStarted()) {
             var player=f.sprite();
-            assertTrue(!player.isObjectControlled() || player.isMgzTopPlatformCarryOwnedBy(capsules.getFirst()),
-                    "restored result capsule owner: declared="+capsules.getFirst().ownsCarriedPlayerForRewind(player));
+            assertTrue(!player.isObjectControlled()
+                            || capsules.getFirst().preservesObjectManagedRideWhileNotSolidFor(player),
+                    "the restored results owner retains its signed rider's standing state");
         }
         f.stepIdleFrames(1);var replayed=registry.capture();
         var differences=new java.util.ArrayList<String>();

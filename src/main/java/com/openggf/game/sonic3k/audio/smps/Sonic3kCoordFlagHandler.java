@@ -64,14 +64,14 @@ public class Sonic3kCoordFlagHandler implements CoordFlagHandler {
             case 0xE0: // PANAFMS - set pan/AMS/FMS
                 if (t.pos < program.dataLength()) {
                     int operand = program.dataByteAt(t.pos++) & 0xFF;
-                    // cfPanningAMSFMS retains all six low bits, including
-                    // unused bit 3, and ORs in the entire operand.
+                    // cfPanningAMSFMS (Sound/Z80 Sound Driver.asm:3010-3024)
+                    // retains all six low bits and ORs in the entire operand.
                     int value = (t.pan & 0x08) | (t.ams << 4) | t.fms | operand;
                     t.pan = value & 0xC8;
                     t.ams = (value >> 4) & 0x3;
                     t.fms = value & 0x7;
-                    // zWriteFMIorII treats the DAC's voice control 06h as
-                    // FM6, so its physical pan write goes to part II B6h.
+                    // zWriteFMIorII (Sound/Z80 Sound Driver.asm:562-570) routes
+                    // the DAC's voice control 06h to part II B6h.
                     if (t.type != SmpsSequencer.TrackType.PSG && !t.overridden) {
                         int port = t.channelId < 3 ? 0 : 1;
                         ctx.writeFm(port, 0xB4 + t.channelId % 3, value);
@@ -160,8 +160,8 @@ public class Sonic3kCoordFlagHandler implements CoordFlagHandler {
             case 0xE8: // NOTE_STOP (NSTOP_MULT) - set fill
                 if (t.pos < program.dataLength()) {
                     int fill = program.dataByteAt(t.pos++) & 0xFF;
-                    // cfNoteFill uses zComputeNoteDuration and stores both
-                    // the live timeout and its master as single bytes.
+                    // cfNoteFill (Sound/Z80 Sound Driver.asm:3230-3234) stores
+                    // the scaled timeout in both byte counters.
                     t.fill = (fill * t.dividingTiming) & 0xFF;
                     t.fillCounter = t.fill;
                 }
@@ -325,7 +325,8 @@ public class Sonic3kCoordFlagHandler implements CoordFlagHandler {
                     ctx.stopPsgNoteWithDriverSilence(t);
                 } else if (t.type == SmpsSequencer.TrackType.DAC) {
                     // cfStopTrack calls zKeyOffIfActive on FM6. The DAC
-                    // sample already queued by the track runs independently.
+                    // sample already queued by the track runs independently
+                    // (Sound/Z80 Sound Driver.asm:3443-3458, 4299-4355).
                     if (!t.tieNext && !t.overridden) {
                         ctx.writeFm(0, 0x28, 0x06);
                     }

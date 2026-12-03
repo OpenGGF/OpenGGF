@@ -198,7 +198,8 @@ public record GameRules(
                     false,
                     -1,
                     -1,
-                    true
+                    true,
+                    1
             ),
             new DrowningBubbleRules(
                     60,
@@ -360,7 +361,8 @@ public record GameRules(
                     true,
                     132,
                     133,
-                    true
+                    true,
+                    1
             ),
             new DrowningBubbleRules(
                     0,
@@ -377,7 +379,9 @@ public record GameRules(
                     false,
                     false,
                     true,
-                    new PlayerGroundPoseRules((short) 256, false, false),
+                    // Knuckles's edge turn writes anim/prev_anim, cursor 4 and timer 0
+                    // at loc_1728C (sonic3k.asm:31920-31925).
+                    new PlayerGroundPoseRules((short) 256, false, true),
                     new PlayerAirMovementRules(true, false, true, false, true),
                     true,
                     false,
@@ -483,7 +487,7 @@ public record GameRules(
                     true,
                     ObjectInteractionRules.NO_DUCK_TOUCH_BOX, // S3K removed the duck touch-box shrink
                     ObjectInteractionRules.NO_DUCK_TOUCH_BOX, // bossDuckTouchBoxMappingFrame
-                    false
+                    true // Touch_Enemy ends active Knuckles glide after an ordinary boss hit
             ),
             new SidekickCpuRules(
                     48,
@@ -516,7 +520,8 @@ public record GameRules(
                     true,
                     98,
                     99,
-                    true
+                    true,
+                    8
             ),
             new DrowningBubbleRules(
                     60,

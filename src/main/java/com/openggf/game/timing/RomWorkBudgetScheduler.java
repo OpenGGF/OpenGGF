@@ -1,6 +1,7 @@
 package com.openggf.game.timing;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -37,8 +38,11 @@ public final class RomWorkBudgetScheduler {
                 Objects.requireNonNull(boundary, "boundary"), 1));
     }
 
-    void service(HardwareServiceBoundary boundary, java.util.List<HardwareTimingJob> jobs) {
-        int budget = workUnitsByBoundary.getOrDefault(boundary, 0);
+    int workUnitsAt(HardwareServiceBoundary boundary) {
+        return workUnitsByBoundary.getOrDefault(boundary, 0);
+    }
+
+    void service(int budget, List<HardwareTimingJob> jobs) {
         for (int unit = 0; unit < budget; unit++) {
             HardwareTimingJob head = firstUnprepared(jobs);
             if (head == null) {
@@ -62,9 +66,9 @@ public final class RomWorkBudgetScheduler {
         }
     }
 
-    private static HardwareTimingJob firstUnprepared(
-            java.util.List<HardwareTimingJob> jobs) {
-        for (HardwareTimingJob job : jobs) {
+    private static HardwareTimingJob firstUnprepared(List<HardwareTimingJob> jobs) {
+        for (int i = 0, count = jobs.size(); i < count; i++) {
+            HardwareTimingJob job = jobs.get(i);
             if (!job.isClaimed() && !job.hasPreparedPayload()) {
                 return job;
             }

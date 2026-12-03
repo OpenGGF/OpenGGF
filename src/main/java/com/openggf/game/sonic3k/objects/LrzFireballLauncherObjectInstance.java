@@ -75,12 +75,8 @@ public final class LrzFireballLauncherObjectInstance extends AbstractObjectInsta
     private int period;
     /** ROM {@code $2E(a0)}: the countdown, zero in a freshly cleared slot. */
     private int countdown;
-    /**
-     * ROM {@code render_flags(a0)} bit 7 as the previous frame's render pass left it. Only
-     * {@code Sprite_OnScreen_Test} sets it, so a launcher that has just been created reads it
-     * clear and skips its first reload's shot however close the camera is.
-     */
-    private boolean renderedLastFrame;
+    /** The native initializer reloads once with the newly allocated slot's render bit clear. */
+    private boolean initialised;
 
     public LrzFireballLauncherObjectInstance(ObjectSpawn spawn) {
         super(spawn, "LRZFireballLauncher");
@@ -108,8 +104,9 @@ public final class LrzFireballLauncherObjectInstance extends AbstractObjectInsta
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        boolean wasRendered = renderedLastFrame;
-        renderedLastFrame = isOnScreen();
+        // loc_42BF6 (sonic3k.asm:88211-88221) reads the published render bit.
+        boolean wasRendered = initialised && isWithinSolidContactBounds();
+        initialised = true;
 
         // loc_42BF6 (sonic3k.asm:88211-88240): subq.w #1,$2E(a0) / bpl.
         countdown = (short) (countdown - 1);

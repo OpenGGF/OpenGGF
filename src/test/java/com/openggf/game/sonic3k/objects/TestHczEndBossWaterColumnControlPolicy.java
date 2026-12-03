@@ -1,11 +1,13 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.identity.PlayerRefId;
 import com.openggf.game.rewind.identity.RewindIdentityTable;
 import com.openggf.game.rewind.schema.CompactFieldCapturer;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
+import com.openggf.game.solid.DefaultSolidExecutionRegistry;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.objects.bosses.HczEndBossInstance;
 import com.openggf.game.sonic3k.objects.bosses.HczEndBossBlade;
@@ -15,11 +17,17 @@ import com.openggf.game.sonic3k.objects.bosses.HczEndBossTurbine;
 import com.openggf.game.sonic3k.objects.bosses.HczEndBossWaterColumn;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectServices;
+import com.openggf.level.WaterSystem;
+import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.TestObjectServices;
+import com.openggf.sprites.playable.SolidContactActorFixture;
+import com.openggf.sprites.playable.Tails;
 import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Field;
@@ -48,6 +56,154 @@ class TestHczEndBossWaterColumnControlPolicy {
     }
 
     @Test
+    void descendingPlatformKeepsItsMovedHeightAndFractionWhenItStops() throws Exception {
+        var platform = newWaterColumn();
+        setIntField(platform, "routine", 8);
+        setIntField(platform, "waterBaseY", 0x07D8);
+        setIntField(platform, "yFixed", 0x07D8C0);
+        setIntField(platform, "yVel", 0x80);
+        var descend = HczEndBossWaterColumn.class.getDeclaredMethod("updateRiseDescend", PlayableEntity.class);
+        descend.setAccessible(true);
+        descend.invoke(platform, (PlayableEntity) null);
+
+        assertEquals(10, getIntField(platform, "routine"), "the moved Y passes the native base");
+        assertEquals(0x07D9, platform.getY(), "SolidObjectTop reads the descended Y");
+        assertEquals(0x07D940, getIntField(platform, "yFixed"), "the callback retains the moved fraction");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void turbineSpawnsRisingPlatformAndSprayThrowsAfterLanding(boolean defeat) throws Exception {
+        int waterY = 0x600;
+        int platformX = 0x500;
+        var configuration = SonicConfigurationService.createStandalone();
+        var camera = new Camera(configuration);
+        var services = new TestObjectServices()
+                .withConfiguration(configuration)
+                .withCamera(camera)
+                .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry())
+                .withWaterSystem(new WaterSystem() {
+                    @Override public boolean hasWater(int zone, int act) { return true; }
+                    @Override public int getWaterLevelY(int zone, int act) { return waterY; }
+                });
+        var manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0,
+                null, null, null, camera, services);
+        services.withDirectObjectManager(manager);
+        manager.reset(0);
+        var boss = manager.createDynamicObject(() -> new HczEndBossInstance(
+                new ObjectSpawn(platformX, waterY - 0x60, 0x9A, 0, 0, false, 0)) {
+            @Override protected void updateBossLogic(int vIntRunCount, PlayableEntity player) { }
+        });
+        boss.setPropellerActive(true);
+        // Leave a free slot between the boss and turbine. Native Child1 scans
+        // from the turbine, so the platform initializer still runs this pass.
+        var turbine = manager.createDynamicObjectAtSlot(() -> new HczEndBossTurbine(boss, 0, 0x24),
+                boss.getSlotIndex() + 2);
+        setIntField(turbine, "routine", 4);
+        setIntField(turbine, "animFrame", 3);
+        setIntField(turbine, "accelerationDelay", 0);
+        setIntField(turbine, "accelerationLoops", 7);
+
+        var p1 = SolidContactActorFixture.construct(() -> new TestablePlayableSprite("sonic",
+                (short) (platformX - 0x100), (short) (waterY - 0x100)));
+        var p2 = SolidContactActorFixture.construct(() -> new Tails("tails",
+                (short) (platformX + 8), (short) (waterY - 0x60)));
+        p2.setAir(true);
+        p2.setRolling(true);
+        p2.setYSpeed((short) 0x100);
+        services.withSidekicks(List.of(p2));
+        List<PlayableEntity> sidekicks = List.of(p2);
+
+        for (int frame = 1; frame <= 27; frame++) {
+            manager.update(platformX - 0x80, p1, sidekicks, frame, false, true, true);
+        }
+        var platform = (HczEndBossWaterColumn) getObjectField(turbine, "waterColumn");
+
+        // Spawn/init, 25 Animate_Raw dispatches, then two MoveSprite2 rises.
+        int raisedY = waterY - 8 - 2;
+        p2.setCentreX((short) (platformX + 8));
+        p2.setCentreY((short) (raisedY - 0xC - 14));
+        p2.setSubpixelRaw(0x4C00, 0xAC00);
+        manager.update(platformX - 0x80, p1, sidekicks, 28, false, true, true);
+
+        // loc_1E45A seats one pixel above the surface using the incoming
+        // radius. Tails_TouchFloor then displaces the centre by 14 - 15.
+        int landedY = raisedY - 0xC - 15 - 1;
+        assertEquals(landedY, p2.getCentreY(), "P2 must land against the second rise position");
+        assertEquals(raisedY, platform.getY());
+        assertTrue(platform.getSlotIndex() > turbine.getSlotIndex());
+        assertFalse(p2.getRolling());
+        assertFalse(p2.getAir());
+        assertEquals(15, p2.getYRadius());
+        assertEquals(0xAC00, p2.getYSubpixelRaw());
+        assertTrue(manager.isRidingObject(p2, platform));
+
+        manager.update(platformX - 0x80, p1, sidekicks, 29, false, true, true);
+
+        // MvSonicOnPtfm uses the new platform Y and has no fresh-landing bias.
+        assertEquals(raisedY - 1, platform.getY());
+        assertEquals(landedY, p2.getCentreY());
+        assertEquals(0xAC00, p2.getYSubpixelRaw());
+        assertTrue(manager.isRidingObject(p2, platform));
+
+        p2.setCentreX((short) (platformX - 0x100));
+        for (int frame = 30; frame <= 107; frame++) {
+            manager.update(platformX - 0x80, p1, sidekicks, frame, false, true, true);
+        }
+        assertEquals(6, getIntField(platform, "routine"), "platform is hovering at its maximum rise");
+
+        int landingX = platform.getX() + 0x10;
+        int landingY = platform.getY() - 0xC - p1.getYRadius() - 1;
+        p1.setCentreX((short) landingX);
+        p1.setCentreY((short) (platform.getY() - 0x14));
+        p1.setSubpixelRaw(0x8F00, 0x2400);
+        invokeGrab(platform, p1, true);
+        p1.setXSpeed((short) 0x100);
+
+        manager.update(platformX - 0x80, p1, sidekicks, 108, false, true, true);
+
+        assertAll(
+                () -> assertEquals(landingX, p1.getCentreX(), "landing precedes horizontal spray carry"),
+                () -> assertEquals(0x8F00, p1.getXSubpixelRaw()),
+                () -> assertEquals(landingY, p1.getCentreY(), "the platform seats P1 before the spray checks its top"),
+                () -> assertEquals((short) -0x200, p1.getYSpeed()),
+                () -> assertFalse(p1.isObjectControlled()));
+
+        boss.setPropellerActive(false);
+        int waterX = platform.getX() + 0x40;
+        p1.setCentreX((short) waterX);
+        p1.setCentreY((short) (waterY + 0x40));
+        if (defeat) {
+            var defeatSignal = HczEndBossInstance.class.getDeclaredField("defeatSignal");
+            defeatSignal.setAccessible(true);
+            defeatSignal.setBoolean(boss, true);
+            p1.setYSpeed((short) 0);
+            p2.setYSpeed((short) 0);
+            p2.setInvulnerableFrames(10);
+            int expectedY = platform.getY();
+
+            manager.update(platformX - 0x80, p1, sidekicks, 109, false, true, true);
+
+            assertEquals(expectedY, platform.getY(), "defeat changes the platform routine before it begins falling");
+            assertEquals((short) -0x200, p1.getYSpeed(), "the final Idle pass throws unheld P1");
+            assertEquals((short) -0x200, p2.getYSpeed(), "the defeat branch precedes P2's hurt-timer check");
+            assertEquals(waterX - 2, p1.getCentreX(), "the final Idle pass still applies water pressure");
+
+            p1.setYSpeed((short) 0);
+            manager.update(platformX - 0x80, p1, sidekicks, 110, false, true, true);
+            assertEquals(expectedY + 1, platform.getY());
+            assertEquals(0, p1.getYSpeed(), "the release movement has no further player processing");
+            return;
+        }
+        manager.update(platformX - 0x80, p1, sidekicks, 109, false, true, true);
+        assertEquals(8, getIntField(platform, "routine"));
+        assertEquals(waterX - 2, p1.getCentreX(), "the spray retains its final Idle interaction");
+
+        manager.update(platformX - 0x80, p1, sidekicks, 110, false, true, true);
+        assertEquals(waterX - 2, p1.getCentreX(), "the release movement has no further suction");
+    }
+
+    @Test
     void nativePairRetainsSuctionDisplacementAcrossBothPlayers() throws Exception {
         TestablePlayableSprite p1 = new TestablePlayableSprite("sonic", (short) 0x4100, (short) 0x1100);
         TestablePlayableSprite p2 = new TestablePlayableSprite("tails", (short) 0x4200, (short) 0x1100);
@@ -58,18 +214,18 @@ class TestHczEndBossWaterColumnControlPolicy {
             }
         }.withConfiguration(SonicConfigurationService.createStandalone()));
         assertEquals(0x4000, column.getX());
-        invokePrivate(column, "applySuction", p1);
+        invokeSpraySuction(column, p1);
         assertEquals(0x40FE, p1.getCentreX() & 0xFFFF);
         assertEquals(0x4202, p2.getCentreX() & 0xFFFF,
                 "P2 negates the displacement already negated by P1");
 
         p1.setCentreY((short) 0); // skipped P1 must leave d2 positive
         p2.setCentreX((short) 0x4200);
-        invokePrivate(column, "applySuction", p1);
+        invokeSpraySuction(column, p1);
         assertEquals(0x41FE, p2.getCentreX() & 0xFFFF);
 
         p2.setCentreX((short) 0x4000);
-        invokePrivate(column, "applySuction", p1);
+        invokeSpraySuction(column, p1);
         assertEquals(0x4002, p2.getCentreX() & 0xFFFF,
                 "native bhs includes equality in the positive-displacement path");
     }
@@ -86,11 +242,38 @@ class TestHczEndBossWaterColumnControlPolicy {
         }.withConfiguration(SonicConfigurationService.createStandalone()));
         setIntField(column, "segmentCount", 4);
         invokeGrab(column, p1, true);
-        invokePrivate(column, "applySuction", p1);
+        invokeSpraySuction(column, p1);
         assertTrue(p1.isObjectControlled());
         assertFalse(p2.isObjectControlled(),
                 "P1 consumes -$38; P2 top uses the next word +$88, excluding this player");
         assertEquals(0x1000, p2.getCentreY() & 0xFFFF);
+    }
+
+    @Test
+    void captureChecksHurtTimerIndependentlyOfTheInvincibilityPowerUp() throws Exception {
+        HczEndBossWaterColumn column = newWaterColumn();
+        TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        player.setCentreX((short) (column.getX() - 15));
+        player.setCentreY((short) 0x07C0);
+        player.setInvincibleFrames(60);
+        player.setInvulnerableFrames(1);
+        var capture = HczEndBossWaterColumn.class.getDeclaredMethod(
+                "applyGrabAndCarry", com.openggf.sprites.playable.AbstractPlayableSprite.class,
+                int.class, int.class, int.class, int.class);
+        capture.setAccessible(true);
+
+        capture.invoke(column, player, 0, column.getX(), 0x07B8, 0);
+
+        assertFalse(player.isObjectControlled(), "the hurt timer blocks capture");
+        assertEquals(0x07C0, player.getCentreY());
+        player.setInvulnerableFrames(0);
+
+        capture.invoke(column, player, 0, column.getX(), 0x07B8, 0);
+
+        assertTrue(player.isObjectControlled(), "invincibility alone permits capture");
+        assertEquals(0x07BE, player.getCentreY(), "capture immediately lifts the player");
+        assertEquals(0x80, player.getXSpeed());
+        assertEquals(60, player.getInvincibleFrames());
     }
 
     @Test
@@ -151,22 +334,6 @@ class TestHczEndBossWaterColumnControlPolicy {
     }
 
     @Test
-    void descentDoesNotRepeatTheSpraySlotsFinalInteraction() throws Exception {
-        HczEndBossWaterColumn column = newWaterColumn();
-        TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0x4100, (short) 0x1100);
-        setIntField(column, "routine", 6);
-
-        invokePrivate(column, "updateHold", player);
-        assertEquals(8, getIntField(column, "routine"));
-        assertEquals(0x40FE, player.getCentreX() & 0xFFFF,
-                "the release dispatch retains the spray's final suction interaction");
-
-        invokePrivate(column, "updateRiseDescend", player);
-        assertEquals(0x40FE, player.getCentreX() & 0xFFFF,
-                "HCZEndBossColumn_ReleaseMove performs no player interaction on the following pass");
-    }
-
-    @Test
     void firingBladeUsesNativePreLaunchOffsetAndLightGravityOrder() throws Exception {
         HczEndBossBlade blade = newBlade();
         HczEndBossInstance boss = (HczEndBossInstance) getObjectField(blade, "boss");
@@ -219,9 +386,36 @@ class TestHczEndBossWaterColumnControlPolicy {
         assertEquals(0, turbine.getCollisionFlags(),
                 "loc_6B262 clears collision_flags only after the slowdown callback");
         assertEquals(2, getIntField(turbine, "routine"));
-        assertTrue(slowdownTicks > 32);
+        assertEquals(141, slowdownTicks,
+                "starting at cursor and timer zero, the second wrap uses three delay-six intervals");
         assertTrue(turbine.usesCurrentTouchResponseState(),
                 "the idle/active child helpers retain refreshed-coordinate touch");
+    }
+
+    @Test
+    void turbineRetainsFinalSlowdownTimerIntoTheNextSpinUp() throws Exception {
+        HczEndBossTurbine turbine = newTurbine();
+        var boss = (HczEndBossInstance) field(turbine, "boss").get(turbine);
+        setIntField(turbine, "routine", 8);
+        setIntField(turbine, "animFrame", 3);
+        setIntField(turbine, "accelerationDelay", 6);
+        setIntField(turbine, "accelerationLoops", 1);
+        turbine.update(0, null);
+
+        assertEquals(2, getIntField(turbine, "routine"));
+        assertEquals(7, getIntField(turbine, "animCounter"),
+                "Animate_RawGetSlower stores the timer before HCZEndBossFan_ResetWait");
+
+        boss.setPropellerActive(true);
+        turbine.update(1, null);
+        assertEquals(4, getIntField(turbine, "routine"));
+        for (int spinUpTick = 1; spinUpTick < 172; spinUpTick++) {
+            turbine.update(spinUpTick + 1, null);
+            assertEquals(4, getIntField(turbine, "routine"), "early platform callback at " + spinUpTick);
+        }
+        turbine.update(173, null);
+        assertEquals(6, getIntField(turbine, "routine"),
+                "the retained seven timer passes precede the 165-pass acceleration");
     }
 
     @Test
@@ -269,8 +463,8 @@ class TestHczEndBossWaterColumnControlPolicy {
                 () -> assertEquals((short) -0x200, player.getYSpeed(), "release applies ROM upward launch velocity"),
                 () -> assertEquals(Sonic3kAnimationIds.ROLL.id(), player.getAnimationId(),
                         "release writes the native roll anim byte"),
-                () -> assertEquals(Sonic3kAnimationIds.ROLL.id(), player.getForcedAnimationId(),
-                        "release restores the roll animation"));
+                () -> assertEquals(-1, player.getForcedAnimationId(),
+                        "release allows Tails_TouchFloor to replace the native Roll byte"));
     }
 
     @Test
@@ -405,11 +599,14 @@ class TestHczEndBossWaterColumnControlPolicy {
             HczEndBossBladeWaterChute chute) {
     }
 
-    private static void invokePrivate(HczEndBossWaterColumn column, String name, TestablePlayableSprite player)
+    private static void invokeSpraySuction(HczEndBossWaterColumn column, TestablePlayableSprite player)
             throws Exception {
-        Method method = HczEndBossWaterColumn.class.getDeclaredMethod(name, com.openggf.game.PlayableEntity.class);
+        Method method = HczEndBossWaterColumn.class.getDeclaredMethod(
+                "applySuction", PlayableEntity.class, int.class, int.class);
+        Method sprayY = HczEndBossWaterColumn.class.getDeclaredMethod("getSprayY");
         method.setAccessible(true);
-        method.invoke(column, player);
+        sprayY.setAccessible(true);
+        method.invoke(column, player, column.getX(), sprayY.invoke(column));
     }
 
     private static void invokeNoArgPrivate(Object target, String name) throws Exception {

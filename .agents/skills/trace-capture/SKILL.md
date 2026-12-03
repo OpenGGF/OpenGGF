@@ -19,9 +19,16 @@ display isolation, prerequisites and rendering lifecycle checks.
 and encodes FFV1 video plus FLAC audio in MKV. It renders existing evidence;
 it does not record a new ROM trace or prove parity.
 
-Have the relevant user-supplied ROM discoverable by `RomManager`, `ffmpeg` on
-`PATH`, and an existing trace directory. Do not rename/copy a ROM to satisfy an
-example. The trace catalog defaults to `src/test/resources/traces`.
+Have `ffmpeg` on `PATH` and the verified cartridge ROM or Sonic CD (USA) disc
+available to OpenGGF. For CD use `-Dsoniccd.disc.path=/path/to/disc.chd` (or the
+USA CUE), or `-Dsoniccd.media.root=/path/to/media` containing the `USA/` folder.
+The trace catalog defaults to `src/test/resources/traces`. Select a stage by
+directory name, zero-based index or directory path. For CD place named stages
+under `scd/<stage-name>/` in the configured catalog. The movie can live at
+`scd/_movies/<source_bk2>`, in the stage directory, or alongside a native
+`trace/` directory as `movie.bk2`. Use `--movie /path/to/movie.bk2` to specify
+the original movie explicitly. The shared stage session checks the BK2 span
+and any declared SHA-256 before loading the stage.
 
 
 An individual segment path beneath `run_manifest.json` resolves only the movie
@@ -33,7 +40,7 @@ bootstrap still applies. A scene publication is not established by matching
 post-step physics fields alone.
 
 ```bash
-python3 tools/testing/maven_queue.py exec:java "-Dexec.mainClass=com.openggf.tools.TraceCaptureTool" \
+python3 tools/testing/maven_queue.py -Dmse=off -Dopenggf.headless.gl=surfaceless-egl exec:java "-Dexec.mainClass=com.openggf.tools.TraceCaptureTool" \
   "-Dexec.args=--trace <id|name|dir> --out-dir target/trace-videos"
 ```
 
@@ -43,6 +50,7 @@ the repository for durable captures; `target/trace-videos` is disposable output.
 | Flag | Default | Meaning |
 | --- | --- | --- |
 | `--trace <id\|name\|dir>` | Required | Zero-based catalog index, directory name, or path |
+| `--verify <row[,row...]>` | Video capture | For CD, replay without GL or encoding up to the highest requested row and report the same comparison as headless stage replay |
 | `--out-dir <dir>` | `CAPTURE_OUTPUT_DIR` | Destination directory |
 | `--scale <n>` | `CAPTURE_SCALE=4` | Integer nearest-neighbor scaling of 320×224 |
 | `--fps <n>` | `CAPTURE_FPS=60` | Capture/engine cadence; a region-pinned rate such as PAL 50 takes precedence |
@@ -53,7 +61,7 @@ the repository for durable captures; `target/trace-videos` is disposable output.
 | `--no-sprite-limits` | Native sprite limits on | Render without native sprite dropout, as normal play does by default; for promotional footage, not ROM image comparison |
 | `--no-music` | Music recorded | Silence music and keep the sound effects on the audio track: a sound-effects stem of the run for footage that gets its own music. The picture does not change |
 
-A full-run capture presents no frame on trace lag rows (`lag_counter` != 0): MKV frame
+A cartridge full-run capture presents no frame on trace lag rows (`lag_counter` != 0): MKV frame
 n is row n only until the first lag row, then row minus the lag rows before it (measured
 on `soz_completerun`, 2026-09-17).
 
@@ -63,13 +71,13 @@ still while the display went on, and the clip shows the previous picture again: 
 times in `s2/cpz2` rows 4439 to 4505, which a viewer reads as the engine stuttering.
 `--skip-lag-frames` leaves them out:
 
-- **What counts as lag** comes from the recording's counters, never from comparing
-  pictures (a still scene repeats pictures too): the replay ran no gameplay frame for the
-  row, `vblank_counter` advanced, `gameplay_frame_counter` held, and the hold is at most
-  four rows long. In the committed traces of all three games a level loop that fell
-  behind held for one row, rarely two. Every longer hold there is five rows or more,
-  and is the game running outside its level loop (a title card, a fade, a load): not
-  lag, so it stays in. `lag_counter` is not read: only Sonic 3&K records one.
+- **What counts as lag** is a hold of at most four rows in the recorded gameplay
+  counter, on a row the replay drove without gameplay. Cartridge clips require
+  the VBlank counter to advance. Hosted clips such as Sonic CD also film rows
+  with both counters held by default, so skipping removes those short repeats
+  as well. The Sonic CD recorder's lag flag can arrive on the next gameplay row.
+  Holds of five rows or more, such as title cards, fades or loads, stay in the
+  clip. The production tail past the end of the trace stays as well.
 - **The window still means trace rows** START to END. The clip is shorter by the lag
   rows inside it. The tool prints the rows it left out and the output-frame to trace-row
   mapping (`clip: output frame -> trace row: 0-138 -> 4300-4438, 139-142 -> 4440-4443,
@@ -103,8 +111,9 @@ For pipeline changes, follow `TraceCaptureTool` → `HeadlessGameBoot` →
 `DrainPcmAudioTap` drains the samples produced by each capture frame.
 `TraceGhostHook` registers ghost rendering for `LevelRenderer`.
 
-The driver deliberately continues through mismatches instead of pausing, with a
-bounded capture loop. Check `target/trace-reports/` for parity evidence even when
+The driver continues through mismatches with a bounded capture loop. For CD,
+capture and `--verify` report comparison totals and the first error with its
+physical row, completed sample and field. Check `target/trace-reports/` for parity evidence even when
 the video finishes. For queue/dynamic-art debugging, use
 `trace-replay-bug-fixing`; regenerate missing audit observations with
 `bizhawk-headless-trace`. A video cannot supply missing fixture capabilities.

@@ -1,12 +1,16 @@
 package com.openggf.tests;
 
+import com.openggf.GameLoop;
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.control.InputHandler;
 import com.openggf.data.Rom;
+import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageComparisonState;
 import com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageProvider;
 import com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageRomOffsets;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.FadeManager.FadeState;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
@@ -35,6 +39,24 @@ class TestS3kSpecialStageHeadlessBoot {
 
     private static final int STAGE_INDEX = 0;
     private static final int IDLE_FRAMES = 60;
+
+    @Test
+    void ordinaryEntryRevealsAfterTheTwentySecondVint() throws Exception {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
+        var loop = new GameLoop(new InputHandler());
+        loop.setGameplayMode(fixture.gameplayMode());
+        loop.enterSpecialStage();
+
+        assertEquals(GameMode.SPECIAL_STAGE, loop.getCurrentGameMode());
+        var provider = loop.getActiveSpecialStageProvider();
+        for (int frame = 0; frame < 22; frame++) {
+            assertTrue(provider.isEntryFadeToWhiteActive(), "white-out before V-int " + (frame + 1));
+            assertEquals(FadeState.FADING_TO_WHITE, GameServices.fade().getState());
+            loop.step();
+        }
+        assertFalse(provider.isEntryFadeToWhiteActive());
+        assertEquals(FadeState.FADING_FROM_WHITE, GameServices.fade().getState());
+    }
 
     @Test
     void specialStageBootsHeadlesslyAndCapturesStableComparisonState() throws Exception {

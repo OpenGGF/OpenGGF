@@ -1,9 +1,13 @@
 package com.openggf.tools;
 
+import com.openggf.game.GameMode;
+
 import com.openggf.capture.FfmpegEncoder;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
+import com.openggf.game.GameId;
+import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
 import com.openggf.game.save.SaveManager;
 import com.openggf.game.save.SavePaths;
@@ -74,19 +78,20 @@ public final class GameplayCaptureTool {
         com.openggf.game.GameModule hostedModule = HostedTraceCapture.hostedModule(arguments.game());
         com.openggf.game.internal.HostedGameMedia hostedMedia = hostedModule == null ? null
                 : com.openggf.game.internal.HostedGameMedia.of(hostedModule);
-        if (hostedMedia != null && (arguments.rom() != null || arguments.nativePcm()
-                || arguments.mod() != null)) {
-            throw new IllegalArgumentException(arguments.game() + " is hosted from its media: --rom, --native-pcm, "
-                    + "--mod do not apply");
+        if (hostedMedia != null && (arguments.rom() != null || arguments.nativePcm())) {
+            throw new IllegalArgumentException(arguments.game() + " is hosted from its media: --rom and --native-pcm do not apply");
         }
         Path romPath = hostedMedia != null ? null : arguments.rom() != null ? arguments.rom()
                 : TraceToolRomLocations.resolve(arguments.game(), GameServices.configuration(), Path.of(""));
-        boolean donorActive = !"off".equals(arguments.donor());
-        Path donorRom = !donorActive ? null : arguments.donorRom() != null ? arguments.donorRom()
-                : TraceToolRomLocations.resolve(arguments.donor(), GameServices.configuration(), Path.of(""));
+        Path donorMedia = "off".equals(arguments.donor()) ? null : arguments.donorRom();
+        if (!"off".equals(arguments.donor()) && donorMedia == null
+                && GameModuleRegistry.mediaKind(GameId.fromCode(arguments.donor()))
+                == GameModuleRegistry.MediaKind.CARTRIDGE_ROM) {
+            donorMedia = TraceToolRomLocations.resolve(arguments.donor(), GameServices.configuration(), Path.of(""));
+        }
         GameplayCaptureSession.Settings settings = new GameplayCaptureSession.Settings(
                 arguments.width(), arguments.mainCharacter(), arguments.sidekickCharacter(),
-                arguments.donor(), donorRom, arguments.startX(), arguments.startY(), arguments.emeralds(), arguments.titleCard(),
+                arguments.donor(), donorMedia, arguments.startX(), arguments.startY(), arguments.emeralds(), arguments.titleCard(),
                 arguments.completeSpecialStage(), arguments.vIntRunCount(), arguments.cameraXSub(),
                 arguments.starPost(), arguments.rings(), arguments.reverseGravity(), arguments.endOfLevel(),
                 arguments.drawMode(), arguments.dormantStyle());
@@ -108,19 +113,21 @@ public final class GameplayCaptureTool {
             GameServices.configuration().setConfigValue(
                     com.openggf.configuration.SonicConfiguration.TRACE_SHOW_GAME_HUD, false);
         }
+        boolean pacedBlend = arguments.interactivePacing() && arguments.interpolation();
         try (GameplayCaptureSession session = new GameplayCaptureSession(settings);
              BufferedWriter state = Files.newBufferedWriter(outDir.resolve("state.csv"), StandardCharsets.UTF_8);
              // One row per written picture; state.csv keeps its one-row-per-logic-frame schema.
-             BufferedWriter pictures = arguments.picturesPerFrame() == 1 ? null
+             BufferedWriter pictures = arguments.picturesPerFrame() == 1 && !pacedBlend ? null
                      : Files.newBufferedWriter(outDir.resolve("pictures.csv"), StandardCharsets.UTF_8)) {
             if (pictures != null) pictures.write("picture,frame,phase,alpha,outcome,file\n");
             if (arguments.mod() != null) session.applyMod(arguments.mod());
+            if (!arguments.mutators().isEmpty()) session.requestMutators(arguments.mutators());
             if (arguments.extraTeams() != null)
                 GameServices.configuration().setSessionOverride(
                         com.openggf.configuration.SonicConfiguration.DATA_SELECT_EXTRA_PLAYER_COMBOS, arguments.extraTeams());
             if (arguments.saveSlots() != null) seedSaveSlots(arguments.saveSlots(), arguments.game());
             if (arguments.titleScreen()) session.startAtTitle();
-            if (arguments.rewindFrom() >= 0) session.enableLiveRewind();
+            if (arguments.rewindPlan().active()) session.enableLiveRewind(arguments.rewindPlan());
             if (arguments.interpolation()) session.enableInterpolation();
             if (arguments.audio()) session.enableAudio();
             if (arguments.noMusic()) session.silenceMusic();
@@ -137,6 +144,8 @@ public final class GameplayCaptureTool {
             }
             if (hostedSource != null) session.boot(hostedSource, hostedModule, zone, act, settings);
             else session.boot(romPath, zone, act, settings);
+            boolean verifyAfterTitleStart = arguments.titleScreen() && !arguments.mutators().isEmpty();
+            if (!verifyAfterTitleStart && !arguments.mutators().isEmpty()) session.verifyRequestedMutators();
             if (arguments.timerFrames() != null) session.declareTimer(arguments.timerFrames());
             if (nativePcm != null) nativePcm.endBoot();
             var audio = GameServices.audio();
@@ -158,9 +167,13 @@ public final class GameplayCaptureTool {
                     int movieIndex = scriptIndex + arguments.inputStart();
                     Bk2FrameInput input = movie != null && scriptIndex >= 0 && scriptIndex < scriptFrames
                             ? movie.getFrame(movieIndex) : null;
-                    if (arguments.rewindFrom() >= 0) session.holdLiveRewind(arguments.rewindHeldAt(frame));
+                    if (arguments.rewindPlan().active()) session.holdLiveRewind(arguments.rewindPlan().heldAt(frame));
                     if (presentationInput == null) session.step(input);
                     else session.stepPresentation(input, presentationInput);
+                    if (verifyAfterTitleStart && session.loop().getCurrentGameMode() == GameMode.LEVEL) {
+                        session.verifyRequestedMutators();
+                        verifyAfterTitleStart = false;
+                    }
                     if (arguments.audio()) {
                         if (presentationInput == null) session.loop().presentOuterFrame(false, false);
                         else com.openggf.Engine.presentOuterAudioFrame(session.loop(), false, false);
@@ -175,11 +188,18 @@ public final class GameplayCaptureTool {
                             && ((frame - arguments.captureFrom()) % arguments.every() == 0
                             || arguments.stills().contains(frame));
                     if (wanted) {
-                        RgbaImage image = arguments.picturesPerFrame() == 1 ? session.render()
+                        PictureSelection selection = pacedBlend ? session.presentationPicture() : PictureSelection.LATEST;
+                        RgbaImage image = pacedBlend ? session.render(selection)
+                                : arguments.picturesPerFrame() == 1 ? session.render()
                                 : writePhasedPictures(session, arguments, frame, framesDir, pngs, pictures);
                         if (arguments.picturesPerFrame() == 1) {
                             Path png = framesDir.resolve(String.format(Locale.ROOT, "%05d.png", frame));
                             ScreenshotCapture.savePNG(image, png);
+                            if (pacedBlend) {
+                                String alpha = selection instanceof PictureSelection.Between between
+                                        ? Double.toString(between.alpha()) : "";
+                                writePictureRow(pictures, pngs.size(), frame, 0, alpha, session.lastMotionOutcome(), png);
+                            }
                             pngs.add(png);
                         }
                         if (arguments.stills().contains(frame)) {
@@ -197,6 +217,7 @@ public final class GameplayCaptureTool {
                     }
                 }
             }
+            if (verifyAfterTitleStart) session.verifyRequestedMutators();
             if (arguments.audio()) {
                 Path raw=outDir.resolve("audio.pcm");
                 var format=new javax.sound.sampled.AudioFormat(sampleRate,16,2,true,false);
@@ -276,11 +297,16 @@ public final class GameplayCaptureTool {
             } else {
                 Files.copy(exact, png, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
-            pictures.write(pngs.size() + "," + frame + "," + phase + "," + alpha + "," + outcome + ","
-                    + framesDir.getFileName() + "/" + png.getFileName() + "\n");
+            writePictureRow(pictures, pngs.size(), frame, phase, alpha, outcome, png);
             pngs.add(png);
         }
         return image;
+    }
+
+    private static void writePictureRow(BufferedWriter pictures, int index, int frame, int phase,
+                                        String alpha, String outcome, Path png) throws IOException {
+        pictures.write(index + "," + frame + "," + phase + "," + alpha + "," + outcome + ","
+                + png.getParent().getFileName() + "/" + png.getFileName() + "\n");
     }
 
     private static Path encodeVideo(Path ffmpeg, List<Path> pngs, Path out, Arguments arguments) throws IOException {
@@ -368,7 +394,36 @@ public final class GameplayCaptureTool {
                             Path mod, boolean titleScreen, boolean audio, boolean interactivePacing,
                             boolean nativePcm, boolean endOfLevel, int rewindFrom, int rewindFrames,
                             Path saveSlots, String extraTeams, Integer timerFrames, boolean noMusic, boolean noHud,
-                            String drawMode, String dormantStyle, int picturesPerFrame, boolean interpolation) {
+                            String drawMode, String dormantStyle, int picturesPerFrame, boolean interpolation,
+                            GameplayCaptureRewindPlan rewindPlan, List<String> mutators) {
+
+        /**
+         * {@code rewindPlan} directs every live rewind hold; {@code rewindFrom}/{@code rewindFrames} name its first.
+         * {@code mutators} are the requested {@code --mutator} launch settings.
+         */
+        public Arguments {
+            if (rewindPlan == null) rewindPlan = GameplayCaptureRewindPlan.single(rewindFrom, rewindFrames);
+            mutators = List.copyOf(mutators);
+        }
+
+        /** The single normal-speed {@code --rewind} window, the configured budget and no requested mutators. */
+        public Arguments(String game, Path rom, String zone, int act, Integer startX, Integer startY, int width,
+                         String mainCharacter, String sidekickCharacter, String donor, Path donorRom, Path input,
+                         int settle, int inputStart, Integer frames, int captureFrom, int every, Set<Integer> stills,
+                         boolean stopOnDeath, int deathGrace, boolean video, int scale, int fps,
+                         Path outDir, String emeralds, boolean titleCard, boolean completeSpecialStage,
+                         Integer vIntRunCount, Integer cameraXSub, boolean starPost, Integer rings, boolean reverseGravity,
+                         Path mod, boolean titleScreen, boolean audio, boolean interactivePacing,
+                         boolean nativePcm, boolean endOfLevel, int rewindFrom, int rewindFrames,
+                         Path saveSlots, String extraTeams, Integer timerFrames, boolean noMusic, boolean noHud,
+                         String drawMode, String dormantStyle, int picturesPerFrame, boolean interpolation) {
+            this(game, rom, zone, act, startX, startY, width, mainCharacter, sidekickCharacter, donor, donorRom, input,
+                    settle, inputStart, frames, captureFrom, every, stills, stopOnDeath, deathGrace, video, scale, fps,
+                    outDir, emeralds, titleCard, completeSpecialStage, vIntRunCount, cameraXSub, starPost, rings,
+                    reverseGravity, mod, titleScreen, audio, interactivePacing, nativePcm, endOfLevel, rewindFrom,
+                    rewindFrames, saveSlots, extraTeams, timerFrames, noMusic, noHud, drawMode, dormantStyle,
+                    picturesPerFrame, interpolation, null, List.of());
+        }
 
         /** One exact picture per logic frame: no phased pictures and no display interpolation. */
         public Arguments(String game, Path rom, String zone, int act, Integer startX, Integer startY, int width,
@@ -402,7 +457,7 @@ public final class GameplayCaptureTool {
                     settle, inputStart, frames, captureFrom, every, stills, stopOnDeath, deathGrace, video, scale, fps,
                     outDir, emeralds, titleCard, completeSpecialStage, vIntRunCount, cameraXSub, starPost, rings,
                     reverseGravity, mod, titleScreen, audio, interactivePacing, nativePcm, endOfLevel, rewindFrom,
-                    rewindFrames, saveSlots, extraTeams, timerFrames, noMusic, noHud, "EDGE", "GREYSCALE");
+                    rewindFrames, saveSlots, extraTeams, timerFrames, noMusic, noHud, "EDGE", "NORMAL");
         }
 
         /** Without a HUD choice (the game HUD is drawn), with a widescreen draw mode and dormant style. */
@@ -437,7 +492,7 @@ public final class GameplayCaptureTool {
                     settle, inputStart, frames, captureFrom, every, stills, stopOnDeath, deathGrace, video, scale, fps,
                     outDir, emeralds, titleCard, completeSpecialStage, vIntRunCount, cameraXSub, starPost, rings,
                     reverseGravity, mod, titleScreen, audio, interactivePacing, nativePcm, endOfLevel, rewindFrom,
-                    rewindFrames, saveSlots, extraTeams, timerFrames, noMusic, false, "EDGE", "GREYSCALE");
+                    rewindFrames, saveSlots, extraTeams, timerFrames, noMusic, false, "EDGE", "NORMAL");
         }
 
         /** With music in the audio capture. */
@@ -505,9 +560,9 @@ public final class GameplayCaptureTool {
                     reverseGravity, mod, titleScreen, audio, interactivePacing, nativePcm, endOfLevel, -1, 0);
         }
 
-        /** True on frames inside the {@code --rewind} window, which holds the live rewind key. */
+        /** True on frames inside a {@code --rewind} window, which holds the live rewind key. */
         public boolean rewindHeldAt(int frame) {
-            return rewindFrom >= 0 && frame >= rewindFrom && frame < rewindFrom + rewindFrames;
+            return rewindPlan.heldAt(frame) != null;
         }
 
         public Arguments(String game, Path rom, String zone, int act, Integer startX, Integer startY, int width,
@@ -563,11 +618,15 @@ public final class GameplayCaptureTool {
             Path mod = null;
             boolean titleScreen=false, audio=false, interactivePacing=false, nativePcm=false, noMusic=false;
             int rewindFrom = -1, rewindFrames = 0;
+            List<GameplayCaptureRewindPlan.Window> rewindWindows = new ArrayList<>();
+            String rewindScope = null, rewindSeconds = null;
+            Boolean rewindRefill = null, rewindBonus = null, rewindSpecial = null;
             Path saveSlots = null;
             String extraTeams = null;
-            String drawMode = "EDGE", dormantStyle = "GREYSCALE";
+            String drawMode = "EDGE", dormantStyle = "NORMAL";
             int picturesPerFrame = 1;
             boolean interpolation = false;
+            List<String> mutators = new ArrayList<>();
             for (int i = 0; i < argv.length; i++) {
                 String flag = argv[i];
                 switch (flag) {
@@ -593,7 +652,7 @@ public final class GameplayCaptureTool {
                         sidekick = raw.equalsIgnoreCase("none") ? "" : raw;
                     }
                     case "--donor" -> donor = value(argv, ++i, flag).toLowerCase(Locale.ROOT);
-                    case "--donor-rom" -> donorRom = Path.of(value(argv, ++i, flag));
+                    case "--donor-rom", "--donor-media" -> donorRom = Path.of(value(argv, ++i, flag));
                     case "--input" -> input = Path.of(value(argv, ++i, flag));
                     case "--settle" -> settle = number(value(argv, ++i, flag), flag);
                     case "--input-start" -> inputStart = number(value(argv, ++i, flag), flag);
@@ -624,6 +683,7 @@ public final class GameplayCaptureTool {
                     case "--vint-run-count" -> vIntRunCount = number(value(argv, ++i, flag), flag);
                     case "--camera-x-sub" -> cameraXSub = number(value(argv, ++i, flag), flag);
                     case "--rings" -> rings = number(value(argv, ++i, flag), flag);
+                    case "--mutator" -> mutators.add(value(argv, ++i, flag));
                     case "--timer" -> {
                         timerFrames = number(value(argv, ++i, flag), flag);
                         if (timerFrames < 0) throw new IllegalArgumentException("--timer needs a frame count of 0 or more");
@@ -631,16 +691,23 @@ public final class GameplayCaptureTool {
                     case "--complete-special-stage" -> completeSpecialStage = true;
                     case "--save-slots" -> saveSlots = Path.of(value(argv, ++i, flag));
                     case "--extra-teams" -> extraTeams = value(argv, ++i, flag);
-                    case "--rewind" -> {
-                        String[] window = value(argv, ++i, flag).split(":", -1);
-                        if (window.length != 2) throw new IllegalArgumentException("--rewind takes FRAME:LENGTH");
-                        rewindFrom = number(window[0], flag);
-                        rewindFrames = number(window[1], flag);
-                        if (rewindFrom < 0 || rewindFrames <= 0)
-                            throw new IllegalArgumentException("--rewind needs a frame >= 0 and a positive length");
-                    }
+                    case "--rewind" -> rewindWindows.add(GameplayCaptureRewindPlan.parseWindow(value(argv, ++i, flag), flag));
+                    case "--rewind-scope" -> rewindScope = GameplayCaptureRewindPlan.parseScope(value(argv, ++i, flag), flag);
+                    case "--rewind-seconds" -> rewindSeconds = GameplayCaptureRewindPlan.parseSeconds(value(argv, ++i, flag), flag);
+                    case "--rewind-refill-on-life-loss" ->
+                            rewindRefill = GameplayCaptureRewindPlan.parseBoolean(value(argv, ++i, flag), flag);
+                    case "--rewind-bonus-stages" ->
+                            rewindBonus = GameplayCaptureRewindPlan.parseBoolean(value(argv, ++i, flag), flag);
+                    case "--rewind-special-stages" ->
+                            rewindSpecial = GameplayCaptureRewindPlan.parseBoolean(value(argv, ++i, flag), flag);
                     default -> throw new IllegalArgumentException("Unknown argument: " + flag);
                 }
+            }
+            GameplayCaptureRewindPlan rewindPlan = new GameplayCaptureRewindPlan(rewindWindows, rewindScope,
+                    rewindSeconds, rewindRefill, rewindBonus, rewindSpecial);
+            if (!rewindPlan.windows().isEmpty()) {
+                rewindFrom = rewindPlan.windows().getFirst().from();
+                rewindFrames = rewindPlan.windows().getFirst().length();
             }
             if (zone == null || act == null) {
                 throw new IllegalArgumentException("--zone and --act are required");
@@ -664,26 +731,31 @@ public final class GameplayCaptureTool {
                 throw new IllegalArgumentException("--native-pcm requires --audio and a .bk2 --input whose SyncSettings select the output");
             if (interactivePacing && (completeSpecialStage || fps != 60))
                 throw new IllegalArgumentException("--interactive-pacing requires native 60 Hz presentation and no debug stage completion");
-            if (rewindFrom >= 0 && interactivePacing)
+            if (rewindPlan.active() && interactivePacing)
                 throw new IllegalArgumentException("--rewind holds the key between direct gameplay steps; it does not combine with --interactive-pacing");
             if ((saveSlots != null || extraTeams != null) && !titleScreen)
                 throw new IllegalArgumentException("--save-slots and --extra-teams set up Data Select: use --title-screen");
             if (picturesPerFrame < 1 || picturesPerFrame > MAX_PICTURES_PER_FRAME)
                 throw new IllegalArgumentException("--pictures-per-frame takes 1 to " + MAX_PICTURES_PER_FRAME);
-            if (interpolation && picturesPerFrame < 2)
+            if (interpolation && !interactivePacing && picturesPerFrame < 2)
                 throw new IllegalArgumentException("--interpolation draws pictures between logic frames: "
                         + "use --pictures-per-frame 2 or more");
             if (picturesPerFrame > 1 && interactivePacing)
                 throw new IllegalArgumentException("--pictures-per-frame phases one canonical logic frame per input row; "
                         + "it does not combine with --interactive-pacing");
-            if (interpolation && rewindFrom >= 0)
+            if (interpolation && rewindPlan.active())
                 throw new IllegalArgumentException("--interpolation does not combine with --rewind");
+            if (!mutators.isEmpty()) {
+                if (mod == null) throw new IllegalArgumentException("--mutator names a mutator of the --mod package: add --mod");
+                // Syntax only; ids, options and values are checked against the loaded definitions at launch.
+                com.openggf.mods.mutators.MutatorLaunchRequests.parse(mutators);
+            }
             return new Arguments(game, rom, zone, act - 1, startX, startY, width, main, sidekick, donor, donorRom, input,
                     settle, inputStart, frames, captureFrom, every, Set.copyOf(stills), stopOnDeath, deathGrace,
                     video, scale, fps, outDir, emeralds, titleCard, completeSpecialStage,
                     vIntRunCount, cameraXSub, starPost, rings, reverseGravity, mod, titleScreen, audio, interactivePacing,
                     nativePcm, endOfLevel, rewindFrom, rewindFrames, saveSlots, extraTeams, timerFrames, noMusic, noHud,
-                    drawMode, dormantStyle, picturesPerFrame, interpolation);
+                    drawMode, dormantStyle, picturesPerFrame, interpolation, rewindPlan, mutators);
         }
 
         private static String choice(String raw, String flag, String... allowed) {

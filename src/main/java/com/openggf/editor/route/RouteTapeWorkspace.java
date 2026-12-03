@@ -3,6 +3,7 @@ import com.openggf.route.RouteEditorFiles;
 
 import com.openggf.game.MenuTextEditor;
 import com.openggf.editor.project.EditorProjectMenu;
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.i18n.UiMessages;
 import com.openggf.route.Inlet;
 import com.openggf.route.InputTape;
@@ -500,10 +501,23 @@ public final class RouteTapeWorkspace {
     public record GoalRow(String id, String player, String predicate) { }
 
     public List<GoalRow> goalRows() {
-        return goals.legs().stream().map(leg -> new GoalRow(leg.id(),
-                leg.goal() instanceof com.openggf.route.RouteGoal.Achieve a ? playerChip(a.condition()) : "Both",
-                leg.goal() instanceof com.openggf.route.RouteGoal.Achieve a ? goalSummary(a.condition())
-                        : UiMessages.text("editor.route_tape.goal_boundary"))).toList();
+        return goals.legs().stream().map(leg -> switch (leg.goal()) {
+            case com.openggf.route.RouteGoal.Achieve a ->
+                    new GoalRow(leg.id(), playerChip(a.condition()), goalSummary(a.condition()));
+            case com.openggf.route.RouteGoal.TargetHit hit ->
+                    new GoalRow(leg.id(), "P1", targetHitSummary(hit));
+            case com.openggf.route.RouteGoal.Motion motion ->
+                    new GoalRow(leg.id(), motion.player().name(), motionSummary(motion));
+            case com.openggf.route.RouteGoal.Wait wait ->
+                    new GoalRow(leg.id(), "Both", "Wait " + wait.rows() + " neutral rows");
+            case com.openggf.route.RouteGoal.EnterBoundary ignored ->
+                    new GoalRow(leg.id(), "Both", UiMessages.text("editor.route_tape.goal_boundary"));
+        }).toList();
+    }
+
+    private static String motionSummary(com.openggf.route.RouteGoal.Motion motion) {
+        return motion.stance() + " " + motion.direction() + " " + motion.speed()
+                + " ≥ " + Math.max(1, motion.minimumSpeed());
     }
 
     private String goalSummary(com.openggf.route.SamplePredicate predicate) {
@@ -564,6 +578,8 @@ public final class RouteTapeWorkspace {
         for (var leg : program.legs()) {
             String goal = switch (leg.goal()) {
                 case com.openggf.route.RouteGoal.Achieve achieve -> predicateText(achieve.condition());
+                case com.openggf.route.RouteGoal.TargetHit hit -> targetHitSummary(hit);
+                case com.openggf.route.RouteGoal.Motion motion -> motion.player() + " " + motionSummary(motion);
                 case com.openggf.route.RouteGoal.Wait wait -> "Wait " + wait.rows() + " neutral rows";
                 case com.openggf.route.RouteGoal.EnterBoundary ignored -> UiMessages.text("editor.route_tape.goal_boundary");
             };
@@ -599,6 +615,10 @@ public final class RouteTapeWorkspace {
     }
 
     /** A target in words: a placed object by layout index, or a live object by type. */
+    private static String targetHitSummary(com.openggf.route.RouteGoal.TargetHit hit) {
+        return "Hit " + targetText(hit.target()) + hit.hitPhase().map(phase -> " (" + phase + ")").orElse("");
+    }
+
     public static String targetText(com.openggf.route.ObjectTarget target) {
         return switch (target) {
             case com.openggf.route.ObjectTarget.Placement p -> UiMessages.text("editor.route_tape.target_placed", Map.of(
@@ -937,7 +957,7 @@ public final class RouteTapeWorkspace {
         var fields = new ArrayList<>(List.of(
                 new EditorProjectMenu.Field("path", UiMessages.text("editor.route_tape.field_manifest"),
                         host.initialDirectory().resolve("new-route" + RouteFiles.MANIFEST_SUFFIX).toString(), MenuTextEditor.Mode.PATH),
-                new EditorProjectMenu.Field("game", UiMessages.text("editor.route_tape.field_game"), game, List.of("s1", "s2", "s3k", "scd")),
+                new EditorProjectMenu.Field("game", UiMessages.text("editor.route_tape.field_game"), game, StockGameCatalog.stockCodes()),
                 new EditorProjectMenu.Field("zone", UiMessages.text("editor.route_tape.field_zone"), String.valueOf(zone), MenuTextEditor.Mode.TEXT, 3),
                 new EditorProjectMenu.Field("act", UiMessages.text("editor.route_tape.field_act"), String.valueOf(act + 1), MenuTextEditor.Mode.TEXT, 2),
                 new EditorProjectMenu.Field("main", UiMessages.text("editor.route_tape.field_main"), "sonic", MenuTextEditor.Mode.TEXT, 24),

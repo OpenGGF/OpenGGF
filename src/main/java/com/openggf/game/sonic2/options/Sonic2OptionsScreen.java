@@ -1,9 +1,12 @@
 package com.openggf.game.sonic2.options;
 
+import com.openggf.audio.GameSound;
 import com.openggf.control.InputHandler;
 import com.openggf.game.GameServices;
+import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.nativemenu.NativeMenuScreen;
 import com.openggf.game.sonic2.audio.Sonic2Music;
+import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.titlescreen.SegaPaletteFade;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PatternAtlasRange;
@@ -26,6 +29,9 @@ public final class Sonic2OptionsScreen implements NativeMenuScreen {
     private final Supplier<GraphicsManager> graphics;
     private final Runnable startMusic;
     private final IntConsumer playSound;
+    // level_select_cheat and continues_cheat (s2.asm:12923-12932).
+    private final Sonic2SoundTestSequence levelSelectCode = new Sonic2SoundTestSequence(0x19, 0x65, 9, 0x17);
+    private final Sonic2SoundTestSequence continuesCode = new Sonic2SoundTestSequence(1, 1, 2, 4);
     private final PatternDesc descriptor = new PatternDesc();
     private Sonic2OptionsData data;
     private Exit exit = Exit.NONE;
@@ -65,6 +71,9 @@ public final class Sonic2OptionsScreen implements NativeMenuScreen {
             }
         }
         options.enter();
+        // MenuScreen_Options (s2.asm:12083-12084) clears both counters.
+        levelSelectCode.reset();
+        continuesCode.reset();
         exit = Exit.NONE;
         active = true;
         artCached = false;
@@ -84,8 +93,25 @@ public final class Sonic2OptionsScreen implements NativeMenuScreen {
             fadeFrames++;
             return;
         }
-        exit = options.update(input.logical(), playSound);
+        exit = options.update(input.logical(), this::playSoundAndCheckCheats);
         animationTick++;
+    }
+
+    // OptionScreen_Controls (s2.asm:12230-12243) submits the sound before checking it.
+    private void playSoundAndCheckCheats(int request) {
+        playSound.accept(request);
+        int sound = request - 0x80;
+        if (levelSelectCode.accept(sound)) {
+            options.unlockLevelSelect();
+            GameServices.audio().playSfx(GameSound.RING);
+        }
+        if (continuesCode.accept(sound)) {
+            // CheckCheats (s2.asm:12899-12912), shipped fixBugs=0: keep the
+            // malformed request behind sound $04 (Oil Ocean). The fixed branch
+            // queues the unmasked continue jingle.
+            NativeGameStateOps.restoreContinues(GameServices.gameState(), 15);
+            playSound.accept(Sonic2Sfx.CONTINUE_JINGLE.id & 0x7F);
+        }
     }
 
     @Override

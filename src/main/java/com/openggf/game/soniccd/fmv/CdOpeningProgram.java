@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.fmv;
 
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 
 /**
  * The opening video's main program (OPEN_M.MMD, FMV/Main (Opening).asm) as an explicit state machine, one
@@ -15,7 +16,7 @@ import java.util.Objects;
  * :295-303), 7.5 V-ints a frame; after the eighth frame the program waits for the next bank
  * ({@code FrameRead_NextFrame .SwapWordRAM} :327-331).
  */
-public final class CdOpeningProgram {
+public final class CdOpeningProgram implements CdVideoProgram {
     /** Pad bits as the program reads them (start = bit 7). */
     public static final int START = 0x80;
 
@@ -25,6 +26,7 @@ public final class CdOpeningProgram {
     /** A native video-memory pattern address is tile {@code address / 32}. */
     private static final int TILE = CdProgramScreenState.TILE_BYTES;
     private final CdFmvStreamer streamer;
+    private final BooleanSupplier admitFirstBank;
     private final byte[] palOpening;
     private final int[] palette = new int[0x40];          // palette (Variables :22): work line, display line, border
     private int frameCount;
@@ -41,11 +43,17 @@ public final class CdOpeningProgram {
     private int palFadeDelay, palFadeCount;
     private Phase phase = Phase.INIT;
     private boolean waitingSwap;
+    private boolean firstBankHeld;
     private int exitDelay;
     private long frames;
 
     public CdOpeningProgram(CdFmvAssets assets, CdFmvStreamer streamer) {
+        this(assets, streamer, () -> true);
+    }
+
+    CdOpeningProgram(CdFmvAssets assets, CdFmvStreamer streamer, BooleanSupplier admitFirstBank) {
         this.streamer = Objects.requireNonNull(streamer, "streamer");
+        this.admitFirstBank = Objects.requireNonNull(admitFirstBank, "admitFirstBank");
         palOpening = assets.bytes("palOpening");
         start(assets);
     }
@@ -91,10 +99,23 @@ public final class CdOpeningProgram {
     }
 
     /** One V-int and the main program's work until its next VSync. */
+    @Override
     public void frame(int pad) {
-        frames++;
-        vInterrupt(pad);
-        streamer.advanceVint();
+        if (firstBankHeld) {
+            if (!admitFirstBank.getAsBoolean()) return;
+            firstBankHeld = false;
+        } else {
+            frames++;
+            vInterrupt(pad);
+            streamer.advanceVint();
+            // Start waits for a whole bank before entering MainLoop (FMV/Main (Opening).asm:111-126).
+            // Finish this already prepared step on release so held rows cannot accrue later packet time.
+            if (waitingSwap && streamer.banksTaken() == 0 && streamer.bankReady()
+                    && !admitFirstBank.getAsBoolean()) {
+                firstBankHeld = true;
+                return;
+            }
+        }
         main();
         streamer.playVint();
     }
@@ -149,10 +170,10 @@ public final class CdOpeningProgram {
     }
 
     private void loop() {
-        // MainLoop's exit test runs after each VSync (:146-152).
+        // MainLoop's exit test runs after each VSync (FMV/Main (Opening).asm:126-145).
         if (!waitingSwap && streamer.finished()) {
             phase = Phase.EXIT_DELAY;
-            vintRoutine = 0;                               // Exit: clr.w vintRoutine (:168)
+            vintRoutine = 0;                               // Exit: clr.w vintRoutine (:163-164)
             exitDelay = 61;                                // move.w #60,d1 / dbf: 61 VSyncs
             exitDelay();
             return;
@@ -243,7 +264,7 @@ public final class CdOpeningProgram {
             vsyncFlag = true;
             return;
         }
-        // bset #4,GAMAINFLAG; the sub program has already finished (.WaitSubCPU :180-187). FadeToBlack (:398-452).
+        // Exit acknowledges the already completed peer before FadeToBlack (FMV/Main (Opening).asm:163-181,397-452).
         for (int i = 0; i < 16; i++) palette[0x20 + i] = word(palOpening, 0x20 + 2 * i);
         palFadeCount = 7;
         phase = Phase.FADE;
@@ -277,11 +298,13 @@ public final class CdOpeningProgram {
         vsyncFlag = true;
     }
 
+    @Override
     public boolean done() { return phase == Phase.DONE; }
 
     /** {@code mmdReturnCode}: d0.b when the program returns; negative asks IPX to run it again. */
     public int returnCode() { return 0x0F; }
 
+    @Override
     public CdProgramScreenState screen() { return screen; }
 
     public CdFmvStreamer streamer() { return streamer; }

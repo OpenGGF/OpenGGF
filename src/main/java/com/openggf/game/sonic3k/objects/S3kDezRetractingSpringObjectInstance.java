@@ -1,6 +1,9 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.mutation.LayoutMutationContext;
+import com.openggf.game.mutation.LevelMutationSurface;
+import com.openggf.game.mutation.MutationEffects;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
@@ -19,6 +22,7 @@ import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SolidRoutineProfile;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SpringBounceHelper;
+import com.openggf.level.objects.SpringHelper;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ReverseGravity;
 import com.openggf.sprites.NativePositionOps;
@@ -68,8 +72,8 @@ import java.util.List;
  *
  * <p>Subtype bit 7 zeroes {@code x_vel} (:47769-47771) and subtype bit 0 starts the tumbling
  * flip (:47772-47787). No {@code $5D} placement sets either, so both are modelled from the
- * subroutine rather than from a placement; the {@code andi.b #$C} solid-layer swap at
- * :47790-47797 is not modelled because the engine has no per-player solid-layer bits to write.
+ * subroutine rather than from a placement. The collision-path selection is likewise
+ * subtype-driven: all retail placements leave it unchanged.
  */
 public final class S3kDezRetractingSpringObjectInstance extends AbstractObjectInstance
         implements SolidObjectProvider, SolidObjectListener, SpawnRewindRecreatable,
@@ -259,12 +263,29 @@ public final class S3kDezRetractingSpringObjectInstance extends AbstractObjectIn
         if ((spawn.subtype() & 0x01) != 0) {
             applyTumble(player);
         }
+        applyLaunchCollisionPath(player);
         player.recordMgzTopPlatformSpringHandoff(player.getXSpeed(), player.getYSpeed());
         playSpring();
         // The mace of the animation: move.w #1<<8,anim(a0) writes anim = 1, prev_anim = 0
         // (:47760), which restarts the bounce script from its first frame.
         animationState.setAnimId(ANIM_BOUNCE);
         animationState.resetFrameIndex();
+    }
+
+    private void applyLaunchCollisionPath(AbstractPlayableSprite player) {
+        int path = spawn.subtype() & 0x0C;
+        if (path != 0x04 && path != 0x08) {
+            return;
+        }
+        // loc_23020 / loc_23036 (sonic3k.asm:47796-47807) switch the rider's
+        // terrain path before the next sensor pass.
+        var svc = services();
+        var context = new LayoutMutationContext(LevelMutationSurface.forLevel(svc.currentLevel()),
+                svc.levelManager()::applyMutationEffects);
+        svc.zoneLayoutMutationPipeline().applyImmediately(ignored -> {
+            SpringHelper.applyCollisionLayerBits(player, path);
+            return MutationEffects.NONE;
+        }, context);
     }
 
     /** {@code loc_22FE0} :47776-47788. */

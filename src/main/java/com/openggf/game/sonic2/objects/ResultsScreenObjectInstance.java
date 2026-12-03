@@ -46,6 +46,9 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
             50, 50, 50, 50, 0
     };
     private static final int PERFECT_BONUS_POINTS = 5000;
+    private static final int CONTINUE_BONUS = 1000; // native units (10,000 displayed points)
+    private static final int CONTINUE_DELAY = 60;
+    private static final int CONTINUE_POSE_DURATION = 20;
 
     // Obj3A master sub-object slide geometry. Row 0 of Obj3A_SubObjectMetadata
     // (docs/s2disasm/s2.asm:28159) is the row loc_140CE writes over the
@@ -55,10 +58,13 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
     // through docs/s2disasm/s2.macros.asm:276,280 with
     // sprite_left_boundary = $80 and screen_width = 320
     // (docs/s2disasm/s2.constants.asm:1051,1061).
-    private static final int ROM_MASTER_START_X = 0x80 + (0 - 96);
-    private static final int ROM_MASTER_TARGET_X = 0x80 + (320 / 2);
     /** Obj34_MoveTowardsTargetPosition: moveq #$10,d0 (docs/s2disasm/s2.asm:27494). */
     private static final int ROM_SLIDE_STEP_PIXELS = 0x10;
+    private static final NativeNameSlide STOCK_NAME_SLIDE =
+            new NativeNameSlide(-96, SCREEN_CENTER_X);
+
+    /** Obj3A master positions in the native picture's coordinate system. */
+    public record NativeNameSlide(int startX, int targetX) {}
     /**
      * The one object pass that ROM {@code Obj3A} spends in the routine bumped
      * by {@code loc_1419C} before {@code loc_14270} executes. Structural, from
@@ -180,17 +186,41 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
      * once {@code x_pixel} equals {@code titlecard_x_target}
      * (docs/s2disasm/s2.asm:27847-27853). The length is therefore derived from
      * the row-0 start/target and the routine's fixed 16px step:
-     * (288 - 32) / 16 = 16 frames. The shared base class's 60-frame default is
-     * not a ROM value.
+     * stock S2's (288 - 32) / 16 is 16 frames.
      */
     @Override
     protected int getSlideDuration() {
-        return (ROM_MASTER_TARGET_X - ROM_MASTER_START_X) / ROM_SLIDE_STEP_PIXELS;
+        NativeNameSlide slide = nativeNameSlide();
+        return (slide.targetX() - slide.startX()) / ROM_SLIDE_STEP_PIXELS;
+    }
+
+    private NativeNameSlide nativeNameSlide() {
+        NativeNameSlide slide = services().gameService(NativeNameSlide.class);
+        return slide == null ? STOCK_NAME_SLIDE : slide;
+    }
+
+    private int nameSlideX() {
+        NativeNameSlide slide = nativeNameSlide();
+        return slide.targetX() - getSlideOffset(slide.targetX() - slide.startX());
+    }
+
+    @Override
+    protected void updateTally() {
+        super.updateTally();
+        // loc_141E6 / loc_14220 (s2.asm:27935-27965). Obj6F_TallyScore
+        // (s2.asm:28376-28428) serves the special stage and awards no continue.
+        if (state == STATE_WAIT && earnedContinue()) {
+            services().gameState().addContinue();
+        }
+    }
+
+    private boolean earnedContinue() {
+        return totalBonus >= CONTINUE_BONUS;
     }
 
     @Override
     protected int getWaitDuration() {
-        return totalBonus >= 1000 ? 0x12C : 0xB4;
+        return earnedContinue() ? 0x12C : 0xB4;
     }
 
     /**
@@ -213,6 +243,11 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
      */
     @Override
     protected void updateWait() {
+        // loc_142B0 / loc_142BC (s2.asm:28007-28017): the new child has
+        // already run its first wait pass on the parent's award tick.
+        if (earnedContinue() && stateTimer == CONTINUE_DELAY) {
+            services().playSfx(Sonic2Sfx.CONTINUE_JINGLE.id);
+        }
         if (stateTimer >= getWaitDuration() + ROM_EXIT_ROUTINE_PASS) {
             state = STATE_EXIT;
             onExitReady();
@@ -301,7 +336,7 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
 
         // Screen-space rendering - convert screen coords to world coords.
         // xOffset() is (viewportWidth - 320) / 2; 0 at native 320 (byte-identical).
-        int worldBaseX = camera.getX() + xOffset();
+        int worldBaseX = pictureLeftWorldX(camera) + xOffset();
         int worldBaseY = camera.getY();
 
         // All elements use ROM-accurate 16 pixels/frame slide speed
@@ -315,8 +350,7 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
         // 10 = "TIME BONUS", 11 = "RING BONUS", 9 = "TOTAL", 14 = "PERFECT"
 
         // Native name + GOT (frames 0..2), sliding left to right.
-        int gotOffset = getSlideOffset(256);  // starts 256 pixels left of target
-        int gotX = SCREEN_CENTER_X - gotOffset;
+        int gotX = nameSlideX();
         var nativeModes = services().gameService(
                 com.openggf.game.sonic2.options.Sonic2NativeModeProvider.class);
         renderer.drawFrameIndex(nativeNameFrame(
@@ -338,6 +372,15 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
         int actNumOffset = getSlideOffset(256);
         int actNumX = (SCREEN_CENTER_X + 88) + actNumOffset;
         renderer.drawFrameIndex(actFrame, worldBaseX + actNumX, worldBaseY + 62, false, false);
+
+        // loc_142CC / loc_142E2 (s2.asm:28019-28032) selects the two
+        // poses every 20 frames and displays only when Level_frame_counter bit 4 is set.
+        if (state == STATE_WAIT && earnedContinue() && stateTimer >= CONTINUE_DELAY
+                && (services().levelManager().getFrameCounter() & 0x10) != 0) {
+            int pose = 0xD - ((stateTimer - CONTINUE_DELAY) / CONTINUE_POSE_DURATION & 1);
+            renderer.drawFrameIndex(pose, worldBaseX + SCREEN_CENTER_X + 104,
+                    worldBaseY + SCREEN_HEIGHT / 2 + 40, false, false);
+        }
 
         // Bonus displays - all start sliding at frame 0 along with title elements
         // Update bonus patterns for display (numbers show initial values until tally changes them)
@@ -456,14 +499,13 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
             return;
         }
 
-        int worldBaseX = camera.getX() + xOffset();
+        int worldBaseX = pictureLeftWorldX(camera) + xOffset();
         int worldBaseY = camera.getY();
 
         // All elements use ROM-accurate 16 pixels/frame slide, starting at frame 0
 
         // "SONIC GOT THROUGH" placeholder - slides from left
-        int gotOffset = getSlideOffset(256);
-        int gotThroughX = worldBaseX + SCREEN_CENTER_X - gotOffset;
+        int gotThroughX = worldBaseX + nameSlideX();
         renderPlaceholderBox(commands, gotThroughX, worldBaseY + TEXT_Y_GOT_THROUGH, 80, 16, 0.2f, 0.6f, 1.0f);
 
         // "ACT X" placeholder - slides from right

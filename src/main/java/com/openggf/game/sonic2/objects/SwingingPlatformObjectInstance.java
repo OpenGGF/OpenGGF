@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.sonic2.competition.view.Sonic2NativeDisplaySource;
 import com.openggf.game.sonic2.competition.view.Sonic2CompetitionDisplayInputs.*;
 
@@ -483,9 +484,9 @@ public class SwingingPlatformObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        // Check if player is nearby
+        // loc_FF6E (s2.asm:22690-22695) suppresses new proximity triggers.
         boolean playerNearby = false;
-        if (player != null) {
+        if (player != null && !LevelDebugPlacement.blocksObjectInteractions(tryServices())) {
             int playerX = player.getCentreX();
             int dx = playerX - baseX;
             if (Math.abs(dx) < 0x20) {
@@ -713,10 +714,10 @@ public class SwingingPlatformObjectInstance extends AbstractObjectInstance
 
     @Override
     public SolidObjectParams getSolidParams() {
-        return SolidObjectParams.of(
-                zoneConfig.widthPixels,
-                zoneConfig.yRadius,
-                zoneConfig.yRadius + 1);
+        // Obj15_State2 (s2.asm:22559-22568) supplies y_radius + 1 as d3.
+        // PlatformObject2 uses that surface for both entry and continued rides.
+        int platformHalfHeight = zoneConfig.yRadius + 1;
+        return SolidObjectParams.of(zoneConfig.widthPixels, platformHalfHeight, platformHalfHeight);
     }
 
     @Override

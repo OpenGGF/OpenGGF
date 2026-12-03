@@ -3,6 +3,8 @@ package com.openggf.game.sonic3k;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
+import com.openggf.game.internal.BackgroundLayoutWorkspace;
+import com.openggf.game.internal.EncodedCollisionLayout;
 import com.openggf.game.sonic3k.constants.S3kZoneSet;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.graphics.GraphicsManager;
@@ -36,7 +38,8 @@ import java.util.logging.Logger;
  *   <li>LevelLoadBlock entries are 24 bytes with embedded PLC and palette indices</li>
  * </ul>
  */
-public class Sonic3kLevel extends AbstractLevel implements com.openggf.game.internal.EncodedCollisionLayout {
+public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayout, BackgroundLayoutWorkspace {
+    private boolean nativeBackgroundLayoutWorkspace;
     S3kCollisionLayout collisionLayout;
     /** Immutable construction asset; MOVEA.W positive words address this current-ROM prefix. */
     private final byte[] collisionRomPrefix;
@@ -74,13 +77,17 @@ public class Sonic3kLevel extends AbstractLevel implements com.openggf.game.inte
     }
 
     synchronized ResidentChunkPatterns residentChunkPatterns() {
+        return residentChunkPatterns(0);
+    }
+
+    private synchronized ResidentChunkPatterns residentChunkPatterns(int start) {
         int limit = Math.min(chunkCount, NATIVE_BLOCK_TABLE_BYTES / Chunk.CHUNK_SIZE_IN_ROM);
         int knownEnd = 0;
-        for (int i = 0; i < limit; i++) {
+        for (int i = start; i < limit; i++) {
             if (!(chunks[i] instanceof UnwrittenPatternChunk)) knownEnd = i + 1;
         }
         byte[][] entries = new byte[knownEnd][];
-        for (int i = 0; i < knownEnd; i++) {
+        for (int i = start; i < knownEnd; i++) {
             if (chunks[i] instanceof UnwrittenPatternChunk) continue;
             byte[] bytes = new byte[Chunk.CHUNK_SIZE_IN_ROM];
             int[] state = chunks[i].saveState();
@@ -298,19 +305,21 @@ public class Sonic3kLevel extends AbstractLevel implements com.openggf.game.inte
                 terrainArtSources, retainedPatterns, retainedBlocks, retainedChunks, CollisionProfile.lockedOn());
     }
 
-    /** Constructs only the native pre-terrain prefix when materialization is deferred. */
+    enum TerrainBuild { FULL, NATIVE_DEFERRED, TRANSITION_PREFIX }
+
+    /** Builds a complete level, native load prefix, or immutable seamless transition prefix. */
     Sonic3kLevel(Rom rom, int zoneIndex, LevelResourcePlan resourcePlan,
             int primaryCollisionAddr, int secondaryCollisionAddr, boolean interleavedCollision,
             int layoutAddr, int levelBoundariesAddr, int characterPaletteAddr,
             int levelPaletteAddr, Integer minXOverride, List<ObjectSpawn> objects,
             List<RingSpawn> rings, RingSpriteSheet ringSpriteSheet, boolean publishGraphicsOnLoad,
             TerrainArtSources terrainArtSources, byte[] retainedPatterns, byte[] retainedBlocks,
-            ResidentChunkPatterns retainedChunks, boolean deferTerrainMaterialization) throws IOException {
+            ResidentChunkPatterns retainedChunks, TerrainBuild terrainBuild) throws IOException {
         this(rom, zoneIndex, resourcePlan, primaryCollisionAddr, secondaryCollisionAddr,
                 interleavedCollision, layoutAddr, levelBoundariesAddr, characterPaletteAddr,
                 levelPaletteAddr, minXOverride, objects, rings, ringSpriteSheet, publishGraphicsOnLoad,
                 terrainArtSources, retainedPatterns, retainedBlocks, retainedChunks,
-                CollisionProfile.lockedOn(), deferTerrainMaterialization);
+                CollisionProfile.lockedOn(), terrainBuild);
     }
 
     private Sonic3kLevel(Rom rom, int zoneIndex, LevelResourcePlan resourcePlan,
@@ -323,7 +332,7 @@ public class Sonic3kLevel extends AbstractLevel implements com.openggf.game.inte
         this(rom, zoneIndex, resourcePlan, primaryCollisionAddr, secondaryCollisionAddr,
                 interleavedCollision, layoutAddr, levelBoundariesAddr, characterPaletteAddr,
                 levelPaletteAddr, minXOverride, objects, rings, ringSpriteSheet, publishGraphicsOnLoad,
-                terrainArtSources, retainedPatterns, retainedBlocks, retainedChunks, collisionProfile, false);
+                terrainArtSources, retainedPatterns, retainedBlocks, retainedChunks, collisionProfile, TerrainBuild.FULL);
     }
 
     private Sonic3kLevel(Rom rom, int zoneIndex, LevelResourcePlan resourcePlan,
@@ -333,7 +342,7 @@ public class Sonic3kLevel extends AbstractLevel implements com.openggf.game.inte
             List<RingSpawn> rings, RingSpriteSheet ringSpriteSheet, boolean publishGraphicsOnLoad,
             TerrainArtSources terrainArtSources, byte[] retainedPatterns, byte[] retainedBlocks,
             ResidentChunkPatterns retainedChunks, CollisionProfile collisionProfile,
-            boolean deferTerrainMaterialization) throws IOException {
+            TerrainBuild terrainBuild) throws IOException {
         super(zoneIndex);
         collisionRomPrefix = rom.readBytes(0, 0x8000);
         collisionIndexEncoding = collisionProfile.indexEncoding();
@@ -351,7 +360,7 @@ public class Sonic3kLevel extends AbstractLevel implements com.openggf.game.inte
         loadPalettes(rom, characterPaletteAddr, levelPaletteAddr);
         loadPatternsWithPlan(rom, resourcePlan, retainedPatterns);
         loadSolidTiles(rom, collisionProfile);
-        if (deferTerrainMaterialization) {
+        if (terrainBuild == TerrainBuild.NATIVE_DEFERRED) {
             // Retain the immutable logical cartridge, never a file-owned Rom scope.
             // Decoding (including cache lookups) remains behind the explicit resume.
             deferredTerrain = new DeferredTerrain(RomByteReader.fromRom(rom), resourcePlan,
@@ -365,8 +374,33 @@ public class Sonic3kLevel extends AbstractLevel implements com.openggf.game.inte
             loadTerrain(rom, resourcePlan, primaryCollisionAddr, secondaryCollisionAddr,
                     interleavedCollision, layoutAddr, retainedBlocks, retainedChunks);
             loadBoundaries(rom, levelBoundariesAddr);
-            validateResourceReferences();
+            if (terrainBuild == TerrainBuild.FULL) {
+                validateResourceReferences();
+            }
         }
+    }
+
+    /**
+     * Completes the destination banks with the predecessor's words beyond the
+     * destination writes. The predecessor can change while preparation runs.
+     */
+    void finishPreparedTransitionTerrain(Sonic3kLevel predecessor) {
+        if (predecessor != null) {
+            if (chunkCount < predecessor.chunkCount) {
+                retainUnwrittenChunkPatterns(predecessor.residentChunkPatterns(chunkCount));
+            }
+            int writtenBlocks = blockCount;
+            if (writtenBlocks < predecessor.blockCount) {
+                if (predecessor.blockCount * 128 > 0x8000) {
+                    throw new IllegalStateException("Native 128x128 resident extent exceeded");
+                }
+                ensureBlockCapacity(predecessor.blockCount);
+                for (int i = writtenBlocks; i < blockCount; i++) {
+                    blocks[i].restoreState(predecessor.blocks[i].saveState());
+                }
+            }
+        }
+        validateResourceReferences();
     }
 
     /** True until terrain was successfully decoded and validated, including a terminal failure. */
@@ -777,6 +811,10 @@ public class Sonic3kLevel extends AbstractLevel implements com.openggf.game.inte
     /** Attaches level-art sheets built alongside a prepared load. */
     public void attachPreparedLevelArt(Sonic3kObjectArtProvider.PreparedLevelArt art) {
         this.preparedLevelArt = art;
+    }
+
+    boolean hasPreparedLevelArt() {
+        return preparedLevelArt != null;
     }
 
     /** Removes and returns prepared level-art sheets, or {@code null} when none were attached. */
@@ -1332,6 +1370,22 @@ public class Sonic3kLevel extends AbstractLevel implements com.openggf.game.inte
         return packed;
     }
 
+    void useNativeBackgroundLayoutWorkspace() {
+        nativeBackgroundLayoutWorkspace = true;
+    }
+
+    @Override
+    public int backgroundLayoutPeriodY() {
+        // LevelSetup (sonic3k.asm:102252-102253) and Get_LevelAddrChunkRow
+        // (sonic3k.asm:103029-103042) address 32 row pointers even when only seven BG rows are populated.
+        return nativeBackgroundLayoutWorkspace && collisionLayout != null ? 0x1000 : 0;
+    }
+
+    @Override
+    public ChunkDesc backgroundLayoutChunkAt(int x, int y) {
+        return collisionLayout.backgroundDrawDescriptor(this, x, y);
+    }
+
     @Override public boolean hasEncodedCollisionLayout() { return collisionLayout != null; }
     @Override public ChunkDesc collisionChunkDescAt(byte layer, int x, int y) {
         return collisionLayout.descriptor(this, layer, x, y, collisionScreenYWrapValue());
@@ -1424,11 +1478,20 @@ public class Sonic3kLevel extends AbstractLevel implements com.openggf.game.inte
         collisionLayout.clearUnusedLayoutTail(this);
     }
 
-    /** Internal native row-pointer mutation, invoked inside the zone mutation pipeline. */
     public void copyLayoutRowPointer(int layer, int sourceRow, int destRow) {
+        copyLayoutRowPointer(layer, sourceRow, layer, destRow);
+    }
+
+    /** Internal native row-pointer mutation, invoked inside the zone mutation pipeline. */
+    public void copyLayoutRowPointer(int sourceLayer, int sourceRow, int destLayer, int destRow) {
+        copyLayoutRowPointer(sourceLayer, sourceRow, destLayer, destRow, 0);
+    }
+
+    /** Copies the native row pointer with a block-column displacement. */
+    public void copyLayoutRowPointer(int sourceLayer, int sourceRow, int destLayer, int destRow, int sourceColumn) {
         if (collisionLayout == null) throw new IllegalStateException("No encoded layout row owner");
-        collisionLayout.copyRowPointer(this, layer, sourceRow, destRow);
-        if (layer == 1) backgroundCollisionRows[destRow] = backgroundCollisionRows[sourceRow];
+        int pointer = collisionLayout.copyRowPointer(this, sourceLayer, sourceRow, destLayer, destRow, sourceColumn);
+        if (destLayer == 1) backgroundCollisionRows[destRow] = decodeLayoutRowOffset(pointer) >= 0;
     }
 
     /** Logical layout geometry is separate from the shared level snapshot's table bytes. */

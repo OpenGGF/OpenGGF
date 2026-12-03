@@ -160,7 +160,7 @@ final class DezEndBossEnemy extends DezEndBossSprite
     /** 0 normal continuation; 1 skip routine tail after kick; 2 complete owner return. */
     private int ceilingContact(int vIntRunCount) {
         var player=consumeContact(); if(player==null) return 0;
-        if(player.getAnimationId()!=2) { hurt(player,vIntRunCount); return 0; }
+        if(!Sonic3kSpinContact.isRoll(player)) { hurt(player,vIntRunCount); return 0; }
         // Homing-attack mutator: a strike arrives as if spindashed in, so it kicks the car.
         boolean homing=com.openggf.game.mutators.HomingAttackRuntime.striking(services().worldSession(),player);
         if(player.getAir() && !homing) {
@@ -182,7 +182,7 @@ final class DezEndBossEnemy extends DezEndBossSprite
     private void floorContact(int vIntRunCount) {
         var player=consumeContact(); if(player==null) return;
         boolean homing=com.openggf.game.mutators.HomingAttackRuntime.striking(services().worldSession(),player);
-        if(player.getAnimationId()!=2 || (player.getAir() && !homing)) { hurt(player,vIntRunCount); return; }
+        if(!Sonic3kSpinContact.isRoll(player) || (player.getAir() && !homing)) { hurt(player,vIntRunCount); return; }
         boolean left=(short)(getX()-player.getCentreX())>=0;
         if(left==(player.getXSpeed()>=0)) {
             player.setXSpeed((short)-player.getXSpeed()); player.setGSpeed((short)-player.getGSpeed());
@@ -194,7 +194,7 @@ final class DezEndBossEnemy extends DezEndBossSprite
         if(player!=null) {
             if(contactGrace!=0) contactGrace=(contactGrace-1)&255;
             else {
-                boolean attack=player.getAnimationId()==2 || player.getAnimationId()==9;
+                boolean attack=Sonic3kSpinContact.isRollOrCharge(player);
                 boolean above=(short)(getY()-player.getCentreY())>=0;
                 if(attack && Math.abs((short)(getX()-player.getCentreX()))<0x10 && flipY==above) {
                     player.setXSpeed((short)-player.getXSpeed()); player.setYSpeed((short)-player.getYSpeed());
@@ -211,6 +211,7 @@ final class DezEndBossEnemy extends DezEndBossSprite
         }
         return false;
     }
+
     private void hurt(PlayableEntity player,int vIntRunCount) {
         if(player.getInvulnerable() || player.getInvincibleFrames()>0 || player.isSuperSonic()) return;
         if(player.isCpuControlled()) player.applyHurt(getX(),DamageCause.NORMAL);

@@ -325,7 +325,16 @@ public final class Sonic3kPlcArtRegistry {
             )
     );
 
+    // Obj_SuperSonicKnux_Stars (sonic3k.asm:34353-34366) and loc_8242A
+    // (sonic3k.asm:174601-174609) DMA the same $1A0 raw words into ArtTile_Shield ($79C).
+    // Map_SuperSonic_Stars supplies six mappings, with palette 0 and no PLC/DPLC indirection.
+    // Retain the existing stock art key so Doomsday overrides keep working.
+    private static final StandaloneArtEntry SUPER_STARS_ART = new StandaloneArtEntry(
+            Sonic3kObjectArtKeys.DDZ_SUPER_STARS,
+            0x18BD44, CompressionType.UNCOMPRESSED, 0x340, 0x192DE, 0, -1, 6);
+
     private static final List<StandaloneArtEntry> POWERED_FORM_ART = List.of(
+            SUPER_STARS_ART,
             new StandaloneArtEntry(
                     Sonic3kObjectArtKeys.HYPER_SONIC_STARS,
                     Sonic3kConstants.ART_KOSM_HYPER_SONIC_STARS_ADDR,
@@ -2307,6 +2316,9 @@ public final class Sonic3kPlcArtRegistry {
     }
 
     private static void addMhzCommonLevelArt(List<LevelArtEntry> levelArt) {
+        levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.MHZ2_CUTSCENE_KNUCKLES_LEAVES,
+                Sonic3kConstants.MAP_MHZ_KNUX_LEAVES_ADDR,
+                Sonic3kConstants.ARTTILE_MHZ_MISC + 0x21, 3, null));
         levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.MHZ_PULLEY_LIFT,
                 Sonic3kConstants.MAP_MHZ_PULLEY_LIFT_ADDR,
                 Sonic3kConstants.ARTTILE_MHZ_MISC + 0xDD, 0, null));
@@ -2443,10 +2455,6 @@ public final class Sonic3kPlcArtRegistry {
                 Sonic3kConstants.ART_KOSM_MHZ_KNUX_SWITCH_ADDR,
                 CompressionType.KOSINSKI_MODULED, 0,
                 Sonic3kConstants.MAP_MHZ_KNUX_SWITCH_ADDR, 1, -1));
-
-        levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.MHZ2_CUTSCENE_KNUCKLES_LEAVES,
-                Sonic3kConstants.MAP_MHZ_KNUX_LEAVES_ADDR,
-                Sonic3kConstants.ARTTILE_MHZ_MISC + 0x21, 3, null));
     }
 
     /**
@@ -3055,6 +3063,10 @@ public final class Sonic3kPlcArtRegistry {
                 0,
                 -1
         ));
+        // ObjDat3_9199A (sonic3k.asm:198961-198965): Map_ScaledArt, palette 1.
+        standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.SSZ_EGG_ROBO_FLY_BY,
+                Sonic3kConstants.ART_SCALED_EGG_ROBO_FLY_ADDR, CompressionType.UNCOMPRESSED,
+                Sonic3kConstants.ART_SCALED_EGG_ROBO_FLY_SIZE, Sonic3kConstants.MAP_SCALED_ART_ADDR, 1, -1));
         // Obj_57C1E's arrival beam and the SSZ branch of Obj_SSZHPZTeleporter render
         // Map_SSZHPZTeleporter from the level's own tiles: PLC_32_33_34_35 loads
         // ArtNem_SSZMisc at ArtTile_SSZMisc, and the beam uses
@@ -3479,10 +3491,7 @@ public final class Sonic3kPlcArtRegistry {
                 0,
                 -1
         ));
-        // loc_8242A: ArtUnc_SuperSonic_Stars, $1A0 DMA words ($340 bytes) at ArtTile_Shield.
-        // Map_SuperSonic_Stars has six frames; the adjacent four belong to Stars2.
-        standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.DDZ_SUPER_STARS,
-                0x18BD44, CompressionType.UNCOMPRESSED, 0x340, 0x192DE, 0, -1, 6));
+        standalone.add(SUPER_STARS_ART);
         // loc_819CE queues ArtKosM_BossMasterEmerald for the phase-2 Master Emerald (palette 3).
         standalone.add(new StandaloneArtEntry(
                 Sonic3kObjectArtKeys.DDZ_MASTER_EMERALD,
@@ -3683,6 +3692,13 @@ public final class Sonic3kPlcArtRegistry {
     private static void addAizEntries(int actIndex,
                                       List<StandaloneArtEntry> standalone,
                                       List<LevelArtEntry> levelArt) {
+        if (actIndex == 1) {
+            // Obj_RobotnikHeadInit shares the HCZ2 head's resident art bank.
+            levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.EGG_ROBO_HEAD,
+                    Sonic3kConstants.MAP_EGG_ROBO_HEAD_ADDR,
+                    Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP, 0, null, 4));
+        }
+
         // Badniks (both acts)
         standalone.add(new StandaloneArtEntry(
                 Sonic3kObjectArtKeys.BLOOMINATOR,

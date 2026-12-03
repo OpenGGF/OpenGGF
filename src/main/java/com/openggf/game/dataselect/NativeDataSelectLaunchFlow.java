@@ -2,9 +2,11 @@ package com.openggf.game.dataselect;
 
 import com.openggf.GameLoop;
 import com.openggf.game.CharacterKey;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameModule;
+import com.openggf.game.GameServices;
 import com.openggf.game.GameplayLaunchTeam;
 import com.openggf.game.ZoneKey;
 import com.openggf.game.patch.GameplayLaunchRequest;
@@ -40,16 +42,20 @@ public final class NativeDataSelectLaunchFlow {
     public static void launch(DataSelectAction action, EngineContext services, GameLoop loop, Host host) {
         SessionSaveRequests.flushPendingSaves();
         GameModule module = SessionManager.requireCurrentGameModule();
-        SaveManager saves = new SaveManager(SavePaths.root());
-        Map<String, Object> payload = loadPayload(module, action, saves);
-        SaveSessionContext save = saveContext(module, action, payload);
+        var hosted = module.getGameService(com.openggf.game.internal.HostedDataSelect.class);
+        Map<String, Object> payload = hosted == null
+                ? loadPayload(module, action, new SaveManager(SavePaths.root())) : null;
+        SaveSessionContext save = hosted == null ? saveContext(module, action, payload)
+                : SaveSessionContext.noSave(module.getGameCode(), action.team(), action.zone(), action.act());
         String game = SessionManager.getCurrentWorldSession().rootGameModule().getGameId().code();
         var prepared = host.prepareLaunch();
         List<String> available = new ArrayList<>(stockCharacters(game));
         available.addAll(services.moduleResolutionService().availableMainCharacters(prepared, game));
         available.addAll(host.additionalMainCharacters());
         if (CrossGameFeatureProvider.isActive()) {
-            available.addAll(stockCharacters(services.crossGameFeatures().getDonorGameId()));
+            var donation = services.crossGameFeatures();
+            available.addAll(stockCharacters(donation.getDonorGameId()));
+            available.removeIf(code -> !CrossGameFeatureInternalAccess.allowsHostedDonorCharacter(donation, code));
         }
         var frontendPatterns = com.openggf.game.internal.FrontendPatternHandoffAccess.capture(
                 SessionManager.getCurrentGameplayMode());
@@ -57,16 +63,20 @@ public final class NativeDataSelectLaunchFlow {
         if (gameplay == null) return;
         host.initialize(gameplay);
         com.openggf.game.internal.FrontendPatternHandoffAccess.transfer(frontendPatterns, gameplay);
+        var destination = hosted == null ? new DataSelectDestination(action.zone(), action.act()) : hosted.start(action);
+        if (hosted != null) gameplay.getGameStateManager().startNewGameFromTitle();
         try {
-            gameplay.getLevelManager().loadZoneAndActForFreshRuntime(action.zone(), action.act());
+            gameplay.getLevelManager().loadZoneAndActForFreshRuntime(destination.zone(), destination.act());
         } catch (IOException failure) {
-            throw new IllegalStateException("Failed to load zone " + action.zone() + " act " + action.act()
-                    + " from data select", failure);
+            throw new IllegalStateException("Failed to load " + destination + " from data select", failure);
         }
         com.openggf.game.internal.FrontendPatternHandoffAccess.installed(gameplay);
         restoreProgress(gameplay, payload);
         loop.setGameMode(GameMode.LEVEL);
-        saveReason(action.type()).ifPresent(loop::requestSaveForCurrentSession);
+        if (hosted == null) {
+            com.openggf.level.NativeLevelLoadAccess.afterCompletion(gameplay.getLevelManager(),
+                    () -> saveReason(action.type()).ifPresent(loop::requestSaveForCurrentSession));
+        }
     }
 
     public static GameplayModeContext openSession(SaveSessionContext save, List<String> available,
@@ -94,6 +104,16 @@ public final class NativeDataSelectLaunchFlow {
             throw host.unavailableCharacter(owner, unavailable.getMessage(), unavailable);
         }
         return SessionManager.openGameplaySession(root, resolved, dataSource, launchContext);
+    }
+
+    public static void loadAvailableTeams(DataSelectSessionController controller, String extraTeams) {
+        if (CrossGameFeatureProvider.isActive()) {
+            var donation = GameServices.crossGameFeatures();
+            controller.loadAvailableTeams(extraTeams,
+                    code -> CrossGameFeatureInternalAccess.allowsHostedDonorCharacter(donation, code));
+        } else {
+            controller.loadAvailableTeams(extraTeams);
+        }
     }
 
     public static List<String> stockCharacters(String game) {

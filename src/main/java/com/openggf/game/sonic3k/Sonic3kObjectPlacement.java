@@ -37,7 +37,7 @@ public class Sonic3kObjectPlacement {
      *
      * @param zone Zone index (0-based, e.g. 0=AIZ, 1=HCZ, ...)
      * @param act  Act index (0-based)
-     * @return Sorted, immutable list of object spawns
+     * @return Immutable list of object spawns in ROM order
      */
     public List<ObjectSpawn> load(int zone, int act) {
         int ptrIndex = zone * 2 + act;
@@ -47,9 +47,7 @@ public class Sonic3kObjectPlacement {
             return List.of();
         }
 
-        // ROM Load_Sprites groups the list by 0x80 X-chunk, then scans each
-        // chunk in its authored record order. The placement controller applies
-        // the chunk grouping; retain the source order for FindFreeObj slots.
+        // Load_Sprites walks the original records and stops at the first beyond the cursor edge.
         return CommonPlacementParser.parseObjectRecords(rom, listAddr, false);
     }
 }

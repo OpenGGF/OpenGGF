@@ -59,6 +59,7 @@ public final class SwScrlFbz extends AbstractZoneScrollHandler implements FbzClo
         }
     };
     private int cloudPositionCount;
+    private final int[] cloudScrollWord = new int[CLOUD_POSITION_FRAME_DATA.length];
     private int lastAct = -1;
     private short vscrollFactorFG;
     private boolean explicitForegroundScroll;
@@ -176,12 +177,16 @@ public final class SwScrlFbz extends AbstractZoneScrollHandler implements FbzClo
         int cloudY = (short) (bgY - shake);
         cloudY >>= 1;
         cloudY = (short) (-(cloudY + shake) + presentationBob);
+        int scrollWord = 0;
         for (int addressSlot = 0; addressSlot < CLOUD_POSITION_FRAME_DATA.length; addressSlot++) {
-            // SetUp_FBZ2BossEvent allocates selectors 9..0 into address slots
-            // 0..9. CloudDeform then consumes HScroll words in address order.
+            if (state.bossEventSetupAttempted() && state.cloudRewindId(addressSlot) == null) {
+                cloudScrollWord[addressSlot] = -1;
+                continue;
+            }
+            cloudScrollWord[addressSlot] = scrollWord++;
             int selector = 9 - addressSlot;
             int[] data = CLOUD_POSITION_FRAME_DATA[selector];
-            int x = ((data[0] - hScrollTable.get(addressSlot)) & 0x1FF) + 0x54;
+            int x = ((data[0] - hScrollTable.get(cloudScrollWord[addressSlot])) & 0x1FF) + 0x54;
             int y = ((data[1] + cloudY) & 0xFF) + 0x74;
             cloudPositionSlots[addressSlot].setPosition(x, y);
         }
@@ -316,6 +321,7 @@ public final class SwScrlFbz extends AbstractZoneScrollHandler implements FbzClo
         int cameraCopyDeltaY = (short) (presentationCameraY - context.cameraY());
         int offsetX = presentationOffsetX, offsetY = presentationOffsetY;
         int shake = presentationShake, foregroundY = presentationForegroundY;
+        int[] scrollWords = cloudScrollWord.clone();
         int[] nativeCloudX = new int[cloudPositionSlots.length], nativeCloudY = new int[cloudPositionSlots.length];
         for (int slot = 0; slot < cloudPositionSlots.length; slot++) {
             nativeCloudX[slot] = cloudPositionSlots[slot].x();
@@ -334,7 +340,8 @@ public final class SwScrlFbz extends AbstractZoneScrollHandler implements FbzClo
             for (int slot = 0; slot < nativeCloudX.length; slot++) {
                 int screenX = nativeCloudX[slot], screenY = nativeCloudY[slot];
                 if (mode == 2) {
-                    var cloud = computeBossCloudPosition(9 - slot, slot, table.get(slot),
+                    if (scrollWords[slot] < 0) continue;
+                    var cloud = computeBossCloudPosition(9 - slot, slot, table.get(scrollWords[slot]),
                             output.getVscrollFactorBG(), shake, bob);
                     screenX = cloud.x(); screenY = cloud.y();
                 }

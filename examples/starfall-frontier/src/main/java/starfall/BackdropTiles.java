@@ -13,7 +13,7 @@ final class BackdropTiles {
         int script=switch(biome) {
             case MARBLE_GARDEN -> 0x028862;case CARNIVAL_NIGHT -> 0x028882;
             case ICECAP -> 0x028990;case MUSHROOM_HILL -> 0x0289E8;
-            case HYDROCITY -> 0x02882C;
+            case HYDROCITY -> act==0?0x0287F4:0x02882C;
             case LAVA_REEF -> act==0?0x028A6A:0x028A84;
             case HIDDEN_PALACE -> 0x028C40;
             default -> -1;
@@ -39,6 +39,18 @@ final class BackdropTiles {
                     upload(rom,0x0BD9C0,0x180,0x330,palette,tiles);
                     upload(rom,0x0BE5C0,0x0C0,0x33C,palette,tiles);
                 }else upload(rom,0x0BFDC0,0x0C0,0x330,palette,tiles);
+            }
+            // AnimateTiles_HCZ2 (sonic3k.asm:54203-54386) at deform phase zero. Its fourth
+            // strip negates the phase, so word_27C0C's (sonic3k.asm:54388-54404) last entry
+            // ($60 then $2A0 words) puts the final $C0 bytes first.
+            case HYDROCITY -> {
+                if(act!=0) {
+                    upload(rom,0x2A87A0,0x080,0x2D2,palette,tiles); // ArtUnc_AniHCZ2_SmallBGLine
+                    upload(rom,0x2A8BA0,0x100,0x2D6,palette,tiles); // ArtUnc_AniHCZ2_2
+                    upload(rom,0x2A93A0,0x200,0x2DE,palette,tiles); // ArtUnc_AniHCZ2_3
+                    upload(rom,0x2AA3A0+0x540,0x0C0,0x2EE,palette,tiles); // ArtUnc_AniHCZ2_4
+                    upload(rom,0x2AA3A0,0x540,0x2F4,palette,tiles);
+                }
             }
             case LAVA_REEF -> {
                 upload(rom,0x0C0300,0x480,0x320,palette,tiles);

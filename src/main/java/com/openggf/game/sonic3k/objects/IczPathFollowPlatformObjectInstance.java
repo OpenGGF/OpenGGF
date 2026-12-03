@@ -12,6 +12,7 @@ import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.GravityDebrisChild;
 import com.openggf.level.objects.ObjectServices;
+import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -25,6 +26,8 @@ import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.RawControllerInput;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -121,7 +124,6 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
     private int pushCounter;
     private boolean standingThisFrame;
     private boolean pushingThisFrame;
-    private int pushingPlayerX;
 
     public IczPathFollowPlatformObjectInstance(ObjectSpawn spawn) {
         super(spawn, "ICZPathFollowPlatform");
@@ -160,7 +162,6 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
 
         boolean standing = standingThisFrame;
         boolean pushing = pushingThisFrame;
-        int pusherX = pushingPlayerX;
         standingThisFrame = false;
         pushingThisFrame = false;
 
@@ -172,7 +173,7 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
                 }
             }
             case JITTER_WAIT -> updateJitterWait(vIntRunCount);
-            case WAIT_PUSH -> updateWaitPush(pushing, pusherX);
+            case WAIT_PUSH -> updateWaitPush(pushing, playerEntity);
             case FOLLOW_FLOOR -> updateFollowFloor(playerEntity);
             case FALLING -> updateFalling();
             case WAIT_STANDING_SINK -> {
@@ -217,8 +218,12 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         }
     }
 
-    private void updateWaitPush(boolean pushing, int pusherX) {
-        if (!pushing) {
+    private void updateWaitPush(boolean pushing, PlayableEntity player) {
+        // loc_89FF2 (sonic3k.asm:187535-187550) advances the counter only
+        // when P1 is pushing this platform and holding a horizontal input.
+        if (!pushing || !(player instanceof AbstractPlayableSprite main)
+                || !RawControllerInput.isHeld(main, AbstractPlayableSprite.INPUT_LEFT
+                        | AbstractPlayableSprite.INPUT_RIGHT)) {
             pushCounter = 0;
             return;
         }
@@ -229,7 +234,12 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         }
 
         phase = Phase.FOLLOW_FLOOR;
-        xVel = pusherX < x ? PUSH_SPEED : -PUSH_SPEED;
+        // Find_SonicTails (sonic3k.asm:178339-178370) resolves the
+        // nearest native player's side, with P1 winning equal distances.
+        var nearest = tryServices() == null ? null : services().playerQuery()
+                .nearestByRomX(ObjectPlayerParticipationPolicy.NATIVE_P1_P2, x);
+        PlayableEntity target = nearest != null && nearest.player() != null ? nearest.player() : main;
+        xVel = (short) (x - target.getCentreX()) >= 0 ? PUSH_SPEED : -PUSH_SPEED;
     }
 
     private void updateFollowFloor(PlayableEntity playerEntity) {
@@ -469,8 +479,10 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
             requestFastVerticalScrollIfMoving();
         }
         if (contact.pushing() && player != null) {
-            pushingThisFrame = true;
-            pushingPlayerX = player.getCentreX();
+            var main = tryServices() == null ? null : services().playerQuery().mainPlayerOrNull();
+            if (main == null || player == main) {
+                pushingThisFrame = true;
+            }
         }
     }
 
@@ -631,9 +643,14 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         }
 
         @Override
-        public void update(int vIntRunCount, PlayableEntity player) {
+        protected void beforeDebrisMotion() {
             animateRaw();
-            super.update(vIntRunCount, player);
+        }
+
+        @Override
+        protected boolean usesDeferredRangeRetirement() {
+            // loc_8A1D4 (sonic3k.asm:187735-187745) installs AnimateRaw_MoveChkDel and tail-calls Set_IndexedVelocity.
+            return true;
         }
 
         private void animateRaw() {
@@ -661,6 +678,7 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
+            if (isPendingRangeRetirement()) return;
             PatternSpriteRenderer renderer = getRenderer(DEBRIS_ART_KEY);
             if (renderer != null) {
                 renderer.drawFrameIndex(mappingFrame, getX(), getY(), false, false, PALETTE_LINE);

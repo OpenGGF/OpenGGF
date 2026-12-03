@@ -145,8 +145,9 @@ public class EHZBossWheel extends AbstractBossChild implements RewindRecreatable
         Sonic2EHZBossInstance ehzParent = (Sonic2EHZBossInstance) parent;
         renderFlags = ehzParent.getState().renderFlags;
         if (ehzParent.getState().defeated) {
+            // loc_2F746 (s2.asm:63986-64016) still moves on the pass
+            // that installs the defeat-delay routine.
             routineSecondary = 6;
-            return;
         }
 
         if (currentX <= BOUNDARY_LEFT || currentX >= BOUNDARY_RIGHT) {
@@ -192,7 +193,8 @@ public class EHZBossWheel extends AbstractBossChild implements RewindRecreatable
             yVel = -0x200;
         }
 
-        if (!isOnScreen(64)) {
+        // loc_2F7D2 (s2.asm:64030-64042) ends at MarkObjGone.
+        if (!isInRange()) {
             setDestroyed(true);
         }
     }

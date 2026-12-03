@@ -6,6 +6,13 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 public final class RingManagerInternalAccess {
     private RingManagerInternalAccess() { }
 
+    public static boolean touchRetainedAttractedRing(RingManager manager, int slot,
+            AbstractPlayableSprite player, int left, int top, int height, int width,
+            int invulnerableFrames) {
+        return manager != null
+                && manager.touchRetainedAttractedRing(slot, player, left, top, height, width, invulnerableFrames);
+    }
+
     /**
      * Collects a placed ring whose object runs later in the same object pass as the collecting touch, so
      * its first sparkle execution is the touch's own frame (not the next, as for Sonic 1's ring).
@@ -53,6 +60,10 @@ public final class RingManagerInternalAccess {
     }
 
     /** Capture the placement index used by collection, including equal legacy records. */
+    public static boolean awardDynamicStageRing(RingManager rings, AbstractPlayableSprite player) {
+        return rings.awardDynamicStageRing(player);
+    }
+
     public static int spawnIndexForRewind(RingManager rings, RingSpawn spawn) {
         return rings.spawnIndexForRewind(spawn);
     }
@@ -68,10 +79,22 @@ public final class RingManagerInternalAccess {
         rings.spillFromPendingOwner(owner, player, ringCount, frameCounter, x, y);
     }
 
+    public static void admitNativeSpillOwner(RingManager rings, AbstractPlayableSprite player, int ringCount) {
+        rings.admitNativeSpillOwner(player, ringCount);
+    }
+
     /** Immediate spill that may exceed Obj37_Init's native 32-ring ceiling. */
     public static void spawnLostRingsBeyondNativeLimit(RingManager rings, AbstractPlayableSprite player,
                                                        int ringCount, int frameCounter) {
         rings.spawnLostRingsBeyondNativeLimit(player, ringCount, frameCounter);
+    }
+
+    public static void spawnLayeredLostRingsWithInitialObjectStep(
+            RingManager rings, AbstractPlayableSprite player, int ringCount, int frameCounter, int x, int y,
+            int[] preallocatedSlots, boolean slotsFullyReserved, boolean forceDeferredOwnerRingClear,
+            boolean beyondNativeLimit, int touchLayer) {
+        rings.spawnLayeredLostRingsWithInitialObjectStep(player, ringCount, frameCounter, x, y,
+                preallocatedSlots, slotsFullyReserved, forceDeferredOwnerRingClear, beyondNativeLimit, touchLayer);
     }
 
     /** Deferred spill that may exceed the native ceiling; only native entries use reserved slots. */

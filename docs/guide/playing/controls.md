@@ -78,6 +78,35 @@ connected pad:
 | Back button | View | Select | Open/close the per-game options panel on the main menu (stands in for `Tab` in that flow only) |
 | Start | Start | Options | Pause / unpause (`input.pause`, same as Enter -- shows the top-right `PAUSE` plate and halts audio). Keyboard Player 1 Start uses this same pause. |
 
+## ROM item placement
+
+In Level Select, play `01, 09, 09, 02, 01, 01, 02, 04` in the Sound Test.
+For chip-backed Knuckles in Sonic 2, play `01, 09, 09, 04, 01, 00, 01, 08`.
+The code stays unlocked for the session. Hold Genesis A through a level load
+to arm placement. In the act, B enters and exits placement, A cycles items and
+C places one. Tap a direction to nudge the cursor, or hold it to accelerate
+after a short delay. Hold A and press C to cycle backward.
+
+In **Sonic 1**, tap Genesis C twice at the title, then press Up, Down, Left,
+Right. Hold A as the level loads to arm placement. Enter the direction code
+without the C presses to unlock level select independently. Hold A and press
+Start at the title to open it after unlocking it.
+
+In **Sonic 3 & Knuckles**, tap Left three times, Right three times, then Up
+three times while hanging from the Angel Island Act 1 vine. Repeat the code
+on a Mushroom Hill pulley lift to unlock debug. Hold A through a subsequent
+level load. Sonic 1 and Sonic 3 & Knuckles use the same placement buttons as
+Sonic 2.
+
+In **Sonic CD**, press Down, Down, Down, Left, Right, A at the title to open
+the Sound Test. Enter FM 40, PCM 12, DA 11 and press Start. Once back in a stage, B enters or leaves placement, A advances the selection
+and C places the current item. The cursor accelerates from the first held
+direction frame. The debug controller also reads Start to cycle back when
+Start unpauses a stage.
+
+**Level debug mode** defaults to **ROM placement**. Choose **Engine free-fly**
+to use the existing D or north face button shortcut with **Debug tools** enabled.
+
 ## Rewind
 
 Enable live rewind in **Settings → Gameplay** or the selected game’s **Game Setup**.
@@ -315,4 +344,4 @@ On the sound-test row, A increments the sound number; B or C plays it. Play
 **1, 6, 7, 7, 7, 2, 1, 6** to enable all seven emeralds for the selected gameplay
 start. Super Knuckles still requires at least 50 rings and a fresh jump-button
 press while airborne. A second jump button can be pressed while the first is held.
-Native ROM debug placement and its code are not implemented.
+The placement code is listed under [ROM item placement](#rom-item-placement).

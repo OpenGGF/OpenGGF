@@ -948,6 +948,39 @@ class TestLrzMinibossInstance {
         assertFalse(shotSurvivesAt(0x1000, 0x087E), "y_pos $881 gives $201 > $200");
     }
 
+    @Test
+    void fatalSlamConsumesItsCurrentWaitDispatchBeforeFading() {
+        advanceTo(ROUTINE_SLAM, 0x500);
+        boss.getState().hitCount = 1;
+        boss.onPlayerAttack(null, null);
+        boss.update(nextFrame(), null);
+
+        for (int pass = 0; pass < 0x5E; pass++) {
+            boss.update(nextFrame(), null);
+        }
+        assertEquals(0, countActive(S3kBossDefeatSignpostFlow.class));
+        boss.update(nextFrame(), null);
+
+        assertEquals(1, countActive(S3kBossDefeatSignpostFlow.class),
+                "loc_7871A spends the first $5F countdown pass on the fatal dispatch");
+    }
+
+    @Test
+    void fatalSlamAtZeroRunsTheNewWaitContinuationImmediately() {
+        advanceTo(ROUTINE_SLAM, 0x500);
+        for (int pass = 0; pass < 0x5F; pass++) {
+            boss.update(nextFrame(), null);
+        }
+        assertEquals(ROUTINE_SLAM, boss.getState().routine);
+        boss.getState().hitCount = 1;
+        boss.onPlayerAttack(null, null);
+        boss.update(nextFrame(), null);
+
+        assertEquals(1, countActive(S3kBossDefeatSignpostFlow.class),
+                "Obj_Wait underflows into the newly installed loc_787E0");
+        assertEquals(11, debris().size());
+    }
+
     /**
      * The defeat chain, end to end: {@code loc_78C60} -> {@code Wait_FadeToLevelMusic}
      * (sonic3k.asm:179747-179760) -> {@code loc_787E0} (sonic3k.asm:160323-160331).

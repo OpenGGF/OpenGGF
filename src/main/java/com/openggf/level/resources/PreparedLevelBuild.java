@@ -16,4 +16,9 @@ public interface PreparedLevelBuild {
 
     /** The built level, not yet installed or published to graphics. */
     Level level();
+
+    /** Whether this build contains the post-transition layout for tilemap adoption. */
+    default boolean hasPostMutationLayout() {
+        return true;
+    }
 }

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.Engine;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
@@ -23,7 +24,6 @@ import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
@@ -52,7 +52,7 @@ class TestHczMinibossNativeRendering {
                 try (AutoCloseable graphicsCleanup = graphics::cleanup) {
                     graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
                     graphics.setViewport(0, 0, 320, 224);
-                    graphics.setProjectionMatrixBuffer(new Matrix4f().ortho2D(0, 320, 0, 224).get(new float[16]));
+                    graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, 320, 0, 224));
                     glViewport(0, 0, 320, 224);
                     glEnable(GL_BLEND);
                     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);

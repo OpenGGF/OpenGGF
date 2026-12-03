@@ -1,12 +1,12 @@
 package com.openggf.game.playback;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.control.InputHandler;
 import com.openggf.game.MenuChrome;
 import com.openggf.graphics.*;
 import com.openggf.graphics.text.*;
 import com.openggf.i18n.UiMessages;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
@@ -71,7 +71,7 @@ class TestPlaybackFullTextLayout {
                             var clock = PlaybackBrowser.class.getDeclaredField("ticks"); clock.setAccessible(true); clock.setInt(browser, phase);
                             glViewport(0,0,width,224); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
                             glClearColor(0,0,0,1); glClear(GL_COLOR_BUFFER_BIT);
-                            renderer.setProjectionMatrix(new Matrix4f().ortho(0,width,0,224,-1,1).get(new float[16]));
+                            renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, width, 0, 224));
                             browser.render();
                             var pixels = ScreenshotCapture.captureFramebuffer(width,224);
                             assertTrue(Arrays.stream(pixels.pixels()).distinct().count()>10);

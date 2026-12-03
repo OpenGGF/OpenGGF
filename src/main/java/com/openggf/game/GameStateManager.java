@@ -1,7 +1,10 @@
 package com.openggf.game;
 
+import com.openggf.game.internal.LevelLifePolicy;
+import com.openggf.game.internal.ScoreAdditionPolicy;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.snapshot.GameStateSnapshot;
+import com.openggf.game.session.SessionManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
@@ -20,7 +23,10 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
     private static final int DEFAULT_SPECIAL_STAGE_COUNT = 7;
     private static final int DEFAULT_CHAOS_EMERALD_COUNT = 7;
 
+    private static final int SCORE_LIFE_STEP = 50_000;
+
     private int score;
+    private int nextScoreLife;
     private int lives;
     private int continues;
 
@@ -197,9 +203,9 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * the frame while the V-int / frame counter still advances, exactly matching
      * the ROM {@code Pause_Loop} which only runs the V-int routine while paused.
      * <p>
-     * ROM pause routines (universal across all three games — the trigger and
-     * unpause are a Start-press edge in every case; per-game divergences are
-     * debug-only cheats gated by Slow_motion_flag and are inert in normal play):
+     * The cartridge pause routines use a Start-press edge for ordinary pause
+     * and resume. Native Competition pause handlers also dispatch A/B/C when
+     * the cartridge's slow-motion flag is set.
      * <ul>
      *   <li>S1 {@code PauseGame} / {@code Pause_Loop} —
      *       {@code docs/s1disasm/_inc/PauseGame.asm:5-54}</li>
@@ -210,6 +216,8 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * </ul>
      */
     private boolean gamePaused;
+    final LevelDebugPlacement levelDebugPlacement = new LevelDebugPlacement();
+
 
     public GameStateManager() {
         configureSpecialStageProgress(DEFAULT_SPECIAL_STAGE_COUNT, DEFAULT_CHAOS_EMERALD_COUNT);
@@ -220,7 +228,9 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * Resets the game session state to defaults (Score: 0, Lives: 3, no emeralds).
      */
     public void resetSession() {
+        levelDebugPlacement.resetForMissingSnapshot();
         this.score = 0;
+        this.nextScoreLife = SCORE_LIFE_STEP;
         this.lives = 3;
         this.continues = 0;
 
@@ -267,6 +277,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * Session-persistent state (score, lives, emeralds) is NOT reset.
      */
     public void resetForLevel() {
+        levelDebugPlacement.resetLevel();
         endOfLevelActive = false;
         endOfLevelFlag = false;
         actCompletionSignalActive = false;
@@ -317,13 +328,39 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
 
     public void addScore(int amount) {
         if (amount > 0) {
-            var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
-            var policy = world == null ? null : world.getGameModule().getGameService(
-                    com.openggf.game.internal.ScoreAdditionPolicy.class);
+            var policy = scoreAdditionPolicy();
             this.score = policy == null ? score + amount
                     : (int) Math.min(policy.maximumScore(), (long) score + amount);
             if (policy != null) policy.scoreAdded(this, score);
         }
+    }
+
+    private ScoreAdditionPolicy scoreAdditionPolicy() {
+        var world = SessionManager.getCurrentWorldSession();
+        return world == null ? null : world.getGameModule().getGameService(ScoreAdditionPolicy.class);
+    }
+
+    boolean advanceScoreLifeThreshold(int score) {
+        if (score < nextScoreLife) return false;
+        nextScoreLife += SCORE_LIFE_STEP;
+        return true;
+    }
+
+    int scoreLifeThreshold() {
+        return nextScoreLife;
+    }
+
+    void restoreScoreLifeThreshold(int threshold) {
+        nextScoreLife = threshold;
+    }
+
+    RewindSnapshottable<Integer> scoreLifeRewindAdapter() {
+        return new RewindSnapshottable<>() {
+            @Override public String key() { return "score-life-threshold"; }
+            @Override public Integer capture() { return nextScoreLife; }
+            @Override public void restore(Integer threshold) { nextScoreLife = threshold; }
+            @Override public void resetForMissingSnapshot() { nextScoreLife = SCORE_LIFE_STEP; }
+        };
     }
 
     public int getLives() {
@@ -347,11 +384,23 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         continues--;
         lives = 3;
         score = 0;
+        var policy = scoreAdditionPolicy();
+        if (policy != null && policy.resetsLifeThresholdOnContinue()) {
+            nextScoreLife = SCORE_LIFE_STEP;
+        }
         return true;
     }
 
     public void addContinue() {
-        this.continues++;
+        continues = (continues + 1) & 0xFF;
+    }
+
+    void restoreContinues(int value) {
+        continues = value & 0xFF;
+    }
+
+    void capContinues(int maximum) {
+        continues = Math.min(continues & 0xFF, maximum);
     }
 
     public void restoreSaveProgress(int lives, int continues, List<Integer> chaosEmeralds, List<Integer> superEmeralds) {
@@ -445,9 +494,17 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
     }
 
     public void loseLife() {
-        if (this.lives > 0) {
-            this.lives--;
+        var policy = levelLifePolicy();
+        if (policy != null) {
+            lives = policy.livesAfterDeath(lives);
+        } else if (lives > 0) {
+            lives--;
         }
+    }
+
+    private static LevelLifePolicy levelLifePolicy() {
+        var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
+        return world == null ? null : world.getGameModule().getGameService(LevelLifePolicy.class);
     }
 
     /**
@@ -499,6 +556,10 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
             return !hasSuperEmerald(index);
         }
         return !hasEmerald(index);
+    }
+
+    void restoreEmeraldCount(int value) {
+        emeraldCount = value & 0xFF;
     }
 
     /**
@@ -645,6 +706,10 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
 
     int specialRingCollection() {
         return collectedSpecialRings;
+    }
+
+    void restoreScore(int score) {
+        this.score = score;
     }
 
     void restoreLives(int lives) {
@@ -912,7 +977,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * Applies one frame of ROM {@code Pause_Game} toggle logic and reports whether
      * the level update should run this frame.
      * <p>
-     * Mirrors the universal Start-edge toggle (S1 {@code PauseGame}
+     * The default follows the cartridge Start-edge toggle (S1 {@code PauseGame}
      * {@code docs/s1disasm/_inc/PauseGame.asm:5-54}; S2 {@code PauseGame}
      * {@code docs/s2disasm/s2.asm:1585-1633}; S3K {@code Pause_Game}
      * {@code docs/skdisasm/s3.asm:1713-1784}):
@@ -942,11 +1007,12 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      *         paused), false if it should run normally.
      */
     public boolean applyPauseToggle(boolean startEdgePressed) {
-        if (lives == 0) {
+        var policy = levelLifePolicy();
+        if (policy == null && lives == 0) {
             gamePaused = false;
             return false;
         }
-        if (startEdgePressed) {
+        if (startEdgePressed && (policy == null || policy.canTogglePause())) {
             gamePaused = !gamePaused;
         }
         return gamePaused;
@@ -966,9 +1032,11 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * neither a module nor one of its providers.
      */
     public void startNewGameFromTitle() {
+        levelDebugPlacement.clearCheatForTitle();
         this.lives = 3;
         this.continues = 0;
         this.score = 0;
+        this.nextScoreLife = SCORE_LIFE_STEP;
         GameServices.currentOrBootstrapGameModule().onNewGameFromTitle(this);
     }
 
@@ -993,12 +1061,13 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         this.lives = snapshot.lives();
         this.continues = snapshot.continues();
         this.currentSpecialStageIndex = snapshot.currentSpecialStageIndex();
+        // The native emerald count can differ from the collection flags
+        // after a sound-test award. Both values are captured independently.
         this.emeraldCount = snapshot.emeraldCount();
         this.gotEmeralds = snapshot.gotEmeralds().clone();
         this.gotSuperEmeralds = snapshot.gotSuperEmeralds().clone();
         this.emeraldsConverted = snapshot.emeraldsConverted()
                 || getS3kEmeraldStates().stream().anyMatch(state -> state >= 2);
-        synchronizeEmeraldCount();
         this.currentBossId = snapshot.currentBossId();
         this.bossDefeatedFlag = snapshot.bossDefeatedFlag();
         this.screenShakeActive = snapshot.screenShakeActive();

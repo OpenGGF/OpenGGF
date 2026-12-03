@@ -1,6 +1,7 @@
 package com.openggf.level.render;
 
 import com.openggf.game.internal.BackgroundColumnRemap.Columns;
+import com.openggf.graphics.TilemapGpuRenderer;
 import com.openggf.util.IntIndexedView;
 import com.openggf.util.ShortIndexedView;
 
@@ -21,6 +22,17 @@ public final class BackgroundRendererInternalAccess {
             int midpoint, int extraBuffer, int vScroll, boolean noHScroll) {
         renderer.renderWithPriorityMetadata(hScroll, lineVScroll, columnVScroll,
                 midpoint, extraBuffer, vScroll, noHScroll);
+    }
+
+    public static int beginProjectedTilePass(BackgroundRenderer renderer, int width, int height) {
+        return renderer.beginProjectedTilePass(width, height);
+    }
+
+    public static void prepareTileProjection(BackgroundRenderer renderer, TilemapGpuRenderer tilemap,
+            IntIndexedView hScroll, ShortIndexedView lineVScroll, ShortIndexedView columnVScroll,
+            int period, int sourceHeight, int sourceX, int fineY, int style, float waterline) {
+        renderer.prepareTileProjection(tilemap, hScroll, lineVScroll, columnVScroll,
+                period, sourceHeight, sourceX, fineY, style, waterline);
     }
 
     public static void renderPriorityMask(BackgroundRenderer renderer) {

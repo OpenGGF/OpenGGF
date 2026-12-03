@@ -328,6 +328,7 @@ public final class CdSpecialStage {
     byte[] walkAnimations() { return walkAnimations; }
     public int ufoCount() { return ufoCount; }
     public int rings() { return rings; }
+    public int timerFraction() { return timerFrames; }
     public int timer() { return timer; }
     public int timeStones() { return timeStones; }
     public boolean stageInactive() { return stageInactive; }

@@ -6,7 +6,6 @@ import com.openggf.game.soniccd.objects.common.CdSpring;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
-import com.openggf.physics.ObjectTerrainUtils;
 
 import java.util.List;
 
@@ -57,8 +56,10 @@ public final class MmzMoveSpring extends MmzObject implements ObjectVisualFacing
         ObjectSpawn topSpawn = new ObjectSpawn(x, y - 0x10, 0x0A, topSubtype, 0, false, 0);
         // jsr SpawnObjectAfter, else jmp DeleteObject (:31-33): the spring takes the first free slot after
         // this one, so it runs after its moving spring in every pass. Sideways and diagonal springs are unattached.
-        var top = (topSubtype & 0xC) == 0 ? new MmzAttachedSpring(topSpawn, this, 0, -0x10) : new CdSpring(topSpawn);
-        if (!findNextObjSlot(top)) setDestroyed(true);
+        // The parent link (oVar34, :43) makes the spring this object's child, so a rewind restore rebuilds it.
+        var top = spawnChildAfterSlot(getSlotIndex(), () -> (topSubtype & 0xC) == 0
+                ? new MmzAttachedSpring(topSpawn, this, 0, -0x10) : new CdSpring(topSpawn));
+        if (top == null || top.isDestroyed()) setDestroyed(true);
     }
 
     /** MoveSpringFall (objects/r8/move_spring.asm:52-68): one pixel down until the floor, then onto it. */
@@ -76,11 +77,8 @@ public final class MmzMoveSpring extends MmzObject implements ObjectVisualFacing
     private void move() {
         boolean right = xSpeed >= 0;
         int probeX = x + (right ? 0x20 : -0x18);
-        // CheckBlockLeft passes X unflipped (common/object_block_collide.asm:384-403, no eori.w #$F, FixBugs = 0):
-        // Sonic CD's object left-wall rule (ObjectLeftWallProbeEntry.RAW).
-        int wall = right
-                ? ObjectTerrainUtils.checkRightWallDist(probeX, y).distance()
-                : ObjectTerrainUtils.checkLeftWallDist(probeX, y).distance();
+        // MoveSpringMain (objects/r8/move_spring.asm:69-82) probes before the floor check.
+        int wall = checkWall(probeX, y, !right).distance();
         boolean turn = true;
         if (wall >= 7) {                                            // cmpi.w #7,d1; bmi
             int travelled = Math.abs((short) (x - initialX));
@@ -102,7 +100,7 @@ public final class MmzMoveSpring extends MmzObject implements ObjectVisualFacing
     }
 
     private int floorDistance() {
-        return ObjectTerrainUtils.checkFloorDist(x, y, yRadius).distance();
+        return checkFloor(x, y, yRadius).distance();
     }
 
     @Override protected boolean despawnsByCheckObjDespawn() { return true; }

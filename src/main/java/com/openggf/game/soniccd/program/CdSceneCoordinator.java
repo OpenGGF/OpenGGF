@@ -3,12 +3,14 @@ package com.openggf.game.soniccd.program;
 import com.openggf.game.GameOverExit;
 import com.openggf.game.TitleScreenProvider.TitleScreenAction;
 import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.backupram.CdBackupRam;
 import com.openggf.game.soniccd.backupram.CdBackupRamAssets;
 import com.openggf.game.soniccd.backupram.CdBackupRamHost;
 import com.openggf.game.EmeraldRewardKind;
 import com.openggf.game.SpecialStageEntryRequest;
+import com.openggf.game.soniccd.program.CdProgramRequest.CominSoonPreview;
 import com.openggf.game.soniccd.program.CdProgramRequest.NotHosted;
 import com.openggf.game.soniccd.program.CdProgramRequest.SpecialStage;
 import com.openggf.game.soniccd.special.CdSpecialStageEntry;
@@ -16,6 +18,7 @@ import com.openggf.game.soniccd.special.CdSpecialStageResult;
 import com.openggf.game.soniccd.program.CdProgramRequest.Stage;
 import com.openggf.game.soniccd.program.CdProgramRequest.StageSelect;
 import com.openggf.game.soniccd.program.CdProgramRequest.Title;
+import com.openggf.game.soniccd.title.CdCominSoonPreviewScreen;
 import com.openggf.level.LevelManager;
 
 import java.util.ArrayList;
@@ -41,7 +44,7 @@ public final class CdSceneCoordinator {
     // Lane TA: the session's backup RAM and the program loops IPX runs without .GameLoop.
     private CdBackupRamHost backupRamHost = CdBackupRamHost.SESSION;
     private int ramCartridgeBytes;
-    /** A title action the next title start returns at once (TimeAttack loops, IPX.asm:1214-1238). */
+    /** A title action the next title start returns at once, to continue the current program route. */
     private TitleScreenAction resume;
     private java.util.function.Consumer<CdSpecialStageEntry> specialStagePrimer = entry -> { };
     private SpecialStage pendingSpecialStage;
@@ -51,6 +54,7 @@ public final class CdSceneCoordinator {
     private Stage afterProgram;
     private CarriedProgress carried;
     private boolean passedGameLoop = true;
+    private boolean pendingOpeningReturn;
     private Object reportedWarp;
     private final CdScorePolicy scorePolicy = new CdScorePolicy(id -> com.openggf.game.GameServices.audio().playMusic(id));
 
@@ -62,7 +66,7 @@ public final class CdSceneCoordinator {
         this.specialStagePrimer = Objects.requireNonNull(primer, "primer");
     }
 
-    /** The campaign time owner: stage entries, the warp destination and the Time Stones it receives. */
+    /** The campaign time owner for stage entries and warp destinations. */
     public void bindTimeTravel(java.util.function.Supplier<com.openggf.game.soniccd.timetravel.CdTimeTravel> owner) {
         this.timeTravel = Objects.requireNonNull(owner, "owner");
     }
@@ -83,6 +87,21 @@ public final class CdSceneCoordinator {
         if (source == null) throw new IllegalStateException("Sonic CD programs need the disc");
         if (data == null) data = new CdProgramData(source);
         return data;
+    }
+
+    /** Reads the current run mode without opening IPX or backup RAM for a direct stage load. */
+    public boolean timeAttackMode() {
+        return flow != null && flow.timeAttackMode();
+    }
+
+    /** Reads IPX's Time Stones byte. Direct stage loads start with zero stones. */
+    public int timeStones() {
+        return flow == null ? 0 : flow.timeStones();
+    }
+
+    public static boolean isTimeAttack(com.openggf.game.GameModule module) {
+        var scenes = module == null ? null : module.getGameService(CdSceneCoordinator.class);
+        return scenes != null && scenes.timeAttackMode();
     }
 
     public CdProgramFlow flow() {
@@ -112,6 +131,18 @@ public final class CdSceneCoordinator {
         titleRequest = null;
         afterProgram = null;
         passedGameLoop = true;                            // .GameLoop: move.l d0,score (IPX.asm:53-55)
+    }
+
+    /** A recorded opening or ending retired naturally and its outgoing IPX wait finished; the next TITLEM returns. */
+    public void programReturnedNaturally() {
+        pendingOpeningReturn = true;
+    }
+
+    /** Transfer the opening's one-shot return to the title program owner. */
+    public boolean consumeOpeningReturn() {
+        boolean needed = pendingOpeningReturn;
+        pendingOpeningReturn = false;
+        return needed;
     }
 
     /**
@@ -154,7 +185,7 @@ public final class CdSceneCoordinator {
     }
 
     /**
-     * Backup-RAM device state and Time Attack state for gameplay rewind; a restore never writes the host file.
+     * Backup-RAM device state and IPX gameplay variables for rewind; a restore never writes the host file.
      * One instance per coordinator: the rewind registry refreshes adapters by identity.
      */
     public com.openggf.game.rewind.RewindSnapshottable<?> rewindAdapter() { return rewindAdapter; }
@@ -192,43 +223,51 @@ public final class CdSceneCoordinator {
         titleRequest = request;
         route.add("-> " + request);
         stageStartedByIpx(request);
-        if (request instanceof SpecialStage step) {
-            // The attract special-stage demos start from the title; the engine has no title-to-
-            // SPECIAL_STAGE action, so they are still recorded as not hosted (see the program contract).
-            request = skipNotHosted(new NotHosted(com.openggf.game.soniccd.CdNativeProgram.SPECSTAGE,
-                    step.nativeCaller(), step.then()));
-            titleRequest = request;
-        }
         return switch (request) {
             case Stage ignored -> TitleScreenAction.ONE_PLAYER;
             case StageSelect ignored -> TitleScreenAction.LEVEL_SELECT;
+            case CominSoonPreview ignored -> throw new IllegalStateException("Only stage select opens the disc-art preview");
             // Unhosted programs that return to .GameLoop: the host opens the not-hosted screen,
             // which hands back to the title.
             case Title ignored -> TitleScreenAction.OPTIONS;
             case NotHosted ignored -> throw new IllegalStateException("not-hosted steps are skipped");
-            case SpecialStage ignored -> throw new IllegalStateException("title special stages are recorded above");
+            case SpecialStage ignored -> TitleScreenAction.OPTIONS;
             case CdProgramRequest.Ending ignored -> throw new IllegalStateException("IPX runs the ending only from GameDone"); // lane END
         };
+    }
+
+    public CdStagePayload startFromDataSelect(com.openggf.game.dataselect.DataSelectActionType action) {
+        Stage stage = flow().startFromDataSelect(action);
+        titleRequest = stage;
+        stageStartedByIpx(stage);
+        return stage.payload();
     }
 
     public int titleStartZone() { return titleRequest instanceof Stage s ? SonicCdZoneRegistry.zoneIndex(s.payload()) : 0; }
 
     public int titleStartAct() { return titleRequest instanceof Stage s ? SonicCdZoneRegistry.actIndex(s.payload()) : 0; }
 
+    public com.openggf.game.soniccd.CdStageDemo titleDemo() {
+        return titleRequest instanceof Stage stage && stage.route() == CdProgramRequest.Route.ATTRACT_DEMO
+                ? com.openggf.game.soniccd.CdStageDemo.valueOf(stage.payload().name()) : null;
+    }
+
     /** The pending title request, for tests and the not-hosted screen. */
     public CdProgramRequest titleRequest() { return titleRequest; }
 
     /**
-     * STSEL_.MMD returned {@code index}. A stage is returned for the host's level load; anything
-     * else returns empty after recording the not-hosted program (the stage select then restarts,
-     * see the program contract).
+     * STSEL_.MMD returned {@code index}. A normal stage is returned for the host's level load.
+     * The preview resumes into OPTIONS via the title host, and the demo uses the special-stage provider.
      */
     public java.util.Optional<Stage> stageSelected(int index) {
         route.add("stage select " + index);
         CdProgramRequest request = skipNotHosted(flow().stageSelected(index));
         route.add("-> " + request);
         stageStartedByIpx(request);
-        if (request instanceof SpecialStage step) {
+        if (request instanceof CominSoonPreview preview) {
+            titleRequest = preview;
+            resume = TitleScreenAction.OPTIONS;
+        } else if (request instanceof SpecialStage step) {
             pendingSpecialStage = step;
             specialStagePrimer.accept(step.entry());
         }
@@ -271,6 +310,7 @@ public final class CdSceneCoordinator {
                 level.requestGameOverExit(GameOverExit.TITLE_SCREEN);
             }
             case StageSelect ignored -> throw new IllegalStateException("IPX never returns from a stage to STSEL");
+            case CominSoonPreview ignored -> throw new IllegalStateException("Only stage select opens the disc-art preview");
             case NotHosted ignored -> throw new IllegalStateException("not-hosted steps are skipped");
             // --- lane END: GameDone's ending runs in ENDING_CUTSCENE through the module's EndingProvider.
             case CdProgramRequest.Ending step -> {
@@ -301,9 +341,6 @@ public final class CdSceneCoordinator {
         pendingSpecialStage = null;
         CdProgramRequest request = skipNotHosted(flow().specialStageEnded(step, result));
         route.add("-> " + request);
-        // .SpecialStage's Results wrote timeStones (Special Stage/Main.asm:295-296): the time owner's input.
-        var tt = timeTravel.get();
-        if (tt != null && result.showsResults()) tt.setTimeStones(flow().timeStones());
         if (level != null) {
             switch (request) {
                 case Stage stage -> level.requestZoneAndAct(SonicCdZoneRegistry.zoneIndex(stage.payload()),
@@ -413,20 +450,35 @@ public final class CdSceneCoordinator {
     // --- lane END: the sound test's exit
     /**
      * The sound test returned exit code {@code d0} ({@code SoundTest .Exits}, IPX.asm:1035-1049). A hidden picture
-     * has a host, which the title host resumes into; Special Stage 8 has no route from the native-program host to
-     * {@code SPECIAL_STAGE}, so it is recorded as not hosted (as the attract special-stage demos are).
+     * has a host, which the title host resumes into. The sound test itself launches Special Stage 8.
      */
-    public void soundTestExited(int exitCode) {
-        route.add("sound test exit " + exitCode);
-        int before = notHosted.size();
-        CdProgramRequest request = flow().soundTestExited(exitCode);
-        if (request instanceof SpecialStage step) {
-            request = new NotHosted(com.openggf.game.soniccd.CdNativeProgram.SPECSTAGE, step.nativeCaller(), step.then());
+    public CdProgramRequest soundTestExited(int exitCode) {
+        // SoundTest_Tails (Title Screen/Secrets/Sound Test.asm:202-211).
+        if (exitCode == 4) {
+            var state = com.openggf.game.GameServices.gameStateOrNull();
+            if (state != null) {
+                var placement = com.openggf.game.LevelDebugPlacement.of(state);
+                placement.unlockCheat();
+                placement.enableCheat();
+            }
         }
-        request = skipNotHosted(request);
-        route.add("-> " + request);
-        titleRequest = request;
+        route.add("sound test exit " + exitCode);
+        return routeNativeMenuReturn(flow().soundTestExited(exitCode));
+    }
+
+    /** Applies the outcome after a native menu stage's exit fade. */
+    public void nativeMenuStageEnded(SpecialStage step, CdSpecialStageResult result) {
+        route.add("special stage ended " + result);
+        routeNativeMenuReturn(flow().specialStageEnded(step, result));
+    }
+
+    private CdProgramRequest routeNativeMenuReturn(CdProgramRequest request) {
+        int before = notHosted.size();
+        CdProgramRequest next = skipNotHosted(request);
+        route.add("-> " + next);
+        titleRequest = next;
         if (resumesProgram(before)) resume = TitleScreenAction.OPTIONS;
+        return next;
     }
 
     // --- lane END: the ending's coordinator calls
@@ -454,6 +506,14 @@ public final class CdSceneCoordinator {
      * host of the program IPX would run, else {@link CdNotHostedScreen}.
      */
     public com.openggf.game.nativemenu.NativeMenuScreen programScreen() {
+        if (titleRequest instanceof CominSoonPreview) {
+            lastProgramScreen = new CdCominSoonPreviewScreen(disc().assets());
+            return lastProgramScreen;
+        }
+        if (titleRequest instanceof SpecialStage step) {
+            lastProgramScreen = new CdSpecialStageProgramScreen(step, this);
+            return lastProgramScreen;
+        }
         lastProgramScreen = new CdNotHostedScreen(this);
         if (!notHosted.isEmpty()) {
             NotHosted step = notHosted.get(notHosted.size() - 1);

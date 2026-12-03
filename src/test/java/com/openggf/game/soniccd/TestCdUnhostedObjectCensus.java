@@ -18,6 +18,7 @@ import com.openggf.physics.GroundSensor;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -35,70 +36,39 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * its entries in the same commit. What the IDs are (native routine per index, the stages that place them and how
  * many): the object lanes' reports. Notes that keep the table honest:
  * <ul>
- *   <li>Tidal Tempest's {@code NullObject} is the compatibility stub ({@code moveq #0,d0; rts}, Level/Tidal Tempest/R4
- *       Compatibility.asm:204-206), which leaves the object in its slot: the placeholder is what native holds for the
- *       Null entries ($05..$3F where the stage's index says so). The other zones' {@code NullObject} deletes itself
- *       (objects/null.asm) and is hosted by {@code CdNullObject}, so no Null ID is left here for them.</li>
- *   <li>Real routines still unhosted, by zone: Palmtree Panic $35 (tunnel door), $2F in R11A (Amy
- *       Rose); Collision Chaos $2C (spike chain); Tidal Tempest $05 (break pole, R42x), $23 (vertical move block), $29 (swing, R41A), $30 (switch elevator, R41A), $37 (spike ball,
- *       R42A/C/D), $52 (not the projector: the projector's $52 in R41B/R42B is hosted by objects/projector); Wacky Workbench
- *       $29 (animal); Metallic Madness $2E (poh bee, R81x).</li>
+ *   <li>Tidal Tempest's {@code NullObject} is the {@code ObjNull} compatibility stub
+ *       (Level/Tidal Tempest/R4 Compatibility.asm:204-206). The stub returns without deleting the object,
+ *       so the placed ID stays in its slot. The census includes inert and out-of-period records. $23 calls NullObject
+ *       in R41A/R42A (ObjectIndex, r4/object_index_1a.asm:37-39 and r4/object_index_2a.asm:37-39).
+ *       $52 is the hosted projector in R41B/R42B and a Past-only layout record in the other periods.</li>
  * </ul>
  */
 class TestCdUnhostedObjectCensus {
+    @RegisterExtension
+    static final CdDiscFixture DISC = new CdDiscFixture();
+
     /** Stage to the placed IDs (hex, ascending) that resolve to the shared placeholder; stages not listed place none. */
     private static final Map<String, String> UNHOSTED = Map.ofEntries(
-        Map.entry("R11A", "2F 35"),
-        Map.entry("R11B", "35"),
-        Map.entry("R11C", "35"),
-        Map.entry("R11D", "35"),
-        Map.entry("R12A", "35"),
-        Map.entry("R12B", "35"),
-        Map.entry("R12C", "35"),
-        Map.entry("R12D", "35"),
-        Map.entry("R31A", "2C"),
-        Map.entry("R31B", "2C"),
-        Map.entry("R31C", "2C"),
-        Map.entry("R31D", "2C"),
-        Map.entry("R32A", "2C"),
-        Map.entry("R32B", "2C"),
-        Map.entry("R32C", "2C"),
-        Map.entry("R32D", "2C"),
-        Map.entry("R41A", "23 29 30 3F 52"),
-        Map.entry("R41B", "23 28 29 30 39 3F"),
-        Map.entry("R41C", "23 28 29 30 39 51 52"),
-        Map.entry("R41D", "23 28 29 30 39 51 52"),
-        Map.entry("R42A", "05 23 37 52"),
-        Map.entry("R42B", "05 23 28 37 44"),
-        Map.entry("R42C", "05 23 37 44 51 52"),
-        Map.entry("R42D", "05 23 37 44 51 52"),
-        Map.entry("R61A", "29"),
-        Map.entry("R61B", "29"),
-        Map.entry("R61C", "29"),
-        Map.entry("R61D", "29"),
-        Map.entry("R62A", "29"),
-        Map.entry("R62B", "29"),
-        Map.entry("R62C", "29"),
-        Map.entry("R62D", "29"),
-        Map.entry("R63C", "29"),
-        Map.entry("R63D", "29"),
-        Map.entry("R81A", "2E"),
-        Map.entry("R81B", "2E"),
-        Map.entry("R81C", "2E"),
-        Map.entry("R81D", "2E")
+        Map.entry("R41A", "23 3F 52"),
+        Map.entry("R41B", "28 29 30 39 3F"),
+        Map.entry("R41C", "28 29 30 39 51 52"),
+        Map.entry("R41D", "28 29 30 39 51 52"),
+        Map.entry("R42A", "23 52"),
+        Map.entry("R42B", "28 37 44"),
+        Map.entry("R42C", "44 51 52"),
+        Map.entry("R42D", "44 51 52")
     );
 
     @TempDir
     Path tempDir;
     private EngineContext previous;
-    private CdDiscDataSource disc;
 
     @ParameterizedTest
     @EnumSource(CdStagePayload.class)
     void unhostedPlacedIdsAreAsPinned(CdStagePayload payload) throws Exception {
         TestEnvironment.resetAll();
         previous = EngineServices.current();
-        disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+        var disc = DISC.source();
         SonicConfigurationService config = SonicConfigurationService.createStandalone(tempDir);
         config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
         config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
@@ -136,6 +106,5 @@ class TestCdUnhostedObjectCensus {
         GameModuleRegistry.reset();
         if (previous != null) EngineServices.configure(previous);
         TestEnvironment.resetAll();
-        if (disc != null) disc.close();
     }
 }

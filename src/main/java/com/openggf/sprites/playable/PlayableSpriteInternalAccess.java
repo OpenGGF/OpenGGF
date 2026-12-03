@@ -4,6 +4,19 @@ import com.openggf.level.objects.ObjectInstance;
 
 /** Engine-only cross-package access to playable controller internals. */
 public final class PlayableSpriteInternalAccess {
+    /** Freezes the native hardware-to-logical copy while ordinary control reads the logical word. */
+    public static void lockControllerCopy(AbstractPlayableSprite player) {
+        player.writeControlLocked(true, true);
+    }
+
+    public static boolean retainsLockedControllerInput(AbstractPlayableSprite player) {
+        return player.controller.retainsLockedControllerInput();
+    }
+
+    public static boolean isFlyingAfterIntroRelease(AbstractPlayableSprite player) {
+        return player.getTailsCarryController().isFlyingAfterIntroRelease();
+    }
+
     /** Bind ordinary resources before temporary native presentation or rewind reconciliation. */
     public static void bindNormalAnimationProfile(AbstractPlayableSprite player) {
         var controller = player.getSuperStateController();
@@ -189,6 +202,12 @@ public final class PlayableSpriteInternalAccess {
         else player.nativeSpeedWords.forget();
     }
 
+    /** Native flag clear outside the expiry routine. Discard the inactive countdown without applying expiry effects. */
+    public static void clearSpeedShoesFlag(AbstractPlayableSprite player) {
+        player.speedShoes = false;
+        PlayableSpeedShoesLifecycle.restoreTimer(player, false, 0);
+    }
+
     static void expireNativeSpeedShoes(AbstractPlayableSprite player) {
         var policy = player.nativeSpeedPolicy();
         if (policy != null) policy.expireSpeedShoes(player);
@@ -313,6 +332,13 @@ public final class PlayableSpriteInternalAccess {
                         com.openggf.game.mutators.HomingAttackRuntime.class);
     }
 
+    /** The world's beta-flight runtime, or null outside a level world. */
+    public static com.openggf.game.mutators.BetaFlightRuntime betaFlight(AbstractPlayableSprite sprite) {
+        var level = sprite.currentLevelManagerIfAvailable();
+        return level == null ? null : com.openggf.game.session.WorldSessionPolicyAccess.getService(
+                level.getWorldSession(), com.openggf.game.mutators.BetaFlightRuntime.class);
+    }
+
     public static PlayableMutatorPolicy mutatorPolicy(AbstractPlayableSprite sprite) {
         PlayableMutatorPolicySource source = sprite.mutatorPolicySource;
         return source == null ? PlayableMutatorPolicy.STOCK
@@ -326,6 +352,15 @@ public final class PlayableSpriteInternalAccess {
     /** Runs the native display expiry before Sonic_Super can install a fresh timer. */
     public static void tickNativeDisplayInvincibility(AbstractPlayableSprite sprite) {
         sprite.tickInvincibilityDisplayTimer();
+    }
+
+    public static void tickStatus(AbstractPlayableSprite sprite,
+            com.openggf.game.internal.OrdinarySuperControl ordinarySuperControl) {
+        if (ordinarySuperControl == null) {
+            sprite.tickStatus();
+        } else {
+            sprite.tickStatus(ordinarySuperControl);
+        }
     }
 
     /**

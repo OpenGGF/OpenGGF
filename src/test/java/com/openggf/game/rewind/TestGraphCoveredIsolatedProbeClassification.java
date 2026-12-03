@@ -164,6 +164,8 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic3k.objects.AizEndBossWaterfallChild",
                 AIZ_END_BOSS_GRAPH_TEST,
                 "com.openggf.game.sonic3k.objects.AizEndBossShipChild",
+                AIZ_END_BOSS_GRAPH_TEST,
+                "com.openggf.game.sonic3k.objects.AizEndBossHeadChild",
                 AIZ_END_BOSS_GRAPH_TEST);
 
         expected.forEach(this::assertGraphCovered);
@@ -669,8 +671,8 @@ class TestGraphCoveredIsolatedProbeClassification {
                         LBZ_FINAL_BOSS_1_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$RobotnikHeadChild",
                         LBZ_FINAL_BOSS_1_TEST),
-                Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$TailsCpuReleaseChild",
-                        LBZ_FINAL_BOSS_1_TEST),
+                Map.entry("com.openggf.game.sonic3k.objects.S3kNativeP2LockInstance",
+                        "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1GraphRewind"),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$TopAttachmentChild",
                         LBZ_FINAL_BOSS_1_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$TurretSegmentChild",

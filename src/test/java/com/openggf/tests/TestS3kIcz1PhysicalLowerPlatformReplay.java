@@ -63,7 +63,7 @@ class TestS3kIcz1PhysicalLowerPlatformReplay {
             new Hold(1, D), new Hold(1, D | A), new Hold(2, D),
             new Hold(52, 0), new Hold(14, L | A), new Hold(5, L), new Hold(66, 0),
             new Hold(1, D), new Hold(1, D | A), new Hold(1, D), new Hold(1, D | A),
-            new Hold(1, D), new Hold(1, D | A), new Hold(2, D), new Hold(33, L), new Hold(100, R));
+            new Hold(1, D), new Hold(1, D | A), new Hold(1, D), new Hold(1, 0), new Hold(33, L), new Hold(100, R));
     private static final List<Hold> EXCURSION = List.of(new Hold(8, L), new Hold(32, 0));
 
     private final CanonicalEntryMatrixSupport entry = new CanonicalEntryMatrixSupport() {

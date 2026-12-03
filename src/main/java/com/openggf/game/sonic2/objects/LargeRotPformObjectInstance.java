@@ -235,6 +235,12 @@ public class LargeRotPformObjectInstance extends AbstractObjectInstance
         }
     }
 
+    @Override
+    public int getBalanceWidthPixels() {
+        // Obj6E_Init (s2.asm:55064-55087) loads width_pixels from the subtype table.
+        return widthPixels;
+    }
+
     // SolidObjectProvider implementation
 
     @Override

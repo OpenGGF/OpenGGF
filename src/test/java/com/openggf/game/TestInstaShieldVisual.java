@@ -1,5 +1,6 @@
 package com.openggf.game;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.game.session.SessionManager;
@@ -23,7 +24,6 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.Sonic;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -89,7 +89,6 @@ public class TestInstaShieldVisual {
 
     private static long window;
     private static boolean initialized;
-    private static final Matrix4f projectionMatrix = new Matrix4f();
     private static final float[] matrixBuffer = new float[16];
 
     private static AbstractPlayableSprite player;
@@ -138,8 +137,7 @@ public class TestInstaShieldVisual {
 
         glMatrixMode(GL_PROJECTION);
         glLoadIdentity();
-        projectionMatrix.identity().ortho2D(0, W, 0, H);
-        projectionMatrix.get(matrixBuffer);
+        OrthoMatrix.ortho2D(matrixBuffer, 0, W, 0, H);
         glLoadMatrixf(matrixBuffer);
         gm.setProjectionMatrixBuffer(matrixBuffer.clone());
 

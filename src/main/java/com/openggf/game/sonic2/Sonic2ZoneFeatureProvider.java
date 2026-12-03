@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2;
 
+import com.openggf.game.LevelDebugPlacement;
 import com.openggf.camera.Camera;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
@@ -32,6 +33,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import com.openggf.game.GameServices;
@@ -58,6 +60,7 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
 
     private final Sonic2WindTunnelProfile windTunnelProfile;
     private final CNZSlotMachineRenderer.ArtPresentation slotArtPresentation;
+    private final Supplier<CNZSlotMachineManager> slotMachineFactory;
 
     public Sonic2ZoneFeatureProvider() { this(Sonic2WindTunnelProfile.STOCK, null); }
 
@@ -71,8 +74,15 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
 
     public Sonic2ZoneFeatureProvider(Sonic2WindTunnelProfile windTunnelProfile,
             CNZSlotMachineRenderer.ArtPresentation slotArtPresentation) {
+        this(windTunnelProfile, slotArtPresentation, CNZSlotMachineManager::new);
+    }
+
+    public Sonic2ZoneFeatureProvider(Sonic2WindTunnelProfile windTunnelProfile,
+            CNZSlotMachineRenderer.ArtPresentation slotArtPresentation,
+            Supplier<CNZSlotMachineManager> slotMachineFactory) {
         this.windTunnelProfile = java.util.Objects.requireNonNull(windTunnelProfile);
         this.slotArtPresentation = slotArtPresentation;
+        this.slotMachineFactory = java.util.Objects.requireNonNull(slotMachineFactory);
     }
 
     private CNZBumperManager cnzBumperManager;
@@ -192,7 +202,7 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
      * when linked PointPokey cages (subtype 0x01) are triggered.
      */
     private void initCNZSlotMachine(Rom rom) {
-        cnzSlotMachineManager = new CNZSlotMachineManager();
+        cnzSlotMachineManager = slotMachineFactory.get();
 
         // Initialize the visual renderer (owned by this provider, not GraphicsManager)
         if (cnzSlotMachineRenderer == null) {
@@ -436,6 +446,8 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
     }
 
     private void updateWfzWindTunnel(AbstractPlayableSprite player) {
+        // WindTunnel (s2.asm:5474-5477) bypasses player control while placing.
+        if (LevelDebugPlacement.isActiveFor(player)) return;
         if (player == null) {
             wfzWindTunnelActive = false;
             return;

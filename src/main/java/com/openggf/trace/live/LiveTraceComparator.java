@@ -26,6 +26,8 @@ import com.openggf.trace.TraceFrame;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.VerificationGroup;
 import com.openggf.trace.TraceReplayBootstrap;
+import com.openggf.trace.replay.CdStageReplaySession;
+import com.openggf.trace.replay.CdStageTraceComparison;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 import com.openggf.trace.replay.TraceReplayRowPolicy;
 import com.openggf.trace.TraceHudModel;
@@ -65,6 +67,7 @@ public final class LiveTraceComparator implements PlaybackFrameObserver, TraceHu
     private boolean lastStartPressed;
     private boolean complete;
     private TraceFrame currentVisualFrame;
+    private TraceFrame currentComparisonFrame;
 
     private TraceFrame deferredTerminalDynamicArtFrame;
     private TraceFrame pendingDynamicArtFrame;
@@ -119,6 +122,36 @@ public final class LiveTraceComparator implements PlaybackFrameObserver, TraceHu
         this.firstErrorCallback = firstErrorCallback;
         this.perFrameObserver = perFrameObserver;
         this.dynamicArtSnapshots = dynamicArtSnapshots;
+    }
+
+    /** Creates the HUD/report sink for rows driven by a hosted stage session. */
+    public static LiveTraceComparator forCdStage(
+            CdStageReplaySession session, Supplier<AbstractPlayableSprite> spriteProvider,
+            Runnable firstErrorCallback, Consumer<FrameComparison> perFrameObserver) {
+        return new LiveTraceComparator(session.trace(), CdStageTraceComparison.tolerances(),
+                session.nextIndex(), spriteProvider, firstErrorCallback, perFrameObserver);
+    }
+
+    /**
+     * Publish one committed CD row after its gameplay/VBlank closure. The HUD
+     * remains on the physical row, with diagnostics identifying its completed sample.
+     */
+    public FrameComparison acceptCdStageRow(CdStageReplaySession.Row row) {
+        if (cursor >= trace.frameCount() || row.index() != cursor || row.raw() != trace.getFrame(cursor)) {
+            throw new IllegalStateException("Unexpected CD replay row " + row.index() + " at cursor " + cursor);
+        }
+        currentVisualFrame = row.raw();
+        currentComparisonFrame = CdStageTraceComparison.expected(trace, row);
+        lastActionMask = row.input().p1ActionMask();
+        lastInputMask = row.input().p1InputMask();
+        lastStartPressed = row.input().p1StartPressed();
+        if (row.phase() == TraceExecutionPhase.VBLANK_ONLY) laggedFrames++;
+        FrameComparison comparison = CdStageTraceComparison.compareRow(
+                binder, trace, row, Objects.requireNonNull(spriteProvider.get(), "CD replay sprite"));
+        publishComparison(comparison, row.raw().frame());
+        advanceComparisonCursor();
+        checkComplete();
+        return comparison;
     }
 
     /** Diagnostic-only observer of committed visual rows, including discontinuous seeks. */
@@ -743,6 +776,7 @@ public final class LiveTraceComparator implements PlaybackFrameObserver, TraceHu
      * the seek itself.
      */
     public void seekForRewind(int targetCursor) {
+        currentComparisonFrame = null;
         if (trace.frameCount() == 0) {
             cursor = 0;
             currentVisualFrame = null;
@@ -803,6 +837,8 @@ public final class LiveTraceComparator implements PlaybackFrameObserver, TraceHu
     public boolean recentStartPressed() { return lastStartPressed; }
     public TraceMetadata metadata() { return trace.metadata(); }
     public TraceFrame currentVisualFrame() { return currentVisualFrame; }
+    /** Most recently selected CD comparison sample. */
+    public TraceFrame currentComparisonFrame() { return currentComparisonFrame; }
     public List<BootstrapDivergence> bootstrapDivergences() {
         return bootstrapDivergences;
     }

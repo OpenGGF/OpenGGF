@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.objects.mmz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.common.CdSpring;
+import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
@@ -29,7 +30,8 @@ import java.util.List;
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzSpikes extends MmzObject
-        implements ReevaluatingSolidObject, TouchResponseProvider, ObjectVisualFacing.NonDirectional {
+        implements ReevaluatingSolidObject, TouchResponseProvider, ObjectVisualFacing.NonDirectional,
+        com.openggf.level.objects.RewindRecreatable {
     private enum Kind { BLOCK, SPIKES, LAYER_PLATFORM }
 
     private int variant;                         // 1: R81x, 2: R82x, 3: R83x
@@ -55,6 +57,18 @@ public final class MmzSpikes extends MmzObject
         this.parentSlot = parent instanceof com.openggf.level.objects.AbstractObjectInstance a ? a.getSlotIndex() : -1;
         this.offsetY = offsetY;
         this.initialX = spawn.x();
+    }
+
+    /**
+     * A rewind restore rebuilds a spikes child (subtype $FF) under its captured block, the slot its {@code oVar34}
+     * names ({@code loc_20BE4C}, objects/r8/trap_1.asm:71-77); a child without that block is not rebuilt. A layout block
+     * is rebuilt from its spawn.
+     */
+    @Override
+    public MmzSpikes recreateForRewind(com.openggf.level.objects.RewindRecreateContext context) {
+        if ((context.spawn().subtype() & 0xFF) != 0xFF) return new MmzSpikes(context.spawn());
+        MmzSpikes block = context.capturedParent(MmzSpikes.class);
+        return block == null ? null : new MmzSpikes(context.spawn(), block, -0x18);
     }
 
     /** Variant and kind need the loaded stage, which the services reach only once the object is in the level. */
@@ -110,13 +124,13 @@ public final class MmzSpikes extends MmzObject
         if (objects == null) return;
         if (subtype() == 1) {
             ObjectSpawn child = new ObjectSpawn(x, y, spawn.objectId(), 0xFF, 0, false, 0);
-            objects.addDynamicObject(new MmzSpikes(child, this, -0x18));              // move.b #$E8,oVar39
+            spawnFreeChild(() -> new MmzSpikes(child, this, -0x18));                 // move.b #$E8,oVar39
         } else {
             ObjectSpawn child = new ObjectSpawn(x, y, 0x0A, subtype(), 0, false, 0);
             if ((subtype() & 0xC) == 0) {
-                objects.addDynamicObject(new MmzAttachedSpring(child, this, 0, -0x18));
+                spawnFreeChild(() -> new MmzAttachedSpring(child, this, 0, -0x18));
             } else {
-                objects.addDynamicObject(new CdSpring(child));                         // sideways and diagonal: unattached
+                spawnFreeChild(() -> new CdSpring(child));                              // sideways and diagonal: unattached
             }
         }
     }
@@ -201,14 +215,13 @@ public final class MmzSpikes extends MmzObject
     }
 
     /**
-     * SolidObject, then hurt a player who stands on the top spikes (trap_1.asm:166-198): not during a warp, not
-     * invincible, not already hurt, and with the Y rewound by one frame of speed first, as Sonic 1's spikes do.
+     * The warp gate follows the top contact in loc_20BF64 (objects/r8/trap_1.asm:169-193),
+     * loc_20D382 (objects/r8/trap_2.asm:650-673), and loc_20DEAC (objects/r8/trap_3.asm:592-616).
      */
     private void standOnSpikes(AbstractPlayableSprite sprite) {
         if (!solidObject(Entry.SOLID)) return;                                         // beq: d0 = 0, no top or bottom contact
         if (!stoodOn(sprite)) return;                                                  // btst #3,oFlags(a0)
-        var tt = com.openggf.game.soniccd.timetravel.CdTimeTravel.of(services().gameModule());
-        if ((tt != null && tt.warping()) || sprite.getInvincibleFrames() > 0) return;  // tst.b warping / invincible
+        if (CdTimeTravel.starsActive(services().gameModule()) || sprite.getInvincibleFrames() > 0) return;
         if (sprite.isHurt() || sprite.getDead() || sprite.getInvulnerableFrames() > 0) return;
         NativePositionOps.addYPos16_16(sprite, -(sprite.getYSpeed() << 8));
         boolean hadRings = sprite.getRingCount() > 0;

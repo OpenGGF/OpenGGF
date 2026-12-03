@@ -24,6 +24,7 @@ import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SpawnTrailingZeroIntsRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.ArrayList;
@@ -291,8 +292,13 @@ public class IczSegmentColumnObjectInstance extends AbstractObjectInstance
             if (result == null || !result.pushingNow()) {
                 return;
             }
-            int xSpeed = result.preContact().xSpeed();
-            if (Math.abs(xSpeed) < PUSH_BREAK_SPEED || result.preContact().animationId() != PUSH_ANIMATION_ID) {
+            var contact = result.preContact();
+            int xSpeed = contact.xSpeed();
+            boolean nativeBreak = Math.abs(xSpeed) >= PUSH_BREAK_SPEED && contact.animationId() == PUSH_ANIMATION_ID;
+            // A grounded roll provides the same side impact for a donor without a spin dash.
+            boolean noDashBreak = !SpinDashState.canCharge(player) && xSpeed != 0
+                    && contact.rolling() && !contact.air();
+            if (!nativeBreak && !noDashBreak) {
                 return;
             }
 
@@ -458,9 +464,15 @@ public class IczSegmentColumnObjectInstance extends AbstractObjectInstance
         }
 
         @Override
-        public void update(int vIntRunCount, PlayableEntity player) {
+        protected void beforeDebrisMotion() {
             animateRaw();
-            super.update(vIntRunCount, player);
+        }
+
+        @Override
+        protected boolean usesDeferredRangeRetirement() {
+            // ChildObjDat_8AAEA (sonic3k.asm:188757-188761) selects loc_8A8DC
+            // (sonic3k.asm:188512-188527), which installs AnimateRaw_MoveChkDel and tail-calls Set_IndexedVelocity.
+            return true;
         }
 
         private void animateRaw() {
@@ -489,6 +501,7 @@ public class IczSegmentColumnObjectInstance extends AbstractObjectInstance
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
+            if (isPendingRangeRetirement()) return;
             PatternSpriteRenderer renderer = getRenderer(ART_KEY);
             if (renderer != null) {
                 renderer.drawFrameIndex(mappingFrame, getX(), getY(), false, false);

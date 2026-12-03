@@ -10,7 +10,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.TreeMap;
 
 /**
@@ -147,8 +146,9 @@ public final class KosinskiModuleQueue
             throw new IllegalStateException("KosM physical queue already has a native transfer owner");
         nativeTransfer = java.util.Objects.requireNonNull(transfer, "transfer");
     }
-    private final TreeMap<Integer, Byte> baselineBytes = new TreeMap<>();
-    private final TreeMap<Integer, Byte> appliedBytes = new TreeMap<>();
+    private final DmaJournal baselineBytes = new DmaJournal();
+    private final DmaJournal appliedBytes = new DmaJournal();
+    private List<DmaWriteState> capturedPatternImage = List.of();
     private List<DmaWriteState> pendingRestoreBaseline;
     private List<DmaWriteState> pendingRestoreImage;
 
@@ -360,6 +360,7 @@ public final class KosinskiModuleQueue
         pendingModuleData = null;
         baselineBytes.clear();
         appliedBytes.clear();
+        capturedPatternImage = List.of();
         pendingRestoreBaseline = null;
         pendingRestoreImage = null;
     }
@@ -408,30 +409,23 @@ public final class KosinskiModuleQueue
     }
 
     private void recordAppliedBytes(int destination, byte[] before, byte[] bytes) {
-        for (int index = 0; index < bytes.length; index++) {
-            int address = destination + index;
-            baselineBytes.putIfAbsent(address, before[index]);
-            appliedBytes.put(address, bytes[index]);
-        }
+        baselineBytes.write(destination, before, false);
+        appliedBytes.write(destination, bytes, true);
     }
 
     private boolean applyDma(DmaChunk chunk) {
         if (dmaTarget == null) return true;
         if (!dmaTarget.isAvailable()) return false;
-        if (chunk.data().length == 0) return true;
-        byte[] bytes = chunk.data();
+        byte[] bytes = chunk.data;
+        if (bytes.length == 0) return true;
         byte[] before = dmaTarget.read(chunk.destinationVramBytes(), bytes.length);
         if (before == null || before.length != bytes.length) {
             throw new IllegalStateException("DMA target returned "
                     + (before == null ? "null" : before.length + " bytes")
                     + " for a " + bytes.length + "-byte read");
         }
-        for (int i = 0; i < bytes.length; i++) {
-            int address = chunk.destinationVramBytes() + i;
-            baselineBytes.putIfAbsent(address, before[i]);
-            appliedBytes.put(address, bytes[i]);
-        }
-        dmaTarget.apply(new DmaChunk(chunk.destinationVramBytes(), bytes));
+        recordAppliedBytes(chunk.destinationVramBytes(), before, bytes);
+        dmaTarget.apply(chunk);
         return true;
     }
 
@@ -442,29 +436,44 @@ public final class KosinskiModuleQueue
 
     @Override
     public Snapshot capture() {
-        return new Snapshot(new ArrayList<>(archives), phase, pendingModuleData,
-                writeStates(baselineBytes), capturePatternImage());
+        return new Snapshot(List.copyOf(archives), phase, pendingModuleData,
+                baselineBytes.snapshot(), capturePatternImage());
     }
 
     private List<DmaWriteState> capturePatternImage() {
-        List<DmaWriteState> logicalImage = writeStates(appliedBytes);
         if (pendingRestoreBaseline != null || dmaTarget == null || !dmaTarget.isAvailable()) {
             // An unflushed restore describes the requested logical image, not the
             // stale physical target that may just have become available again.
-            return logicalImage;
+            return appliedBytes.snapshot();
         }
-        List<DmaWriteState> currentImage = new ArrayList<>(logicalImage.size());
-        for (DmaWriteState range : logicalImage) {
-            int length = range.data.length;
-            byte[] current = dmaTarget.read(range.destinationVramBytes(), length);
+        List<DmaRange> ranges = appliedBytes.ranges();
+        List<DmaWriteState> previous = capturedPatternImage;
+        ArrayList<DmaWriteState> changed = ranges.size() == previous.size()
+                ? null : new ArrayList<>(ranges.size());
+        for (int i = 0; i < ranges.size(); i++) {
+            DmaRange range = ranges.get(i);
+            int length = range.length();
+            byte[] current = dmaTarget.read(range.destination(), length);
             if (current == null || current.length != length) {
                 throw new IllegalStateException("DMA target returned "
                         + (current == null ? "null" : current.length + " bytes")
                         + " for a " + length + "-byte snapshot read");
             }
-            currentImage.add(new DmaWriteState(range.destinationVramBytes(), current));
+            DmaWriteState prior = i < previous.size() ? previous.get(i) : null;
+            if (prior == null || prior.destinationVramBytes() != range.destination()
+                    || !Arrays.equals(prior.data, current)) {
+                if (changed == null) {
+                    changed = new ArrayList<>(ranges.size());
+                    changed.addAll(previous.subList(0, i));
+                }
+                // The target may reuse its read buffer. The record takes the
+                // sole defensive copy, and only for a changed range.
+                prior = new DmaWriteState(range.destination(), current);
+            }
+            if (changed != null) changed.add(prior);
         }
-        return currentImage;
+        if (changed != null) capturedPatternImage = List.copyOf(changed);
+        return capturedPatternImage;
     }
 
     @Override
@@ -475,14 +484,15 @@ public final class KosinskiModuleQueue
         pendingModuleData = null;
         baselineBytes.clear();
         appliedBytes.clear();
+        capturedPatternImage = List.of();
         if (snapshot == null) {
             return;
         }
         archives.addAll(snapshot.archives());
         phase = archives.isEmpty() ? Phase.IDLE : snapshot.phase();
         pendingModuleData = snapshot.pendingModuleData();
-        copyStates(snapshot.baselines(), baselineBytes);
-        copyStates(snapshot.appliedWrites(), appliedBytes);
+        baselineBytes.load(snapshot.baselines());
+        appliedBytes.load(snapshot.appliedWrites());
     }
 
     private void restorePatternWrites(Snapshot snapshot) {
@@ -510,11 +520,11 @@ public final class KosinskiModuleQueue
             return;
         }
         if (!dmaTarget.isAvailable()) {
-            pendingRestoreBaseline = List.copyOf(writeStates(baselineBytes));
+            pendingRestoreBaseline = baselineBytes.snapshot();
             pendingRestoreImage = requestedImage;
             return;
         }
-        applyWriteStates(writeStates(baselineBytes));
+        applyWriteStates(baselineBytes.snapshot());
         applyWriteStates(requestedImage);
     }
 
@@ -530,37 +540,103 @@ public final class KosinskiModuleQueue
 
     private void applyWriteStates(List<DmaWriteState> writes) {
         for (DmaWriteState entry : writes)
-            dmaTarget.apply(new DmaChunk(entry.destinationVramBytes(), entry.data()));
+            dmaTarget.apply(new DmaChunk(entry.destinationVramBytes(), entry.data));
     }
 
-    private static List<DmaWriteState> writeStates(TreeMap<Integer, Byte> source) {
-        List<DmaWriteState> result = new ArrayList<>();
-        if (source.isEmpty()) return result;
-        int start = -1, previous = -2;
-        ArrayList<Byte> bytes = new ArrayList<>();
-        for (Map.Entry<Integer, Byte> entry : source.entrySet()) {
-            if (entry.getKey() != previous + 1 && !bytes.isEmpty()) {
-                result.add(new DmaWriteState(start, toArray(bytes)));
-                bytes.clear();
-            }
-            if (bytes.isEmpty()) start = entry.getKey();
-            bytes.add(entry.getValue());
-            previous = entry.getKey();
+    private record DmaRange(int destination, int length) { }
+
+    /**
+     * Owns disjoint primitive byte runs. Adjacent runs stay separate on writes
+     * so appending a DMA does not copy the earlier bytes. Snapshot ranges still
+     * coalesce adjacent runs to preserve the order and shape of target calls.
+     */
+    private static final class DmaJournal {
+        private final TreeMap<Integer, byte[]> runs = new TreeMap<>();
+        private List<DmaRange> ranges = List.of();
+        private List<DmaWriteState> snapshot = List.of();
+
+        void clear() {
+            runs.clear();
+            ranges = List.of();
+            snapshot = List.of();
         }
-        result.add(new DmaWriteState(start, toArray(bytes)));
-        return result;
-    }
 
-    private static byte[] toArray(List<Byte> source) {
-        byte[] result = new byte[source.size()];
-        for (int i = 0; i < result.length; i++) result[i] = source.get(i);
-        return result;
-    }
+        void load(List<DmaWriteState> writes) {
+            for (DmaWriteState write : writes) {
+                write(write.destinationVramBytes(), write.data, true);
+            }
+        }
 
-    private static void copyStates(List<DmaWriteState> source, TreeMap<Integer, Byte> target) {
-        for (DmaWriteState state : source) {
-            byte[] data = state.data();
-            for (int i = 0; i < data.length; i++) target.put(state.destinationVramBytes() + i, data[i]);
+        void write(int destination, byte[] bytes, boolean overwrite) {
+            // Keep the signed address ordering used by the public snapshot,
+            // including externally supplied writes that wrap the int address.
+            int firstLength = (int) Math.min(bytes.length, (long) Integer.MAX_VALUE + 1 - destination);
+            write(destination, bytes, 0, firstLength, overwrite);
+            if (firstLength < bytes.length) {
+                write(Integer.MIN_VALUE, bytes, firstLength, bytes.length - firstLength, overwrite);
+            }
+        }
+
+        private void write(int destination, byte[] bytes, int offset, int length, boolean overwrite) {
+            long end = (long) destination + length;
+            for (long cursor = destination; cursor < end; ) {
+                int address = (int) cursor;
+                var previous = runs.floorEntry(address);
+                int sourceOffset = offset + (address - destination);
+                if (previous != null && cursor < (long) previous.getKey() + previous.getValue().length) {
+                    byte[] run = previous.getValue();
+                    int runOffset = address - previous.getKey();
+                    int count = (int) Math.min(end - cursor, run.length - runOffset);
+                    if (overwrite) {
+                        System.arraycopy(bytes, sourceOffset, run, runOffset, count);
+                        snapshot = null;
+                    }
+                    cursor += count;
+                } else {
+                    Integer next = runs.higherKey(address);
+                    long gapEnd = next == null ? end : Math.min(end, next);
+                    int count = (int) (gapEnd - cursor);
+                    runs.put(address, Arrays.copyOfRange(bytes, sourceOffset, sourceOffset + count));
+                    ranges = null;
+                    snapshot = null;
+                    cursor = gapEnd;
+                }
+            }
+        }
+
+        List<DmaRange> ranges() {
+            if (ranges != null) return ranges;
+            var result = new ArrayList<DmaRange>();
+            int start = runs.firstKey();
+            long end = start;
+            for (var entry : runs.entrySet()) {
+                int address = entry.getKey();
+                if (address != end) {
+                    result.add(new DmaRange(start, Math.toIntExact(end - start)));
+                    start = address;
+                }
+                end = (long) address + entry.getValue().length;
+            }
+            result.add(new DmaRange(start, Math.toIntExact(end - start)));
+            ranges = List.copyOf(result);
+            return ranges;
+        }
+
+        List<DmaWriteState> snapshot() {
+            if (snapshot != null) return snapshot;
+            var result = new ArrayList<DmaWriteState>();
+            var chunks = runs.values().iterator();
+            for (DmaRange range : ranges()) {
+                byte[] bytes = new byte[range.length()];
+                for (int offset = 0; offset < bytes.length; ) {
+                    byte[] chunk = chunks.next();
+                    System.arraycopy(chunk, 0, bytes, offset, chunk.length);
+                    offset += chunk.length;
+                }
+                result.add(new DmaWriteState(range.destination(), bytes));
+            }
+            snapshot = List.copyOf(result);
+            return snapshot;
         }
     }
 }

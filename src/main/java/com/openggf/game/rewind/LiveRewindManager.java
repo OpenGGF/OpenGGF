@@ -44,21 +44,78 @@ public final class LiveRewindManager {
     private final LiveRewindBudget budget = new LiveRewindBudget();
     private int emptyFeedbackFrames;
     private boolean rewindKeyWasHeld;
+    // Refill and pulse presentation. Like the allowance, it stays outside the rewind registry, so
+    // history replay can neither restore nor re-trigger it.
+    private int refillFromFrames;
+    private int refillFrame = -1;
+    private boolean refillShownThisFrame;
+    private int pulseFrame = -1;
+    private int heldPulseFrames;
+    private GameMode refillMode;
 
-    /** Read-only presentation model; allowance never participates in rewind snapshots. */
+    /**
+     * Read-only presentation model; allowance never participates in rewind snapshots.
+     * {@code refillFrame} counts frames into a refill's presentation (-1 when none) that started
+     * from {@code refillFromFrames}; {@code pulseFrame} counts frames of a held unlimited rewind,
+     * or frames into the one-second empty notice of a drained allowance (-1 when neither).
+     */
     public record BudgetHudState(boolean visible, boolean unlimited, int remainingFrames,
-                                 int maximumFrames, boolean empty, int framesPerSecond) {
+                                 int maximumFrames, boolean empty, int framesPerSecond,
+                                 int refillFromFrames, int refillFrame, int pulseFrame) {
         public BudgetHudState(boolean visible, boolean unlimited, int remainingFrames, int maximumFrames, boolean empty) {
             this(visible, unlimited, remainingFrames, maximumFrames, empty, 60);
+        }
+
+        public BudgetHudState(boolean visible, boolean unlimited, int remainingFrames, int maximumFrames,
+                              boolean empty, int framesPerSecond) {
+            this(visible, unlimited, remainingFrames, maximumFrames, empty, framesPerSecond, -1, -1, -1);
         }
     }
 
     private int framesPerSecond() { return com.openggf.configuration.FrameRateResolver.simulation(config); }
 
     public BudgetHudState budgetHudState() {
-        boolean visible = keyEnabled() && !scriptedRewinding && (rewinding || emptyFeedbackFrames > 0);
+        boolean refilling = refillFrame >= 0 && refillShownThisFrame;
+        boolean visible = keyEnabled() && !scriptedRewinding && (rewinding || emptyFeedbackFrames > 0 || refilling);
         return new BudgetHudState(visible, budget.unlimited(), budget.remainingFrames(),
-                budget.maximumFrames(), budget.empty(), framesPerSecond());
+                budget.maximumFrames(), budget.empty(), framesPerSecond(),
+                refilling ? refillFromFrames : -1, refilling ? refillFrame : -1, hudPulseFrame());
+    }
+
+    private int hudPulseFrame() {
+        if (budget.empty() && emptyFeedbackFrames > 0) {
+            return Math.max(0, framesPerSecond() - emptyFeedbackFrames);
+        }
+        return rewinding ? pulseFrame : -1;
+    }
+
+    /** Starts the refill presentation when the budget just restored visible spent time. */
+    private void collectRefill() {
+        int from = budget.takeRefillFrom();
+        if (from < 0 || !keyEnabled() || budget.unlimited()) return;
+        refillFromFrames = from;
+        refillFrame = 0;
+        refillShownThisFrame = false;
+        emptyFeedbackFrames = 0;
+    }
+
+    private boolean refillStarted() {
+        return refillFrame > 0 || refillFrame == 0 && refillShownThisFrame;
+    }
+
+    private void cancelRefill() {
+        budget.takeRefillFrom();
+        refillFrame = -1;
+        refillShownThisFrame = false;
+    }
+
+    /** Advances a shown refill one frame, ending it after its fill and hold. */
+    private void advanceRefill() {
+        if (refillFrame >= 0 && refillShownThisFrame
+                && ++refillFrame >= LiveRewindHudOverlay.refillAnimationFrames(framesPerSecond())) {
+            refillFrame = -1;
+        }
+        refillShownThisFrame = false;
     }
 
     private void refreshBudgetConfiguration() {
@@ -77,6 +134,11 @@ public final class LiveRewindManager {
         // Visit boundaries outlive history installations and must be observed
         // even when a stage's rewind toggle is disabled or its owner is gone.
         budget.enterMode(mode, identity);
+        // The refill belongs to the pool it filled: entering or leaving a stage visit ends it.
+        // A title card or other transient mode keeps it pending until gameplay resumes.
+        GameMode pool = mode == GameMode.BONUS_STAGE || mode == GameMode.SPECIAL_STAGE ? mode : GameMode.LEVEL;
+        if (pool != refillMode || budget.unlimited() || !keyEnabled()) cancelRefill();
+        refillMode = pool;
         if (!ready || !keyEnabled()) return;
         if (mode == GameMode.LEVEL) {
             var level = boundOwner.getLevelManager();
@@ -85,6 +147,7 @@ public final class LiveRewindManager {
             budget.observeMain(boundOwner.getWorldSession(), module == null ? "" : module.getGameCode(),
                     level.getCurrentZone(), level.getCurrentAct(),
                     checkpoint == null ? -1 : checkpoint.getStarPostActivationMark());
+            collectRefill();
         }
     }
 
@@ -92,6 +155,8 @@ public final class LiveRewindManager {
     private StepperKind installedStepperKind;
     private LiveRewindInputSource inputSource;
     private RewindController rewindController;
+    // Only a new history or an explicit boundary reset can replace its floor.
+    private boolean awaitingSafeFloor;
     private RewindSpeedController speedController = RewindSpeedController.disabled();
     private InputHandler activeInputHandler;
     private boolean rewinding;
@@ -116,7 +181,7 @@ public final class LiveRewindManager {
     /** Lifecycle facts from the host binding boundary; parking preserves the installed history. */
     public void bindOwner(GameplayModeContext owner, boolean parked, GameMode mode) {
         this.parked = parked;
-        this.boundOwner = parked && owner == null ? installedGameplayMode : owner;
+        boundOwner = parked && owner == null ? installedGameplayMode : owner;
         this.boundMode = Objects.requireNonNull(mode, "mode");
         if (rewindController != null && rewindController.isApplyingHistory()) return;
         observeBudgetContext();
@@ -238,6 +303,10 @@ public final class LiveRewindManager {
      */
     public boolean handleRealtimeRewindInput(GameMode mode, boolean rewindBlocked, InputHandler input) {
         if (emptyFeedbackFrames > 0) emptyFeedbackFrames--;
+        // A refill holds still and hidden through blocked frames (a respawn's fade or title
+        // card) and plays once gameplay may rewind again.
+        advanceRefill();
+        pulseFrame = -1;
         observeBudgetContext();
         reconcileBinding();
         drainBoundaries();
@@ -255,6 +324,7 @@ public final class LiveRewindManager {
         if (releasePending) {
             return retryPendingRelease();
         }
+        refillShownThisFrame = refillFrame >= 0;
         activeInputHandler = input;
         // A module's scripted rewind runs the held-key presentation at its own pace.
         boolean scripted = script != null && script.requested();
@@ -262,6 +332,11 @@ public final class LiveRewindManager {
         boolean held = keyEnabled() && input.isKeyDown(rewindKey);
         boolean pressed = held && !rewindKeyWasHeld;
         rewindKeyWasHeld = held;
+        // Rewinding takes the plate over; a restored allowance is not replayed afterwards.
+        if (held || scripted) cancelRefill();
+        // Pulse frames come from the previous held frame's count; the key going up stops it.
+        if (held && !scripted && budget.unlimited()) pulseFrame = heldPulseFrames++;
+        else heldPulseFrames = 0;
         if (!scripted && budget.empty()) {
             if (pressed) emptyFeedbackFrames = framesPerSecond();
             if (rewinding) {
@@ -273,6 +348,8 @@ public final class LiveRewindManager {
             return false;
         }
         if (scripted || held) {
+            // Let the first safe forward frame replace the entry snapshot.
+            if (awaitingSafeFloor) return false;
             if (!rewinding) {
                 audio.beginReverseAudioPresentation();
                 beginReverseFadePresentation();
@@ -436,7 +513,9 @@ public final class LiveRewindManager {
         RewindContext context = rewindContextForPublicEntry(mode);
         if (!context.supported() || nonRewindableTransitionPending || input == null
                 || !enabled(scriptedRewind(context))) {
-            clear();
+            if (clear() && executedOwner.getRewindController() == null) {
+                executedOwner.hardwareTiming().retireClaimsWithoutHistory();
+            }
             return;
         }
         if (rewinding) {
@@ -463,6 +542,13 @@ public final class LiveRewindManager {
                         && executedBonusProvider != executedOwner.getActiveBonusStageProvider())
                     || (mode == GameMode.SPECIAL_STAGE
                         && executedProvider != executedOwner.getRegisteredSpecialStageProvider())) return;
+            if (awaitingSafeFloor && !installedFade.hasPendingCompletion()) {
+                // Keep the completed floor's pad state for the next frame's edge detection.
+                recordedInputs.resetToFrameZero(capturedInput, pacing);
+                resetControllerToFrameZero(controller);
+                awaitingSafeFloor = false;
+                return;
+            }
             recordedInputs.discardAfter(controller.currentFrame());
             recordedInputs.appendFrame(capturedInput, pacing);
             if (controller.recordExternalStep()) pruneOldHistory();
@@ -485,11 +571,20 @@ public final class LiveRewindManager {
         if (boundary == RewindBoundary.LIFE_LOSS_RESPAWN) {
             observeBudgetContext();
             if (keyEnabled()) {
-                boolean refill = config.getBoolean(SonicConfiguration.REWIND_REFILL_ON_LIFE_LOSS);
-                budget.lifeLost(refill);
-                if (refill) emptyFeedbackFrames = 0;
+                // Scope Never ignores the life-loss refill setting; the budget reports what it did.
+                if (budget.lifeLost(config.getBoolean(SonicConfiguration.REWIND_REFILL_ON_LIFE_LOSS)))
+                    emptyFeedbackFrames = 0;
+                collectRefill();
             }
             return;
+        }
+        // A level load or a non-rewindable mode ends a refill already on screen. A life-loss
+        // refill is marked inside the death reload, before that reload's own title card and
+        // level-load reports, and has not been shown yet: it waits and appears once the player
+        // can move again.
+        if ((boundary == RewindBoundary.LEVEL_LOAD || boundary == RewindBoundary.MODE_EXIT_TO_NON_REWINDABLE)
+                && refillStarted()) {
+            cancelRefill();
         }
         if (releasePending) {
             if (!retireAfterRelease && boundary == pendingReleaseBoundary) retryPendingRelease();
@@ -544,6 +639,9 @@ public final class LiveRewindManager {
         budget.startNewRun();
         emptyFeedbackFrames = 0;
         rewindKeyWasHeld = false;
+        cancelRefill();
+        heldPulseFrames = 0;
+        pulseFrame = -1;
     }
 
     /** A drained/disabled held key must not bypass ordinary gameplay pacing. */
@@ -626,6 +724,7 @@ public final class LiveRewindManager {
         installedSpecialProvider = requiredKind == StepperKind.SPECIAL_STAGE
                 ? gameplayMode.getRegisteredSpecialStageProvider() : null;
         installedFade = gameplayMode.getFadeManager();
+        awaitingSafeFloor = rewindController.hasUnrestorableFadeFloor();
         installationIdentity = new Object();
         Object identity = installationIdentity;
         rewindController.setReplayAdmission(() -> replayAdmitted(identity));
@@ -668,13 +767,17 @@ public final class LiveRewindManager {
                         && special != owner.getRegisteredSpecialStageProvider())
                     || bonus != owner.getActiveBonusStageProvider()) return;
             inputSource.resetToFrameZero();
-            controller.resetToFrameZero();
-            // A fresh logical floor also retires PCM from the outgoing level;
-            // held rewind must not drain audio older than that floor.
-            controller.clearPcmHistory();
+            resetControllerToFrameZero(controller);
+            awaitingSafeFloor = controller.hasUnrestorableFadeFloor();
             rewinding = false;
             effectEnvelope.reset();
         });
+    }
+
+    private static void resetControllerToFrameZero(RewindController controller) {
+        controller.resetToFrameZero();
+        // Held rewind must not drain audio older than the gameplay floor.
+        controller.clearPcmHistory();
     }
 
     private void handleSeamlessLevelTransitionBoundary(RewindContext context) {
@@ -694,6 +797,7 @@ public final class LiveRewindManager {
         int frame = rewindController.currentFrame();
         inputSource.retainOnlyFrame(frame);
         rewindController.resetBufferAtCurrentFrame();
+        awaitingSafeFloor = rewindController.hasUnrestorableFadeFloor();
         rewinding = false;
         effectEnvelope.reset();
     }
@@ -947,6 +1051,7 @@ public final class LiveRewindManager {
         deferredBoundaries.clear();
         inputSource = null;
         rewindController = null;
+        awaitingSafeFloor = false;
         activeInputHandler = null;
         speedController.reset();
         speedController = RewindSpeedController.disabled();
@@ -957,6 +1062,8 @@ public final class LiveRewindManager {
         pendingReleaseBoundary = null;
         emptyFeedbackFrames = 0;
         rewindKeyWasHeld = false;
+        heldPulseFrames = 0;
+        pulseFrame = -1;
         effectEnvelope.reset();
         return true;
     }

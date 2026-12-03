@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.LevelDebugPlacement;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.BoxObjectInstance;
 
@@ -19,6 +20,7 @@ import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.sprites.animation.SpriteAnimationProfile;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.sprites.playable.SidekickCpuController;
 
 import java.util.ArrayList;
@@ -116,6 +118,8 @@ public class ForcedSpinObjectInstance extends BoxObjectInstance implements Rewin
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        // Obj84_MainX (s2.asm:46829-46832), Obj84_MainY (s2.asm:46906-46909).
+        if (LevelDebugPlacement.blocksObjectInteractions(tryServices())) return;
         AbstractPlayableSprite player = resolveMain(playerEntity);
         if (player == null) {
             return;
@@ -442,6 +446,14 @@ public class ForcedSpinObjectInstance extends BoxObjectInstance implements Rewin
         SpriteAnimationProfile profile = player.getAnimationProfile();
         if (profile instanceof ScriptedVelocityAnimationProfile velocityProfile) {
             int rollId = velocityProfile.getRollAnimId();
+            // loc_212C4 (docs/kis2disasm/s2.asm:50119-50123) writes Roll on a
+            // glide too. Publish it through the ordinary animator while retaining
+            // the native double_jump_flag for the next player's status dispatch.
+            if (player.getSecondaryAbility() == SecondaryAbility.GLIDE
+                    && player.getDoubleJumpFlag() != 0) {
+                player.setForcedAnimationId(-1);
+                player.setAbilityMappingFrameControl(false);
+            }
             player.setAnimationId(rollId);
             player.setAnimationFrameIndex(0);
             player.setAnimationTick(0);

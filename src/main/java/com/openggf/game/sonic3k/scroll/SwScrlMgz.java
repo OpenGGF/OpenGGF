@@ -24,10 +24,7 @@ public class SwScrlMgz extends AbstractZoneScrollHandler
         implements com.openggf.level.scroll.ScrollProjectionSource,
         com.openggf.level.scroll.ScrollOutputRebuilder,
         com.openggf.game.internal.ExplicitForegroundVerticalScroll {
-    private static final int BG_RISE_SONIC_STATE = 8;
     private static final int BG_RISE_AFTER_MOVE_STATE = 0xC;
-    private static final int MGZ2_SONIC_RISE_Y_BASE = 0x8F0;
-    private static final int MGZ2_SONIC_RISE_X_BASE = 0x3200;
     private static final int MGZ2_AFTER_MOVE_Y_BASE = 0x500;
     private short vscrollFactorFG;
     private int lastBgCameraX = Integer.MIN_VALUE;
@@ -103,7 +100,6 @@ public class SwScrlMgz extends AbstractZoneScrollHandler
             cameraY = state.cameraY();
         }
         int bgRiseRoutine = state.riseRoutine();
-        int bgRiseOffset = state.riseOffset();
         int bossBgScrollOffset = state.bossOffset();
         int cloud = state.cloudPhase();
         screenShakeOffset = state.shakeOffset();
@@ -123,15 +119,14 @@ public class SwScrlMgz extends AbstractZoneScrollHandler
                     MGZ1_BG_DEFORM,
                     0,
                     NEGATE_WORD);
-        } else if (bgRiseRoutine == BG_RISE_SONIC_STATE) {
-            // State 8 (Sonic rise): MGZ2_BGDeform still runs the cloud/scatter
-            // parallax builder, but it seeds the final deform slot with the
-            // 1:1 terrain lock value (Camera_X_pos_BG_copy = cameraX - $3200).
+        } else if (state.hasRisingTerrain()) {
+            // MGZ2_BGDeform still runs the cloud/scatter parallax builder,
+            // but it seeds the final deform slot with the route's terrain lock.
             // That keeps the clouds drifting while the terrain band scrolls
             // 1:1 with the lift.
             int parallaxCameraX = (bossBgScrollOffset == Integer.MIN_VALUE ? cameraX : bossBgScrollOffset);
-            int bgY = ((short) cameraY) - MGZ2_SONIC_RISE_Y_BASE + bgRiseOffset;
-            int bgScrollBaseX = ((short) cameraX) - MGZ2_SONIC_RISE_X_BASE;
+            int bgY = state.risingTerrainY(cameraY);
+            int bgScrollBaseX = state.risingTerrainX(cameraX);
             // Expose to dual-path collision so probes at world X≈$3800
             // translate into the BG layout's populated 0..23 range.
             lastBgCameraX = bgScrollBaseX;
@@ -281,7 +276,7 @@ public class SwScrlMgz extends AbstractZoneScrollHandler
     public com.openggf.level.scroll.ScrollProjectionPhase captureProjection(
             com.openggf.level.scroll.ScrollProjectionContext context) {
         var state = composedPublication != null ? composedPublication : currentPublication();
-        int rise = state.riseRoutine(), riseY = state.riseOffset(), parallaxOverride = state.bossOffset();
+        int rise = state.riseRoutine(), parallaxOverride = state.bossOffset();
         int shake = state.shakeOffset();
         int cloud = state.cloudPhase();
         return view -> {
@@ -305,9 +300,9 @@ public class SwScrlMgz extends AbstractZoneScrollHandler
                         parallaxOverride == Integer.MIN_VALUE
                                 ? view.cameraX()
                                 : parallaxOverride + view.cameraX() - context.cameraX();
-                if (rise == BG_RISE_SONIC_STATE) {
-                    bgX = ((short) view.cameraX()) - MGZ2_SONIC_RISE_X_BASE;
-                    bgY = ((short) view.cameraY()) - MGZ2_SONIC_RISE_Y_BASE + riseY;
+                if (state.hasRisingTerrain()) {
+                    bgX = state.risingTerrainX(view.cameraX());
+                    bgY = state.risingTerrainY(view.cameraY());
                 } else {
                     bgX = 0;
                     bgY =
@@ -318,7 +313,7 @@ public class SwScrlMgz extends AbstractZoneScrollHandler
                 }
                 composeMgz2Table(
                         sourceX, cloud, scratch.mgz2HScrollTable, scratch.mgz2ScatterSource);
-                if (rise == BG_RISE_SONIC_STATE) scratch.mgz2HScrollTable.set(27, (short) bgX);
+                if (state.hasRisingTerrain()) scratch.mgz2HScrollTable.set(27, (short) bgX);
                 DeformationPlan.applyTableBands(
                         scratch.composer,
                         bgY,

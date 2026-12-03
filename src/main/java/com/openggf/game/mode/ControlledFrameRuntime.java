@@ -31,6 +31,17 @@ public final class ControlledFrameRuntime {
         return context != null && context.isGameplayRuntimeReady()
                 && context.controlledPresentation().activeFor(context);
     }
+
+    /** Services only already requested native presentation work, without driving gameplay. */
+    public static boolean stepPendingLevelPresentation(GameplayModeContext context, InputHandler input) {
+        var sprites = context.getSpriteManager();
+        return context.controlledPresentation().service(context,
+                () -> sprites.publishHeldInputForLevelEvents(input), () -> sprites.update(input));
+    }
+    /** {@link #stepPendingLevelPresentation(GameplayModeContext, InputHandler)} with no buttons held. */
+    public static boolean stepPendingLevelPresentation(GameplayModeContext context) {
+        return stepPendingLevelPresentation(context, new InputHandler());
+    }
     public static boolean prepareSetup(GameplayModeContext context) {
         if (context.controlledPresentation().hasPendingWork(context)) return false;
         return LevelFrameStep.admit(LevelFrameContext.from(context), context.getLevelManager(), false).result()
@@ -56,12 +67,13 @@ public final class ControlledFrameRuntime {
             boolean transition = serviceLevelTransition(context);
             boolean presenting = !transition && presentation.service(context);
             if (transition || presenting) advance = false;
+            LevelFrameResult result = LevelFrameResult.HELD;
             if (advance) {
                 LogicalInputSnapshot nativeInput = disposition == GameplayFrameDisposition.ADVANCE_NATIVE_INPUT
                         ? snapshot : java.util.Objects.requireNonNull(controller.nativeInput(course), "native input");
                 beforeGameplay.run();
                 EngineTiming.vIntRunCounter(EngineServices.current()).serviceRepresentedVBlank();
-                context.plcFrameLifecycle().runLogicalIteration(frame -> { }, context.getFadeManager()::update,
+                result = context.plcFrameLifecycle().runLogicalIteration(frame -> { }, context.getFadeManager()::update,
                         frame -> {
                             var frameContext = LevelFrameContext.from(context);
                             LevelFrameStep.updateTimers(frameContext);
@@ -72,10 +84,11 @@ public final class ControlledFrameRuntime {
                                         () -> context.getSpriteManager().update(input), LevelFrameStep.DIRECT_WRAPPER);
                             });
                         });
+            } else if (!transition && !presenting) {
+                serviceHeldLevelEntry(context);
             }
-            if (!advance && !transition && !presenting) serviceHeldLevelEntry(context);
-            controller.afterTick(course, advance);
-            return advance ? LevelFrameResult.GAMEPLAY_FRAME : LevelFrameResult.HELD;
+            controller.afterTick(course, result == LevelFrameResult.GAMEPLAY_FRAME);
+            return result;
         } catch (RuntimeException | Error failure) {
             try { context.directedPlayerLease().abort(); }
             catch (RuntimeException | Error cleanupFailure) {
@@ -172,6 +185,10 @@ public final class ControlledFrameRuntime {
 
         /** A presentation row is held even when it completes assembly; input belongs to the next row. */
         private boolean service(GameplayModeContext context) {
+            return service(context, () -> { }, context.getSpriteManager()::updateWithoutInput);
+        }
+
+        private boolean service(GameplayModeContext context, Runnable publishInput, Runnable updatePlayers) {
             if (!hasPendingWork(context)) return false;
             EngineTiming.vIntRunCounter(EngineServices.current()).serviceRepresentedVBlank();
             context.plcFrameLifecycle().runLogicalIteration(frame -> {
@@ -218,9 +235,7 @@ public final class ControlledFrameRuntime {
                 NativeTitleCardIteration.run(title, frame, context, level,
                         context.getSpriteManager(), context.getCamera(), () -> { }, () -> { },
                         phase -> { if (frame.isOwnedBy(phase)) frame.prepareAfterLoop(phase); },
-                        LevelFrameStep.DIRECT_WRAPPER, () -> { },
-                        () -> context.getSpriteManager().updateWithoutInput(),
-                        () -> context.getSpriteManager().updateWithoutInput(), prelude -> {
+                        LevelFrameStep.DIRECT_WRAPPER, publishInput, updatePlayers, updatePlayers, prelude -> {
                             level.completeInitialTitleCardPresentation();
                             lockControls(context, false);
                             if (!level.hasPendingFreshLevelTransitionBoundary()) {

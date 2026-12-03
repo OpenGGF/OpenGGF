@@ -21,6 +21,7 @@ import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.game.sonic3k.objects.HCZ2WallObjectInstance;
 import com.openggf.game.sonic3k.objects.HczTransitionBubbleInstance;
+import com.openggf.level.LevelReloadPreparationAccess;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
 import com.openggf.level.SeamlessLevelTransitionRequest;
@@ -432,7 +433,11 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
      * port, not a synthetic cutscene.
      */
     public void startPostTransitionCutscene() {
-        module().getTitleCardProvider().releaseInLevelPlayerControlLockOwnership();
+        publishPostTransitionMaxYTarget();
+        startPostTransitionCarriers();
+    }
+
+    public void publishPostTransitionMaxYTarget() {
         Level currentLevel = levelManager().getCurrentLevel();
         if (currentLevel != null) {
             // Change_Act2Sizes writes HCZ2's LevelSizes yend to
@@ -440,6 +445,10 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
             // boundary locked for the retained carrier sequence.
             camera().setMaxYTarget((short) currentLevel.getMaxY());
         }
+    }
+
+    public void startPostTransitionCarriers() {
+        module().getTitleCardProvider().releaseInLevelPlayerControlLockOwnership();
         List<AbstractPlayableSprite> participants = nativeCarrierParticipants();
         if (!participants.isEmpty()) {
             carrierP1Active = captureCarrier(participants.get(0), true);
@@ -528,6 +537,9 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
             carrierP2BoundsYOffset = boundsYOffset;
         }
         player.setControlLocked(false);
+        if (!p1 && player.getCpuController() != null) {
+            player.getCpuController().setController2SignedLocked(false);
+        }
         ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(player);
         player.setAir(true);
         player.setRolling(false);
@@ -802,6 +814,8 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
                         throw new IllegalStateException(
                                 "Unable to queue HCZ2 transition resources", e);
                     }
+                    LevelReloadPreparationAccess.prepareResidentActTransition(levelManager(),
+                            Sonic3kZoneIds.ZONE_HCZ, 1, null, false);
                     LOG.info("HCZ1 BG: Events_fg_5 detected, advancing to transition stage");
                 }
                 // Normal scrolling handled by SwScrlHcz

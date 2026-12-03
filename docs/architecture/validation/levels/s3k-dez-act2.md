@@ -78,6 +78,7 @@ does not withdraw the independent authored cold completion evidence below.
 | PRESENT: `AnPal_DEZ2` channels B and C | Act 2 enters at the `AnPal_DEZ2` label, so channel A (line 4) does **not** run: B `AnPal_PalDEZ12_1` ($3444) → line 3 colours 13-14, C `AnPal_PalDEZ12_2` ($3474) → line 3 colours 8-12 | 320 | `TestS3kDezPaletteCycling`, including a 200-pass check that line 4 never moves | implemented | pass, `4e7655bf9` | Native comparison open |
 | PRESENT: `AniPLC_DEZ` 8 scripts | Same table as act 1 ($28AEE) | 320 | `TestS3kDezAnimatedTiles` | implemented | pass, `4e7655bf9` | Native comparison open |
 | EVENT: `DEZ2_ScreenEvent` stage 0 chunks | `movea.w $38(a3),a1; addq.w #1,a1` = FG layout row 14, columns 1-3 = `$D7,$DC,$D7`; reachable only after the seamless change | 320 | `TestS3kDezScreenEvents` | implemented | pass, `4e7655bf9`, with the routine driven back to 0 | Not cold-reachable until the seamless change lands (slice 7) |
+| EVENT: transport camera bottom bound before Tails moves | `Do_ResizeEvents` (sonic3k.asm:38806-38835) eases the camera word. `loc_14F30` (sonic3k.asm:28463-28473) reads it for the next Tails dispatch. | 320 | `TestDezMinibossTransport` | implemented | The focused witness sees the eased word, and the Sonic + Tails segment reaches the native death bounce at f19519 and the subsequent despawn. | Later strict differences remain. |
 | EVENT: `DEZ2_ScreenEvent` stage 1 chunk | `movea.w $18(a3),a1; move.b #$BC,$6B(a1)` = FG layout row 6, column `$6B` | 320 | `TestS3kDezScreenEvents` | implemented | pass, `4e7655bf9` | Production trigger is the end boss (slice 8) |
 | EVENT: `DEZ2_BackgroundEvent` bottom-up redraw | stages 0-1 `Draw_PlaneVertBottomUp` (`loc_59532`/`loc_59556`) | — | — | missing | unrun | Slice 7 |
 | PLACEMENT: 494 act 2 objects | [inventory](../../research/s3k-zones/dez-object-inventory.md) | — | `TestS3kDezPlacementCensus` | 494 concrete / 0 placeholders | pass | Slices 3-5 |
@@ -151,6 +152,7 @@ both sine directions and preserved fraction-word curve centres are implemented.
 first circle's exact position/fraction/velocity writes, allocation exhaustion,
 P2 versus extra followers, ring-animation termination and actual Act-1 entry
 at 320/800 with countdown, transport graph recreation, release and exit replay.
+`TestCdGameDonation` checks CD donor pose selection in the shared capture routine.
 The S3KL MGZ trigger-platform alias retains its own implementation and checks.
 At that checkpoint placement counts were 364/365 and 493/494. Both bosses are now registered: 365/365 and 494/494; this census does not certify either act.
 Native per-mode cadence, all seven cold entries, Act-2 positioned traversal,

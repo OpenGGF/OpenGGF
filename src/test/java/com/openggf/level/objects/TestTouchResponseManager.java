@@ -7,11 +7,18 @@ import org.junit.jupiter.api.Test;
 import com.openggf.graphics.GLCommand;
 import org.mockito.Mockito;
 import com.openggf.game.DamageCause;
+import com.openggf.game.ShieldType;
+import com.openggf.game.sonic3k.objects.CnzMinibossSparkInstance;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import com.openggf.game.rules.GameRules;
-import com.openggf.game.rules.GameRules;
+import com.openggf.game.sonic2.objects.bosses.Sonic2MCZBossInstance;
+import com.openggf.game.sonic3k.objects.AizEndBossInstance;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.Knuckles;
+import com.openggf.sprites.playable.Sonic;
+import com.openggf.sprites.playable.Tails;
 import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.game.PlayableEntity;
 import com.openggf.debug.DebugOverlayManager;
@@ -233,6 +240,22 @@ public class TestTouchResponseManager {
         objectManager.update(0, player, List.of(), 1);
 
         assertFalse(obj.wasTouched, "Should not overlap when object is far above");
+    }
+
+    @Test
+    void topEdgeWrapUsesWordBorrowBeforeCheckingOverlap() {
+        when(player.getCentreY()).thenReturn((short) 9);
+        when(player.getYRadius()).thenReturn((short) 14);
+        setupTableSize(6, 16, 16);
+        var enemy = new MockTouchObject(160, 27, 6);
+        objectManager.addDynamicObject(enemy);
+
+        objectManager.update(0, player, List.of(), 1);
+        assertFalse(enemy.wasTouched);
+
+        when(player.getCentreY()).thenReturn((short) 12);
+        objectManager.update(0, player, List.of(), 2);
+        assertTrue(enemy.wasTouched);
     }
 
     @Test
@@ -598,16 +621,73 @@ public class TestTouchResponseManager {
         assertFalse(boss.wasAttacked);
     }
 
-    @Test
-    void s3kBossReboundKeepsActiveGlide() {
-        Knuckles knuckles = mockKnucklesTouchPlayer(GameRules.SONIC_3K);
-        when(knuckles.getDoubleJumpFlag()).thenReturn(1);
-        MockAttackableEnemy boss = new MockAttackableEnemy(160, 112, 0xC8);
-        setupTableSize(8, 16, 16);
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {1, 6})
+    void s3kAizEndBossReboundEndsActiveGlide(int hitCount) throws ReflectiveOperationException {
+        var knuckles = spy(new Knuckles("knuckles", (short) 150, (short) 93));
+        doReturn(GameRules.SONIC_3K).when(knuckles).getGameRules();
+        knuckles.setCentreX((short) 160);
+        knuckles.setCentreY((short) 112);
+        knuckles.setAir(true);
+        knuckles.applyCustomRadii(10, 10);
+        knuckles.setDoubleJumpFlag(1);
+        knuckles.setAnimationId(0x20);
+        knuckles.setXSpeed((short) 1124);
+        knuckles.setYSpeed((short) 96);
+        knuckles.setGSpeed((short) 512);
+
+        var boss = ObjectConstructionContext.construct(objectManager.services(), () ->
+                spy(new AizEndBossInstance(new ObjectSpawn(160, 112, 0x92, 0, 0, false, 0))));
+        var collisionEnabled = AizEndBossInstance.class.getDeclaredField("collisionEnabled");
+        collisionEnabled.setAccessible(true);
+        collisionEnabled.setBoolean(boss, true);
+        boss.getState().hitCount = hitCount;
+        // Use the boss's real touch publication and attack callback in isolation.
+        doNothing().when(boss).update(anyInt(), any());
+        setupTableSize(0x16, 16, 16);
         objectManager.addDynamicObject(boss);
         objectManager.update(0, knuckles, List.of(), 1);
+
+        verify(boss).onPlayerAttack(eq(knuckles), any());
+        assertEquals(hitCount - 1, boss.getCollisionProperty());
+        assertEquals(2, knuckles.getDoubleJumpFlag());
+        assertEquals(0x21, knuckles.getAnimationId());
+        assertEquals(0x21, knuckles.getForcedAnimationId());
+        assertEquals(com.openggf.physics.Direction.RIGHT, knuckles.getDirection());
+        assertEquals(9, knuckles.getXRadius());
+        assertEquals(19, knuckles.getYRadius());
+        assertEquals(160, knuckles.getCentreX());
+        assertEquals(112, knuckles.getCentreY());
+        assertTrue(knuckles.getAir());
+        assertEquals(-1124, knuckles.getXSpeed());
+        assertEquals(-96, knuckles.getYSpeed());
+        assertEquals(-512, knuckles.getGSpeed());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void s3kBossReboundPreservesSonicAndTailsAbilityState(boolean tails) {
+        AbstractPlayableSprite attacker = tails ? mock(Tails.class) : mock(Sonic.class);
+        when(attacker.getCentreX()).thenReturn((short) 160);
+        when(attacker.getCentreY()).thenReturn((short) 112);
+        when(attacker.getYRadius()).thenReturn((short) 20);
+        when(attacker.getGameRules()).thenReturn(GameRules.SONIC_3K);
+        when(attacker.getAnimationId()).thenReturn(2);
+        when(attacker.getRolling()).thenReturn(true);
+        when(attacker.getDoubleJumpFlag()).thenReturn(1);
+        when(attacker.getXSpeed()).thenReturn((short) 512);
+        MockAttackableEnemy boss = new MockAttackableEnemy(160, 112, 0x16) {
+            @Override public int getCollisionProperty() { return 8; }
+        };
+        setupTableSize(0x16, 16, 16);
+        objectManager.addDynamicObject(boss);
+        objectManager.update(0, attacker, List.of(), 1);
+
         assertTrue(boss.wasAttacked);
-        verify(knuckles, never()).setDoubleJumpFlag(anyInt());
+        verify(attacker).setXSpeed((short) -512);
+        verify(attacker, never()).setDoubleJumpFlag(anyInt());
+        verify(attacker, never()).setAnimationId(anyInt());
+        verify(attacker, never()).restoreDefaultRadii();
     }
 
     @org.junit.jupiter.params.ParameterizedTest
@@ -1071,6 +1151,37 @@ public class TestTouchResponseManager {
         verify(player).applyHurtOrDeath(anyInt(), eq(DamageCause.FIRE), anyBoolean());
     }
 
+    @ParameterizedTest
+    @EnumSource(value = ShieldType.class, names = {"BASIC", "FIRE", "LIGHTNING"})
+    void cnzCoilSparkChecksLightningShieldBeforeHurt(ShieldType shield) {
+        CnzMinibossSparkInstance spark = new CnzMinibossSparkInstance(
+                new ObjectSpawn(160, 112, 0, 0, 0, false, 0));
+        when(player.hasShield()).thenReturn(true);
+        when(player.getShieldType()).thenReturn(shield);
+        setupTableSize(0x12, 16, 16);
+        spark.update(0, player);
+        objectManager.addDynamicObject(spark);
+
+        objectManager.update(0, player, List.of(), 1);
+
+        // Obj_CNZMinibossSparks sets bit 5 (sonic3k.asm:145393-145399).
+        // Touch_ChkHurt returns before damage on the matching shield bit.
+        verify(player, times(shield == ShieldType.LIGHTNING ? 0 : 1))
+                .applyHurtOrDeath(160, DamageCause.NORMAL, false);
+    }
+
+    @Test
+    void lightningShieldStillTakesHurtFromUnflaggedObjects() {
+        when(player.hasShield()).thenReturn(true);
+        when(player.getShieldType()).thenReturn(ShieldType.LIGHTNING);
+        setupTableSize(8, 16, 16);
+        objectManager.addDynamicObject(new MockShieldTouchObject(160, 112, 0x88, 0));
+
+        objectManager.update(0, player, List.of(), 1);
+
+        verify(player).applyHurtOrDeath(160, DamageCause.NORMAL, false);
+    }
+
     // ==================== Overlap Persistence Tests ====================
 
     @Test
@@ -1152,6 +1263,62 @@ public class TestTouchResponseManager {
 
         assertFalse(spikes.wasTouched,
                 "S1 ReactToItem gates multi-region touch on obRender bit 7 just like single-region touch");
+    }
+
+    @Test
+    void mczBossDrillCheckStillAllowsVehicleHit() {
+        when(player.getGameRules()).thenReturn(GameRules.SONIC_2);
+        when(player.getCentreX()).thenReturn((short) 181);
+        when(player.getYRadius()).thenReturn((short) 14);
+        when(player.getAnimationId()).thenReturn(ObjectManager.ANIM_ROLL);
+        when(player.getRolling()).thenReturn(true);
+        when(player.getInvulnerable()).thenReturn(true);
+        when(player.getXSpeed()).thenReturn((short) -0x01D7);
+        when(player.getYSpeed()).thenReturn((short) 0x0070);
+        setupTableSize(4, 4, 16);
+        setupTableSize(0x0F, 24, 24);
+
+        Sonic2MCZBossInstance boss = placeMczBossForTouch();
+        objectManager.update(0, player, List.of(), 1);
+
+        assertEquals(7, boss.getCollisionProperty(),
+                "The vehicle body remains attackable after the overlapping drill check");
+        verify(player).setXSpeed((short) 0x01D7);
+        verify(player).setYSpeed((short) -0x0070);
+    }
+
+    @Test
+    void mczBossDrillOnlyOverlapDoesNotConsumeTheObjectScan() {
+        when(player.getGameRules()).thenReturn(GameRules.SONIC_2);
+        when(player.getCentreX()).thenReturn((short) 181);
+        when(player.getCentreY()).thenReturn((short) 100);
+        when(player.getYRadius()).thenReturn((short) 14);
+        when(player.getAnimationId()).thenReturn(ObjectManager.ANIM_ROLL);
+        when(player.getRolling()).thenReturn(true);
+        when(player.getInvulnerable()).thenReturn(true);
+        setupTableSize(4, 4, 16);
+        setupTableSize(0x0F, 24, 24);
+        setupTableSize(8, 8, 8);
+        Sonic2MCZBossInstance boss = placeMczBossForTouch();
+        MockAttackableEnemy nextObject = new MockAttackableEnemy(181, 100, 0x08);
+        objectManager.addDynamicObject(nextObject);
+
+        objectManager.update(0, player, List.of(), 1);
+
+        assertEquals(8, boss.getCollisionProperty(), "The player misses the body");
+        assertTrue(nextObject.wasAttacked, "The scanner reaches the slot after the boss");
+    }
+
+    private Sonic2MCZBossInstance placeMczBossForTouch() {
+        Sonic2MCZBossInstance boss = new Sonic2MCZBossInstance(
+                new ObjectSpawn(160, 136, 0x57, 0, 0, false, 136));
+        objectManager.addDynamicObject(boss);
+        boss.update(0, null);
+        boss.getState().x = 160;
+        boss.getState().y = 136;
+        boss.getState().xFixed = 160 << 16;
+        boss.getState().yFixed = 136 << 16;
+        return boss;
     }
 
     @Test

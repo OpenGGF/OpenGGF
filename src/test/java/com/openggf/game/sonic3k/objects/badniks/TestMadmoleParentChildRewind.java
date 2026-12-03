@@ -55,6 +55,7 @@ class TestMadmoleParentChildRewind {
         objectManager.setRewindInPlaceRestoreEnabledForTest(false);
         MadmoleBadnikInstance cap = objectManager.createDynamicObject(() -> new MadmoleBadnikInstance(CAP_SPAWN));
 
+        cap.refreshPostCameraRenderState();
         int frame = 0;
         cap.update(frame++, player);
         cap.update(frame++, player);

@@ -25,8 +25,12 @@ The initial native/default binding covers all three solo mains at 320; the finit
 | OBJECT / EVENT / CAMERA: battleship loop and bomb child | `TestAiz2ShipLoopRewindRoundTrip#battleshipSurvivesRewindRestoreAndCameraLockIsNotOrphaned`, `TestAiz2TransientChildRewind#shipBombSurvivesRewindRestoreWithMidFlightState` | Constructed ship/child plus declared camera/autoscroll state; active graph checks do not prove natural placement admission. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
 | OBJECT / SLOT: battleship propellers, ship exit and tree maker | `TestAiz2BattleshipSlotOwnership`, `TestAizBattleshipPropellerSlots` (a28c5ab47); `TestAiz2MakeTreeScriptOwnership`, `TestSonic3kAIZEvents#aiz2TreeSpawnerReadsAizMakeTreeScriptFromTheRom` | Propellers and ship exit (a28c5ab47) match native SST occupancy on `aiz_5` sample rows 2377-2830 and 3861-3951 (comparison-only slot probe); their old-source witnesses failed 5/5 on f96d31379. The tree maker reads AIZMakeTreeScript from ROM $23C13C: all 17 entries, one after-current attempt per pass, retry on failed allocation, deletion on the following pass, script priority. Its old-source witnesses failed 8 of 9 by assertion on a28c5ab47 (the rewind case is completeness, not a witness), and a same-pass-delete mutation failed the lifetime witness. Native occupancy on `aiz_5` rows 4001-4096 now equals the engine on every sample (was none), and the boss sits in slot 7 at 4109; on `aiz_completerun` the tree slots equal native at every sampled row 22768-22860 and tree screen X equals native `x_pos` - 128 to row 22816. Chain segment 8 went from 1692 errors (first 6111) to 35 (first 6989 `camera_y` +2 in the Knuckles cutscene); see the trace frontier log, 2026-10-16. LIMITED/RAW_RGB pictures against native (BK2 23700-23860) show the two formerly dropped trunks; whole frames still differ through the AnPal_AIZ2 cycle phase (engine one frame late, index two steps ahead; owner open) and player pose. Inherited gaps: the Translate_Camera2ObjX shake term for propellers and bombs (Y +-4 on shake rows); the small craft's bucket 2 against ROM priority $300; the tree X source is the engine smooth scroll, its Events_fg_1 model (3 px from `aiz_completerun` row 22837); bomb/explosion slot rows from 2861/3149/3215; the `loc_69482` child (ChildObjDat_69D66, native slot 9 at row 24683), so the engine capsule sits in slot 9 against native 10. The bridge display SST (`b96ef2c4d`: `TestAizCollapsingLogBridgeDisplaySst`, old source 4/4 red) and the ship's escape signal (`cdeb2dbc0`: `TestAizEndBossInstance#shipEscapeSignalWaitsForStartDefeatAfterTheFadeToLevelMusicWait`) put the bridge child, StillSprite, drawbridge and Robotnik's ship in their native slots; the zone slice falls from 9 errors (first 25038) to 1 (26179) and chain segment 8, after the spin dash camera fix (`11af51ca0`), to 4 errors on the HCZ destination row 7126 (engine PLC drain one row late). Chain rows 6111 and 6989 now match. |
 | EVENT / ART: character-specific resize submission | `TestSonic3kAIZEvents#aiz2ResizeArtSubmissionsFollowNativeCharacterBranch` | [November 7 owner check](#native-resize-art-owners--2026-11-07): real direct/KosM submissions at both thresholds, native source/destination identities, registered restore and no resubmission. Knuckles omits the Sonic-only object archive; broader art and route obligations remain open. |
-| BOSS / HIT: ordinary active-glide rebound — HELD | Historical component `60b2e6137`; [November 7 rebound check](#ordinary-boss-glide-rebound--2026-11-07) | The native correction and its discriminators are preserved, but the component is excluded from delivery after the maintained Knuckles SOZ route became red. Original shared rules/touch tests are retained. No claim that the final delivered wave advances Mega past its death/reload frontier25811. |
+| BOSS / HIT: ordinary active-glide rebound | PR #549, `TestTouchResponseManager#s3kAizEndBossReboundEndsActiveGlide`, `TestSozEndBossInputRoute`, and [matched Mega replay](../../../status/trace-frontier-log.md#2026-11-29--mega-aiz2-ordinary-boss-glide-rebound) | Delivered. Ordinary and finishing AIZ2 boss hits end active Knuckles glide. All six representative SOZ configurations pass after the engine-authored solo Knuckles controller aims eight pixels closer. Mega clears the rebound mismatch and reaches a later AIZ2 death/reload stop. |
+| BOSS / DEFEAT: miniboss fragments | `TestAizEndSignControlReplacement#fatalTouchPollFollowsMovementAndCarriesLiteralWaitWordsWithoutDisplacedEntries` | The production fatal-hit poll reaches the shared AIZ2 handoff. The focused scene checks all four later slots, init and movement, flicker, deferred removal and forced rewind recreation. Native allocation exhaustion, other viewport/donor/team combinations, and per-character native pixel equivalence remain open. |
 | BOSS / LOAD: end-boss graph, splash and sequence | `TestS3kAizEndBossGraphRewind`, `TestAiz2BossEndSequenceObjects`, `TestAizEndBossInstance` | Component/late boss contracts; independent arena entry and all required character routes remain open. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
+| BOSS / ART: end-boss head initialization | `TestAizEndBossHeadArt`, `TestAizEndBossInstance#bossMainInitRunsOnTheDispatchAfterTheMusicCallback`, `TestS3kAizEndBossGraphRewind#shipHeadRestoresItsOwnerAndContinuesMidAnimation` | [Head-init check](#native-aiz2-boss-head-art-2026-11-22) covers the Knuckles EggRobo module, the Sonic and Tails Eggman controls, two queue restore/replay cycles and Eggman's head-to-ship graph rewind. The compared Mega slice verifies the first submission window. |
+| BOSS / CAMERA: end-boss repositioning | `AIZEndBoss_ScrollCamera`, `TestAizEndBossInstance#firstRepositionExpandsArenaOnEachScrollDispatch`, `TestS3kAizTraceReplay` | The focused check covers routine entry, the first two bound writes, minimum limit, the wait-underflow write of routine `$2` and the next dispatch. The Sonic+Tails replay compares the live camera through the boss and AIZ to HCZ handoff. Other character, viewport, donor and team routes remain inherited obligations. |
+| BOSS / HIT: first contact after emerge and bomb attacks | `TestAizEndBossInstance#revealedRawAnimationUsesRomCallbackTimingBeforeHover`, `TestAizNativeDifficultyPresets#stockShotUsesNativeCountdownInitAndConstantBombVelocity`, `TestS3kAizEndBossGraphRewind`, and [replay comparisons](../../../status/trace-frontier-log.md#2026-12-01--aiz2-propeller-flame-and-bomb-dispatch) | The boss publishes collision on reveal. The propeller fires on timer underflow, the flame and bomb complete their setup before publishing touch, and the bomb retains its velocity during motion. Both Sonic+Tails movies compare through the encounter and AIZ2 closes with zero errors. Broader character, viewport, donor and team obligations remain open. |
 | OBJECT / CAMERA: forest ring and team bounds | `TestAiz2ForestRingCameraGeneration`, `TestS3kAiz2BigRingFormation`, `TestS3kAiz2BigRingCollision`, `TestS3kAiz2SidekickBoundsSync` | Local scene/bounds contracts; configuration and before/active/after placement breadth remain open. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
 | LIFE / LOAD: physical post, actual death/restart and incoming/outgoing worlds | Native checkpoint/death/reload owners and the edges listed above | All 140 supported preset/donor/main/roster products are qualified by `TestS3kAiz2EntryMatrix#actualDeathReloadPreservesTheSupportedProductAndReplaysEachIncomingWorldTwice`: two actual deaths/reloads, exactly one life lost per restart, new world owners, outgoing live-history retirement, restored current roster/camera and two complete-world 45-frame restore/replay cycles after each released destination. Physical post activation and incoming/outgoing route edges remain separate obligations. |
 | PRESENT: actual viewport, palette/scroll/plane and audio | Act-owned ROM art/AniPLC/AnPal/event and music/SFX owners | Decoded playable source is checked at entry. Scene pixels, native audiovisual timing and viewport-edge parity require their own bounded native/GPU evidence. |
@@ -1552,27 +1556,33 @@ The wave lead owns frontier-log updates and combined delivery qualification.
 
 ## Ordinary boss glide rebound — 2026-11-07
 
-**HELD after final smoke, 2026-11-08.** The following records the local historical
-component `60b2e6137`, not delivered runtime behavior. The completed smoke exposes
-a new failure in the existing solo Knuckles/800px/native SOZ end-boss route;
-unchanged `60aa` passes all six maintained teams and both racing controls.
-The original Knuckles input now dies at tick4845 after four hits. A comparison-only
-observation reproduces that primary assertion and records four forward ordinary
-boss hits plus their graph replays: centres/InAir unchanged, all three velocities
-reflected, flag1→2, animation32→33, radii10/10→9/19. These measured writes agree
-with the native tail, but do not qualify the whole encounter or its fatal contact.
-The prior route relies on an interaction that needs further ownership work.
+PR #549 delivers the native rebound for active Knuckles on ordinary and finishing
+hits. The AIZ2 tests position the player on the boss touch path and check the
+flag, falling pose, facing and standing radii after velocity reflection. The focused
+selection on `f5e4054a2e` passed 543 cases, including Sonic and Tails controls,
+KiS2 and the six maintained SOZ battle routes, with zero skips. The separate
+Sonic + Tails AIZ replay passed 17/17.
 
-Two bounded controller hypotheses retain every eight-hit/capsule/results/redraw,
-graph-recreation/replay and playable LRZ assertion. Ground-only short presses
-still die after seven hits; full-height ground presses die after one. Both are
-rejected and the original controller is restored. No periods, offsets, runtime
-constants, tolerance or limits are tuned. Delivery restores `GameRules`,
-`ObjectTouchResponseController` and their tests exactly to `60aa`, while retaining
-the independent terrain-only art branch. The commit and complete local evidence
-remain available for a later bounded native/route follow-up. Final source-specific
-art-only qualification is lead-owned; the historical27561 advance below must not
-be quoted as a delivered frontier.
+The solo native-movement Knuckles SOZ route at 800px uses an engine-authored
+controller that reads the live boss and player positions. Its original approach
+died at tick 4845 after four hits with the corrected glide. The fatal contact
+was the side of the X-flipped `$6B` invisible block. The ROM's
+`loc_1F66C` (sonic3k.asm:43552-43569) calls
+`sub_1F734` (sonic3k.asm:43634-43641), which calls `Kill_Character` directly.
+The ROM also kills in that contact state.
+The delivery moves the controller target eight pixels closer to the boss,
+from −48 to −40. It retains the jump rhythm and the eight-hit, capsule,
+results, redraw, graph replay and playable LRZ assertions.
+
+The [matched Mega replay](../../../status/trace-frontier-log.md#2026-11-29--mega-aiz2-ordinary-boss-glide-rebound)
+clears the rebound error at row 1168. Its first remaining error is rings at
+row 1911 in the newly reached segment 8 suffix. The later source-closure
+failure at BK2 cursor 27480 remains open.
+
+The November 8 wave held local component `60b2e6137` after its original SOZ
+controller failed. Both ground-only jump variants also failed to complete the
+route. That wave delivered the independent art fix and kept the existing touch
+rules and tests. The historical measurements below concern that earlier wave.
 
 Historical component evidence follows:
 
@@ -1580,7 +1590,7 @@ Historical component evidence follows:
 character 2 and active glide flag 1, then writes flag 2, animation `$21`, facing
 from reflected signed X velocity (zero faces left), and the default radii.
 It does not change position or set airborne status. This shipped `FixBugs=0`
-tail has no conditional alternate. The held component enables the existing semantic
+tail has no conditional alternate. The historical component enabled the existing semantic
 `bossHitEndsActiveGlide` rule; the rebound tail retains the native Knuckles
 predicate. KiS2's rule and ordinary/multi-sprite distinction, all glide/history
 code, and S1/S2 rule values are unchanged. No new rule, API field or trace input
@@ -1647,7 +1657,7 @@ whole throwable match the original art-only component; the strict ownership
 frontier remains cursor 25811. Segment 2 AIZ3's complete zero-error/warning/bootstrap
 report remains exact to its 7,430-row component witness. No new final Mega raw
 stream was captured, so this is the named unchanged-source/report bridge, not a
-fresh raw-row certificate. The local glide-on 27561 result above remains held.
+fresh raw-row certificate. That art-only wave held the local glide-on result at 27561.
 
 All 14 standalone current-source row pairs retain 21,987 baseline ERROR-free
 observations without any added ERROR; common-row gameplay fields are unchanged.
@@ -1662,3 +1672,78 @@ The [AIZ publication audit](../../audits/2026-11-16-s3k-aiz-event-publication.md
 records the AIZ2 ownership/rewind checks, matched route comparisons and AIZ2
 forest-loop picture preservation. Existing character, donor, team, viewport and
 native pixel obligations remain open; this local change does not certify an act.
+
+## Native AIZ2 boss head art (2026-11-22)
+
+`Obj_AIZEndBossMusic` (sonic3k.asm:138107-138112) leaves main init for the
+next object pass. `loc_67D68` (136356-136361) allocates the head in a later
+slot. `Obj_RobotnikHeadInit` (136112-136120) reads live P1 character ID.
+`sub_67B14` / `loc_67B1C` (136125-136132) select EggRobo's maps and submit
+archive `$15FDDC` to VRAM `$A5C0` for Knuckles. The direct payload is
+`$15FDDE` to `$FFFFD000`. Sonic and Tails keep Eggman's head from the existing Robotnik ship art.
+
+The managed-object test observes submission before the loop tail, the matching
+physical FIFO entry and queue retirement after two registered restores.
+The before/after segment clips show Eggman's orange profile replaced by EggRobo's gray head and
+orange visor. Both clips use a standalone return bootstrap, which shows a
+striped background and limits the visual comparison to the boss.
+
+In the November 22 comparison, Mega segments 0–7 stayed clean, and segment 8’s
+first strict mismatch moved from row 1117 to row 1168 (`player_animation_id`).
+The continuous replay stopped before HCZ at the separate death/reload at BK2
+cursor 25811. The [November 29 comparison](../../../status/trace-frontier-log.md#2026-11-29--mega-aiz2-ordinary-boss-glide-rebound)
+records the later glide correction and its remaining stop.
+
+## Standalone spike startup — 2026-12-01
+
+`loc_6468` (`sonic3k.asm:7880-7887`) loads placements and calls
+`Process_Sprites` before the first `LevelLoop` iteration. The initial
+`Obj_Spikes` dispatch (`sonic3k.asm:48970-49015`) installs its main
+routine and returns. `loc_242CE` (`sonic3k.asm:49290-49296`) advances
+the spike for the first time on the next dispatch. The startup regression
+checks the placed spike at `$0340,$0280` after setup and at
+`$0340,$0288` after row zero, matching the native recording.
+
+The standalone bootstrap now consumes the level's pending setup pass
+once. Its redundant object prelude had started the spike one row early.
+The remaining AIZ3 mismatch is a ring at row 519. The predecessor
+recording shows the ring count increasing at the same coordinates at
+row 3620. The event stream lacks the layout identity of that collection.
+The [ordinary placement history rule](../../designs/2026-11-03-segment-carried-run-state.md#ordinary-placement-history)
+requires replaying placement-identified events.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments -Dopenggf.headless.gl=surfaceless-egl "-Dtest=TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestS3kSonicTailsAiz4SegmentTraceReplay,TestS3kSonicTailsAiz5SegmentTraceReplay,TestS3kSonicTailsPachinkoBonusTraceReplay,TestS3kSonicTailsPachinko2BonusTraceReplay,TestS3kSonicTailsPachinko3BonusTraceReplay,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestAiz2ForestRingCameraGeneration,TestTraceReplaySessionBootstrapClockParity,TestTraceSegmentCarriedStateResolution" -Dopenggf.surefire.reports=target/surefire-l8-aiz-only -Dopenggf.trace.reports=target/trace-reports/l8-aiz-only test -B
+```
+
+The verified ROM run passed 80 of 86 cases with zero execution errors or
+skips. AIZ3 advances from row 453 `status_byte` to row 519 `rings`,
+with 1,451 to 1,436 grouped errors over 8,221 compared rows. Fifteen
+error groups spanning 16 field/row pairs clear. The other seven replay
+reports equal baseline and all eight reach their gates. Maven ran for
+1:58 after roughly 43 minutes in the machine queue and 376 seconds
+waiting for Maven admission.
+
+### Bootstrap composition (2026-12-02)
+
+The rebased witness runs on L12's `39fda578c0` single setup pass.
+The focused Java 25 run used the verified S3K ROM and selected AIZ opening,
+AIZ3, `TestLevelEntryProvenance`, AIZ1 skip, the AIZ2 forest loop, S3K
+loading, bootstrap and decoding, and the bootstrap clock and carried-state
+resolution suites.
+
+```sh
+env -u JAVA_TOOL_OPTIONS python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  -Dopenggf.headless.gl=surfaceless-egl -Dtrace.print.summary=true \
+  -Dtrace.context.diagnosticChars=full \
+  -Dtest=TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestLevelEntryProvenance,TestAiz2ForestRingCameraGeneration,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestTraceReplaySessionBootstrapClockParity,TestTraceSegmentCarriedStateResolution \
+  -Dopenggf.surefire.reports=target/surefire-l8-s4-rebase \
+  -Dopenggf.trace.reports=target/trace-l8-s4-rebase test -B
+```
+
+87 of 88 tests passed with zero skips or execution errors. The spike
+witness passed. All eight provenance cases passed, including the native
+late-zone starts and the original LRZ boss lava instance. Opening AIZ
+matched all 2,290 rows. AIZ3 completed its 8,221-of-8,235 comparison gate
+with identical error spans, starting at row 519 with the retained ring
+(75 expected, 76 actual).

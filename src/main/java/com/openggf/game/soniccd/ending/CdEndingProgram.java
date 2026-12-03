@@ -4,6 +4,7 @@ import com.openggf.data.compression.NemesisReader;
 import com.openggf.game.soniccd.fmv.CdFmvAssets;
 import com.openggf.game.soniccd.fmv.CdFmvStreamer;
 import com.openggf.game.soniccd.fmv.CdProgramScreenState;
+import com.openggf.game.soniccd.fmv.CdVideoProgram;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -38,7 +39,7 @@ import java.util.Objects;
  * <p>Start can stop the video only when the byte at $FF0F23 is set ({@code Ending_RequestSubCpuTransfer},
  * :630-638); nothing on the disc writes it, so the shipped ending cannot be skipped.
  */
-public final class CdEndingProgram {
+public final class CdEndingProgram implements CdVideoProgram {
     private enum Phase { LOOP, EXIT_DELAY, IMAGE, DONE }
 
     private static final int TAG_08 = 0x3038, TAG_15 = 0x3135, TAG_SR = 0x5352, TAG_NO = 0x4E4F, TAG_RS = 0x5253;
@@ -69,6 +70,8 @@ public final class CdEndingProgram {
     private int dmaTile, dmaSource, dmaWords;          // the queued transfer: first tile, bank offset, words
     private Phase phase = Phase.LOOP;
     private boolean waitingSwap;
+    private final java.util.function.BooleanSupplier admitFirstBank;
+    private boolean firstBankHeld;
     private int exitDelay;
     private long frames;
     private final CdEndingImage image;
@@ -77,6 +80,16 @@ public final class CdEndingProgram {
      * @param goodEnding {@code endingID} = $7F ({@code GoodEnding}, IPX.asm:320-321), else 0
      */
     public CdEndingProgram(CdFmvAssets assets, CdFmvStreamer streamer, boolean goodEnding) {
+        this(assets, streamer, goodEnding, () -> true);
+    }
+
+    /**
+     * @param admitFirstBank asked once Start's first {@code Ending_WaitWordRamSwap} has a whole bank resident; a
+     *                       recorded run holds the prepared step until the stream's readiness completes
+     */
+    public CdEndingProgram(CdFmvAssets assets, CdFmvStreamer streamer, boolean goodEnding,
+                           java.util.function.BooleanSupplier admitFirstBank) {
+        this.admitFirstBank = Objects.requireNonNull(admitFirstBank, "admitFirstBank");
         this.assets = Objects.requireNonNull(assets, "assets");
         this.streamer = Objects.requireNonNull(streamer, "streamer");
         this.goodEnding = goodEnding;
@@ -119,14 +132,27 @@ public final class CdEndingProgram {
     }
 
     /** One V-int and the main program's work until its next VSync. */
+    @Override
     public void frame(int pad) {
-        frames++;
-        if (phase == Phase.IMAGE) {
-            image.vInterrupt(pad);
+        if (firstBankHeld) {
+            if (!admitFirstBank.getAsBoolean()) return;
+            firstBankHeld = false;
         } else {
-            vInterrupt(pad);
+            frames++;
+            if (phase == Phase.IMAGE) {
+                image.vInterrupt(pad);
+            } else {
+                vInterrupt(pad);
+            }
+            streamer.advanceVint();
+            // Start waits for a whole bank before Ending_MainStateLoop (FMV/Main (Ending).asm:52-64). Finish this
+            // already prepared step on release so held rows cannot accrue later packet time.
+            if (phase == Phase.LOOP && waitingSwap && streamer.banksTaken() == 0 && streamer.bankReady()
+                    && !admitFirstBank.getAsBoolean()) {
+                firstBankHeld = true;
+                return;
+            }
         }
-        streamer.advanceVint();
         switch (phase) {
             case LOOP -> loop();
             case EXIT_DELAY -> exitDelay();
@@ -461,11 +487,13 @@ public final class CdEndingProgram {
         if (image.step()) phase = Phase.DONE;
     }
 
+    @Override
     public boolean done() { return phase == Phase.DONE; }
 
     /** {@code mmdReturnCode}: d0.b after the image's last fade ($10, positive): IPX does not run it again. */
     public int returnCode() { return 0x10; }
 
+    @Override
     public CdProgramScreenState screen() { return screen; }
 
     public CdFmvStreamer streamer() { return streamer; }

@@ -15,6 +15,7 @@ import com.openggf.game.solid.SolidExecutionRegistry;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.Sonic2ZoneFeatureProvider;
+import com.openggf.game.sonic2.objects.badniks.GrounderBadnikInstance;
 import com.openggf.game.sonic2.objects.badniks.SlicerBadnikInstance;
 import com.openggf.game.sonic2.objects.badniks.SlicerPincerInstance;
 import com.openggf.game.sonic2.objects.badniks.SpinyBadnikInstance;
@@ -24,6 +25,7 @@ import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.objects.TouchResponseProfile;
@@ -47,6 +49,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -298,14 +301,36 @@ class TestSonic2TriggerParticipation {
 
         launcher.update(0, main);
         main.setOnObject(false);
-        launcher.onSolidContactCleared(main, 1);
-
         launcher.update(1, main);
+        launcher.onSolidContactCleared(main, 1);
 
         assertTrue(main.getAir(),
                 "ObjC0 must launch from its latched standing bit before PlatformObject refreshes it");
         assertEquals(0xF380, main.getXSpeed() & 0xFFFF);
         assertEquals(0xFC00, main.getYSpeed() & 0xFFFF);
+    }
+
+    @Test
+    void speedLauncherStopsCarryingAfterItsPlatformTailClearsTheJumpingRider() {
+        TestablePlayableSprite main = player("sonic", 0x1000, 0x1000);
+        SpeedLauncherObjectInstance launcher = new SpeedLauncherObjectInstance(
+                new ObjectSpawn(0x1000, 0x1000, 0xC0, 8, 0, false, 0), "SpeedLauncher");
+        launcher.setServices(new QueryOnlyPlayerServices(main, List.of()));
+        launcher.onSolidContact(main, new SolidContact(true, false, false, true, false), 0);
+        launcher.update(1, main);
+
+        main.setAir(true);
+        main.setOnObject(false);
+        launcher.update(2, main);
+        int jumpX = main.getCentreX();
+        assertEquals(launcher.getX(), jumpX, "the routine reads the prior mask before the platform tail");
+        launcher.onSolidContactCleared(main, 2);
+
+        main.setXSpeed((short) 0x30);
+        launcher.update(3, main);
+        assertNotEquals(jumpX, launcher.getX());
+        assertEquals(jumpX, main.getCentreX());
+        assertEquals(0x30, main.getXSpeed());
     }
 
     @Test
@@ -325,6 +350,30 @@ class TestSonic2TriggerParticipation {
                 "ObjB5 adds the computed push to native y_pos, not sprite top-left bounds");
         assertEquals(Sonic2AnimationIds.FLOAT2.id(), tails.getAnimationId());
         assertEquals(0, tails.getYSpeed());
+    }
+
+    @Test
+    void kis2HorizontalPropellerReleasesTheGlidePoseWithoutReplacingItsPublishedMapping() {
+        OscillationManager.reset();
+        TestablePlayableSprite main = player("knuckles", 0x1000, 0x0FB0);
+        main.setDoubleJumpFlag(1);
+        main.setRollingJump(true);
+        main.setForcedAnimationId(0x20);
+        main.setAnimationId(0x20);
+        main.setAbilityMappingFrameControl(true);
+        main.setMappingFrame(0xC0);
+        HPropellerObjectInstance propeller = new HPropellerObjectInstance(
+                new ObjectSpawn(0x1000, 0x1000, 0xB5, 0x66, 0, false, 0), true);
+        propeller.setServices(new QueryOnlyPlayerServices(main, List.of()));
+
+        propeller.update(1, main);
+
+        assertEquals(0, main.getDoubleJumpFlag());
+        assertFalse(main.getRollingJump());
+        assertFalse(main.isObjectMappingFrameControl());
+        assertEquals(-1, main.getForcedAnimationId());
+        assertEquals(Sonic2AnimationIds.FLOAT2.id(), main.getAnimationId());
+        assertEquals(0xC0, main.getMappingFrame());
     }
 
     @Test
@@ -703,6 +752,33 @@ class TestSonic2TriggerParticipation {
     }
 
     @Test
+    void drawbridgeAllowsPositiveObjectControlButRejectsBitSeven() {
+        for (boolean bitSeven : new boolean[]{false, true}) {
+            TestablePlayableSprite main = player("sonic", 0x1000, 0x1000);
+            QueryOnlyPlayerServices services = new QueryOnlyPlayerServices(main, List.of());
+            ObjectManager objects = new ObjectManager(List.of(), null, 0, null, null, null, null, services);
+            services.withObjectManager(objects);
+            MCZDrawbridgeObjectInstance bridge = objects.createDynamicObject(() -> new MCZDrawbridgeObjectInstance(
+                    new ObjectSpawn(0x1000, 0x1000, Sonic2ObjectIds.MCZ_DRAWBRIDGE, 0, 0, false, 0), "Drawbridge"));
+            bridge.snapshotPreUpdatePosition();
+
+            int bottomY = bridge.getY() + bridge.getSolidParams().airHalfHeight() + main.getYRadius();
+            main.setCentreY((short) (bottomY - 6));
+            main.setAir(true);
+            main.setYSpeed((short) -0x20);
+            ObjectControlState control = bitSeven
+                    ? ObjectControlState.nativeBit7FullControl()
+                    : ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed();
+            control.applyTo(main);
+
+            com.openggf.level.objects.SolidObjectPassTestSupport.resolveSolidCheckpoints(objects, main);
+
+            assertEquals(bitSeven ? bottomY - 6 : bottomY, main.getCentreY() & 0xFFFF);
+            assertEquals(bitSeven ? -0x20 : 0, main.getYSpeed());
+        }
+    }
+
+    @Test
     void oozPoppingPlatformRejectsBit7ObjectControlFreshLanding() {
         TestablePlayableSprite tails = player("tails", 0x1EBB, 0x021D);
         tails.setCpuControlled(true);
@@ -920,6 +996,23 @@ class TestSonic2TriggerParticipation {
     }
 
     @Test
+    void springboardDoesNotArmFromASideContact() {
+        TestablePlayableSprite main = player("knuckles", 0x1027, 0x0FEB);
+        SpringboardObjectInstance springboard = new SpringboardObjectInstance(
+                new ObjectSpawn(0x1000, 0x1000, 0x40, 0, 0, false, 0),
+                "Springboard");
+        springboard.setServices(new QueryOnlyPlayerServices(main, List.of())
+                .withCheckpointBatch(new SolidCheckpointBatch(
+                        springboard, Map.of(main, pushingContact()))));
+
+        springboard.update(0, main);
+        springboard.update(1, main);
+
+        assertFalse(main.getAir(), "Obj40 only arms for a player holding its standing bit");
+        assertEquals(0, main.getYSpeed());
+    }
+
+    @Test
     void springboardSlopedSolidBypassesOffscreenSolidGate() {
         SpringboardObjectInstance springboard = new SpringboardObjectInstance(
                 new ObjectSpawn(0x1623, 0x0788, 0x40, 0, 0, false, 0),
@@ -952,6 +1045,36 @@ class TestSonic2TriggerParticipation {
                 "Lateral cannon should drop sidekick riders from ObjectPlayerQuery on retract");
         assertFalse(tails.isOnObject());
         assertTrue(tails.getAir());
+    }
+
+    @Test
+    void lateralCannonContactDiagnosticsUseCallbackFactsAndSurviveRewind() {
+        TestablePlayableSprite sonic = player("sonic", 0x1100, 0x1200);
+        ObjectSpawn spawn = new ObjectSpawn(0x1000, 0x1000, Sonic2ObjectIds.LATERAL_CANNON, 0, 0, false, 0);
+        LateralCannonObjectInstance cannon = new LateralCannonObjectInstance(spawn, "LateralCannon");
+        SolidContact contact = new SolidContact(false, true, false, false, true, -7, true);
+        assertTrue(cannon.traceDebugDetails().endsWith("solid=none"));
+
+        String expectedContact = String.format("solid=%s p=(%04X,%04X) r=(%d,%d) yTarget=%04X",
+                contact, sonic.getCentreX() & 0xFFFF, sonic.getCentreY() & 0xFFFF,
+                sonic.getXRadius(), sonic.getYRadius(), (0x1000 - 0x19 - sonic.getYRadius()) & 0xFFFF);
+        cannon.onSolidContact(sonic, contact, 0);
+        var snapshot = cannon.captureRewindState();
+
+        sonic.setX((short) 0x1300);
+        assertTrue(cannon.traceDebugDetails().endsWith(expectedContact));
+
+        String expectedClear = String.format("solid=clear p=(%04X,%04X) r=(%d,%d)",
+                sonic.getCentreX() & 0xFFFF, sonic.getCentreY() & 0xFFFF,
+                sonic.getXRadius(), sonic.getYRadius());
+        cannon.onSolidContactCleared(sonic, 1);
+        assertTrue(cannon.traceDebugDetails().endsWith(expectedClear));
+        cannon.onSolidContactCleared(null, 2);
+        assertTrue(cannon.traceDebugDetails().endsWith("solid=clear"));
+
+        LateralCannonObjectInstance restored = new LateralCannonObjectInstance(spawn, "LateralCannon");
+        restored.restoreRewindState(snapshot);
+        assertTrue(restored.traceDebugDetails().endsWith(expectedContact));
     }
 
     @Test
@@ -1133,6 +1256,35 @@ class TestSonic2TriggerParticipation {
     }
 
     @Test
+    void grounderDetectsAndFacesTheNearestTeamMember() {
+        var main = player("sonic", 0x0E00, 0x1000);
+        var first = player("tails", 0x0F00, 0x1000);
+        var extra = player("knuckles", 0x1020, 0x1000);
+        first.setCpuControlled(true);
+        extra.setCpuControlled(true);
+        var grounder = new GrounderBadnikInstance(
+                new ObjectSpawn(0x1000, 0x1000, Sonic2ObjectIds.GROUNDER_IN_WALL, 0, 0, false, 0), false);
+        grounder.setServices(new QueryOnlyPlayerServices(main, List.of(first, extra)));
+
+        grounder.update(0, main);
+        grounder.update(1, main);
+        assertTrue(grounder.isActivated(), "Only the extra sidekick is within detection range");
+        for (int frame = 2; frame <= 19; frame++) {
+            grounder.update(frame, main);
+        }
+        assertEquals(ObjectVisualFacing.Basis.RIGHT, grounder.nativeFacing());
+
+        var exposed = new GrounderBadnikInstance(
+                new ObjectSpawn(0x1000, 0x1000, Sonic2ObjectIds.GROUNDER_IN_WALL2, 0, 0, false, 0), true);
+        exposed.setServices(new QueryOnlyPlayerServices(main, List.of(first, extra)));
+        first.setCentreX((short) 0x0FF0);
+        exposed.update(0, main);
+        exposed.update(1, main);
+        assertEquals(ObjectVisualFacing.Basis.LEFT, exposed.nativeFacing(),
+                "Native P2 still wins when it is closer than the extra sidekick");
+    }
+
+    @Test
     void seesawAssignsQueryOnlySidekickToNativeP2StandingSlot() {
         TestablePlayableSprite main = player("sonic", 0x1400, 0x1000);
         TestablePlayableSprite tails = player("tails", 0x1000, 0x1000);
@@ -1148,6 +1300,30 @@ class TestSonic2TriggerParticipation {
 
         assertSame(tails, seesaw.getStandingPlayer2(),
                 "Seesaw has native P1/P2 standing bits, so P2 must come from ObjectPlayerQuery NATIVE_P1_P2");
+    }
+
+    @Test
+    void seesawLatchesLandingVelocityBeforeTheStandingBitIsSet() {
+        TestablePlayableSprite main = player("sonic", 0x0FD8, 0x1000);
+        main.setYSpeed((short) 0x0A10);
+        SeesawObjectInstance seesaw = new SeesawObjectInstance(
+                new ObjectSpawn(0x1000, 0x1000, 0x14, 0xFF, 0, false, 0), "Seesaw");
+        seesaw.setServices(new QueryOnlyPlayerServices(main, List.of())
+                .withCheckpointBatch(new SolidCheckpointBatch(seesaw, Map.of(main, standingContact()))));
+
+        seesaw.update(1, main);
+        assertSame(main, seesaw.getStandingPlayer1());
+        assertEquals(0x0A10, seesaw.getStoredPlayerYVel());
+
+        // The next plank pass sees the rider and tilts it. Its child then
+        // reads the stored speed while choosing the high impulse branch.
+        main.setYSpeed((short) 0);
+        seesaw.update(2, main);
+        var ball = new SeesawBallObjectInstance(0x1000, 0x1010, 0x1028, 0x1008, seesaw, false);
+        ball.update(2, main);
+        assertEquals(0x1026, ball.getCentreX());
+        assertEquals(0x0FEC, ball.getCentreY());
+        assertEquals(0x0A10, seesaw.getStoredPlayerYVel());
     }
 
     @Test

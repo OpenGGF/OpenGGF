@@ -412,6 +412,14 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
             }
             player.setPushing(false);
             player.setJumping(false);
+            // RideObject_SetRide (sonic3k.asm:42067-42088) and sub_33C34
+            // (sonic3k.asm:70207-70227) call Player_TouchFloor on airborne catches.
+            // loc_121D8 (sonic3k.asm:24405-24414) clears tumble before the tube
+            // publishes its new flip type at loc_48F6E (sonic3k.asm:95289-95293).
+            player.setFlipAngle(0);
+            player.setFlipType(0);
+            player.setFlipTurned(false);
+            player.setFlipsRemaining(0);
         }
         player.setOnObject(true);
         player.setAir(false);

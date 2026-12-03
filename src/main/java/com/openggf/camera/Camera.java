@@ -5,6 +5,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
 import com.openggf.game.ModApi;
+import com.openggf.game.internal.CameraMinimumYPolicy;
 import com.openggf.game.rules.CameraRules;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rewind.RewindSnapshottable;
@@ -898,7 +899,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		}
 
 		// Ease minY toward target (simple 2px/frame, no acceleration)
-		if (minY != minYTarget) {
+		if (minY != minYTarget && easesMinimumYBoundary()) {
 			short diff = (short) (minYTarget - minY);
 			if (diff > 0) {
 				minY += Math.min(diff, BOUNDARY_EASE_STEP);
@@ -1186,15 +1187,19 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 * The native window always stays inside the picture.
 	 */
 	int getPresentationInset() {
+		return getPresentationInset(x);
+	}
+
+	int getPresentationInset(int cameraX) {
 		int extra = presentationWidth - width;
 		if (extra <= 0) return 0;
-		int left = x - extra / 2;
+		int left = cameraX - extra / 2;
 		if (minX <= maxX) {
 			int lowest = minX, highest = maxX + width - presentationWidth;
 			left = lowest <= highest ? Math.clamp(left, lowest, highest)
 					: NativeViewportFraming.centeredNativeLeft(minX, maxX) - extra / 2;
 		}
-		return x - Math.clamp(left, x - extra, x);
+		return cameraX - Math.clamp(left, cameraX - extra, cameraX);
 	}
 
 	/**
@@ -1371,6 +1376,12 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		}
 		sprite.setCentreYPreserveSubpixel(after);
 		return true;
+	}
+
+	private boolean easesMinimumYBoundary() {
+		var module = focusedSprite == null ? null : focusedSprite.currentGameModule();
+		return module == null || !(module.getLevelEventProvider() instanceof CameraMinimumYPolicy policy)
+				|| policy.easesMinimumYBoundary();
 	}
 
 	private static CameraRules cameraRulesFor(AbstractPlayableSprite sprite) {

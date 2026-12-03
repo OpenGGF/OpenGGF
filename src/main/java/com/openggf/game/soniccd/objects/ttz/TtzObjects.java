@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.objects.ttz;
 
+import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.objects.CdObjectRegistration;
 
 /**
@@ -14,6 +15,8 @@ public final class TtzObjects implements CdObjectRegistration {
         registrar.object(0x52, "Projector", com.openggf.game.soniccd.objects.projector.ProjectorObjectCatalogue::indexedIn,
                 (spawn, r) -> new com.openggf.game.soniccd.objects.projector.CdProjector(spawn));
         registrar.object(0x04, "Water surface", (spawn, r) -> new ObjWaterSurface(spawn));
+        registrar.object(0x05, "Break pole", p -> TtzObjectCatalogue.offset(p, "breakPoleMappings") >= 0,
+                (spawn, r) -> new ObjBreakPole(spawn));
         for (int id = 0x0B; id <= 0x0E; id++) {
             registrar.object(id, "Splash", (spawn, r) -> new ObjSplash(spawn));
         }
@@ -22,6 +25,13 @@ public final class TtzObjects implements CdObjectRegistration {
                 ? new ObjBubbleSpawner(spawn) : new ObjBubble(spawn, false, 0));
         registrar.object(0x26, "Elevator", (spawn, r) -> new ObjElevator(spawn));
         registrar.object(0x25, "Big door", (spawn, r) -> new ObjBigDoor(spawn));
+        // ObjectIndex (r4/object_index_1a.asm:44-52). R42A links the swing but has no placement.
+        registrar.object(ObjTtzSwing.ID, "Swing", p -> p == CdStagePayload.R41A,
+                (spawn, r) -> new ObjTtzSwing(spawn));
+        registrar.object(ObjSwitchElevator.ID, "Switch elevator", p -> p == CdStagePayload.R41A,
+                (spawn, r) -> new ObjSwitchElevator(spawn));
+        registrar.object(ObjElevatorSwitch.ID, "Elevator switch", p -> p == CdStagePayload.R41A,
+                (spawn, r) -> new ObjElevatorSwitch(spawn));
         registrar.object(0x2A, "Geyser", (spawn, r) -> new ObjGeyser(spawn));
         registrar.object(0x2C, "Amenbo", (spawn, r) -> new ObjAmenbo(spawn));
         registrar.object(0x2B, "Tonbo", (spawn, r) -> new ObjTonbo(spawn));
@@ -32,6 +42,8 @@ public final class TtzObjects implements CdObjectRegistration {
         registrar.object(0x33, "Crush blocks", (spawn, r) -> new ObjCrushBlocks(spawn));
         registrar.object(0x35, "Fan", (spawn, r) -> new ObjFan(spawn));
         registrar.object(0x36, "Mace", (spawn, r) -> new ObjMace(spawn));
+        registrar.object(0x37, "Stationary spike ball", p -> TtzObjectCatalogue.offset(p, "stationarySpikeBallMappings") >= 0,
+                (spawn, r) -> new ObjStationarySpikeBall(spawn));
         registrar.object(0x38, "Circle spike ball", (spawn, r) -> new ObjCircleSpikeBall(spawn));
         registrar.object(0x3E, "Platform chain", (spawn, r) -> new ObjPlatformChain(spawn));
         registrar.object(0x3D, "Rotate block", (spawn, r) -> new ObjRotateBlock(spawn));
@@ -53,6 +65,9 @@ public final class TtzObjects implements CdObjectRegistration {
                 (spawn, r) -> new ObjWoodBlock(spawn));
         registrar.object(0x28, "Door", p -> p.stage().actNumber() != 3 && TtzObjectCatalogue.offset(p, "doorMappings") >= 0,
                 (spawn, r) -> new TtzDoor(spawn));
+        registrar.object(ObjVerticalMoveBlock.ID, "Vertical move block",
+                p -> TtzObjectCatalogue.offset(p, "vMoveMappings1") >= 0,
+                (spawn, r) -> new ObjVerticalMoveBlock(spawn));
         // $24 and $39: the r4 horizontal move blocks and collapse floor, where the stage image holds their code.
         registrar.object(0x24, "Horizontal move block", p -> TtzObjectCatalogue.offset(p, "hMoveMappings1") >= 0
                 || TtzObjectCatalogue.offset(p, "hMoveMappings2") >= 0 || TtzObjectCatalogue.offset(p, "hMoveMappings3") >= 0,

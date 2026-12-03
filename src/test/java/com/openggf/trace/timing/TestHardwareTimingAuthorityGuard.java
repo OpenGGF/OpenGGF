@@ -642,6 +642,124 @@ class TestHardwareTimingAuthorityGuard {
                 "import com.openggf.game.internal.NativeLevelLoadPhaseAdmission;"));
     }
 
+    @Test
+    void cdDiscWorkStaysInTheRunCoordinatorAndPreparedWorkBoundary() throws IOException {
+        var violations = new ArrayList<String>();
+        for (var source : productionSources()) {
+            violations.addAll(scanCdDiscWorkAccess(source.relativePath(), source.content()));
+        }
+        assertEquals(List.of(), violations);
+        assertDetected(scanCdDiscWorkAccess("com/openggf/GameLoop.java",
+                "class T { void step() { observer.discWorkOnly(); } }"));
+        assertDetected(scanCdDiscWorkAccess("com/openggf/trace/TraceBinder.java",
+                "class T { void load() { HardwareTimingStreamLoader.loadDiscWork(dir, manifest); } }"));
+        assertDetected(scanCdDiscWorkAccess("com/openggf/game/soniccd/CdLevelVIntCounter.java",
+                "class T { void tick() { runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_PROGRAM_ENTRY); } }"));
+        assertDetected(scanCdDiscWorkAccess("com/openggf/game/soniccd/fmv/CdFmvStreamer.java",
+                "class T { void tick() { runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_DATA_READY); } }"));
+        assertDetected(scanCdDiscWorkAccess("com/openggf/game/soniccd/title/CdTitleScreen.java",
+                "class T { void tick() { runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_DATA_READY); } }"));
+        assertDetected(scanCdDiscWorkAccess("com/openggf/trace/TraceBinder.java",
+                "class T { void load() { work.preparedDiscWorkSubmission(); } }"));
+        assertDetected(scanCdDiscWorkAccess("com/openggf/game/soniccd/ending/CdEndingProgram.java",
+                "class T { void tick() { runtime.serviceHardwareTimingBoundary(HardwareServiceBoundary.DISC_DATA_READY); } }"));
+    }
+
+    @Test
+    void stageLoadCountStaysInTheTimingPortAndTheInitialClockOwner() throws IOException {
+        var violations = new ArrayList<String>();
+        for (var source : productionSources()) {
+            violations.addAll(scanStageLoadCountAccess(source.relativePath(), source.content()));
+        }
+        assertEquals(List.of(), violations);
+        assertDetected(scanStageLoadCountAccess("com/openggf/trace/TraceBinder.java",
+                "class T { void load() { port.admitStageLoadInterruptCount(fingerprint); } }"));
+        assertDetected(scanStageLoadCountAccess("com/openggf/GameLoop.java",
+                "class T { void x() { clock.installStageLoadInterruptCountAdmission(port); } }"));
+        assertDetected(scanStageLoadCountAccess("com/openggf/game/soniccd/CdLevelVIntCounter.java",
+                "import com.openggf.trace.timing.StageLoadInterruptCountReplayPort;"));
+        assertDetected(scanStageLoadCountAccess("com/openggf/trace/timing/StageLoadInterruptCountReplayPort.java",
+                "class T { void x() { objects.initVblaCounter(10); } }"));
+    }
+
+    private static List<String> scanStageLoadCountAccess(String relative, String source) {
+        String coordinator = "com/openggf/trace/replay/runs/CdRunReplaySession.java";
+        String port = "com/openggf/trace/timing/StageLoadInterruptCountReplayPort.java";
+        String loader = "com/openggf/trace/timing/HardwareTimingStreamLoader.java";
+        String owner = "com/openggf/game/soniccd/CdLevelVIntCounter.java";
+        String bridge = "com/openggf/game/internal/CdStageLoadInterruptCountAdmission.java";
+        String code = stripCommentsAndStrings(source);
+        var violations = new ArrayList<String>();
+        if (!relative.equals(loader) && source.contains("\"stage_load_interrupt_count\"")) {
+            violations.add(relative + " names stage-load count wire data outside the root loader");
+        }
+        if (!Set.of(coordinator, port, loader).contains(relative)) {
+            violations.addAll(scanAccess(relative, code,
+                    Pattern.compile("\\b(?:StageLoadInterruptCountReplayPort|StageLoadInterruptCount|CdRunTiming)\\b"),
+                    " reaches the stage-load count payload outside the timing port and coordinator"));
+        }
+        if (!Set.of(port, owner, bridge).contains(relative)) {
+            violations.addAll(scanAccess(relative, code,
+                    Pattern.compile("\\badmitStageLoadInterruptCount\\s*\\("),
+                    " admits a stage-load count outside the stage clock owner"));
+        }
+        if (!Set.of(owner, coordinator).contains(relative)) {
+            violations.addAll(scanAccess(relative, code,
+                    Pattern.compile("\\binstallStageLoadInterruptCountAdmission\\s*\\("),
+                    " installs count admission outside the run coordinator"));
+        }
+        if (relative.equals(port)) {
+            var imports = IMPORT_DECLARATION.matcher(code);
+            while (imports.find()) {
+                var imported = imports.group(1);
+                if (imported.startsWith("com.openggf.") && !imported.startsWith(TIMING_PACKAGE_PREFIX + ".")
+                        && !Set.of("com.openggf.game.internal.CdStageLoadInterruptCountAdmission",
+                        "com.openggf.game.rewind.RewindSnapshottable").contains(imported)) {
+                    violations.add(relative + " imports " + imported);
+                }
+            }
+            if (ROOT_GAMEPLAY_MUTATION.matcher(code).find() || REFLECTIVE_GAMEPLAY_ACCESS.matcher(code).find()
+                    || Pattern.compile("\\b(?:initVblaCounter|advanceVblaCounter|submit|claim)\\s*\\(")
+                            .matcher(code).find()) {
+                violations.add(relative + " mutates gameplay or hardware work");
+            }
+        }
+        return violations;
+    }
+
+    private static List<String> scanCdDiscWorkAccess(String relative, String source) {
+        var code = stripCommentsAndStrings(source);
+        var violations = new ArrayList<String>();
+        if (!Set.of("com/openggf/trace/replay/runs/CdRunReplaySession.java",
+                "com/openggf/trace/timing/HardwareTimingStreamLoader.java",
+                "com/openggf/trace/timing/TraceHardwareTimingBoundaryObserver.java",
+                "com/openggf/trace/timing/HardwareTimingReplayPort.java").contains(relative)) {
+            violations.addAll(scanAccess(relative, code,
+                    Pattern.compile("\\b(?:loadDiscWork|installDiscWork|discWorkOnly|verifyDiscWorkRow|discWorkDue)\\s*\\("),
+                    " reaches CD run readiness outside its timing port and run coordinator"));
+        }
+        String opening = "com/openggf/game/soniccd/fmv/CdFmvScreen.java";
+        // The natural ending's owner submits ENDING.MMD and its stream (contract, "Sonic CD natural ending").
+        String ending = "com/openggf/game/soniccd/ending/CdEndingProvider.java";
+        if (!Set.of(opening, ending).contains(relative)) {
+            violations.addAll(scanAccess(relative, code,
+                    Pattern.compile("\\bserviceHardwareTimingBoundary\\s*\\(\\s*(?:HardwareServiceBoundary\\.)?DISC_DATA_READY"),
+                    " services the first disc bank outside its production owner"));
+        }
+        if (!Set.of("com/openggf/game/soniccd/SonicCdLevelInitProfile.java",
+                "com/openggf/game/soniccd/special/CdSpecialStageProvider.java",
+                opening, ending, "com/openggf/game/soniccd/title/CdTitleScreen.java").contains(relative)) {
+            violations.addAll(scanAccess(relative, code,
+                    Pattern.compile("\\bserviceHardwareTimingBoundary\\s*\\(\\s*(?:HardwareServiceBoundary\\.)?DISC_PROGRAM_ENTRY"),
+                    " services disc work outside the production owner"));
+            if (!relative.equals("com/openggf/game/soniccd/CdDiscWork.java")) {
+                violations.addAll(scanAccess(relative, code, Pattern.compile("\\bpreparedDiscWorkSubmission\\s*\\("),
+                        " submits disc work outside the production owner"));
+            }
+        }
+        return violations;
+    }
+
     /**
      * The lost-V-INT admission (contract 2026-11-13 extension): {@code vint_service_timing.jsonl} is named only by its
      * loader, and its loader, schedule and port are reached only from the timing package and the replay's one
@@ -679,6 +797,8 @@ class TestHardwareTimingAuthorityGuard {
                 "enum B { VINT_SERVICE(\"vint_service\") }"));
         assertDetected(scanVIntServiceAccess("com/openggf/trace/TraceData.java",
                 "class T { String f = \"vint_\" + \"service_timing.jsonl\"; }"));
+        assertDetected(scanVIntServiceAccess("com/openggf/GameLoop.java",
+                "import com.openggf.trace.replay.TraceVIntServiceCoordinator;"));
         assertDetected(scanVIntServicePortDependencies("import com.openggf.trace.TraceData;"));
         assertDetected(scanVIntServicePortDependencies("import com.openggf.game.GameServices;"));
         assertDetected(scanVIntServiceCoordinator("class C { void x() { GameServices.level(); } }"));
@@ -697,6 +817,158 @@ class TestHardwareTimingAuthorityGuard {
             "com/openggf/trace/timing/VIntServiceTimingReplayPort.java",
             "com/openggf/trace/replay/TraceVIntServiceCoordinator.java");
 
+    private static final String FADE_PORT = "com/openggf/trace/timing/SpecialStageFadeTimingPort.java";
+    private static final String CD_RUN = "com/openggf/trace/replay/runs/CdRunReplaySession.java";
+    private static final String CD_FADE_OWNER = "com/openggf/game/soniccd/special/CdSpecialStageSession.java";
+    private static final Pattern FADE_PORT_ACCESS = Pattern.compile(
+            "\\b(?:SpecialStageFadeTimingPort|admitSpecialStageFadeLag)\\b");
+    private static final Pattern FADE_OWNER_ADMISSION = Pattern.compile("\\bserviceRecordedFadeLag\\b");
+
+    @Test
+    void specialStageFadeTimingStaysInThePortAndCdRunCoordinator() throws IOException {
+        List<String> violations = new ArrayList<>();
+        for (SourceFile source : productionSources()) {
+            violations.addAll(scanFadeTimingAccess(source.relativePath(), source.content()));
+        }
+        assertNoViolations("fade lag can only defer an active special-stage fade step", violations);
+        assertDetected(scanFadeTimingAccess("com/openggf/trace/TraceBinder.java",
+                "import com.openggf.trace.timing.SpecialStageFadeTimingPort;"));
+        assertDetected(scanFadeTimingAccess("com/openggf/game/GameFlow.java",
+                "class C { void step() { session.serviceRecordedFadeLag(step); } }"));
+        assertDetected(scanFadeTimingAccess("com/openggf/trace/TraceData.java",
+                "class C { String f = \"special_stage_fade_\" + \"timing.jsonl\"; }"));
+        assertDetected(scanFadeTimingAccess(FADE_PORT, "import com.openggf.game.soniccd.special.CdSpecialStageSession;"));
+        assertDetected(scanFadeTimingAccess(CD_RUN, "class C { void step() { GameServices.level(); } }"));
+    }
+
+    private static List<String> scanFadeTimingAccess(String relative, String source) {
+        List<String> violations = new ArrayList<>();
+        String code = stripCommentsAndStrings(source);
+        if (!relative.equals(FADE_PORT)) {
+            var literals = Pattern.compile("\"[^\"\\n]*(?:special_stage_fade_|fade_timing)[^\"\\n]*\"");
+            if (literals.matcher(stripCommentsPreservingStrings(source)).find()) {
+                violations.add(relative + " names the special-stage fade stream outside its timing port");
+            }
+            if (!relative.equals(CD_RUN)) {
+                violations.addAll(scanAccess(relative, code, FADE_PORT_ACCESS,
+                        " reaches the special-stage fade timing port outside the CD run coordinator"));
+            }
+        } else if (IMPORT_DECLARATION.matcher(code).results().anyMatch(
+                imported -> imported.group(1).startsWith("com.openggf.")
+                        && !imported.group(1).startsWith(TIMING_PACKAGE_PREFIX + "."))) {
+            violations.add(relative + " reaches outside the timing package");
+        }
+        if (!Set.of(CD_RUN, CD_FADE_OWNER).contains(relative)) {
+            violations.addAll(scanAccess(relative, code, FADE_OWNER_ADMISSION,
+                    " attempts recorded fade admission outside the CD run coordinator"));
+        }
+        if (Set.of(FADE_PORT, CD_RUN).contains(relative)
+                && (ROOT_GAMEPLAY_MUTATION.matcher(code).find() || REFLECTIVE_GAMEPLAY_ACCESS.matcher(code).find())) {
+            violations.add(relative + " reaches gameplay state outside the fade admission boundary");
+        }
+        return violations;
+    }
+
+    private static final String TITLE_LAG_PORT = "com/openggf/trace/timing/CdTitleLagTimingPort.java";
+    private static final String TITLE_PROGRAM = "com/openggf/game/soniccd/title/CdTitleProgram.java";
+
+    @Test
+    void titleLagStaysInTheCdRunCoordinatorAndItsPreparedTitleStep() throws IOException {
+        List<String> violations = new ArrayList<>();
+        for (SourceFile source : productionSources()) {
+            violations.addAll(scanTitleLagAccess(source.relativePath(), source.content()));
+        }
+        assertNoViolations("title timing can only defer a prepared title step", violations);
+        assertDetected(scanTitleLagAccess("com/openggf/trace/TraceData.java",
+                "class T { String f = \"title_lag_\" + \"timing.jsonl\"; }"));
+        assertDetected(scanTitleLagAccess("com/openggf/GameLoop.java",
+                "class T { void x() { port.admitTitleLag(row, active); } }"));
+        assertDetected(scanTitleLagAccess("com/openggf/trace/TraceBinder.java",
+                "class T { void x() { title.prepareFirstTitleVSync(); } }"));
+        assertDetected(scanTitleLagAccess(TITLE_LAG_PORT, "import com.openggf.game.soniccd.title.CdTitleProgram;"));
+    }
+
+    private static List<String> scanTitleLagAccess(String relative, String source) {
+        var violations = new ArrayList<String>();
+        String code = stripCommentsAndStrings(source);
+        if (!TITLE_LAG_PORT.equals(relative)) {
+            if (Pattern.compile("\"[^\"\\n]*(?:title_lag_|lag_timing)[^\"\\n]*\"")
+                    .matcher(stripCommentsPreservingStrings(source)).find()) {
+                violations.add(relative + " names title lag outside its timing port");
+            }
+            if (!CD_RUN.equals(relative)) {
+                violations.addAll(scanAccess(relative, code,
+                        Pattern.compile("\\b(?:CdTitleLagTimingPort|admitTitleLag)\\b"),
+                        " reaches title lag outside its run coordinator"));
+            }
+        } else if (IMPORT_DECLARATION.matcher(code).results().anyMatch(
+                imported -> imported.group(1).startsWith("com.openggf.")
+                        && !imported.group(1).startsWith(TIMING_PACKAGE_PREFIX + "."))) {
+            violations.add(relative + " reaches outside the timing package");
+        }
+        if (!Set.of(CD_RUN, TITLE_PROGRAM).contains(relative)) {
+            violations.addAll(scanAccess(relative, code, Pattern.compile("\\bprepareFirstTitleVSync\\b"),
+                    " prepares the replay title outside its run coordinator"));
+        }
+        return violations;
+    }
+
+    private static final String RESULTS_SETUP_PORT = "com/openggf/trace/timing/SpecialResultsSetupTimingPort.java";
+    private static final String RESULTS_SETUP_OWNER =
+            "com/openggf/game/soniccd/special/CdSpecialStageResultsSetup.java";
+    private static final String RESULTS_SETUP_PROVIDER =
+            "com/openggf/game/soniccd/special/CdSpecialStageProvider.java";
+
+    @Test
+    void resultsSetupTimingIsRestrictedToThePreparedSpmmContinuation() throws IOException {
+        List<String> violations = new ArrayList<>();
+        for (SourceFile source : productionSources()) {
+            violations.addAll(scanResultsSetupTiming(source.relativePath(), source.content()));
+        }
+        assertNoViolations("results timing can only admit prepared SPMM setup", violations);
+        assertDetected(scanResultsSetupTiming("com/openggf/trace/TraceData.java",
+                "class C { String f = \"special_results_setup_\" + \"timing.jsonl\"; }"));
+        assertDetected(scanResultsSetupTiming("com/openggf/GameLoop.java",
+                "class C { void run() { setup.installResultsSetupAdmission(null); } }"));
+        assertDetected(scanResultsSetupTiming(RESULTS_SETUP_PROVIDER,
+                "class C { void run() { port.admitResultsSetup(ordinal, identity); } }"));
+        assertDetected(scanResultsSetupTiming(RESULTS_SETUP_PORT, "import com.openggf.game.GameServices;"));
+        assertDetected(scanResultsSetupTiming(CD_RUN, "class C { void run() { GameServices.level(); } }"));
+    }
+
+    private static List<String> scanResultsSetupTiming(String relative, String source) {
+        List<String> violations = new ArrayList<>();
+        String code = stripCommentsAndStrings(source);
+        if (!relative.equals(RESULTS_SETUP_PORT)) {
+            if (Pattern.compile("\"[^\"\\n]*(?:special_results_setup_|results_setup_lag|results_setup_end)[^\"\\n]*\"")
+                    .matcher(stripCommentsPreservingStrings(source)).find()) {
+                violations.add(relative + " names the results setup stream outside its timing port");
+            }
+            if (!relative.equals(CD_RUN)) {
+                violations.addAll(scanAccess(relative, code, Pattern.compile(
+                        "\\b(?:SpecialResultsSetupTimingPort|admitResultsSetup)\\b"),
+                        " reaches the results setup timing port outside the CD run coordinator"));
+            }
+        } else if (IMPORT_DECLARATION.matcher(code).results().anyMatch(
+                imported -> imported.group(1).startsWith("com.openggf.")
+                        && !imported.group(1).startsWith(TIMING_PACKAGE_PREFIX + "."))) {
+            violations.add(relative + " reaches outside the timing package");
+        }
+        if (!Set.of(CD_RUN, RESULTS_SETUP_PROVIDER).contains(relative)) {
+            violations.addAll(scanAccess(relative, code, Pattern.compile("\\binstallResultsSetupAdmission\\b"),
+                    " installs setup admission outside the CD run coordinator"));
+        }
+        if (!relative.equals(RESULTS_SETUP_OWNER)) {
+            violations.addAll(scanAccess(relative, code, Pattern.compile("\\bresultsSetupReady\\b"),
+                    " admits setup outside its SPMM production continuation"));
+        }
+        if (Set.of(RESULTS_SETUP_PORT, CD_RUN).contains(relative)
+                && (ROOT_GAMEPLAY_MUTATION.matcher(code).find() || REFLECTIVE_GAMEPLAY_ACCESS.matcher(code).find())) {
+            violations.add(relative + " reaches gameplay state outside the setup admission boundary");
+        }
+        return violations;
+    }
+
     private static List<String> scanVIntServiceAccess(String relative, String source) {
         List<String> violations = new ArrayList<>();
         if (!relative.equals("com/openggf/trace/timing/VIntServiceTimingStreamLoader.java")
@@ -706,6 +978,12 @@ class TestHardwareTimingAuthorityGuard {
         if (!VINT_SERVICE_READERS.contains(relative)) {
             violations.addAll(scanAccess(relative, stripCommentsAndStrings(source), VINT_SERVICE_TYPES,
                     " reaches the lost-V-INT stream outside the timing port and its coordinator"));
+        }
+        if (!relative.equals("com/openggf/trace/replay/TraceVIntServiceCoordinator.java")
+                && !relative.equals("com/openggf/trace/replay/CdStageReplaySession.java")) {
+            violations.addAll(scanAccess(relative, stripCommentsAndStrings(source),
+                    Pattern.compile("\\bTraceVIntServiceCoordinator\\b"),
+                    " attempts lost-V-INT admission outside the hosted stage replay session"));
         }
         return violations;
     }

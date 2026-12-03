@@ -5,6 +5,14 @@ package com.openggf.graphics;
 public final class TilemapGpuRendererInternalAccess {
     private TilemapGpuRendererInternalAccess() { }
 
+    public record BackgroundProjection(int period, int sourceHeight, int sourceX, int fineY,
+                                       int lineVScrollTexture, int columnVScrollTexture,
+                                       int shimmerStyle, float shimmerWaterline) { }
+
+    public static void setBackgroundProjection(TilemapGpuRenderer renderer, BackgroundProjection projection) {
+        renderer.setBackgroundProjection(projection);
+    }
+
     public static void withCinematicBackground(TilemapGpuRenderer renderer,
             CinematicBackgroundResidency residency, Runnable draw) {
         renderer.withCinematicBackground(residency, draw);

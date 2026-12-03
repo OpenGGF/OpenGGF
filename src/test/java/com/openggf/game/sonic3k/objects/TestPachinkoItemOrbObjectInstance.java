@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.Camera;
+import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.objects.TouchCategoryDecodeMode;
@@ -9,8 +11,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class TestPachinkoItemOrbObjectInstance {
 
@@ -20,6 +23,28 @@ class TestPachinkoItemOrbObjectInstance {
             6, 4, 6, 4, 7, 3, 3, 5, 4, 3, 4, 6, 3, 4, 3, 7, 4, 3, 4, 3,
             4, 3, 4, 3
     };
+
+    @Test
+    void itemAndMagnetOrbsRetireOnlyPastTheInclusiveVerticalBand() {
+        var camera = mock(Camera.class);
+        var services = new TestObjectServices().withCamera(camera);
+        var orbs = java.util.List.<AbstractObjectInstance>of(
+                new PachinkoItemOrbObjectInstance(new ObjectSpawn(0x100, 0x650, 0xED, 0, 0, false, 0)),
+                new PachinkoMagnetOrbObjectInstance(new ObjectSpawn(0x100, 0x650, 0xEC, 0, 0, false, 0)));
+        for (var orb : orbs) {
+            orb.setServices(services);
+            // Camera trailing chunk $400 keeps the object chunk $600 alive.
+            when(camera.getY()).thenReturn((short) 0x480);
+            orb.update(0, null);
+            assertFalse(orb.isDestroyed());
+
+            // One pixel back crosses the camera chunk and makes $600 too far below.
+            when(camera.getY()).thenReturn((short) 0x47F);
+            orb.update(1, null);
+            assertTrue(orb.isDestroyed());
+            assertTrue(orb.isDestroyedRespawnable());
+        }
+    }
 
     @Test
     void rewardTableMatchesDisassemblyByte1E4484() {
@@ -152,25 +177,13 @@ class TestPachinkoItemOrbObjectInstance {
         // is re-registered on the collision response list every frame and the player's
         // Touch_Loop sets collision_property for every overlapping pass, so the orb must poll
         // continuously (not once per overlap edge) to observe the RELEASE that drives its
-        // armed->convert reward roll. The legacy per-object requiresContinuousTouchCallbacks()
-        // hook stays un-overridden -- continuity is declared through the profile field instead.
-        assertFalse(orb.requiresContinuousTouchCallbacks());
+        // armed->convert reward roll.
         assertEquals(TouchCategoryDecodeMode.NORMAL, profile.categoryDecodeMode());
         assertTrue(profile.continuousCallbacks());
         assertTrue(profile.requiresRenderFlagForTouch());
         assertFalse(profile.multiRegionSource());
         assertEquals(TouchOverlapStopPolicy.STOP_AFTER_FIRST_OVERLAP_FOR_ALL_ACTORS,
                 profile.stopAfterFirstOverlapPolicy());
-    }
-
-    @Test
-    void orbDeclaresProfileInsteadOfLegacyContinuousTouchHook() throws NoSuchMethodException {
-        assertThrows(NoSuchMethodException.class,
-                () -> PachinkoItemOrbObjectInstance.class
-                        .getDeclaredMethod("requiresContinuousTouchCallbacks"));
-        assertEquals(TouchResponseProfile.class, PachinkoItemOrbObjectInstance.class
-                .getDeclaredMethod("getTouchResponseProfile")
-                .getReturnType());
     }
 }
 

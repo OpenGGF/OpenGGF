@@ -10,15 +10,18 @@ final class CdProgramHosts {
     private CdProgramHosts() { }
 
     static final List<CdProgramHost> HOSTS = List.of(
+            new com.openggf.game.soniccd.audio.CdGardenMusicHost(),
             // --- lane TA (Time Attack and backup RAM)
             new com.openggf.game.soniccd.timeattack.CdTimeAttackHost(),
+            new com.openggf.game.soniccd.backupram.CdSaveManagerHost(),
             // --- end lane TA
             // --- lane FLOW2 (time-warp cutscene)
             new com.openggf.game.soniccd.warp.CdWarpCutsceneHost(),
             // --- end lane FLOW2
             // --- lane END (video programs)
             new com.openggf.game.soniccd.fmv.CdFmvHost(),
-            new com.openggf.game.soniccd.title.secrets.CdSecretsHost()
+            new com.openggf.game.soniccd.title.secrets.CdSecretsHost(),
+            new com.openggf.game.soniccd.title.secrets.CdStage8ClearHost()
             // --- end lane END
     );
 }

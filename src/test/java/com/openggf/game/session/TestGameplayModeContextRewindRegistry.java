@@ -184,6 +184,8 @@ class TestGameplayModeContextRewindRegistry {
                 "directed-player-lease",
                 "controlled-native-presentation",
                 "gamestate",
+                "score-life-threshold",
+                "level-debug-placement",
                 com.openggf.game.internal.NativePauseRewindAccess.KEY,
                 "gamerng",
                 com.openggf.game.timing.VIntRunCounter.REWIND_KEY,
@@ -199,6 +201,7 @@ class TestGameplayModeContextRewindRegistry {
                 "sonic2_badnik_chain",
                 "solid-execution",
                 "homing-attack",
+                "beta-flight",
                 "sonic2.race-swap",
                 "kosinski-module-queue");
         assertTrue(snapshot.entries().keySet().containsAll(expectedKeys),
@@ -232,12 +235,12 @@ class TestGameplayModeContextRewindRegistry {
     }
 
     @Test
-    void exactlyTwentyOneAtomicKeysAfterAttach() {
+    void exactlyTwentyFourAtomicKeysAfterAttach() {
         GameplayModeContext ctx = buildAttachedContext();
         RewindRegistry registry = ctx.getRewindRegistry();
         CompositeSnapshot snapshot = registry.capture();
-        assertEquals(21, snapshot.entries().keySet().size(),
-                "Expected exactly 21 atomic adapters, got: " + snapshot.entries().keySet());
+        assertEquals(24, snapshot.entries().keySet().size(),
+                "Expected exactly 24 atomic adapters, got: " + snapshot.entries().keySet());
     }
 
     @Test
@@ -490,7 +493,7 @@ class TestGameplayModeContextRewindRegistry {
         RewindRegistry second = ctx.getRewindRegistry();
         assertNotNull(second);
         assertNotSame(first, second, "Re-attach should produce a new RewindRegistry instance");
-        assertEquals(21, second.capture().entries().keySet().size());
+        assertEquals(24, second.capture().entries().keySet().size());
         assertTrue(second.capture().containsKey("sonic2.race-swap"),"reattachment must retain the timer/request adapter");
         var running = second.capture();
         previousState.setGamePaused(true);

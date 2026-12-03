@@ -182,8 +182,8 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
      * Runs one logical iteration while an outer live iteration is still on the
      * Java call stack. Live rewind is checked before the outer frame claims a
      * phase, so that unclaimed token is only a placeholder for the visual
-     * frame; replay must own the represented logical VBlank instead. A claimed
-     * frame is never replaceable and retains the normal lifecycle guard.
+     * frame; replay must own the represented logical VBlank instead. A frame
+     * with a phase owner or a dispatched VBlank cannot be replaced.
      *
      * <p>The method is also used by visual trace rewind, whose replay callback
      * has the same nesting shape. It is intentionally separate from
@@ -195,7 +195,7 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
         Objects.requireNonNull(fadeUpdate, "fadeUpdate");
         Objects.requireNonNull(iteration, "iteration");
         if (activeFrame != null && !activeFrame.finished) {
-            if (activeFrame.owner != null || activeFrame.gameVblankDispatched) {
+            if (!activeFrame.canReplaceWithReplay()) {
                 throw new IllegalStateException(
                         "a replayed PLC lifecycle frame cannot replace a consumed frame");
             }
@@ -630,8 +630,17 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
             return true;
         }
 
+        public boolean hasServicedHeldFadeVBlank() {
+            return heldFadeVblankServiced;
+        }
+
         /** Existing hardware-loop declarations, latched by claim, not reference state. */
         public boolean hasExplicitDmaQueueService() { return explicitDmaQueueService; }
+
+        /** Whether rewind can replace this iteration before it represents a VBlank. */
+        public boolean canReplaceWithReplay() {
+            return !finished && owner == null && !gameVblankDispatched;
+        }
 
         /** Runs game-owned VBlank work once, independently of PLC ownership. */
         public boolean dispatchGameVBlank(Runnable dispatch) {

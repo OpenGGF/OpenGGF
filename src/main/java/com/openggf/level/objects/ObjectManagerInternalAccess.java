@@ -16,6 +16,18 @@ import java.util.function.Supplier;
 
 /** Internal native gameplay seams; deliberately outside the creator API. */
 public final class ObjectManagerInternalAccess {
+    public static void publishAttractedRingTouchSlot(ObjectManager manager, int slot) {
+        if (manager != null) manager.publishAttractedRingTouchSlot(slot);
+    }
+
+    public static boolean usesRetainedTouchResponseList(ObjectManager manager) {
+        return manager != null && manager.touchUsesPreviousCollisionResponseList();
+    }
+    /** Whether dynamic allocations can interleave with the current object-slot dispatch. */
+    public static boolean isDispatchingObjectSlots(ObjectManager manager) {
+        return manager.isDispatchingObjectSlots();
+    }
+
     public static void swapNativePlaneSwitcherPlayers(ObjectManager manager, ObjectSpawn spawn,
             com.openggf.game.PlayableEntity first, com.openggf.game.PlayableEntity second) {
         var owner = manager.nativeTeleportPlaneSwitcherState();
@@ -53,6 +65,21 @@ public final class ObjectManagerInternalAccess {
         manager.solidContacts().repairNativeTeleportStanding(p1, p2);
     }
 
+    /** Debug placement reserves an ordinary runtime slot before calling the live factory. */
+    public static boolean placeDebugObject(ObjectManager manager, ObjectSpawn spawn) {
+        return placeDebugObject(manager, spawn, object -> { });
+    }
+
+    public static boolean placeDebugObject(ObjectManager manager, ObjectSpawn spawn,
+                                           java.util.function.Consumer<ObjectInstance> initialize) {
+        return manager.createDynamicObjectWithReservedSlot(() -> {
+            ObjectInstance object = manager.objectCallbacks().construct(spawn, () -> manager.registry.create(spawn));
+            if (object == null || object instanceof PlaceholderObjectInstance) return null;
+            initialize.accept(object);
+            return object;
+        }) != null;
+    }
+
     /** Preserve the object's registered callback/fault owner while applying a native field write. */
     public static void mutateNativeObject(ObjectManager manager, ObjectInstance object, Runnable write) {
         manager.objectCallbacks().run(object, write);
@@ -87,6 +114,28 @@ public final class ObjectManagerInternalAccess {
         manager.completeDeferredPlacement();
     }
 
+    /** Run level objects after the owner has already counted the VBlank service. */
+    public static void runObjectPassAfterVBlank(ObjectManager manager, int cameraX,
+            com.openggf.game.PlayableEntity player, List<? extends com.openggf.game.PlayableEntity> sidekicks,
+            int touchFrameCounter, boolean enableTouchResponses) {
+        manager.executeObjectPass(cameraX, player, sidekicks, touchFrameCounter,
+                enableTouchResponses, false, false, null);
+    }
+
+    /** An ordinary world can replace the dynamic slots' routines with retained display. */
+    @FunctionalInterface
+    public interface DynamicDeathDisplay {
+        boolean activeBeforePlayer(com.openggf.sprites.playable.AbstractPlayableSprite primary);
+    }
+
+    /** Preserve the normal frame envelope while suppressing the dynamic slots' routines. */
+    public static void runDisplayOnlyDynamicSlots(ObjectManager manager, Runnable pass) {
+        Class<?> caller = com.openggf.util.EngineCallerAccess.callerOutside(ObjectManagerInternalAccess.class);
+        if (caller.getClassLoader() != ObjectManagerInternalAccess.class.getClassLoader())
+            throw new SecurityException("Dynamic display-only admission belongs to the engine host");
+        manager.runDisplayOnlyDynamicSlots(pass);
+    }
+
     /** RunObjects was skipped; V-int and placement still belong to their actual owners. */
     public static void runFrozenPlacementPass(ObjectManager manager) {
         manager.advanceVblaCounter();
@@ -98,6 +147,13 @@ public final class ObjectManagerInternalAccess {
         manager.prepareInitialPlacementWindow(spawns, cameraX, respawn);
     }
     private ObjectManagerInternalAccess() { }
+
+
+    /** Rebuilds the object window and collision responses after the host repositions a loaded viewport. */
+    public static void refreshPlacementAfterRelocation(ObjectManager manager) {
+        manager.refreshPlacementAfterRelocation();
+        manager.captureCollisionResponseListForNextFrame();
+    }
 
     /**
      * A ROM write to the object loop counter made by the main player's slot, which the engine runs before the object
@@ -113,20 +169,23 @@ public final class ObjectManagerInternalAccess {
         manager.placement.enableSpawnerBeforeObjectPass();
     }
 
+    /** Selects the cursor input order before an initial load or a layout replacement. */
+    public static void configureStoredLayoutOrder(ObjectManager manager, com.openggf.game.GameModule module,
+            boolean editedLayout) {
+        var order = module.getGameService(com.openggf.game.internal.StoredOrderObjectLayout.class);
+        manager.placement.setStoredLayoutOrder(order != null && (!editedLayout || order.includesEditedLayouts()));
+    }
+
     /**
      * The counter-based spawner's game rules: {@link com.openggf.game.internal.SpawnerBeforeObjectPass} (see
      * {@link ObjectPlacementController#enableSpawnerBeforeObjectPass()}) and
-     * {@link com.openggf.game.internal.StoredOrderObjectLayout} (see {@link ObjectPlacementController#useStoredLayoutOrder()})
-     * and {@link com.openggf.game.internal.UntrackedEntriesSpawnWhileLive} (see
+     * {@link com.openggf.game.internal.UntrackedEntriesSpawnWhileLive} (see
      * {@link ObjectPlacementController#spawnUntrackedEntriesWhileLive()}) and
      * {@link com.openggf.game.internal.FailedSpawnUnmarksEntry} (see {@link ObjectPlacementController#unmarkEntryOnFailedSpawn()}).
      */
     public static void configureCounterSpawner(ObjectManager manager, com.openggf.game.GameModule module) {
         if (module.getGameService(com.openggf.game.internal.SpawnerBeforeObjectPass.class) != null) {
             manager.placement.enableSpawnerBeforeObjectPass();
-        }
-        if (module.getGameService(com.openggf.game.internal.StoredOrderObjectLayout.class) != null) {
-            manager.placement.useStoredLayoutOrder();
         }
         if (module.getGameService(com.openggf.game.internal.UntrackedEntriesSpawnWhileLive.class) != null) {
             manager.placement.spawnUntrackedEntriesWhileLive();
@@ -148,7 +207,7 @@ public final class ObjectManagerInternalAccess {
         if (manager != null) manager.solidContacts().reevaluatingGetOffObject(player, instance);
     }
 
-    /** Frame-start spawner pass for a game's fixed-slot owner; a no-op unless enabled. */
+    /** Frame-start spawner pass for games that place layout entries before the player slot. */
     public static void runSpawnerBeforeObjectPass(ObjectManager manager, int cameraX) {
         manager.placement.runSpawnerBeforeObjectPass(cameraX);
     }

@@ -35,6 +35,7 @@ import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -80,8 +81,10 @@ import static org.junit.jupiter.api.Assertions.fail;
  * <p>Consequently the guard demands an exact 100% at the published offset, and
  * separately demands that the published offset strictly beat both neighbours
  * wherever the movie window is not constant. A window with no input changes
- * (a few short S1 title-card segments) cannot discriminate at all; those are
- * exempted from the neighbour check by measurement of the movie, never by name.
+ * across the available rows of the three candidate offsets cannot discriminate.
+ * A neighbour that falls partially outside the movie has fewer available rows,
+ * but its missing row is not evidence of an input change. The complete
+ * published window is still required to match.
  *
  * <p>Fixtures with no committed source BK2 are skipped — a movie is a large
  * binary and not every fixture ships one — so the guard also asserts a floor on
@@ -152,12 +155,8 @@ class TestTraceFixtureMovieAlignmentGuard {
 
             int before = matches(rowInputs, movie, segment.offset() - 1);
             int after = matches(rowInputs, movie, segment.offset() + 1);
-            if (before == atOffset && after == atOffset) {
-                // A window in which the recorded input never changes matches at
-                // every shift; it carries no alignment evidence either way.
-                continue;
-            }
-            if (before >= atOffset || after >= atOffset) {
+            if ((before == atOffset || after == atOffset)
+                    && !constantMovieWindow(movie, segment.offset(), rowInputs.length)) {
                 failures.add(segment.label() + ": a neighbouring offset explains the input"
                         + " column at least as well as the published one"
                         + " (minus one=" + before + ", offset=" + atOffset
@@ -174,6 +173,17 @@ class TestTraceFixtureMovieAlignmentGuard {
                 "Alignment guard covered only " + covered + " segments, below the "
                         + MINIMUM_COVERED_SEGMENTS + " it covered when it landed — fixtures or"
                         + " their movies moved and the guard has stopped guarding.");
+    }
+
+    @Test
+    void constantInputWindowUsesOnlyAvailableMovieRows() {
+        var neutral = new Bk2FrameInput(0, 0, 0, false, "");
+        var right = new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "");
+        var constantMovie = List.of(neutral, neutral, neutral);
+        assertTrue(constantMovieWindow(constantMovie, 0, 2));
+        assertTrue(constantMovieWindow(constantMovie, 1, 2));
+        assertFalse(constantMovieWindow(List.of(neutral, neutral, right), 0, 2));
+        assertFalse(constantMovieWindow(List.of(right, neutral, neutral), 1, 2));
     }
 
     // ---------------------------------------------------------------- (b)
@@ -470,11 +480,16 @@ class TestTraceFixtureMovieAlignmentGuard {
                             + " (which ends at " + cursor + ")");
                 }
                 Path payload = manifest.resolveSibling(dir);
-                int rows = readInputColumn(payload).length;
-                if (rows > 0 && rows != count) {
-                    failures.add(manifest + " [" + dir + "]: manifest states"
-                            + " trace_frame_count=" + count + " but the payload has "
-                            + rows + " rows");
+                if (isCdTitle(root, segment)) {
+                    Path bk2 = manifest.resolveSibling(root.path("source_bk2").asText());
+                    checkTitlePhysicalWindow(payload, bk2, offset, count);
+                } else {
+                    int rows = readInputColumn(payload).length;
+                    if (rows > 0 && rows != count) {
+                        failures.add(manifest + " [" + dir + "]: manifest states"
+                                + " trace_frame_count=" + count + " but the payload has "
+                                + rows + " rows");
+                    }
                 }
                 cursor = offset + count;
                 previous = dir;
@@ -534,11 +549,39 @@ class TestTraceFixtureMovieAlignmentGuard {
                 if (!Files.isDirectory(dir)) {
                     continue;
                 }
+                if (isCdTitle(root, segment)) {
+                    // TITLEM has no sampled pad byte. The window test checks its service rows.
+                    continue;
+                }
                 segments.add(new Segment(dir, bk2,
                         segment.path("bk2_frame_offset").asInt(), relativize(dir)));
             }
         }
         return segments;
+    }
+
+    private static boolean isCdTitle(JsonNode manifest, JsonNode segment) {
+        return "scd".equals(manifest.path("game").asText())
+                && "title_screen".equals(segment.path("kind").asText())
+                && "scd_title".equals(segment.path("trace_profile").asText());
+    }
+
+    private void checkTitlePhysicalWindow(Path dir, Path bk2, int offset, int count) throws IOException {
+        assertTrue((long) offset + count <= movie(bk2).size(),
+                () -> "TITLEM member is outside its movie window: " + dir);
+        JsonNode metadata = MAPPER.readTree(dir.resolve("metadata.json").toFile());
+        assertEquals(offset, metadata.path("bk2_frame_offset").asInt(-1), "TITLEM metadata movie offset");
+        assertEquals(count, metadata.path("trace_frame_count").asInt(-1), "TITLEM metadata row count");
+        Path physics = TraceFiles.resolve(dir, "physics.csv");
+        assertTrue(physics != null, () -> "Missing TITLEM observations: " + dir);
+        try (BufferedReader reader = openText(physics)) {
+            assertEquals("frame,vint_counter,vint_routine", reader.readLine(), "TITLEM observation fields");
+            int row = 0;
+            for (String line; (line = reader.readLine()) != null; row++) {
+                assertTrue(line.startsWith(row + ","), "TITLEM physical row " + row);
+            }
+            assertEquals(count, row, "TITLEM physical row count");
+        }
     }
 
     private List<Path> listManifests() throws IOException {
@@ -649,6 +692,19 @@ class TestTraceFixtureMovieAlignmentGuard {
             }
         }
         return -1;
+    }
+
+    /** The union of the published window and its immediate neighbours, clipped to the movie. */
+    private static boolean constantMovieWindow(List<Bk2FrameInput> movie, int offset, int rows) {
+        int first = Math.max(0, offset - 1);
+        int end = Math.min(movie.size(), offset + rows + 1);
+        int input = alignmentKey(movie.get(first));
+        for (int index = first + 1; index < end; index++) {
+            if (alignmentKey(movie.get(index)) != input) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

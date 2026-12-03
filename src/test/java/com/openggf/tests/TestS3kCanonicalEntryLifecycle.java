@@ -4,6 +4,8 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.configuration.WidescreenAspect;
 import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.game.BonusStageState;
+import com.openggf.game.BonusStageTransitionCoordinator;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameServices;
 import com.openggf.game.MasterTitleScreen;
@@ -13,6 +15,7 @@ import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindDeterminismAuditor;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.level.LevelSceneActAccess;
 import com.openggf.level.Pattern;
 import com.openggf.sprites.art.PlayerSpriteArtProvider;
 import com.openggf.sprites.art.SpriteArtSet;
@@ -25,10 +28,13 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
+import java.util.OptionalInt;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -168,12 +174,30 @@ class TestS3kCanonicalEntryLifecycle {
         replayTwice(fixture, row);
     }
 
+    @Test
+    void hcz1KnucklesSetupDispatchStartsAtTheSecondGlideDropMapping() {
+        var row = new Entry(new Act("HCZ1", 1, 0), "knuckles", WidescreenAspect.NATIVE_4_3, "off");
+        var fixture = boot(row);
+
+        assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+        fixture.stepIdleFrames(1);
+
+        // loc_6834 seeds anim=prev_anim=$21 and anim_frame=1 (sonic3k.asm:8164-8177).
+        // Animate_Knuckles reads that cursor on the first LevelLoop pass (33069-33102).
+        var knuckles = fixture.sprite();
+        assertTrue(knuckles.getAir());
+        assertEquals(0x21, knuckles.getAnimationId());
+        assertEquals(0xCB, knuckles.getMappingFrame());
+        assertEquals(2, knuckles.getAnimationFrameIndex());
+    }
+
     @ParameterizedTest(name = "CNZ1 native NPC with configured solo Sonic {0}")
     @MethodSource("cnzSoloCarrierConfigurations")
     void cnzSoloCarrierHasNativeArtAndOwnershipUnderEveryPresetAndDonor(Entry row) throws Exception {
         var fixture = boot(row);
         assertRomStart(row);
         assertOwners(row);
+        assertScriptedCarrierSpawn(fixture);
         // loc_13A10 first arms routine $C; only its next dispatch writes x_vel=$100.
         fixture.stepIdleFrames(1);
         assertEquals((short) 0, GameServices.sprites().getMainPlayable().getXSpeed());
@@ -185,6 +209,77 @@ class TestS3kCanonicalEntryLifecycle {
         assertOwners(row);
         assertArtSources(row);
         replayTwice(fixture, row);
+    }
+
+    @Test
+    void mhzSoloCarrierStartsAtSonicsCentreBeforeCpuDispatch() throws IOException {
+        var row = new Entry(new Act("MHZ1", 7, 0), "sonic", WidescreenAspect.NATIVE_4_3, "off");
+        var fixture = boot(row);
+        assertRomStart(row);
+        assertScriptedCarrierSpawn(fixture);
+    }
+
+    private static void assertScriptedCarrierSpawn(HeadlessTestFixture fixture) {
+        // loc_68D8 creates Player_2 at Player_1's centre, before the first CPU dispatch.
+        var leader = fixture.sprite();
+        var followers = GameServices.sprites().getRegisteredSidekicks();
+        assertEquals(1, followers.size());
+        var carrier = followers.getFirst();
+        assertTrue(carrier.getCpuController().isTransientCarrySidekick());
+        assertEquals(leader.getCentreX(), carrier.getCentreX());
+        assertEquals(leader.getCentreY(), carrier.getCentreY());
+        assertFalse(carrier.getAir(), "loc_13A5A makes the carrier airborne on CPU dispatch");
+    }
+
+    @org.junit.jupiter.api.Test
+    void soloTailsMhzEntryOffsetsPlayerAfterTheNativeCameraSetup() throws IOException {
+        var row = new Entry(new Act("MHZ1", 7, 0), "tails", WidescreenAspect.NATIVE_4_3, "off");
+        var fixture = boot(row);
+        assertRomStart(row);
+        assertEquals(1284, fixture.sprite().getCentreY());
+        assertEquals(1184, fixture.camera().getY());
+        assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+        assertEquals(1284, fixture.sprite().getCentreY());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void soloTailsRestoresStarPostPositionBeforeApplyingSpawnOffset(boolean afterDeath) {
+        var fixture = boot(new Entry(new Act("HCZ2", 1, 1), "tails", WidescreenAspect.NATIVE_4_3, "off"));
+        var level = GameServices.level();
+        level.getCheckpointState().restoreFromSaved(0x35B0, 0x03E8, 0x3510, 0x0380, 1);
+        // Load_Starpost_Settings restores raw Saved Y (sonic3k.asm:61800-61860).
+        if (afterDeath) {
+            fixture.sprite().setDead(true);
+            level.restartCurrentLevelFromCheckpointAfterDeath();
+        } else {
+            level.loadCurrentLevel();
+        }
+        assertEquals(0x35B0, fixture.sprite().getCentreX());
+        assertEquals(0x03EC, fixture.sprite().getCentreY());
+    }
+
+    @Test
+    void soloTailsHczBonusReturnMatchesNativePostPlusFour() throws IOException {
+        var fixture = boot(new Entry(new Act("HCZ2", 1, 1), "tails", WidescreenAspect.NATIVE_4_3, "off"));
+        var level = GameServices.level();
+        var saved = new BonusStageState(0x0101, 0x0101, 0, 0, 1, 0, 0, 0,
+                0x35B0, 0x03E8, 0x3510, 0x0380, (byte) 12, (byte) 13, 0x0400, 0L);
+        // Native solo Tails hcz_3 starts at $35B0,$03EC after the gumball return.
+        new BonusStageTransitionCoordinator().prepareReturnLoad(() -> level, saved);
+        assertTrue(level.isBonusStageReturn());
+        level.loadZoneAndAct(1, 1);
+        assertEquals(0x35B0, fixture.sprite().getCentreX());
+        assertEquals(0x03EC, fixture.sprite().getCentreY());
+    }
+
+    @Test
+    void soloTailsKeepsExplicitSceneSpawnY() {
+        var fixture = boot(new Entry(new Act("MHZ1", 7, 0), "tails", WidescreenAspect.NATIVE_4_3, "off"));
+        var level = GameServices.level();
+        LevelSceneActAccess.prepareSpawn(level, OptionalInt.empty(), OptionalInt.of(1292));
+        level.loadCurrentLevel();
+        assertEquals(1292, fixture.sprite().getCentreY());
     }
 
     private HeadlessTestFixture boot(Entry row) {
@@ -217,10 +312,10 @@ class TestS3kCanonicalEntryLifecycle {
 
     static void assertRomStart(Entry row) throws IOException {
         // Shipped SpawnLevelMainSprites selects the character table. The eight
-        // canonical bindings use that table, except ICZ1_ScreenInit's fresh
-        // Knuckles arrival which overwrites Y=$65C with $660 ($53608-$53648).
-        boolean iczArrival = row.main().equals("knuckles") && row.binding().zone() == 5
-                && row.binding().act() == 0;
+        // canonical bindings use that table unless an entry routine overrides it.
+        boolean icz1 = row.binding().zone() == 5 && row.binding().act() == 0;
+        boolean iczArrival = icz1 && row.main().equals("knuckles");
+        boolean iczTails = icz1 && row.main().equals("tails");
         if (iczArrival) {
             // Execute the genuine deferred ScreenInit/Load_Sprites/Process_Sprites
             // boundary before comparing its native override. Its first swing returns zero.
@@ -231,8 +326,12 @@ class TestS3kCanonicalEntryLifecycle {
         int address = table + (row.binding().zone() * 2 + row.binding().act()) * 4;
         var rom = GameServices.rom().getRom();
         var main = GameServices.sprites().getMainPlayable();
-        assertEquals(rom.read16BitAddr(address), main.getCentreX() & 0xFFFF, "ROM start X");
-        int expectedY = iczArrival ? 0x660 : rom.read16BitAddr(address + 2);
+        // loc_1BEC6 (sonic3k.asm:38228-38251) and loc_6B42 (sonic3k.asm:8415-8422)
+        // set Tails' alternate starting point and the four-pixel spawn adjustment.
+        assertEquals(iczTails ? 0x3780 : rom.read16BitAddr(address),
+                main.getCentreX() & 0xFFFF, "ROM start X");
+        int tableY = rom.read16BitAddr(address + 2) + (row.main().equals("tails") ? 4 : 0);
+        int expectedY = iczArrival ? 0x660 : iczTails ? 0x1E4 : tableY;
         assertEquals(expectedY, main.getCentreY() & 0xFFFF, "ROM start Y / native ScreenInit override");
     }
 

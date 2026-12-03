@@ -15,7 +15,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 
+import static org.lwjgl.glfw.GLFW.GLFW_PLATFORM_WAYLAND;
 import static org.lwjgl.glfw.GLFW.GLFW_WAYLAND_APP_ID;
+import static org.lwjgl.glfw.GLFW.glfwGetPlatform;
 import static org.lwjgl.glfw.GLFW.GLFW_X11_CLASS_NAME;
 import static org.lwjgl.glfw.GLFW.GLFW_X11_INSTANCE_NAME;
 import static org.lwjgl.glfw.GLFW.glfwSetWindowIcon;
@@ -72,6 +74,11 @@ public final class WindowIconLoader {
     public static void apply(long window) {
         if (isMacOs()) {
             applyCocoaApplicationIcon();
+            return;
+        }
+        // Wayland has no client-set window icons; the compositor takes the icon from the
+        // .desktop entry matching the app ID set in applyWindowClassHints().
+        if (glfwGetPlatform() == GLFW_PLATFORM_WAYLAND) {
             return;
         }
 

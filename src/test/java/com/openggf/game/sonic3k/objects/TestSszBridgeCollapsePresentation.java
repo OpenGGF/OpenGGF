@@ -11,6 +11,7 @@ import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -78,6 +79,85 @@ class TestSszBridgeCollapsePresentation {
             var diff = RewindSnapshotDiff.diffKey(key, forward.get(key), replay.get(key));
             assertTrue(diff.isEmpty(), key + ": " + diff);
         }
+    }
+
+    @Test
+    void shrinkingDiagonalBridgeDoesNotCarryTheStandingRiderHorizontally() {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(10, 0).build();
+        var player = fixture.sprite();
+        var services = TestEnvironment.objectServices();
+        var manager = services.objectManager();
+        var camera = fixture.camera();
+        camera.setX((short) 0x100);
+        camera.setY((short) 0xA80);
+        var bridge = new SszCollapsingBridgeDiagonalObjectInstance(
+                new ObjectSpawn(512, 2816, 0x7B, 0, 0, false, 0));
+        manager.addDynamicObject(bridge);
+        NativePositionOps.writeXPosResetSubpixel(player, 496);
+        NativePositionOps.writeYPosResetSubpixel(player, 2791);
+        player.setAir(false);
+        manager.forceRidingObjectForBootstrap(player, bridge);
+
+        manager.update(0x100, player, java.util.List.of(), 0, false, true, true);
+        assertTrue(bridge.collapsedForTest());
+        for (int tick = 1; tick <= 6; tick++) {
+            manager.update(0x100, player, java.util.List.of(), tick, false, true, true);
+        }
+
+        assertEquals(520, bridge.getX());
+        assertTrue(manager.hasObjectStandingBit(player, bridge));
+        assertEquals(496, player.getCentreX(), "loc_44EF6 supplies post-shrink x_pos in d4");
+    }
+
+    @Test
+    void shrinkingFlatBridgeDoesNotCarryTheStandingRiderHorizontally() {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(10, 0).build();
+        var player = fixture.sprite();
+        var manager = TestEnvironment.objectServices().objectManager();
+        var camera = fixture.camera();
+        camera.setX((short) 0x100);
+        camera.setY((short) 0xA80);
+        var bridge = new SszCollapsingBridgeObjectInstance(
+                new ObjectSpawn(512, 2816, 0x7C, 0, 0, false, 0));
+        manager.addDynamicObject(bridge);
+        NativePositionOps.writeXPosResetSubpixel(player, 496);
+        NativePositionOps.writeYPosResetSubpixel(player, 2788);
+        player.setAir(false);
+        manager.forceRidingObjectForBootstrap(player, bridge);
+
+        for (int tick = 0; tick <= 6; tick++) {
+            manager.update(0x100, player, java.util.List.of(), tick, false, true, true);
+        }
+
+        assertTrue(bridge.collapsedForTest());
+        assertEquals(520, bridge.getX());
+        assertEquals(24, bridge.halfWidthForTest());
+        assertTrue(manager.hasObjectStandingBit(player, bridge));
+        assertEquals(496, player.getCentreX(), "loc_44D48 passes post-shrink x_pos as d4");
+    }
+
+    @Test
+    void shrinkingDiagonalBridgeClearsTheStandingBitOnWalkOff() {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(10, 0).build();
+        var player = fixture.sprite();
+        var manager = TestEnvironment.objectServices().objectManager();
+        fixture.camera().setX((short) 0x100);
+        fixture.camera().setY((short) 0xA80);
+        var bridge = new SszCollapsingBridgeDiagonalObjectInstance(
+                new ObjectSpawn(512, 2816, 0x7B, 0, 0, false, 0));
+        manager.addDynamicObject(bridge);
+        NativePositionOps.writeXPosResetSubpixel(player, 496);
+        NativePositionOps.writeYPosResetSubpixel(player, 2791);
+        manager.forceRidingObjectForBootstrap(player, bridge);
+
+        for (int tick = 0; tick < 6; tick++) {
+            manager.update(0x100, player, java.util.List.of(), tick, false, true, true);
+        }
+        assertTrue(manager.hasObjectStandingBit(player, bridge));
+        NativePositionOps.writeXPosResetSubpixel(player, 448);
+        manager.update(0x100, player, java.util.List.of(), 6, false, true, true);
+        assertEquals(520, bridge.getX());
+        assertFalse(manager.hasObjectStandingBit(player, bridge), "loc_1E338 clears d6 on exit");
     }
 
     private static SpritePresentation.Frame draw(AbstractObjectInstance object) {

@@ -60,8 +60,8 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
 
     // Parsed from S&K Z80 data
     private byte[] globalVoiceData;
+    private Map<Integer, byte[]> rawModEnvelopes;
     private Map<Integer, byte[]> modEnvelopes;
-    private Map<Integer, byte[]> playbackModEnvelopes;
     private Map<Integer, byte[]> psgEnvelopes;
     private int[] musicBankAddresses;
     private int[] musicPointers;
@@ -165,7 +165,7 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
             LOGGER.info("  First 8 bytes: " + hexDump(raw, 0, 8));
 
             Sonic3kSmpsData data = new Sonic3kSmpsData(raw, z80Ptr);
-            data.setModEnvelopes(playbackModEnvelopes);
+            data.setModEnvelopes(modEnvelopes);
             data.setPsgEnvelopes(psgEnvelopes);
             data.setGlobalVoiceData(globalVoiceData);
 
@@ -232,7 +232,7 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
             byte[] raw = rom.readBytes(Sonic3kSmpsConstants.SFX_BANK_BASE, readLength);
 
             Sonic3kSfxData sfx = new Sonic3kSfxData(raw, Sonic3kSmpsConstants.Z80_BANK_BASE, 0, headerOffset);
-            sfx.setModEnvelopes(playbackModEnvelopes);
+            sfx.setModEnvelopes(modEnvelopes);
             sfx.setPsgEnvelopes(psgEnvelopes);
             sfx.setGlobalVoiceData(globalVoiceData);
             sfx.setId(sfxId);
@@ -373,19 +373,14 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
         return psgEnvelopes;
     }
 
-    /**
-     * Returns the loaded modulation envelope data.
-     */
-    public Map<Integer, byte[]> getModEnvelopes() {
+    /** Modulation bytes with the native driver's code-memory operands resolved. */
+    public Map<Integer, byte[]> getPlaybackModEnvelopes() {
         return modEnvelopes;
     }
 
-    /**
-     * Returns modulation envelopes with retail code-memory operands resolved
-     * for playback. Out-of-record bytes reached by those commands are included.
-     */
-    public Map<Integer, byte[]> getPlaybackModEnvelopes() {
-        return playbackModEnvelopes;
+    /** Returns the raw modulation envelope bytes. */
+    public Map<Integer, byte[]> getModEnvelopes() {
+        return rawModEnvelopes;
     }
 
     /**
@@ -505,7 +500,7 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
                     + ", " + raw.length + " bytes)");
 
             Sonic3kSmpsData data = new Sonic3kSmpsData(raw, z80Ptr);
-            data.setModEnvelopes(playbackModEnvelopes);
+            data.setModEnvelopes(modEnvelopes);
             data.setPsgEnvelopes(psgEnvelopes);
             data.setGlobalVoiceData(globalVoiceData);
 
@@ -811,8 +806,8 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
     }
 
     private void loadModEnvelopes() {
+        rawModEnvelopes = new HashMap<>();
         modEnvelopes = new HashMap<>();
-        playbackModEnvelopes = new HashMap<>();
 
         if (z80AdditionalData == null) {
             return;
@@ -851,9 +846,9 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
                 continue;
             }
 
-            loadEnvelopeFromData(i, source, envRelOffset, modEnvelopes);
+            loadEnvelopeFromData(i, source, envRelOffset, rawModEnvelopes);
             try {
-                playbackModEnvelopes.put(i, resolveModEnvelope(source, envRelOffset, z80Driver));
+                modEnvelopes.put(i, resolveModEnvelope(source, envRelOffset, z80Driver));
             } catch (IllegalArgumentException unsupported) {
                 // Keep raw diagnostics for a malformed or modified driver.
                 // Only publish playback bytes when code references resolve.
@@ -861,7 +856,7 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
             }
         }
 
-        LOGGER.info("Loaded " + modEnvelopes.size() + " S3K modulation envelopes.");
+        LOGGER.info("Loaded " + rawModEnvelopes.size() + " S3K modulation envelopes.");
     }
 
     private static byte[] resolveModEnvelope(byte[] source, int offset, byte[] driverCode) {

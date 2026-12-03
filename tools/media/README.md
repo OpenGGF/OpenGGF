@@ -163,6 +163,29 @@ measured tick count; compare counter deltas and the observed fractional phase.
 These are offscreen gameplay observations, not normal Engine.loop, desktop input,
 physical speaker, ROM parity, stage-completion or full-route certification.
 
+## Game Speed smoothing captures
+
+Use `GameplayCaptureTool` with the packaged Lab and a 60 Hz P1 input log.
+Each log row represents one presentation, including the rows where Game Speed
+admits zero native ticks.
+
+```bash
+env -u DISPLAY -u WAYLAND_DISPLAY java --enable-native-access=ALL-UNNAMED \
+  -Dopenggf.headless.gl=surfaceless-egl \
+  -Dopenggf.saveRoot=/absolute/task/saves \
+  -cp /absolute/compiled/classpath com.openggf.tools.GameplayCaptureTool \
+  --game s3k --rom /absolute/original/Sonic3K.gen --zone aiz --act 1 --sidekick none \
+  --mod /absolute/checkout/target/example-mutators/example-mutators.jar \
+  --mutator game-speed:percent=25 --interactive-pacing --interpolation \
+  --input /absolute/task/input.txt --audio --fps 60 --out-dir /absolute/task/smoothed
+```
+
+Use `percent=50` for half speed. Drop `--interpolation` for a stepped comparison
+with the same input and audio settings. The smoothed capture writes one image
+per presentation and reports the requested alpha and renderer outcome in
+`pictures.csv`. The separate `--pictures-per-frame` option films phases of a
+canonical gameplay step and applies only outside interactive pacing.
+
 ## Native Mutator stage observations
 
 `com.openggf.tools.MutatorStageProbeTool` observes the production interactive

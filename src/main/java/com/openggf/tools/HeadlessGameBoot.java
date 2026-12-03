@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.Engine;
 import com.openggf.GameLoop;
 import com.openggf.ModSubsystem;
@@ -30,7 +31,6 @@ import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 
-import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.opengl.GL;
 
@@ -140,8 +140,7 @@ public final class HeadlessGameBoot implements AutoCloseable {
     private long window = NULL;
     private SurfacelessEglContext eglContext;
 
-    // JOML projection state, mirroring VisualReferenceGenerator.
-    private final Matrix4f projectionMatrix = new Matrix4f();
+    // Projection matrix, mirroring VisualReferenceGenerator.
     private final float[] matrixBuffer = new float[16];
 
     private Rom rom;
@@ -426,6 +425,7 @@ public final class HeadlessGameBoot implements AutoCloseable {
         graphicsManager.setHeadlessMode(false);
         try {
             graphicsManager.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
+            com.openggf.graphics.SpriteSatInternalAccess.allowDefaultStencilReuse(graphicsManager);
         } catch (IOException e) {
             throw new RuntimeException("Failed to initialise GraphicsManager shader", e);
         }
@@ -434,8 +434,7 @@ public final class HeadlessGameBoot implements AutoCloseable {
         graphicsManager.setProjectionWidth(logicalWidth);
         graphicsManager.applyResolvedDisplayWidth(logicalWidth);
 
-        projectionMatrix.identity().ortho2D(0, logicalWidth, 0, logicalHeight);
-        projectionMatrix.get(matrixBuffer);
+        OrthoMatrix.ortho2D(matrixBuffer, 0, logicalWidth, 0, logicalHeight);
         if (!coreProfile) {
             glMatrixMode(GL_PROJECTION);
             glLoadIdentity();
@@ -665,12 +664,17 @@ public final class HeadlessGameBoot implements AutoCloseable {
         }
         GameServices.level().loadZoneAndAct(zone, act);
 
-        // ScreenInit may already own Scroll_lock and both camera words.
-        // setFocusedSprite itself resets those words, so retain the entire
-        // game-owned camera binding while frozen, not only its forced snap.
-        if (!GameServices.camera().getFrozen()) {
-            GameServices.camera().setFocusedSprite(team.mainSprite());
-            GameServices.camera().updatePosition(true);
+        var camera = GameServices.camera();
+        // S3K sets its camera before SpawnLevelMainSprites
+        // (sonic3k.asm:7791-7795, 7879-7885). A pending native sprite pass
+        // with the production focus already bound still owns that camera.
+        boolean nativeCameraBound = module.getGameId() == com.openggf.game.GameId.S3K
+                && GameServices.level().hasPendingInitialProcessSpritesPass()
+                && camera.getFocusedSprite() == team.mainSprite();
+        // ScreenInit can also own both camera words under Scroll_lock.
+        if (!camera.getFrozen() && !nativeCameraBound) {
+            camera.setFocusedSprite(team.mainSprite());
+            camera.updatePosition(true);
         }
 
         return loop;

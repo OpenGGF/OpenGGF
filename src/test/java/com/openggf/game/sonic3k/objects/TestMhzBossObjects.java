@@ -22,9 +22,11 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.events.Sonic3kMHZEvents;
+import com.openggf.game.sonic3k.objects.S3kNativeP2LockInstance;
 import com.openggf.game.sonic3k.objects.badniks.JawzBadnikInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossArenaHelperInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance;
+import com.openggf.game.sonic3k.objects.bosses.MhzEndBossTestServices;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossPaletteFadeController;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossRobotnikShipFlameInstance;
 import com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState;
@@ -58,13 +60,16 @@ import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.Direction;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.managers.PlayableSpriteMovement;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.Sonic;
 import com.openggf.tests.TestablePlayableSprite;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.OwnedMocks;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
@@ -79,6 +84,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.clearInvocations;
@@ -219,7 +225,7 @@ class TestMhzBossObjects {
                 "Obj_MHZEndBoss must retain placement X before Check_CameraInRange admits it");
         var camera = new Camera();
         camera.setX((short) 0x3C40);
-        endBoss.setServices(new StubObjectServices() {
+        endBoss.setServices(new MhzEndBossTestServices() {
             @Override public Camera camera() { return camera; }
         });
         endBoss.update(0, null);
@@ -235,7 +241,7 @@ class TestMhzBossObjects {
         camera.setX((short) 0x3C40);
         camera.setMinX((short) 0x0000);
         Sonic3kLevelEventManager events = mocks.mock(Sonic3kLevelEventManager.class);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -303,7 +309,7 @@ class TestMhzBossObjects {
         paletteLine[3] = (byte) 0x88;
 
         RecordingPaletteServices services = new RecordingPaletteServices();
-        services.withRom(new FixedReadRom(paletteLine));
+        services.withRom(MhzEndBossTestServices.romWithPalettes(paletteLine, new byte[64]));
         services.registry.beginFrame();
         MhzEndBossInstance endBoss = new MhzEndBossInstance(new ObjectSpawn(
                 0x4200, 0x0300, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0));
@@ -332,7 +338,7 @@ class TestMhzBossObjects {
         camera.setY((short) 0x0500);
 
         RecordingPaletteServices services = new RecordingPaletteServices();
-        services.withRom(new OffsetReadRom().with(Sonic3kConstants.PAL_MHZ_MINIBOSS_ADDR, paletteLine));
+        services.withRom(MhzMinibossTestServices.romWithPalette(paletteLine));
         services.withCamera(camera);
         services.registry.beginFrame();
         MhzMinibossInstance miniboss = new MhzMinibossInstance(new ObjectSpawn(
@@ -340,6 +346,12 @@ class TestMhzBossObjects {
         miniboss.setServices(services);
 
         miniboss.update(0, null);
+        var queue = services.kosinskiModuleQueue();
+        assertEquals(2, queue.queuedArchiveCount(), "setup must submit both art archives before writing the palette");
+        for (int dispatch = 0; dispatch < 4; dispatch++) {
+            queue.processNativeFrame();
+        }
+        assertTrue(queue.isIdle(), "the test ROM archives are real, decodable FIFO entries");
         services.registry.resolveInto(services.level.palettes(), null, null, null);
 
         assertEquals(S3kPaletteOwners.MHZ_MINIBOSS, services.registry.ownerAt(PaletteSurface.NORMAL, 1, 0),
@@ -365,7 +377,7 @@ class TestMhzBossObjects {
             spawned.add(invocation.getArgument(0));
             return null;
         }).when(objectManager).addDynamicObject(any(ObjectInstance.class));
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -512,7 +524,7 @@ class TestMhzBossObjects {
         doAnswer(invocation -> {
             spawned.add(invocation.getArgument(0));
             return null;
-        }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
+        }).when(objectManager).addDynamicObjectAfterSlot(any(ObjectInstance.class), eq(12));
         doAnswer(invocation -> {
             spawned.add(invocation.getArgument(0));
             return null;
@@ -543,9 +555,17 @@ class TestMhzBossObjects {
                 return 0x17;
             }
         };
+        doAnswer(invocation -> {
+            var replacement = invocation.getArgument(0, AbstractObjectInstance.class);
+            replacement.setServices(services);
+            replacement.setSlotIndex(12);
+            spawned.add(replacement);
+            return null;
+        }).when(objectManager).addDynamicObjectAtSlot(any(ObjectInstance.class), eq(12));
         MhzMinibossInstance miniboss = new MhzMinibossInstance(new ObjectSpawn(
                 0x3010, 0x0520, Sonic3kObjectIds.MHZ_MINIBOSS, 0, 0, false, 0));
         miniboss.setServices(services);
+        miniboss.setSlotIndex(12);
         miniboss.getState().hitCount = 1;
         miniboss.getState().routine = 0x0E;
         miniboss.setCustomFlag(0x2E, 0);
@@ -553,12 +573,15 @@ class TestMhzBossObjects {
         miniboss.onPlayerAttack(null, null);
         assertEquals(0x3F, miniboss.getCustomFlag(0x2E),
                 "Touch_Enemy_Part2's BossDefeated call seeds the shared Wait_FadeToLevelMusic timer");
-        for (int frame = 0; frame < 63; frame++) {
+        miniboss.update(0, null);
+        assertEquals(0x3F, miniboss.getCustomFlag(0x2E),
+                "loc_75DCC installs Wait_FadeToLevelMusic on its first defeated dispatch");
+        for (int frame = 1; frame < 64; frame++) {
             miniboss.update(frame, null);
         }
         assertEquals(0, spawned.stream().filter(S3kBossDefeatSignpostFlow.class::isInstance).count(),
                 "Wait_FadeToLevelMusic must retain the boss slot through the $2E=$0000 dispatch");
-        miniboss.update(63, null);
+        miniboss.update(64, null);
 
         assertEquals(0, miniboss.getState().hitCount,
                 "Touch_Enemy_Part2 consumes the final Obj_MHZMiniboss collision_property count");
@@ -575,6 +598,9 @@ class TestMhzBossObjects {
                 .map(S3kBossDefeatSignpostFlow.class::cast)
                 .findFirst()
                 .orElseThrow();
+        assertEquals(-1, miniboss.getSlotIndex(), "the obsolete boss cannot free the transferred SST");
+        verify(objectManager).addDynamicObjectAtSlot(flow, 12);
+        verify(gameState).setEndOfLevelActive(true);
         assertEquals(1, readIntField(flow, "signpostResultsTimerCatchUpEntries"),
                 "the slot-replacing MHZ handoff has already consumed the signpost's first results-timer entry");
         // The retire-dispatch count is derived from the catch-up entries now rather
@@ -615,6 +641,7 @@ class TestMhzBossObjects {
     void mhzEndBossChildSignalArmsRisePrepWait() {
         MhzEndBossInstance endBoss = new MhzEndBossInstance(new ObjectSpawn(
                 0x4200, 0x0300, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0));
+        endBoss.setServices(new MhzEndBossTestServices());
         endBoss.setCustomFlag(0x38, 0x04);
 
         endBoss.update(0, null);
@@ -641,7 +668,7 @@ class TestMhzBossObjects {
             spawned.add(invocation.getArgument(0));
             return null;
         }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public ObjectManager objectManager() {
                 return objectManager;
@@ -692,7 +719,7 @@ class TestMhzBossObjects {
             spawned.add(invocation.getArgument(0));
             return null;
         }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public ObjectManager objectManager() {
                 return objectManager;
@@ -728,7 +755,7 @@ class TestMhzBossObjects {
             spawned.add(invocation.getArgument(0));
             return null;
         }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public ObjectManager objectManager() {
                 return objectManager;
@@ -772,7 +799,7 @@ class TestMhzBossObjects {
             spawned.add(invocation.getArgument(0));
             return null;
         }).when(objectManager).addDynamicObject(any(ObjectInstance.class));
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override public ObjectManager objectManager() { return objectManager; }
             @Override public void playSfx(int soundId) { playedSfx.add(soundId); }
         };
@@ -812,7 +839,7 @@ class TestMhzBossObjects {
             spawned.add(invocation.getArgument(0));
             return null;
         }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public ObjectManager objectManager() {
                 return objectManager;
@@ -855,7 +882,7 @@ class TestMhzBossObjects {
         }).when(objectManager).addDynamicObject(any(ObjectInstance.class));
         RecordingPaletteServices services = new RecordingPaletteServices()
                 .withObjectManager(objectManager);
-        services.withRom(new FixedReadRom(new byte[64]));
+        services.withRom(MhzEndBossTestServices.romWithPalettes(new byte[32], new byte[64]));
         MhzEndBossInstance endBoss = new MhzEndBossInstance(new ObjectSpawn(
                 0x4200, 0x0300, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0));
         endBoss.setServices(services);
@@ -989,9 +1016,7 @@ class TestMhzBossObjects {
         RecordingPaletteServices services = new RecordingPaletteServices()
                 .withObjectManager(objectManager);
         services.level.getPalette(0).fromSegaFormat(currentLine1);
-        services.withRom(new OffsetReadRom()
-                .with(Sonic3kConstants.PAL_MHZ_END_BOSS_ADDR, endBossLine2)
-                .with(Sonic3kConstants.PAL_MHZ1_LINE3_ADDR, springLines3And4));
+        services.withRom(MhzEndBossTestServices.romWithPalettes(endBossLine2, springLines3And4));
         MhzEndBossInstance endBoss = new MhzEndBossInstance(new ObjectSpawn(
                 0x4200, 0x0300, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0));
         endBoss.setServices(services);
@@ -1041,7 +1066,7 @@ class TestMhzBossObjects {
         RecordingPaletteServices services = new RecordingPaletteServices()
                 .withObjectManager(objectManager)
                 .withZoneRuntimeState(runtimeState);
-        services.withRom(new FixedReadRom(new byte[64]));
+        services.withRom(MhzEndBossTestServices.romWithPalettes(new byte[32], new byte[64]));
         MhzEndBossInstance endBoss = new MhzEndBossInstance(new ObjectSpawn(
                 0x4200, 0x0300, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0));
         endBoss.setServices(services);
@@ -1070,7 +1095,7 @@ class TestMhzBossObjects {
         PatternSpriteRenderer renderer = readyRenderer();
         ObjectRenderManager renderManager = mocks.mock(ObjectRenderManager.class);
         when(renderManager.getRenderer(Sonic3kObjectArtKeys.MHZ_END_BOSS)).thenReturn(renderer);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public ObjectManager objectManager() {
                 return objectManager;
@@ -1153,7 +1178,7 @@ class TestMhzBossObjects {
             spawned.add(invocation.getArgument(0));
             return null;
         }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public ObjectManager objectManager() {
                 return objectManager;
@@ -1196,7 +1221,7 @@ class TestMhzBossObjects {
             spawned.add(invocation.getArgument(0));
             return null;
         }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public ObjectManager objectManager() {
                 return objectManager;
@@ -1323,7 +1348,7 @@ class TestMhzBossObjects {
         PatternSpriteRenderer renderer = readyRenderer();
         ObjectRenderManager renderManager = mocks.mock(ObjectRenderManager.class);
         when(renderManager.getRenderer(Sonic3kObjectArtKeys.MHZ_END_BOSS)).thenReturn(renderer);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public ObjectManager objectManager() {
                 return objectManager;
@@ -1412,7 +1437,7 @@ class TestMhzBossObjects {
             spawned.add(invocation.getArgument(0));
             return null;
         }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public ObjectManager objectManager() {
                 return objectManager;
@@ -1444,7 +1469,7 @@ class TestMhzBossObjects {
             spawned.add(invocation.getArgument(0));
             return null;
         }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public ObjectManager objectManager() {
                 return objectManager;
@@ -1507,7 +1532,7 @@ class TestMhzBossObjects {
             spawned.add(invocation.getArgument(0));
             return null;
         }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public ObjectManager objectManager() {
                 return objectManager;
@@ -1546,7 +1571,7 @@ class TestMhzBossObjects {
         PatternSpriteRenderer renderer = readyRenderer();
         ObjectRenderManager renderManager = mocks.mock(ObjectRenderManager.class);
         when(renderManager.getRenderer(Sonic3kObjectArtKeys.MHZ_END_BOSS)).thenReturn(renderer);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public ObjectManager objectManager() {
                 return objectManager;
@@ -1587,7 +1612,7 @@ class TestMhzBossObjects {
         PatternSpriteRenderer renderer = readyRenderer();
         ObjectRenderManager renderManager = mocks.mock(ObjectRenderManager.class);
         when(renderManager.getRenderer(Sonic3kObjectArtKeys.MHZ_END_BOSS)).thenReturn(renderer);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public ObjectManager objectManager() {
                 return objectManager;
@@ -1646,7 +1671,7 @@ class TestMhzBossObjects {
             spawned.add(invocation.getArgument(0));
             return null;
         }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public ObjectManager objectManager() {
                 return objectManager;
@@ -1685,7 +1710,7 @@ class TestMhzBossObjects {
         PatternSpriteRenderer renderer = readyRenderer();
         ObjectRenderManager renderManager = mocks.mock(ObjectRenderManager.class);
         when(renderManager.getRenderer(Sonic3kObjectArtKeys.ROBOTNIK_SHIP)).thenReturn(renderer);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public ObjectManager objectManager() {
                 return objectManager;
@@ -1736,7 +1761,7 @@ class TestMhzBossObjects {
         PatternSpriteRenderer renderer = readyRenderer();
         ObjectRenderManager renderManager = mocks.mock(ObjectRenderManager.class);
         when(renderManager.getRenderer(Sonic3kObjectArtKeys.ROBOTNIK_SHIP)).thenReturn(renderer);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzEndBossTestServices() {
             @Override
             public ObjectManager objectManager() {
                 return objectManager;
@@ -1917,6 +1942,8 @@ class TestMhzBossObjects {
                 0x4200, 0x0300, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0));
         endBoss.setServices(services);
         endBoss.getState().routine = 0x0A;
+        endBoss.getState().xFixed |= 0x2300;
+        endBoss.getState().yFixed |= 0x5000;
         endBoss.getState().xVel = 0x400;
         endBoss.getState().yVel = 0xB0;
         endBoss.setCustomFlag(0x2E, 0);
@@ -1932,6 +1959,10 @@ class TestMhzBossObjects {
                 "loc_760C4 anchors x_pos to $4180 for the arena pass");
         assertEquals(0x02E0, endBoss.getY(),
                 "loc_760C4 anchors y_pos to $02E0 for the arena pass");
+        assertEquals(0x41802300, endBoss.getState().xFixed,
+                "loc_760C4 preserves the X fraction");
+        assertEquals(0x02E0F000, endBoss.getState().yFixed,
+                "loc_760C4 preserves the fraction after the $A0 movement step");
         assertEquals(0, endBoss.getState().xVel,
                 "loc_760C4 clears x_vel after snapping the boss to the arena anchor");
         assertEquals(0xC8, endBoss.getCustomFlag(0x38) & 0xC8,
@@ -2205,7 +2236,7 @@ class TestMhzBossObjects {
         assertEquals("MHZEndBossWalkoffPrep", controller.getName(),
                 "the helper models ROM loc_768B6 rather than the later ship-carry controller");
         ((AbstractObjectInstance) controller).setServices(services);
-        TestablePlayableSprite player = new TestablePlayableSprite("sonic", (short) 0x45F0, (short) 0x0200);
+        Sonic player = new Sonic("sonic", (short) 0x45F0, (short) 0x0200);
         player.setRolling(true);
         player.setDirection(Direction.LEFT);
 
@@ -2224,11 +2255,29 @@ class TestMhzBossObjects {
         assertEquals(0, mhzEvents.getEndBossWalkoffPrepEventFlag(),
                 "loc_768D2 waits for landing before ending arena repetition");
         player.setAir(false);
+        player.setLogicalInputState(false, false, false, true, true, false);
         controller.update(1, player);
 
         assertEquals(0x55, getPrivateInt(mhzEvents, "endBossWalkoffPrepEventFlag"),
                 "loc_768D2 writes Events_fg_5=$55 when Player_1 is grounded");
         assertEquals(0, player.getForcedInputMask(), "loc_768D2 does not dispatch loc_768FE immediately");
+        var lockedSnapshot = player.captureRewindState();
+        player.setControlLocked(false);
+        player.clearLogicalInputState();
+        player.restoreRewindState(lockedSnapshot);
+        // Polling a different pad state during the acquisition pass cannot
+        // replace the logical held/pressed word that Sonic_Control consumes.
+        player.setJumpInputPressed(true, true);
+        player.setDirectionalInputPressed(false, false, true, false);
+        player.setLogicalInputState(false, false, true, false, true, true);
+        var movement = (PlayableSpriteMovement) player.getMovementManager();
+        movement.handleMovement(false, false, false, false, false, false, false, false);
+        var dispatchedInput = movement.captureRewindState();
+        assertTrue(dispatchedInput.inputRight(), "loc_10BF0 consumes the retained Right");
+        assertFalse(dispatchedInput.inputLeft(), "The new hardware Left was not copied");
+        assertTrue(dispatchedInput.inputJump(), "Jump remains in the retained held byte");
+        assertFalse(dispatchedInput.inputJumpPress(), "The retained press byte has no Jump edge");
+
         controller.update(2, player);
         assertEquals(AbstractPlayableSprite.INPUT_RIGHT, player.getForcedInputMask(),
                 "loc_768FE writes Ctrl_1_logical=RIGHT until Player_1.x_pos reaches $4600");
@@ -2239,6 +2288,7 @@ class TestMhzBossObjects {
         assertEquals(true, player.isControlLocked(),
                 "loc_768D2 sets Ctrl_1_locked before forcing the walk");
 
+        player.setLogicalInputState(false, false, false, true, false, false);
         player.setCentreX((short) 0x4600);
         player.setXSpeed((short) 0x300);
         player.setYSpeed((short) -0x100);
@@ -2255,6 +2305,7 @@ class TestMhzBossObjects {
                 "Stop_Object clears ground_vel for the walkoff-prep controller");
         assertEquals(0, player.getForcedInputMask(),
                 "loc_76912 clears Ctrl_1_logical before deleting the helper");
+        assertEquals(0, player.getLogicalInputState(), "The stop clears the retained held word too");
         assertEquals(true, controller.isDestroyed(),
                 "loc_76912 jumps to Delete_Current_Sprite after stopping Player_1");
     }
@@ -3003,6 +3054,7 @@ class TestMhzBossObjects {
         camera.setX((short) 0x4598);
         camera.setY((short) 0x0180);
         TestablePlayableSprite sidekick = new TestablePlayableSprite("tails", (short) 0x45C0, (short) 0x0200);
+        TestablePlayableSprite extra = new TestablePlayableSprite("extra", (short) 0x45B0, (short) 0x0200);
         List<ObjectInstance> freeSpawned = new ArrayList<>();
         int[] lastSfx = {-1};
         when(gameState.isEndOfLevelFlag()).thenReturn(true);
@@ -3033,7 +3085,7 @@ class TestMhzBossObjects {
 
             @Override
             public ObjectPlayerQuery playerQuery() {
-                return new ObjectPlayerQuery(() -> null, () -> List.of(sidekick));
+                return new ObjectPlayerQuery(() -> null, () -> List.of(sidekick, extra));
             }
 
             @Override
@@ -3078,24 +3130,32 @@ class TestMhzBossObjects {
         assertEquals(0x20, endBoss.getCustomFlag(0x38) & 0x20,
                 "loc_76356 sets $38 bit 5 once Camera_Y_pos-$40 is at or below the ship y_pos");
         assertEquals(1, freeSpawned.stream()
-                        .filter(instance -> "MHZEndBossSidekickLock".equals(instance.getName()))
+                        .filter(S3kNativeP2LockInstance.class::isInstance)
                         .count(),
                 "loc_76356 allocates loc_863C0 when the ship reaches the camera-Y handoff threshold");
         ObjectInstance sidekickLock = freeSpawned.stream()
-                .filter(instance -> "MHZEndBossSidekickLock".equals(instance.getName()))
+                .filter(S3kNativeP2LockInstance.class::isInstance)
                 .findFirst()
                 .orElseThrow();
         ((AbstractObjectInstance) sidekickLock).setServices(services);
         sidekick.setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
+        sidekick.setLogicalInputState(false, false, false, true, true, true);
         sidekickLock.update(8, null);
-        assertEquals(true, sidekick.isControlLocked(),
+        assertTrue(sidekick.isControlLocked(),
                 "loc_863C0 sets Ctrl_2_locked while Player_2 exists");
-        assertEquals(0, sidekick.getForcedInputMask(),
-                "loc_863D6 clears Ctrl_2_logical every frame while Ctrl_2_locked remains set");
+        assertFalse(extra.isControlLocked(), "MHZ retains native P2-only participation");
+        assertEquals(0, sidekick.getForcedInputMask());
+        assertEquals(0, sidekick.getLogicalInputState(),
+                "loc_863D6 clears the held byte during the locked pass");
+        assertFalse(sidekick.isLogicalJumpPressActive(),
+                "loc_863D6 also clears the pressed byte");
+        // loc_863E2 clears the raw Ctrl_2 word (sonic3k.asm:181459-181460); it
+        // never touches the engine forced-input mask, so assert on Ctrl_2 itself.
+        var cpu = new com.openggf.sprites.playable.SidekickCpuController(sidekick);
+        cpu.setController2Input(AbstractPlayableSprite.INPUT_LEFT, AbstractPlayableSprite.INPUT_LEFT);
         sidekick.setControlLocked(false);
-        sidekick.setForcedInputMask(AbstractPlayableSprite.INPUT_LEFT);
         sidekickLock.update(9, null);
-        assertEquals(0, sidekick.getForcedInputMask(),
+        assertFalse(cpu.isRawController2InputHeld(AbstractPlayableSprite.INPUT_LEFT),
                 "loc_863E2 clears Ctrl_2 when the P2 lock is released");
         assertEquals(true, sidekickLock.isDestroyed(),
                 "loc_863E6 deletes the helper after releasing P2 input");
@@ -3927,7 +3987,7 @@ class TestMhzBossObjects {
         Camera camera = new Camera();
         camera.setX((short) 0x2D00);
         camera.setY((short) 0x0500);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -3957,7 +4017,7 @@ class TestMhzBossObjects {
         camera.setX((short) 0x2D00);
         camera.setY((short) 0x0500);
         Sonic3kLevelEventManager events = mocks.mock(Sonic3kLevelEventManager.class);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -3991,7 +4051,7 @@ class TestMhzBossObjects {
         PatternSpriteRenderer renderer = readyRenderer();
         ObjectRenderManager renderManager = mocks.mock(ObjectRenderManager.class);
         when(renderManager.getRenderer(Sonic3kObjectArtKeys.MHZ_MINIBOSS)).thenReturn(renderer);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -4028,6 +4088,10 @@ class TestMhzBossObjects {
             flame.update(0, null);
             assertEquals(0x9A, flame.getCollisionFlags(),
                     "loc_757D6 reaches Child_DrawTouch_Sprite on the visible phase");
+            assertEquals(0x10, flame.getShieldReactionFlags(),
+                    "loc_757C0 makes this damaging flame harmless to the Flame Shield");
+            assertEquals(0x10, flame.getTouchResponseProfile().shieldReactionFlags(),
+                    "the production touch profile carries loc_757C0's immunity");
             flame.appendRenderCommands(new ArrayList<>());
             flame.update(1, null);
             assertEquals(0, flame.getCollisionFlags(),
@@ -4039,6 +4103,80 @@ class TestMhzBossObjects {
         // flicker-hidden, so the default times(1) verify would fail if it drew twice.
         verify(renderer).drawFrameIndex(0x16, 0x2E1B, 0x04A4, false, false, 0);
         verify(renderer).drawFrameIndex(0x16, 0x2E11, 0x04A4, false, false, 0);
+    }
+
+    @Test
+    void mhzMinibossFlameLeafUsesPreviousDrawAndFirstOwnDispatch() {
+        Camera camera = new Camera();
+        camera.setY((short) 0x0500);
+        ObjectManager manager = mocks.mock(ObjectManager.class);
+        List<ObjectInstance> spawned = new ArrayList<>();
+        doAnswer(invocation -> {
+            spawned.add(invocation.getArgument(0));
+            return null;
+        }).when(manager).addDynamicObject(any(ObjectInstance.class));
+        ObjectServices services = new StubObjectServices() {
+            @Override public Camera camera() { return camera; }
+            @Override public ObjectManager objectManager() { return manager; }
+        };
+        var miniboss = new MhzMinibossInstance(new ObjectSpawn(
+                0x2D30, 0x0500, Sonic3kObjectIds.MHZ_MINIBOSS, 0, 0, false, 0));
+        var flame = new MhzMinibossFlameInstance(miniboss, 0);
+        flame.setServices(services);
+
+        AbstractObjectInstance.updateCameraBounds(0x2D00, 0x0500, 0x2E40, 0x05E0, 0);
+        flame.update(14, null);
+        flame.update(15, null);
+        assertTrue(spawned.isEmpty(), "loc_757D6 admits a leaf only at a counter multiple of sixteen");
+
+        AbstractObjectInstance.updateCameraBounds(0x3000, 0x0500, 0x3140, 0x05E0, 0);
+        long seed = services.rng().getSeed();
+        flame.update(16, null);
+        assertEquals(1, spawned.size(), "loc_757D6 still sees the previous submitted draw");
+        var leaf = assertInstanceOf(MhzMinibossLeafInstance.class, spawned.getFirst());
+        leaf.setServices(services);
+        assertEquals(seed, services.rng().getSeed(), "allocation must leave RNG to the leaf's own first dispatch");
+        assertEquals(flame.getY(), leaf.getY());
+        leaf.update(16, null);
+        assertEquals(0x05AC, leaf.getY(), "loc_759FC sets the leaf to Camera_Y_pos+$AC on setup");
+        assertTrue(seed != services.rng().getSeed(), "sub_75C06 consumes the deterministic random word at setup");
+
+        flame.update(30, null);
+        flame.update(31, null);
+        AbstractObjectInstance.updateCameraBounds(0x2D00, 0x0500, 0x2E40, 0x05E0, 0);
+        flame.update(32, null);
+        assertEquals(1, spawned.size(), "a currently visible centre cannot replace the previous offscreen draw");
+
+        miniboss.getState().defeated = true;
+        flame.update(33, null);
+        assertFalse(flame.isDestroyed(), "loc_7582A marks the flame SST on the defeat dispatch");
+        assertEquals(0, flame.getCollisionFlags());
+        flame.update(34, null);
+        assertTrue(flame.isDestroyed(), "Go_Delete_Sprite clears the marked flame on its following dispatch");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"4, 26, 29, -11", "1, 192, 117, 64"})
+    void mhzMinibossLeafUsesNativeDecelerationAndCoast(int seed, int dispatches, int dx, int dy) {
+        Camera camera = new Camera();
+        camera.setY((short) 0x0500);
+        var services = new StubObjectServices() {
+            @Override public Camera camera() { return camera; }
+        };
+        services.rng().setSeed(seed);
+        var leaf = new MhzMinibossLeafInstance(new ObjectSpawn(0x2D30, 0x04F0, 0, 0, 0, false, 0));
+        leaf.setServices(services);
+        AbstractObjectInstance.updateCameraBounds(0x2D00, 0x0500, 0x2E40, 0x0600, 0);
+
+        leaf.update(0, null);
+        for (int dispatch = 1; dispatch <= dispatches; dispatch++) {
+            leaf.update(dispatch, null);
+        }
+
+        // Seed 4 keeps +$0124 and accelerates upward. Seed 1 writes +$009D
+        // before coasting in X, then writes +$0080 before coasting in Y.
+        assertEquals(0x2D30 + dx, leaf.getX());
+        assertEquals(0x05AC + dy, leaf.getY());
     }
 
     @Test
@@ -4135,11 +4273,11 @@ class TestMhzBossObjects {
         doAnswer(invocation -> {
             spawned.add(invocation.getArgument(0));
             return null;
-        }).when(objectManager).addDynamicObjectNextFrame(any(ObjectInstance.class));
+        }).when(objectManager).addDynamicObject(any(ObjectInstance.class));
         PatternSpriteRenderer renderer = readyRenderer();
         ObjectRenderManager renderManager = mocks.mock(ObjectRenderManager.class);
         when(renderManager.getRenderer(Sonic3kObjectArtKeys.MHZ_MINIBOSS)).thenReturn(renderer);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -4187,6 +4325,43 @@ class TestMhzBossObjects {
     }
 
     @Test
+    void mhzMinibossCameraWorkerRunsOnAllocationPassInALaterSlot() {
+        Camera camera = new Camera();
+        camera.setX((short) 0x2D00);
+        camera.setY((short) 0x0500);
+        camera.setMaxX((short) 0x2D00);
+        var audio = mocks.mock(com.openggf.audio.AudioManager.class);
+        ObjectManager[] managerRef = new ObjectManager[1];
+        ObjectServices services = new MhzMinibossTestServices() {
+            @Override public com.openggf.audio.AudioManager audioManager() { return audio; }
+            @Override public Camera camera() { return camera; }
+            @Override public ObjectManager objectManager() { return managerRef[0]; }
+        };
+        ObjectManager manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0,
+                null, null, mocks.mock(com.openggf.graphics.GraphicsManager.class), camera, services);
+        managerRef[0] = manager;
+        MhzMinibossInstance miniboss = new MhzMinibossInstance(new ObjectSpawn(
+                0, 0, Sonic3kObjectIds.MHZ_MINIBOSS, 0, 0, false, 0));
+        manager.addDynamicObjectAtSlot(miniboss, 4);
+        manager.update(camera.getX(), null, null, 0);
+
+        miniboss.getState().routine = 6;
+        miniboss.setCustomFlag(0x2E, 0);
+        manager.update(camera.getX(), null, null, 1);
+        var worker = manager.activeObjectsOfType(S3kIncLevelEndXGradualInstance.class).getFirst();
+        assertTrue(worker.getSlotIndex() > miniboss.getSlotIndex(),
+                "loc_75356 found an unvisited slot in this pass");
+
+        for (int frame = 2; frame < 4; frame++) {
+            manager.update(camera.getX(), null, null, frame);
+        }
+        assertEquals(0x2D00, camera.getMaxX() & 0xFFFF);
+        manager.update(camera.getX(), null, null, 4);
+        assertEquals(0x2D01, camera.getMaxX() & 0xFFFF,
+                "loc_75E1A reaches four $4000 steps including the allocation pass");
+    }
+
+    @Test
     void mhzMinibossOffscreenDashWaitOnlyRunsWhenRenderedAndThenStartsDecelerationDash() {
         PatternSpriteRenderer renderer = readyRenderer();
         ObjectRenderManager renderManager = mocks.mock(ObjectRenderManager.class);
@@ -4220,7 +4395,7 @@ class TestMhzBossObjects {
         Camera camera = new Camera();
         camera.setX((short) 0x2D00);
         camera.setY((short) 0x0500);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -4303,7 +4478,7 @@ class TestMhzBossObjects {
         Camera camera = new Camera();
         camera.setX((short) 0x2D00);
         camera.setY((short) 0x0500);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -4336,7 +4511,7 @@ class TestMhzBossObjects {
         ObjectRenderManager renderManager = mocks.mock(ObjectRenderManager.class);
         when(renderManager.getRenderer(Sonic3kObjectArtKeys.MHZ_MINIBOSS)).thenReturn(renderer);
         int[] lastSfx = {-1};
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -5023,7 +5198,7 @@ class TestMhzBossObjects {
     void mhzMinibossFinalEscapeCameraRiseSnapsToCameraThreshold() {
         Camera camera = new Camera();
         camera.setY((short) 0x0500);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -5077,7 +5252,7 @@ class TestMhzBossObjects {
         Camera camera = new Camera();
         camera.setX((short) 0x2D00);
         camera.setY((short) 0x0500);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -5149,7 +5324,9 @@ class TestMhzBossObjects {
         when(renderManager.getRenderer(Sonic3kObjectArtKeys.MHZ_MINIBOSS)).thenReturn(minibossRenderer);
         when(renderManager.getRenderer(Sonic3kObjectArtKeys.MHZ_MINIBOSS_TREE)).thenReturn(treeRenderer);
         when(renderManager.getRenderer(Sonic3kObjectArtKeys.ROBOTNIK_SHIP)).thenReturn(endBossRenderer);
-        ObjectServices services = servicesWithRenderManager(renderManager);
+        ObjectServices services = new MhzEndBossTestServices() {
+            @Override public ObjectRenderManager renderManager() { return renderManager; }
+        };
 
         MhzMinibossInstance miniboss = new MhzMinibossInstance(new ObjectSpawn(
                 0x1800, 0x0400, Sonic3kObjectIds.MHZ_MINIBOSS, 0, 0, false, 0));
@@ -5226,7 +5403,7 @@ class TestMhzBossObjects {
         doAnswer(invocation -> {
             spawned.add(invocation.getArgument(0));
             return null;
-        }).when(objectManager).addDynamicObjectAfterCurrentNextFrame(any(ObjectInstance.class));
+        }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
         ObjectServices services = new StubObjectServices() {
             @Override
             public ObjectManager objectManager() {
@@ -5258,25 +5435,43 @@ class TestMhzBossObjects {
     }
 
     @Test
-    void mhzMinibossTreeChipDoesNotRunMovementRoutineInItsAllocationFrame() {
-        AbstractObjectInstance.updateCameraBounds(0x1700, 0x0300, 0x1900, 0x0500, 0);
+    void mhzMinibossTreeChipInitializesOnAllocationPassAndMovesOnNextPass() {
+        Camera camera = new Camera();
+        camera.setX((short) 0x1700);
+        camera.setY((short) 0x0380);
+        var audio = mocks.mock(com.openggf.audio.AudioManager.class);
+        ObjectManager[] managerRef = new ObjectManager[1];
+        ObjectServices services = new MhzMinibossTestServices() {
+            @Override public com.openggf.audio.AudioManager audioManager() { return audio; }
+            @Override public Camera camera() { return camera; }
+            @Override public ObjectManager objectManager() { return managerRef[0]; }
+        };
+        ObjectManager manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0,
+                null, null, mocks.mock(com.openggf.graphics.GraphicsManager.class), camera, services);
+        managerRef[0] = manager;
         MhzMinibossInstance miniboss = new MhzMinibossInstance(new ObjectSpawn(
                 0x1800, 0x0400, Sonic3kObjectIds.MHZ_MINIBOSS, 0, 0, false, 0));
+        manager.addDynamicObjectAtSlot(miniboss, 4);
+        manager.update(camera.getX(), null, List.of(), 0, false);
+        miniboss.getState().routine = 0x7E;
         miniboss.setCustomFlag(0x42, 1);
         MhzMinibossTreeInstance tree = new MhzMinibossTreeInstance(new ObjectSpawn(
                 0x1810, 0x0410, Sonic3kObjectIds.MHZ_MINIBOSS_TREE, 0, 0, false, 0));
-        ObjectManager objectManager = mocks.mock(ObjectManager.class);
-        when(objectManager.getActiveObjects()).thenReturn(List.of(miniboss, tree));
-        tree.setServices(new StubObjectServices() {
-            @Override
-            public ObjectManager objectManager() {
-                return objectManager;
-            }
-        });
+        manager.addDynamicObjectAtSlot(tree, 10);
 
-        tree.update(0, null);
+        manager.update(camera.getX(), null, List.of(), 1, false);
+        AbstractObjectInstance chip = manager.getActiveObjects().stream()
+                .filter(object -> "MHZMinibossTreeChip".equals(object.getName()))
+                .map(AbstractObjectInstance.class::cast)
+                .findFirst().orElseThrow();
+        var touch = assertInstanceOf(TouchResponseProvider.class, chip);
+        assertTrue(chip.getSlotIndex() > tree.getSlotIndex(), "CreateChild6_Simple scans later slots");
+        assertEquals(0x1810, chip.getX(), "loc_75AD4 initializes without motion on the birth pass");
+        assertEquals(0, touch.getCollisionFlags(), "loc_75AD4 draws without collision-list publication");
 
-        verify(objectManager).addDynamicObjectAfterCurrentNextFrame(any(ObjectInstance.class));
+        manager.update(camera.getX(), null, List.of(), 2, false);
+        assertEquals(0x180C, chip.getX(), "loc_75B34 moves on the first pass after allocation");
+        assertEquals(0x86, touch.getCollisionFlags(), "loc_75B34 reaches Sprite_CheckDeleteTouch");
     }
 
     @Test
@@ -5293,7 +5488,7 @@ class TestMhzBossObjects {
         doAnswer(invocation -> {
             spawned.add(invocation.getArgument(0));
             return null;
-        }).when(objectManager).addDynamicObjectAfterCurrentNextFrame(any(ObjectInstance.class));
+        }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
         tree.setServices(new StubObjectServices() {
             @Override
             public ObjectManager objectManager() {
@@ -5349,7 +5544,7 @@ class TestMhzBossObjects {
         doAnswer(invocation -> {
             spawned.add(invocation.getArgument(0));
             return null;
-        }).when(objectManager).addDynamicObjectAfterCurrentNextFrame(any(ObjectInstance.class));
+        }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
         StubObjectServices services = new StubObjectServices() {
             @Override
             public ObjectManager objectManager() {
@@ -5400,7 +5595,7 @@ class TestMhzBossObjects {
         doAnswer(invocation -> {
             spawned.add(invocation.getArgument(0));
             return null;
-        }).when(objectManager).addDynamicObjectAfterCurrentNextFrame(any(ObjectInstance.class));
+        }).when(objectManager).addDynamicObjectAfterCurrent(any(ObjectInstance.class));
         ObjectServices services = new StubObjectServices() {
             @Override
             public ObjectManager objectManager() {
@@ -5553,7 +5748,7 @@ class TestMhzBossObjects {
         Camera camera = new Camera();
         camera.setX((short) cameraX);
         camera.setY((short) cameraY);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -5570,7 +5765,7 @@ class TestMhzBossObjects {
         Camera camera = new Camera();
         camera.setX((short) cameraX);
         camera.setY((short) cameraY);
-        ObjectServices services = new StubObjectServices() {
+        ObjectServices services = new MhzMinibossTestServices() {
             @Override
             public Camera camera() {
                 return camera;
@@ -5723,24 +5918,6 @@ class TestMhzBossObjects {
         @Override
         public byte[] readBytes(long offset, int count) {
             return bytes;
-        }
-    }
-
-    private static final class OffsetReadRom extends Rom {
-        private final java.util.Map<Long, byte[]> reads = new java.util.HashMap<>();
-
-        OffsetReadRom with(long offset, byte[] bytes) {
-            reads.put(offset, bytes);
-            return this;
-        }
-
-        @Override
-        public byte[] readBytes(long offset, int count) {
-            byte[] bytes = reads.get(offset);
-            if (bytes == null) {
-                throw new IllegalArgumentException("No fixture bytes for ROM offset " + offset);
-            }
-            return java.util.Arrays.copyOf(bytes, count);
         }
     }
 

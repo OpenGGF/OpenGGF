@@ -326,6 +326,9 @@ class TestS3kHczEndBossGraphRewind {
             if (child instanceof AbstractBossChild) {
                 assertSame(graph.boss(), readObjectField(child, "parent"),
                         child.getClass().getSimpleName() + " must inherit the restored boss parent");
+                if (child.getClass().getSimpleName().equals("HczEndBossWaterSprayChild")) {
+                    assertSame(graph.waterColumn(), readObjectField(child, "column"));
+                }
             } else if (child.getClass().getSimpleName().equals("HczEndBossRobotnikHead")) {
                 assertSame(graph.ship(), readObjectField(child, "ship"));
                 assertSame(graph.boss(), readObjectField(child, "boss"));

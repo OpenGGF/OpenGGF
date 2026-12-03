@@ -52,7 +52,7 @@ public final class StarPointerBadnikInstance extends AbstractS3kBadnikInstance i
     private static final int CHILD_COUNT = 4;
     private static final int WAIT_OFFSCREEN_HALF_SIZE = 0x20;
 
-    private boolean initialized;
+    private boolean waitOffscreenComplete;
     private boolean activeRoutineReady;
     private boolean releaseChildren;
 
@@ -71,22 +71,20 @@ public final class StarPointerBadnikInstance extends AbstractS3kBadnikInstance i
         AbstractPlayableSprite player = playerEntity instanceof AbstractPlayableSprite sprite
                 ? sprite : null;
 
-        if (!initialized) {
+        if (!waitOffscreenComplete) {
             if (!isWithinRenderSpriteBounds(WAIT_OFFSCREEN_HALF_SIZE, WAIT_OFFSCREEN_HALF_SIZE)) {
                 return;
             }
-            initializeVelocity(player);
-            spawnOrbitingPoints();
-            initialized = true;
+            waitOffscreenComplete = true;
             return;
         }
 
-        /*
-         * Obj_WaitOffscreen installs Obj_StarPointer's active address, but
-         * Process_Sprites does not dispatch loc_8BE74 until the following
-         * object pass. Preserve that admission phase before applying velocity.
-         */
+        // loc_85B02 (sonic3k.asm:180362-180394) restores the saved continuation.
+        // Obj_StarPointer (sonic3k.asm:190855-190871) initializes and creates
+        // the points on the next pass, before the first loc_8BE74 movement.
         if (!activeRoutineReady) {
+            initializeVelocity(player);
+            spawnOrbitingPoints();
             activeRoutineReady = true;
             return;
         }

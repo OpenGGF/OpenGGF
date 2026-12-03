@@ -392,6 +392,38 @@ public class TestObjectPlacementManager {
     }
 
     @Test
+    void forwardSpawnerRetriesParkedEntryWithTheSameSavedFlagsId() {
+        ObjectSpawn loaded = new ObjectSpawn(0x0280, 0x0100, 0x2D, 0, 0, true, 0x0100);
+        ObjectSpawn parked = new ObjectSpawn(0x0290, 0x0100, 0x2E, 0, 0, true, 0x0100);
+        var placement = new ObjectPlacementController(List.of(loaded, parked), () -> 320);
+        placement.enableCounterBasedRespawn();
+        placement.enableSpawnerBeforeObjectPass();
+        placement.unmarkEntryOnFailedSpawn();
+        placement.reset(0);
+
+        List<Integer> attempts = new ArrayList<>();
+        placement.updateAndLoad(0x0080, (spawn, savedFlagsId) -> {
+            attempts.add(savedFlagsId);
+            return spawn == loaded;
+        });
+        assertEquals(List.of(1, 2), attempts);
+
+        List<ObjectSpawn> retried = new ArrayList<>();
+        List<Integer> retryIds = new ArrayList<>();
+        ObjectPlacementController.SpawnCallback freeSlot = (spawn, savedFlagsId) -> {
+            retried.add(spawn);
+            retryIds.add(savedFlagsId);
+            return true;
+        };
+        placement.updateAndLoad(0x0081, freeSlot);
+        assertTrue(retried.isEmpty(), "A free slot alone does not restart the forward scan");
+
+        placement.updateAndLoad(0x0100, freeSlot);
+        assertEquals(List.of(parked), retried);
+        assertEquals(List.of(2), retryIds, "The parked object must reuse its saved-flags byte");
+    }
+
+    @Test
     public void testBackwardCounteredNonTrackedSpawnCreatesInlineDuringUpdateAndLoad() {
         ObjectSpawn spawn = new ObjectSpawn(0x0AD0, 0, 0x32, 0, 0, false, 0);
         ObjectPlacementController manager = new ObjectPlacementController(List.of(spawn), () -> 320);
@@ -435,6 +467,45 @@ public class TestObjectPlacementManager {
         assertTrue(manager.getActiveSpawns().contains(right));
         assertEquals(0x0600, manager.getLastCameraChunk(),
                 "Post-camera gap creation must not advance the primary placement cursor");
+    }
+
+    @Test
+    void storedForwardCursorWaitsForBlockerAndCreatesTheEntireBatchInOrder() {
+        var blocker = new ObjectSpawn(0x0420, 0, 0x74, 0, 0, false, 0);
+        var follower = new ObjectSpawn(0x0390, 0, 0x24, 0, 0, false, 0);
+        var edge = new ObjectSpawn(0x0480, 0, 0x74, 0, 0, false, 0);
+        var manager = new ObjectPlacementController(List.of(blocker, follower, edge), () -> 320);
+        manager.setWindowingStrategy(S2ObjectWindowing.INSTANCE);
+        manager.setStoredLayoutOrder(true);
+        manager.reset(0x0180);
+
+        assertTrue(manager.getActiveSpawns().isEmpty(),
+                "initial seek must also stop at the first record beyond the right edge");
+        var created = new ArrayList<ObjectSpawn>();
+        manager.extendForPostCamera(0x0200, (spawn, counter) -> created.add(spawn));
+
+        assertEquals(List.of(blocker, follower), created,
+                "the first free slots go to the blocker then the earlier-X follower");
+        assertFalse(manager.getActiveSpawns().contains(edge));
+    }
+
+    @Test
+    void storedBackwardCursorAdmitsRecordsBeyondThePreviousEdgeInReverseOrder() {
+        var follower = new ObjectSpawn(0x0480, 0, 0x24, 0, 0, false, 0);
+        var blocker = new ObjectSpawn(0x0360, 0, 0x74, 0, 0, false, 0);
+        var inside = new ObjectSpawn(0x0500, 0, 0x74, 0, 0, false, 0);
+        var manager = new ObjectPlacementController(List.of(follower, blocker, inside), () -> 320);
+        manager.setWindowingStrategy(S2ObjectWindowing.INSTANCE);
+        manager.setStoredLayoutOrder(true);
+        manager.reset(0x0580);
+
+        var created = new ArrayList<ObjectSpawn>();
+        manager.extendForPostCamera(0x0480, (spawn, counter) -> created.add(spawn));
+        assertTrue(created.isEmpty());
+        manager.update(0x0480);
+        manager.extendForPostCamera(0x0380, (spawn, counter) -> created.add(spawn));
+
+        assertEquals(List.of(blocker, follower), created);
     }
 
     @Test

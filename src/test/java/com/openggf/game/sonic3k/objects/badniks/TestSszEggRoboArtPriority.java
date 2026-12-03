@@ -111,8 +111,11 @@ class TestSszEggRoboArtPriority {
         assertFalse(body.isHighPriority());
         body.update(3, null);
         assertTrue(body.isHighPriority());
-        // Both currently use empty frame0 here; the flyby's separate scaled-art gap is not repaired.
-        assertTrue(direct(scene, body).tiles().isEmpty());
+        if (subtype == 0) {
+            assertPriority(scene, body, true, true);
+        } else {
+            assertTrue(direct(scene, body).tiles().isEmpty(), "animal releaser draws empty frame zero");
+        }
     }
 
     @ParameterizedTest
@@ -219,13 +222,14 @@ class TestSszEggRoboArtPriority {
         assertFalse(oldPrepared.tiles().isEmpty());
         LevelSpritePresentation.publish(level, PlcLifecyclePhase.ORDINARY_LEVEL);
         assertEquals(oldPrepared, LevelSpritePresentation.published(level));
+        SpritePresentation.Frame displayed = LevelSpritePresentation.published(level);
 
         raiseBody(low.body());
         LevelSpritePresentation.prepare(level, GameServices.sprites());
         CompositeSnapshot checkpoint = registry.capture();
         SpritePresentation.Frame nextPrepared = prepared(checkpoint);
         assertNotEquals(oldPrepared, nextPrepared);
-        assertSame(oldPrepared, LevelSpritePresentation.published(level),
+        assertSame(displayed, LevelSpritePresentation.published(level),
                 "owner writes and a new CPU preparation cannot mutate an already published generation");
         LevelSpritePresentation.publish(level, PlcLifecyclePhase.ORDINARY_LEVEL);
         assertEquals(nextPrepared, LevelSpritePresentation.published(level));

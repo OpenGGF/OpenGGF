@@ -20,6 +20,8 @@ import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
 import com.openggf.timer.TimerManager;
 import com.openggf.game.GameStateManager;
+import com.openggf.game.LevelDebugPlacement;
+import com.openggf.game.internal.LevelDebugPlacementProvider;
 import com.openggf.game.GameplayInputFilter;
 import com.openggf.game.session.GameplayInputFilterAccess;
 import com.openggf.game.rules.GameRules;
@@ -30,6 +32,7 @@ import com.openggf.graphics.MotionPacket;
 import com.openggf.graphics.SpriteMotionInternalAccess;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.SpritePriorityLayerHook;
+import com.openggf.level.LevelControllerPoll;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
@@ -126,6 +129,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 
 	private int testKey;
 	private int debugModeKey;
+	private boolean engineLevelDebugSelected;
 	private final KeyChord superSonicDebugKey;
 	private final KeyChord giveEmeraldsKey;
 	private final KeyChord hyperFormDebugKey;
@@ -138,12 +142,14 @@ public class SpriteManager implements PlayableSstDispatcher {
 	 * (the GAME OVER card) read the same press edge the players do.
 	 */
 	private JoypadPressSnapshot joypadPressSnapshot = JoypadPressSnapshot.NONE;
+	private InitialPlayableInput objectControllerSample = InitialPlayableInput.nativeNeutral();
 	private boolean playbackInputSuppressed;
 	private boolean liveDebugInputSuppressed;
 	// publishHeldInputForLevelEvents() and update() are two phases of one frame. Retain the
 	// already-filtered immutable P1 snapshot so level events and movement cannot observe two
 	// callback results for the same raw live/replay input row.
 	private InputHandler publishedInputHandler;
+    private java.util.function.Supplier<InputHandler> levelEntryController;
 	private PlayerInputState publishedRawPlayerOne;
 	private PlayerInputState publishedEffectivePlayerOne;
 	// Scratch for the current admitted native tick; the captured FIFO belongs to MotionMutatorRuntime.
@@ -428,6 +434,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		frameCounter = 0;
 		inputSuppressed = false;
 		joypadPressSnapshot = JoypadPressSnapshot.NONE;
+        objectControllerSample = InitialPlayableInput.nativeNeutral();
 		playbackInputSuppressed = false;
 		liveDebugInputSuppressed = false;
 		lastSidekickSuppressed = false;
@@ -587,6 +594,15 @@ public class SpriteManager implements PlayableSstDispatcher {
 		this.frameCounter = value;
 	}
 
+    void bindLevelEntryController(java.util.function.Supplier<InputHandler> controller) {
+        levelEntryController = controller;
+    }
+
+    PlayerInputState levelEntryPlayerOne() {
+        InputHandler input = levelEntryController == null ? null : levelEntryController.get();
+        return (input == null ? publishedLogicalInput() : input.logical()).player1();
+    }
+
     com.openggf.control.LogicalInputSnapshot publishedLogicalInput() {
         return publishedInputHandler == null ? com.openggf.control.LogicalInputSnapshot.neutral() : publishedInputHandler.logical();
     }
@@ -629,6 +645,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 	void clearPreparedMotionInput() { admittedMotionPlayerOne = null; }
 
 	private void publishPlayerOneSnapshot(PlayerInputState p1, PlayerInputState p2, boolean suppressInput) {
+		p2 = physicalControllerSample(p2);
 		joypadPressSnapshot = suppressInput
 				? JoypadPressSnapshot.NONE
 				: new JoypadPressSnapshot(
@@ -658,6 +675,11 @@ public class SpriteManager implements PlayableSstDispatcher {
 	public JoypadPressSnapshot getJoypadPressSnapshot() {
 		return joypadPressSnapshot;
 	}
+
+    int objectControllerPressed(boolean secondController) {
+        return secondController ? objectControllerSample.p2Pressed() : objectControllerSample.p1Pressed();
+    }
+
 
     private java.util.Map<String, PlayerInputState> scriptedActorInputs;
     private record CreditsDemoPress(AbstractPlayableSprite player, boolean jumpPress) { }
@@ -738,7 +760,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		int p2Logical = 0;
 		int p2ActionPressedMask = 0;
 		if (!suppressInput) {
-			PlayerInputState p2 = handler.logical().player2();
+			PlayerInputState p2 = physicalControllerSample(handler.logical().player2());
 			p2Held = p2.heldMask();
 			p2Logical = p2.pressedMask();
 			p2ActionPressedMask = p2.actionPressedMask();
@@ -754,8 +776,18 @@ public class SpriteManager implements PlayableSstDispatcher {
 		boolean slowDown = recordedDebugInput ? handler.isControlDown()
 				: allowLiveDebugInput && isDebugSlowDownModifierDown(handler);
 		boolean debugShortcutsEnabled = configService.getBoolean(SonicConfiguration.DEBUG_VIEW_ENABLED);
-		boolean debugModePressed = debugShortcutsEnabled && (allowLiveDebugInput || recordedDebugInput)
-				&& handler.isKeyPressed(debugModeKey);
+		var placementProvider = LevelDebugPlacement.provider(getLevelManager());
+		boolean engineDebug = LevelDebugPlacement.engineMode(configService, placementProvider);
+		if (engineLevelDebugSelected && !engineDebug) {
+			for (Sprite sprite : getAllSprites()) {
+				if (sprite instanceof AbstractPlayableSprite player && player.isDebugMode()) {
+					player.toggleDebugMode();
+				}
+			}
+		}
+		engineLevelDebugSelected = engineDebug;
+		boolean debugModePressed = engineDebug && debugShortcutsEnabled
+				&& (allowLiveDebugInput || recordedDebugInput) && handler.isKeyPressed(debugModeKey);
 		boolean superSonicDebugPressed = debugShortcutsEnabled && allowLiveDebugInput
 				&& (isChordPressed(handler, superSonicDebugKey)
 				|| isChordPressed(handler, hyperFormDebugKey));
@@ -794,7 +826,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 				speedUp,
 				slowDown,
 				debugModePressed,
-				superSonicDebugPressed));
+				superSonicDebugPressed), placementProvider,
+				suppressInput ? PlayerInputState.neutral() : p1, engineDebug);
 	}
 
 	private static boolean isChordPressed(InputHandler handler, KeyChord chord) {
@@ -895,6 +928,15 @@ public class SpriteManager implements PlayableSstDispatcher {
 	}
 
 	private void processPlayableSlots(PlayableDispatchContext context) {
+		processPlayableSlots(context, null, PlayerInputState.neutral(), true);
+	}
+
+	private void processPlayableSlots(PlayableDispatchContext context,
+			LevelDebugPlacementProvider placementProvider, PlayerInputState placementInput,
+			boolean engineDebug) {
+        // Objects read this tick's physical controller edges after the playable slots
+        // have composed their own scripted, forced or CPU logical input.
+        objectControllerSample = context.input();
 		// Note: bucketsDirty is already marked in addSprite()/removeSprite(),
 		// no need to unconditionally mark dirty every frame.
 		Collection<Sprite> sprites = getAllSprites();
@@ -921,6 +963,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 		boolean rawJumpPress = (input.p1Pressed() & AbstractPlayableSprite.INPUT_JUMP) != 0;
 		LevelManager levelManager = getLevelManager();
 		int cadence = context.epoch().nativeLevelEpoch();
+		AbstractPlayableSprite placementActor = placementProvider != null && nativeRoster == null
+				? getMainPlayable() : null;
 		try {
 			for (AbstractPlayableSprite playable : playables) {
 				activePlayableUpdate = playable;
@@ -930,6 +974,10 @@ public class SpriteManager implements PlayableSstDispatcher {
 					}
 					if (input.consumeQueuedObjectControlState()) {
 						playable.applyQueuedControlStateForFrameStart();
+					}
+					if (playable == placementActor && LevelDebugPlacement.of(currentGameStateManager())
+							.dispatch(placementProvider, levelManager, playable, placementInput, engineDebug)) {
+						continue;
 					}
 					if (context.debugModePressed()) {
 						playable.toggleDebugMode();
@@ -1105,8 +1153,14 @@ public class SpriteManager implements PlayableSstDispatcher {
 	}
 
 	private PlayerInputState filterPlayerOne(PlayerInputState raw, GameplayInputFilter filter) {
-		return Objects.requireNonNull(filter.filter(raw),
+		return Objects.requireNonNull(filter.filter(physicalControllerSample(raw)),
 				"gameplay input filter result");
+	}
+
+	private PlayerInputState physicalControllerSample(PlayerInputState input) {
+		if (scriptedActorInputs != null || !LevelControllerPoll.isPrimed(getLevelManager())) return input;
+		return PlayerInputState.of(input.heldMask(), 0, input.actionHeldMask(), 0,
+				input.startHeld(), input.startPressed());
 	}
 
 	private void clearPublishedPlayerOne() {
@@ -1121,9 +1175,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// A custom-physics playable is a dedicated player object, not
 		// Obj_Sonic/Tails/Knuckles: the Slot stage's Obj_Sonic_RotatingSlotBonus
 		// spawn routine loc_4B9CE (sonic3k.asm:98756-98788) never reaches
-		// Sonic_Init, and its runtime already models that spawn pass. Applying
-		// Sonic_Init's prev_anim write here re-ran Animate's change branch on
-		// the first LevelLoop pass, putting every roll step one frame late.
+		// Sonic_Init. The Slot stage already initializes its own animation
+		// state during that pass.
 		if (playable instanceof CustomPlayablePhysics) {
 			return;
 		}
@@ -1141,7 +1194,9 @@ public class SpriteManager implements PlayableSstDispatcher {
 			playable.setObjectRoutineOverride(null);
 			playable.getDrowningController().reset();
 			playable.setFlipSpeed(4);
-			playable.getAnimationManager().publishPreviousAnimationId(0);
+			// Knuckles_Init (sonic3k.asm:30389-30426) leaves the previous
+			// animation byte written by SpawnLevelMainSprites intact.
+			playable.getAnimationManager().initializePreviousAnimationIdIfUnset();
 			return;
 		}
 
@@ -1717,6 +1772,13 @@ public class SpriteManager implements PlayableSstDispatcher {
 		return handler.isKeyDown(GLFW_KEY_LEFT_CONTROL) || handler.isKeyDown(GLFW_KEY_RIGHT_CONTROL);
 	}
 
+	private static void drawSprite(Sprite sprite) {
+		if (sprite instanceof AbstractPlayableSprite playable && LevelDebugPlacement.drawPreview(playable)) {
+			return;
+		}
+		sprite.draw();
+	}
+
 	public void draw() {
 		boolean wrapEnabled = enableVerticalWrapIfNeeded();
 		try {
@@ -1725,7 +1787,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 				if (isSuppressedSidekickSprite(sprite)) {
 					continue;
 				}
-				sprite.draw();
+				drawSprite(sprite);
 			}
 		} finally {
 			if (wrapEnabled) disableVerticalWrap();
@@ -1739,7 +1801,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 			for (int bucket = RenderPriority.MAX; bucket >= RenderPriority.MIN; bucket--) {
 				int idx = bucket - RenderPriority.MIN;
 				for (Sprite sprite : lowPriorityBuckets[idx]) {
-					sprite.draw();
+					drawSprite(sprite);
 				}
 			}
 		} finally {
@@ -1753,11 +1815,11 @@ public class SpriteManager implements PlayableSstDispatcher {
 			for (int bucket = RenderPriority.MAX; bucket >= RenderPriority.MIN; bucket--) {
 				int idx = bucket - RenderPriority.MIN;
 				for (Sprite sprite : highPriorityBuckets[idx]) {
-					sprite.draw();
+					drawSprite(sprite);
 				}
 				if (bucket == RenderPriority.MIN) {
 					for (Sprite sprite : nonPlayableSprites) {
-						sprite.draw();
+						drawSprite(sprite);
 					}
 				}
 			}
@@ -1775,13 +1837,13 @@ public class SpriteManager implements PlayableSstDispatcher {
 
 			List<Sprite>[] buckets = highPriority ? highPriorityBuckets : lowPriorityBuckets;
 			for (Sprite sprite : buckets[idx]) {
-				sprite.draw();
+				drawSprite(sprite);
 			}
 
 			// Non-playable sprites are only drawn once at the minimum high-priority bucket
 			if (highPriority && targetBucket == RenderPriority.MIN) {
 				for (Sprite sprite : nonPlayableSprites) {
-					sprite.draw();
+					drawSprite(sprite);
 				}
 			}
 		} finally {
@@ -1809,7 +1871,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 			// Terrain priority does not change sprite-to-sprite ordering.
 			for (AbstractPlayableSprite sprite : unifiedBuckets[idx]) {
 				if (callback != null) callback.beforeDraw(sprite, sprite.isHighPriority());
-				sprite.draw();
+				drawSprite(sprite);
 			}
 
 			// Non-playable sprites are drawn at the minimum bucket
@@ -1819,7 +1881,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 					if (callback != null) {
 						callback.beforeDraw(sprite, false);
 					}
-					sprite.draw();
+					drawSprite(sprite);
 				}
 			}
 		} finally {
@@ -1903,8 +1965,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 				if (SpriteMotionInternalAccess.collecting(gfx)
                         && sprite.getClass().getClassLoader() == SpriteManager.class.getClassLoader()) {
                     SpriteMotionInternalAccess.withOwner(gfx,
-                            LevelMotionOwners.playerOwner(this, sprite), sprite::draw);
-                } else sprite.draw();
+                            LevelMotionOwners.playerOwner(this, sprite), () -> drawSprite(sprite));
+                } else drawSprite(sprite);
 				// SAT order is front to back (earlier entries win), so the same layering puts the
 				// hook's entries straight after that layer's last player sprite.
 				if (collectingSat && hook != null && !(high ? highHookDrawn : lowHookDrawn)
@@ -1928,7 +1990,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 				gfx.flushPatternBatch();
 				gfx.setCurrentSpriteHighPriority(false);
 				gfx.beginPatternBatch();
-				for (Sprite sprite : nonPlayableSprites) sprite.draw();
+				for (Sprite sprite : nonPlayableSprites) drawSprite(sprite);
 			}
 		} finally {
 			if (wrapEnabled) disableVerticalWrap();
@@ -2338,9 +2400,12 @@ public class SpriteManager implements PlayableSstDispatcher {
 		if (cpuController != null) {
 			cpuController.finishCarryAfterCarrierMovement();
 		}
+		// Tails_FlyingSwimming (sonic3k.asm:27610-27624) calls the carry
+		// tail after movement in Sonic+Tails mode. The solo fly-off skips it.
 		if (cpuController == null
 				|| (cpuController.getState() != SidekickCpuController.State.CARRYING
-				&& cpuController.getState() != SidekickCpuController.State.CARRY_INIT)) {
+				&& cpuController.getState() != SidekickCpuController.State.CARRY_INIT
+				&& cpuController.getState() != SidekickCpuController.State.CARRY_FLYOFF)) {
 			SpriteManager sprites = playable.currentSpriteManagerOrNull();
 			AbstractPlayableSprite main = sprites != null ? sprites.getMainPlayable() : null;
 			int mainCarryInput = 0;
@@ -2360,12 +2425,16 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// keep their existing status-tail phase.
 		boolean nativeSuperControlPhase = playable.getSuperStateController() instanceof
 				com.openggf.game.internal.NativeSuperStateBeforeAnimation;
+		com.openggf.game.internal.OrdinarySuperControl ordinarySuperControl = null;
 		if (nativeSuperControlPhase && !hurtAtTickStart && !deadAtTickStart) {
 			playable.tickInvulnerabilityDisplayTimerBeforeTouchResponse();
 			com.openggf.sprites.playable.PlayableSpriteInternalAccess.tickNativeDisplayInvincibility(playable);
 			tickDisplayPhaseTimers(playable);
             ((com.openggf.game.internal.NativeSuperStateBeforeAnimation)
                     playable.getSuperStateController()).updateNativeControlBeforeAnimation();
+		} else if (!hurtAtTickStart && !deadAtTickStart) {
+			ordinarySuperControl = com.openggf.sprites.playable.SuperStateInternalAccess
+					.advanceOrdinaryControlBeforeAnimation(playable.getSuperStateController());
 		}
 		playable.recordFollowerHistoryForTick();
 		if (levelManager != null && !hurtAtTickStart && !deadAtTickStart) {
@@ -2398,11 +2467,14 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// collision, Animate_Tails and Draw_Sprite only; allowing another touch
 		// pass lets an already-hurt sidekick trigger SPECIAL objects such as the
 		// MGZ Spiker spring while the ROM cannot.
-		if (!hurtAtTickStart && !playable.getDead() && stageObjectCollisionEnabled(playable)) {
+		// Obj02_Dead (s2.asm:41131-41137) also owns the deferred CPU fall
+		// before the marker warp, which can run with the sprite's dead flag clear.
+		boolean deferredCpuDeath = cpuController != null && cpuController.isDeferredDespawnDeadFallContinuingThisFrame();
+		if (!hurtAtTickStart && !playable.getDead() && !deferredCpuDeath && stageObjectCollisionEnabled(playable)) {
 			levelManager.applyTouchResponses(playable);
 		}
 		levelManager.applyPlaneSwitchers(playable);
-		playable.tickStatus();
+		com.openggf.sprites.playable.PlayableSpriteInternalAccess.tickStatus(playable, ordinarySuperControl);
 		playable.endOfTick();
 	}
 
@@ -2457,10 +2529,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// (0x0807 & 0x07FF = 0x0007), so getCentreY() never crossed the despawn
 		// threshold and MTZ3 trace replay diverged at frame 3719 (tails_y).
 		SidekickCpuController cpu = playable.getCpuController();
-		if (playable.isCpuControlled()
-				&& playable.getDead()
-				&& cpu != null
-				&& cpu.deadFallBypassesScreenYWrapValue()) {
+		if (playable.isCpuControlled() && cpu != null && cpu.deadFallBypassesScreenYWrapValue()) {
 			return;
 		}
 		Camera camera = com.openggf.sprites.playable.PlayableRuntimeContext.cameraOrNull(playable);

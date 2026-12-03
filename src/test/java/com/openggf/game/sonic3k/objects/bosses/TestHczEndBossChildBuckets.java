@@ -45,9 +45,10 @@ class TestHczEndBossChildBuckets {
         // HCZEndBossFlickerChild_ObjData $200, art copied from the boss.
         assertChild(construct(services, () -> new HczEndBossLowerHousing(boss)), 0x200, true);
         // HCZEndBossPlatform_ObjData $80, make_art_tile(ArtTile_HCZEndBoss,0,1).
-        assertChild(construct(services, () -> new HczEndBossWaterColumn(boss, null)), 0x80, true);
+        var column = construct(services, () -> new HczEndBossWaterColumn(boss, null));
+        assertChild(column, 0x80, true);
         // HCZEndBossColumn_ObjData $80, art copied from the platform.
-        assertChild(construct(services, () -> new HczEndBossWaterSprayChild(boss)), 0x80, true);
+        assertChild(construct(services, () -> new HczEndBossWaterSprayChild(boss, column)), 0x80, true);
         // HCZEndBossWaterLine_ObjData 0, art copied from the platform / debris.
         assertChild(construct(services, () -> new HczEndBossWaterSurfaceChild(boss, -4)), 0, true);
         // HCZEndBossSplash_ObjData $80, make_art_tile(ArtTile_HCZEndBoss,0,1).

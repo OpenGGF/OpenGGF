@@ -271,9 +271,11 @@ class TestMhzMushroomCapObjectInstance {
         player.setAir(false);
         player.setOnObject(true);
 
+        SolidContact standing = new SolidContact(true, false, false, true, false);
+        listener.onSolidContact(player, standing, 0);
         for (int frame = 1; frame <= 5; frame++) {
-            listener.onSolidContact(player, new SolidContact(true, false, false, true, false), frame);
             cap.update(frame, player);
+            listener.onSolidContact(player, standing, frame);
         }
 
         cap.update(6, player);
@@ -361,6 +363,14 @@ class TestMhzMushroomCapObjectInstance {
         cap.appendRenderCommands(new ArrayList<>());
 
         verify(renderer).drawFrameIndexForcedPriority(0, 0x1201, 0x04FD, false, false, -1, true);
+
+        cap.update(24, player);
+        assertEquals(0x12, cap.getSolidParams().groundHalfHeight(),
+                "$FC keeps the final mapping for the solid pass");
+        listener.onSolidContact(player, new SolidContact(true, false, false, true, false), 24);
+        cap.update(25, player);
+        assertEquals(8, cap.getSolidParams().groundHalfHeight(),
+                "standing on the $FC pass re-arms mapping 1 for the next solid pass");
     }
 
     private static final class ZoneForTestRegistry extends Sonic3kObjectRegistry {

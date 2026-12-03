@@ -9,8 +9,11 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.control.ButtonPrompts;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
+import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.game.*;
 import com.openggf.game.session.*;
+import com.openggf.game.presentation.TransportHud;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.graphics.*;
 import java.util.*;
 
@@ -40,6 +43,8 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
     private Page page = Page.HOME;
     private int row, age, pageAge, entrance, overlayAge;
     private int helpPage, helpPageCount = 1;
+    private int pauseUpFrames;
+    private boolean pauseUpHeld, userPausedForInput;
     // Errors and transition progress stay in status until the next action; notices are transient.
     private String selectedKey, status = "", notice = "";
     private boolean open, inGameplay, waitingForFade;
@@ -93,6 +98,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         state = State.ACTIVE; page = Page.HOME; row = age = pageAge = entrance = overlayAge = 0;
         highlight = 0; open = false; inGameplay = false; waitingForFade = false; command = Command.NONE;
         details = null;
+        cancelPauseHold();
         status = MutatorWorldAccess.saveError(world);
     }
     @Override public void reset() { state = State.INACTIVE; open = false; }
@@ -117,18 +123,64 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
 
     @Override public boolean handleInput(InputHandler input) {
         if (!usable() || input == null) return false;
-        inGameplay = true; lastInput = input;
-        boolean pause = input.isKeyPressed(GameServices.configuration().getInt(
-                com.openggf.configuration.SonicConfiguration.PAUSE_KEY)) || input.logical().player1().startPressed();
-        // The configuration menu owns Start and Escape together. Movie/trace sessions never receive its catalog.
-        if (!open) {
-            if (!pause || GameServices.level().hasPendingFreshLevelTransitionBoundary()) return false;
-            open = true; overlayAge = 0; switchPage(Page.LIST); status = MutatorWorldAccess.admissionError(world);
-            notice = UiMessages.text("mutator.mutator_configuration_screen.play_held_edit_settings_then_choose_resume_1wlie9");
-            sound(Cue.NAVIGATE); return true;
-        }
+        if (!open) return updatePauseHold(input);
         animate();
         if (!waitingForFade) handle(input);
+        return true;
+    }
+
+    boolean handlePauseSample(LevelInputOverlay overlay, InputHandler input, boolean userPaused) {
+        userPausedForInput = userPaused;
+        try {
+            return overlay.handleInput(input);
+        } finally {
+            userPausedForInput = false;
+        }
+    }
+
+    void cancelPauseHold() {
+        pauseUpFrames = 0;
+        pauseUpHeld = false;
+    }
+
+    TransportHud.Message pausePrompt(InputHandler input) {
+        if (!canOpenFromPause()) return null;
+        String note = upLabel(input).map(key -> UiMessages.text("mutator.pause.hold_up", Map.of("key", key))
+                .toUpperCase(UiMessages.locale())).orElse("");
+        if (note.isEmpty()) return null;
+        int progress = pauseUpFrames == 0 ? -1 : pauseUpFrames * 100 / MutatorPauseMenuAccess.HOLD_UP_FRAMES;
+        return new TransportHud.Message(TransportHud.Status.PAUSE, "PAUSE", "", note, progress);
+    }
+
+    private boolean canOpenFromPause() {
+        var level = GameServices.levelOrNull();
+        return usable() && !open && !settings.definitions().isEmpty()
+                && level != null && !level.hasPendingFreshLevelTransitionBoundary();
+    }
+
+    private boolean updatePauseHold(InputHandler input) {
+        var player = input.logical().player1();
+        boolean upHeld = (player.heldMask() & AbstractPlayableSprite.INPUT_UP) != 0;
+        boolean freshUp = !pauseUpHeld && (player.pressedMask() & AbstractPlayableSprite.INPUT_UP) != 0;
+        pauseUpHeld = upHeld;
+        boolean resumePressed = player.startPressed()
+                || input.isKeyPressed(GameServices.configuration().getInt(SonicConfiguration.PAUSE_KEY));
+        if (!userPausedForInput || resumePressed || !upHeld || !canOpenFromPause()) {
+            pauseUpFrames = 0;
+            return false;
+        }
+        if (pauseUpFrames == 0 && !freshUp) return false;
+        if (++pauseUpFrames < MutatorPauseMenuAccess.HOLD_UP_FRAMES) return false;
+
+        pauseUpFrames = 0;
+        inGameplay = true;
+        lastInput = input;
+        open = true;
+        overlayAge = 0;
+        switchPage(Page.LIST);
+        status = MutatorWorldAccess.admissionError(world);
+        notice = UiMessages.text("mutator.mutator_configuration_screen.play_held_edit_settings_then_choose_resume_1wlie9");
+        sound(Cue.NAVIGATE);
         return true;
     }
     @Override public boolean pausesGameplay() { return open; }
@@ -137,7 +189,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         // A title-to-hub acceptance starts its exit fade; keep title input held until retirement.
         waitingForFade = waiting || !inGameplay;
         if (waiting) { open = true; status = UiMessages.text("mutator.mutator_configuration_screen.waiting_for_the_current_transition_14z0zx5"); }
-        else { open = false; status = (inGameplay ? "" : UiMessages.text("mutator.mutator_configuration_screen.returning_to_game_hub_9phrw0")); }
+        else { cancelPauseHold(); open = false; status = (inGameplay ? "" : UiMessages.text("mutator.mutator_configuration_screen.returning_to_game_hub_9phrw0")); }
     }
 
     private boolean usable() { return !settings.isClosed() && SessionManager.getCurrentWorldSession() == world; }
@@ -199,7 +251,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         }
         Row selected = choices.get(Math.min(row, choices.size() - 1));
         if (horizontal != 0 && (selected.action() == Action.OPTION || selected.action() == Action.ENABLE
-                || selected.action() == Action.MUTATOR)) edit(selected, horizontal);
+                || selected.action() == Action.MUTATOR)) edit(selected, horizontal * sliderAcceleration(selected, horizontal));
         if (MenuInput.accept(input)) activate(selected);
         // Pointer uses the same native grid and the same actions as keyboard/controller controls.
         var pointer = MenuInput.pointer(input, width(), 224);
@@ -253,6 +305,36 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
             }
         }
     }
+    // Held Left/Right on one slider row: consecutive menu-repeat pulses, counted to accelerate.
+    private int repeatRowIndex = -1, repeatDirection, repeatPulses, repeatAge = Integer.MIN_VALUE / 2;
+
+    /**
+     * Step multiplier for a held slider. Menu repeat pulses fifteen times a second; after about
+     * half a second, two and four seconds of repeating, long sliders move 10, 100 and 1000 steps
+     * per pulse, but only while that leaves at least {@link #ACCELERATED_MINIMUM_POSITIONS}
+     * positions per step. Every value stays on the slider's minimum-plus-step lattice and is
+     * clamped to its last value, so the 570-position time slider sweeps end to end in about
+     * five seconds and a 100,000-position score slider in about ten. Short sliders, checkboxes
+     * and choices always move one step, and single presses always move one step.
+     */
+    private int sliderAcceleration(Row item, int direction) {
+        boolean repeat = row == repeatRowIndex && direction == repeatDirection
+                && age - repeatAge <= com.openggf.control.MenuRepeat.INTERVAL + 1;
+        repeatPulses = repeat ? repeatPulses + 1 : 0;
+        repeatRowIndex = row; repeatDirection = direction; repeatAge = age;
+        if (item.option() == null || !(definition(item.key()).definition().option(item.option())
+                instanceof MutatorOption.IntegerSlider slider)) return 1;
+        long positions = ((long) slider.maximum() - slider.minimum()) / slider.step() + 1;
+        int multiplier = 1;
+        for (int[] tier : ACCELERATION_TIERS) {
+            if (repeatPulses >= tier[0] && positions / tier[1] >= ACCELERATED_MINIMUM_POSITIONS) multiplier = tier[1];
+        }
+        return multiplier;
+    }
+    /** Repeat pulses held (fifteen a second) before each multiplier applies. */
+    private static final int[][] ACCELERATION_TIERS = { { 8, 10 }, { 30, 100 }, { 60, 1000 } };
+    private static final int ACCELERATED_MINIMUM_POSITIONS = 20;
+
     private void edit(Row item, int direction) {
         var d=definition(item.key()).definition();
         var value=settings.requested().get(item.key());
@@ -499,7 +581,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
     /** Controls quote the live bindings: keyboard names while typing, the pad's own buttons on a pad. */
     private String[][] helpSections() {
         String[][] sections={
-            {UiMessages.text("mutator.mutator_configuration_screen.controls_1qq28ra"), UiMessages.text("mutator.mutator_configuration_screen.run_jump_6e0cwc", Map.of("value0", String.valueOf(move()), "value1", String.valueOf(jump()))), UiMessages.text("mutator.mutator_configuration_screen.settings_while_playing_12vvayr", Map.of("value0", String.valueOf(settingsKeys())))},
+            {UiMessages.text("mutator.mutator_configuration_screen.controls_1qq28ra"), UiMessages.text("mutator.mutator_configuration_screen.run_jump_6e0cwc", Map.of("value0", String.valueOf(move()), "value1", String.valueOf(jump()))), UiMessages.text("mutator.pause.help", Map.of("pause", settingsKeys(), "key", upLabel(lastInput).orElse("Up")))},
             {UiMessages.text("mutator.mutator_configuration_screen.applying_edits_m0o76l"), UiMessages.text("mutator.mutator_configuration_screen.resume_applies_live_edits_b56pv6"), UiMessages.text("mutator.mutator_configuration_screen.restart_rebuilds_from_the_act_start_x4hwaw"),
                     UiMessages.text("mutator.mutator_configuration_screen.return_to_the_hub_to_begin_a_new_game_bd6agg")},
             {UiMessages.text("mutator.mutator_configuration_screen.mutators_fdva29"), UiMessages.text("mutator.mutator_configuration_screen.choose_an_effect_then_adjust_its_options_1sm3qqt"), UiMessages.text("mutator.mutator_configuration_screen.every_effect_starts_off_mix_your_own_rules_h18lz2"),
@@ -815,6 +897,11 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         }
         return labels.isEmpty()?"A / B / C":String.join(" / ",labels);
     }
+    private static Optional<String> upLabel(InputHandler input) {
+        if (input == null) return ButtonPrompts.keyName(GameServices.configuration().getInt(SonicConfiguration.UP));
+        return InputHandlerInternalAccess.player1UpLabel(input);
+    }
+
     private String settingsKeys() {
         if (lastInput!=null && MenuInput.controller(lastInput))
             return ButtonPrompts.label(lastInput,0,ButtonPrompts.Button.START).orElse(UiMessages.text("mutator.mutator_configuration_screen.start_1br2gy"));

@@ -3,11 +3,16 @@ package com.openggf.game.soniccd.objects.art;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.ObjectArtProvider;
 import com.openggf.game.common.CommonSpriteDataLoader;
+import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.level.CdStageLoader;
+import com.openggf.game.soniccd.objects.common.CdAnimator;
+import com.openggf.game.soniccd.objects.common.CdMonitor;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.ModLevel;
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -72,9 +77,12 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
     private static final int LIFE_ICON_BYTES = 0x80;
     /** LevelStart .LoadStdPLCs: moveq #1,d0; bsr.w LoadPLCImm (Level/Main.asm:163-165). */
     private static final int STANDARD_PLC = 1;
+    /** ObjExplosion_Init selects animation 1 for the monitor's subtype 1 explosion (Explosion/Main.asm:81-83). */
+    private static final int MONITOR_EXPLOSION_ANIM = 1;
 
     private final Supplier<CdLevel> levels;
     private final Supplier<CdStageImage> images;
+    private final Supplier<CdDiscDataSource> discs;
     private final Map<String, ObjectSpriteSheet> sheets = new LinkedHashMap<>();
     private final Map<String, PatternSpriteRenderer> renderers = new HashMap<>();
     private final Map<String, SpriteAnimationSet> animations = new HashMap<>();
@@ -85,23 +93,32 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
     private CdStageImage image;
     private CdObjectCatalogue.Entry entry;
     private CdStageVram vram;
+    private Supplier<CdAnimator> springAnimation;
+    private byte[] authoredMonitorScript;
+    private byte[] authoredMonitorExplosionScript;
 
     public CdObjectArtProvider(Supplier<CdLevel> levels, Supplier<CdStageImage> images) {
+        this(levels, images, () -> null);
+    }
+
+    public CdObjectArtProvider(Supplier<CdLevel> levels, Supplier<CdStageImage> images, Supplier<CdDiscDataSource> discs) {
         this.levels = levels;
         this.images = images;
+        this.discs = discs;
     }
 
     @Override
     public void loadArtForZone(int zoneIndex) throws IOException {
+        if (zoneIndex == -1) {
+            clearStageArt();
+            loadAuthoredCommonArt();
+            return;
+        }
         CdLevel level = levels.get();
         CdStageImage stage = images.get();
         if (level == null || stage == null) throw new IllegalStateException("Sonic CD object art needs a loaded stage");
         if (level.payload() == loaded && stage == image) return;
-        donorLife = null;
-        donorLifeArt = null;
-        sheets.clear();
-        renderers.clear();
-        animations.clear();
+        clearStageArt();
         image = stage;
         loaded = level.payload();
         entry = CdObjectCatalogue.entry(loaded);
@@ -119,14 +136,13 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         }
         RomByteReader reader = stage.reader();
 
+        registerDebugPreviews(level, reader);
         register(RING, sheet(reader, entry.ringMappings(), RING_TILE));
         animations.put(RING, animationSet(reader, entry.ringAnimations()));
         register(MONITOR, sheet(reader, entry.monitorMappings(), MONITOR_TILE));
         animations.put(MONITOR, animationSet(reader, entry.monitorAnimations()));
-        register(MONITOR_ITEM, monitorItemSheet(reader));
-        register(SPRING_UP, sheet(reader, entry.springMappings1(), SPRING_TILE));
-        register(SPRING_SIDE, sheet(reader, entry.springMappings2(), SPRING_TILE));
-        animations.put(SPRING_UP, animationSet(reader, entry.springAnimations()));
+        register(MONITOR_ITEM, monitorItemSheet(reader, entry.monitorMappings(), vram));
+        registerFixedSprings(stage, entry, vram);
         for (int tile : objectTileIds(TILE_ID_DIAGONAL_SPRING)) {
             register(SPRING_DIAGONAL + tile, sheet(reader, entry.springMappings3(), tile));
         }
@@ -147,10 +163,111 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         register(HUD, hud);
         register(TITLE_CARD, sheet(reader, entry.titleCardMappings(), TITLE_CARD_TILE));
         // Per-owner sheets: the common fragment, then the loaded zone's fragment (each lane owns its own).
-        zoneArt.clear();
         for (var fragment : com.openggf.game.soniccd.objects.SonicCdObjectRegistry.artFragments(loaded.stage().zone())) {
             fragment.registerArt(this);
         }
+    }
+
+    private void registerDebugPreviews(CdLevel level, RomByteReader reader) {
+        for (var item : level.debugItems()) {
+            int offset = (item.mappingAddress() & 0xFFFFFF) - CdStageImage.WORD_RAM;
+            // The R11D count includes one row of following code. Keep the
+            // retail catalogue index, but it has no level-file sprite mapping.
+            if (offset < 0 || offset >= reader.size() || sheets.containsKey(item.artKey())) continue;
+            var frame = CommonSpriteDataLoader.loadVer1MappingFramesWithSignedOffsets(
+                    reader, offset, item.frame() + 1).getLast();
+            var frames = withTilePriority(List.of(frame), item.tile());
+            register(item.artKey(), new ObjectSpriteSheet(vram.window(item.tile() & 0x7FF, span(frames)),
+                    frames, tilePalette(item.tile()), 1));
+        }
+    }
+
+    private void loadAuthoredCommonArt() throws IOException {
+        CdDiscDataSource disc = discs.get();
+        if (disc == null) return;
+        // PLC_Std (Palmtree Panic/Data (Act 1 Present).asm:54-77) contains the spring, monitor and explosion art.
+        // Decode the common cue into a temporary buffer. The act keeps its authored layout and palettes.
+        CdStagePayload source = CdStagePayload.R11A;
+        CdStageImage stage = new CdStageLoader(disc).readStage(source);
+        CdStageVram common = new CdStageVram();
+        common.loadPlc(stage, CdStageCatalogue.entry(source).plcLists(), STANDARD_PLC);
+        var tables = CdObjectCatalogue.entry(source);
+        registerFixedSprings(stage, tables, common);
+
+        var levels = com.openggf.game.GameServices.levelOrNull();
+        if (levels != null && levels.getCurrentLevel() instanceof ModLevel authored
+                && authored.getObjects().stream().anyMatch(CdMonitor::isTenRingPlacement)) {
+            registerAuthoredMonitorArt(stage, tables, common);
+        }
+    }
+
+    private void registerAuthoredMonitorArt(CdStageImage stage, CdObjectCatalogue.Entry tables, CdStageVram common)
+            throws IOException {
+        RomByteReader reader = stage.reader();
+        var monitor = sheet(reader, tables.monitorMappings(), MONITOR_TILE, common);
+        var item = monitorItemSheet(reader, tables.monitorMappings(), common);
+        var explosion = sheet(reader, tables.explosionMappings(), tables.explosionTile(), common);
+        authoredMonitorScript = detachedScript(stage, reader, tables.monitorAnimations(), CdMonitor.TEN_RING_SUBTYPE,
+                0xFF, monitor.getFrameCount());
+        authoredMonitorExplosionScript = detachedScript(stage, reader, tables.explosionAnimations(),
+                MONITOR_EXPLOSION_ANIM, 0xFC, explosion.getFrameCount());
+        register(MONITOR, monitor);
+        register(MONITOR_ITEM, item);
+        register(EXPLOSION, explosion);
+    }
+
+    /** Copy only the delay, frame bytes and terminal command of the selected script. */
+    private static byte[] detachedScript(CdStageImage stage, RomByteReader reader, int table, int anim,
+                                         int terminal, int frameCount) throws IOException {
+        int offset = table + (short) stage.u16(table + anim * 2);
+        var script = CommonSpriteDataLoader.parseAnimationScript(reader, offset);
+        if (script.frames().isEmpty() || script.flatByteAt(script.frames().size()) != terminal
+                || script.frames().stream().anyMatch(frame -> frame >= 0x80 || (frame & 0x1F) >= frameCount)) {
+            throw new IOException("Unexpected common Sonic CD animation at stage offset " + offset);
+        }
+        return stage.slice(offset, script.frames().size() + 2);
+    }
+
+    private void registerFixedSprings(CdStageImage stage, CdObjectCatalogue.Entry tables, CdStageVram tiles) {
+        RomByteReader reader = stage.reader();
+        register(SPRING_UP, sheet(reader, tables.springMappings1(), SPRING_TILE, tiles));
+        register(SPRING_SIDE, sheet(reader, tables.springMappings2(), SPRING_TILE, tiles));
+        int script = tables.springAnimations();
+        animations.put(SPRING_UP, animationSet(reader, script));
+        springAnimation = () -> new CdAnimator(stage, script, 0);
+    }
+
+    /** A spring owns its script cursor and timer, including in an authored act. */
+    public CdAnimator newSpringAnimator() {
+        return springAnimation == null ? null : springAnimation.get();
+    }
+
+    public CdAnimator newMonitorAnimator(int subtype) {
+        if (entry != null) return new CdAnimator(image, entry.monitorAnimations(), subtype);
+        return subtype == CdMonitor.TEN_RING_SUBTYPE && authoredMonitorScript != null
+                ? new CdAnimator(authoredMonitorScript, subtype) : null;
+    }
+
+    public CdAnimator newExplosionAnimator(int anim) {
+        if (entry != null) return new CdAnimator(image, entry.explosionAnimations(), anim);
+        return anim == MONITOR_EXPLOSION_ANIM && authoredMonitorExplosionScript != null
+                ? new CdAnimator(authoredMonitorExplosionScript, anim) : null;
+    }
+
+    private void clearStageArt() {
+        donorLife = null;
+        donorLifeArt = null;
+        image = null;
+        loaded = null;
+        entry = null;
+        vram = null;
+        springAnimation = null;
+        authoredMonitorScript = null;
+        authoredMonitorExplosionScript = null;
+        sheets.clear();
+        renderers.clear();
+        animations.clear();
+        zoneArt.clear();
     }
 
     // --- Fragment art API: object fragments register their own sheets through these. ---
@@ -246,8 +363,7 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
      * DrawObjects .StaticMap draws exactly that piece, without consulting oMapFrame
      * (Level/Object Functions.asm:328-345; Level/_Objects/Monitor and Time Post/Main.asm:446-459).
      */
-    private ObjectSpriteSheet monitorItemSheet(RomByteReader reader) {
-        int table = entry.monitorMappings();
+    private ObjectSpriteSheet monitorItemSheet(RomByteReader reader, int table, CdStageVram tiles) {
         List<SpriteMappingFrame> frames = new ArrayList<>();
         for (int k = 0; k < 8; k++) {
             int piece = table + (short) reader.readU16BE(table + k * 2) + 1;
@@ -259,7 +375,7 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
                     (tile & 0x800) != 0, (tile & 0x1000) != 0, (tile >> 13) & 3,
                     (tile & 0x8000) != 0))));
         }
-        return new ObjectSpriteSheet(vram.window(MONITOR_ITEM_TILE & 0x7FF, span(frames)), frames,
+        return new ObjectSpriteSheet(tiles.window(MONITOR_ITEM_TILE & 0x7FF, span(frames)), frames,
                 tilePalette(MONITOR_ITEM_TILE), 1);
     }
 
@@ -345,5 +461,5 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         return next;
     }
 
-    @Override public boolean isReady() { return loaded != null; }
+    @Override public boolean isReady() { return loaded != null || springAnimation != null; }
 }

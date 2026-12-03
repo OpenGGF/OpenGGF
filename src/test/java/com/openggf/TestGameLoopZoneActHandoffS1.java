@@ -50,9 +50,9 @@ class TestGameLoopZoneActHandoffS1 {
         level.getLevelGamestate().setRings(42);
 
         Method doZoneAct = GameLoop.class.getDeclaredMethod(
-                "doZoneAct", int.class, int.class, int.class);
+                "doZoneAct", int.class, int.class, int.class, boolean.class);
         doZoneAct.setAccessible(true);
-        doZoneAct.invoke(loop, toZone, toAct, -1);
+        doZoneAct.invoke(loop, toZone, toAct, -1, false);
 
         assertFalse(level.hasPendingFreshLevelTransitionBoundary());
         assertEquals(0, level.getLevelGamestate().getRings());

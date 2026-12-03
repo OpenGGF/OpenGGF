@@ -7,6 +7,14 @@ import com.openggf.game.internal.NativeLevelLoadPhaseAdmission;
 public final class NativeLevelLoadAccess {
     private NativeLevelLoadAccess() { }
 
+    public static void requestNamedLevelAdvance(LevelManager level, int zone, int act) {
+        level.getTransitions().requestNamedLevelAdvance(zone, act);
+    }
+
+    public static boolean isRequestedLevelAdvance(LevelManager level) {
+        return level.getTransitions().isRequestedLevelAdvance();
+    }
+
     /** Return from a blocking palette routine after its final counted interrupt. */
     public static void finishBlockingLevelReveal(LevelManager manager) {
         var lifecycle = com.openggf.game.GameServices.plcFrameLifecycleOrNull();
@@ -47,6 +55,14 @@ public final class NativeLevelLoadAccess {
         resume(level);
         return true;
     }
+    public static boolean resumeBeforeGameplay(LevelManager level) {
+        if (state(level).pending == null
+                || !(profile(level) instanceof com.openggf.game.internal.NativeFreshLevelLoadProfile owner)
+                || !owner.resumesPendingLoadBeforeGameplay()) return false;
+        resume(level);
+        return true;
+    }
+
     /** Zero-routine interrupt semantics shared by actual S1 initialization owners. */
     public static void serviceZeroRoutineInitializationVInt(LevelManager level) {
         var objects = level.getObjectManager();
@@ -131,6 +147,11 @@ public final class NativeLevelLoadAccess {
         // it cannot execute Sonic again on the fade's final interrupt.
         return phaseAtEntry || servicedWait || isPending(level) || frame.ownerPhase() != null;
     }
+    /** The straight-line release prelude consumes the last title wait's clock. */
+    public static void runTitleReleaseObjectsAfterVBlank(LevelManager level) {
+        level.updateObjectPositionsWithoutTouches(true, false);
+    }
+
     public record TitleScan(boolean parked, boolean completedBeforeScan, boolean clockOwned) { }
     /** Both live and recording loops share the phase fence around their real title scan. */
     public static TitleScan beginTitleScan(LevelManager level) {

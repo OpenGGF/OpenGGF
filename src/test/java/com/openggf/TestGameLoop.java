@@ -67,6 +67,7 @@ import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic3k.dataselect.S3kDataSelectProfile;
 import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.sonic3k.dataselect.S3kDataSelectManager;
 import com.openggf.graphics.FadeManager;
 import com.openggf.level.SeamlessLevelTransitionRequest;
@@ -737,7 +738,7 @@ public class TestGameLoop {
         String source = Files.readString(Path.of("src/main/java/com/openggf/GameLoop.java"));
         int classification = source.indexOf(
                 "TraceSessionLauncher.admitsRunLogicalGameplayInput(currentGameMode)");
-        int timers = source.indexOf("timerManager.update();", classification);
+        int timers = source.indexOf("LevelFrameStep.updateTimers(timerManager, levelManager);", classification);
         int skipDecision = source.indexOf("playbackDebugManager.shouldSkipCurrentGameplayTick()", classification);
 
         assertTrue(classification >= 0 && skipDecision > classification,
@@ -837,6 +838,51 @@ public class TestGameLoop {
 
         verifyNoInteractions(recordingControls);
         verify(playback, never()).onLevelFrameAdvanced();
+    }
+
+    static java.util.stream.Stream<GameModule> rewindFadeGameModules() {
+        return java.util.stream.Stream.of(new Sonic1GameModule(), new Sonic2GameModule(),
+                new Sonic3kGameModule(), new SonicCdGameModule());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.MethodSource("rewindFadeGameModules")
+    void heldRewindWaitsUntilAfterTheFinalFadeVblank(GameModule module) throws Exception {
+        SessionManager.clear();
+        gameLoop.setGameplayMode(null);
+        SessionManager.openGameplaySession(module);
+        var levels = mock(com.openggf.level.LevelManager.class);
+        when(levels.getTransitions()).thenReturn(mock(com.openggf.level.LevelTransitionCoordinator.class));
+        var sprites = mock(com.openggf.sprites.managers.SpriteManager.class,
+                org.mockito.Mockito.withSettings().useConstructor());
+        var fade = mock(FadeManager.class);
+        bindMockGameplay(levels, sprites, fade);
+        setPrivateField(gameLoop, "currentGameMode", GameMode.LEVEL);
+
+        var rewind = mock(com.openggf.game.rewind.LiveRewindManager.class);
+        setPrivateField(gameLoop, "liveRewindManager", rewind);
+        var context = TestEnvironment.activeGameplayMode();
+        context.getCamera().setFocusedSprite(mock(com.openggf.sprites.playable.AbstractPlayableSprite.class));
+        var lifecycle = context.plcFrameLifecycle();
+        when(rewind.handleRealtimeRewindInput(GameMode.LEVEL, false, mockInputHandler))
+                .thenAnswer(call -> lifecycle.runReplayedLogicalIteration(() -> { }, frame -> true));
+
+        var lastFadeTick = new AtomicReference<Runnable>();
+        doAnswer(call -> { lastFadeTick.set(call.getArgument(0)); return null; })
+                .when(fade).startFadeFromBlack(any());
+        when(fade.hasPendingCompletion()).thenAnswer(call -> lastFadeTick.get() != null);
+        doAnswer(call -> {
+            Runnable completion = lastFadeTick.getAndSet(null);
+            if (completion != null) completion.run();
+            return null;
+        }).when(fade).update();
+        GameLoopPlcLifecycle.startFromBlack(context, fade, null);
+
+        gameLoop.step();
+        verify(rewind, never()).handleRealtimeRewindInput(eq(GameMode.LEVEL), anyBoolean(), same(mockInputHandler));
+
+        gameLoop.step();
+        verify(rewind).handleRealtimeRewindInput(GameMode.LEVEL, false, mockInputHandler);
     }
 
     @Test
@@ -1276,6 +1322,79 @@ public class TestGameLoop {
         assertNull(getPrivateField(coordinator, "pendingLaunchCallback"));
         assertNull(getPrivateField(coordinator, "afterStepLaunchCallback"));
         verify(fadeManager).startFadeFromBlack(any());
+    }
+
+    /**
+     * The hub's Start exit applies the profile through the same patch-character availability the
+     * hub screen offers: a patch-backed Sonic 2 main (Knuckles in Sonic 2) reaches the engine,
+     * while a hub without that availability still falls back to the stock main.
+     */
+    @Test
+    public void hubExitKeepsPatchBackedMainCharacterTheHubOffers() throws Exception {
+        assertEquals("knuckles", hubExitMainCharacter(true, "knuckles", "none")[0]);
+        assertEquals("", hubExitMainCharacter(true, "knuckles", "none")[1], "Knuckles in Sonic 2 starts alone");
+        assertEquals("sonic", hubExitMainCharacter(false, "knuckles", "none")[0],
+                "an unavailable patch-backed main still falls back to Sonic");
+        String[] stockTails = hubExitMainCharacter(true, "tails", "tails");
+        assertEquals("tails", stockTails[0], "stock Sonic 2 choices are unchanged");
+        assertEquals("tails", stockTails[1]);
+    }
+
+    private String[] hubExitMainCharacter(boolean patchAvailable, String main, String sidekick) throws Exception {
+        SonicConfigurationService config = EngineServices.current().configuration();
+        Object[] saved = {config.getConfigValue(SonicConfiguration.LAUNCH_S2_MAIN_CHARACTER),
+                config.getConfigValue(SonicConfiguration.LAUNCH_S2_SIDEKICK),
+                config.getConfigValue(SonicConfiguration.LAUNCH_S2_CROSS_GAME_SOURCE)};
+        try {
+            config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, false);
+            config.setConfigValue(SonicConfiguration.LAUNCH_S2_MAIN_CHARACTER, main);
+            config.setConfigValue(SonicConfiguration.LAUNCH_S2_SIDEKICK, sidekick);
+            config.setConfigValue(SonicConfiguration.LAUNCH_S2_CROSS_GAME_SOURCE, "off");
+            LaunchProfileStore hubStore = patchAvailable ? kis2AwareStore(config) : new LaunchProfileStore(config);
+            MasterTitleScreen hub = new MasterTitleScreen(config, hubStore);
+            gameLoop.setMasterTitleScreenSupplier(() -> hub);
+            SessionManager.clear();
+            gameLoop.setGameplayMode(null);
+            setPrivateField(gameLoop, "currentGameMode", GameMode.MASTER_TITLE_SCREEN);
+            setPrivateField(gameLoop, "fadeManager", mock(FadeManager.class));
+            String[] seen = new String[2];
+            gameLoop.setMasterTitleExitHandler(gameId -> {
+                seen[0] = config.getString(SonicConfiguration.MAIN_CHARACTER_CODE);
+                seen[1] = config.getString(SonicConfiguration.SIDEKICK_CHARACTER_CODE);
+                gameLoop.setGameMode(GameMode.MASTER_TITLE_SCREEN);
+            });
+
+            invokePrivateMethod(gameLoop, "doExitMasterTitleScreen",
+                    new Class<?>[] {String.class, boolean.class}, "s2", false);
+            return seen;
+        } finally {
+            config.setConfigValue(SonicConfiguration.LAUNCH_S2_MAIN_CHARACTER, saved[0]);
+            config.setConfigValue(SonicConfiguration.LAUNCH_S2_SIDEKICK, saved[1]);
+            config.setConfigValue(SonicConfiguration.LAUNCH_S2_CROSS_GAME_SOURCE, saved[2]);
+        }
+    }
+
+    /** A hub store whose only patch offers Knuckles for Sonic 2 with its S&K prerequisite present. */
+    private static LaunchProfileStore kis2AwareStore(SonicConfigurationService config) {
+        var service = new com.openggf.game.patch.ModuleResolutionService(java.util.List.of(),
+                com.openggf.game.patch.PatchEnablement.ALL_ENABLED,
+                new com.openggf.game.patch.LogicalRomResolver(() -> new byte[0x200000]), config);
+        var context = service.newContext(java.util.List.of(new com.openggf.game.patch.RegisteredPatch(
+                new com.openggf.game.patch.PatchOwner.Mod("kis2"), "kis2:main", new com.openggf.game.patch.GamePatch() {
+                    @Override public String id() { return "main"; }
+                    @Override public String displayName() { return "Knuckles in Sonic 2"; }
+                    @Override public String baseGameId() { return "s2"; }
+                    @Override public boolean activatesFor(com.openggf.game.patch.GameplayLaunchRequest request) {
+                        return "knuckles".equals(request.mainCharacter());
+                    }
+                    @Override public java.util.Set<com.openggf.game.patch.LogicalRom> romPrerequisites() {
+                        return java.util.Set.of(com.openggf.game.patch.LogicalRom.SK);
+                    }
+                    @Override public java.util.List<String> providedMainCharacters() { return java.util.List.of("knuckles"); }
+                    @Override public com.openggf.game.GameModule apply(com.openggf.game.GameModule base,
+                            com.openggf.game.patch.PatchContext context) { return base; }
+                }, 0)), java.util.Map.of());
+        return new LaunchProfileStore(config, service, context);
     }
 
     @Test

@@ -24,6 +24,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.IczBigSnowPileInstance;
 import com.openggf.game.sonic3k.objects.IczSnowboardIntroInstance;
+import com.openggf.game.sonic3k.objects.IczTailsIntroInstance;
 import com.openggf.game.sonic3k.objects.IczTeleporterInstance;
 import com.openggf.game.sonic3k.resources.S3kKosDecompressionQueue;
 import com.openggf.game.sonic3k.resources.S3kKosModuleQueue;
@@ -427,6 +428,16 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
         snowboardIntro = spawnObject(() -> new IczSnowboardIntroInstance(spawn));
     }
 
+    public void spawnTailsIntro() {
+        if (introSpawned || levelManager().getObjectManager() == null) {
+            return;
+        }
+        // loc_690A (sonic3k.asm:8237-8244): Dynamic_object_RAM starts at slot 3.
+        ObjectSpawn spawn = new ObjectSpawn(0, 0, 0, 0, 0, false, 0);
+        introSpawned = levelManager().getObjectManager().createDynamicObjectAtSlot(
+                () -> new IczTailsIntroInstance(spawn), 5) != null;
+    }
+
     public boolean shouldEnterIntroSidekickDormantMarker(AbstractPlayableSprite sidekick) {
         return sidekick != null && activeAct == 0 && hasSonicSnowboardIntroPlayerMode();
     }
@@ -437,21 +448,12 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
         }
     }
 
-    public void restoreSnowboardIntroPostPreludeReset(AbstractPlayableSprite player) {
-        introSpawned = false;
-        snowboardIntro = null;
-        spawnSonicSnowboardIntro();
-    }
-
     /**
-     * ROM: {@code sub_714E -> loc_71D2 -> sub_71E4}. ICZ1 slide terrain runs
-     * as a level event after the current player slot has moved. It sets
-     * {@code status_secondary} bit 7 for the next frame's {@code Sonic_Move},
-     * which skips input/friction but leaves the just-finished friction frame
-     * intact.
+     * sub_71E4 (sonic3k.asm:9061-9096) selects the ICZ1 slide block and
+     * publishes the terrain status for the next player slot.
      */
-    public void updateSlideTerrainAfterPlayablePhysics(int act, AbstractPlayableSprite player) {
-        if (act != 0 || player == null || player.getDead() || player.isDebugMode()) {
+    public void updateSlideTerrain(AbstractPlayableSprite player) {
+        if (player == null || player.getDead() || player.isDebugMode()) {
             return;
         }
         LevelManager manager = levelManager();

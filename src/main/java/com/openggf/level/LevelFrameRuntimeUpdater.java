@@ -1,8 +1,11 @@
 package com.openggf.level;
 
+import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.OscillationManager;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.internal.StageRingTouchOrder;
 import com.openggf.level.animation.StageRingAnimationFrameProvider;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.rings.RingManagerInternalAccess;
 
 /**
@@ -20,8 +23,13 @@ final class LevelFrameRuntimeUpdater {
         var nativeOrder = com.openggf.game.session.WorldSessionPolicyAccess.getService(
                 levelManager.getWorldSession(), com.openggf.game.competition.NativeTouchResponseOrder.class);
         boolean nativePlayer = nativeOrder != null && nativeOrder.owns(player);
-        if (nativePlayer) {
+        var module = levelManager.activeGameModule();
+        boolean ringsFirst = nativePlayer || (module != null
+                && module.getGameService(StageRingTouchOrder.class) == StageRingTouchOrder.BEFORE_OBJECTS);
+        if (ringsFirst) {
             collectRingsForTouchResponse(player);
+        }
+        if (nativePlayer) {
             nativeOrder.afterRings(player);
         }
         if (levelManager.objectManager != null) {
@@ -31,12 +39,16 @@ final class LevelFrameRuntimeUpdater {
                     levelManager.frameCounter,
                     true);
         }
-        if (!nativePlayer) collectRingsForTouchResponse(player);
+        if (!ringsFirst) collectRingsForTouchResponse(player);
     }
 
     private void collectRingsForTouchResponse(PlayableEntity player) {
         if (levelManager.ringManager != null && player instanceof com.openggf.sprites.playable.AbstractPlayableSprite playable && !playable.getDead()) {
-            levelManager.ringManager.collectAttractedRing(playable, levelManager.frameCounter);
+            // S3K scans attracted rings with the retained dynamic objects.
+            // Placed rings still have their independent player-side test.
+            if (!ObjectManagerInternalAccess.usesRetainedTouchResponseList(levelManager.objectManager)) {
+                levelManager.ringManager.collectAttractedRing(playable, levelManager.frameCounter);
+            }
             levelManager.ringManager.attractStageRings(playable);
             if (!levelManager.ringManager.usesObjectTouchCollection()) {
                 levelManager.ringManager.collectStageRings(playable, levelManager.frameCounter);
@@ -67,9 +79,15 @@ final class LevelFrameRuntimeUpdater {
         if (levelManager.levelGamestate != null) {
             var roster = com.openggf.game.competition.NativeCompetitionRoster.from(worldSession);
             if (roster == null) {
-                if (!levelManager.isHudSuppressed()) levelManager.levelGamestate.update();
-                if (levelManager.levelGamestate.isTimeOver() && playable != null && !playable.getDead()) {
-                    playable.applyHurtOrDeath(0, com.openggf.game.DamageCause.TIME_OVER, false);
+                if (LevelDebugPlacement.freezesLevelTimer(levelManager, levelManager.boundaryGameState())) return;
+                var state = levelManager.levelGamestate;
+                if (!levelManager.isHudSuppressed()) state.update();
+                if (state.isTimeOver() && playable != null) {
+                    if (LevelDebugPlacement.preventsTimeOver(playable)) {
+                        state.setTimerFrames(state.getTimerFrames() - 60L * 60L);
+                    } else if (!playable.getDead()) {
+                        playable.applyHurtOrDeath(0, com.openggf.game.DamageCause.TIME_OVER, false);
+                    }
                 }
             } else {
                 // One canonical world tick owns both native timer banks. Split

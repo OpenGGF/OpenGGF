@@ -28,6 +28,9 @@ Stageplay, route tapes, editor projects and content import are separate lanes.
 
 ## Explicit limits
 
+This record describes the original cartridge-to-CD implementation. The current
+matrix also covers Sonic CD as a donor. See the [stage validation matrix](levels/scd-stages.md#cartridge-donor-hosting-2026-11-16).
+
 The stacked `feature/ai-scd-donor-hosting` follow-up replaces the cartridge-only
 host animation read with an engine-owned `HostAnimationSource` service. CD loads
 native scripts from its prepared stage program, while drawings, palettes, life
@@ -49,10 +52,13 @@ at the inherited host refusal, then all six boot/movement tests passed. Native
 act-end (25) and strict R11A replay (1) comparisons were selected but skipped for
 absent optional local native recordings. Named facing/construction guards passed.
 
-Flat authored CD zones admit owned objects and one collision path with 16x16-block
-terrain. Native objects/rings require their stage's program/PLC/state context and
-are refused there; a native decoded-level patch preserves that context. Stock
-insertion anchors, authored water/deformation and hosted arenas are not exposed.
+Authored CD zones admit owned objects and one collision path with 16x16 blocks.
+They can set a fixed water height with the underwater palette from Tidal Tempest
+act 1 Present. Fixed vertical and horizontal springs and the ten-ring monitor
+(`$19:1`) load common tiles and scripts from the disc and use the authored palette.
+The monitor's item and explosion use the common runtime handlers. Other stock placements need
+the stage program and PLC context a native decoded-level patch preserves. Stock insertion
+anchors, stock deformation, and hosted arenas are not exposed.
 Common CD provider art keys are catalogued; stage-specific sheets remain expert
 art-provider overrides. Program object art intake supports direct mappings, not
 DPLC flattening. Scene character decoding retains native CD word-count DPLCs.

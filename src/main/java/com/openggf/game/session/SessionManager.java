@@ -7,11 +7,15 @@ import com.openggf.game.StockGameDataSources;
 import com.openggf.game.save.SaveSessionContext;
 import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
 
+import java.io.Closeable;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.Objects;
 
 @CompositionRoot
 public final class SessionManager {
     private static volatile WorldSession currentWorldSession;
+    private static Closeable currentOwnedMedia;
     private static volatile GameplayModeContext currentGameplayMode;
     private static volatile EditorModeContext currentEditorMode;
     private static HardwareReadinessAdmissionPolicy nextGameplayAdmissionPolicy =
@@ -98,6 +102,14 @@ public final class SessionManager {
         return currentGameplayMode;
     }
 
+    /** Transfers an opened source to the world on success. The caller closes it if opening fails. */
+    public static synchronized <T extends GameDataSource & Closeable> GameplayModeContext openOwnedGameplaySession(
+            GameModule rootModule, GameModule resolvedModule, T source) {
+        var gameplay = openGameplaySession(rootModule, resolvedModule, source, null);
+        currentOwnedMedia = source;
+        return gameplay;
+    }
+
     public static synchronized void armNextGameplayAdmissionPolicy(
             HardwareReadinessAdmissionPolicy admissionPolicy) {
         nextGameplayAdmissionPolicy =
@@ -170,7 +182,7 @@ public final class SessionManager {
         } catch (RuntimeException | Error teardownFailure) {
             failure = teardownFailure;
         }
-        throwIfFailed(retireCurrentWorld(failure));
+        retireCurrentWorld(failure);
     }
 
     public static synchronized void closeGameplaySession() {
@@ -213,24 +225,30 @@ public final class SessionManager {
             failure = retainTeardownFailure(failure, teardownFailure);
         }
         if (failure != null) {
-            throwIfFailed(retireCurrentWorld(failure));
+            retireCurrentWorld(failure);
         }
     }
 
     private static void retireCurrentWorld() {
-        throwIfFailed(retireCurrentWorld(null));
+        retireCurrentWorld(null);
     }
 
-    private static Throwable retireCurrentWorld(Throwable failure) {
+    private static void retireCurrentWorld(Throwable failure) {
         WorldSession retiring = currentWorldSession;
         currentWorldSession = null;
+        Closeable media = currentOwnedMedia;
+        currentOwnedMedia = null;
         clearNextGameplayAdmissionPolicy();
         try {
             WorldSessionPolicyAccess.retire(retiring);
         } catch (RuntimeException | Error retirementFailure) {
             failure = retainTeardownFailure(failure, retirementFailure);
         }
-        return failure;
+        try (media) {
+            throwIfFailed(failure);
+        } catch (IOException mediaFailure) {
+            throw new UncheckedIOException(mediaFailure);
+        }
     }
 
     private static void throwIfFailed(Throwable failure) {

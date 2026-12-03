@@ -1,13 +1,16 @@
 package com.openggf.game.soniccd.audio;
 
 import com.openggf.audio.AbstractAudioProfile;
+import com.openggf.audio.AudioManager;
 import com.openggf.audio.GameMusic;
 import com.openggf.audio.GameSound;
+import com.openggf.audio.RingExtraLifeRequestOwner;
 import com.openggf.audio.RomlessSmpsSource;
 import com.openggf.audio.presentation.AudioRequestService;
 import com.openggf.audio.smps.SmpsCoordFlagHandlerOwner;
 import com.openggf.audio.smps.SmpsLoader;
 import com.openggf.audio.smps.SmpsSequencerConfig;
+import com.openggf.game.GameId;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
 
@@ -34,7 +37,7 @@ import java.util.function.Supplier;
  *       tracks through {@link CdCddaPlayer}, mixed into the shared producer.</li>
  * </ul>
  */
-public final class SonicCdAudioProfile extends AbstractAudioProfile implements RomlessSmpsSource, com.openggf.audio.ExternalMusicCommands {
+public final class SonicCdAudioProfile extends AbstractAudioProfile implements RomlessSmpsSource, com.openggf.audio.ExternalMusicCommands, RingExtraLifeRequestOwner {
     public static final String PRESENTATION_GAME_ID = "soniccd";
     /** {@code SCMD_INVINCMUS} (_Include/System.inc:253); command values come from subcpu-audio-commands.tsv. */
     public static final int INVINCIBILITY_COMMAND = 0x6D;
@@ -68,14 +71,25 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
     }
 
     private final Supplier<CdDiscDataSource> disc;
+    private final String presentationGameId;
     private final CdSubCpuAudio subCpu;
     private final CdFmDriverState fmDriver = new CdFmDriverState();
     private CdDiscDataSource assetsDisc;
     private CdFmSoundAssets assets;
 
     public SonicCdAudioProfile(Supplier<CdDiscDataSource> disc) {
+        this(disc, PRESENTATION_GAME_ID);
+    }
+
+    /** The gameplay donor supplies a detached FM bank under its stock game code. */
+    public static SonicCdAudioProfile forDonation() {
+        return new SonicCdAudioProfile(() -> null, GameId.SCD.code());
+    }
+
+    private SonicCdAudioProfile(Supplier<CdDiscDataSource> disc, String presentationGameId) {
         super(SOUND_MAP, MUSIC_MAP);
         this.disc = Objects.requireNonNull(disc, "disc");
+        this.presentationGameId = presentationGameId;
         this.subCpu = new CdSubCpuAudio(this::trackSource, this::readDiscFile);
     }
 
@@ -125,6 +139,10 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
         return SOUND_MAP;
     }
 
+    void releaseHeldFmEffects() {
+        fmDriver.setJumpCondition(true);
+    }
+
     public CdSubCpuAudio subCpuAudio() {
         return subCpu;
     }
@@ -161,12 +179,12 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
 
     @Override
     public String presentationGameId() {
-        return PRESENTATION_GAME_ID;
+        return presentationGameId;
     }
 
     @Override
     public void configurePresentationCoordFlagHandlers(SmpsCoordFlagHandlerOwner owner) {
-        owner.register(PRESENTATION_GAME_ID, ignored -> new CdFmCoordFlagHandler(fmDriver));
+        owner.register(presentationGameId, ignored -> new CdFmCoordFlagHandler(fmDriver));
     }
 
     @Override
@@ -198,6 +216,13 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
     @Override public int getSpeedShoesOffCommandId() { return -1; }
     @Override public int getInvincibilityMusicId() { return INVINCIBILITY_COMMAND; }
     @Override public int getExtraLifeMusicId() { return -1; }
+
+    /** CollectRing .GainLife requests SCMD_YESSFX at 100 and 200 rings (Level/_Objects/Ring/Main.asm:290-307). */
+    @Override
+    public void playRingExtraLife(AudioManager audio) {
+        audio.playMusic(CdSoundRequests.YES_VOICE);
+    }
+
     @Override public int getDrowningMusicId() { return -1; }
 
     private synchronized CdFmSoundAssets assets() {

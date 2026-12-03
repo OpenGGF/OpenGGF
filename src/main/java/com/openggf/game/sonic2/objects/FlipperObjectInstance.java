@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.LevelDebugPlacement;
 import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -56,6 +57,12 @@ public class FlipperObjectInstance extends BoxObjectInstance
 
     private static final int TYPE_VERTICAL = 0;
     private static final int TYPE_HORIZONTAL = 1;
+    /** Reads a slope sample using the active program's table addresses. */
+    @FunctionalInterface
+    public interface SlopeTableReader {
+        int read(int curve, int sampleIndex);
+    }
+
     private static final int SLOPE_CURVE_0_ROM_ADDR = 0x2B3C6;
     private static final int SLOPE_CURVE_1_ROM_ADDR = 0x2B3EA;
     private static final int SLOPE_CURVE_2_ROM_ADDR = 0x2B40E;
@@ -283,7 +290,8 @@ public class FlipperObjectInstance extends BoxObjectInstance
      * so a single jump from EITHER standing player launches BOTH.
      */
     private void processVerticalLaunch(List<PlayableEntity> participants) {
-        if (!verticalLaunchTriggered) {
+        // Obj86_UpwardsType (s2.asm:58448-58450) leaves launch pending while placing.
+        if (!verticalLaunchTriggered || LevelDebugPlacement.blocksObjectInteractions(tryServices())) {
             return;
         }
         verticalLaunchTriggered = false;
@@ -491,6 +499,11 @@ public class FlipperObjectInstance extends BoxObjectInstance
         }
         if (sampleIndex >= 0 && sampleIndex < slopeData.length) {
             return (int) (byte) slopeData[sampleIndex];
+        }
+        var module = services().gameModule();
+        var slopeReader = module == null ? null : module.getGameService(SlopeTableReader.class);
+        if (slopeReader != null) {
+            return slopeReader.read(mappingFrame % 3, sampleIndex);
         }
         try {
             return (int) services().rom().readByte(address(services().rom(), currentSlopeCurveRomAddress()) + sampleIndex);

@@ -24,15 +24,23 @@ public interface NativeMenuScreen {
     /** {@code SPECIAL_STAGE} runs the module's armed {@link NativeMenuSpecialStage} and keeps this screen open. */
     enum Destination { NONE, LEVEL, COMPETITION, TITLE_SCREEN, SEGA_SCREEN, SPECIAL_STAGE }
 
-    /** A launch team applies to this launch only; native options retain emerald progress. */
-    record Exit(Destination destination, GameplayLaunchTeam team, boolean resetProgress, int zone, int act) {
+    enum RetainedProgress { NONE, SPECIAL_STAGES, SPECIAL_STAGES_AND_CONTINUES }
+
+    /** A launch team and its retained progress apply to this launch only. */
+    record Exit(Destination destination, GameplayLaunchTeam team, RetainedProgress retainedProgress, int zone, int act) {
+        public Exit(Destination destination, GameplayLaunchTeam team, boolean resetProgress, int zone, int act) {
+            this(destination, team, resetProgress ? RetainedProgress.NONE : RetainedProgress.SPECIAL_STAGES, zone, act);
+        }
         public Exit(Destination destination, GameplayLaunchTeam team, boolean resetProgress) {
             this(destination, team, resetProgress, 0, 0);
         }
         public static final Exit NONE = new Exit(Destination.NONE, null, false);
         public Exit {
             java.util.Objects.requireNonNull(destination, "destination");
+            java.util.Objects.requireNonNull(retainedProgress, "retainedProgress");
             if (zone < 0 || act < 0) throw new IllegalArgumentException("Negative native launch zone/act");
         }
+
+        public boolean resetProgress() { return retainedProgress == RetainedProgress.NONE; }
     }
 }

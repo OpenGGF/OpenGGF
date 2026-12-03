@@ -76,7 +76,19 @@ final class S3kCollisionLayout {
         // Screen_Y_wrap_value is already a production camera register, not a visual layer height.
         int rowMask = (screenYWrapValue >>> 5) & 0x7C;
         int rowIndex = (yWord >>> 5) & rowMask;
-        int address = (rowPointer(layer, rowIndex) + (xWord >>> 7)) & 0xFFFF;
+        return descriptorAtRow(level, layer, xWord, yWord, rowIndex, xWord >>> 7);
+    }
+
+    ChunkDesc backgroundDrawDescriptor(Sonic3kLevel level, int x, int y) {
+        // Setup_TileRowDraw (sonic3k.asm:102923-102950) supplies a signed X column
+        // to Get_LevelAddrChunkRow (sonic3k.asm:103029-103042).
+        int rowIndex = (y >>> 5) & 0x7C;
+        return descriptorAtRow(level, 1, x, y, rowIndex, (short) x >> 7);
+    }
+
+    private ChunkDesc descriptorAtRow(Sonic3kLevel level, int layer, int xWord, int yWord,
+                                      int rowIndex, int column) {
+        int address = (rowPointer(layer, rowIndex) + column) & 0xFFFF;
         int block = readByte(level, address);
         if (block >= level.getBlockCount()) throw unknown(address, "128x128 definition " + block);
         return level.getBlock(block).getChunkDesc((xWord & 0x70) >>> 4, (yWord & 0x70) >>> 4);
@@ -141,24 +153,34 @@ final class S3kCollisionLayout {
         // their first/next address relationships and the meaningful prefix stay intact.
     }
 
-    /** Native layout word write: change the row's address, preserving its source bytes. */
-    void copyRowPointer(Sonic3kLevel owner, int layer, int sourceRow, int destRow) {
-        if (layer < 0 || layer > 1 || sourceRow < 0 || destRow < 0
-                || sourceRow >= Math.min(height, 32) || destRow >= Math.min(height, 32))
+    /** Native layout word write: change the destination row's address, preserving the source bytes. */
+    int copyRowPointer(Sonic3kLevel owner, int sourceLayer, int sourceRow, int destLayer, int destRow,
+                       int sourceColumn) {
+        int rowCount = Math.min(height, 32);
+        if (sourceLayer < 0 || sourceLayer > 1 || destLayer < 0 || destLayer > 1
+                || sourceRow < 0 || sourceRow >= rowCount || destRow < 0 || destRow >= rowCount)
             throw new IllegalArgumentException("layout row pointer");
-        int pointer = rowPointer(layer, sourceRow * 4);
-        if (pointer == rowPointer(layer, destRow * 4)) return;
+        int pointer = rowPointer(sourceLayer, sourceRow * 4) + sourceColumn;
+        if (sourceColumn != 0 && (pointer < LAYOUT_BASE || pointer + width > LAYOUT_END)) {
+            throw new IllegalArgumentException("shifted layout row outside the encoded workspace");
+        }
+        if (pointer == rowPointer(destLayer, destRow * 4)) return pointer;
         long epoch = owner.currentEpoch();
         ensureEncodedWritable(epoch);
         Map map = owner.getMap();
         map.cowEnsureWritable(epoch);
-        int offset = 8 + layer * 2 + destRow * 4;
+        int offset = 8 + destLayer * 2 + destRow * 4;
         encoded[offset] = (byte) (pointer >>> 8);
         encoded[offset + 1] = (byte) pointer;
         byte[] data = map.getData();
-        System.arraycopy(data, sourceRow * width * 2 + layer * width,
-                data, destRow * width * 2 + layer * width, width);
+        int destination = destRow * width * 2 + destLayer * width;
+        if (sourceColumn == 0) {
+            System.arraycopy(data, sourceRow * width * 2 + sourceLayer * width, data, destination, width);
+        } else {
+            System.arraycopy(encoded, pointer - LAYOUT_BASE, data, destination, width);
+        }
         rebuildAliases();
+        return pointer;
     }
 
     private void ensureEncodedWritable(long epoch) {
