@@ -19,6 +19,9 @@ under the matching area heading; see the
 - **Sonic 3 & Knuckles intro runs** wait for the first ordinary controller
   poll before reasserting forced Right, matching the cartridge's first step.
 
+- **Solo Tails title transitions** show the destination's start position
+  before the cartridge's four-pixel adjustment at player assembly.
+
 - **Death Egg's Act 1 miniboss arms** can be rewound while falling as debris
   after the encounter ends.
 

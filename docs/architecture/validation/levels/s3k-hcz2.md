@@ -1490,3 +1490,21 @@ Sonic and Tails HCZ2 replay compares all 14,149 keys on its 14,208-row gate and
 matches every comparison. This adds evidence for one cross-act team and route.
 Viewport, donor, roster, lifecycle, and native presentation breadth remain
 open. [Replay evidence](../../../status/trace-frontier-log.md#2026-12-02--hcz-spinning-column-preserves-the-animation-cursor).
+
+## Solo Tails start position across a held title boundary
+
+`loc_6310` (sonic3k.asm:7788-7795) calls `Get_LevelSizeStart`. Its
+`loc_1BE7A` start-table path (sonic3k.asm:38205-38212) writes the
+player coordinates before the slot has an object routine. The later
+`loc_6468` (sonic3k.asm:7880-7885) calls `SpawnLevelMainSprites`.
+Solo Tails' `loc_6B42` (sonic3k.asm:8415-8422) then adds four to the
+player's Y word.
+
+The original solo Tails recordings exercise this boundary on the Gumball
+load and the Hydrocity-to-Marble Garden handoff. The ROM-backed
+`TestS3kCanonicalEntryLifecycle#soloTailsPublishesNativeStartYBeforeFinalTitleAssembly`
+holds the Hydrocity Act 2 to Marble Garden Act 1 transition, checks
+`$0F00` during the early publication and checks `$0F04` at release.
+It repeats both checks after rewind. Broader route, viewport, and donor
+coverage retain their separate obligations. See the
+[paired replays](../../../status/trace-frontier-log.md#2026-12-03--solo-tails-y-at-the-synchronous-title-boundary).
