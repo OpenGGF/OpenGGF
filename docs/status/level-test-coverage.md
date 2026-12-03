@@ -490,6 +490,10 @@ MGZ Tunnelbot trigger (2026-12-03): the [MGZ1 platform checks](../architecture/v
 cover the first step of each vertical platform and the following
 side contact in the Knuckles replay.
 
+The [MGZ1 Push-release checks](../architecture/validation/levels/s3k-mgz-act1.md#trigger-platform-push-release)
+cover contact and a bounds miss while the platform moves, with the
+following walk animation checked in the Knuckles replay.
+
 HCZ water walls: the [HCZ1 water-wall checks](../architecture/validation/levels/s3k-hcz1-sonic.md#water-wall-lifetime-and-spray-admission)
 cover placement deletion and readmission, render-bit transitions, cleanup
 art and spray admission through rewind. The dispatch tests cover the native

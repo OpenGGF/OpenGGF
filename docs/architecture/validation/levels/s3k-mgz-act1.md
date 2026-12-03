@@ -817,3 +817,19 @@ The [paired replay](../../../status/trace-frontier-log.md#2026-12-03--marble-gar
 covers the earlier activation and the later grounded side contact.
 Broader route, viewport, roster and rewind-configuration obligations
 remain open.
+
+## Trigger-platform Push release
+
+The moving platform calls `SolidObjectFull` from `loc_346BE`
+(sonic3k.asm:71061-71071). When the player moves outside its padded
+width, `loc_1E0A2` and `sub_1E0C2` (sonic3k.asm:41557-41577)
+read and clear the same slot's Push bit. The engine keeps that latch
+as the platform's current coordinates change.
+
+`TestS3kMgzTriggerPlatformObject#movingVerticalPlatformClearsPushWhenPlayerLeavesItsSide`
+checks a side contact and a bounds miss on successive updates of a
+moving platform. The
+[paired replay](../../../status/trace-frontier-log.md#2026-12-03--marble-garden-trigger-platform-push-release)
+covers the resulting Push clear and following animation. Other
+rosters and the broader rewind and configuration obligations remain
+open.

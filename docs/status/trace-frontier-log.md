@@ -137750,3 +137750,30 @@ prior errors, and solo Tails reaches Gumball. The 32 common replay
 reports are byte-identical, and the Tails gap report adds two entries
 after the unchanged prefix. The comparator, visual return, AIZ and
 Pachinko controls pass.
+
+## 2026-12-03 — Marble Garden trigger platform Push release
+
+At BK2 109179 (Knuckles f1938), platform slot 9 moves from Y `$0632`
+to `$0634` before its `SolidObjectFull` call
+(`loc_346BE`, sonic3k.asm:71061-71071). Knuckles is one pixel outside the
+platform's padded width, so `SolidObject_cont` (sonic3k.asm:41439-41446)
+branches with `D0=$FFFF` to `loc_1E0A2` (sonic3k.asm:41557-41577).
+The miss uses the same slot's Push bit, writes the Walk/previous Run
+word `$0001`, and clears both Push bits. Knuckles' coordinates and
+speeds stay the same.
+
+The [MGZ1 platform matrix](../architecture/validation/levels/s3k-mgz-act1.md#trigger-platform-push-release)
+records the focused two-update witness. The paired Java 25 run uses parent
+`4ec7fa4cb4` and the same 33 replay and component selectors as the
+[Tunnelbot activation check](#2026-12-03--marble-garden-tunnelbot-trigger-before-platform-contact).
+The Maven profile and flags are unchanged.
+
+| Replay | Parent frontier | Candidate frontier | Strict groups | Compared keys / planned rows |
+| --- | --- | --- | --- | --- |
+| `TestS3kKnucklesSuperMgzSegmentTraceReplay` | f1938 status byte `$01/$21` | f6602 mapping frame `$1F/$9C` | 3 → 1 | 8,832 / 8,833 |
+
+The candidate clears 41 frame-and-field mismatches and adds zero.
+The other 32 replay reports are byte-identical. The run passes 372 of 393
+cases, including all keep-green checks and the new focused witness.
+The same 21 strict replay assertions remain, with zero execution errors
+or skips.

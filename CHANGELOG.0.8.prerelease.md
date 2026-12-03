@@ -1115,6 +1115,9 @@ under the matching area heading; see the
   as soon as Tunnelbot releases it, so its first solid checks use
   the updated positions.
 
+- Moving trigger platforms in **Marble Garden** clear the player's Push
+  status and restart the walk animation when the player leaves their side.
+
 - **Marble Garden Act 2 launcher:** the passive top seats riders from the
   position its launcher just published. Autonomous tops retain their own
   pre-movement contact position.
