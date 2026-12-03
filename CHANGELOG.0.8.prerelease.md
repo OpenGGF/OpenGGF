@@ -897,6 +897,10 @@ under the matching area heading; see the
   the wall and the resolved velocity. Knuckles can still break a
   standard wall with an airborne side hit.
 
+- **Marble Garden Act 1 platforms:** the vertical pair starts moving
+  as soon as Tunnelbot releases it, so its first solid checks use
+  the updated positions.
+
 - **Marble Garden Act 2 launcher:** the passive top seats riders from the
   position its launcher just published. Autonomous tops retain their own
   pre-movement contact position.

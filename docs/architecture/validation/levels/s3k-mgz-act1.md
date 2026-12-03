@@ -802,3 +802,18 @@ an airborne side break without a push latch. The
 [paired replays](../../../status/trace-frontier-log.md#2026-12-03--marble-garden-standard-wall-contact)
 measure the ordinary Knuckles and Mega sequences. Broader roster, viewport and
 rewind obligations remain open.
+
+## Tunnelbot trigger and platform contact
+
+`Tunnelbot_SetTriggerAndDelete` (sonic3k.asm:184903-184906) sets all bits
+of the switch byte. The two later trigger-platform slots read that
+live byte in `loc_3466E` (sonic3k.asm:71034-71071) and move before
+resolving their solid contact.
+
+`TestS3kMgzTriggerPlatformObject#verticalPlatformsConsumeTunnelbotReleaseDuringTheCurrentPass`
+checks the first one- and two-pixel steps after the full-byte store.
+The distinct dash-trigger checks retain their slot-order coverage.
+The [paired replay](../../../status/trace-frontier-log.md#2026-12-03--marble-garden-tunnelbot-trigger-before-platform-contact)
+covers the earlier activation and the later grounded side contact.
+Broader route, viewport, roster and rewind-configuration obligations
+remain open.

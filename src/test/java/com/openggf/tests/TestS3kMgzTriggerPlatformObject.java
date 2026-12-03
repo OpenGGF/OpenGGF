@@ -95,7 +95,7 @@ class TestS3kMgzTriggerPlatformObject {
         instance.update(0, null);
         assertEquals(0x0600, instance.getY());
 
-        Sonic3kLevelTriggerManager.setAll(0);
+        Sonic3kLevelTriggerManager.setBit(0, 0);
         instance.update(1, null);
         assertEquals(0x0600, instance.getY(),
                 "A later-slot vertical trigger becomes visible on the following pass");
@@ -105,6 +105,23 @@ class TestS3kMgzTriggerPlatformObject {
 
         assertEquals(0x0600 + 0x40, instance.getY());
         assertFalse(instance.isDestroyed(), "Vertical variant stays in place after moving");
+    }
+
+    @Test
+    void verticalPlatformsConsumeTunnelbotReleaseDuringTheCurrentPass() {
+        Sonic3kLevelTriggerManager.reset();
+        var fast = new MGZTriggerPlatformObjectInstance(
+                new ObjectSpawn(0x1200, 0x0600, Sonic3kObjectIds.MGZ_TRIGGER_PLATFORM, 0x28, 0, false, 0));
+        var slow = new MGZTriggerPlatformObjectInstance(
+                new ObjectSpawn(0x1240, 0x0600, Sonic3kObjectIds.MGZ_TRIGGER_PLATFORM, 0x18, 0, false, 0));
+
+        // Tunnelbot_SetTriggerAndDelete publishes $FF before either platform dispatch.
+        Sonic3kLevelTriggerManager.setAll(8);
+        fast.update(0, null);
+        slow.update(0, null);
+
+        assertEquals(0x0602, fast.getY());
+        assertEquals(0x0601, slow.getY());
     }
 
     @Test

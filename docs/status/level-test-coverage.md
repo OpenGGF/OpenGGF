@@ -416,6 +416,10 @@ route and configuration obligations.
 MGZ standard breakable walls (2026-12-03): the [MGZ1 contact checks](../architecture/validation/levels/s3k-mgz-act1.md#standard-breakable-wall-contact)
 cover underside and side contact, with paired Knuckles and Mega replays.
 
+MGZ Tunnelbot trigger (2026-12-03): the [MGZ1 platform checks](../architecture/validation/levels/s3k-mgz-act1.md#tunnelbot-trigger-and-platform-contact)
+cover the first step of each vertical platform and the following
+side contact in the Knuckles replay.
+
 HCZ water walls: the [HCZ1 water-wall checks](../architecture/validation/levels/s3k-hcz1-sonic.md#water-wall-lifetime-and-spray-admission)
 cover placement deletion and readmission, render-bit transitions, cleanup
 art and spray admission through rewind. The dispatch tests cover the native
