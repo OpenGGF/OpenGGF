@@ -16,6 +16,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Terrain attachment uses the wall or floor orientation selected by the
+  current terrain probe. This keeps Sonic attached after the vertical
+  AutoSpin trigger in IceCap when the wall lies within reach.
+
 - **Death Egg's miniboss arms** use their native sprite width for edge
   balance. **Sky Sanctuary's carrier and solid clouds** expose their
   live object identities to Tails' off-screen recovery check.
