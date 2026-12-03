@@ -20,6 +20,7 @@ import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.SolidContactActorFixture;
+import com.openggf.sprites.playable.Knuckles;
 import com.openggf.sprites.playable.Sonic;
 import com.openggf.tools.Sonic3kObjectProfile;
 import org.junit.jupiter.api.Test;
@@ -184,6 +185,46 @@ class TestS3kMgzTriggerPlatformObject {
         platform.update(0, null);
 
         assertEquals(0x0E53, platform.getY());
+    }
+
+    @Test
+    void movingVerticalPlatformClearsPushWhenPlayerLeavesItsSide() {
+        Sonic3kLevelTriggerManager.reset();
+        var configuration = SonicConfigurationService.createStandalone();
+        var camera = new Camera(configuration);
+        camera.setX((short) 0x1160);
+        camera.setY((short) 0x0600);
+        var services = new TestObjectServices().withConfiguration(configuration).withCamera(camera)
+                .withGameModule(new Sonic3kGameModule());
+        var manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0,
+                null, null, null, camera, services);
+        services.withDirectObjectManager(manager);
+        manager.reset(camera.getX());
+        var platform = manager.createDynamicObjectAtSlot(() -> new MGZTriggerPlatformObjectInstance(
+                new ObjectSpawn(0x122B, 0x0610, Sonic3kObjectIds.MGZ_TRIGGER_PLATFORM,
+                        0x28, 0, false, 0)), 9);
+
+        var player = SolidContactActorFixture.construct(() -> new Knuckles("knuckles", (short) 0, (short) 0));
+        player.setAir(false);
+        player.setDirection(Direction.LEFT);
+        player.setCentreX((short) 0x1200);
+        player.setCentreY((short) 0x065F);
+        player.setXSpeed((short) -0x9B);
+        player.setGSpeed((short) -0x9C);
+        Sonic3kLevelTriggerManager.setAll(8);
+        manager.refreshPostCameraRenderState();
+
+        manager.update(camera.getX(), player, List.of(), 1, false, true, true);
+        assertTrue(player.getPushing(), "The edge establishes Push on the first contact");
+        assertEquals(0x0612, platform.getY());
+
+        player.setCentreX((short) 0x11FF);
+        manager.update(camera.getX(), player, List.of(), 2, false, true, true);
+        assertEquals(0x0614, platform.getY());
+        assertFalse(player.getPushing(), "The moving slot must release its previous Push bit on the miss");
+        assertEquals(0x11FF, player.getCentreX());
+        assertEquals(-0x9B, player.getXSpeed());
+        assertEquals(-0x9C, player.getGSpeed());
     }
 
     @Test

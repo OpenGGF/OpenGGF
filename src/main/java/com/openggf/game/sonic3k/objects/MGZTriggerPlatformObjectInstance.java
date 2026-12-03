@@ -235,6 +235,14 @@ public class MGZTriggerPlatformObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean usesInstanceSolidStateLatchKey() {
+        // loc_346BE (sonic3k.asm:71061-71071) dispatches SolidObjectFull with
+        // the moving platform's live SST. loc_1E0A2/sub_1E0C2 (41557-41577)
+        // release Push from the same slot after the player leaves contact.
+        return true;
+    }
+
+    @Override
     public boolean airborneStaleStandingBitReturnsNoContact(PlayableEntity player) {
         // SolidObjectFull2_1P sees this object's retained standing bit before
         // SolidObject_cont. An airborne rider clears the bit and returns without
