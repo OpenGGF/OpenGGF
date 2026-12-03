@@ -15,6 +15,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.competition.NativeCompetitionRoster;
 import com.openggf.game.resources.DynamicArtDecisionOwner;
 import com.openggf.game.resources.DynamicArtLifecycleService;
+import com.openggf.game.rules.DynamicArtDmaServiceModel;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.PowerUpRules;
 import com.openggf.graphics.GraphicsManager;
@@ -108,9 +109,11 @@ final class LevelPlayableArtInitializer {
             // The leading object passes the profile declares run outside the
             // omitted presentation's wait loop, so no V-blank precedes them;
             // the loop's first WaitForVint drains the queue they built.
-            if (frame >= passesBeforeFirstVBlank
-                    && dynamicArt != null && dynamicArt.isRunActive()) {
-                dynamicArt.serviceProductionVBlank();
+            if (frame >= passesBeforeFirstVBlank && dynamicArt != null) {
+                dynamicArt.serviceResidentPlayerArt();
+                if (dynamicArt.isRunActive()) {
+                    dynamicArt.serviceProductionVBlank();
+                }
             }
             for (AbstractPlayableSprite playable : playables) {
                 playable.getAnimationManager().update(frame);
@@ -902,7 +905,9 @@ final class LevelPlayableArtInitializer {
             return null;
         }
         return new DynamicArtDecisionOwner(
-                lifecycle, normalizedOwner, renderer);
+                lifecycle, normalizedOwner, renderer,
+                module.getPolicies().rules().dynamicArtDmaService()
+                        == DynamicArtDmaServiceModel.SONIC_2_PROCESS_DMA_QUEUE);
     }
 
     private static int checkedBankEnd(int cursor, int bankSize) {

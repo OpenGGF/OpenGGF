@@ -561,6 +561,9 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
             // at 543. This declaration is distinct from genuine VInt_0 lag,
             // whose handler never drains the queue.
             explicitDmaQueueService = representedIterationWithoutVblank || declaredDmaVblank;
+            if (dynamicArtLifecycle != null && (dynamicArtDmaService.services(phase) || explicitDmaQueueService)) {
+                dynamicArtLifecycle.serviceResidentPlayerArt();
+            }
             if (dynamicArtLifecycle != null
                     && dynamicArtLifecycle.isRunActive()) {
                 // A represented iteration whose V-blank had not yet bumped
