@@ -834,16 +834,6 @@ covers a rock's in-place break, slot retirement, and rewind. It distinguishes
 the live fragment at the Tails campaign return from the already-retired
 rocks in the parked Sonic+Tails standalone entries.
 
-Angel Island Act 2 ending slots (2026-12-03): the [defeat music and solid
-checks](../architecture/validation/levels/s3k-aiz2.md#defeat-music-and-cutscene-solid-slots--2026-12-03)
-cover the native capsule allocation order and cutscene Knuckles' invisible
-solid, including the solid's contact after rewind.
-
-The [drawbridge and smoke checks](../architecture/validation/levels/s3k-aiz2.md#drawbridge-display-and-boss-smoke-slots)
-cover display-group origins, collapse slot reuse and the bomb's smoke
-allocation, timing and retirement. The Mega campaign matches the resulting
-live slot 69 pickup.
-
 Exact original AIZ standing SST (2026-10-17): the [AIZ2 certificate](../architecture/validation/levels/s3k-aiz2.md#original-fullrun-normal-bridge-standing-sst--2026-10-17)
 qualifies native320 Sonic + CPU Tails rows9510–9513 at SST12, including the actual
 placed bridge and player centre coordinates. One signpost allocation-anchor

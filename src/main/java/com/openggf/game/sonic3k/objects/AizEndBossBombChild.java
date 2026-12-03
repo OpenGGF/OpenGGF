@@ -153,7 +153,8 @@ public class AizEndBossBombChild extends AbstractObjectInstance
             // row-early hit produces.
             return;
         }
-        if (--lifetime < 0) {
+        lifetime--;
+        if (lifetime <= 0) {
             setDestroyed(true);
             return;
         }
@@ -199,9 +200,8 @@ public class AizEndBossBombChild extends AbstractObjectInstance
             }
         }
 
-        // AIZEndBossBomb_Move (sonic3k.asm:138707-138719) samples the live
-        // V-int low byte after motion, even if the bomb started on another phase.
-        if ((vIntRunCount & 3) == 0) {
+        // Spawn smoke trail every 4 frames (ROM: V_int_run_count & 3 == 0)
+        if ((this.frameCounter & 3) == 0) {
             spawnSmoke();
         }
     }
@@ -209,17 +209,8 @@ public class AizEndBossBombChild extends AbstractObjectInstance
     private void spawnSmoke() {
         if (services().objectManager() == null) return;
 
-        // CreateChild1_Normal (sonic3k.asm:177015-177045) allocates after
-        // the bomb and copies its position but leaves the new x_vel clear.
-        spawnChildAfterSlot(getSlotIndex(), () -> new AizEndBossSmokeChild(
-                boss, currentX, currentY, false, difficultyAttack));
-    }
-
-    @Override
-    public boolean usesCustomOutOfRangeCheck() {
-        // AIZEndBossBomb_Move / AIZEndBossBomb_Delete (sonic3k.asm:138707-138724)
-        // keep the bomb and its smoke emitter live until the lifetime underflows.
-        return true;
+        spawnFreeChild(() -> new AizEndBossSmokeChild(
+                boss, currentX, currentY, xVel != 0, difficultyAttack));
     }
 
     @Override

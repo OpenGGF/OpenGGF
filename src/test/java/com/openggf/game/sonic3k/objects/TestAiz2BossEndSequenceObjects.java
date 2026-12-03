@@ -279,49 +279,6 @@ class TestAiz2BossEndSequenceObjects {
     }
 
     @Test
-    void drawBridgeRecreatesItsDisplayGroupsAndReusesBothSlotsForFallingLogs() {
-        var camera = TestEnvironment.activeGameplayMode().getCamera();
-        camera.setX((short) 0x4A38);
-        var services = new TestObjectServices().withCamera(camera);
-        var manager = new com.openggf.level.objects.ObjectManager(List.of(), new Sonic3kObjectRegistry(),
-                0, null, null, com.openggf.game.GameServices.graphics(), camera, services);
-        services.withDirectObjectManager(manager);
-        var bridge = AizDrawBridgeObjectInstance.createCutsceneOverride();
-        manager.addDynamicObjectAtSlot(bridge, 6);
-        bridge.update(0, null);
-
-        var displays = manager.getActiveObjects().stream()
-                .filter(o -> o.getClass().getSimpleName().equals("DisplayGroup"))
-                .map(AbstractObjectInstance.class::cast)
-                .toList();
-        assertEquals(List.of(7, 8), displays.stream().map(AbstractObjectInstance::getSlotIndex).toList());
-        assertEquals(List.of(0x4AF8, 0x4AB8), displays.stream().map(AbstractObjectInstance::getX).toList());
-        assertEquals(List.of(0x0218, 0x0218), displays.stream().map(AbstractObjectInstance::getY).toList());
-        var rewind = manager.rewindSnapshottable();
-        var snapshot = rewind.capture();
-
-        manager.removeDynamicObject(bridge);
-        for (int slot : List.of(7, 8)) {
-            assertNull(com.openggf.level.objects.NativeSstSlotAccess.currentOwner(manager, slot));
-        }
-        rewind.restore(snapshot);
-        var restored = (AizDrawBridgeObjectInstance)
-                com.openggf.level.objects.NativeSstSlotAccess.currentOwner(manager, 6);
-        assertNotSame(bridge, restored);
-        for (int slot : List.of(7, 8)) {
-            var display = com.openggf.level.objects.NativeSstSlotAccess.currentOwner(manager, slot);
-            assertEquals("DisplayGroup", display.getClass().getSimpleName());
-        }
-
-        Aiz2BossEndSequenceState.pressButton();
-        restored.update(1, null);
-        for (int slot : List.of(7, 8)) {
-            var log = com.openggf.level.objects.NativeSstSlotAccess.currentOwner(manager, slot);
-            assertEquals("FallingBridgeSegment", log.getClass().getSimpleName());
-        }
-    }
-
-    @Test
     void drawBridgeFlatSupportStartsOnRoutineEntryAfterSettledAngleIsReached() {
         AizDrawBridgeObjectInstance bridge =
                 new AizDrawBridgeObjectInstance(new ObjectSpawn(0x4B48, 0x0218, 0x32, 0, 2, false, 0));

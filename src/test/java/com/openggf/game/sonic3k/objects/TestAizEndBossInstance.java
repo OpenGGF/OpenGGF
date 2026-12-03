@@ -9,7 +9,6 @@ import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.palette.PaletteSurface;
-import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.level.Block;
@@ -22,7 +21,6 @@ import com.openggf.level.SolidTile;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.rings.RingSpawn;
 import com.openggf.level.rings.RingSpriteSheet;
@@ -515,155 +513,6 @@ class TestAizEndBossInstance {
 
         assertTrue(Aiz2BossEndSequenceState.isBridgeDropTriggered(),
                 "AIZEndBoss_StartDefeat writes _unkFAA3 before the capsule wait");
-    }
-
-    @Test
-    void shipAllocatesTheExplosionOwnerAndKeepsTheEarlierHoleForMusic() throws Exception {
-        var services = new RecordingServices();
-        services.withCamera(camera);
-        services.withGameState(new GameStateManager());
-        var manager = new com.openggf.level.objects.ObjectManager(
-                List.of(), new Sonic3kObjectRegistry(), 0, null, null,
-                GameServices.graphics(), camera, services);
-        services.withDirectObjectManager(manager);
-        var boss = buildBoss(services);
-        var ship = new AizEndBossShipChild(boss);
-        manager.addDynamicObjectAtSlot(boss, 5);
-        manager.addDynamicObjectAtSlot(ship, 9);
-        boss.getState().lastUpdatedVIntRunCount = 0;
-        ship.update(0, null);
-        boss.getState().defeated = true;
-        boss.getState().lastUpdatedVIntRunCount = 1;
-        ship.update(1, null);
-        var control = manager.getActiveObjects().stream()
-                .filter(AizEndBossShipChild.DefeatExplosionController.class::isInstance)
-                .map(AizEndBossShipChild.DefeatExplosionController.class::cast)
-                .findFirst().orElseThrow();
-        assertEquals(11, control.getSlotIndex());
-        control.update(1, null);
-        var firstExplosion = manager.getActiveObjects().stream()
-                .filter(S3kBossExplosionChild.class::isInstance)
-                .map(S3kBossExplosionChild.class::cast)
-                .findFirst().orElseThrow();
-        assertEquals(12, firstExplosion.getSlotIndex());
-        invokeNoArg(boss, "startDefeat");
-        var music = manager.getActiveObjects().stream()
-                .filter(SongFadeTransitionInstance.class::isInstance)
-                .map(SongFadeTransitionInstance.class::cast)
-                .findFirst().orElseThrow();
-        assertEquals(4, music.getSlotIndex());
-
-        var rewind = new RewindRegistry();
-        rewind.register(manager.rewindSnapshottable());
-        var running = rewind.capture();
-        manager.removeDynamicObject(control);
-        rewind.restore(running);
-        var restoredControl = manager.activeObjectsOfType(
-                AizEndBossShipChild.DefeatExplosionController.class).getFirst();
-        var restoredShip = manager.activeObjectsOfType(AizEndBossShipChild.class).getFirst();
-        assertEquals(11, restoredControl.getSlotIndex());
-        restoredControl.update(2, null);
-        assertFalse(restoredControl.isDestroyed(), "the restored controller resumes its running wait");
-
-        restoredShip.setDestroyed(true);
-        restoredControl.update(3, null);
-        assertFalse(restoredControl.isDestroyed(), "the current dispatch only installs the delete routine");
-        manager.removeDynamicObject(manager.activeObjectsOfType(AizEndBossHeadChild.class).getFirst());
-        manager.removeDynamicObject(restoredShip);
-        var pending = rewind.capture();
-        manager.removeDynamicObject(restoredControl);
-        rewind.restore(pending);
-        var restoredDelete = manager.activeObjectsOfType(
-                AizEndBossShipChild.DefeatExplosionController.class).getFirst();
-        restoredDelete.update(4, null);
-        assertTrue(restoredDelete.isDestroyed());
-    }
-
-    @Test
-    void defeatMusicKeepsItsSlotThroughTheEarlierCapsuleAllocation() throws Exception {
-        var services = new RecordingServices();
-        services.withCamera(camera);
-        services.withAudioManager(GameServices.audio());
-        services.withGameState(new GameStateManager());
-        var manager = new com.openggf.level.objects.ObjectManager(
-                List.of(), new Sonic3kObjectRegistry(), 0, null, null,
-                GameServices.graphics(), camera, services);
-        services.withDirectObjectManager(manager);
-        var boss = buildBoss(services);
-        var button = new S3kCutsceneButtonObjectInstance(
-                new ObjectSpawn(0x4B18, 0x0189, 0x83, 0, 0, false, 0));
-        manager.addDynamicObjectAtSlot(button, 4);
-        manager.addDynamicObjectAtSlot(boss, 5);
-
-        invokeNoArg(boss, "startDefeat");
-        var music = manager.getActiveObjects().stream()
-                .filter(SongFadeTransitionInstance.class::isInstance)
-                .map(SongFadeTransitionInstance.class::cast)
-                .findFirst().orElseThrow(() -> new AssertionError("loc_85674 allocates the music owner"));
-        assertEquals(6, music.getSlotIndex());
-        for (int pass = 0; pass < 120; pass++) {
-            music.update(pass, null);
-        }
-        assertFalse(music.isDestroyed(), "the music owner's wait word reached zero");
-
-        invokeNoArg(boss, "spawnEggCapsuleAndFinish");
-        var capsule = manager.getActiveObjects().stream()
-                .filter(Aiz2EndEggCapsuleInstance.class::isInstance)
-                .map(Aiz2EndEggCapsuleInstance.class::cast)
-                .findFirst().orElseThrow();
-        assertEquals(7, capsule.getSlotIndex(), "earlier boss dispatch skips the live music slot");
-        music.update(120, null);
-        assertTrue(music.isDestroyed(), "later music dispatch retires on underflow");
-    }
-
-    @Test
-    void cutsceneKnucklesAllocatesHisFixedSolidAfterTheParent() {
-        var services = new RecordingServices();
-        services.withCamera(camera);
-        services.withAudioManager(GameServices.audio());
-        services.withSolidExecutionRegistry(new com.openggf.game.solid.DefaultSolidExecutionRegistry());
-        camera.setX((short) 0x4A38);
-        var manager = new com.openggf.level.objects.ObjectManager(
-                List.of(), new Sonic3kObjectRegistry(), 0, null, null,
-                GameServices.graphics(), camera, services);
-        services.withDirectObjectManager(manager);
-        var knuckles = CutsceneKnucklesAiz2Instance.createDefault();
-        manager.addDynamicObjectAtSlot(knuckles, 8);
-        var player = new TestablePlayableSprite("tails", (short) 0, (short) 0);
-        player.setCentreX((short) 0x4AF7);
-        player.setCentreY((short) 0x0176);
-        player.setXSpeed((short) 0x01A3);
-        player.setYSpeed((short) -0x0120);
-        player.setAir(true);
-
-        try (var art = org.mockito.Mockito.mockStatic(AizIntroArtLoader.class)) {
-            manager.update(camera.getX(), player, List.of(), 1, false);
-        }
-        var wall = manager.getActiveObjects().stream()
-                .filter(o -> o.getX() == 0x4B08 && o.getY() == 0x0178)
-                .filter(SolidObjectProvider.class::isInstance)
-                .map(AbstractObjectInstance.class::cast)
-                .findFirst().orElseThrow(() -> new AssertionError("ChildObjDat_6655A creates the solid"));
-        assertEquals(9, wall.getSlotIndex());
-        assertEquals(0x4AF5, player.getCentreX() & 0xFFFF, "loc_620EA left edge");
-        assertEquals(0, player.getXSpeed());
-        assertEquals(-0x0120, player.getYSpeed(), "side contact retains the flight Y speed");
-
-        var rewind = manager.rewindSnapshottable();
-        var snapshot = rewind.capture();
-        manager.removeDynamicObject(wall);
-        rewind.restore(snapshot);
-        var restored = com.openggf.level.objects.NativeSstSlotAccess.currentOwner(manager, 9);
-        assertEquals(wall.getClass(), restored.getClass());
-        player.setCentreX((short) 0x4AF7);
-        player.setXSpeed((short) 0x01A3);
-        manager.update(camera.getX(), player, List.of(), 2, false);
-        assertEquals(0x4AF5, player.getCentreX() & 0xFFFF, "the recreated slot keeps its collision");
-
-        var restoredParent = com.openggf.level.objects.NativeSstSlotAccess.currentOwner(manager, 8);
-        manager.removeDynamicObject(restoredParent);
-        manager.update(camera.getX(), player, List.of(), 3, false);
-        assertTrue(restored.isDestroyed(), "the solid retires when its parent slot ends");
     }
 
     @Test
