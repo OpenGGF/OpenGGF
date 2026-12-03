@@ -374,6 +374,8 @@ under the matching area heading; see the
   state is the emerald count, the collision path a special-stage return
   restores and, in Knuckles in Sonic 2, its saved rings. The replay reads that path
   from the recorded primary player slot, including when Knuckles occupies it.
+  Special-stage returns place the sidekick from the leader’s center with
+  both position fractions cleared.
 - Sonic 2 Obj98 projectiles share the original retained visibility check.
   Dynamic objects keep updating after P1 dies in two-player Competition.
 - Sonic 2 and Knuckles in Sonic 2 pause the HUD timer during locked title-card
