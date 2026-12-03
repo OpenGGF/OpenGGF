@@ -3577,3 +3577,7 @@ the [scripted launch pad](../architecture/validation/levels/s3k-ssz-act1.md#nati
 and the
 [Death Egg inverted energy-bridge transfer](../architecture/validation/levels/s3k-dez-act2.md#grounded-transfer-onto-an-inverted-energy-bridge-2026-12-03).
 The replay frontier log records the remaining standalone mismatches.
+
+The [Lava Reef boss stream platform witness](../architecture/validation/levels/s3k-lrz-boss.md#stream-platform-standing-ownership-2026-12-03)
+covers the rider on a separate slot while another platform from the same
+spawn breaks against the boss.

@@ -55,8 +55,8 @@ under the matching area heading; see the
   the original lava surface through startup and recognizes it during
   Tails' offscreen recovery. Collapsing bridges keep their rider contacts
   through the breakup frame and release airborne riders on the fragment's
-  next update. Floating arena platforms dismount riders as they break against
-  the boss, and the title card queues the arena's teleporter art.
+  next update. Floating arena platforms dismount only their own riders when
+  they break against the boss, and the title card queues the arena's teleporter art.
 - **Sonic 3 & Knuckles checkpoint stars** follow the cartridge's bonus
   orbit and begin accepting contact at the native orbital position.
 - **Sky Sanctuary** uses the eased arena boundary for Tails' next update.
