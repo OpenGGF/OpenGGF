@@ -357,6 +357,10 @@ The [Act 2 matrix](../architecture/validation/levels/s3k-lrz-act2.md#shared-haza
 records the coverage and remaining breadth for the shared implementations.
 The [sinking-rock transfer record](../architecture/validation/levels/s3k-lrz-act1.md#sinking-rock-rider-transfer-2026-12-02)
 covers the rock-to-spring handoff and the adjacent jump-off and rewind checks.
+The [powered rock contact checks](../architecture/validation/levels/s3k-lrz-act1.md#super-tails-rock-side-contact)
+cover the shared Angel Island and Lava Reef rock's side-break speed for
+Super Tails and the powered Sonic shortcut. Broader cold-route, viewport
+and donor checks remain open.
 
 LRZ title-owned enemy art (2026-11-07): the [submission audit](../architecture/audits/2026-11-07-lrz-enemy-art-submission.md)
 and [Act1](../architecture/validation/levels/s3k-lrz-act1.md) /

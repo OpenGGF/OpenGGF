@@ -14,6 +14,8 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.Knuckles;
+import com.openggf.sprites.playable.Sonic;
+import com.openggf.sprites.playable.Tails;
 import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.Test;
 
@@ -56,6 +58,52 @@ class TestAizLrzRockPlayerParticipation {
                 "Obj_AIZLRZEMZRock checks anim(a1)==2 for push breaks, not the rolling status bit");
         assertEquals(0x0480, sonic.getXSpeed() & 0xFFFF,
                 "Player_1 should receive the ROM-saved x_vel from $30(a0)");
+    }
+
+    @Test
+    void superTailsStillHasToMeetTheRockBreakSpeed() {
+        var tails = new Tails("tails", (short) 0, (short) 0);
+        tails.setSuperSonic(true);
+        tails.setCentreX((short) 0x0FE5);
+        var rock = new TestableAizLrzRockObjectInstance(
+                new ObjectSpawn(0x1000, 0x1000, Sonic3kObjectIds.AIZLRZ_ROCK, 0x44, 0, false, 0));
+        rock.setCheckpointBatch(new SolidCheckpointBatch(rock, Map.of(
+                tails, sideContact(0x039C, true, Sonic3kAnimationIds.ROLL.id())
+        )));
+        rock.setServices(queryOnlyServices(tails, List.of()));
+
+        rock.update(1, tails);
+
+        assertFalse(rock.isDestroyed(), "Super_Tails_flag does not bypass the rock's $0480 test");
+        assertEquals(0x0FE5, tails.getCentreX());
+        assertEquals(0, tails.getXSpeed());
+        assertEquals(0, tails.getGSpeed());
+
+        rock.setCheckpointBatch(new SolidCheckpointBatch(rock, Map.of(
+                tails, sideContact(0x0480, true, Sonic3kAnimationIds.ROLL.id())
+        )));
+        rock.update(2, tails);
+
+        assertTrue(rock.isDestroyed(), "Super Tails still breaks through on a fast rolling push");
+        assertEquals(0x0480, tails.getXSpeed());
+    }
+
+    @Test
+    void superSonicCanBreakTheRockBelowTheNormalSpeed() {
+        var sonic = new Sonic("sonic", (short) 0, (short) 0);
+        sonic.setSuperSonic(true);
+        sonic.setCentreX((short) 0x0FE5);
+        var rock = new TestableAizLrzRockObjectInstance(
+                new ObjectSpawn(0x1000, 0x1000, Sonic3kObjectIds.AIZLRZ_ROCK, 0x44, 0, false, 0));
+        rock.setCheckpointBatch(new SolidCheckpointBatch(rock, Map.of(
+                sonic, sideContact(0x039C, true, Sonic3kAnimationIds.ROLL.id())
+        )));
+        rock.setServices(queryOnlyServices(sonic, List.of()));
+
+        rock.update(1, sonic);
+
+        assertTrue(rock.isDestroyed(), "Super_Sonic_Knux_flag bypasses the normal P1 test");
+        assertEquals(0x039C, sonic.getXSpeed());
     }
 
     @Test

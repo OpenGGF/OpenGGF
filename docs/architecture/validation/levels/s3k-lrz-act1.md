@@ -2171,6 +2171,16 @@ rock. `loc_1E0A2` and `sub_1E0C2` (sonic3k.asm:41557-41577) use the
 rock's retained push bit to publish Walk and previous Run. That word
 leaves the current pose visible and restarts Walk at the next player pass.
 
+## Super Tails rock side contact
+
+`AIZLRZEMZRock_CheckP1PushConditions` (sonic3k.asm:44207-44226) gives
+powered Sonic the side-break shortcut and admits Knuckles separately.
+`Tails_Transform` (sonic3k.asm:28712-28722) sets Tails's separate flag.
+On a slow side contact, the rock therefore retains the position and
+velocity that `SolidObjectFull` resolved for Super Tails. The rock
+participation tests cover a contact below the `$0480` threshold, a push
+at the threshold and powered Sonic's break at the lower speed.
+
 ## Wall-ride capture state
 
 `sub_42636` (sonic3k.asm:87833-87858) is the wall ride's capture routine.

@@ -135445,3 +135445,45 @@ tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstra
 python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
   "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
 ```
+
+## 2026-12-03 — Solo Tails Lava Reef rock side contact
+
+On `84c10cf538`, solo Tails LRZ2 first differs at f2452. Both engines
+reach `($137F.6200,$0649.6E00)` with horizontal velocity `$039C`.
+The rock's `SolidObjectFull` side path `loc_1E056`
+(sonic3k.asm:41526-41539) puts Tails at `$137D.6200` and clears
+horizontal and ground velocity. `loc_1E094`
+(sonic3k.asm:41548-41554) reports the airborne side contact without
+setting the push latch. The rock stays intact on the cartridge. Java
+then runs its break path, moves Tails four more pixels left and restores
+`$039C` to both velocities.
+`AIZLRZEMZRock_CheckP1PushConditions` (sonic3k.asm:44207-44226) reads
+`Super_Sonic_Knux_flag`, whereas `Tails_Transform`
+(sonic3k.asm:28712-28722) sets `Super_Tails_flag`. The rock now gives
+powered Sonic the native Player 1 shortcut and tests Tails's roll and
+speed through its ordinary branch.
+
+The focused test fails on the parent at the unexpected shatter.
+The candidate keeps the rock solid at `$039C`, breaks it at `$0480`
+and preserves the powered Sonic shortcut. The strict replay advances
+to f2690, camera Y `$05D8/$05D6`. Error groups drop from 814 to 715.
+The pair reports 9,405 of 9,552 planned all-fields comparisons and no
+warnings in either arm, with the same bootstrap and comparison fields.
+It clears 238 formerly divergent rows and introduces none. There are
+2,934 removed field/row pairs and 3,402 added pairs across 2,668
+previously divergent rows, all within f2705–f9526.
+
+Queued Java 25 Maven passed 217 of 225 tests, with eight strict replay
+assertions, zero execution errors and zero skips. The eight control
+reports match their parents byte-for-byte, including green ICZ2. The
+rock, solid, route-rewind, bridge, rewind guard and keep-green checks
+passed.
+
+```bash
+tests=TestS3kTailsFullChainLrz2SegmentTraceReplay,TestS3kTailsFullChainLrzSegmentTraceReplay,TestS3kKnucklesSuperLrzSegmentTraceReplay,TestS3kKnucklesSuperLrz2SegmentTraceReplay
+tests=$tests,TestS3kLrzCompleteRunTraceReplay,TestS3kSonicTailsLrzSegmentTraceReplay,TestS3kTailsFullChainHpz22SegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsIcz2SegmentTraceReplay
+tests=$tests,TestAizLrzRockPlayerParticipation,TestSolidObjectManager,TestS3kLrzRouteRewindSpots,TestS3kAiz1RouteRewind,TestS3kTensionBridgeObject,TestIcz2ColdCubeBridgeRoute
+tests=$tests,TestRewindArchitectureGuard,TestRemainingRewindTailInventory,TestRewindHarnessCoverageRatchet,TestBroadCatchSwallowingGuard,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+  "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
+```
