@@ -491,7 +491,8 @@ under the matching area heading; see the
   another object. Rising spike platforms clear the player's push state
   when the player leaves their side. The miniboss spends the active slam
   countdown on its fatal dispatch, preserving the timing of the signpost
-  that follows.
+  that follows. Its hand shots collide at their centre, matching the
+  cartridge's contact box.
   Breaking a rock from the side ends Knuckles' active glide on that dispatch.
 
 - **Lava Reef's Act 2 handoff** loads the secondary chunks and blocks in

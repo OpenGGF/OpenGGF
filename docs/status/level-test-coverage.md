@@ -353,6 +353,9 @@ covers the separate solid and landing widths and the Sonic + Tails edge landing.
 The [dispatch check](../architecture/validation/levels/s3k-lrz-act1.md#falling-spike-solid-dispatch)
 covers damage clearing on touchdown and side contact on the following pass.
 
+The [Lava Reef miniboss hand-shot check](../architecture/validation/levels/s3k-lrz-act1.md#miniboss-hand-shot-contact-geometry)
+covers touch at the projectile's native centre, including the miss just above it.
+
 The [Lava Reef rock contact record](../architecture/validation/levels/s3k-lrz-act1.md#offscreen-sidekick-rock-contact)
 covers Tails's retained push during an offscreen skip and its release on a
 resumed solid miss. The check includes an offscreen rock that still owns

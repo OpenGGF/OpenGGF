@@ -136900,3 +136900,37 @@ tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstra
 python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
   "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
 ```
+
+## 2026-12-03 — Complete Lava Reef miniboss hand-shot contact geometry
+
+On `00696a058b`, Complete LRZ first differs at f18337. The ROM's
+`Touch_Height` (sonic3k.asm:20730-20745) reads the hand shot at
+`($2D26,$07A8)`. Its top edge is `$07A4` and Sonic's rolling touch box
+ends at `$07A3`, so this pass misses. On f18338, the same shot is at
+`($2D28,$07A9)` and the scan reaches `Touch_Hurt`. The engine passed
+the shot's sprite corner to the scanner, which then subtracted the
+collision radii. The projectile now supplies the native centre used
+by the scan and the hurt-direction calculation. The focused test
+fails at the miss on the parent and passes both scans with the fix.
+
+The complete replay advances to f18604, rings 5/6, and error groups
+drop from 3,605 to 2,800. It clears 368 previously divergent rows.
+It removes 27,870 wrong frame-field pairs and adds 51,785 on 8,661
+previously divergent rows from f18791 through f38710. The all-fields
+gate remains 38,637 of 38,755 planned rows, with the same bootstrap,
+compared fields and auxiliary inventory and zero warnings. The three
+control replay reports are byte-identical to the parent.
+
+Queued Java 25 Maven passed 234 of 238 tests. The four strict replay
+assertions were the only failures, with zero execution errors or
+skips. The miniboss's hit path, shield deflection and rewind, body and
+resource tests, native P2 touch, LRZ route rewind, rewind guards,
+broad-catch guard and S3K keep-greens passed.
+
+```bash
+tests=TestS3kSonicTailsLrzSegmentTraceReplay,TestS3kLrzCompleteRunTraceReplay,TestS3kTailsFullChainLrz2SegmentTraceReplay,TestS3kTailsFullChainHpz22SegmentTraceReplay
+tests=$tests,TestLrzMinibossInstance,TestLrzMinibossHitPath,TestLrzMinibossResources,TestLrzFallingSpikeRewindSpot,TestS3kNativeP2TouchHurtEligibility,TestSolidObjectManager,TestS3kLrzRouteRewindSpots,TestRewindArchitectureGuard,TestRemainingRewindTailInventory,TestRewindHarnessCoverageRatchet,TestBroadCatchSwallowingGuard
+tests=$tests,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay-r7,trace-segments \
+  "-Dtest=$tests" -Dopenggf.headless.gl=surfaceless-egl test -B
+```
