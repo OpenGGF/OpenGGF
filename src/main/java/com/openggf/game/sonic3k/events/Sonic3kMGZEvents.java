@@ -22,6 +22,7 @@ import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.game.sonic3k.Sonic3kLevel;
+import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
@@ -2609,6 +2610,10 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
     private void requestMgz2Transition() {
         transitionRequested = true;
 
+        // MGZ1BGE_Transition calls Clear_Switches before Load_Level
+        // (sonic3k.asm:106358-106371). The reload creates the new tile animator.
+        Sonic3kLevelTriggerManager.reset();
+
         // The player is still in the signpost victory pose (objectControlled).
         // After the seamless reload lands in MGZ Act 2, the level event manager
         // releases them so normal play can resume.
@@ -2643,19 +2648,11 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
                         // and is the sole publisher after the reload.
                         .showInLevelTitleCard(false)
                         .resetLevelGamestateAtInLevelTitleCardDisplay(true)
-                        // The carried results parent mutates into Obj_TitleCard;
-                        // its six remaining child SST create/render entries precede
-                        // Obj_TitleCardWait's display-time gamestate reset. At
-                        // module phase 1, the title-card manager already owns
-                        // the final six-entry create/render handoff.
-                        .inLevelTitleCardResetAdditionalDispatches(6)
-                        .inLevelTitleCardResetPhaseOneDispatchOverlap(6)
-                        // The retained Obj_EndSignControl parent occupies an
-                        // earlier SST slot than Obj_TitleCardWait2. Three parent
-                        // dispatches remain after the visual children finish
-                        // before the completion flag reaches DoStart.
-                        .inLevelTitleCardExitAdditionalDispatches(3)
-                        .inLevelTitleCardExitPhaseOneDispatchOverlap(5)
+                        // loc_2DD06 keeps the results SST, then Obj_TitleCardWait
+                        // and Obj_TitleCardWait2 poll the real children before
+                        // publishing End_of_level_flag (sonic3k.asm:62753-62765).
+                        .inLevelTitleCardResetAdditionalDispatches(
+                                com.openggf.game.TitleCardResetGates.NATIVE_WAIT_GATE)
                         // Native code subtracts the offsets from the live camera
                         // and all four bounds; it does not recenter after Load_Level.
                         .preserveOffsetCameraPosition(true)

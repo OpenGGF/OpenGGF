@@ -470,6 +470,62 @@ class TestS3kSszCarriersAndSprings {
         }
     }
 
+    @Test
+    void rotatingCarrierArcUsesItsBarSlotAsTheXFraction() {
+        var fixture = bootAtCheckpoint(320, 0x1268, 0xEC);
+        fixture.stepIdleFrames(2);
+        var hub = allActive(SszSwingingCarrierObjectInstance.class).stream()
+                .filter(candidate -> candidate.getX() == 0x11E0)
+                .findFirst().orElseThrow();
+        var arc = hub.arcForTest();
+        assertNotNull(arc);
+        assertTrue(hub.isRotator());
+        int step = 0;
+        while ((hub.angleWord() & 0xFF) != 0xFF && step < 256) {
+            hub.update(step++, fixture.sprite());
+        }
+        assertEquals(0xFF, hub.angleWord() & 0xFF);
+        arc.update(step, fixture.sprite());
+
+        // loc_461A8 stores the bar slot word at x_pos+2. At angle $FF
+        // eight $FF/16 steps contribute 127.5 pixels, so that low word
+        // crosses the pixel boundary (sonic3k.asm:92141-92155,92182-92210).
+        assertEquals(0x1260, arc.tipX());
+        assertEquals(0xFD, arc.tipY(), "the Y accumulator separately clears its fraction");
+    }
+
+    @Test
+    void swingingCarrierRetainsStandingAfterTakingMovementControl() {
+        var fixture = bootAtCheckpoint(320, 0x1268, 0xEC);
+        fixture.stepIdleFrames(2);
+        var sprite = fixture.sprite();
+        var bar = allActive(SszSwingingCarrierBarObjectInstance.class).stream()
+                .filter(candidate -> candidate.getSpawn().x() == 0x11E0)
+                .findFirst().orElseThrow();
+        assertTrue(bar.carriedForTest(0), "the rotor has caught Sonic");
+        assertTrue(sprite.isObjectControlled());
+        assertTrue(sprite.isOnObject(), "SolidObjectFull_1P keeps the seated rider on the bar");
+        assertFalse(sprite.getAir());
+    }
+
+    @Test
+    void swingingCarrierFloorEjectionClearsStandingInTheSamePass() {
+        var fixture = bootAtCheckpoint(320, 0x1268, 0xEC);
+        fixture.stepIdleFrames(2);
+        var sprite = fixture.sprite();
+        assertTrue(sprite.isObjectControlled(), "the rotor has caught Sonic");
+
+        for (int frame = 0; frame < 140; frame++) {
+            fixture.stepIdleFrames(1);
+            if (!sprite.isObjectControlled()) {
+                assertEquals(-0x800, sprite.getXSpeed(), "loc_463EC throws Sonic onto the deck");
+                assertFalse(sprite.isOnObject(), "the ejection clears Status_OnObj in the same pass");
+                return;
+            }
+        }
+        throw new AssertionError("the original rotor must release Sonic onto the deck");
+    }
+
     /**
      * {@code loc_46452}: the spring only exists while a player is inside its approach box, the
      * extension is gated on {@code btst #0,(Level_frame_counter+1).w}, and below mapping frame 2

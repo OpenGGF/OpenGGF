@@ -94,7 +94,7 @@ and the drive head's position that decides general seek time, are not modelled.
 **Inputs.** These manifest measurements are normal-play inputs. The later
 [Sonic CD disc-work contract](#2026-12-02-approved-contract-sonic-cd-disc-work)
 records only the separate first level V-INT boundary of a prepared RunMMD entry.
-An initial replay seed (section 4 initial base) still wins over the manifest.
+A standalone replay seed or a continuous run's one-time standalone bootstrap seed takes precedence over the manifest for that initial clock. For a fresh stage load represented in a continuous Sonic CD run, the matching section 4 recorded count takes precedence only over the profile's estimate of routine-zero services for that load. Production supplies the ordinary graphics, fade, and first gameplay service counts independently.
 The kinds supply no gameplay value, counter, decoder progress or sector data; they change
 only how many V-INTs the engine counts for a load it has already done. Manifest values are measurements of the
 emulator (GPGX); a real disc varies read to read.
@@ -437,15 +437,133 @@ preparation, wrong identity, wrong boundary, or unused completion fails
 the run. The title hold has no authority over the preceding film.
 
 Lead-in BIOS and boot screens, media transport and later banks, CDDA,
-manually skipped or Visual Mode films, ordinary demo playback and endings
-are outside this proof.
+manually skipped or Visual Mode films and ordinary demo playback are outside
+this proof. The natural ending has its own proof below.
+
+#### Sonic CD natural ending and returning title
+
+An `ending_return` transition joins the final qualified `scd_stage` member
+of a Metallic Madness act 3 visit to one qualified `scd_title` member in one
+continuous movie. The movie ends on an armed service in that title. The
+stage exit, IPX's outgoing wait, `GameDone`, ENDING.MMD's film and image
+program, ENDING.MMD's own return and the title's pre-service setup all
+consume physical movie rows. Production owns the act 3 exit, the ending
+selection, the film, the image program, natural retirement and the title
+entry. The film span carries provenance only. Qualified title observations
+remain comparison-only and the existing title-lag admission stays local to
+the title member.
+
+The source member ends at a verified stage exit. Native `RunBossLevel`
+returns from the act 3 `RunMMD` with lives remaining, and IPX falls through
+`RunR8` to `GameDone` (`RunBossLevel`, CD Initial Program/IPX.asm:606–629;
+`RunR8`, IPX.asm:283–297). The recorder qualifies IPX's outgoing path after the
+act 3 program returns (`RunMMD`, IPX.asm:1372–1387). On the witness the IPX
+V-INT vector is restored at BK2 row 26030. The recorder then observes
+`GameDone` selecting the ending and submitting its command: `endingID`
+($FF0F24) is 0 with `SCMD_BADEND`, or $7F with `SCMD_GOODEND`
+(`GameDone`, `BadEnding`, `GoodEnding`, IPX.asm:301–326). Act 3 leaves no
+`level_advance`, warp or giant-ring successor.
+
+`SPCmd_LoadBadEnd` and `SPCmd_LoadGoodEnd` load ENDING.MMD into Word RAM.
+Each then loads and runs the Sub CPU stream program for its ending
+(CD System Program/SPX.asm:1418–1462). On the verified USA disc,
+ENDING.MMD executes Start at BK2 row 26162. The observer qualifies its
+relocated entry, opcode and installed V-INT vector $FF27F8. It separately
+observes Start's first return from `Ending_WaitWordRamSwap` at row 26321,
+with that vector installed. This return has the first whole bank of the
+selected stream (`Start` and `Ending_StartupInitialize`, FMV/Main
+(Ending).asm:18–64; `Ending_WaitWordRamSwap`, FMV/Main (Ending).asm:751–785).
+Production prepares the ENDING.MMD and stream disc visit before the program
+boundary. The ending owner submits StreamStart only after it has an
+independently prepared whole bank. The release completes that prepared step
+at the data boundary.
+
+The film, the main CPU teardown and the resident image program that follows
+it are provenance only (`Ending_MainStateLoop` through
+`jmp Ending_ImageStartupInitialize`, FMV/Main (Ending).asm:65–97). On the
+witness the image program installs its vector at row 41240, and
+ENDING.MMD returns to IPX at row 41917. The image program is resident in the
+loaded ENDING.MMD and has no disc edge. There is no later-bank, PCM, CDDA,
+image-program or film-retirement timing input. `mmdReturnCode` decides
+whether `GameDone` replays the ending. A replayed ending is outside this
+proof. After `GameDone` returns, IPX's `.GameLoop` resets the run
+state and runs TITLEM (IPX.asm:50–66).
+
+After natural retirement and the outgoing IPX wait (IPX.asm:1372–1387),
+the ordinary returning title prepares its first armed service. TITLEM
+executes Start at row 41978 with its vector $FF22AA installed. The witness
+releases the TITLEM RunMMD at the title's first armed service
+(`SPCmd_LoadTitle`, SPX.asm:1102–1122; `Start`,
+Title Screen/Main.asm:132–202). That row is the destination member's first
+comparable row, the existing leading-title boundary.
+
+The run requires exactly three ordered readiness edges inside the
+`ending_return` window:
+- `RunMMD`/`disc_program_entry` for ENDING.MMD.
+- `StreamStart`/`disc_data_ready` for the selected stream.
+- `RunMMD`/`disc_program_entry` for TITLEM.
+
+Before replay, the run checks each fingerprint against its verified ISO file
+and owner. A late preparation, wrong identity, wrong boundary or unused
+completion fails the run. The title hold has no authority over the
+preceding stage exit or film.
+
+**Manifest.** The only addition is the `ending_return` entry kind. Its source is a
+`level` member whose stage file is a Metallic Madness act 3 program
+(`R83C` or `R83D`). Its destination is a `title_screen` member with profile
+`scd_title`, and that member is the run's last. `mode_change_bk2_frame` keeps the
+existing rule: it equals the source member's end. The transition carries
+no ending identity, film interval, bank count, image-program row, CDDA or
+PCM field, and no saved position, ring, emerald or admission run. The
+verified disc work identifies the ending through its fingerprints.
+`ending_return` is legal only for `game: scd` and only as the run's final
+transition. `opening_return` and `ending_return` may not appear in one run.
+
+**Never compared.** No physics, aux, film, image-program, palette, PCM or
+CDDA rows are compared, and no ending observation is compared. That covers
+the `endingID` value, the stream bank count, Sub CPU completion, the image
+program's state, the length of `Ending_WaitForSubCpuCompletion`, and rows
+between the source member's end and the title's first comparable row.
+Comparison resumes on the title member with the existing title rules.
+
+**Rejections.** The validator and verified binding reject the following:
+- `ending_return` from any member other than an act 3 Metallic Madness
+  level.
+- A destination that is not a final `scd_title` member.
+- A run with both return kinds.
+- An `ending_return` that is not the last transition.
+- A non-zero ending or transition field.
+- A missing, extra or out-of-order edge among the three.
+- ENDING.MMD or TITLEM recorded at a boundary other than `disc_program_entry`.
+- A stream recorded at a boundary other than `disc_data_ready`.
+- A stream identity that does not match the ending `GameDone` selected.
+- A source member that ends before the qualified IPX return.
+- Any edge recorded at a film, bank, image-program or replay row.
+- A movie that ends before the title's first armed service.
+
+**Controls.**
+- Shifting the returning-title edge by one row fails the run. The ENDING.MMD and stream edges are bound by identity, boundary and order; a one-row shift of either is absorbed before the title and is not a control.
+- Swapping BADEND.STM and GOODEND.STM identities fails the run.
+- Deleting the StreamStart edge fails the run.
+- A copy of the witness truncated inside the film fails structural validation.
+  The recorder enforces it: `ScdEndingRunTail` refuses to finish a run
+  that ends before the returning title. TraceChaser's recorder test
+  "ScdEndingRunTail rejects a movie truncated inside the ending film"
+  (`bizhawk-headless/tests/ScdTraceRecorderTests.cs`) covers it.
+- A run that ends at act 3 without `ending_return` stays valid, with unchanged
+  level-ending rules.
+
+Lead-in BIOS and boot screens, media transport and later banks, CDDA,
+manually skipped films, Visual Mode films, replayed endings, ordinary demo
+playback, the good-ending route and act 3 entries other than `RunR8`'s are
+outside this proof.
 
 | Disc work | Boundary and ownership |
 | --- | --- |
 | Retail stages, New Game, warps, special-stage return, ordinary demo MMDs | `RunMMD` for the actual selected MMD at its first qualified routine-$08 service. Demo controls still come from that demo MMD. |
 | Giant-ring SPMM entry | `RunMMD` for `SPMM__.MMD` at the first serviced entry-fade VSync. Resident results setup has no disc edge. |
-| Opening, title or ending program loads | `RunMMD` for the actual program. OPEN_M at its observed Start execution, and returning TITLEM at its first armed service after live opening retirement and IPX's outgoing wait. Ending entry needs its own witness. |
-| Opening or ending stream start and later disc reads | `StreamStart` for the actual stream at first whole-bank acquisition. `FileRead` for a later independently prepared read at its first verified consumer service. No blanket authorization for later video banks. |
+| Opening, title or ending program loads | `RunMMD` for the actual program. OPEN_M and ENDING.MMD at their observed Start execution, and returning TITLEM at its first armed service after live opening or ending retirement and IPX's outgoing wait. ENDING.MMD is admitted only after a verified Metallic Madness act 3 exit and `GameDone`'s ending selection. |
+| Opening or ending stream start and later disc reads | `StreamStart` for the actual stream at first whole-bank acquisition: OPN.STM at OPEN_M Start's first `WaitWordRAMSwap` return, and the ending stream at ENDING.MMD Start's first `Ending_WaitWordRamSwap` return. `FileRead` for a later independently prepared read at its first verified consumer service. No blanket authorization for later video banks. |
 
 Keep title lag, special-stage fade lag, resident SPMM results setup, and actual lost V-INT separate. Their observations concern interrupt or program admission, even when a disc visit occurs nearby. Preserve the existing `SPMM Results Setup` fingerprint bytes by separating its resident identity derivation from the former disc-entry fingerprint; the old encoding there is a resident identity domain only. The already-compiled live `LoadLevelData` PLC clock remains a live-only profile. Separate it from the retired shared stage identifier and regenerate its profile keys with unchanged bounds and budgets. Existing `cd_read_ready` remains live-only. Neither live pacing path admits recorded completions.
 
@@ -614,7 +732,7 @@ at 1925 returns to IPX. The first R11A routine-$08 service is at row 2388.
 Omitting New Game confirmation removed the exit at 1900 and the R11A
 service from the observed 2,500-row prefix.
 
-V5 declares a leading `title_screen` member with profile `scd_title`.
+V5 declares a leading `title_screen` member with profile `scd_title`. A trailing one follows only an `opening_return` or `ending_return` transition.
 Its first physical row is the first armed VSync. Its last physical row
 includes the last service before TITLEM returns. The member's dedicated
 `title_lag_timing.jsonl` (or gzip form) carries qualified lag events:
@@ -633,7 +751,11 @@ independently selected by production New Game (`NewGame`, CD Initial
 Program/IPX.asm:162–176). The same RunMMD identity, run-local ordinal and
 first routine-$08 service boundary release only the prepared stage load.
 Neither timing stream imports observed gameplay, timer values or CDDA
-state. Attract demo entry and title return require separate approval.
+state. The 2026-12-02 disc-work and stage-load-count
+sections govern attract demo entry and title return. Demo playback stays
+production-owned: timing releases only the matching prepared demo stage and
+returning TITLEM at their first services, and supplies no demo controls or
+selection.
 
 ### 2026-08-20 coverage status: contract, implementation, fixtures
 
@@ -1003,6 +1125,34 @@ Persistent values such as `V_int_run_count` may depend on power-on history
 that a segment trace does not replay. The trace may seed such a value once at
 a structural segment boundary. The engine then advances it natively.
 
+For standalone S1, S2 and S3K level replay with a validated run-manifest
+segment and its original power-on BK2, reconstruct the high word when the
+existing row-zero clock records only the low word. The manifest offset
+`F` is the zero-based input row. The recorder arms after `F` completed
+frames, and samples physics row zero after applying input row `F`, at
+completed frame `F + 1`. Use `F + 1` as the inclusive bound on the sampled
+counter, then subtract one for the existing pre-row-zero engine base.
+
+`VBlank_Exit` (sonic.asm:684-687), `VintRet` (s2.asm:507-510)
+and `VInt_Done` (sonic3k.asm:558-561) advance their longword counters
+once per serviced V-blank. At power-on the counter starts at zero.
+Each movie frame can generate at most one V-blank, putting the total
+number of services at or below the number of completed frames.
+For recorded low word `L`,
+choose the largest nonnegative value at most `F + 1` congruent to
+`L` modulo 65,536. If `L > F + 1` there is no such value and replay
+rejects the derivation.
+
+This reconstruction assumes the power-on epoch remains continuous and is
+less than one low-word wrap behind the movie. A soft reset that restarts the
+counter, a restored savestate, or at least a whole wrap of unserviced
+V-blanks would break the inference. A saved-state or save-RAM movie, a
+recorded reset or later Power action before the row-zero sample, and
+a missing or unmatched manifest offset all leave the existing base in use.
+A full recorded clock also keeps its existing path. Run-chain startup and
+handoffs retain their existing clock ownership. Only the row-zero clock
+and the movie's structural position participate in the reconstruction.
+
 The same rule applies to hardware-work identity when a standalone segment
 begins after earlier work in its captured structural run. Before the first
 production submission of a kind, the timing schedule may establish that
@@ -1020,7 +1170,21 @@ when ordinal continuity depends on earlier production submissions, those
 submissions must occur. A reviewed nonzero initial base must be established
 explicitly at initial run installation, before production submits that kind.
 
-This is initial-state reconstruction, not recurring synchronization.
+#### 2026-12-02 approved extension: Sonic CD stage-load interrupt count
+
+Sonic CD continuous runs extend hardware-relative initialization to each fresh stage clock lifetime. A fresh lifetime begins when an independently chosen and prepared production stage load reaches the native stage-clock clear. This applies to retail and demo entry, an act advance, a warp arrival, a special-stage return and any other qualified load that executes that clear. A same-program reload qualifies when it clears the clock. Continuing the same resident stage without clearing the clock is not a load for this contract. A standalone stage observation keeps the existing once-at-entry seed. A continuous run that bootstraps at its first completed stage iteration uses the standalone base for that bootstrap only. A stage launched in the represented movie, including from title or production Continue, uses the load record instead. A load may use exactly one of these initialization sources.
+
+The V5 Sonic CD run-root hardware timing stream may record one `stage_load_interrupt_count` for each represented, qualified fresh stage load. The record carries the count of actual routine-$00 entries of the verified installed stage V-INT handler strictly after its owning clock clear and before its first routine-$08 gameplay service. Count actual handler entries in execution order, even when a clear and an interrupt share a physical row. The zero-routine branch must see the stage-started flag clear. An interrupt that never entered the handler contributes nothing. A routine-$00 body service after the start belongs to its existing row model. Keep the positive production counts for each ordinary $0C graphics wait, each $12 palette-fade wait and the first $08 gameplay service in their production owners. They are excluded from the recorded count. Zero is an explicit valid value.
+
+A file under this contract has exactly one record for each represented fresh load. Each record has exactly `event`, `raw_frame`, `ordinal`, `load_fingerprint`, and `routine_zero_count`. `event` is `stage_load_interrupt_count`. `raw_frame` is the absolute zero-based physical BK2 row of the independently observed first routine-$08 service. The ordinal is consecutive from zero across those loads alone, including repeated loads of one file. `load_fingerprint` is the lowercase canonical SHA-256 of the independently resolved stage program's verified ISO extent and byte length, using the existing `DISC_WORK`/RunMMD encoding for its file identity. The digest identifies that verified stage program even when it remains resident. It does not imply an independent media operation. Its ordinal and cursor are independent of the disc readiness ledger. `routine_zero_count` is a nonnegative integer with an explicit upper bound of the number of physical rows from the owning clear to the first service when the recorder can qualify at most one such interrupt per row. Consumer validation also bounds the count by the enclosing represented load window and rejects overflow.
+
+The recorder binds the verified installed program, the executed clock clear, the continuously installed handler, and the first gameplay service. The run-plan check validates the row and the independently resolved stage identity for each expected load. The closed timing admission port offers the record once to a matching production submission at the initial-base cutoff, immediately before the production first $08. It may replace only the live profile estimate of that load's routine-zero services. It may not replace the production-owned graphics, fade or gameplay service counts. Production clears and advances its own stage clock. The record never supplies an absolute clock, timer, RNG state, inputs, gameplay state, decoder state, return PC, or device state. It cannot select, launch, resume, split, or perform production work, reposition a production service, or release disc readiness. The existing disc readiness edge retains its own event. For a shared row, parse the disc readiness completion first, then consume the separate count after the production claim and before the production first $08. For a resident re-entry the matching production initialization alone owns that cutoff.
+
+Aggregate admission is legal only for an audited native initialization family and load path. The reachable interval from the clock clear through the first gameplay service request must have no independent clock or RNG read or persistent gameplay side effect from the admitted routine-zero entries that would make moving their increments to the end observable. An increment's own read-modify-write is the service being counted. Unknown code, unsupported routine semantics, a clock or RNG consumer within the interval, or an unqualified interrupt invalidates the whole load. No replay input may inspect CPU return addresses to schedule production work. Reject unknown or duplicate fields, invalid count, wrong or missing identity or ordinal, reordered or misplaced records, an unmatched production load, a token reused after completion, unused records, and a recorded run that falls back to the live estimate. Rewind restores the admission cursor with the production stage load and cannot consume the same record twice on one uninterrupted visit. Comparison CSV and aux state remain outside this authority.
+
+The work-completion kind registry remains closed. The count is a typed section-4 record on the run-root timing stream, separate from work completion, synchronous-initialization phase admission, unserviced VBlank, and title/special-stage/results lag. Neither the live-only `cd_level_init` kind nor a new work kind is made recordable.
+
+The standalone seed reconstructs initial state. In a continuous Sonic CD run, the stage-load rule may replace the estimated routine-zero interrupt count once for each matching load that clears the stage clock, before its first gameplay service. After that service, production advances the clock natively until the next production clock clear.
 
 ### 5. Diagnostic-only presentation timing
 
@@ -1049,7 +1213,7 @@ the eligibility gate above before receiving trace authority.
 | Palette fades | Fixed VInt loops | Fixed VInt loops with handler-specific PLC service | Fixed VInt loops around transitions | Phase | Model the loop; do not synchronize the final palette value |
 | Palette cycling | Counter/table driven | Counter/table driven | Counter/table/event-flag driven | Native deterministic counter | Visual comparison only unless a gameplay routine reads the same flag |
 | Controller sampling | Physical sample and logical word publication depend on VInt/main-loop admission | Lag and special-stage paths distinguish sampled and consumed controls | Same class of physical/logical publication | Lag and phase | BK2 supplies buttons; scheduling supplies when they become logical input |
-| Persistent VInt counters and parity bytes | Object, animation, sound-gate and demo cadence | Object, animation and special-stage cadence | Object cadence, bonus-stage entropy and ongoing Slots reads | Initial base plus native advancement | Existing metadata/base work is the precedent |
+| Persistent VInt counters and parity bytes | Object, animation, sound-gate and demo cadence | Object, animation and special-stage cadence | Object cadence, bonus-stage entropy and ongoing Slots reads | Initial base plus native advancement | Existing metadata and base work are the precedent. Section 4 also permits one routine-zero interrupt count per matching fresh stage load in a continuous Sonic CD run. |
 | Software RNG seeded from hardware-relative time | Seed/history may depend on VInt history | Seed/history may depend on prior session work | Gumball and Slots explicitly consume VInt-derived state | Initial base plus native advancement | Never synchronize individual RNG calls |
 | Ordinary object scheduling | Deterministic SST scan | Deterministic SST scan | Deterministic SST scan | Native gameplay | Hardware timing has no authority once main-loop admission is known |
 | Special-stage draw/update pipelines | Rotation/object work follows special-stage VInts | Drawing index, duration wait, controller/DMA wait and fades are explicitly phased | Special-stage/bonus-stage modes have their own VInt-derived counters | Lag and phase | S2 is the strongest existing model; audit S1/S3K against it |

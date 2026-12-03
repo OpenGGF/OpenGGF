@@ -103,6 +103,9 @@ public final class FirewormHeadInstance extends AbstractS3kBadnikInstance
             // bit 0 set when Player 1 is to the right.
             trackPlayerOne(playerEntity);
             velocityInitialised = true;
+            // loc_8F7F4 returns through Set_VelocityXTrackSonic. The next
+            // dispatch reaches loc_8F812 (sonic3k.asm:196369-196379).
+            return;
         }
         if (phase == Phase.TRAVEL) {
             SubpixelMotion.moveSprite2(motion);

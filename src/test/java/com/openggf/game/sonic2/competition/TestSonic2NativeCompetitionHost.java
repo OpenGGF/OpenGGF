@@ -194,12 +194,39 @@ class TestSonic2NativeCompetitionHost {
                         "destructive registered graph restore must preserve the cell");
                 driver.tick(NEUTRAL);
                 assertEquals(0xFFFF, NativeSstSlotAccess.readWord2C(objects, 56));
+                verifyNativeP1DeathLeavesDynamicObjectsRunning(driver);
             }
         } finally {
             TestEnvironment.resetAll();
             previous.forEach(configuration::setConfigValue);
             configuration.resolveDisplayAspect();
         }
+    }
+
+    private static void verifyNativeP1DeathLeavesDynamicObjectsRunning(Driver driver) {
+        var manager = driver.host.context().getObjectManager();
+        var first = driver.session.player(0);
+        var nextUpdate = new java.util.concurrent.atomic.AtomicInteger();
+        var probe = manager.createDynamicObject(() -> new com.openggf.level.objects.AbstractObjectInstance(
+                new com.openggf.level.objects.ObjectSpawn(first.getCentreX(), first.getCentreY(),
+                        0xFD, 0, 0, false, 0), "Competition death dispatch probe") {
+            @Override public void update(int vIntRunCount, com.openggf.game.PlayableEntity player) {
+                nextUpdate.incrementAndGet();
+            }
+
+            @Override public void appendRenderCommands(java.util.List<com.openggf.graphics.GLCommand> commands) {
+            }
+        });
+        assertNotNull(probe, "the probe must own a managed dynamic slot");
+        driver.ticks(1, NEUTRAL);
+        int beforeDeath = nextUpdate.get();
+        assertTrue(first.applyPitDeath());
+        assertTrue(com.openggf.sprites.playable.NativePlayableRoutine.isAtOrBeyondDeathForNativeRead(first));
+        driver.ticks(1, NEUTRAL);
+
+        assertEquals(beforeDeath + 1, nextUpdate.get(),
+                "RunObjects executes dynamic slots while P1 is dead in two-player mode");
+        assertFalse(driver.session.player(1).getDead());
     }
 
     @Test

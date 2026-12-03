@@ -545,13 +545,12 @@ public class GrabberBadnikInstance extends AbstractBadnikInstance implements Spa
             }
         }
 
-        // === Movement back to anchor ===
-        if (currentY > anchorY) {
-            int yPos32 = (currentY << 8) | (ySubpixel & 0xFF);
-            yPos32 += yVelocity;
-            currentY = yPos32 >> 8;
-            ySubpixel = yPos32 & 0xFF;
+        // loc_38F3E (docs/kis2disasm/s2.asm:80127-80138) stops the ascent when
+        // the remaining dive timer expires, before ObjA7_Main moves the body.
+        if (diveTimer > 0 && --diveTimer == 0) {
+            yVelocity = 0;
         }
+        applyDiveMove();
 
         // Update grabbed player position. ROM ObjA8 loc_38FE8 (s2.asm:76988-76997)
         // pins the grabbed player's x_pos/y_pos directly to the LEGS sub-object's

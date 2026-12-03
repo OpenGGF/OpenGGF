@@ -25,6 +25,10 @@ import com.openggf.sprites.playable.ObjectControlState;
 import com.openggf.sprites.playable.Sonic;
 import com.openggf.tests.FullReset;
 import com.openggf.tests.SingletonResetExtension;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.List;
@@ -430,6 +434,36 @@ class TestFbzWireCages {
                 "the next higher-slot child dispatch advances the same side's orbit by four");
     }
 
+    @Test
+    void verticalCageAirCaptureUsesStandingRadiusWithoutClearingVerticalSpeed() {
+        var tails = new TestSprite("tails");
+        tails.applyStandingRadii(false);
+        tails.setRolling(true);
+        int rollRadius = tails.getYRadius();
+        int standRadius = tails.getStandYRadius();
+        assertTrue(rollRadius < standRadius);
+        tails.setCentreX((short) 0x0F90);
+        tails.setCentreY((short) 0x0840);
+        tails.setAngle((byte) 0);
+        tails.setAir(true);
+        tails.setXSpeed((short) 0x0240);
+        tails.setYSpeed((short) -0x0600);
+        var cage = new FbzWireCageObjectInstance(spawn(0x6F, 0x98));
+        cage.setServices(new PlayersServices(tails, List.of()));
+
+        cage.update(0, tails);
+
+        assertTrue(tails.isOnObject());
+        assertFalse(tails.getRolling(), "sub_33C34 calls Tails_TouchFloor on airborne capture");
+        assertEquals(standRadius, tails.getYRadius());
+        assertEquals(0x0840 + rollRadius - standRadius, tails.getCentreY());
+        assertEquals(0x1000 - 0x68 - (standRadius - 0x13), tails.getCentreX(),
+                "loc_3A1E0 calculates the orbit from the restored standing radius");
+        assertEquals(0, tails.getXSpeed());
+        assertEquals(-0x0600, tails.getYSpeed());
+        assertEquals(0x0600, tails.getGSpeed());
+    }
+
     @Test void verticalCageRejectsBroadCentreAndHorizontalCageUsesLandingAndAirReleaseRules() {
         TestSprite centre=new TestSprite("sonic");centre.setCentreX((short)0x1000);centre.setCentreY((short)0x800);var vertical=new FbzWireCageObjectInstance(spawn(0x6F,0x98));vertical.setServices(new PlayersServices(centre,List.of()));vertical.update(0,null);assertFalse(vertical.heldByParticipant(0),"vertical capture is edge bands only");
         TestSprite rider=new TestSprite("sonic");rider.setCentreX((short)0x1000);rider.setCentreY((short)0x826);var horizontal=new FbzWireCageObjectInstance(spawn(0x6F,0x10));horizontal.setServices(new PlayersServices(rider,List.of()));horizontal.update(0,null);assertTrue(horizontal.heldByParticipant(0));assertTrue(rider.isOnObject());assertFalse(rider.getAir());assertEquals(0x828,rider.getCentreY());
@@ -523,6 +557,68 @@ class TestFbzWireCages {
                 new FbzWireCageStationaryObjectInstance(spawn(0x70,0x20)));
         assertEquals(0x0003,pointer.romObjectCodePointerHighWord(),
                 "Obj_FBZWireCageStationary also occupies ROM bank $0003");
+    }
+
+    @Test
+    void wireCageKeepsItsSlotWhenTheCameraMovesVerticallyAway() {
+        TestSprite primary = new TestSprite("sonic");
+        var cage = new FbzWireCageObjectInstance(spawn(0x6F, 0xA6));
+        cage.setServices(new PlayersServices(primary, List.of()));
+
+        com.openggf.level.objects.AbstractObjectInstance.updateCameraBounds(
+                0x0F80, 0x0A80, 0x10C0, 0x0B60, 0);
+        try {
+            cage.update(0, primary);
+            assertFalse(cage.isDestroyed());
+            assertTrue(cage.checksOutOfRangeAfterRoutine());
+            assertTrue(cage.usesCustomOutOfRangeCheck());
+            assertFalse(cage.isCustomOutOfRange(0x0F80));
+            assertTrue(cage.isCustomOutOfRange(0x1300));
+        } finally {
+            com.openggf.level.objects.AbstractObjectInstance.resetCameraBoundsForTests();
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "0x72, NONE, false",
+            "0x97, NONE, true",
+            "0x97, NATIVE_BITS_0_TO_6_CPU_ALLOWED_MOVEMENT_ACTIVE, true",
+            "0x97, NATIVE_BIT_7_FULL_CONTROL, false"
+    })
+    @RequiresRom(SonicGame.SONIC_3K)
+    void verticalCageSecondPlayerChecksArtLoadAndSignedControl(
+            int previousMapping, ObjectControlState incomingControl, boolean captured) throws Exception {
+        var reader = com.openggf.data.RomByteReader.fromRom(TestEnvironment.currentRom());
+        var art = new com.openggf.game.sonic3k.Sonic3kPlayerArt(reader).loadSonic();
+        TestSprite primary = new TestSprite("sonic");
+        primary.setSpriteRenderer(new com.openggf.sprites.render.PlayerSpriteRenderer(art));
+        primary.setCentreX((short) 0x0F8E);
+        primary.setCentreY((short) 0x06F9);
+        primary.setYSpeed((short) 0x0EF3);
+        primary.setMappingFrame(previousMapping);
+        TestSprite sidekick = new TestSprite("tails");
+        sidekick.setCentreX((short) 0x0F8E);
+        sidekick.setCentreY((short) 0x05CD);
+        sidekick.setYSpeed((short) 0x0803);
+        incomingControl.applyTo(sidekick);
+        var vertical = new FbzWireCageObjectInstance(spawn(0x6F, 0xA6));
+        vertical.setSlotIndex(13);
+        vertical.setServices(new PlayersServices(primary, List.of(sidekick)));
+
+        vertical.update(0, primary);
+
+        assertEquals(0x72, primary.getMappingFrame());
+        assertTrue(vertical.heldByParticipant(0));
+        assertFalse(vertical.heldByParticipant(1), "the shipped art-load case writes the aliased bit");
+        if (captured) {
+            assertSame(vertical, sidekick.getLatchedSolidObjectInstance());
+            assertTrue(sidekick.isOnObject());
+            assertEquals(0x0803, sidekick.getGSpeed());
+        } else {
+            assertNull(sidekick.getLatchedSolidObjectInstance());
+            assertFalse(sidekick.isOnObject());
+        }
     }
 
     @Test void verticalCageWritesRomAngleMirrorsVerticalRenderFlipAndTransfersStandingOwner() {

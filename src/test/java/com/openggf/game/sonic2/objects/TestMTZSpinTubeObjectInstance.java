@@ -45,4 +45,26 @@ class TestMTZSpinTubeObjectInstance {
         assertEquals(0x7F00, sonic.getXSubpixelRaw());
         assertEquals(0x9800, sonic.getYSubpixelRaw());
     }
+
+    @Test
+    void capturePassesNeutralPadToFollowerHistory() {
+        ObjectSpawn spawn = new ObjectSpawn(0x07D8, 0x0330, 0x67, 0x08, 0, false, 0x0330);
+        MTZSpinTubeObjectInstance tube = new MTZSpinTubeObjectInstance(spawn);
+        Sonic sonic = new Sonic("sonic", (short) 0x07D8, (short) 0x0330);
+        sonic.setLogicalInputState(false, false, false, true, false, false);
+        assertEquals(0x08, sonic.getLogicalInputState());
+
+        tube.update(0, sonic);
+        assertTrue(sonic.isObjectControlSuppressesMovement());
+        assertFalse(sonic.isControlLocked());
+
+        sonic.setLogicalInputState(false, false, false, false, false, false);
+        sonic.recordFollowerHistoryForTick();
+        assertEquals(0, sonic.getInputHistory(0));
+
+        sonic.setControlLocked(true);
+        tube.onUnload();
+        assertFalse(sonic.isObjectControlled());
+        assertTrue(sonic.isControlLocked(), "The tube must preserve the global lock owned elsewhere");
+    }
 }

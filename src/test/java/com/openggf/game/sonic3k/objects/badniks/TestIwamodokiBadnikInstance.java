@@ -124,6 +124,23 @@ class TestIwamodokiBadnikInstance {
         assertEquals(0x2F, bomb.animTimer(), "and its $2F hold");
     }
 
+    @Test
+    void detonationWaitsForEveryFuseScriptEntry() {
+        IwamodokiBadnikInstance bomb = lit();
+
+        // byte_8FC30 (sonic3k.asm:196727-196771) takes 164 dispatches
+        // through the last mapping, then F4 takes one more dispatch.
+        for (int dispatch = 1; dispatch <= 164; dispatch++) {
+            bomb.update(dispatch + 2, null);
+            assertFalse(bomb.detonated(), "Fuse dispatch " + dispatch);
+        }
+        assertEquals(5, bomb.mappingFrame());
+        assertEquals(0, bomb.animTimer());
+
+        bomb.update(167, null);
+        assertTrue(bomb.detonated());
+    }
+
     /**
      * {@code loc_8FB76} (:188179-188187). {@code FixBugs} is 0, so the ROM's own comment applies:
      * the 100 points is never awarded. Four fragments arrive at {@code ChildObjDat_8FBD6}'s
@@ -221,6 +238,8 @@ class TestIwamodokiBadnikInstance {
         for (int[] sample : new int[][] {{32, 0, -0x800, 0}, {-32, 0, 0x800, 0},
                 {0, 32, 0, -0x800}, {0, -32, 0, 0x800}}) {
             var fragment = new IwamodokiShrapnelInstance(BASE_X, BASE_Y, 4, 0x200, -0x400);
+            fragment.setServices(services());
+            fragment.update(1, null);
             var player = new com.openggf.tests.TestablePlayableSprite("sonic", (short) 0, (short) 0);
             player.setCentreX((short) (BASE_X + sample[0]));
             player.setCentreY((short) (BASE_Y + sample[1]));
@@ -238,18 +257,24 @@ class TestIwamodokiBadnikInstance {
 
     /** {@code loc_8FBB8} is {@code MoveSprite}, so the fragments fall under the {@code $38} gravity. */
     @Test
-    void theFragmentsFallUnderGravity() {
+    void theFragmentsPublishCollisionBeforeTheirFirstMovement() {
         IwamodokiShrapnelInstance fragment =
                 new IwamodokiShrapnelInstance(BASE_X, BASE_Y, 0, -0x400, -0x200);
         fragment.setServices(services());
 
+        assertEquals(0, fragment.getCollisionFlags(), "the allocated child has yet to run loc_8FB90");
         fragment.update(1, null);
-        assertEquals(BASE_X - 4, fragment.getCentreX(), "-$400 >> 8 = -4 pixels");
-        assertEquals(BASE_Y - 2, fragment.getCentreY(), "the OLD y_vel moves it: -$200 >> 8 = -2");
-        assertEquals(-0x200 + 0x38, fragment.yVel(), "addi.w #$38,y_vel(a0)");
+        assertEquals(BASE_X, fragment.getCentreX(), "loc_8FB90 initializes without moving");
+        assertEquals(BASE_Y, fragment.getCentreY());
+        assertEquals(-0x200, fragment.yVel(), "gravity starts with loc_8FBB8");
         assertEquals(0x98, fragment.getCollisionFlags(), "word_8FBD0's collision number");
         assertEquals(8, fragment.getOnScreenHalfWidth());
         assertEquals(4, fragment.getOnScreenHalfHeight());
+
+        fragment.update(2, null);
+        assertEquals(BASE_X - 4, fragment.getCentreX(), "-$400 >> 8 = -4 pixels");
+        assertEquals(BASE_Y - 2, fragment.getCentreY(), "the OLD y_vel moves it: -$200 >> 8 = -2");
+        assertEquals(-0x200 + 0x38, fragment.yVel(), "addi.w #$38,y_vel(a0)");
     }
 
     // ----- harness ------------------------------------------------------------------------------

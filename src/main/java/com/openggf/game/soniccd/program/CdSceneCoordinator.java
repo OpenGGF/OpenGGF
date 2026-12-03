@@ -133,8 +133,8 @@ public final class CdSceneCoordinator {
         passedGameLoop = true;                            // .GameLoop: move.l d0,score (IPX.asm:53-55)
     }
 
-    /** The witnessed opening retired and its outgoing IPX wait finished. */
-    public void openingReturnedNaturally() {
+    /** A recorded opening or ending retired naturally and its outgoing IPX wait finished; the next TITLEM returns. */
+    public void programReturnedNaturally() {
         pendingOpeningReturn = true;
     }
 

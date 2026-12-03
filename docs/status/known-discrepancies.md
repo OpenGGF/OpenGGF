@@ -189,26 +189,26 @@ disc-drive timing. The cases below describe how those limits affect play.
   row of the same level frame. The boredom timer's extra lag-frame ticks
   depend on how many V-INTs the 68000 services during an overrun, so live play
   omits those ticks.
-- **V-INTs taken by a stage load: estimated from emulator timing in `FAST` and
-  `PROFILED`, not in `NONE`.** `LevelStart` clears `levelVIntCounter`
+- **V-INTs taken by a stage load.** `LevelStart` clears `levelVIntCounter`
   (`.ClearFlowers`, Level/Main.asm:178-184), then the load runs for 37 to 80
   V-INTs before the first `Level_MainLoop` pass: the `.WaitPLC2` loop
   (Level/Main.asm:253-259), the palette fade (:319, :325) and every V-INT that
-  arrives while the 68000 decompresses with interrupts on (from :239). That
-  count is hardware time. The engine's load is synchronous; with
-  `gameplay.loadTimeSimulation` `FAST` (the default) or `PROFILED` it submits
-  the load as `SCD_STAGE_LOAD` work and starts the counter from the count the
-  emulator measured for that stage file and entry
-  (`load-time-profiles/soniccd-v1.json`, `game/soniccd/CdLevelVIntCounter.java`):
-  every fresh entry of the 70 stage programs, one checkpoint restart (R11A)
-  and one time-warp arrival (R11D); other checkpoint, warp and past or future
-  death restarts have no measurement and start from 0. Each of those two
-  measurements is a single sample, and has not been compared with native in an
-  engine run. The load profile key includes the pattern-load list that the
-  shipped stage program selects. Loads between
+  arrives while the 68000 decompresses with interrupts on (from :239). The
+  engine's load is synchronous. Production always counts the initial `$0C`
+  graphics wait, further `$0C` waits for queued graphics, 22 `$12` palette-fade
+  services and the first `$08` gameplay service. With `gameplay.loadTimeSimulation`
+  set to `FAST` (the default) or `PROFILED`, the engine submits `CD_LEVEL_INIT`
+  work and estimates the routine-zero interrupts by subtracting the ordinary
+  pre-gameplay waits from the measured count for that stage file and entry
+  (`load-time-profiles/soniccd-v1.json`, `game/soniccd/CdLevelVIntCounter.java`).
+  The profile covers fresh entries of 70 stage programs, the R11A checkpoint
+  restart and the R11D time-warp arrival. Its key includes the pattern-load
+  list selected by the shipped stage program. The two non-fresh measurements
+  each come from a single sample. `NONE` and unmeasured entries start at the
+  ordinary pre-gameplay count of at least 23. The first object pass sees at
+  least 24 after `$08`. Queued graphics can raise both values. Loads between
   programs (title, Time Attack, special stage, the warp cutscene) run without
   pacing for CPU work or disc reads. A real disc's read timing varies.
-  With `NONE`, every stage starts the counter at 0 and the first pass sees 1.
   Live play has no extra interrupt-only pass for a native lag frame. Omitting
   those passes can leave the counter behind native. Two things
   read the counter's low bits: a spilled ring tests the floor only when
@@ -217,11 +217,17 @@ disc-drive timing. The cases below describe how those limits affect play.
   rings (HUD and Points/Main.asm:120-131). Where the counter differs, a player
   sees spilled rings settle on different frames than on the console (so a
   re-collection can come out one ring different) and the RINGS flash on a
-  different phase. Trace replay ignores the setting: it seeds the native count once before the load,
+  different phase. Standalone trace replay seeds the native count once before the load,
   the hardware-relative initial base of the
   [timing contract](../architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md#4-hardware-relative-initial-base)
-  that the other games' replays also take, and the counter then equals native
-  on every row.
+  that the other games' replays also take. For each represented fresh stage
+  load in a continuous Sonic CD replay, the destination takes the recorded
+  routine-zero count at its first gameplay service. The destination counts
+  its own graphics waits, palette fade and first gameplay service. Earlier
+  host fade VBlanks belong to the outgoing stage. In Quartz Quadrant Act 2
+  Present (R52A), the native act-clear route's first object pass sees 47.
+  Its 23 recorded routine-zero interrupts add to 24 production-owned services.
+  The live measured profile gives 48.
 
   **Palmtree Panic Act 2 Present (R12A).** USA disc observations in BizHawk
   2.11 counted 44 V-INTs after the counter clear on the stage-select route

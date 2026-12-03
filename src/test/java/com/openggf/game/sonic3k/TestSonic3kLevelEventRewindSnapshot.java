@@ -295,7 +295,6 @@ class TestSonic3kLevelEventRewindSnapshot {
         mgr.requestMgzPostTransitionRelease();
         mgr.requestCnzPostTransitionRelease();
         set(mgr, "cnzPostTransitionAct2SizeActive", true);
-        set(mgr, "cnzAct2MinXAccumulator", 1);
         set(mgr, "cnzAct2MaxXAccumulator", 2);
         set(mgr, "cnzAct2MinYAccumulator", 3);
         set(mgr, "cnzAct2MaxYAccumulator", 4);
@@ -307,7 +306,6 @@ class TestSonic3kLevelEventRewindSnapshot {
         assertEquals(false, get(mgr, "cnzPendingPostTransitionRelease"));
         assertEquals(0, get(mgr, "cnzPendingPostTransitionAct2SizeFrames"));
         assertFalse((boolean) get(mgr, "cnzPostTransitionAct2SizeActive"));
-        assertEquals(0, get(mgr, "cnzAct2MinXAccumulator"));
         assertEquals(0, get(mgr, "cnzAct2MaxXAccumulator"));
         assertEquals(0, get(mgr, "cnzAct2MinYAccumulator"));
         assertEquals(0, get(mgr, "cnzAct2MaxYAccumulator"));

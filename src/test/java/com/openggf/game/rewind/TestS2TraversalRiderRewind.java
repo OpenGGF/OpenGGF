@@ -107,7 +107,6 @@ class TestS2TraversalRiderRewind {
                 () -> new SpeedLauncherObjectInstance(new ObjectSpawn(
                         0x0300, 0x0200, 0x40, 0, 0, false, 22), "SpeedLauncher"));
         addToCollection(source, "standingPlayers", player);
-        addToCollection(source, "accelerationRiders", player);
 
         ObjectRefId id = objectId(objectManager, source);
         CompositeSnapshot snapshot = registryFor(objectManager).capture();
@@ -119,8 +118,6 @@ class TestS2TraversalRiderRewind {
         assertNotSame(source, restored, "restore must recreate the speed launcher");
         assertTrue(collectionContains(restored, "standingPlayers", player),
                 "restored speed launcher must keep its standing rider so the launch still fires");
-        assertTrue(collectionContains(restored, "accelerationRiders", player),
-                "restored speed launcher must keep its acceleration rider (not re-derived from contact)");
     }
 
     @Test

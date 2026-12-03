@@ -71,23 +71,26 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
         var runtime = SessionManager.getCurrentGameplayMode();
         if (runtime == null || !context.isIncludePostLoadAssembly()
                 || context.getLoadMode() != LevelLoadMode.FULL
+                // .DoReset (scddisasm/src/Level/Main.asm:388-395) restarts the resident MMD.
+                || context.getLoadCause() == com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD
                 || runtime.hardwareTiming().admissionPolicyFor(HardwareWorkKind.DISC_WORK)
                     != HardwareReadinessAdmissionPolicy.RECORDED) return null;
 
         var steps = buildLevelLoadSteps(context, CdLoadTiming::programTiming);
-        // The disc-backed load prepares the same stage as live play. Its final
-        // operation is the level V-INT and first object pass. Wait before either.
+        // The final step establishes the stage clock, services the first level V-INT
+        // and runs the first object pass. Wait for the prepared program before all three.
         int iteration = steps.size() - 1;
         var preparation = new ArrayList<>(steps.subList(0, iteration));
         var timing = runtime.hardwareTiming();
         var entry = new StageEntry();
         preparation.add(new InitStep("PrepareCdStageEntry", "IPX RunMMD through Level_MainLoop's first VSync",
                 () -> {
-                    if (!(context.getLevel() instanceof CdLevel level) || level.demo() != null) {
-                        throw new IllegalStateException("Expected a prepared disc-backed campaign stage");
+                    if (!(context.getLevel() instanceof CdLevel level)) {
+                        throw new IllegalStateException("Expected a prepared disc-backed stage");
                     }
                     try {
-                        var program = disc.get().assets().entry(level.payload().file());
+                        var file = level.demo() == null ? level.payload().file() : level.demo().file();
+                        var program = disc.get().assets().entry(file);
                         entry.handle = timing.submit(CdDiscWork.resolve(program,
                                 DiscWorkRole.RUN_MMD).preparedDiscWorkSubmission());
                     } catch (IOException failure) {
@@ -187,19 +190,13 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
                     "Level initialization's objects without a layout row: Tidal Tempest's water surface $04 in "
                             + "object_spawn_pool (r4/main.asm:249)",
                     SonicCdLevelInitProfile::loadZoneLevelStartObjects));
-            steps.add(new InitStep("CdLevelVIntCounterAtStageStart",
-                    "LevelStart's .ClearFlowers clears levelVIntCounter (Level/Main.asm:178-184; Main CPU "
-                            + "Variables.inc:155); the load's own V-INTs before iteration 1 are hardware time, "
-                            + "paced by the load-time profile (CdLevelVIntCounter, CdLoadTiming)",
-                    () -> levelVIntCounter.establishAtStageStart(
-                            com.openggf.game.GameServices.level().getObjectManager(),
-                            loadClockTiming.get(), this::stageLoad)));
             steps.add(new InitStep("RunCdFirstMainLoopIteration",
                     "LevelStart's LevelScroll and UpdateAnimTiles, then Level_MainLoop iteration 1: VInt_Level, "
                             + "SpawnObjects, RunObjects, LevelScroll, PaletteCycle (Level/Main.asm:246, 312, "
                             + "333-335, 400-425, 837)",
                     () -> {
-                        CdFirstMainLoopIteration.run();
+                        CdFirstMainLoopIteration.run(objects ->
+                                levelVIntCounter.establishAtStageStart(objects, loadClockTiming.get(), this::stageLoad));
                         loadFrame.markFirstIterationRun();
                     }));
         }
@@ -272,7 +269,7 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
      * {@code spawnMode} is set for a checkpoint restart (1) and a time-warp arrival (2).
      * {@code LoadSectionArt} reads the camera {@code LevelScroll} just placed (Level/Main.asm:245-248).
      */
-    private com.openggf.game.timing.HardwareWorkSubmission stageLoad() {
+    private CdLoadTiming.StageInitialization stageLoad() {
         var level = com.openggf.game.GameServices.level();
         CdDiscDataSource source = disc == null ? null : disc.get();
         if (source == null || !(level.getCurrentLevel() instanceof com.openggf.game.soniccd.level.CdLevel cd)) {
@@ -284,15 +281,16 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
         try {
             boolean spawnModeSet = checkpointSpawn || arrival != null;
             boolean titleCardAlreadyLoaded = arrival != null || !titleCard;
-            int plc = 0;
+            byte[] file = null;
+            int plc = -1;
+            var entry = demo == null ? com.openggf.game.soniccd.level.CdStageCatalogue.entry(payload)
+                    : com.openggf.game.soniccd.level.CdStageCatalogue.entry(demo);
             if (spawnModeSet || titleCardAlreadyLoaded) {
-                byte[] file = source.readFile(fileName);
-                var entry = demo == null ? com.openggf.game.soniccd.level.CdStageCatalogue.entry(payload)
-                        : com.openggf.game.soniccd.level.CdStageCatalogue.entry(demo);
+                file = source.readFile(fileName);
                 plc = CdLoadTiming.levelStartPlc(file, entry, com.openggf.game.GameServices.camera().getX(),
                         spawnModeSet, titleCardAlreadyLoaded);
             }
-            return CdLoadTiming.stageLoad(source.assets().entry(fileName), plc);
+            return CdLoadTiming.stageInitialization(source.assets().entry(fileName), file, entry, plc);
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException("stage load identity for " + payload, e);
         }

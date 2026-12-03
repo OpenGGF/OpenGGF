@@ -61,7 +61,8 @@ public class Kis2ObjectPlacement extends Sonic2ObjectPlacement {
             }
             return super.load(zoneAct);
         }
-        return CommonPlacementParser.parseObjectRecords(read.get().reader(), read.get().localAddress());
+        // Off_Objects_KiS2 includes records out of chunk order. The cursor sees the raw order.
+        return CommonPlacementParser.parseObjectRecords(read.get().reader(), read.get().localAddress(), false);
     }
 
     /**

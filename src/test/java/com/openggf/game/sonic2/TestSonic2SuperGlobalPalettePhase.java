@@ -114,6 +114,11 @@ class TestSonic2SuperGlobalPalettePhase {
         activate(fixture);
         var player = fixture.sprite();
         var owner = owner(fixture);
+        // Start the reversion in a full fall, past Sonic_JumpHeight's
+        // $0000..$00FF apex window. REV01 could otherwise transform again
+        // with the stopped timer before the damage/death phase under test.
+        NativePositionOps.writeYPosResetSubpixel(player, 0x100);
+        player.setYSpeed((short) 0x100);
         player.currentLevelState().pauseTimer();
         fixture.stepFrame(false, false, false, false, false); // real Sonic_Super reversion
         assertEquals(SuperState.NORMAL, owner.getState());
