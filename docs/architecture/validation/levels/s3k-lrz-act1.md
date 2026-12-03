@@ -2119,6 +2119,16 @@ The Sonic + Tails route checks the inclusive left edge when Tails lands at
 `$11EE` on the spike centred at `$11FE`. The existing route rewind spot
 covers the spike's transition from falling to solid.
 
+## Falling spike solid dispatch
+
+`loc_428D6` (sonic3k.asm:88034-88046) clears damage and installs the
+landed routine on touchdown, then finishes that pass through
+`Sprite_CheckDeleteTouch3`. `loc_42904` (sonic3k.asm:88049-88055) first
+calls `SolidObjectFull` on the next dispatch.
+`TestSolidObjectManager#fallingSpikeResolvesSideContactOnTheDispatchAfterLanding`
+checks that touchdown clears damage without displacing Tails and that
+the following dispatch resolves his side contact.
+
 ## Offscreen sidekick rock contact
 
 `AIZLRZEMZRock_MainSolid` runs `SolidObjectFull` for the intact rock
