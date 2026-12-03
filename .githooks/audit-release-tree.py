@@ -55,8 +55,9 @@ def audit(tip):
             if length >= 100_000_000:
                 errors.append(f'{path!r}: exceeds GitHub file-size limit')
             name = path.rsplit('/', 1)[-1]
-            if length >= 1_048_576 and (fnmatch.fnmatchcase(name, 'aux_state*.jsonl')
-                                       or fnmatch.fnmatchcase(name, 'physics*.csv')):
+            if ((path.startswith('src/test/resources/traces/') and name == 'vint_service_timing.jsonl')
+                    or (length >= 1_048_576 and (fnmatch.fnmatchcase(name, 'aux_state*.jsonl')
+                                                or fnmatch.fnmatchcase(name, 'physics*.csv')))):
                 errors.append(f'{path!r}: uncompressed trace payload')
         elif size != '-':
             raise ValueError('unexpected gitlink size')

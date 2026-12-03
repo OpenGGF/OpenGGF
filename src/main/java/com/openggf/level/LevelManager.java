@@ -627,7 +627,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     protected void executeInitialProcessSprites() {
         new InitialProcessSpritesExecutor().execute(
                 gameModule, spriteManager, objectManager, camera, zoneFeatureProvider,
-                animatedPatternManager, frameCounter);
+                animatedPatternManager, frameCounter, () -> setInitialControllerPollPrimed(true));
     }
 
     InitialProcessSpritesExecutor.PresentationTail consumeNativeInitialObjectPass() {
@@ -635,7 +635,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         boolean consumed = consumePendingInitialProcessSpritesPass(() ->
                 tail[0] = new InitialProcessSpritesExecutor().executeObjectsOnly(
                         gameModule, spriteManager, objectManager, camera, zoneFeatureProvider,
-                        animatedPatternManager, frameCounter));
+                        animatedPatternManager, frameCounter, () -> setInitialControllerPollPrimed(true)));
         if (!consumed) throw new IllegalStateException("Native initial objects have no lifecycle authority");
         return tail[0];
     }
@@ -739,7 +739,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         activeCustomZonePaletteBridge = null;
         Level loaded = gameModule != null ? gameModule.loadLevelOverride(levelIndex) : null;
         PreparedLevelBuild prepared = loaded == null ? preparedLoads.takeReload(this, levelIndex) : null;
-        discardPreparedLevelLoad();
+        preparedLoads.preparer.finishFullLoad();
         if (loaded == null) {
             loaded = prepared != null
                     ? ((PreparableLevelLoader) game).installPreparedLevel(prepared)
@@ -785,6 +785,11 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     /** See {@link LevelPreparedLoads#prepareReload}: a death respawn's fade has started. */
     boolean prepareCurrentLevelReload() {
         return preparedLoads.prepareReload(this);
+    }
+
+    /** Starts the destination build while a committed zone entry fades out. */
+    void prepareZoneEntry(int zone, int act) {
+        preparedLoads.prepareZoneEntry(this, zone, act);
     }
 
     /** Drops any level build prepared for a transition that will no longer happen. */
@@ -1025,6 +1030,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 camera,
                 buildObjectServices());
         objectManager.setRewindClassResolver(rewindClassResolver);
+        com.openggf.level.objects.ObjectManagerInternalAccess.configureStoredLayoutOrder(
+                objectManager, gameModule, level instanceof MutableLevel);
         objectManager.initRingFloorCheckCounterPhase(ringFloorCheckCounterPhase);
         if (nativeLoads.prefix) {
             objectManager.initVblaCounter(inheritedClock);
@@ -1424,8 +1431,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             if (advanceVblankClock) {
                 objectManager.update(camera.getX(), playable, sidekicks, frameCounter, false);
             } else {
-                com.openggf.level.objects.ObjectManagerInternalAccess.runTitleReleaseObjectPass(
-                        objectManager, camera.getX(), playable, sidekicks, frameCounter);
+                com.openggf.level.objects.ObjectManagerInternalAccess.runObjectPassAfterVBlank(
+                        objectManager, camera.getX(), playable, sidekicks, frameCounter, false);
             }
         }
 
@@ -1612,6 +1619,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     public void update() {
+        updateAfterObjects(true);
+    }
+
+    void updateAfterObjects(boolean runsHudTimer) {
         // NOTE: OscillationManager and objectManager are now updated via updateObjectPositions()
         // which is called earlier in GameLoop to fix platform riding sync (1-frame lag fix).
 
@@ -1649,7 +1660,9 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         if (zoneFeatureProvider != null && level != null) {
             zoneFeatureProvider.update(playable, camera.getX(), getFeatureZoneId());
         }
-        frameRuntimeUpdater.updateLevelState(playable, worldSession);
+        if (runsHudTimer) {
+            frameRuntimeUpdater.updateLevelState(playable, worldSession);
+        }
 
         frameRuntimeUpdater.updateParallaxAndAnimatedContent();
     }
@@ -2589,6 +2602,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             return;
         }
         objectManager.resyncSpawnList(level.getObjects());
+        com.openggf.level.objects.ObjectManagerInternalAccess.configureStoredLayoutOrder(
+                objectManager, gameModule, level instanceof MutableLevel);
         com.openggf.level.rings.RingDrawInternalAccess.bindNativeSlots(ringManager);
     }
 
@@ -2929,6 +2944,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         lostRingSpawnCoordinator.queue(player, frameCounter, false);
     }
 
+    void spawnLostRingsFromNativePlayerTouch(AbstractPlayableSprite player, int frameCounter) {
+        lostRingSpawnCoordinator.spawnFromNativePlayerTouch(player, frameCounter);
+    }
+
     public void spawnLostRingsWithDeferredOwner(AbstractPlayableSprite player, int frameCounter) {
         lostRingSpawnCoordinator.queue(player, frameCounter, true);
     }
@@ -3010,6 +3029,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         // before player reset, sidekick placement, camera snap and object admission.
         if (sceneSpawnX.isPresent())
             com.openggf.sprites.NativePositionOps.writeXPosResetSubpixel((AbstractPlayableSprite) player, sceneSpawnX.getAsInt());
+        com.openggf.game.LevelLoadRuntimeAccess.setSceneSpawnYOverride(ctx, sceneSpawnY.isPresent());
         if (sceneSpawnY.isPresent()) {
             spawnY = sceneSpawnY.getAsInt();
             com.openggf.sprites.NativePositionOps.writeYPosResetSubpixel((AbstractPlayableSprite) player, spawnY);
@@ -3560,7 +3580,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         transitions.setLevelRoutineReentry(true);
         try {
             loadCurrentLevel(true, LevelLoadMode.FULL, true, false, false,
-                    com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD);
+                    com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD, null);
         } finally {
             transitions.setLevelRoutineReentry(false);
         }
@@ -3602,14 +3622,14 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     public void respawnPlayer() {
         loadCurrentLevel(false, LevelLoadMode.FULL, true, false, false,
-                com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD);
+                com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD, null);
     }
 
     /** Explicit full restart from configuration: clears checkpoint banking before assembly. */
     public void restartCurrentLevelFromConfiguration() {
         checkpointCoordinator.clear();
         loadCurrentLevel(true, LevelLoadMode.FULL, true, false, false,
-                com.openggf.game.LevelLoadCause.FULL_RESTART);
+                com.openggf.game.LevelLoadCause.FULL_RESTART, null);
     }
 
     public void loadCurrentLevel(LevelLoadMode loadMode, boolean showTitleCard) {
@@ -3645,15 +3665,15 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         loadCurrentLevel(showTitleCard, loadMode, runtimeReload, titleCardRequiredInHeadlessMode,
                 queueFreshLevelRuntimeArt, transitions.isBonusStageReturn() || transitions.hasBigRingReturn()
                         ? com.openggf.game.LevelLoadCause.STAGE_RETURN_FULL_ASSEMBLY
-                        : com.openggf.game.LevelLoadCause.FULL_LEVEL_ASSEMBLY);
+                        : com.openggf.game.LevelLoadCause.FULL_LEVEL_ASSEMBLY, null);
     }
 
-    private void loadCurrentLevel(
+    void loadCurrentLevel(
             boolean showTitleCard, LevelLoadMode loadMode, boolean runtimeReload,
             boolean titleCardRequiredInHeadlessMode, boolean queueFreshLevelRuntimeArt,
-            com.openggf.game.LevelLoadCause loadCause) {
-        // A reload prepared during the fade stays for this load's LoadLevelData step,
-        // which installs it only if a synchronous load would use the same inputs.
+            com.openggf.game.LevelLoadCause loadCause, Integer checkpointPost) {
+        // A full load prepared during the fade stays for LoadLevelData, which
+        // installs it only if the synchronous load would use the same inputs.
         preparedLoads.preparer.discardUnless(LevelLoadPreparer.Purpose.RELOAD);
         // BEGIN HCZ1_DIRECT_FF_OUTER_LOAD_BEGIN: profile success does not certify this later tail.
         boolean plcOuterLoadCompleted = false;
@@ -3710,7 +3730,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             ctx.setLevelData(levelData);
             ctx.setIncludePostLoadAssembly(true);
             ctx.setAssemblyKind(LevelAssemblyKind.FRESH_LEVEL_ASSEMBLY);
-            ctx.snapshotCheckpoint(checkpointCoordinator.state());
+            checkpointCoordinator.snapshotForLoad(ctx, checkpointPost);
 
             resetCounterPlacementAfterCameraSnap = runtimeReload;
             long nativeLoadOrdinalBefore = nativeLoads.ordinal;
@@ -4159,6 +4179,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 camera,
                 buildObjectServices());
         objectManager.setRewindClassResolver(rewindClassResolver);
+        com.openggf.level.objects.ObjectManagerInternalAccess.configureStoredLayoutOrder(
+                objectManager, gameModule, level instanceof MutableLevel);
         objectManager.inheritRingFloorCheckCounterPhase(ringFloorCheckCounterPhase);
         var modulePolicies = gameModule.getPolicies();
         GameRules gameRules = modulePolicies != null ? modulePolicies.rules() : null;
@@ -4967,7 +4989,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     public RewindSnapshottable<?> levelTransitionRewindSnapshottable() {
-        return new LevelTransitionRewindAdapter(transitions, freshLevelTransitionBoundary);
+        return new LevelTransitionRewindAdapter(transitions, freshLevelTransitionBoundary, this);
     }
 
     /** Returns the rewind adapter for the history-dependent persistent Plane B nametable. */

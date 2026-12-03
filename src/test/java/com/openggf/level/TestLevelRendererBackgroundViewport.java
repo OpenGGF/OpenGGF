@@ -273,11 +273,11 @@ class TestLevelRendererBackgroundViewport {
 
         assertTrue(commandBody.matches("(?s).*backgroundPlaneSource\\(currentAdvancedRenderFrameState\\),\\s+"
                         + "pendingBgTilePassRenderWidth,\\s+"
-                        + "pendingBgTilePassRenderHeight,\\s+"
+                        + "tileHeight,\\s+"
                         + "0,\\s+"
-                        + "0,\\s+"
+                        + "tileViewportY,\\s+"
                         + "pendingBgTilePassRenderWidth,\\s+"
-                        + "pendingBgTilePassRenderHeight,\\s+"
+                        + "tileHeight,\\s+"
                         + "pendingBgTilePassBgTilemapWorldOffsetX,.*"),
                 "The background tile pass renders into the BG FBO; its tilemap shader viewport must be the FBO viewport, not the cached screen viewport.");
     }

@@ -46,7 +46,24 @@ python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite test -B # public rel
 - Maven output belongs in the current worktree's `target/` directory. Do not share or
   copy build trees.
 - Smoke is the routine selection. The full suite is for public releases only, and `exhaustive-audit` runs only on explicit request.
-- Choose checks from the change. Bounded impact gets focused tests. Shared or uncertain changes get the change-based smoke run against the pre-task destination SHA. Docs-only changes get syntax, link, mirror and policy checks. ROM, trace and domain checks are separate.
+- Choose checks from the change. Bounded impact gets focused tests. Shared or
+  uncertain changes get change-based smoke against the pre-task destination SHA.
+  It selects changed tests and their dependents within 15 minutes of runner
+  wall time, including Maven queue waits. Unmapped and globally shared inputs
+  get budgeted broad coverage and guards. Report named deferrals and the
+  bounded verdict. Hosted PR CI exercises only non-ROM and non-disc tests.
+  The runner lists deferred cartridge ROM and Sonic CD disc classes separately.
+  Use `--rom-only` or `--disc-only` for targeted local media coverage.
+  PRs merge on bounded change-based smoke plus hosted CI. Daily local smoke
+  runs the whole smoke inventory on the current develop tip with two workers
+  through agent-run, including cartridge ROM and disc tests. It compares case
+  outcomes with the previous complete daily SHA, reports new failures against
+  the intervening develop range, and exits nonzero for new or persistent
+  failures. See [daily smoke](tools/testing/README.md#daily-local-smoke-on-develop).
+  For prose without source consumers, check Markdown and edited example syntax,
+  relative links and anchors, generated mirrors, and repository policy. Run the
+  selected tests and any structural guards that read changed documentation.
+  Trace and domain checks are separate.
 - For broad local runs use `--workers 2`, and state the class count, cost and stopping rule first. Rerun only after edits, failures or repaired prerequisites.
 - Attribute a failure by running the same tests on the baseline and comparing identities, assertions and skips. New or worse failures block delivery.
 - Never delete queue lock files, and never edit or build the tree during a category run.
@@ -108,10 +125,14 @@ Trace production lives in the optional pinned `tools/tracechaser/` submodule (`g
    resumable load. For a matching phase, it may hold or resume an independently
    prepared ROM-backed production continuation and admit observed zero-routine
    interrupt service. It cannot move interrupts across an unproven clock/RNG read.
-   Timing input supplies no gameplay values, counters or decoder progress, calls
-   no gameplay owners, creates or selects no work, uses no physics/aux comparison
-   data and never keys on frame/zone/route/game names. Consult the contract for
-   implemented kinds and fixtures. Never infer implementation or coverage from scope.
+   Timing input supplies no gameplay values, counters or decoder progress.
+   The one exception is the Sonic CD stage-load initial-base extension, which
+   permits only the observed count of routine-zero interrupts for one matching
+   fresh stage load, replacing its live estimate before the first gameplay
+   service. The timing port calls no gameplay owners, creates or selects
+   no work, uses no physics/aux comparison data and never keys on
+   frame/zone/route/game names. Consult the contract for implemented kinds
+   and fixtures. Never infer implementation or coverage from scope.
 5. V5 (`trace_schema: 5`) alone governs metadata/rows/timing/manifests. Recorder provenance never selects behavior; `lua_script_version` is removed. Commit compressed trace payloads only.
 6. Objects use injected `services()`, never `getInstance()`. Gameplay tile edits use `ZoneLayoutMutationPipeline` / `LevelMutationSurface`; editor commands/initial decoders are exempt.
 7. Model shipped `FixBugs = 0` / `fixBugs = 0`; comment which conditional branch, why, and fixed-branch differences. The [S2 Sideways exception](docs/status/known-discrepancies.md#s2-sideways-platform-safe-admission-and-owned-child-retirement) omits failed-allocation corruption and cleared/reused-slot cross-writes: preserve bounded Java admission/lifetime, no SST/RAM emulation or relaxed strict rewind/trace checks. It sets no global fixed-bug policy.

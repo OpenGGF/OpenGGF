@@ -222,6 +222,11 @@ final class TraceReplayDrive {
         }
 
         @Override
+        public com.openggf.debug.playback.Bk2Movie recordedMovie() {
+            return driver.recordedMovie();
+        }
+
+        @Override
         public void installHardwareTimingReplay(HardwareTimingReplayPort replayPort) {
             if (hardwareTimingReplayPort != null) {
                 throw new IllegalStateException("hardware timing replay is already installed");

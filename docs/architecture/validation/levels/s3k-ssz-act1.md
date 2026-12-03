@@ -80,7 +80,7 @@ green label, and "implemented" alone never closes a row.
 | OBJECT: `$79` SSZ pads (all ten act-1 placements) | `Obj_SSZHPZTeleporter` init, `loc_455BA`, `loc_455CC`-`loc_45790`, `loc_457BE`, `loc_4581C`, `sub_45866` | 320 | `TestS3kSszTeleporterPads` | yes | selected cold routes at320/800 reach their receiving platforms; see current route closure below | not exercised | lift `(subtype & $3F) * $10`, the gated-pad sink and 4-frame rise, the launch bounds/`Scroll_lock`/`Events_bg+$05` writes and `byte_466E8` all asserted from the routines; the historical component cases use a declared seeded `st (Events_bg+$00)` in their pre-boss setup | `08-ssz-teleporter-pad-launch.mp4`, frame 200 | Component seeds remain declared; full cold320/800 paths drive the actual encounters and selected pads without flag seeds. The ten-placement/participant product and native comparison remain open |
 | OBJECT: `$7F` floating platform (8 placements) | `Obj_SSZFloatingPlatform` / `loc_44AA0`; `SolidObjectTop` `d1 $2B`, `d2`/`d3` `$11` | 320 | `TestS3kSszTraversalPlatforms` | yes | not yet | not exercised | the 4-pixel dip and its one-pixel-per-frame ramp asserted from `loc_44AA0` | `06-ssz-floating-platform-dips.mp4`, frame 150 | Wide-viewport and donor rows open |
 | OBJECT: `$7E` collapsing column + debris (25 placements) | `Obj_SSZCollapsingColumn` / `loc_44B30`/`loc_44B90`, debris `loc_44BCC`/`loc_44BF8`, `word_46618` | 320 | `TestS3kSszTraversalPlatforms` | yes | not yet | not exercised | eight pieces from `word_46618` decoded in the test, the `routine(a0)` report count and the `$7FFF` park asserted from the routines | `07-ssz-column-breaks-into-eight.mp4`, frame 90 | The `Random_Number` bob phase is drawn per column, so the column order of a load moves the RNG stream; not compared to native |
-| OBJECT: `$7C` collapsing bridge + shared debris (8 placements) | `Obj_SSZCollapsingBridge` / `loc_44C76`/`loc_44C9C`/`loc_44D22`, debris `loc_45052` | 320 | `TestS3kSszTraversalPlatforms` | yes | not yet | not exercised | subtype bit 7 (the only bit read), the four pieces with their `$102` frame word and 6/12/18/24 delays, and the 8-px-per-six-frames shrink to the `$7FFF` park, all asserted from the routine | `07-ssz-column-breaks-into-eight.mp4` shows the `$7E` sibling; `$7C`'s own clip is owed | Wide-viewport and donor rows open |
+| OBJECT: `$7C` collapsing bridge + shared debris (8 placements) | `Obj_SSZCollapsingBridge` / `loc_44C76`/`loc_44C9C`/`loc_44D22`, `loc_44D48`, debris `loc_45052` | 320 | `TestS3kSszTraversalPlatforms`, `TestSszBridgeCollapsePresentation` | yes | HPZ2 reaches the shrinking flat bridge | not exercised | subtype bit 7 (the only bit read), the four pieces with their `$102` frame word and 6/12/18/24 delays, and the 8-px-per-six-frames shrink to the `$7FFF` park, all asserted from the routine. The standing rider retains X when the object moves eight pixels underfoot (HPZ2 f2535). | `07-ssz-column-breaks-into-eight.mp4` shows the `$7E` sibling; `$7C`'s own clip is owed | Wide-viewport and donor rows open |
 | OBJECT: `$74 $75 $76 $7A $7B $7D`, EggRobo `$A0` | per-object inits | native + bounded wide cases | `TestS3kSszCarriersAndSprings`, `TestS3kSszTraversalPlatforms`, `TestS3kSszEggRobo`, `TestS3kSszPlacementCensus` | implemented; zero placeholder placements | selected full cold paths at320/800 are qualified; complete family breadth remains open | local family checks; complete participant/route product open | source-backed; complete native sequences open | historical local captures | Earlier113-placeholder count was a slice baseline, not current status |
 | LIFE: death, starposts `$34:$02/$03/$04`, respawn, Y seam | `LevelSetup` (sonic3k.asm:102231) `clr.l Events_bg+$00/$04/$08/$0C`; `Level:` (7623) `clearRAM _unkFA80,$80`; `SSZ1_ScreenInit` starpost path; `sub_575EA` MTZ pre-lock | 320 | `TestS3kSszLifecycleProduction` | yes | declared restart, not a route: `SSZ1_ScreenInit` drags a leader with no star post back to the arrival column, so `$34:$03` is written the way the ROM writes it | yes: the reload resets the timeline instead of continuing the pre-death history, and builds a new `SszZoneRuntimeState` (`assertSame` fails) | yes: `hpz_2` is itself a `$34:$03` restart (metadata `start_x 0x14C0 / start_y 0x00E8`) and its row 0's player `($14C0,$EC)` and camera `($1420,$8C)` are matched exactly | `16-ssz-death-restarts-at-the-star-post.mp4`, frames 77/150/220 | Only `$34:$03` is driven; `$34:$02`/`$34:$04` and a wide row are owed, as is a capture of a post being physically touched |
 | BOSS: GHZ recreation hits, flash, scatter | `sub_7A5A0` / `sub_7A614` / `word_7A622` / `word_7A628`; `Touch_Enemy` `.checkhurtenemy` (sonic3k.asm:20958); `loc_849D8` / `Obj_FlickerMove` / `Set_IndexedVelocity` / `Obj_VelocityIndex`; `ObjDat3_7A678`; `word_7A65A` | 320 | `TestS3kSszGhzArenaHeadless#onlyTheBallHasCollisionAndItHurtsThePlayerThroughTheTouchPass`, `#oneRealHitFlashesThreePaletteWordsFromTheShippedRow`, `#theKillingHitScattersTheChainOneLinkAFrameAndTakesTheBallsHitbox`, `#theEmitterFlickersEveryOtherFrameAndCarriesNoCollisionByte` | yes | all eight hits and the ball's hurt go through `ObjectTouchResponseController` with the player pinned attacking/non-attacking; no `onPlayerAttack` call anywhere | covered by the row below | **compared, comparison-only.** `s3k-sonic-tails-complete-emeralds` `hpz` segment, camera `($160,$7C0)`, 1142 rows: its aux `object_appeared` rows carry each slot's code-pointer address, which dates the whole fight. Spawn `($270,$780)`, first dispatch init + 33, chain drop at `x = $200`, `$3F + 1 = 64` fade frames, `$78 = 120` escape frames all match the port's intervals. The 184-frame defeat total matches too: it was 183 here until these rows showed the killing frame takes no decrement on the cartridge, and `defeatDeferralAppliesToThisBoss()` now models that, as `HczMinibossInstance` does. Native rings fall 55 → 45 across the window, which the port could not do before the ball got its box. The rows **corrected** the scatter: all six links convert on the killing-hit frame, not one a frame | none yet | Palette is not in this schema, so the flash is still uncompared. The flash writes line 0 colours 7/14/15, measured as already holding `word_7A628`'s first row before the fight, so the row the ROM leaves behind is invisible |
@@ -4868,3 +4868,92 @@ The gameplay clip uses the placed group 6 fly-by and a declared checkpoint at
 `($1500,$0C80)` with native Sonic at 320 pixels. Synchronized cartridge
 framebuffer comparison, additional donor and team combinations, and shared
 scratch or DMA publication timing remain open.
+
+## Custom-team retracting spring
+
+`TestSszRetractingSpringTeam` drives the installed spring update with a
+three-player query and controlled side-contact results. An extra sidekick alone
+extends and arms the spring, a later rider starts a separate launch sequence, and
+restoring the spring between contact and launch recovers the first rider's
+pending launch. The existing positioned native cases in
+`TestS3kSszCarriersAndSprings` cover real sloped contact, the two launch directions
+and world-level replay. Custom-team traversal of the entire act remains an
+inherited coverage gap.
+
+## Matched level-select physical post 2
+
+`TestLrzSszCheckpointRoutes#ordinarySszOpeningPhysicallySavesTheFirstAuthoredPost`
+uses the 7,912-input `ssz1-sonic-tails-first-post-320.route.json` and
+`ssz1-sonic-tails-first-post-320.script`. Both replays start SSZ1 with Sonic and
+Tails, zero rings, no emeralds and an inactive checkpoint. Stock level select
+on the verified locked-on ROM in BizHawk 2.11 leaves `V_int_run_count` at 4344
+(`$10F8`) at the first level input boundary. At input 193 the native encounter
+seed copies the live counter, 4536 (`$11B8`), through
+`loc_659CC` (sonic3k.asm:133810-133820). The route declares 4344 at its engine
+entry. Neither replay injects gameplay state during the run.
+
+Accuracy commit `42821ffe33` restores the 1..16-pixel landing window in
+`loc_1E45A` (sonic3k.asm:42044-42063). With the old inputs, the matched native
+replay still has post 1 and Sonic has died by input 7912. The replacement uses
+StageplayRoutePlanner to reach the upper shelf and continue to the post. Its
+first 137 inputs are unchanged. The replacement then inserts one neutral row
+and reuses the old inputs shifted by one through old row 1597. Both hosts
+physically save post 2 at input 6256 with saved coordinates (`$640`, `$5E8`), and Sonic is
+alive with post 2 saved at input 6499. The complete-act tape is consumed by its
+own existing fixtures. This evidence covers the first-post test and no later
+encounter or level transition.
+
+The engine fixes restore native diagonal bridge carry and standing-bit
+release, rotating platform release position, retracting spring side overlap,
+and GHZ replica chain setup. In particular, initializing the chain links on
+their first dispatch restores the two CPU Tails hits at inputs 5124 and 5156.
+
+### Solo Tails GHZ authoring fixture
+
+The retracting spring catch range fix `482d4980e5` in the reviewed series
+uses `loc_1DECE` (sonic3k.asm:41360-41394). The former engine authored a
+defeat at input 4896 from the old 4829-row prefix. The exact old generated
+inputs leave the native GHZ replica at seven HP at both 4829 and 4896.
+The comparison starts at stock solo Tails level select, menu entry 22,
+with no memory writes. At the first level input boundary Tails is at
+(256,4014), with zero rings, no emeralds, an inactive post, RNG `$CFCD80F3`
+and `V_int_run_count` 4348. The engine author and final engine replay
+use that measured clock.
+
+StageplayRoutePlanner kept the old first 4652 inputs through the first
+native hit. The new fixture freezes the resulting prefix through input
+4829 at four hits remaining. The engine author generates 97 more rows
+from this prefix. BizHawk 2.11 replays those exact pads from stock level
+select. Both runs defeat the replica at input 4926, with Tails alive.
+The native ship changes to `Wait_FadeToLevelMusic` with zero HP on that
+input. The author test retains its 240-input limit, clean engine replay,
+per-row state comparison and overwrite protection assertions.
+
+On the replacement's approach, the native ship initializes at input 4459.
+The engine formerly initialized at 4455, which led to a premature hit
+at 4555. The camera bounds pass now follows easing, matching the native
+order of `DeformBgLayer` and `ScreenEvents`.
+
+## Final arena sidekick death plane (2026-12-01)
+
+`sub_575EA` (sonic3k.asm:116244-116256) sets the final arena's bottom-bound
+target. `Do_ResizeEvents` (sonic3k.asm:38806-38835) eases the live bound.
+`Tails_Check_Screen_Boundaries` (sonic3k.asm:28447-28483) reads that live
+bound during the next player dispatch. The S3K zone event now publishes
+the eased bound to Tails in the post-easing phase.
+
+`TestS3kSszTeleporterPads` checks both the pending target and the
+subsequent live bound. The standalone `hpz_3` comparison advances from
+Tails' Y at frame 373 to the existing deferred-art mismatch at frame 410.
+Broader cold-route and presentation evidence retains its original scope.
+[Trace measurements](../../../status/trace-frontier-log.md#2026-12-01--lava-reef-autoscroll-and-lava-placement)
+
+## Mecha Sonic's deferred art (2026-12-02)
+
+`TestSszAct2MechaEntry#mechaInitQueuesTheTwoModuleExtraArtInBothActs`
+checks the source, tile destination and two-module job from the ordinary
+boss setup. The `hpz_3` replay consumes the former unmatched completion
+at f410. Its next difference is the hurt velocity at f985. The first
+`hpz` visit still needs the full V-int timing base for the Death Egg's
+RNG seed and the later column contact.
+[Trace measurements](../../../status/trace-frontier-log.md#2026-12-02--lava-reef-collision-registration-and-mecha-sonic-art).

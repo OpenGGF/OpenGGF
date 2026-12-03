@@ -361,13 +361,39 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             if (objects != null) ObjectManagerInternalAccess.publishSineCosineInputFraction(objects, player, 0);
             if (ring.collected || !attractedRingOverlapsPlayerTouchBox(ring, player)) continue;
             // Touch_ChkValue writes routine=4; the next actual ring SST pass owns GiveRing.
-            ring.collected = true;
             // The native collision flag survives until the actual ring slot;
             // P2 can still read its width without accepting a second pickup.
             // Acceptance attribution stays with the actual collector, including P2.
-            notifyNativeRingPickup(player);
+            acceptAttractedRing(ring, player);
             return;
         }
+    }
+
+    boolean touchRetainedAttractedRing(int slot, AbstractPlayableSprite player,
+            int playerLeft, int playerTop, int playerHeight, int playerWidth,
+            int invulnerableFrames) {
+        if (!ringsAllowed()) return false;
+        var objects = nativeSlotObjectManager();
+        if (objects != null && objects.objectIdInSlot(slot) >= 0) return false;
+        for (AttractedRing ring : attractedRings) {
+            if (!ring.active || ring.objectSlotIndex != slot || ring.sparkleStartFrame >= 0) continue;
+            if (objects != null) ObjectManagerInternalAccess.publishSineCosineInputFraction(objects, player, 0);
+            if (!ringOverlapsPlayer(playerLeft, playerTop, playerHeight, playerWidth,
+                    ring.x, ring.y, ATTRACT_TOUCH_RADIUS, ATTRACT_TOUCH_RADIUS)) return false;
+            // Touch_ChkValue (sonic3k.asm:20809-20833) returns on this overlap
+            // even if the timer prevents the routine write. The native ring
+            // slot clears collision_flags and awards the ring later.
+            if (!ring.collected && invulnerableFrames < RING_INVULNERABLE_BLOCK_THRESHOLD) {
+                acceptAttractedRing(ring, player);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private void acceptAttractedRing(AttractedRing ring, AbstractPlayableSprite player) {
+        ring.collected = true;
+        notifyNativeRingPickup(player);
     }
 
     /**
@@ -381,7 +407,11 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
      * only for callers that explicitly request it.
      */
     public void collectStageRings(AbstractPlayableSprite player, int frameCounter) {
-        if (cannotCollectRings(player)) {
+        // loc_138E4 (sonic3k.asm:26302-26309) calls TouchResponse for
+        // Tails while a wire's $03 object control holds his movement.
+        // Obj02_Control_Part2 (s2.asm:38972-39001) also admits the
+        // player-slot ring scan when the object's control is nonnegative.
+        if (playerTouchSuppressesRings(player)) {
             return;
         }
         // Test_Ring_Collisions chooses its lightning-shield branch instead
@@ -646,13 +676,12 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     }
 
     private static boolean cannotCollectRings(AbstractPlayableSprite player) {
-        if (player == null || player.getDead()) {
-            return true;
-        }
-        if (player.isTouchResponseSuppressedByObjectControl()) {
-            return true;
-        }
-        return player.isCpuControlled() && player.isObjectControlled();
+        return playerTouchSuppressesRings(player)
+                || (player.isCpuControlled() && player.isObjectControlled());
+    }
+
+    private static boolean playerTouchSuppressesRings(AbstractPlayableSprite player) {
+        return player == null || player.getDead() || player.isTouchResponseSuppressedByObjectControl();
     }
 
     private static boolean ringOverlapsPlayer(int playerX, int playerY, int playerHeight,
@@ -919,8 +948,14 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         // moving, drawing and deleting while the player's death routine runs.
         for (AttractedRing ring : attractedRings) {
             if (!ring.active || ring.slotAllocationPending || ring.objectSlotIndex != slot) continue;
+            boolean publishesTouch = !ring.collected;
             int bucket = ring.collected ? 1 : 2;
             if (updateAttractedRing(ring, player, nativeRingPassClock, cameraX)) {
+                if (publishesTouch) {
+                    // loc_1A8C6 (sonic3k.asm:35780-35787) publishes this
+                    // slot after movement, including its in-place conversion.
+                    ObjectManagerInternalAccess.publishAttractedRingTouchSlot(nativeSlotObjectManager(), slot);
+                }
                 // Draw_Sprite (sonic3k.asm:36171-36192) admits the pointer at
                 // the genuine routine tail, spilling full lists through bucket 7.
                 com.openggf.level.objects.NativeSpriteSubmissionAccess.submitSpilling(
@@ -1126,6 +1161,22 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                                                     boolean beyondNativeLimit, int touchLayer) {
         lostRings.spawnLostRings(player, ringCount, frameCounter, x, y, preallocatedSlots,
                 slotsFullyReserved, true, forceDeferredOwnerRingClear, beyondNativeLimit, null, touchLayer);
+    }
+
+    void admitNativeSpillOwner(AbstractPlayableSprite player, int ringCount) {
+        if (renderer == null) return;
+        var objects = levelManager.getObjectManager();
+        if (objects == null) return;
+        int slot = objects.allocateDynamicSlot();
+        if (slot < 0) return;
+        // HurtCharacter claims one slot (sonic3k.asm:21101-21121).
+        // loc_1A67A (sonic3k.asm:35588-35663) allocates the children on the owner's turn.
+        // loc_1A7B0 (sonic3k.asm:35692-35696) publishes the resulting ring.
+        var owner = LostRingObjectInstance.pendingSpillOwner(
+                lostRings.objectId, player.getCentreX(), player.getCentreY(), Math.min(ringCount, 32));
+        owner.captureNativeLossOwner(player);
+        owner.setTouchLayer(com.openggf.game.internal.PlayerStageRoutines.captureLostRingTouchLayer(player));
+        objects.spawnLostRingObjectAtSlot(owner, slot);
     }
 
     void spillFromPendingOwner(LostRingObjectInstance owner, AbstractPlayableSprite player, int ringCount,
@@ -2383,13 +2434,23 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             boolean ownerWaitsForNextPass = existingOwner == null && objectManager != null
                     && firstReservedSlot >= 0
                     && objectManager.reservedSlotWaitsForNextObjectPass(firstReservedSlot);
-            if (spillAtOwnerTurn && ownerWaitsForNextPass && !beyondNativeLimit && !applyInitialObjectStep
-                    && !forceDeferredOwnerRingClear) {
-                // The loop has passed this slot. The owner keeps the layer written by HurtPlayer
-                // (r8/player_object_collide.asm:273-282) until it spills on its next turn.
-                LostRingObjectInstance owner = LostRingObjectInstance.pendingSpillOwner(objectId, x, y, toSpawn);
-                owner.setTouchLayer(touchLayer);
-                objectManager.spawnLostRingObjectAtSlot(owner, firstReservedSlot);
+            // S3K HurtCharacter only stamps the owner (sonic3k.asm:21101-21121).
+            // Its slot dispatch runs loc_1A67A (sonic3k.asm:35588-35653) and
+            // allocates the rest with AllocateObjectAfterCurrent (sonic3k.asm:37957-37971).
+            // Direct spawns outside slot dispatch have no intervening object turns.
+            boolean directAfterOwnerSpill = allocateRemainderAfterOwner && existingOwner == null
+                    && preallocatedSlots.length == 0
+                    && com.openggf.level.objects.ObjectManagerInternalAccess.isDispatchingObjectSlots(objectManager);
+            if ((directAfterOwnerSpill || (spillAtOwnerTurn && ownerWaitsForNextPass))
+                    && !beyondNativeLimit && !applyInitialObjectStep && !forceDeferredOwnerRingClear) {
+                if (firstReservedSlot >= 0) {
+                    LostRingObjectInstance owner = LostRingObjectInstance.pendingSpillOwner(objectId, x, y, toSpawn);
+                    owner.setTouchLayer(touchLayer);
+                    if (directAfterOwnerSpill) {
+                        owner.captureNativeLossOwner(player);
+                    }
+                    objectManager.spawnLostRingObjectAtSlot(owner, firstReservedSlot);
+                }
                 return;
             }
             if (spillInitialized) {

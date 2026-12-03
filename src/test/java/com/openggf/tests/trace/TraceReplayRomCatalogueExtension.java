@@ -6,6 +6,10 @@ import com.openggf.data.RomGame;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomImageCatalogue;
 import com.openggf.data.RomManager;
+import com.openggf.game.GameDataSource;
+import com.openggf.game.GameModule;
+import com.openggf.game.internal.HostedGameMedia;
+import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.tests.RomCatalogueFixture;
 import com.openggf.tests.RomTestUtils;
 import org.junit.jupiter.api.extension.AfterEachCallback;
@@ -45,6 +49,13 @@ public final class TraceReplayRomCatalogueExtension
         var fixture = context.getStore(NAMESPACE)
                 .remove(RomCatalogueFixture.class, RomCatalogueFixture.class);
         if (fixture != null) fixture.close();
+    }
+
+    /** Hosted sources have their own media catalogue and never enter RomManager. */
+    static GameDataSource openHostedMedia(GameModule host) throws IOException {
+        HostedGameMedia media = HostedGameMedia.of(host);
+        if (media == null) throw new IllegalArgumentException("No hosted media for " + host.getGameCode());
+        return media.openMedia(CdTestMedia.usaCue());
     }
 
     private static void add(Map<RomGame, Path> images, RomGame game, File image) {

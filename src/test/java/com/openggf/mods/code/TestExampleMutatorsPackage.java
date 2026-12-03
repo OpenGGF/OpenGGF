@@ -3,7 +3,6 @@ package com.openggf.mods.code;
 import com.openggf.io.*;
 import com.openggf.mods.*;
 import com.openggf.mods.mutators.*;
-import com.openggf.tools.modsdk.GgfModCli;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
@@ -14,7 +13,6 @@ import com.openggf.game.patch.PatchContext;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.io.TempDir;
-import javax.tools.ToolProvider;
 import java.nio.file.*;
 import java.net.URLClassLoader;
 import java.util.*;
@@ -49,14 +47,38 @@ class TestExampleMutatorsPackage {
         source.setAccessible(true);
         return unwrapOwned(source.get(handler));
     }
+
+    @Test
+    void cdDiscCaptureAppliesStartingRingsAndNoRings() throws Exception {
+        com.openggf.game.soniccd.CdTestMedia.usaCue();
+        var jar = com.openggf.tests.ExampleMutatorsPackage.build(temp);
+        assertEquals(37, cdCaptureRings(jar, false));
+        assertEquals(0, cdCaptureRings(jar, true), "No Rings takes precedence over a starting grant");
+    }
+
+    private int cdCaptureRings(Path jar, boolean noRings) throws Exception {
+        var args = new ArrayList<>(List.of("--game", "scd", "--zone", "ppz", "--act", "1",
+                "--mod", jar.toString(), "--mutator", "start-rings:rings=37",
+                "--no-video", "--out-dir", temp.resolve(noRings ? "no-rings" : "rings").toString()));
+        if (noRings) {
+            args.addAll(List.of("--mutator", "no-rings", "--frames", "210", "--capture-from", "209"));
+        } else {
+            var inputs = com.openggf.tools.InputLogAuthorTool.author(
+                    "120 -; 1 A; 300 -", temp.resolve("lab-start.txt"), "Sonic CD");
+            args.addAll(List.of("--title-screen", "--input", inputs.output().toString(), "--capture-from", "420"));
+        }
+        var capture = com.openggf.tools.GameplayCaptureTool.run(
+                com.openggf.tools.GameplayCaptureTool.Arguments.parse(args.toArray(String[]::new)));
+        var rows = Files.readAllLines(capture.stateCsv());
+        var columns = List.of(rows.getFirst().split(","));
+        var last = rows.getLast().split(",");
+        assertEquals("LEVEL", last[columns.indexOf("mode")]);
+        return Integer.parseInt(last[columns.indexOf("rings")]);
+    }
+
     @Test void sourceBuildsPackagesAndRegistersRomOnlyBoundedPolicies() throws Exception {
-        var project=Path.of("examples/example-mutators");var classes=temp.resolve("classes");Files.createDirectories(classes);
-        var args=new ArrayList<String>(List.of("--release","25","-classpath",System.getProperty("java.class.path"),"-d",classes.toString()));
-        try(var sources=Files.walk(project.resolve("src/main/java"))) { sources.filter(p->p.toString().endsWith(".java")).sorted().map(Path::toString).forEach(args::add); }
-        assertEquals(0,ToolProvider.getSystemJavaCompiler().run(null,null,null,args.toArray(String[]::new)));
-        var manifest=classes.resolve("META-INF/openggf-mod.yaml");Files.createDirectories(manifest.getParent());
-        Files.copy(project.resolve("src/main/resources/META-INF/openggf-mod.yaml"),manifest);
-        assertEquals(0,GgfModCli.run(new String[]{"package","--input",classes.toString(),"--out",temp.resolve("example-mutators.jar").toString(),"--warnings","error"},System.out));
+        var packagePath = com.openggf.tests.ExampleMutatorsPackage.build(temp);
+        var classes = temp.resolve("classes");
         try(var loader=new URLClassLoader(new java.net.URL[]{classes.toUri().toURL()},getClass().getClassLoader());
             var assets=ModAssetRoot.snapshotDirectory(classes,classes,ModInputLimits.production(),DirectoryAccess.TEST)) {
             var mod=Class.forName("mutators.MutatorsMod",true,loader).asSubclass(GgfMod.class).getConstructor().newInstance();
@@ -68,20 +90,17 @@ class TestExampleMutatorsPackage {
                     "example-mutators:homing-attack","example-mutators:beta-flight","example-mutators:start-rings","example-mutators:start-time",
                     "example-mutators:start-score","example-mutators:start-lives",
                     "example-mutators:hungry-for-rings"),plan.mutators().keySet());
-            assertEquals(3,plan.explicitPatches().size());assertTrue(plan.objectFactories().isEmpty());
+            assertEquals(4,plan.explicitPatches().size());assertTrue(plan.objectFactories().isEmpty());
             assertEquals(List.of("s1","s2","s3k","scd"),plan.stockScenePlans().stream().map(ModRegistrationPlan::baseGameId).toList());
             for(var game:plan.stockScenePlans()) {
                 assertEquals(plan.mutators(),game.mutators());
-                if ("scd".equals(game.baseGameId())) {
-                    assertTrue(game.explicitPatches().isEmpty(), "cartridge-only Lab patches must not leak into CD");
-                    continue;
-                }
                 assertEquals(1,game.explicitPatches().size());
                 assertEquals(game.baseGameId(),game.explicitPatches().getFirst().baseGameId());
                 assertEquals(plan.mutators(),game.mutators());
                 com.openggf.game.GameModule nativeModule=switch(game.baseGameId()) {
                     case "s1" -> new com.openggf.game.sonic1.Sonic1GameModule();
                     case "s2" -> new com.openggf.game.sonic2.Sonic2GameModule();
+                    case "scd" -> new com.openggf.game.soniccd.SonicCdGameModule();
                     default -> new com.openggf.game.sonic3k.Sonic3kGameModule();
                 };
                 var config = GameServices.configuration();
@@ -104,7 +123,7 @@ class TestExampleMutatorsPackage {
                 // Exercise the real packaged capture loader, not just a manually
                 // selected patch: a shared jar must produce exactly one Lab over
                 // this native title, never an ACTIVE Lab over two other Labs.
-                var captured = DevelopmentPatchLoader.fromJar(temp.resolve("example-mutators.jar")).apply(nativeModule);
+                var captured = DevelopmentPatchLoader.fromJar(packagePath).apply(nativeModule);
                 GameModuleRegistry.setCurrent(captured);
                 SessionManager.openGameplaySession(nativeModule,captured,null);
                 TestEnvironment.activeGameplayMode();
@@ -116,10 +135,10 @@ class TestExampleMutatorsPackage {
                 SessionManager.clear();
 
                 config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE,"tails");
-                var declined=DevelopmentPatchLoader.fromJar(temp.resolve("example-mutators.jar")).apply(nativeModule);
-                if (nativeModule.getGameId().code().equals("s1")) {
+                var declined=DevelopmentPatchLoader.fromJar(packagePath).apply(nativeModule);
+                if (nativeModule.getGameId() == GameId.S1 || nativeModule.getGameId() == GameId.SCD) {
                     assertSame(nativeModule.getTitleScreenProvider(),declined.getTitleScreenProvider(),
-                            "S1 has no native Tails art");
+                            "This host has no native Tails art");
                 } else {
                     GameModuleRegistry.setCurrent(declined);
                     SessionManager.openGameplaySession(nativeModule,declined,null);
@@ -181,7 +200,7 @@ class TestExampleMutatorsPackage {
             assertEquals(List.of(new MutatorPolicy.BigHead(180,MutatorPolicy.Target.LEADER)),
                     head.factory().prepare(new MutatorOptions(savedHead.options())),"a saved fixed head stays fixed");
         }
-        try(var jar=new java.util.zip.ZipFile(temp.resolve("example-mutators.jar").toFile())) {
+        try(var jar=new java.util.zip.ZipFile(packagePath.toFile())) {
             assertTrue(jar.stream().noneMatch(e->e.getName().endsWith(".gen")||e.getName().endsWith(".png")||e.getName().endsWith(".wav")),"gameplay assets come only from supplied ROMs");
         }
     }

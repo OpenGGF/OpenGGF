@@ -65,9 +65,9 @@ class TestLrzSszCheckpointRoutes {
     }
     @org.junit.jupiter.api.Order(10)
     @Test void ordinarySszOpeningPhysicallySavesTheFirstAuthoredPost() throws java.io.IOException {
-        // The qualified route's own launch boots SSZ1 cold; the frozen rows replay with no correction.
+        // The native level-select clock is part of the route launch contract.
         var route=com.openggf.route.RouteFiles.read(java.nio.file.Path.of(
-                "src/test/resources/routes/s3k/ssz1-sonic-tails-cold-complete-320.route.json"));
+                "src/test/resources/routes/s3k/ssz1-sonic-tails-first-post-320.route.json"));
         var hosts=com.openggf.tools.EngineRouteHosts.withRoms(java.util.Map.of("s3k",RomTestUtils.ensureSonic3kRomAvailable().toPath()));
         try(var playback=new com.openggf.route.RouteReplay(hosts).open(route)) {
             var checkpoint=GameServices.level().getCheckpointState();

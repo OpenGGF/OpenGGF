@@ -42,6 +42,12 @@ class TestS3kCompleteRunAudioFixture {
     }
 
     @Test
+    void committedRunManifestMatchesTheAudioProfile() throws Exception {
+        assertEquals(S3kCompleteRunAudioProfile.profile().fixture().runManifestSha256(),
+                sha256(MOVIE_DIRECTORY.resolve("run_manifest.json")));
+    }
+
+    @Test
     void referenceBindingNamesOnlyTheRemainingIdentityActivationBlocker() {
         UnavailableProducerBinding unavailable = (UnavailableProducerBinding)
                 S3kCompleteRunAudioProfile.profile().producerBindings().get(ProducerKind.REFERENCE);

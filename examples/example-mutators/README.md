@@ -1,8 +1,8 @@
 # Mutator Lab
 
 A maintained JVM mod with one common settings screen and eighteen independently
-configurable effects for Sonic 1, Sonic 2 and Sonic 3 & Knuckles. Play uses native
-ROM levels, sprites, music and sound effects. Every mutator starts off; the jar
+configurable effects across Sonic 1, Sonic 2, Sonic 3 & Knuckles and Sonic CD.
+Play uses native levels, sprites, music and sound effects. Every mutator starts off; the jar
 contains creator code and declarations, never commercial assets.
 
 The [native-game coverage matrix](../../docs/architecture/validation/levels/mutator-lab-native-games.md)
@@ -24,9 +24,9 @@ preparation, compiles the maintained example source and runs `ggfmod package`.
 Known build-only preparation holds this worktree's build/test lock without
 reserving a shared test slot. Its jar is
 `target/example-mutators/example-mutators.jar`. The shared `baseGame: any`
-catalogue installs once; choose **Sonic 1**, **Sonic 2** or **Sonic 3 & Knuckles**
+catalogue installs once. Choose **Sonic 1**, **Sonic 2**, **Sonic 3 & Knuckles** or **Sonic CD**
 from the hub with native Sonic as leader. Configure the Lab title, then start
-Green Hill, Emerald Hill or Angel Island respectively. Lab Start opens a fresh
+Green Hill, Emerald Hill, Angel Island or Palmtree Panic respectively. Lab Start opens a fresh
 challenge rather than the Sonic 3 & Knuckles stock save-slot screen. Native
 progression and supported native teammates remain available. For packaging only, omit `--run`.
 
@@ -37,6 +37,12 @@ Compiled creator code is unavailable in the engine's standard native image; see 
 [trust guide](../../docs/modding/concepts/trust.md).
 
 ## Catalogue and boundaries
+
+Sonic CD uses the verified USA disc. Its Lab exposes Gravity, Stealth, Big Head,
+Game Speed in ordinary levels, No Powerups, No Rings, the four starting-state
+effects, and Hungry for Rings. The monitor filter targets the six types shared
+with the catalogue. CD's time posts, Time Stop and Combine Ring monitors retain
+their native behavior. The UI leaves the other effects unavailable.
 
 | Mutator | Options | Applies on |
 | --- | --- | --- |
@@ -255,7 +261,8 @@ cue, synthetic screenshot or nonzero audio amplitude alone is not audible proof.
 | --- | --- | --- |
 | Title/configuration | Arrows choose/change; Enter select; Esc back/hub | D-pad; displayed confirm/back buttons |
 | Native play | Left/Right move; Space jump | Native mapped movement and A/B/C |
-| Open configuration | Enter (Pause), or Backspace (Start) | Start |
+| Pause / unpause | Enter (Pause or Start) | Start |
+| Open configuration while paused | Press and hold the bound Up key | Press and hold D-pad Up |
 | Apply live edits | Choose Resume play | Same |
 | Apply load edits | Choose Restart from act start | Same |
 | Leave | Choose Return to game hub | Same |
@@ -265,13 +272,15 @@ moves ten (and, on very long sliders, a hundred or a thousand) steps at a time;
 single presses always move one step. The 570-second time slider sweeps end to end
 in about five seconds.
 
+The pause plate shows which Up control to hold and fills a short meter. Release
+Up if it was already down when you paused, then hold it for about half a second.
 How to play quotes your actual bindings. Esc inside gameplay configuration backs
 out of options and keeps play held. Simultaneous cancel/confirm cancels. Native
 fade commands stay visibly queued until the fade completes. Resume releases user
 pause, while a window-focus pause remains an independent owner.
 
 Requested settings are saved per game under
-`<openggf.saveRoot>/mutators/mutator-preferences-{s1,s2,s3k}.json`. The development
+`<openggf.saveRoot>/mutators/mutator-preferences-{s1,s2,s3k,scd}.json`. The development
 builder defaults to `target/example-mutators/player-settings`; `--save-root`
 selects another owned writable root. Existing schema-1 Gravity/Stealth choices
 remain valid; newly added mutators default off. Rewind captures admitted policies,

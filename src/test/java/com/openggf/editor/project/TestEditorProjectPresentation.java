@@ -1,12 +1,12 @@
 package com.openggf.editor.project;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.GameServices;
 import com.openggf.game.MenuTextEditor;
 import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.lwjgl.system.MemoryUtil;
@@ -47,7 +47,7 @@ class TestEditorProjectPresentation {
                 assertTrue(graphics.isGlInitialized(), "Primitive and tile commands need the same initialized host as Engine");
                 graphics.setBatchingEnabled(false);
                 for (int width : new int[] {320, 426}) {
-                    float[] formProjection = new Matrix4f().ortho(0, width, 0, 224, -1, 1).get(new float[16]);
+                    float[] formProjection = OrthoMatrix.ortho2D(0, width, 0, 224);
                     graphics.setViewport(0, 0, width, 224); graphics.setProjectionWidth(width);
                     graphics.setProjectionMatrixBuffer(formProjection);
                     var menu = new EditorProjectMenu();

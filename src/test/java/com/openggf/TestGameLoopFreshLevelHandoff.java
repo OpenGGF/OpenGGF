@@ -88,7 +88,7 @@ class TestGameLoopFreshLevelHandoff {
         AtomicBoolean loaded = new AtomicBoolean();
         var fade = context.getFadeManager();
         GameLoopPlcLifecycle.startToBlack(context, fade, () -> {
-            invoke("doZoneAct", new Class<?>[]{int.class, int.class, int.class}, 1, 0, -1);
+            invoke("doZoneAct", new Class<?>[]{int.class, int.class, int.class, boolean.class}, 1, 0, -1, false);
             loaded.set(true);
             assertEquals(jobsBefore, timing.capture().jobs().size(),
                     "the load callback submits neither title nor terrain work");
@@ -139,7 +139,7 @@ class TestGameLoopFreshLevelHandoff {
     @Test
     void genericProviderRetainsItsFadeFromBlack() throws Exception {
         com.openggf.TitleCardLifecycleTestAccess.provider(loop, mock(TitleCardProvider.class));
-        invoke("doZoneAct", new Class<?>[]{int.class, int.class, int.class}, 1, 0, -1);
+        invoke("doZoneAct", new Class<?>[]{int.class, int.class, int.class, boolean.class}, 1, 0, -1, false);
         assertEquals(FadeManager.FadeState.FADING_FROM_BLACK, context.getFadeManager().getState());
     }
 
@@ -178,7 +178,7 @@ class TestGameLoopFreshLevelHandoff {
     void liveCompletionHonoursPauseAndRepeatsWithFreshPublicationState() throws Exception {
         var level = context.getLevelManager();
         for (int destination = 0; destination < 2; destination++) {
-            invoke("doZoneAct", new Class<?>[]{int.class, int.class, int.class}, 1, destination, -1);
+            invoke("doZoneAct", new Class<?>[]{int.class, int.class, int.class, boolean.class}, 1, destination, -1, false);
             Observer observer = level.getObjectManager().createDynamicObjectAtSlot(Observer::new, 90);
             assertNotNull(observer);
             loop.step();

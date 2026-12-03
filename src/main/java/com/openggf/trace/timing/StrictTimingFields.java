@@ -45,22 +45,35 @@ final class StrictTimingFields {
 
     static HardwareServiceBoundary parseBoundary(Path path, int line, String wireName)
             throws IOException {
+        return parseBoundary(path, line, wireName, false);
+    }
+
+    static HardwareServiceBoundary parseBoundary(Path path, int line, String wireName, boolean discRun)
+            throws IOException {
         try {
-            return HardwareServiceBoundary.fromWireName(wireName);
+            var boundary = HardwareServiceBoundary.fromWireName(wireName);
+            if (boundary.isDiscWork() && !discRun) {
+                throw rejected(path, "line " + line + " has invalid boundary");
+            }
+            return boundary;
         } catch (IllegalArgumentException e) {
             throw rejected(path, "line " + line + " has invalid boundary");
         }
     }
 
     static HardwareWorkKind parseKind(Path path, int line, String wireName) throws IOException {
+        return parseKind(path, line, wireName, false);
+    }
+
+    static HardwareWorkKind parseKind(Path path, int line, String wireName, boolean discRun)
+            throws IOException {
         HardwareWorkKind kind;
         try {
             kind = HardwareWorkKind.fromWireName(wireName);
         } catch (IllegalArgumentException e) {
             throw rejected(path, "line " + line + " has invalid kind");
         }
-        // Normal-play load kinds are never recorded (HardwareWorkKind.recordable).
-        if (!kind.recordable()) {
+        if (!kind.recordable() || kind == HardwareWorkKind.DISC_WORK && !discRun) {
             throw rejected(path, "line " + line + " has invalid kind");
         }
         return kind;

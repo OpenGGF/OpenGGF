@@ -223,6 +223,14 @@ class TestTraceSessionLauncherRunBranch {
         String destinationInstall = launcher.substring(installStart, installEnd);
         assertFalse(destinationInstall.contains("startSession("),
                 "destination admission must retain the one run timeline");
+        assertFalse(destinationInstall.contains("applyStartPositionAndGroundSnap("),
+                "run-chain destinations keep their own continuation bank");
+        assertFalse(destinationInstall.contains("vblankCounterBeforeRowZero("));
+        assertFalse(destinationInstall.contains("applyPreparedLevelBootstrap("));
+        int runStart = launcher.indexOf("private void finishRunReplayLaunch(");
+        assertTrue(runStart >= 0);
+        assertTrue(launcher.substring(runStart).contains("driver.startPreparedRunLevel();"),
+                "visual run startup must use its own clock entry");
         int acceptedStart = launcher.indexOf(
                 "boolean scheduleAcceptedRunLevelDestinationIfNeeded(");
         int acceptedEnd = launcher.indexOf(

@@ -17,6 +17,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -39,6 +40,9 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestTtzWorldRewind {
+    @RegisterExtension
+    static final CdDiscFixture DISC = new CdDiscFixture();
+
     private static final int REPLAY_FRAMES = 120;
 
     @TempDir
@@ -215,15 +219,14 @@ class TestTtzWorldRewind {
     private void withStage(CdStagePayload payload, StageCheck check) throws Exception {
         TestEnvironment.resetAll();
         var previous = EngineServices.current();
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue())) {
-            try {
-                var sonic = CdFixtureReplay.boot(configDir, disc, payload);
-                check.run(sonic, new HeadlessTestRunner(sonic));
-            } finally {
-                SessionManager.clear();
-                EngineServices.configure(previous);
-                TestEnvironment.resetAll();
-            }
+        var disc = DISC.source();
+        try {
+            var sonic = CdFixtureReplay.boot(configDir, disc, payload);
+            check.run(sonic, new HeadlessTestRunner(sonic));
+        } finally {
+            SessionManager.clear();
+            EngineServices.configure(previous);
+            TestEnvironment.resetAll();
         }
     }
 

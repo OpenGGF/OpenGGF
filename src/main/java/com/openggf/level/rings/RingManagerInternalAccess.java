@@ -6,6 +6,13 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 public final class RingManagerInternalAccess {
     private RingManagerInternalAccess() { }
 
+    public static boolean touchRetainedAttractedRing(RingManager manager, int slot,
+            AbstractPlayableSprite player, int left, int top, int height, int width,
+            int invulnerableFrames) {
+        return manager != null
+                && manager.touchRetainedAttractedRing(slot, player, left, top, height, width, invulnerableFrames);
+    }
+
     /**
      * Collects a placed ring whose object runs later in the same object pass as the collecting touch, so
      * its first sparkle execution is the touch's own frame (not the next, as for Sonic 1's ring).
@@ -70,6 +77,10 @@ public final class RingManagerInternalAccess {
     static void spillFromPendingOwner(RingManager rings, LostRingObjectInstance owner, AbstractPlayableSprite player,
                                       int ringCount, int frameCounter, int x, int y) {
         rings.spillFromPendingOwner(owner, player, ringCount, frameCounter, x, y);
+    }
+
+    public static void admitNativeSpillOwner(RingManager rings, AbstractPlayableSprite player, int ringCount) {
+        rings.admitNativeSpillOwner(player, ringCount);
     }
 
     /** Immediate spill that may exceed Obj37_Init's native 32-ring ceiling. */

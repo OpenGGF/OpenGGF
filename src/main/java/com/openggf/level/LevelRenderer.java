@@ -37,6 +37,7 @@ import com.openggf.level.objects.HudRenderManager;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.render.BackgroundRenderer;
+import com.openggf.level.render.BackgroundRendererInternalAccess;
 import com.openggf.level.render.ScenePresentationPass;
 import com.openggf.game.mutators.LivePresentationRuntime;
 import com.openggf.game.session.WorldSessionPolicyAccess;
@@ -166,6 +167,9 @@ public final class LevelRenderer {
     // Mutable state for the pre-allocated BG tile pass command.
     private int pendingBgTilePassRenderWidth;
     private int pendingBgTilePassRenderHeight;
+    private int pendingBgProjectionPeriod;
+    private int pendingBgProjectionHeight;
+    private float pendingBgShimmerWaterline;
     private int pendingBgTilePassRingBaseXTiles;
     private int pendingBgTilePassRingBaseYTiles;
     private int pendingBgTilePassContentGeneration;
@@ -306,11 +310,14 @@ public final class LevelRenderer {
         TilemapGpuRenderer tilemapRenderer = lm.graphicsManager.getTilemapGpuRenderer();
         if (bgRenderer != null && tilemapRenderer != null
                 && isBackgroundCompositeCurrent(tilemapRenderer)) {
-            com.openggf.level.render.BackgroundRendererInternalAccess.setColumns(bgRenderer, pendingBgColumns);
-            com.openggf.level.render.BackgroundRendererInternalAccess.renderWithPriorityMetadata(
+            boolean projected = pendingBgProjectionPeriod > 0;
+            bgRenderer.setShimmerState(pendingFrameCounter, projected ? 0 : currentShimmerStyle,
+                    pendingBgShimmerWaterline);
+            BackgroundRendererInternalAccess.setColumns(bgRenderer, pendingBgColumns);
+            BackgroundRendererInternalAccess.renderWithPriorityMetadata(
                     bgRenderer, pendingBgHScrollView, pendingBgVScrollView, pendingBgVScrollColumnView,
-                    pendingBgShaderScrollMidpoint, pendingBgShaderExtraBuffer,
-                    pendingBgVOffset, pendingBgPerLineScroll);
+                    projected ? 0 : pendingBgShaderScrollMidpoint, projected ? 0 : pendingBgShaderExtraBuffer,
+                    projected ? 0 : pendingBgVOffset, projected || pendingBgPerLineScroll);
         }
     });
 
@@ -398,7 +405,7 @@ public final class LevelRenderer {
             if (background != null && isBackgroundCompositeCurrent(tilemapRenderer)) {
                 // Reuse the completed rear compositor's exact window, scroll,
                 // priority and transparency, including reversed plane assignment.
-                com.openggf.level.render.BackgroundRendererInternalAccess.renderPriorityMask(background);
+                BackgroundRendererInternalAccess.renderPriorityMask(background);
             } else if (currentAdvancedRenderFrameState.reversePlaneAssignment()) {
                 // Indexed/outline scene terrain bypasses the rear compositor.
                 renderReversedRearHighTiles(true);
@@ -449,7 +456,15 @@ public final class LevelRenderer {
         }
         int savedShimmerStyle = tilemapRenderer.getShimmerStyle();
         try {
-            bgRenderer.beginTilePass(pendingBgTilePassRenderWidth, pendingBgTilePassRenderHeight, true);
+            int tileHeight = pendingBgTilePassRenderHeight;
+            int tileViewportY = 0;
+            if (pendingBgProjectionPeriod > 0) {
+                tileHeight = pendingBgProjectionHeight;
+                tileViewportY = BackgroundRendererInternalAccess.beginProjectedTilePass(
+                        bgRenderer, pendingBgTilePassRenderWidth, tileHeight);
+            } else {
+                bgRenderer.beginTilePass(pendingBgTilePassRenderWidth, tileHeight, true);
+            }
             tilemapRenderer.setShimmerState(pendingFrameCounter, 0);
             try {
                 Integer atlasId = lm.graphicsManager.getPatternAtlasTextureId();
@@ -457,7 +472,14 @@ public final class LevelRenderer {
                 Integer underwaterPaletteId = lm.graphicsManager.getUnderwaterPaletteTextureId();
                 boolean useUnderwaterPalette = pendingBgTilePassHasWater && underwaterPaletteId != null;
                 if (atlasId != null && paletteId != null) {
-                    if (pendingBgTilePassPerLineScroll) {
+                    if (pendingBgProjectionPeriod > 0) {
+                        BackgroundRendererInternalAccess.prepareTileProjection(
+                                bgRenderer, tilemapRenderer, pendingBgTilePassHScrollView,
+                                pendingBgVScrollView, pendingBgVScrollColumnView,
+                                pendingBgProjectionPeriod, pendingBgTilePassRenderHeight,
+                                -pendingBgShaderScrollMidpoint - pendingBgShaderExtraBuffer, pendingBgVOffset,
+                                currentShimmerStyle, pendingBgShimmerWaterline);
+                    } else if (pendingBgTilePassPerLineScroll) {
                         bgRenderer.uploadHScroll(pendingBgTilePassHScrollView);
                         tilemapRenderer.enablePerLineScroll(
                                 bgRenderer.getHScrollTextureId(), pendingBgTilePassHScrollView.size(),
@@ -474,10 +496,10 @@ public final class LevelRenderer {
                     tilemapRenderer.render(
                             backgroundPlaneSource(currentAdvancedRenderFrameState),
                             pendingBgTilePassRenderWidth,
-                            pendingBgTilePassRenderHeight,
-                            0, 0,
+                            tileHeight,
+                            0, tileViewportY,
                             pendingBgTilePassRenderWidth,
-                            pendingBgTilePassRenderHeight,
+                            tileHeight,
                             pendingBgTilePassBgTilemapWorldOffsetX,
                             (float) pendingBgTilePassAlignedBgY,
                             lm.graphicsManager.getPatternAtlasWidth(),
@@ -576,7 +598,7 @@ public final class LevelRenderer {
 
         private final FrameCommandPool pool;
         private final int[] viewport = new int[4];
-        private final int[] ints = new int[22];
+        private final int[] ints = new int[24];
         private final float[] floats = new float[18];
         private final boolean[] bools = new boolean[8];
         private final Object[] refs = new Object[9];
@@ -637,6 +659,8 @@ public final class LevelRenderer {
             ints[19] = r.pendingBgTilePassRingBaseXTiles;
             ints[20] = r.pendingBgTilePassRingBaseYTiles;
             ints[21] = r.pendingBgTilePassContentGeneration;
+            ints[22] = r.pendingBgProjectionPeriod;
+            ints[23] = r.pendingBgProjectionHeight;
             floats[0] = r.pendingWaterlineScreenY;
             floats[1] = r.pendingFgWorldOffsetX_low;
             floats[2] = r.pendingFgWorldOffsetY_low;
@@ -653,6 +677,7 @@ public final class LevelRenderer {
             floats[13] = r.pendingBgTilePassPerLineScrollSampleYOffsetPx;
             floats[14] = r.pendingBgTilePassUpperBandWrapHeightPx;
             floats[15] = r.pendingBgTilePassUpperBandWrapWidthTiles;
+            floats[16] = r.pendingBgShimmerWaterline;
             bools[0] = r.pendingSuppressUnderwaterPalette;
             bools[1] = r.pendingBgPerLineScroll;
             bools[2] = r.pendingFgUseUnderwater_low;
@@ -685,14 +710,22 @@ public final class LevelRenderer {
             switch (kind) {
                 case BG_RENDER -> {
                     setScroll0(r.pendingBgHScrollData);
-                    setShort0(r.pendingBgVScrollData);
-                    setShort1(r.pendingBgVScrollColumnData);
+                    if (r.pendingBgProjectionPeriod == 0) {
+                        setShort0(r.pendingBgVScrollData);
+                        setShort1(r.pendingBgVScrollColumnData);
+                    }
                 }
                 case FG_LOW, FG_HIGH, REVERSED_REAR_HIGH, REVERSED_REAR_ALL, HIGH_FBO -> {
                     setScroll0(r.presentationHScroll());
                     setShort0(r.presentationForegroundColumns());
                 }
-                case BG_TILE -> setScroll0(r.pendingBgTilePassHScrollData);
+                case BG_TILE -> {
+                    setScroll0(r.pendingBgTilePassHScrollData);
+                    if (r.pendingBgProjectionPeriod > 0) {
+                        setShort0(r.pendingBgVScrollData);
+                        setShort1(r.pendingBgVScrollColumnData);
+                    }
+                }
                 default -> { }
             }
         }
@@ -724,6 +757,8 @@ public final class LevelRenderer {
             r.pendingBgTilePassRingBaseXTiles = ints[19];
             r.pendingBgTilePassRingBaseYTiles = ints[20];
             r.pendingBgTilePassContentGeneration = ints[21];
+            r.pendingBgProjectionPeriod = ints[22];
+            r.pendingBgProjectionHeight = ints[23];
             r.pendingWaterlineScreenY = floats[0];
             r.pendingFgWorldOffsetX_low = floats[1];
             r.pendingFgWorldOffsetY_low = floats[2];
@@ -740,6 +775,7 @@ public final class LevelRenderer {
             r.pendingBgTilePassPerLineScrollSampleYOffsetPx = floats[13];
             r.pendingBgTilePassUpperBandWrapHeightPx = floats[14];
             r.pendingBgTilePassUpperBandWrapWidthTiles = floats[15];
+            r.pendingBgShimmerWaterline = floats[16];
             r.pendingSuppressUnderwaterPalette = bools[0];
             r.pendingBgPerLineScroll = bools[1];
             r.pendingFgUseUnderwater_low = bools[2];
@@ -768,7 +804,11 @@ public final class LevelRenderer {
                     r.pendingFgHScrollView = scroll0Present ? scroll0View : null;
                     r.pendingFgDefaultVScrollView = short0Present ? short0View : null;
                 }
-                case BG_TILE -> r.pendingBgTilePassHScrollView = scroll0Present ? scroll0View : null;
+                case BG_TILE -> {
+                    r.pendingBgTilePassHScrollView = scroll0Present ? scroll0View : null;
+                    r.pendingBgVScrollView = short0Present ? short0View : null;
+                    r.pendingBgVScrollColumnView = short1Present ? short1View : null;
+                }
                 default -> { }
             }
         }
@@ -1994,11 +2034,19 @@ public final class LevelRenderer {
         if (!retainedBackground && !perLineScrollActive && bgPeriodWidthPixels > bgPeriodCap) {
             bgPeriodWidthPixels = bgPeriodCap;
         }
-        // The compositor uses this width as its modulo. A wider display must
-        // repeat the plane, not enlarge its period (e.g. 512 -> 528 creates a
-        // duplicate 16px strip followed by a seam). Per-line tile-pass paths
-        // already select the viewport width above because they need no H wrap.
-        int renderWidth = bgPeriodWidthPixels;
+        pendingBgColumns = cinematicFullScroll != null ? currentScrollPresentation.backgroundColumnsRemap()
+                : lm.zoneFeatureProvider instanceof com.openggf.game.internal.BackgroundColumnRemap owner
+                        ? owner.backgroundColumns() : null;
+        // The tile shader can resolve the compositor's source coordinates while
+        // drawing only visible pixels. Retain the period and world anchor so
+        // long-running cloud scroll and widescreen repeats use the same seams.
+        boolean projectToScreen = !perLineScrollActive && !retainedBackground
+                && nativeCompetitionScroll == null && cinematicBackground == null && !cinematicDraw
+                && pendingBgColumns == null
+                && bgPeriodWidthPixels > lm.cachedScreenWidth;
+        pendingBgProjectionPeriod = projectToScreen ? bgPeriodWidthPixels : 0;
+        pendingBgProjectionHeight = lm.cachedScreenHeight;
+        int renderWidth = projectToScreen ? lm.cachedScreenWidth : bgPeriodWidthPixels;
         // Add CHUNK_HEIGHT (16px) to cover VScroll range
         // This prevents bottom clipping when VScroll > 0 (max VScroll = 15, max gameY = 223, max fboY = 238 < 272)
         int renderHeight = Math.max(256, lm.cachedScreenHeight) + LevelConstants.CHUNK_HEIGHT;
@@ -2043,8 +2091,14 @@ public final class LevelRenderer {
                         ? 0 : backgroundTiles.getBackgroundTilemapSourceY());
         float fboWaterlineY = (float) ((waterLevelWorldY - presentationCameraY()) + vOffset);
 
-        // Compute screen-space waterline for BG parallax shimmer
-        float bgWaterlineScreenY = (float) (waterLevelWorldY - presentationCameraY());
+        // Capture the source projection and screen-space shimmer with the tile
+        // command so deferred draws cannot sample a later frame's scroll state.
+        pendingBgShimmerWaterline = (float) (waterLevelWorldY - presentationCameraY());
+        pendingBgShaderScrollMidpoint = shaderScrollMidpoint;
+        pendingBgShaderExtraBuffer = shaderExtraBuffer;
+        pendingBgVOffset = vOffset;
+        pendingBgVScrollData = vScrollData;
+        pendingBgVScrollColumnData = vScrollColumnData;
 
         if (cinematicBackground == null) lm.ensureBackgroundTilemapData(bgCameraX);
         pendingBgTilePassRenderWidth = renderWidth;
@@ -2072,27 +2126,9 @@ public final class LevelRenderer {
         pendingBgTilePassContentGeneration = bgRenderState.contentGeneration();
         lm.graphicsManager.registerCommand(frameCommandPool.obtain(this, FrameCommand.Kind.BG_TILE));
 
-        // 5. Set shimmer state on BG renderer for parallax compositing pass
-        bgRenderer.setShimmerState(lm.frameCounter, currentShimmerStyle, bgWaterlineScreenY);
-
-        // 6. Render the FBO with Parallax Shader
+        // Both color and priority-mask passes sample the completed BG image.
         if (lm.graphicsManager.getCombinedPaletteTextureId() != null) {
-            // Calculate vertical scroll offset (sub-chunk) for shader
-            // The FBO is rendered aligned to 16-pixel chunk boundaries
-            // The shader needs to shift the view by the remaining offset
-            int shaderVOffset = actualBgScrollY % LevelConstants.CHUNK_HEIGHT;
-            if (shaderVOffset < 0)
-                shaderVOffset += LevelConstants.CHUNK_HEIGHT; // Handle negative modulo
-
-            pendingBgColumns = cinematicFullScroll != null ? currentScrollPresentation.backgroundColumnsRemap()
-                    : lm.zoneFeatureProvider instanceof com.openggf.game.internal.BackgroundColumnRemap owner
-                            ? owner.backgroundColumns() : null;
             pendingBgHScrollData = hScrollData;
-            pendingBgVScrollData = vScrollData;
-            pendingBgVScrollColumnData = vScrollColumnData;
-            pendingBgShaderScrollMidpoint = shaderScrollMidpoint;
-            pendingBgShaderExtraBuffer = shaderExtraBuffer;
-            pendingBgVOffset = shaderVOffset;
             pendingBgPerLineScroll = perLineScrollActive;
             lm.graphicsManager.registerCommand(frameCommandPool.obtain(this, FrameCommand.Kind.BG_RENDER));
         }

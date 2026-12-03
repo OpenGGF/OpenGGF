@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.physics.ObjectTerrainUtils;
@@ -13,9 +14,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.MockedStatic;
 
+import static com.openggf.physics.BackgroundPlaneCollisionProvider.FOREGROUND_ONLY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 
 /**
@@ -82,14 +86,15 @@ class TestMhzMushroomParachuteSteering {
         MhzMushroomParachuteObjectInstance parachute = new MhzMushroomParachuteObjectInstance(
                 new ObjectSpawn(0x1500, 0x0500, MHZ_MUSHROOM_PARACHUTE, 0, 0, false, 0));
         TestablePlayableSprite player = playerAtGrabWindow(0x1500, 0x0525);
-        parachute.setServices(new TestObjectServices());
+        LevelManager level = mock(LevelManager.class);
+        parachute.setServices(new TestObjectServices().withLevelManager(level));
         parachute.update(0, player);
 
         try (MockedStatic<ObjectTerrainUtils> terrain = mockStatic(ObjectTerrainUtils.class)) {
-            terrain.when(() -> ObjectTerrainUtils.checkLeftWallDist(anyInt(), anyInt()))
+            terrain.when(() -> ObjectTerrainUtils.checkLeftWallDist(eq(level), eq(FOREGROUND_ONLY), eq(true), eq(0x14E2), anyInt()))
                     .thenReturn(TerrainCheckResult.noCollision());
-            terrain.when(() -> ObjectTerrainUtils.checkRightWallDist(anyInt(), anyInt()))
-                    .thenReturn(new TerrainCheckResult(-5, (byte) 0, 0));
+            terrain.when(() -> ObjectTerrainUtils.checkRightWallDist(eq(level), eq(FOREGROUND_ONLY), eq(true), eq(0x1522), anyInt()))
+                    .thenReturn(TerrainCheckResult.noCollision(), new TerrainCheckResult(-5, (byte) 0, 0));
 
             parachute.update(1, player);
         }
@@ -106,13 +111,14 @@ class TestMhzMushroomParachuteSteering {
         MhzMushroomParachuteObjectInstance parachute = new MhzMushroomParachuteObjectInstance(
                 new ObjectSpawn(0x1500, 0x0500, MHZ_MUSHROOM_PARACHUTE, 0, 0, false, 0));
         TestablePlayableSprite player = playerAtGrabWindow(0x1500, 0x0525);
-        parachute.setServices(new TestObjectServices());
+        LevelManager level = mock(LevelManager.class);
+        parachute.setServices(new TestObjectServices().withLevelManager(level));
         parachute.update(0, player);
 
         try (MockedStatic<ObjectTerrainUtils> terrain = mockStatic(ObjectTerrainUtils.class)) {
-            terrain.when(() -> ObjectTerrainUtils.checkLeftWallDist(anyInt(), anyInt()))
-                    .thenReturn(new TerrainCheckResult(-5, (byte) 0, 0));
-            terrain.when(() -> ObjectTerrainUtils.checkRightWallDist(anyInt(), anyInt()))
+            terrain.when(() -> ObjectTerrainUtils.checkLeftWallDist(eq(level), eq(FOREGROUND_ONLY), eq(true), eq(0x14E2), anyInt()))
+                    .thenReturn(new TerrainCheckResult(-5, (byte) 0, 0), TerrainCheckResult.noCollision());
+            terrain.when(() -> ObjectTerrainUtils.checkRightWallDist(eq(level), eq(FOREGROUND_ONLY), eq(true), eq(0x1527), anyInt()))
                     .thenReturn(TerrainCheckResult.noCollision());
 
             parachute.update(1, player);

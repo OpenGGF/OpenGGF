@@ -1,5 +1,6 @@
 package com.openggf.game;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.configuration.*;
 import com.openggf.control.InputHandler;
 import com.openggf.game.launch.LaunchProfileStore;
@@ -45,7 +46,7 @@ class TestCdHostedMenuRendering {
             try {
                 screen.initialize();
                 screen.setViewportWidth(320);
-                screen.setProjectionMatrix(new org.joml.Matrix4f().ortho2D(0, 320, 0, 224).get(new float[16]));
+                screen.setProjectionMatrix(OrthoMatrix.ortho2D(0, 320, 0, 224));
                 var input = new InputHandler();
                 for (int i = 0; i < 60; i++) screen.update(input);
                 assertEquals("scd", screen.getSelectedGameId());

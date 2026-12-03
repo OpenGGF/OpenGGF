@@ -4,6 +4,7 @@ import com.openggf.LevelFrameContext;
 import com.openggf.LevelFrameResult;
 import com.openggf.LevelFrameStep;
 import com.openggf.FrameAdmission;
+import com.openggf.GameLoop;
 import com.openggf.InputBindingFactory;
 import com.openggf.control.InputActionMasks;
 import com.openggf.control.InputHandler;
@@ -13,11 +14,13 @@ import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.RecordedInputSnapshots;
 import com.openggf.game.GameServices;
+import com.openggf.game.GameMode;
 import com.openggf.game.InLevelTitleCardCoordinator;
 import com.openggf.game.TitleCardProvider;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame;
 import com.openggf.game.resources.PlcLifecyclePhase;
+import com.openggf.level.LevelControllerPoll;
 import com.openggf.level.LevelManager;
 import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -26,6 +29,8 @@ import com.openggf.trace.replay.runs.TraceRunReplayWalker.DynamicArtSegmentWindo
 import com.openggf.trace.timing.TraceHardwareTimingBoundaryObserver;
 
 import java.io.IOException;
+import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * Deterministic per-frame gameplay drive shared by headless trace tests and the
@@ -47,6 +52,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
 
     private final AbstractPlayableSprite sprite;
     private final LevelManager levelManager;
+    private final Supplier<GameLoop> gameLoopOwner;
     private final InputHandler inputHandler = new InputHandler(InputBindingFactory.supplier(GameServices.configuration()));
 
     private int frameCounter = 0;
@@ -61,6 +67,8 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
     private boolean freshLevelLoadedThisIteration;
     private boolean freshLevelTransitionLoopObserved;
     private TraceHardwareTimingBoundaryObserver hardwareTimingReplayObserver;
+    private GameLoop bonusLoop;
+    private boolean recordedBonusVisit;
 
     /**
      * Wraps each canonical level-frame step. Defaults to the direct (unwrapped)
@@ -77,8 +85,14 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
     private int currentBk2Index;
 
     public RecordingFrameDriver(AbstractPlayableSprite sprite) {
+        this(sprite, null);
+    }
+
+    /** Supplies the caller's gameplay loop only if a recorded bonus visit needs it. */
+    public RecordingFrameDriver(AbstractPlayableSprite sprite, Supplier<GameLoop> gameLoopOwner) {
         this.sprite = sprite;
         this.levelManager = GameServices.level();
+        this.gameLoopOwner = gameLoopOwner;
     }
 
     public AbstractPlayableSprite getSprite() {
@@ -202,6 +216,9 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
                 inputHandler.update();
                 previousDriverSnapshot = snapshot;
             }
+            return lastFrameResult;
+        }
+        if (stepRecordedBonusFrame(snapshot, true, beforeGameplay)) {
             return lastFrameResult;
         }
         return gameplayMode.plcFrameLifecycle().runLogicalIteration(
@@ -344,6 +361,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
                         levelManager, this::applyPendingZoneActTransition);
                 lastFrameRanGameplay =
                         lastFrameResult == LevelFrameResult.GAMEPLAY_FRAME;
+                dispatchPendingBonusEntry();
                 // ROM: a retained Obj_LevelResults that mutates into
                 // Obj_TitleCard runs Obj_TitleCardInit and queues its KosM art
                 // within the same object pass that observed the cleared
@@ -371,6 +389,39 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
 
     public LevelFrameResult getLastFrameResult() {
         return lastFrameResult;
+    }
+
+    private void dispatchPendingBonusEntry() {
+        if (gameLoopOwner == null || bk2Movie == null
+                || levelManager.getTransitions().peekBonusStageRequest() == null) {
+            return;
+        }
+        // loc_2D4CA (sonic3k.asm:61959-61970) requests Level through the
+        // starpost child. The production session owns the ensuing fade and title.
+        if (bonusLoop == null) {
+            bonusLoop = Objects.requireNonNull(gameLoopOwner.get(), "Recorded bonus entry requires its owning GameLoop");
+        }
+        recordedBonusVisit = bonusLoop.dispatchPendingRecordedBonusEntry();
+    }
+
+    private boolean stepRecordedBonusFrame(
+            LogicalInputSnapshot input, boolean gameplayRow, Runnable beforeGameplay) {
+        if (!recordedBonusVisit) {
+            return false;
+        }
+        LevelFrameResult result = bonusLoop.stepRecordedBonusFrame(input, gameplayRow, beforeGameplay, stepWrapper);
+        if (result == null) {
+            // An interior lag row is still part of this visit.
+            recordedBonusVisit = bonusLoop.getCurrentGameMode() == GameMode.BONUS_STAGE;
+            return false;
+        }
+        if (result != LevelFrameResult.SETUP_ONLY) {
+            frameCounter++;
+        }
+        lastFrameResult = result;
+        lastFrameRanGameplay = result == LevelFrameResult.GAMEPLAY_FRAME;
+        previousDriverSnapshot = input;
+        return true;
     }
 
     public boolean didLastFrameRunGameplay() {
@@ -573,6 +624,10 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
                 bk2StartIndex > 0 ? movie.getFrame(bk2StartIndex - 1) : null;
     }
 
+    public Bk2Movie recordedMovie() {
+        return bk2Movie;
+    }
+
     public boolean hasBk2Movie() {
         return bk2Movie != null;
     }
@@ -595,7 +650,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
 
         LevelFrameResult result =
                 stepFrame(RecordedInputSnapshots.fromBk2(frameInput, previousInput), () -> {
-                    applyP1ActionPressEdge(currentBk2Index);
+                    applyLevelPollP1ActionPressEdge(currentBk2Index);
                     beforeGameplay.run();
                 }, true);
         if (result != LevelFrameResult.SETUP_ONLY) {
@@ -631,7 +686,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         LevelFrameResult result = stepFrame(
                 RecordedInputSnapshots.fromBk2(
                         driveInput, pollBaseline), () -> {
-                    applyP1ActionPressEdge(currentBk2Index - 1);
+                    applyLevelPollP1ActionPressEdge(currentBk2Index - 1);
                     beforeGameplay.run();
                 }, true);
         if (result != LevelFrameResult.SETUP_ONLY) {
@@ -640,6 +695,11 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         }
 
         return validationMask;
+    }
+
+    private void applyLevelPollP1ActionPressEdge(int bk2Index) {
+        // Fresh level assembly primes the pad before the first native poll.
+        if (!LevelControllerPoll.isPrimed(levelManager)) applyP1ActionPressEdge(bk2Index);
     }
 
     private void applyP1ActionPressEdge(int bk2Index) {
@@ -676,6 +736,15 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
     }
 
     public int skipFrameFromRecording() {
+        requireMovie();
+        if (recordedBonusVisit && currentBk2Index < bk2Movie.getFrameCount()) {
+            Bk2FrameInput input = bk2Movie.getFrame(currentBk2Index);
+            if (stepRecordedBonusFrame(
+                    RecordedInputSnapshots.fromBk2(input, lastPolledBk2Input()), false, () -> { })) {
+                currentBk2Index++;
+                return inputMask(input);
+            }
+        }
         var gameplayMode = SessionManager.getCurrentGameplayMode();
         return gameplayMode.plcFrameLifecycle().runLogicalIteration(
                 gameplayMode.getFadeManager()::update,
@@ -777,6 +846,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
                 levelManager,
                 this::startPendingInLevelTitleCardIfRequested,
                 this::applyInLevelTitleCardControlLock);
+        dispatchPendingBonusEntry();
         return mask;
     }
 

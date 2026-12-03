@@ -87,6 +87,7 @@ public class TestPachinkoMagnetOrbObjectInstance {
         // bits 0-1 only; the release has no Ctrl_1_locked write either.
         verify(main, never()).setControlLocked(anyBoolean());
         verify(main).setRolling(true);
+        verify(main, never()).setPinballMode(true);
         // ROM loc_4A4F6 (sonic3k.asm:97075-97088) sets y_radius/x_radius and the
         // Status_Roll bit with NO y_pos write, so the release must preserve the player's
         // centre rather than apply Sonic_Roll's feet-planted getRollHeightAdjustment shift.

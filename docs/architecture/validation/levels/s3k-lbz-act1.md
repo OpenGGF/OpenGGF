@@ -8,6 +8,7 @@ Knuckles that appears in it is the NPC cutscene, not a playable Knuckles.
 | Obligation | Evidence | Remaining scope |
 |---|---|---|
 | ICZ2 → LBZ1 fresh entry | `TestS3kLbz1GroundLaunchIntroHeadless#icz2FreshTransitionLaunchesSonicOutOfSnow`: real fade/load/title handoff, emergence above `$05C0`, input/object-control release and controller retirement. Existing direct-entry tests retain 30-frame timing. | Sonic alone, native viewport, donor off; broader rosters/viewports, checkpoint and transition rewind remain open. |
+| Solo startup dispatch | `TestS3kLbz1GroundLaunchIntroHeadless#freshSoloSetupArmsGroundLaunchBeforeOrdinaryPlayerMovement` follows the initial sprite walk and the first 30 ordinary ticks for Knuckles and Tails. It checks the held position and mapping, then the ROM launch velocity and the change from `$03` to `$01` control. | Independent fresh entries at native width. Later replay frontiers and the ICZ transition remain separate checks. |
 | Cup side contact (P1 and CPU) | `TestLbzCupElevatorSolidDispatch`: real dispatch stops an airborne rolling player at the cup edge, then repeats after restore. | Other character geometry and donors |
 | Cup capture/hold control and animation bit | `TestLbzCupElevatorInstance` (native P1/P2, extension, rewind) and `TestS3kLbz1KnucklesSequenceHeadless` | Full-route rewind and load/death boundaries |
 | Rolling drum deletion | `TestLbzRollingDrumDeletion`: real capture and range unload, dead/extension cleanup, rewind | — |
@@ -17,6 +18,7 @@ Knuckles that appears in it is the NPC cutscene, not a playable Knuckles.
 | Carried results → title | `TestS3kMgzLbzCarriedResultsTitleOwnership`: twelve real children through carry, rewind, publication, control release and title init; 58/59-ring tally oracle | MGZ ring difference that starts at row 9260 |
 | Retained title counter reset | `TestSonic3kTitleCardKosQueue#retainedResetWaitsForArtAndLastChildMovementAndRestoresThatGate` | Full native `Obj_TitleCardWait2` presentation timing |
 | Act 1→2 camera hold and size workers | `TestS3kLbz1MinibossAndTransitionHeadless#eventsFg5ReloadsLbz2WithRomWorldOffsetAndAdjustedLayout`, `TestSonic3kLbzRewindRoundTrip` | — |
+| Knuckles upper camera limit | `TestS3kCharacterEvents` | ROM-backed window edges, Sonic and Tails controls, and the actual Knuckles miniboss replacing the earlier current bound with $7B6. Full spring traversal and broader configurations remain open. |
 | Ribot initialization and child graph | `TestRibotBadnikInstance` and `TestSonic3kLbzRewindRoundTrip`: initialization returns before orbit, non-four gravity retained, visual children restored | Other character geometry, route/load/death boundaries and presentation |
 | Recorded Sonic+Tails route | `TestS3kLbzZoneSliceTraceReplay`, 46,075 rows | Red: 1,665 errors, first row 30582 `tails_y` native `$013D`, engine `$012C`. Other widths, rosters and donors are open. |
 
@@ -142,3 +144,58 @@ rebuild witness, and focused rewind/consumer verification. This local obligation
 does not certify additional viewport, donor, roster or full-route coverage.
 The smoke correction also witnesses the directed initial-process-sprites scroll
 load before ScreenInit, native/tall immutable sampling, and restore-failure propagation.
+
+## Super transformation release — 2026-12-01
+
+`TestSonic3kTransformationPalettePhase` loads LBZ1, starts Sonic's transform
+after the palette pass, and checks that control stays locked through 25
+gameplay passes. The 26th palette pass releases control before player
+dispatch. The complete-emerald Sonic and Tails segment also matches the
+smashing-pillar contact window through row 2174. The existing viewport,
+donor, roster and full-route obligations remain open. See the
+[replay results](../../../status/trace-frontier-log.md#2026-12-01--l11-launch-base-super-palette-release).
+
+## Trigger bridge retained visibility (2026-12-02)
+
+`TestLbzTriggerBridgeInstance#retainedInvisibleBridgeOmitsSolidPassAndKeepsTheRider`
+publishes the retained render bit and checks real solid dispatch for a
+continued rider. `loc_25FFE` (sonic3k.asm:51743-51761) calls
+`SolidObjectFull2` only with the retained bit set. A hidden pass keeps
+the rider latched, and a subsequent visible pass checks the collision
+width again. The Sonic+Tails segment observes the offscreen secondary
+rider.
+
+## Super ring clock during cup ejection (2026-12-02)
+
+`TestSonic3kSuperStateRewind#ordinarySuperRingClockWaitsThroughTheHurtLandingPass`
+checks that an active Super form retains its ring counter during a hurt
+dispatch. `loc_122BE` (sonic3k.asm:24479-24506) omits ordinary powered
+control, including when that pass lands. The live Sonic+Tails segment
+covers the cup's ejection and the ring count before normal control resumes.
+
+## Speed shoes during Super (2026-12-02)
+
+`TestNativePlayerSpeedWords#s3kShoesReplaceThePoweredBankAndSurvivePlayerRewind`
+checks the shoe award, expiry and player restoration. The Sonic+Tails
+segment checks the native monitor award and the resulting Tails flight
+step. The ordinary S3K roster uses the native speed words while the
+monitor, water transitions and shoe expiry own their writes.
+
+## Orbinaut setup and rolling-drum handoff (2026-12-02)
+
+`TestOrbinautBadnikInstance#placeholderVisibilityCompletesRestoreBeforeAllocatingChildren`
+checks that an Orbinaut below the viewport holds no orb slots while it
+waits for its placeholder to be drawn. `loc_85B02` (sonic3k.asm:180391-180393)
+restores the body operation. The following `loc_8C64E`
+(sonic3k.asm:191737-191741) allocates the children before the first
+movement. The Sonic+Tails segment exercises the resulting slot order
+when Sonic rolls from one drum onto the next. The act-spanning slice
+retains its existing green comparison.
+
+## Tube elevator release seat (2026-12-02)
+
+`TestLbzTubeElevatorInstance#releaseDispatchKeepsNativeSeatWhenSolidEstablishesOrdinaryStanding`
+checks the frame that releases a captured rider in the object loop.
+`loc_2A1B6` (sonic3k.asm:58304-58318) publishes the rider's height after
+the elevator's solid call. The Sonic+Tails segment exercises the release
+beside an invisible block and the resulting position history used by Tails.

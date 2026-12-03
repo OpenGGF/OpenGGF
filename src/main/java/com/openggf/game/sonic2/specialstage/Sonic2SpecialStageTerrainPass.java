@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.specialstage;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.graphics.GLCommandable;
 import com.openggf.graphics.GraphicsManager;
@@ -15,7 +16,6 @@ import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.graphics.WaterShaderProgram;
 import com.openggf.level.Palette;
 import org.lwjgl.opengl.GL;
-import org.joml.Matrix4f;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
@@ -494,8 +494,7 @@ final class Sonic2SpecialStageTerrainPass {
     }
 
     private static RenderProjection projection(int width) {
-        float[] matrix = new Matrix4f().ortho2D(0, width, 0, SpecialStageViewport.NATIVE_HEIGHT)
-                .get(new float[16]);
+        float[] matrix = OrthoMatrix.ortho2D(0, width, 0, SpecialStageViewport.NATIVE_HEIGHT);
         return new RenderProjection() {
             @Override public float[] getProjectionMatrixBuffer() { return matrix; }
             @Override public boolean isFBOProjectionActive() { return true; }

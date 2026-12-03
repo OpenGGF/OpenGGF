@@ -77,13 +77,15 @@ class TestNativeDormantMarginRendering {
 
             moveLoaderCamera(manager, marginCameraX);
             assertTrue(manager.population().placed.isEmpty(), "both objects unloaded by native lifetime checks");
-            assertEquals(2, layer.lastStateCount());
-            for (int i = 0; i < spawns.size(); i++) {
-                var spawn = spawns.get(i);
-                var pose = layer.poses().stream().filter(candidate -> candidate.spawn().equals(spawn))
-                        .findFirst().orElseThrow();
-                assertSame(live.get(i), layer.frameFor(pose).instance(), "uses the unloaded object's last state");
-            }
+            assertEquals(1, layer.lastStateCount(), "only the bridge keeps its unloaded instance");
+            var bridgePose = layer.poses().stream().filter(pose -> pose.spawn().equals(bridge))
+                    .findFirst().orElseThrow();
+            assertSame(live.get(0), layer.frameFor(bridgePose).instance(), "uses the unloaded bridge's last state");
+            var ringPose = layer.poses().stream().filter(pose -> pose.spawn().equals(ring))
+                    .findFirst().orElseThrow();
+            var dormantRing = layer.frameFor(ringPose).instance();
+            assertInstanceOf(DormantObjectFormation.class, dormantRing);
+            assertNotSame(live.get(1), dormantRing, "the ring renders from its layout formation after unload");
             assertMarginPixels(session, side + " after unload", spawns);
         }
     }

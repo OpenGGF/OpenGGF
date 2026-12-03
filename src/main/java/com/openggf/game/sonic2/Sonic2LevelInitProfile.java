@@ -5,9 +5,11 @@ import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 import com.openggf.game.AbstractLevelInitProfile;
 import com.openggf.game.InitStep;
 import com.openggf.game.LevelLoadContext;
+import com.openggf.game.LevelLoadRuntimeAccess;
 import com.openggf.game.GameServices;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.sonic2.resources.Sonic2PlcService;
+import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.resources.Sonic2RuntimePlcPublisher;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.timing.Sonic2LevelMusicScheduler;
@@ -16,6 +18,7 @@ import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.resources.SkippedPresentationPlcLifecycle;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.data.Rom;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 
 import java.util.List;
 import java.io.IOException;
@@ -123,8 +126,18 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
                     }
                 }));
         if (ctx.isIncludePostLoadAssembly()) {
+            if (!isPreviewCapture(ctx)) {
+                steps.add(initialPlcIndex + 2, new InitStep("AssembleNativeSidekickRoster",
+                        "S2 Level_ClrRam / InitPlayers: resolve fixed player slots before art",
+                        () -> assembleNativeSidekickRoster(ctx)));
+            }
             for (InitStep step : postLoadAssemblySteps(ctx)) {
                 steps.add(step);
+                if (!isPreviewCapture(ctx) && step.name().equals("InitCamera")) {
+                    steps.add(new InitStep("ResetSkyChaseScroll",
+                            "S2 LevelSizeLoad / InitCam_SCZ: clear Sky Chase scroll state",
+                            () -> resetSkyChaseScroll(ctx)));
+                }
                 if (!isPreviewCapture(ctx) && step.name().equals("SpawnSidekick")) {
                     steps.add(new InitStep("InitNativePlayerSpeedWords",
                             "S2 coalesced participant assembly: Obj01_Init / Obj02_Init",
@@ -133,6 +146,29 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements 
             }
         }
         return List.copyOf(steps);
+    }
+
+    private void assembleNativeSidekickRoster(LevelLoadContext ctx) {
+        var world = LevelLoadRuntimeAccess.requireWorld(ctx);
+        var sprites = LevelLoadRuntimeAccess.requireSprites(ctx);
+        // Level_ClrRam (s2.asm:4806-4809) clears both player slots. InitPlayers
+        // (s2.asm:5177-5196) leaves the second slot and its dust empty in
+        // Sky Chase, Wing Fortress and Death Egg while keeping the selected team.
+        if (world.getGameModule().isSidekickSuppressedForZone(world.getCurrentZone())) {
+            sprites.removeTemporarySidekicks();
+            SpriteManagerInternalAccess.retireAllSidekicksForRewind(sprites);
+        } else {
+            SpriteManagerInternalAccess.restoreRetiredSidekicksForReturn(sprites);
+        }
+    }
+
+    private void resetSkyChaseScroll(LevelLoadContext ctx) {
+        if (ctx.getLevel().getZoneIndex() == Sonic2ZoneConstants.ROM_ZONE_SCZ) {
+            // LevelSizeLoad (s2.asm:14665-14688) clears Dynamic_Resize_Routine,
+            // and InitCam_SCZ (s2.asm:15090-15093) zeros the background words.
+            // A death reload can keep the same zone/act key in the scroll owner.
+            GameServices.parallax().resetZoneState();
+        }
     }
 
     private void initializeParticipantSpeedWords(LevelLoadContext ctx) {

@@ -520,7 +520,7 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
         }
         level.publishGraphics(GameServices.graphics());
         int[] zoneAct = zoneAndActOf(prepared.levelIndex());
-        if (prepared.transitionInputs() == null && !level.hasPreparedLevelArt()) {
+        if (prepared.transitionInputs() == null && prepared.reloadInputs() == null && !level.hasPreparedLevelArt()) {
             level.attachPreparedLevelArt(Sonic3kObjectArtProvider.buildLevelArtSheets(
                     level, zoneAct[0], zoneAct[1], RomByteReader.fromRom(rom)));
         }
@@ -934,6 +934,9 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
                 new Sonic3kLevel.TerrainArtSources(primaryArtAddr, secondaryArtAddr),
                 inputs.frontendPatterns() == null ? new byte[0] : inputs.frontendPatterns().packed(),
                 inputs.residentBlocks(), residentChunks, terrainBuild);
+        if (customResources == null && resourceZone == Sonic3kZoneIds.ZONE_MGZ && resourceAct == 1) {
+            level.useNativeBackgroundLayoutWorkspace();
+        }
         validateCustomBounds(level, customResources);
         return level;
     }

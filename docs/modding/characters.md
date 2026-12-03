@@ -200,7 +200,7 @@ ggfmod convert art --playable --image src/main/mod/runner.png --sheet src/main/m
 ```
 
 The current converter generates trivial full-frame DPLC runs and reports their bank
-cost. Treat that warning as a VRAM budget: the engine reserves separate virtual
+cost. Treat that figure as a VRAM budget: the engine reserves separate virtual
 pattern banks for mains, sidekicks, and duplicate character kinds, and rejects a
 capacity overflow before installing art. Materialize the validated file with
 `PlayableSheetMaterializer.read(...)`, then supply its `art()` and `palette()` from

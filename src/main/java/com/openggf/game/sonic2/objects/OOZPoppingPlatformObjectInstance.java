@@ -536,6 +536,14 @@ public class OOZPoppingPlatformObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean groundedSquashEdgeSideContactSetsPush() {
+        // SolidObject_Squash (s2.asm:35561-35569) branches to LeftRight near
+        // the edge. SolidObject_AtEdge (s2.asm:35433-35444) sets the push bit
+        // even when the player's horizontal velocity already points away.
+        return true;
+    }
+
+    @Override
     public boolean allowsObjectControlledSolidContacts() {
         // Obj33 writes obj_control(a1)=1 while the player rides the rising lid
         // (s2.asm:49809/49837/49843), then still calls SolidObject from Obj33_Main.

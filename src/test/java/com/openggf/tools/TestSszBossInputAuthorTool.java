@@ -18,11 +18,12 @@ class TestSszBossInputAuthorTool {
     @Test
     @RequiresRom(SonicGame.SONIC_3K)
     void authoredFatalHitReplaysFromColdWithIdenticalObservedState(@TempDir Path output) throws Exception {
-        Path input = Path.of("src/test/resources/routes/s3k/ssz1-tails-solo-cold-complete-320.route.json");
+        Path input = Path.of("src/test/resources/routes/s3k/ssz1-tails-ghz-author-320.route.json");
         Path rom = RomTestUtils.ensureSonic3kRomAvailable().toPath();
-        var settings = new GameplayCaptureSession.Settings(320, "tails", "", "off", null, null, null);
-        // 4829: two GHZ hits remain. The 2026-10-15 cold movie's rows, repaired by one edited row
-        // (1495) after the cutscene-bridge walk-off, reproduce its run exactly from row 1962 on.
+        var settings = new GameplayCaptureSession.Settings(320, "tails", "", "off",
+                null, null, null, null, false, false, 4348, null);
+        // Stock solo Tails level select starts at V_int_run_count 4348.
+        // This native-qualified prefix leaves four GHZ hits at row 4829.
         var result = SszBossInputAuthorTool.run(rom, settings, input, 4829,
                 SszBossInputAuthorTool.Encounter.GHZ, output, 240);
         assertEquals(SszBossInputAuthorTool.Stop.DEFEATED, result.stop());

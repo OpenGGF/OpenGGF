@@ -11,8 +11,11 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.S3kZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -22,6 +25,8 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 
 /**
@@ -51,7 +56,6 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
     private static final int RENDER_HEIGHT_PIXELS = 0x40;
     private static final int FIRST_SWING_Y_VELOCITY = 0x80;
     private static final int FIRST_SWING_ACCELERATION = 0x10;
-    private static final int LEVEL_MUSIC_FADE_TIME = 2 * 60;
     private static final int CHOPPING_CALLBACK_COMMAND = 0xF4;
     // loc_845E4: re-point the script base by a signed relative offset, then fall through to $FC.
     private static final int SCRIPT_JUMP_COMMAND = 0xF8;
@@ -162,6 +166,7 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
     // origin (0), but the $F8 command re-points it, and that re-point persists across calls
     // until the next Set_Raw_Animation-equivalent reset (a fresh script switch).
     private int scriptBase;
+    private boolean defeatDispatchPending;
     private boolean defeatHandoffQueued;
     private static final int[] DAMAGE_FLASH_INDICES = {7, 11, 13, 14};
     private static final int[] DAMAGE_FLASH_NORMAL = {0x224, 0x222, 0xA64, 0x642};
@@ -187,6 +192,7 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         animFrameTimer = 0;
         scriptBase = 0;
         paletteLoaded = false;
+        defeatDispatchPending = false;
         defeatHandoffQueued = false;
         setCustomFlag(SCRATCH_2E, INIT_TIMER);
         setCustomFlag(SCRATCH_42, 5);
@@ -195,13 +201,22 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
 
     @Override
     protected void updateBossLogic(int vIntRunCount, PlayableEntity player) {
-        if (state.defeated) {
+        if (state.defeated && !defeatDispatchPending) {
             updateDefeatHandoff();
             return;
         }
-        if (applyPendingCameraInit()) {
-            return;
+        boolean appliedCameraInit = applyPendingCameraInit();
+        if (!appliedCameraInit) {
+            updateEncounterRoutine();
         }
+        if (defeatDispatchPending) {
+            installDefeatWait();
+        } else if (!appliedCameraInit) {
+            updateDamageFlash();
+        }
+    }
+
+    private void updateEncounterRoutine() {
         if (state.routine == ROUTINE_WAIT_AND_FALL) {
             updateWaitAndFall();
         } else if (state.routine == ROUTINE_FIRST_SWING) {
@@ -249,7 +264,6 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         } else if (state.routine == ROUTINE_FINAL_ESCAPE_RETURN_WAIT) {
             updateFinalEscapeReturnWait();
         }
-        updateDamageFlash();
     }
 
     @Override
@@ -329,16 +343,7 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         // still a retained boss-frame and the callback runs on the 64th
         // decrement (sonic3k.asm:156778-156806,179747-179765,180910-180917).
         setCustomFlag(SCRATCH_2E, 0x3F);
-        defeatHandoffQueued = false;
-        // loc_75DCC allocates an independent CreateBossExp10 controller.
-        // Its 31 bursts continue beyond this body's 64-update fade waiter.
-        if (tryServices() != null) {
-            spawnChild(() -> new MhzMinibossExplosionController(state.x, state.y));
-        }
-        ObjectServices svc = tryServices();
-        if (svc != null && svc.levelGamestate() != null) {
-            svc.levelGamestate().pauseTimer();
-        }
+        defeatDispatchPending = true;
     }
 
     @Override
@@ -422,7 +427,8 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         // (Obj_Song_Fade_Transition, :180414) before swapping to the boss track.
         // Playing it instantly gave the miniboss music no time to fade in.
         spawnFreeChild(() -> SongFadeTransitionInstance.transitionTo(Sonic3kMusic.MINIBOSS_S3.id));
-        // loc_75220 loads PLC_MHZMiniboss_Explosion (ArtTile_BossExplosion2).
+        queueMinibossArt(svc);
+        // loc_7529E loads PLC_MHZMiniboss_Explosion (ArtTile_BossExplosion2).
         // Use the existing ROM-backed shared sheet path, also used by MHZ2.
         if (svc.renderManager() != null
                 && svc.renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider artProvider) {
@@ -432,6 +438,27 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         state.routine = ROUTINE_WAIT_AND_FALL;
         cameraInitPending = false;
         return true;
+    }
+
+    private void queueMinibossArt(ObjectServices services) {
+        // loc_7529E (sonic3k.asm:155730-155738) submits body then log
+        // before loading the explosion PLC and palette. The global FIFO
+        // owns DMA and retirement independently of the boss slot.
+        try {
+            queueMinibossModule(services, Sonic3kConstants.ART_KOSM_MHZ_MINIBOSS_ADDR,
+                    Sonic3kConstants.ARTTILE_MHZ_MINIBOSS);
+            queueMinibossModule(services, Sonic3kConstants.ART_KOSM_MHZ_MINIBOSS_LOG_ADDR,
+                    Sonic3kConstants.ARTTILE_MHZ_MINIBOSS_LOG);
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Unable to submit MHZ miniboss art", failure);
+        }
+    }
+
+    private static void queueMinibossModule(ObjectServices services, int source, int tile) throws IOException {
+        if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services, source, tile * 32)) {
+            throw new IllegalStateException("MHZ miniboss module FIFO rejected ROM source $"
+                    + Integer.toHexString(source));
+        }
     }
 
     /**
@@ -550,16 +577,16 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         ObjectServices svc = tryServices();
         if (svc != null && svc.camera() != null) {
             // Publishing the target and installing its native worker are one
-            // operation; prevent Camera's ordinary two-pixel boundary easing
-            // from racing the lower-slot Obj_IncLevEndXGradual allocation.
+            // operation; the allocated worker owns boundary easing even if
+            // its slot was already visited this frame.
             svc.camera().claimCustomMaxXBoundaryEasing();
             svc.camera().setMaxXTarget((short) 0x6000);
-            // loc_75356 uses AllocateObject (not AllocateObjectAfterCurrent)
-            // for loc_75E1A after publishing the $6000 target.
+            // loc_75356 uses AllocateObject for loc_75E1A after publishing
+            // the $6000 target. The allocated slot determines its first dispatch.
             // That worker owns Camera_max_X_pos and advances it by $4000 in
             // 16.16 fixed point until Camera_stored_max_X_pos is reached
             // (sonic3k.asm:155782-155790, 156823-156840).
-            spawnFreeChild(() -> new S3kIncLevelEndXGradualInstance(state.x, state.y, true));
+            spawnFreeChild(() -> new S3kIncLevelEndXGradualInstance(state.x, state.y));
         }
     }
 
@@ -971,6 +998,15 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         }
     }
 
+    private void installDefeatWait() {
+        // loc_751E2 enters loc_75DCC after the current encounter routine,
+        // and installs Wait_FadeToLevelMusic without decrementing $2E
+        // (sonic3k.asm:155663-155675, 156797-156806).
+        defeatDispatchPending = false;
+        spawnChild(() -> new MhzMinibossExplosionController(state.x, state.y));
+        services().levelGamestate().pauseTimer();
+    }
+
     private void updateDefeatHandoff() {
         if (defeatHandoffQueued) {
             return;
@@ -983,25 +1019,22 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         }
 
         state.renderFlags &= ~0x80;
-        setCustomFlag(SCRATCH_2E, LEVEL_MUSIC_FADE_TIME - 1);
-        ObjectServices svc = tryServices();
-        if (svc != null) {
-            int levelMusicId = svc.getCurrentLevelMusicId();
-            if (levelMusicId > 0) {
-                spawnFreeChild(() -> SongFadeTransitionInstance.toLevelMusic(levelMusicId));
-            }
-            // Wait_FadeToLevelMusic replaces the boss owner with the shared
-            // EndSignControl chain. In this SST ordering the first signpost
-            // results-timer entry has already elapsed, and Obj_LevelResults
-            // mutates to Obj_TitleCard as soon as the final child retires; no
-            // carried-child render entries remain (sonic3k.asm:156778-156806,
-            // 176198-176238, 62708-62720).
-            spawnChild(() -> new S3kBossDefeatSignpostFlow(
-                    state.x, svc.currentAct(), S3kBossDefeatSignpostFlow.CleanupAction.NONE,
-                    0, 1, 0, 0, false, true, true));
+        ObjectServices svc = services();
+        int levelMusicId = svc.getCurrentLevelMusicId();
+        if (levelMusicId > 0) {
+            spawnFreeChild(() -> SongFadeTransitionInstance.toLevelMusic(levelMusicId));
         }
+        // loc_757BA tail-calls Obj_EndSignControl in the boss's own SST.
+        // Allocate the sign relative to that slot and install $77 now
+        // (sonic3k.asm:156156-156157, 179747-179765, 180464-180497).
+        int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
+        var flow = ObjectConstructionContext.construct(svc, () -> new S3kBossDefeatSignpostFlow(
+                state.x, svc.currentAct(), S3kBossDefeatSignpostFlow.CleanupAction.NONE,
+                0, 1, 0, 0, false, true, true));
+        ObjectLifetimeOps.addReplacementAtTransferredSlot(svc.objectManager(), flow, slot);
+        flow.beginNativeReplacement(slot);
         defeatHandoffQueued = true;
-        setDestroyed(true);
+        ObjectLifetimeOps.deleteNoRespawn(this);
     }
 
     private static int nativeCameraX(ObjectServices services) {

@@ -23,6 +23,8 @@ The initial native/default binding covers all three solo mains at 320; the finit
 | ENTRY / CAMERA: normal character start and current focus | `Sonic_Start_Locations` / `Knux_Start_Locations`; [`TestS3kMgz2EntryMatrix#normalEntryAppliesTheProductionPresetAndEveryDeclaredParticipantThenReplaysTwice`](../../../../src/test/java/com/openggf/tests/TestS3kMgz2EntryMatrix.java) | 140 supported products: actual host-ROM start table, all resolved production widths, typed admitted roster/ordered CPU leaders/current native P2 and camera focus, decoded current mappings and unchanged P1 lives. This is a fresh entry floor, not every intro/alternate-entry mechanism. |
 | REWIND: normal entry world | Complete registered-world capture/restore and 45 ordinary Right-input frames twice; all title-card pattern bytes compared by content | Qualified for all 140 finite products. Held Right is requalified by the 2026-10-17 input correction below; the 2026-10-14 runs held Down. No P1 death or hidden life loss is permitted. This does not certify later event/interaction/child lifetimes or cross-load history policy. |
 | EVENT / CAMERA / REWIND: quakes, chunk edits, collapse and BG rise | `TestSonic3kMgz2QuakeEvents`, `TestSonic3kMgz2ChunkEvents`, `TestSonic3kMgz2CollapseEvents`, `TestSonic3kMgz2BgRiseEvents`, `TestS3kMgz2BgRiseHeadless` | Explicit event/positioned contexts; natural trigger thresholds, full-world named spots and configuration products remain open. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
+| EVENT / REWIND: Upper and lower background lifts | `TestS3kCharacterEvents` | Both upper entrance checks are position-only. Tests cover all three characters, movement and completion, mid-lift rewind, and lower-route wall-grab suppression. Cold traversal and wider configurations remain open. |
+| PIXELS: Upper lift redraw | `TestGameplayCaptureSmoke#mgz2UpperLiftKeepsLowPrioritySpritesVisibleDuringRedraw` | Native-width negative Plane B scroll on entry and throughout the delayed redraw. `MGZ2_ClearBottomBG` (sonic3k.asm:107155-107162) redirects the bottom rows of the `Get_LevelAddrChunkRow` workspace (sonic3k.asm:103029-103042). Those rows supply native priority through the ordinary sprite mask. |
 | BOSS / LOAD: rescue, Knuckles boss, capsule/results and CNZ fade | `TestSonic3kMgz2EndBossEvents`, `TestMgzEndBossHandoffHeadless` | Late component fights and actual local handoff checks. The method named `eventSpawnedKnucklesBossCompletesRealFightCapsuleResultsAndAutoWalk` changes the config code after the shared Sonic fixture exists; it is a Knuckles event/boss context, not typed cold-Knuckles traversal. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
 | LIFE / LOAD: physical post, actual death/restart and incoming/outgoing worlds | Native checkpoint/death/reload owners and the edges listed above | All 140 supported preset/donor/main/roster products are qualified by `TestS3kMgz2EntryMatrix#actualDeathReloadPreservesTheSupportedProductAndReplaysEachIncomingWorldTwice`: two actual deaths/reloads, exactly one life lost per restart, new world owners, outgoing live-history retirement, restored current roster/camera and two complete-world 45-frame restore/replay cycles after each released destination. Physical post activation and incoming/outgoing route edges remain separate obligations. |
 | PRESENT: actual viewport, palette/scroll/plane and audio | Act-owned ROM art/AniPLC/AnPal/event and music/SFX owners | Decoded playable source is checked at entry. Scene pixels, native audiovisual timing and viewport-edge parity require their own bounded native/GPU evidence. |
@@ -221,3 +223,40 @@ and whole-manager malformed-payload rejection. The causal follow-up corrects
 end-boss waits and transition-object admission/first dispatch. All eleven replay
 JSON reports are exactly baseline-identical; 1792 focused/rewind/guard checks pass. The audit
 retains the inherited eight failing replay classes and wider coverage limits.
+
+## Passive top launcher contact (2026-12-01)
+
+`TestS3kMgzTopPlatformParityHeadless` exercises an earlier launcher's live
+write through a fresh landing and the next continued ride. The Sonic+Tails
+standalone comparison matches the launcher's five contact rows and first
+differs on Sonic's push bit at frame 19312. The continuous campaign still
+misses the end-boss arena after a later trigger-platform divergence.
+[Replay commands and residuals](../../../status/trace-frontier-log.md#2026-12-01--hydrocity-cutscene-exit-bounds-and-marble-garden-launcher-contact).
+
+## Switch reset at the seamless Act 2 reload (2026-12-02)
+
+`TestS3kMgzLbzCarriedResultsTitleOwnership` checks that switches survive
+preparation and are clear in the newly loaded act. The live Sonic+Tails
+campaign confirms the destination switch value and the trigger-platform
+position before contact. It completes MGZ and admits Carnival Night,
+with later MGZ comparator differences and the full route still open.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-02--marble-garden-clears-switches-at-the-act-2-reload).
+
+## Adjacent trigger-platform contact order (2026-12-02)
+
+`TestS3kMgzTriggerPlatformObject` runs both orders through live object
+dispatch. A side platform that runs first waits one pass to set pushing, and
+a side platform that runs after the other platform lands Sonic sets it on the
+landing pass. The Sonic+Tails standalone segment and the older zone slice
+exercise the two orders on their original movies. Other layout, team and
+viewport combinations retain the limits above.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-column-release-and-marble-garden-platform-order).
+
+## Collapse-carrier edge pose (2026-12-02)
+
+`TestSonic3kMgz2CollapseEvents` covers the shared edge-balance rule on the
+collapsing carrier and its existing delete threshold. The original
+Sonic+Tails standalone movie checks Wait on the carrier. Continuous
+campaign timing and the wider route, team and viewport obligations remain
+open.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-solid-contact-and-marble-garden-collapse-pose).

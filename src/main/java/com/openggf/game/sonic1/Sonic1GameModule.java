@@ -422,6 +422,8 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
             // PauseGame (_inc/PauseGame.asm:6-40) reads f_slomocheat, independent of the placement flag.
             return type.cast(campaignPauseControls);
         }
+        if (type == com.openggf.game.internal.StoredOrderObjectLayout.class)
+            return type.cast(com.openggf.game.internal.StoredOrderObjectLayout.ROM);
         if (type == LevelDebugPlacementProvider.class) return type.cast(levelDebugPlacement);
         if (type == TitleAttractDemo.class) return type.cast(attractProgram);
         if (type == com.openggf.game.internal.ProfileSuperHostRules.class)

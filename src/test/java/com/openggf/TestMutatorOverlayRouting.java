@@ -194,6 +194,12 @@ class TestMutatorOverlayRouting {
         assertEquals(nativeFrame,gameplay.getSpriteManager().getFrameCounter());
         overlay.held=true; loop.step(); assertEquals(1,overlay.accepted,"no stale command survives the acknowledgment");
     }
+    @Test void ordinaryPauseWithoutMutatorsHasNoMutatorPrompt() {
+        overlay.held = false;
+        loop.toggleUserPause();
+        assertTrue(loop.isUserPaused());
+        assertNull(GameLoopPauseInput.mutatorPausePrompt(GameMode.LEVEL, input));
+    }
     @Test void externalMovieStartDoesNotOpenConfiguration() {
         overlay.held=false;
         GameServices.playbackDebug().startSession(new Bk2Movie(Path.of("overlay-input.bk2"),"logkey",Map.of(),

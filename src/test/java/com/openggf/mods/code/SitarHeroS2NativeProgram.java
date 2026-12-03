@@ -58,11 +58,12 @@ final class SitarHeroS2NativeProgram {
         ArrayDeque<Integer> returns = new ArrayDeque<>();
         int[] loops = new int[8];
         int divider = data.getDividingTiming(), savedDuration = 0, note = 0x80, unit = 0;
-        boolean tie = false, noise = false, psgFrequencyValid = true;
+        boolean tie = false, noise = false;
+        boolean frequencyPlayable = kind.equals("PSG");
         // zGetNextNote / zDACUpdateTrack / zSetDuration: durations are bytes;
         // DAC ignores the melodic no-attack flag. Calls/loops retain SavedDuration.
-        // zInitMusicPlayback clears Freq to 0000. Only an explicit PSG rest
-        // installs FFFF; note fill silences without changing that saved word.
+        // zInitMusicPlayback clears Freq to 0000. An explicit rest stores 0000
+        // for FM and FFFF for PSG; note fill silences without changing that word.
         for (int commands = 0; commands < 1_000_000 && unit <= horizon; commands++) {
             firstVisit.putIfAbsent(pc, unit);
             int offset = pc;
@@ -71,18 +72,18 @@ final class SitarHeroS2NativeProgram {
                 boolean noteByte = value >= 0x80;
                 if (noteByte) {
                     note = value;
-                    if (kind.equals("PSG")) psgFrequencyValid = note != 0x80;
+                    frequencyPlayable = note != 0x80;
                     if (u8(data, pc) < 0x80) savedDuration = u8(data, pc++) * divider & 255;
                 } else savedDuration = value * divider & 255;
                 // zSetDuration scales a supplied byte once. zFinishTrackUpdate
                 // and the DAC note-without-duration branch reuse that saved byte
                 // even when E5 has changed TempoDivider in between.
                 int timeout = savedDuration == 0 ? 256 : savedDuration;
-                // zPSGDoNext clears rest on duration-only data, but its note-on
-                // guard tests FreqHigh bit 7 and restores rest for saved FFFF.
-                // FM's rest stores 0000 and has no equivalent frequency guard.
-                if ((note != 0x80 || !noteByte && !kind.equals("DAC"))
-                        && (!kind.equals("PSG") || psgFrequencyValid) && (!tie || kind.equals("DAC")))
+                // Duration-only data clears rest, then each note-on path restores
+                // it for its own sentinel: zPSGDoNoteOn tests FreqHigh bit 7
+                // (s2.sounddriver.asm:1202-1204) and zFMPrepareNote tests a zero
+                // word (s2.sounddriver.asm:1079-1086).
+                if (kind.equals("DAC") ? note != 0x80 : frequencyPlayable && !tie)
                     attacks.add(new Attack(unit, pc, note, noise)); // pointer after note+duration
                 unit += timeout;
                 tie = false;

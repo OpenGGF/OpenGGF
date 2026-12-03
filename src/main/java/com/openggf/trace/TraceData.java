@@ -193,8 +193,8 @@ public class TraceData {
     /**
      * Returns the ROM VBlank counter value that corresponds to trace frame 0.
      *
-     * <p>V5 rows record the ROM VBlank counter directly. Metadata-only loads
-     * retain their explicit BK2 offset because they have no physics row.
+     * <p>Returns the counter as stored in the V5 row, which can be the low word.
+     * Metadata-only loads retain their explicit BK2 offset because they have no physics row.
      */
     public int initialVblankCounter() {
         if (!frames.isEmpty()) {

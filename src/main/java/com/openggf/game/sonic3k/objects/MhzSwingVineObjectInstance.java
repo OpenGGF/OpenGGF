@@ -11,6 +11,8 @@ import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.Direction;
 import com.openggf.physics.TrigLookupTable;
@@ -89,6 +91,8 @@ public final class MhzSwingVineObjectInstance extends AbstractObjectInstance
     private int handleY;
     private int prevHandleX;
     private int prevHandleY;
+    private boolean childrenInitialized;
+    private boolean unloaded;
     private int priorityBucket = PRIORITY_BUCKET_LOW;
 
     public MhzSwingVineObjectInstance(ObjectSpawn spawn) {
@@ -115,16 +119,33 @@ public final class MhzSwingVineObjectInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        initializeChildren();
         boolean swingingRoutineAtEntry = rootState == RootState.SWINGING;
         updateRootState();
-        updateHandlePosition();
-        // Native root slot loc_226B0 writes Scroll_force_positions before the
-        // later handle child slot (loc_228CC) can process a jump release.
+        // loc_226B0 writes the camera force before the handle can release P1.
         requestForcedScrollWhileSwinging(swingingRoutineAtEntry);
+        if (!childrenInitialized) updateHandle(playerEntity);
+        updateDynamicSpawn(spawn.x(), spawn.y());
+    }
+
+    private void initializeChildren() {
+        if (childrenInitialized || getSlotIndex() < 0) return;
+        ObjectServices services = tryServices();
+        if (services == null || services.objectManager() == null) return;
+
+        childrenInitialized = true;
+        // Obj_MHZSwingVine allocates the segment and then the handle after the
+        // current slot (sonic3k.asm:47009-47048). loc_228CC owns the player
+        // checks when the handle dispatches (sonic3k.asm:47270-47295).
+        var segment = spawnChild(() -> new Segment(this));
+        if (segment.getSlotIndex() >= 0) spawnChild(() -> new Handle(this));
+    }
+
+    private void updateHandle(PlayableEntity playerEntity) {
+        updateHandlePosition();
         AbstractPlayableSprite player = playerEntity instanceof AbstractPlayableSprite playable ? playable : null;
         updatePlayer(p1, player);
         updatePlayer(p2, firstTrackedSidekick());
-        updateDynamicSpawn(spawn.x(), spawn.y());
     }
 
     /**
@@ -188,6 +209,7 @@ public final class MhzSwingVineObjectInstance extends AbstractObjectInstance
 
     @Override
     public void onUnload() {
+        unloaded = true;
         clearPlayerControl(p1);
         clearPlayerControl(p2);
     }
@@ -200,8 +222,70 @@ public final class MhzSwingVineObjectInstance extends AbstractObjectInstance
         }
 
         renderer.drawFrameIndex(0x23, spawn.x(), spawn.y(), false, false);
-        renderer.drawFrameIndex(swingSegmentFrame(), spawn.x(), spawn.y(), false, false);
-        renderer.drawFrameIndex(0x22, handleX, handleY, false, false);
+        if (!childrenInitialized) {
+            renderer.drawFrameIndex(swingSegmentFrame(), spawn.x(), spawn.y(), false, false);
+            renderer.drawFrameIndex(0x22, handleX, handleY, false, false);
+        }
+    }
+
+    private abstract static class VineChild extends AbstractObjectInstance
+            implements RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        final MhzSwingVineObjectInstance parent;
+
+        VineChild(MhzSwingVineObjectInstance parent, String name) {
+            super(parent.getSpawn(), name);
+            this.parent = parent;
+        }
+
+        @Override public int getPriorityBucket() { return parent.getPriorityBucket(); }
+        @Override public boolean isPersistent() { return true; }
+        @Override public boolean isDestroyed() {
+            return super.isDestroyed() || parent.unloaded || parent.isDestroyed();
+        }
+
+        void draw(int frame) {
+            var renderer = getRenderer(Sonic3kObjectArtKeys.MHZ_SWING_VINE);
+            if (renderer != null) renderer.drawFrameIndex(frame, getX(), getY(), false, false);
+        }
+    }
+
+    public static final class Segment extends VineChild {
+        Segment(MhzSwingVineObjectInstance parent) { super(parent, "MHZSwingVineSegment"); }
+
+        @Override
+        public Segment recreateForRewind(RewindRecreateContext context) {
+            var restoredParent = context.capturedParent(MhzSwingVineObjectInstance.class);
+            return restoredParent == null ? null : new Segment(restoredParent);
+        }
+
+
+        @Override public void update(int vIntRunCount, PlayableEntity player) { }
+
+        @Override public void appendRenderCommands(List<GLCommand> commands) {
+            draw(parent.swingSegmentFrame());
+        }
+    }
+
+    public static final class Handle extends VineChild {
+        Handle(MhzSwingVineObjectInstance parent) { super(parent, "MHZSwingVineHandle"); }
+
+        @Override
+        public Handle recreateForRewind(RewindRecreateContext context) {
+            var restoredParent = context.capturedParent(MhzSwingVineObjectInstance.class);
+            return restoredParent == null ? null : new Handle(restoredParent);
+        }
+
+
+        @Override public int getX() { return parent.handleX; }
+        @Override public int getY() { return parent.handleY; }
+
+        @Override public void update(int vIntRunCount, PlayableEntity player) {
+            if (!isDestroyed()) parent.updateHandle(player);
+        }
+
+        @Override public void appendRenderCommands(List<GLCommand> commands) {
+            draw(0x22);
+        }
     }
 
     @Override

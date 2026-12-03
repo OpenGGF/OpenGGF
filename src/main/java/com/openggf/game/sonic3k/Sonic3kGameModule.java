@@ -175,6 +175,8 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     private final Sonic3kGlobalAnimationState globalAnimationState =
             new Sonic3kGlobalAnimationState();
     private final Sonic3kLevelEventManager levelEventManager = new Sonic3kLevelEventManager();
+    private final com.openggf.game.internal.WallGrabSuppression wallGrabSuppression =
+            levelEventManager::isKnucklesBgRiseWallGrabSuppressed;
     private final Sonic3kTitleCardManager titleCardManager = new Sonic3kTitleCardManager();
     private final Sonic3kZoneRegistry zoneRegistry = new Sonic3kZoneRegistry();
     private final Sonic3kTitleScreenManager titleScreenProvider = new Sonic3kTitleScreenManager();
@@ -638,6 +640,11 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     private static final com.openggf.game.internal.GlideLandingDustPolicy GLIDE_LANDING_DUST =
             new com.openggf.game.internal.GlideLandingDustPolicy(false);
 
+    // Player_HitCeiling (sonic3k.asm:24211-24240) and loc_154C4
+    // (sonic3k.asm:29007-29036) divert leftward checks at a depth of $14 or greater.
+    private static final com.openggf.game.internal.LeftwardAirCeilingPolicy LEFTWARD_AIR_CEILING =
+            new com.openggf.game.internal.LeftwardAirCeilingPolicy(0x14);
+
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
@@ -645,16 +652,24 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             // Pause_Loop (sonic3k.asm:1572-1606) uses Slow_motion_flag and P1 Start.
             return type.cast(campaignPauseControls);
         }
+        if (type == com.openggf.game.internal.StoredOrderObjectLayout.class)
+            return type.cast(com.openggf.game.internal.StoredOrderObjectLayout.ROM);
+        if (type == com.openggf.game.internal.LeftwardAirCeilingPolicy.class)
+            return type.cast(LEFTWARD_AIR_CEILING);
         if (type == LevelDebugPlacementProvider.class && lockedOnDebugCatalogue) {
             return type.cast(levelDebugPlacement);
         }
         if (type == TitleAttractDemo.class) return type.cast(attractProgram());
+        if (type == com.openggf.game.internal.DyingSolidPushPolicy.class)
+            return type.cast(com.openggf.game.internal.DyingSolidPushPolicy.CHECK_FULL_SOLID_BOUNDS);
         // HUD_AddToScore (sonic3k.asm:17681-17701) checks the capped score.
         // loc_5C48A (sonic3k.asm:122965-122979) resets the threshold on Continue.
         if (type == com.openggf.game.internal.ScoreAdditionPolicy.class)
             return type.cast(com.openggf.game.internal.RetailScoreAdditionPolicy.SCORE_LIVES);
         if (type == com.openggf.game.internal.GlideLandingDustPolicy.class)
             return type.cast(GLIDE_LANDING_DUST);
+        if (type == com.openggf.game.internal.WallGrabSuppression.class)
+            return type.cast(wallGrabSuppression);
         if (type == com.openggf.game.sonic3k.objects.IczSnowboardArtLoader.CustomArt.class)
             return type.cast(levelEventManager.snowboardCustomArt());
         if (type == com.openggf.game.internal.ProfileSuperHostRules.class)

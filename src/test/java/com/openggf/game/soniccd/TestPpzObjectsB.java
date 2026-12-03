@@ -34,6 +34,7 @@ import com.openggf.tests.TestEnvironment;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -63,17 +64,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code TestSonicCdFixtureFrontier} and {@link TestPpzObjectsBPictures}.
  */
 class TestPpzObjectsB {
+    @RegisterExtension
+    static final CdDiscFixture DISC = new CdDiscFixture();
+
     @TempDir
     Path tempDir;
     private EngineContext previous;
     private AbstractPlayableSprite sonic;
     private HeadlessTestRunner runner;
-    private CdDiscDataSource disc;
 
     private void boot(CdStagePayload payload) throws Exception {
         TestEnvironment.resetAll();
         previous = EngineServices.current();
-        disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+        var disc = DISC.source();
         SonicConfigurationService config = SonicConfigurationService.createStandalone(tempDir);
         config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
         config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
@@ -104,7 +107,6 @@ class TestPpzObjectsB {
         GameModuleRegistry.reset();
         if (previous != null) EngineServices.configure(previous);
         TestEnvironment.resetAll();
-        if (disc != null) disc.close();
     }
 
     private <T extends ObjectInstance> T add(T object) {

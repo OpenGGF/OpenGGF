@@ -34,6 +34,15 @@ public final class SpriteSatInternalAccess {
         public void beginLogicalCollection(SpriteSatMaskPostProcessor.LogicalViewport viewport) {
             graphics.beginLogicalSpriteSatCollection(viewport);
         }
+        public boolean highPriority() {
+            return graphics.getCurrentSpriteHighPriority();
+        }
+        public void submitMappedPiece(int x, int y, int width, int height, int pattern, int rawTileWord,
+                int palette, boolean hFlip, boolean vFlip, boolean piecePriority, boolean globalPriority,
+                SpriteMaskReplayRole role) {
+            graphics.submitMappedSpriteSatPiece(x, y, width, height, pattern, rawTileWord, palette,
+                    hFlip, vFlip, piecePriority, globalPriority, role);
+        }
         public void submitGroups(List<SpriteSatEntry> geometry, Runnable producer) {
             graphics.submitSpriteSatGroups(geometry, producer);
         }
@@ -56,6 +65,16 @@ public final class SpriteSatInternalAccess {
     public static void bindLineLimitSource(GraphicsManager graphics, java.util.function.BooleanSupplier source) {
         engineCaller();
         graphics.bindSpriteScanlineLimitSource(source);
+    }
+
+    /**
+     * The render host owns framebuffer zero's stencil exclusively for native sprite coverage.
+     * Call after graphics initialization on the owning GL context. Named targets and
+     * independently initialized renderers still preserve their stencil contents.
+     */
+    public static void allowDefaultStencilReuse(GraphicsManager graphics) {
+        engineCaller();
+        graphics.nativeSpriteScratch().allowDefaultStencilReuse();
     }
 
     public static void beginLogicalCollection(GraphicsManager graphics, SpriteSatMaskPostProcessor.LogicalViewport viewport) {

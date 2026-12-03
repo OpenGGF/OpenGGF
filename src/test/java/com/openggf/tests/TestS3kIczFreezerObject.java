@@ -29,6 +29,7 @@ import com.openggf.level.objects.TouchOverlapStopPolicy;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.tools.Sonic3kObjectProfile;
+import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.playable.ObjectControlState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -164,6 +165,24 @@ class TestS3kIczFreezerObject {
 
         freezer.update(2, player);
         assertTrue(freezer.isFrostCycleActiveForTesting());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-16, -40, true", "15, 39, true", "16, 0, false", "0, 40, false",
+            "-17, 0, false", "0, -41, false"})
+    void captureCloudUsesNativeHalfOpenExtents(int dx, int dy, boolean captured) {
+        var services = new RecordingServices();
+        var freezer = createFreezer(services,
+                new ObjectSpawn(0x200, 0x100, Sonic3kObjectIds.ICZ_FREEZER, 0, 0, false, 0));
+        freezer.setServices(services);
+        var cloud = freezer.createCaptureCloudForTesting(0x200, 0x130, false);
+        cloud.setServices(services);
+        var player = new TestablePlayableSprite("sonic", (short) (0x200 + dx), (short) (0x130 + dy));
+
+        cloud.update(0, player); // loc_8A78C enters the off-phase continuation.
+        cloud.update(1, player); // loc_8A7A2 first scans the native box.
+
+        assertEquals(captured, player.isObjectControlled());
     }
 
     @Test
@@ -477,6 +496,30 @@ class TestS3kIczFreezerObject {
         assertTrue(block.isDestroyed());
         assertEquals((short) -0x03E0, extension.getYSpeed());
         assertFalse(sonic.isObjectControlled());
+    }
+
+    @Test
+    void foreignPoseNineCannotRescueButDescendingRollCan() {
+        installLevelGamestate();
+        var services = new RecordingServices();
+        var attacker = new TestablePlayableSprite("sonic", (short) 0x43A6, (short) 0x06A4);
+        attacker.setAnimationProfile(new ScriptedVelocityAnimationProfile().setSpindashAnimId(2));
+        attacker.setAnimationId(9);
+        attacker.setYSpeed((short) 0x03E0);
+        var captive = new TestablePlayableSprite("tails", (short) 0x43B0, (short) 0x06B3);
+        services.withPlayerQuery(new ObjectPlayerQuery(() -> attacker, () -> List.of(captive)));
+        var block = new IczFreezerObjectInstance.FrozenPlayerBlock(captive, 0x43B0, 0x06B3, 0x4360, false);
+        block.setServices(services);
+
+        block.update(0, attacker);
+        assertFalse(block.isDestroyed());
+        assertEquals(0x03E0, attacker.getYSpeed());
+
+        attacker.setRolling(true);
+        attacker.setAnimationId(3);
+        block.update(1, attacker);
+        assertTrue(block.isDestroyed());
+        assertEquals(-0x03E0, attacker.getYSpeed());
     }
 
     @Test

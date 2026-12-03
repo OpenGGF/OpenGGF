@@ -21,6 +21,7 @@ import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectSpawn;
@@ -114,6 +115,7 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
     private boolean wasOnScreen;
     private byte[] savedPaletteLine2;
     private boolean switchChildSpawned;
+    private boolean deleteOnNextDispatch;
 
     public CutsceneKnucklesMhz2Instance(ObjectSpawn spawn) {
         super(spawn, "CutsceneKnuxMHZ2");
@@ -143,6 +145,10 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        if (deleteOnNextDispatch) {
+            ObjectLifetimeOps.deleteNoRespawn(this);
+            return;
+        }
         if (!initialized && isKnucklesPlayer()) {
             spawnSwitchChildOnce();
             setDestroyed(true);
@@ -423,7 +429,10 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
             // The ROM reloads PLC_Monitors over shared VRAM here. Our monitor
             // renderer owns a separate ROM-backed sheet, unaffected by press DPLC.
             spawnFreeChild(() -> SongFadeTransitionInstance.createNativeLevelMusicFade(Sonic3kMusic.MHZ2.id));
-            setDestroyed(true);
+            // loc_62422 tail-calls Go_Delete_Sprite. The parent still owns its
+            // SST with status bit 7 set until its next dispatch
+            // (sonic3k.asm:129218-129235, 179227-179230).
+            deleteOnNextDispatch = true;
             return;
         }
         updateLeafSpawnTimer();
@@ -562,6 +571,7 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (deleteOnNextDispatch) return;
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ2_CUTSCENE_KNUCKLES_PRESS);
         if (renderer == null || !renderer.isReady()) {
             return;
@@ -864,18 +874,23 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
                 setDestroyed(true);
                 return;
             }
+            // loc_6331E tail-calls Child_Draw_Sprite, which marks this slot
+            // when its parent's status bit 7 is set (sonic3k.asm:130526-130527,
+            // 178137-178142). No later routine reads the parent link.
+            if (!knucklesRoute && parent.deleteOnNextDispatch) {
+                parent = null;
+            }
         }
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            if (isDestroyed()) return;
+            if (isDestroyed() || (!knucklesRoute && parent == null)) return;
             PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ2_CUTSCENE_KNUCKLES_SWITCH);
             if (renderer == null || !renderer.isReady()) {
                 return;
             }
             // Knuckles never enters loc_63308: ObjDat3_66456's frame0 is
             // independent of the erased parent. The ordinary branch reads it live.
-            if (!knucklesRoute && parent == null) return;
             int childFrame = !knucklesRoute && parent.mappingFrame == 2 ? 1 : 0;
             if (knucklesRoute) {
                 renderer.drawFrameIndex(childFrame, getX(), getY(), false, false,

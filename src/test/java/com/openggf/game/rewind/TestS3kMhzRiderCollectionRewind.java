@@ -45,7 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *       (800px MHZ1 route frame 6861: restored rider 1px high).</li>
  *   <li>Mushroom catapult: standing riders collected by the solid pass, launched by the next
  *       update, which tests those standing bits (sub_3FA26/sub_3FA5A, sonic3k.asm:84352-84394).</li>
- *   <li>Mushroom platform: standing riders released when the dropping platform moves.</li>
+ *   <li>Mushroom platform: falling delay and standing riders at the terrain-release probe.</li>
  * </ul>
  */
 @RequiresRom(SonicGame.SONIC_3K)
@@ -121,26 +121,31 @@ class TestS3kMhzRiderCollectionRewind {
                 () -> new MhzMushroomCatapultObjectInstance(new ObjectSpawn(x, y, 0x24, 0, 0, false, 0)),
                 (catapult, frame) -> {
                     catapult.update(frame, sprite);
+                    new MhzMushroomCatapultObjectInstance.CenterCap(catapult).update(frame, sprite);
                     // The child cap's rider stays on it until the native launch.
-                    if (sprite.getYSpeed() >= 0) catapult.onPieceContact(1, sprite, STANDING, frame);
+                    if (sprite.getYSpeed() >= 0) new MhzMushroomCatapultObjectInstance.SideCap(catapult).onSolidContact(sprite, STANDING, frame);
                 },
                 catapult -> sprite.getYSpeed() + "," + sprite.getAir() + " caps="
-                        + catapult.getPieceY(0) + "," + catapult.getPieceY(1), 160);
+                        + catapult.getY() + "," + new MhzMushroomCatapultObjectInstance.SideCap(catapult).getY(), 160);
         assertTrue(live.stream().anyMatch(row -> row.startsWith("-")), "the live ride must launch the rider");
     }
 
     @Test
-    void droppingPlatformReleaseSurvivesRestoreOnEveryFrame() {
+    void droppingPlatformRideSurvivesRestoreOnEveryFrame() {
         int x = sprite.getCentreX();
         int y = sprite.getCentreY() + 0x20;
         List<String> live = replayFromEveryFrame(MhzMushroomPlatformObjectInstance.class,
-                () -> new MhzMushroomPlatformObjectInstance(new ObjectSpawn(x, y, 0x25, 1, 0, false, 0)),
+                () -> new MhzMushroomPlatformObjectInstance(new ObjectSpawn(x, y, 0x11, 1, 0, false, 0)),
                 (platform, frame) -> {
                     platform.update(frame, sprite);
-                    if (!sprite.getAir()) platform.onSolidContact(sprite, STANDING, frame);
+                    if (frame == 1) {
+                        objectManager.forceRidingObjectForBootstrap(sprite, platform);
+                        platform.onSolidContact(sprite, STANDING, frame);
+                    }
                 },
                 platform -> sprite.getAir() + "," + sprite.isOnObject() + " y=" + platform.getY(), 40);
-        assertTrue(live.getLast().startsWith("true,false"), "the live drop must release the rider");
+        assertEquals("false,true y=" + (y + 5), live.get(25),
+                "the drop advances while the rider has no floor at or above its feet");
     }
 
     /** Live run, capturing each frame; then restore each capture (recreating the object) and replay. */

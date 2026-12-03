@@ -409,6 +409,75 @@ class TestLaunchConfigPanel {
         }
     }
 
+    @Test
+    void modTeamRowsShowNamesAndOwnersWithExactIdsOnFocus() {
+        SonicConfigurationService config = configuredWasd();
+        LaunchProfile profile = new LaunchProfile(false, "off", false, "global",
+                "sample-team:lead", "sample-team:partner");
+        LaunchProfileStore store = new LaunchProfileStore(config) {
+            @Override
+            public LaunchProfile sanitize(LaunchProfile profile, MasterTitleScreen.GameEntry entry) {
+                return profile;
+            }
+
+            @Override
+            public String characterName(String code, MasterTitleScreen.GameEntry entry) {
+                return switch (code) {
+                    case "sample-team:lead" -> "Runner";
+                    case "sample-team:partner" -> "Flyer";
+                    default -> super.characterName(code, entry);
+                };
+            }
+        };
+        RecordingFont font = new RecordingFont();
+        LaunchConfigPanel panel = new LaunchConfigPanel(MasterTitleScreen.GameEntry.SONIC_1,
+                profile, store, config, font, null);
+        panel.render(320);
+        assertEquals(panel.rowY(LaunchConfigPanel.Item.CHARACTER) + 1f, font.y("Runner (mod: sample-team)"));
+        assertEquals(panel.rowY(LaunchConfigPanel.Item.SIDEKICK) + 1f, font.y("Flyer (mod: sample-team)"));
+
+        panel.focus(MAIN_CHARACTER);
+        panel.render(320);
+        assertTrue(font.texts.contains("Character ID: sample-team:lead"));
+        panel.focus(SIDEKICK);
+        panel.render(320);
+        assertTrue(font.texts.contains("Character ID: sample-team:partner"));
+    }
+
+    @Test
+    void sidekickEditorAddsAnOrderedTeamToTheGameSetupDraft() {
+        SonicConfigurationService config = configuredWasd();
+        var game = MasterTitleScreen.GameEntry.SONIC_2;
+        var store = new TrackingStore(config);
+        var original = LaunchProfile.stockFor(game);
+        var font = new RecordingFont();
+        var panel = new LaunchConfigPanel(game, original, store, config, font, null);
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        panel.focus(SIDEKICK);
+
+        pressFrame(panel, input, GLFW_KEY_ENTER);
+        panel.render(320);
+        assertTrue(font.texts.contains("Add sidekick"));
+        pressFrame(panel, input, GLFW_KEY_S);
+        pressFrame(panel, input, GLFW_KEY_ENTER);
+        pressFrame(panel, input, GLFW_KEY_D);
+        pressFrame(panel, input, GLFW_KEY_ESCAPE);
+        assertEquals(original, panel.currentProfileForTest(), "Back discards editor changes");
+
+        pressFrame(panel, input, GLFW_KEY_ENTER);
+        pressFrame(panel, input, GLFW_KEY_S);
+        pressFrame(panel, input, GLFW_KEY_ENTER);
+        pressFrame(panel, input, GLFW_KEY_D);
+        pressFrame(panel, input, GLFW_KEY_W);
+        pressFrame(panel, input, GLFW_KEY_W);
+        pressFrame(panel, input, GLFW_KEY_ENTER);
+        assertEquals(List.of("tails", "sonic"), panel.currentProfileForTest().sidekickCodes());
+        assertEquals(LaunchConfigPanel.Result.NONE, panel.consumeResult(), "Done returns to the unsaved draft");
+        pressFrame(panel, input, GLFW_KEY_TAB);
+        assertEquals(LaunchConfigPanel.Result.CLOSED, panel.consumeResult());
+        assertEquals(List.of("tails", "sonic"), panel.currentProfileForTest().sidekickCodes());
+    }
+
     private static final class RecordingFont extends com.openggf.graphics.PixelFont {
         final List<String> texts = new ArrayList<>();
         final List<Float> ys = new ArrayList<>();

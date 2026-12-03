@@ -189,26 +189,26 @@ disc-drive timing. The cases below describe how those limits affect play.
   row of the same level frame. The boredom timer's extra lag-frame ticks
   depend on how many V-INTs the 68000 services during an overrun, so live play
   omits those ticks.
-- **V-INTs taken by a stage load: estimated from emulator timing in `FAST` and
-  `PROFILED`, not in `NONE`.** `LevelStart` clears `levelVIntCounter`
+- **V-INTs taken by a stage load.** `LevelStart` clears `levelVIntCounter`
   (`.ClearFlowers`, Level/Main.asm:178-184), then the load runs for 37 to 80
   V-INTs before the first `Level_MainLoop` pass: the `.WaitPLC2` loop
   (Level/Main.asm:253-259), the palette fade (:319, :325) and every V-INT that
-  arrives while the 68000 decompresses with interrupts on (from :239). That
-  count is hardware time. The engine's load is synchronous; with
-  `gameplay.loadTimeSimulation` `FAST` (the default) or `PROFILED` it submits
-  the load as `SCD_STAGE_LOAD` work and starts the counter from the count the
-  emulator measured for that stage file and entry
-  (`load-time-profiles/soniccd-v1.json`, `game/soniccd/CdLevelVIntCounter.java`):
-  every fresh entry of the 70 stage programs, one checkpoint restart (R11A)
-  and one time-warp arrival (R11D); other checkpoint, warp and past or future
-  death restarts have no measurement and start from 0. Each of those two
-  measurements is a single sample, and has not been compared with native in an
-  engine run. The load profile key includes the pattern-load list that the
-  shipped stage program selects. Loads between
+  arrives while the 68000 decompresses with interrupts on (from :239). The
+  engine's load is synchronous. Production always counts the initial `$0C`
+  graphics wait, further `$0C` waits for queued graphics, 22 `$12` palette-fade
+  services and the first `$08` gameplay service. With `gameplay.loadTimeSimulation`
+  set to `FAST` (the default) or `PROFILED`, the engine submits `CD_LEVEL_INIT`
+  work and estimates the routine-zero interrupts by subtracting the ordinary
+  pre-gameplay waits from the measured count for that stage file and entry
+  (`load-time-profiles/soniccd-v1.json`, `game/soniccd/CdLevelVIntCounter.java`).
+  The profile covers fresh entries of 70 stage programs, the R11A checkpoint
+  restart and the R11D time-warp arrival. Its key includes the pattern-load
+  list selected by the shipped stage program. The two non-fresh measurements
+  each come from a single sample. `NONE` and unmeasured entries start at the
+  ordinary pre-gameplay count of at least 23. The first object pass sees at
+  least 24 after `$08`. Queued graphics can raise both values. Loads between
   programs (title, Time Attack, special stage, the warp cutscene) run without
   pacing for CPU work or disc reads. A real disc's read timing varies.
-  With `NONE`, every stage starts the counter at 0 and the first pass sees 1.
   Live play has no extra interrupt-only pass for a native lag frame. Omitting
   those passes can leave the counter behind native. Two things
   read the counter's low bits: a spilled ring tests the floor only when
@@ -217,11 +217,17 @@ disc-drive timing. The cases below describe how those limits affect play.
   rings (HUD and Points/Main.asm:120-131). Where the counter differs, a player
   sees spilled rings settle on different frames than on the console (so a
   re-collection can come out one ring different) and the RINGS flash on a
-  different phase. Trace replay ignores the setting: it seeds the native count once before the load,
+  different phase. Standalone trace replay seeds the native count once before the load,
   the hardware-relative initial base of the
   [timing contract](../architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md#4-hardware-relative-initial-base)
-  that the other games' replays also take, and the counter then equals native
-  on every row.
+  that the other games' replays also take. For each represented fresh stage
+  load in a continuous Sonic CD replay, the destination takes the recorded
+  routine-zero count at its first gameplay service. The destination counts
+  its own graphics waits, palette fade and first gameplay service. Earlier
+  host fade VBlanks belong to the outgoing stage. In Quartz Quadrant Act 2
+  Present (R52A), the native act-clear route's first object pass sees 47.
+  Its 23 recorded routine-zero interrupts add to 24 production-owned services.
+  The live measured profile gives 48.
 
   **Palmtree Panic Act 2 Present (R12A).** USA disc observations in BizHawk
   2.11 counted 44 V-INTs after the counter clear on the stage-select route
@@ -315,6 +321,18 @@ disc-drive timing. The cases below describe how those limits affect play.
   (CD System Program/SPX.asm:1877-1881) starts 41 to 83 frames early in the
   engine. Native latency grows with the track's distance on the disc.
   The engine starts playback at the request without modelling the drive seek.
+- **The natural opening film ends three rows early in normal play.** With
+  OPEN_M entry and the first whole OPN.STM bank aligned, the modeled drive
+  delivers the final bank one physical BK2 row early. The main program
+  observes final file-engine and PCM peer completion two additional rows
+  early relative to that bank. Both runs execute 61 exit services and 16
+  fade services, and native acknowledgment and fade entry share one row
+  (`MainLoop`, `Exit`, and `FadeToBlack`, FMV/Main (Opening).asm:126–181,397–452).
+  BizHawk 2.11 exposes main-CPU execute hooks for this probe, so the two
+  sub-CPU rows cannot be separated between PCM buffer synchronization and
+  transfer scheduling (FMV/Sub (Opening).asm:39–98,110–124,220–235).
+  The opening-return replay keeps later bank delivery and peer completion
+  as provenance. [Timing contract](../architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md#sonic-cd-natural-opening-and-returning-title)
 - **Stamp hardware timing is outside scope.** The title clouds and special-stage
   floor use the stamp operation's output pixels. The
   [reimplementation boundary](../architecture/engine-map.md#reimplementation-boundary)
@@ -344,6 +362,13 @@ unrelated donor frames as those triggers. Plain CD Sonic retains the native
 sequence. Donor life icons keep a separate donor palette bank, and the results
 name uses donor ROM lettering fitted to CD's native 72-pixel cell. This is
 creator-selected cross-game behavior, not a correction to shipped CD physics.
+
+**CD as a donor.** Sonic CD contributes its timed spin dash, super peel-out,
+and their FM sounds to cartridge hosts. Marble Garden's dash trigger arms on a
+timed spin dash with CD art. The stock S3K arming condition still reads animation
+$09 in `loc_25D9C` (sonic3k.asm:51533-51568). The existing Flying Battery aids for
+players without a spin dash stay inactive when the timed dash is available.
+Sonic CD as host keeps its peel-out with Sonic 1 art.
 
 **Shipped behavior.** Sonic CD targets the disc's assembled routines.
 The [dust effect's BIOS-dependent playback](#sonic-cd-dust-sfx-reads-the-sega-cd-boot-rom-through-the-z80-bank-window)
@@ -580,7 +605,20 @@ The engine supports an arbitrary number of CPU-controlled sidekicks configured v
 
 **Parallel respawn.** When multiple sidekicks despawn simultaneously, they respawn in parallel using chain healing rather than cascading one-by-one.
 
-**P2 input routing.** Only the first sidekick in the chain receives Player 2 controller input, matching the ROM's single-sidekick model.
+**Object participation.** Each teammate can ride the Sonic 2 Casino Night-style
+conveyors, cross Sonic 2 and Sonic 3 & Knuckles path switches, and trigger and
+use Sky Sanctuary's retracting springs. Grounder considers all eligible
+teammates when it checks its detection range and chooses which way to face.
+Path switches retain each player's crossing latch and Sky Sanctuary's springs
+retain each rider's launch step and recoil timer across rewind. AutoSpin and
+Hydrocity's water skim and hand launcher already have separate extra-player
+state.
+
+**Native Player 2.** The first sidekick owns physical Controller 2 routing and
+the native P2 initialization, dust and air-countdown slots. ROM scripts that
+address one specific partner, such as the Player 2 half of Sky Sanctuary's
+teleporter arrival, use that role. Some other object interactions still use
+native participant limits.
 
 ### VRAM Bank Limits
 

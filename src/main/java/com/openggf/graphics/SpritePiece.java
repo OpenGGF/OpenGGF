@@ -73,6 +73,14 @@ public record SpritePiece(
 
     /** Expands synchronously in source-row/source-column order; no consumer is retained. */
     public void forEachTile(TileConsumer consumer) {
+        forEachTile(consumer, x, y, widthTiles, heightTiles, firstPatternIndex, paletteIndex, hFlip, vFlip,
+                startColTile, colCountTiles, startRowTile, rowCountTiles);
+    }
+
+    /** Expands the supplied source window without materializing geometry. */
+    public static void forEachTile(TileConsumer consumer, int x, int y, int widthTiles, int heightTiles,
+            int firstPatternIndex, int paletteIndex, boolean hFlip, boolean vFlip,
+            int startColTile, int colCountTiles, int startRowTile, int rowCountTiles) {
         for (int ty = 0; ty < rowCountTiles; ty++) {
             int sourceRow = startRowTile + ty;
             for (int tx = 0; tx < colCountTiles; tx++) {

@@ -145,6 +145,22 @@ class TestS3kPreparedReloadEquivalence {
         assertEquals(installs, manager.preparedLevelInstallCount());
     }
 
+    @Test
+    void zoneEntryFallsBackToTheSynchronousLoadWhenPreparationIsDisabled() throws Exception {
+        LevelLoadPreparer.setEnabledForTests(false);
+        LevelManager manager = load(Sonic3kZoneIds.ZONE_CNZ, 1);
+        int installs = manager.preparedLevelInstallCount();
+
+        LevelReloadPreparationAccess.prepareZoneEntry(manager, Sonic3kZoneIds.ZONE_ICZ, 0);
+        manager.loadZoneAndActAtFreshTitleCardBoundary(Sonic3kZoneIds.ZONE_ICZ, 0);
+
+        assertEquals(installs, manager.preparedLevelInstallCount());
+        assertNull(manager.preparedLoads.preparer.pendingPurpose());
+        assertEquals(Sonic3kZoneIds.ZONE_ICZ, manager.getCurrentZone());
+        assertEquals(0, manager.getCurrentAct());
+        assertTrue(manager.hasPendingFreshLevelTransitionBoundary());
+    }
+
     static void assertLevelsEqual(Level expected, Level actual, String what) {
         assertEquals(expected.getPatternCount(), actual.getPatternCount(), what + " pattern count");
         byte[] a = new byte[64];

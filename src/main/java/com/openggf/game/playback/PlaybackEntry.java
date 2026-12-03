@@ -1,6 +1,9 @@
 package com.openggf.game.playback;
 
 import com.openggf.game.recording.UserRecordingEntry;
+import com.openggf.game.GameServices;
+import com.openggf.game.internal.HostedGameMedia;
+import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.i18n.UiMessages;
 import com.openggf.trace.catalog.TraceEntry;
 
@@ -91,8 +94,16 @@ public sealed interface PlaybackEntry {
         }
     }
 
-    record Trace(TraceEntry trace) implements PlaybackEntry {
+    record Trace(TraceEntry trace, HostedGameMedia.Availability media) implements PlaybackEntry {
         public Trace { Objects.requireNonNull(trace, "trace"); }
+
+        public Trace(TraceEntry trace) {
+            this(trace, trace.cdPayload() == null ? null : probeCdMedia());
+        }
+
+        static HostedGameMedia.Availability probeCdMedia() {
+            return new CdHostedMedia().probe(GameServices.configuration());
+        }
 
         @Override public Path path() { return trace.dir(); }
         @Override public String label() {
@@ -108,6 +119,19 @@ public sealed interface PlaybackEntry {
         @Override public Availability availability() {
             if (trace.metadata() == null || trace.bk2Path() == null || trace.frameCount() <= 0) {
                 return new Availability(Availability.Status.INVALID, UiMessages.text("menu.playback.trace_metadata_missing"));
+            }
+            if ("scd".equals(trace.gameId())) {
+                if (trace.isRun()) {
+                    return new Availability(Availability.Status.INVALID,
+                            UiMessages.text("menu.playback.cd_run_unavailable"));
+                }
+                if (trace.cdPayload() == null) {
+                    return new Availability(Availability.Status.INVALID,
+                            UiMessages.text("menu.playback.trace_metadata_missing"));
+                }
+                if (media != null && !media.available()) {
+                    return new Availability(Availability.Status.NEEDS_SETUP, media.detail());
+                }
             }
             return new Availability(Availability.Status.READY, UiMessages.text("menu.playback.trace_ready"));
         }

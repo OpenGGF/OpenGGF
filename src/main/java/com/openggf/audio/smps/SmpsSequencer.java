@@ -3049,14 +3049,10 @@ public class SmpsSequencer implements CoordFlagContext {
     }
 
     /**
-     * @param noteByteRead whether this stream unit actually carried a note
-     *     byte. A duration-only unit does not: {@code zGetNextNote} cleared
-     *     the rest bit on entry (Sound/Z80 Sound Driver.asm:910-911) and a
-     *     positive byte goes straight to {@code zStoreDuration} (:917-919),
-     *     which touches neither the rest bit nor the saved note. Only a note
-     *     byte of 80h reaches {@code zRestTrack}. Re-deriving the rest bit
-     *     from the previous unit's note would keep a track resting through a
-     *     duration that follows a rest.
+     * @param noteByteRead whether the stream unit carried a note byte.
+     *     A bare duration clears the rest flag and reuses the saved frequency.
+     *     Drivers that clear the frequency on a rest can reassert the flag
+     *     when preparing that saved frequency for playback.
      */
     private void playNote(Track t, boolean noteByteRead) {
         boolean preventAttack = shouldPreventNoteAttack(t);
@@ -3106,11 +3102,8 @@ public class SmpsSequencer implements CoordFlagContext {
             t.resting = false;
         }
 
-        // The whole rest branch belongs to a note byte of 80h, never to a
-        // duration-only unit that leaves the previous unit's note in place.
-        // zGetNextNote sends a positive byte to zStoreDuration (Sound/Z80
-        // Sound Driver.asm:917-919), which silences nothing; only a real rest
-        // byte reaches zRestTrack.
+        // Only an explicit rest byte can replace the saved frequency with
+        // the driver's rest sentinel.
         if (noteByteRead && t.note == 0x80) {
             if (t.type != TrackType.DAC) {
                 stopNote(t);
@@ -3126,6 +3119,21 @@ public class SmpsSequencer implements CoordFlagContext {
                 // (S2 sd:1123-1131, 1276-1312).
                 primePsgRestEnvelope(t);
             }
+            return;
+        }
+
+        if (!noteByteRead && t.type == TrackType.FM
+                && config.getDelayFreq() == SmpsSequencerConfig.DelayFreq.RESET
+                && t.baseFnum == 0 && t.baseBlock == 0) {
+            // FMDoNext (s1.sounddriver.asm:366-392) and zFMDoNext
+            // (s2.sounddriver.asm:842-869) clear rest and key off before
+            // decoding the duration. FMPrepareNote (s1.sounddriver.asm:524-528)
+            // and zFMPrepareNote (s2.sounddriver.asm:1079-1086) then restore
+            // rest for a zero frequency word, skipping the new attack.
+            if (!preventAttack) {
+                stopNote(t);
+            }
+            t.resting = true;
             return;
         }
 

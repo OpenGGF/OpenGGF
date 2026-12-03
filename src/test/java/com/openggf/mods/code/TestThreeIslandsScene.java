@@ -8,11 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_M;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_Z;
 import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
 import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 
@@ -245,15 +247,15 @@ class TestThreeIslandsScene {
             assertTrue(until(harness, "STORY", 80), "arrival begins after Sonic starts walking");
             harness.input().handleKeyEvent(GLFW_KEY_RIGHT, GLFW_RELEASE);
             for (int i = 0; i < 4 && screen(harness).equals("STORY"); i++) {
-                harness.press(GLFW_KEY_BACKSPACE); play(harness, 2);
+                harness.press(GLFW_KEY_M); play(harness, 2);
             }
             assertEquals("FIELD", screen(harness));
             Object game = harness.scene().getClass().getMethod("game").invoke(harness.scene());
             Object fieldScreen = game.getClass().getMethod("screen").invoke(game);
             Object field = fieldScreen.getClass().getMethod("field").invoke(fieldScreen);
             field.getClass().getMethod("setPosition", double.class, double.class).invoke(field, 144.0, 356.0);
-            harness.press(GLFW_KEY_ENTER); play(harness, 2);
-            if (screen(harness).equals("STORY")) { harness.press(GLFW_KEY_BACKSPACE); play(harness, 2); }
+            harness.press(GLFW_KEY_Z); play(harness, 2);
+            if (screen(harness).equals("STORY")) { harness.press(GLFW_KEY_M); play(harness, 2); }
             assertEquals("FIELD", screen(harness));
             Path save;
             try (Stream<Path> files = Files.walk(work.resolve("saves"))) {
@@ -373,7 +375,7 @@ class TestThreeIslandsScene {
             assertTrue(((String) describe.invoke(audio)).contains("playing s1:81"), (String) describe.invoke(audio));
             Object outside = value(game, "screen");
             near(value(outside, "field"), "DUNGEON");
-            harness.press(GLFW_KEY_ENTER);
+            harness.press(GLFW_KEY_Z);
             play(harness, 2);
             finishDialogue(harness);
             assertEquals("DUNGEON", screen(harness));
@@ -469,20 +471,20 @@ class TestThreeIslandsScene {
             assertTrue((double) y.invoke(field) < before - 20, "vertical field movement is real");
             // Jump to landmarks to exercise the host's real interaction/story/save flow.
             near(field, "BOSS");
-            harness.press(GLFW_KEY_ENTER); play(harness, 3);
+            harness.press(GLFW_KEY_Z); play(harness, 3);
             assertEquals("STORY", screen(harness), "shield is explained by the party");
             finishDialogue(harness);
             near(field, "DISCOVERY");
-            harness.press(GLFW_KEY_ENTER); play(harness, 3); finishDialogue(harness);
+            harness.press(GLFW_KEY_Z); play(harness, 3); finishDialogue(harness);
             assertEquals(0, field.getClass().getMethod("discoveries").invoke(field), "locked relay grants no discovery");
             Object progress = game.getClass().getField("progress").get(game);
             progress.getClass().getMethod("markSeen", String.class).invoke(progress, "aiz-field-memory");
             field.getClass().getMethod("restore", progress.getClass()).invoke(field, progress);
             for (double[] position : new double[][] {{736, 516}}) {
                 near(field, "DISCOVERY");
-                harness.press(GLFW_KEY_ENTER); play(harness, 3);
+                harness.press(GLFW_KEY_Z); play(harness, 3);
                 assertEquals("STORY", screen(harness), "a discovery opens dialogue");
-                harness.press(GLFW_KEY_BACKSPACE); play(harness, 3);
+                harness.press(GLFW_KEY_M); play(harness, 3);
                 assertEquals("FIELD", screen(harness));
             }
             assertEquals(2, field.getClass().getMethod("discoveries").invoke(field));
@@ -492,7 +494,7 @@ class TestThreeIslandsScene {
             game.getClass().getMethod("continueGame", saved.get().getClass()).invoke(game, saved.get());
             assertTrue(until(harness, "LOADING", 60));
             for (int tick = 0; tick < 700 && !screen(harness).equals("FIELD"); tick++) {
-                if (screen(harness).equals("STORY")) harness.press(GLFW_KEY_BACKSPACE);
+                if (screen(harness).equals("STORY")) harness.press(GLFW_KEY_M);
                 play(harness, 1);
             }
             assertEquals("FIELD", screen(harness));
@@ -521,17 +523,18 @@ class TestThreeIslandsScene {
             // An empty journal cannot supply either puzzle's clues.
             fieldScreen.getClass().getMethod("journal", game.getClass()).invoke(fieldScreen, game);
             assertEquals(false, progress.getClass().getMethod("seen", String.class).invoke(progress, "ghz-field-garden-verse"));
-            harness.press(GLFW_KEY_BACKSPACE); play(harness, 2);
-            game.getClass().getMethod("swap", fieldScreen.getClass().getInterfaces()[0]).invoke(game, fieldScreen);
+            finishDialogue(harness);
+            harness.press(GLFW_KEY_ESCAPE); play(harness, 2);
+            assertSame(fieldScreen, value(game, "screen"), "closing the journal returns to the field");
             for (String id : List.of("garden-verse", "bell-dusk", "bell-dawn", "bell-noon", "sluice-west", "sluice-east", "orchard-letter")) {
                 Object target = ((List<?>) field.getClass().getField("spots").get(field)).stream().filter(it -> {
                     try { return it.getClass().getField("id").get(it).equals(id); } catch (Exception e) { throw new RuntimeException(e); }
                 }).findFirst().orElseThrow();
                 position(field, (double) target.getClass().getField("homeX").get(target), (double) target.getClass().getField("homeY").get(target));
                 play(harness, 1);
-                harness.press(GLFW_KEY_ENTER); play(harness, 2);
+                harness.press(GLFW_KEY_Z); play(harness, 2);
                 assertEquals("STORY", screen(harness));
-                harness.press(GLFW_KEY_BACKSPACE); play(harness, 2);
+                harness.press(GLFW_KEY_M); play(harness, 2);
                 assertEquals("FIELD", screen(harness));
             }
             assertEquals(true, field.getClass().getMethod("bellsOpen").invoke(field));
@@ -540,8 +543,8 @@ class TestThreeIslandsScene {
             Object oneUp = Stream.of(field.getClass().getClassLoader().loadClass("threeislands.core.Item").getEnumConstants())
                     .filter(item -> item.toString().equals("ONE_UP")).findFirst().orElseThrow();
             int count = (int) progress.getClass().getMethod("count", oneUp.getClass()).invoke(progress, oneUp);
-            harness.press(GLFW_KEY_ENTER); play(harness, 2);
-            harness.press(GLFW_KEY_BACKSPACE); play(harness, 2);
+            harness.press(GLFW_KEY_Z); play(harness, 2);
+            harness.press(GLFW_KEY_M); play(harness, 2);
             assertEquals(count, progress.getClass().getMethod("count", oneUp.getClass()).invoke(progress, oneUp), "letter reward cannot be farmed");
             var saved = (java.util.Optional<?>) game.getClass().getMethod("readSave").invoke(game);
             assertTrue(saved.isPresent());
@@ -594,7 +597,7 @@ class TestThreeIslandsScene {
             assertEquals(cameraBefore, f.getClass().getMethod("worldX", int.class).invoke(f, 0), "combat never changes the field camera");
             assertTrue(harness.debugJump("win"));
             assertTrue(until(harness, "BATTLE_RESULTS", 300));
-            play(harness, 40); harness.press(GLFW_KEY_ENTER); play(harness, 3);
+            play(harness, 40); harness.press(GLFW_KEY_Z); play(harness, 3);
             assertEquals(f, game.getClass().getMethod("screen").invoke(game), "victory returns to the same field instance");
             // Clear through the public story owner, then physically cross the exit and return.
             Object zone = f.getClass().getMethod("zone").invoke(f);
@@ -629,7 +632,7 @@ class TestThreeIslandsScene {
             Object f = game.getClass().getMethod("screen").invoke(game);
             Object zone = f.getClass().getMethod("zone").invoke(f);
             game.getClass().getMethod("zoneCleared", zone.getClass(), f.getClass().getInterfaces()[0]).invoke(game, zone, f);
-            if (screen(harness).equals("STORY")) { harness.press(GLFW_KEY_BACKSPACE); play(harness, 2); }
+            if (screen(harness).equals("STORY")) { harness.press(GLFW_KEY_M); play(harness, 2); }
             Object model = f.getClass().getMethod("field").invoke(f);
             position(model, ((Number) value(model, "exitX")).doubleValue(), 336);
             harness.press(GLFW_KEY_RIGHT);
@@ -643,15 +646,15 @@ class TestThreeIslandsScene {
             assertTrue(until(harness, "STORY", 80));
             harness.input().handleKeyEvent(GLFW_KEY_RIGHT, GLFW_RELEASE);
             for (int n = 0; n < 3 && screen(harness).equals("STORY"); n++) {
-                harness.press(GLFW_KEY_BACKSPACE); play(harness, 2);
+                harness.press(GLFW_KEY_M); play(harness, 2);
             }
             assertEquals("FIELD", screen(harness));
             assertEquals(2, ((List<?>) progress.getClass().getMethod("party").invoke(progress)).size());
             Object westModel = west.getClass().getMethod("field").invoke(west);
             westModel.getClass().getMethod("setPosition", double.class, double.class).invoke(westModel, 192.0, 396.0);
-            harness.press(GLFW_KEY_ENTER); play(harness, 2);
+            harness.press(GLFW_KEY_Z); play(harness, 2);
             assertEquals("SHOP", screen(harness));
-            harness.press(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE); play(harness, 2);
+            harness.press(GLFW_KEY_ESCAPE); play(harness, 2);
             assertEquals(west, game.getClass().getMethod("screen").invoke(game));
             assertEquals(192.0, westModel.getClass().getMethod("x").invoke(westModel));
             assertEquals(396.0, westModel.getClass().getMethod("y").invoke(westModel));
@@ -687,7 +690,7 @@ class TestThreeIslandsScene {
                         if (!spot.getClass().getField("id").get(spot).toString().endsWith("-switch-" + index)) continue;
                         position(field, (double) spot.getClass().getField("homeX").get(spot),
                                 (double) spot.getClass().getField("homeY").get(spot) + 20);
-                        harness.press(GLFW_KEY_ENTER); play(harness, 2); finishDialogue(harness);
+                        harness.press(GLFW_KEY_Z); play(harness, 2); finishDialogue(harness);
                     }
                 }
             }
@@ -702,7 +705,7 @@ class TestThreeIslandsScene {
                 if (!target.getClass().getField("id").get(target).toString().endsWith("-switch-" + index)) continue;
                 position(field, (double) target.getClass().getField("homeX").get(target),
                         (double) target.getClass().getField("homeY").get(target) + 20);
-                harness.press(GLFW_KEY_ENTER); play(harness, 2); finishDialogue(harness);
+                harness.press(GLFW_KEY_Z); play(harness, 2); finishDialogue(harness);
                 assertEquals(field, value(value(game, "screen"), "field"));
             }
         }
@@ -716,9 +719,11 @@ class TestThreeIslandsScene {
         throw new AssertionError("No " + kind);
     }
 
+    // M is Three Islands' explicit keyboard menu/skip key. Z confirms without
+    // also delivering a mapped Start edge on the first tick after a debug jump.
     private static void finishDialogue(ExampleModHarness harness) throws Exception {
         for (int i = 0; i < 4 && screen(harness).equals("STORY"); i++) {
-            harness.press(GLFW_KEY_BACKSPACE); play(harness, 2);
+            harness.press(GLFW_KEY_M); play(harness, 2);
         }
     }
 
@@ -736,7 +741,7 @@ class TestThreeIslandsScene {
                     progress.getClass().getMethod("markSeen", String.class).invoke(progress, zone + evidence);
                     field.getClass().getMethod("restore", progress.getClass()).invoke(field, progress);
                     near(field, "FRIEND");
-                    harness.press(GLFW_KEY_ENTER); play(harness, 2);
+                    harness.press(GLFW_KEY_Z); play(harness, 2);
                     assertEquals("STORY", screen(harness));
                     Object dialogue = value(game, "screen");
                     var lines = dialogue.getClass().getDeclaredField("lines");
@@ -766,7 +771,7 @@ class TestThreeIslandsScene {
                 Object game = value(harness.scene(), "game");
                 Object outside = value(game, "screen");
                 near(value(outside, "field"), "DUNGEON");
-                harness.press(GLFW_KEY_ENTER); play(harness, 2);
+                harness.press(GLFW_KEY_Z); play(harness, 2);
                 finishDialogue(harness);
                 assertEquals("DUNGEON", screen(harness), zone + " enters through its actual doorway");
                 Object room = value(game, "screen");
@@ -785,13 +790,13 @@ class TestThreeIslandsScene {
                     org.junit.jupiter.api.Assertions.assertNotNull(guard);
                     position(field, (double) guard.getClass().getField("homeX").get(guard) - 24,
                             (double) guard.getClass().getField("homeY").get(guard));
-                    harness.press(GLFW_KEY_ENTER); play(harness, 2);
+                    harness.press(GLFW_KEY_Z); play(harness, 2);
                     assertTrue(screen(harness).startsWith("BATTLE"), zone + " gate " + gate + " starts a fight, got " + screen(harness));
                     Object battle = value(game, "screen");
                     assertEquals(room, value(battle, "battlefield"), "battle retains interior artwork/camera");
                     assertTrue(harness.debugJump("win"));
                     assertTrue(until(harness, "BATTLE_RESULTS", 300));
-                    play(harness, 40); harness.press(GLFW_KEY_ENTER); play(harness, 3);
+                    play(harness, 40); harness.press(GLFW_KEY_Z); play(harness, 3);
                     assertEquals("DUNGEON", screen(harness));
                     assertEquals(cleared, value(progress, "clearedMask"), "indoor sentries never clear the outdoor chapter");
                     assertEquals(joined, value(progress, "joinedMask"), "no premature Knuckles recruitment");
@@ -815,20 +820,20 @@ class TestThreeIslandsScene {
                 Object relic = spot(field, "RELIC");
                 position(field, (double) relic.getClass().getField("homeX").get(relic),
                         (double) relic.getClass().getField("homeY").get(relic) + 24);
-                harness.press(GLFW_KEY_ENTER); play(harness, 2); finishDialogue(harness);
+                harness.press(GLFW_KEY_Z); play(harness, 2); finishDialogue(harness);
                 assertEquals(true, value(field, "dungeonComplete"), zone + " reward collected in the room");
                 assertEquals(true, progress.getClass().getMethod("seen", String.class).invoke(progress, zone + "-field-memory"));
                 Class<?> bagType = Class.forName("threeislands.core.Item", true, progress.getClass().getClassLoader());
                 Object superRing = bagType.getField("SUPER_RING").get(null);
                 Object count = progress.getClass().getMethod("count", bagType).invoke(progress, superRing);
-                harness.press(GLFW_KEY_ENTER); play(harness, 2); finishDialogue(harness);
+                harness.press(GLFW_KEY_Z); play(harness, 2); finishDialogue(harness);
                 assertEquals(count, progress.getClass().getMethod("count", bagType).invoke(progress, superRing), "no repeated rewards");
                 position(field, 56, 336); harness.press(GLFW_KEY_LEFT); play(harness, 2); finishDialogue(harness);
                 assertEquals("FIELD", screen(harness));
                 assertEquals(false, value(progress, "resumeDungeon"));
                 assertEquals(spot(value(outside, "field"), "DUNGEON").getClass().getField("homeX").get(spot(value(outside, "field"), "DUNGEON")),
                         value(value(value(game, "screen"), "field"), "x"), "return to the actual doorway");
-                harness.press(GLFW_KEY_ENTER); play(harness, 2); finishDialogue(harness);
+                harness.press(GLFW_KEY_Z); play(harness, 2); finishDialogue(harness);
                 assertEquals("DUNGEON", screen(harness), "completed entrances remain usable");
                 assertEquals(true, value(value(value(game, "screen"), "field"), "dungeonComplete"));
                 position(value(value(game, "screen"), "field"), 56, 336);
@@ -840,7 +845,7 @@ class TestThreeIslandsScene {
                 assertEquals(false, value(outdoor, "anchorExposed"), "dungeon alone doesn't remove the shield");
                 if (!zone.equals("ghz")) solvePuzzle(harness, game, outdoor);
                 near(outdoor, "DISCOVERY");
-                harness.press(GLFW_KEY_ENTER); play(harness, 2); finishDialogue(harness);
+                harness.press(GLFW_KEY_Z); play(harness, 2); finishDialogue(harness);
                 assertEquals(true, value(outdoor, "anchorExposed"), "the actual relay interaction removes the shield");
                 var relaySave = (java.util.Optional<?>) value(game, "readSave");
                 game.getClass().getMethod("continueGame", progress.getClass()).invoke(game, relaySave.orElseThrow());
@@ -853,11 +858,11 @@ class TestThreeIslandsScene {
                     if (!kind.equals("MIDBOSS") && !kind.equals("BOSS")) continue;
                     position(outdoor, (double) foe.getClass().getField("homeX").get(foe),
                             (double) foe.getClass().getField("homeY").get(foe) + 24);
-                    harness.press(GLFW_KEY_ENTER); play(harness, 2); finishDialogue(harness);
+                    harness.press(GLFW_KEY_Z); play(harness, 2); finishDialogue(harness);
                     assertTrue(screen(harness).startsWith("BATTLE"), zone + " guardian admits battle after unlocking");
                     assertTrue(harness.debugJump("win"));
                     assertTrue(until(harness, "BATTLE_RESULTS", 300));
-                    play(harness, 40); harness.press(GLFW_KEY_ENTER); play(harness, 3); finishDialogue(harness);
+                    play(harness, 40); harness.press(GLFW_KEY_Z); play(harness, 3); finishDialogue(harness);
                 }
                 progress = game.getClass().getField("progress").get(game);
                 assertEquals(true, progress.getClass().getMethod("isCleared", zoneValue.getClass()).invoke(progress, zoneValue));

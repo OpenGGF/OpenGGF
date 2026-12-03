@@ -1,5 +1,6 @@
 package com.openggf.game;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.InputBindingFactory;
 import com.openggf.configuration.ConfigurationPersistence;
 import com.openggf.configuration.SonicConfiguration;
@@ -18,7 +19,6 @@ import com.openggf.graphics.text.PlacedGlyph;
 import com.openggf.graphics.text.TextLanguage;
 import com.openggf.i18n.UiMessages;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -105,7 +105,7 @@ class TestSetupGuideRendering {
             }).when(font).drawText(anyString(), anyFloat(), anyFloat(), anyFloat(), anyFloat(), anyFloat(), anyFloat(), anyFloat(), any(TextLanguage.class));
             try {
                 renderer.init();
-                renderer.setProjectionMatrix(new Matrix4f().ortho(0, width, 0, 224, -1, 1).get(new float[16]));
+                renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, width, 0, 224));
                 font.init(null, renderer);
                 for (var language : UiMessages.languages()) {
                     UiMessages.selectLanguage(language.tag());

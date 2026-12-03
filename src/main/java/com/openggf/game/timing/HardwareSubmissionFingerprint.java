@@ -26,6 +26,16 @@ public final class HardwareSubmissionFingerprint {
                 submission.moduleCount());
     }
 
+    /** Canonical identity of an independently resolved disc work submission. */
+    public static String computeDiscWork(int extentBlock, int size, String role) {
+        return computeCanonical(HardwareWorkKind.DISC_WORK.name(), extentBlock, size, 0, 0, role, 0);
+    }
+
+    /** Frozen identity domain of the resident SPMM results setup, separate from disc admission. */
+    public static String computeCdResidentResultsProgram(int extentBlock, int size) {
+        return computeCanonical("SCD_STAGE_LOAD", extentBlock, size, 0, 0, "RunMMD", 0);
+    }
+
     static String computeCanonical(
             String kindName,
             int romSourceAddress,

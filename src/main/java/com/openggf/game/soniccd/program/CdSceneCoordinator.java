@@ -3,6 +3,7 @@ package com.openggf.game.soniccd.program;
 import com.openggf.game.GameOverExit;
 import com.openggf.game.TitleScreenProvider.TitleScreenAction;
 import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.backupram.CdBackupRam;
 import com.openggf.game.soniccd.backupram.CdBackupRamAssets;
@@ -53,6 +54,7 @@ public final class CdSceneCoordinator {
     private Stage afterProgram;
     private CarriedProgress carried;
     private boolean passedGameLoop = true;
+    private boolean pendingOpeningReturn;
     private Object reportedWarp;
     private final CdScorePolicy scorePolicy = new CdScorePolicy(id -> com.openggf.game.GameServices.audio().playMusic(id));
 
@@ -129,6 +131,18 @@ public final class CdSceneCoordinator {
         titleRequest = null;
         afterProgram = null;
         passedGameLoop = true;                            // .GameLoop: move.l d0,score (IPX.asm:53-55)
+    }
+
+    /** A recorded opening or ending retired naturally and its outgoing IPX wait finished; the next TITLEM returns. */
+    public void programReturnedNaturally() {
+        pendingOpeningReturn = true;
+    }
+
+    /** Transfer the opening's one-shot return to the title program owner. */
+    public boolean consumeOpeningReturn() {
+        boolean needed = pendingOpeningReturn;
+        pendingOpeningReturn = false;
+        return needed;
     }
 
     /**
@@ -220,6 +234,13 @@ public final class CdSceneCoordinator {
             case SpecialStage ignored -> TitleScreenAction.OPTIONS;
             case CdProgramRequest.Ending ignored -> throw new IllegalStateException("IPX runs the ending only from GameDone"); // lane END
         };
+    }
+
+    public CdStagePayload startFromDataSelect(com.openggf.game.dataselect.DataSelectActionType action) {
+        Stage stage = flow().startFromDataSelect(action);
+        titleRequest = stage;
+        stageStartedByIpx(stage);
+        return stage.payload();
     }
 
     public int titleStartZone() { return titleRequest instanceof Stage s ? SonicCdZoneRegistry.zoneIndex(s.payload()) : 0; }

@@ -1,0 +1,3 @@
+{"event":"special_stage_fade_lag","handler":"vint_lag","raw_frame":5}
+{"event":"special_stage_fade_lag","handler":"vint_lag","raw_frame":10}
+{"event":"special_stage_fade_end","handler":"vint_copy_stage1_1","raw_frame":26}

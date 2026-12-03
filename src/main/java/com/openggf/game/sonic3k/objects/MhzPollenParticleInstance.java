@@ -124,6 +124,14 @@ public class MhzPollenParticleInstance extends AbstractObjectInstance implements
     }
 
     @Override
+    public boolean isPersistent() {
+        // Obj_MHZ_Pollen and loc_3DC18 keep rising offscreen. Only the floating
+        // routine loc_3DBE0 retires the particle and decrements MHZ_pollen_counter
+        // (sonic3k.asm:81813-81857).
+        return true;
+    }
+
+    @Override
     public void refreshPostCameraRenderState() {
         // Render_Sprites runs after the camera and object pass, setting
         // render_flags bit 7 for loc_3DBE0 to consume on the next dispatch.

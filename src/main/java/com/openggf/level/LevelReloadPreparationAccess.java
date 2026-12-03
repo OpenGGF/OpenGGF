@@ -14,6 +14,11 @@ public final class LevelReloadPreparationAccess {
     public static boolean prepareCurrentLevelReload(LevelManager level) {
         return level != null && level.prepareCurrentLevelReload();
     }
+    /** Starts a detached destination decode during a committed zone-entry fade. */
+    public static void prepareZoneEntry(LevelManager level, int zone, int act) {
+        level.prepareZoneEntry(zone, act);
+    }
+
     /** Prepares destination ROM data before its seamless act install. */
     public static boolean prepareResidentActTransition(
             LevelManager level, int zone, int act, String mutationKey, boolean omitSecondaryLevelPlc) {

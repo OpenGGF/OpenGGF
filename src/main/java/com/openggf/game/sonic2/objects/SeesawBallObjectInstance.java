@@ -299,8 +299,8 @@ public class SeesawBallObjectInstance extends AbstractObjectInstance
         // Enter flying state
         state = State.FLYING;
 
-        // Reset parent's stored Y velocity
-        parent.resetStoredPlayerYVel();
+        // Obj14_Ball_Main (s2.asm:47612-47643) reads the parent's landing
+        // velocity without consuming it. The plank owns the next velocity write.
 
         // ROM branches directly from Obj14_Ball_Main into Obj14_Ball_Fly after
         // assigning velocity (docs/s2disasm/s2.asm:47142-47144).

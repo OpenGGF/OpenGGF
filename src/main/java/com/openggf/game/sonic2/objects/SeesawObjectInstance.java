@@ -278,21 +278,31 @@ public class SeesawObjectInstance extends BoxObjectInstance
         // transitioned mapping_frame 2 -> 1 and sampled SLOPE_FLAT (5),
         // landing Sonic at y=0x03D0; the engine sampled mapping_frame=2
         // SLOPE_TILTED xFlip (sample 2), landing him at y=0x03D3.
-        int targetAngle = !getStandingPlayersInNativeOrder().isEmpty()
-                ? calculateCombinedTargetAngle()
-                : currentAngle;
+        AbstractPlayableSprite sidekickSprite = nativeP2SpriteOrNull();
+        List<PlayableEntity> participants = services().playerQuery().playersFor(
+                ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS);
+        int targetAngle = currentAngle;
+        if (getStandingPlayersInNativeOrder().isEmpty()) {
+            // loc_21A38 (s2.asm:47545-47552) samples y_vel while the old
+            // standing bits are clear, before SlopedPlatform zeros it on landing.
+            int mainYSpeed = player == null ? 0 : player.getYSpeed();
+            int sidekickYSpeed = sidekickSprite == null ? 0 : sidekickSprite.getYSpeed();
+            storedPlayerYVel = Math.max(mainYSpeed, sidekickYSpeed);
+            for (int index = 2; index < participants.size(); index++) {
+                storedPlayerYVel = Math.max(storedPlayerYVel, participants.get(index).getYSpeed());
+            }
+        } else {
+            targetAngle = calculateCombinedTargetAngle();
+        }
         updateAngle(targetAngle);
 
         SolidCheckpointBatch batch = services().solidExecution().resolveSolidNowAll();
         PlayerSolidContactResult mainResult = player != null ? batch.perPlayer().get(player) : null;
         standingPlayer1 = mainResult != null && mainResult.standingNow() ? player : null;
 
-        AbstractPlayableSprite sidekickSprite = nativeP2SpriteOrNull();
         PlayerSolidContactResult sidekickResult = sidekickSprite != null ? batch.perPlayer().get(sidekickSprite) : null;
         standingPlayer2 = sidekickResult != null && sidekickResult.standingNow() ? sidekickSprite : null;
         extensionStandingPlayers.clear();
-        List<PlayableEntity> participants = services().playerQuery().playersFor(
-                com.openggf.level.objects.ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS);
         for (int index = 2; index < participants.size(); index++) {
             PlayableEntity extension = participants.get(index);
             PlayerSolidContactResult result = batch.perPlayer().get(extension);
@@ -305,26 +315,6 @@ public class SeesawObjectInstance extends BoxObjectInstance
         // Checks in_air status and X bounds, clearing standing bit if either fails.
         // (s2.asm:35526-35545)
         validateStandingPlayers();
-
-        // ROM: loc_21A38 - Store max Y velocity when NEITHER player is standing
-        // This prepares for heavy landing detection before the player actually lands
-        if (standingPlayer1 == null && standingPlayer2 == null && extensionStandingPlayers.isEmpty()) {
-            int p1Vel = mainResult != null ? mainResult.preContact().ySpeed() : 0;
-            int p2Vel = sidekickResult != null ? sidekickResult.preContact().ySpeed() : 0;
-            int extensionVel = 0;
-            for (int index = 2; index < participants.size(); index++) {
-                PlayableEntity extension = participants.get(index);
-                PlayerSolidContactResult result = batch.perPlayer().get(extension);
-                if (result != null) {
-                    extensionVel = Math.max(extensionVel, result.preContact().ySpeed());
-                }
-            }
-
-            // Bug fix #4: ROM always overwrites with max of both players.
-            // Java incorrectly only updated if new value was higher.
-            // ROM: cmp.w d0,d2 / blt.s + / move.w d2,d0 then move.w d0,objoff_38(a1)
-            storedPlayerYVel = Math.max(Math.max(p1Vel, p2Vel), extensionVel);
-        }
     }
 
     private AbstractPlayableSprite nativeP2SpriteOrNull() {
@@ -369,13 +359,6 @@ public class SeesawObjectInstance extends BoxObjectInstance
     public void setAngle(int angle) {
         this.currentAngle = angle;
         this.mappingFrame = angle;
-    }
-
-    /**
-     * Resets the stored player Y velocity (called after ball uses it).
-     */
-    public void resetStoredPlayerYVel() {
-        this.storedPlayerYVel = 0;
     }
 
     /**

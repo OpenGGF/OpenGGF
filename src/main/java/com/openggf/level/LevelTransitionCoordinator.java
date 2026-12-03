@@ -57,6 +57,7 @@ public class LevelTransitionCoordinator {
             boolean sanctuaryReturnContextExplicit,
             boolean sanctuaryOriginRestorePending,
             boolean specificZoneActRequested,
+            boolean requestedLevelAdvance,
             int requestedZone,
             int requestedAct,
             int requestedMusicId,
@@ -88,6 +89,7 @@ public class LevelTransitionCoordinator {
     private boolean nextActRequested;
     private boolean nextZoneRequested;
     private boolean specificZoneActRequested;
+    private boolean requestedLevelAdvance;
     private int requestedZone = -1;
     private int requestedAct = -1;
     private int requestedMusicId = -1;
@@ -407,7 +409,7 @@ public class LevelTransitionCoordinator {
                 bigRingReturn, bigRingReturnRespawnState, lastStarPostHitSet,
                 sanctuaryReturnContext, sanctuaryReturnContextExplicit,
                 sanctuaryOriginRestorePending,
-                specificZoneActRequested, requestedZone, requestedAct, requestedMusicId,
+                specificZoneActRequested, requestedLevelAdvance, requestedZone, requestedAct, requestedMusicId,
                 levelInactiveForTransition, suppressNextMusicChange, continuationCarry);
     }
 
@@ -420,6 +422,7 @@ public class LevelTransitionCoordinator {
         sanctuaryReturnContextExplicit = state.sanctuaryReturnContextExplicit();
         sanctuaryOriginRestorePending = state.sanctuaryOriginRestorePending();
         specificZoneActRequested = state.specificZoneActRequested();
+        requestedLevelAdvance = state.requestedLevelAdvance();
         requestedZone = state.requestedZone();
         requestedAct = state.requestedAct();
         requestedMusicId = state.requestedMusicId();
@@ -479,6 +482,15 @@ public class LevelTransitionCoordinator {
     void admitDeclaredEntryForLoad() {
         loadedDeclaredEntry = pendingDeclaredEntry;
         pendingDeclaredEntry = null;
+    }
+
+    boolean isDeclaredNativeStart() {
+        return loadedDeclaredEntry == com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START
+                || isDeclaredTitlelessContinuation();
+    }
+
+    boolean isDeclaredTitlelessContinuation() {
+        return loadedDeclaredEntry == com.openggf.game.session.LevelEntryProvenance.NATIVE_TITLELESS_CONTINUATION;
     }
 
     /** Whether the loaded level was declared a star-post, bonus or special-stage return. */
@@ -785,11 +797,22 @@ public class LevelTransitionCoordinator {
      */
     public void requestZoneAndAct(int zone, int act, boolean deactivateLevelNow, int musicId) {
         continuationCarry = null;
+        this.requestedLevelAdvance = false;
         this.requestedZone = zone;
         this.requestedAct = act;
         this.requestedMusicId = musicId;
         this.specificZoneActRequested = true;
         this.levelInactiveForTransition = deactivateLevelNow;
+    }
+
+    /** Requests a native end-of-act advance with an explicitly selected destination. */
+    void requestNamedLevelAdvance(int zone, int act) {
+        requestZoneAndAct(zone, act, true);
+        requestedLevelAdvance = true;
+    }
+
+    boolean isRequestedLevelAdvance() {
+        return requestedLevelAdvance;
     }
 
     /**
@@ -1095,6 +1118,7 @@ public class LevelTransitionCoordinator {
         nextZoneRequested = false;
         specificZoneActRequested = false;
         seamlessTransitionRequested = false;
+        requestedLevelAdvance = false;
         creditsRequested = false;
         hostReturnRequested = false;
         forceHudSuppressed = false;
