@@ -129,6 +129,8 @@ under the matching area heading; see the
   victory pose when it allocates the results object.
   The Act 2 handoff rebases the players and camera during the results frame
   and holds the arena's vertical bounds until the carried title card finishes.
+  The handoff resets the mushroom caps' bobbing counter before the normal
+  tile animation pass advances it.
 
 - **Standalone recordings** follow a starpost invitation through the normal
   bonus-stage fade, title card, and gameplay, then return to the source level
@@ -149,8 +151,9 @@ under the matching area heading; see the
 - **Mushroom Hill Act 2** submits the end-boss terrain, body, pillar and spike
   art through the runtime decompression queues, preserving the order from
   Starpost art through the results screen. The arena replaces the full layout,
-  including rows removed by the cartridge, and pollen retirement preserves the
-  byte counter that governs the next landing burst. The boss restores the scripted Up
+  including rows removed by the cartridge. The arena's spike positions update
+  during screen events before the next player touch scan. Pollen retirement
+  preserves the byte counter that governs the next landing burst. The boss restores the scripted Up
   input when results end and switches Tails to the native positive lock
   during the ship escape. The escaping ship turns the lead player and
   the visible sidekick toward itself before moving. The foreground redraw

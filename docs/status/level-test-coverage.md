@@ -46,6 +46,12 @@ The Mushroom Hill Act 2 [slope-repel check](../architecture/validation/levels/s3
 covers the directional pose on the first locked pass and its animation
 through the lock in ZoneSlice.
 
+The Mushroom Hill [cap phase check](../architecture/validation/levels/s3k-mhz-act2.md#mushroom-cap-phase-at-the-act-2-handoff--2026-12-03)
+covers the Act 2 counter reset, its first ordinary animation tick,
+and the rider height on the resulting cap motion in ZoneSlice.
+The [arena helper check](../architecture/validation/levels/s3k-mhz-act2.md#arena-helper-positions-before-player-contact--2026-12-03)
+covers live X publication before the next player touch scan.
+
 The [Mushroom Hill Act 2 arena art checks](../architecture/validation/levels/s3k-mhz-act2.md#arena-pillar-and-spike-art--2026-12-02)
 cover the two camera-gated KosM submissions for each native player mode and
 the resident Pillar pattern upload. The

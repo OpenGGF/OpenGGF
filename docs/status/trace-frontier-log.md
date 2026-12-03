@@ -135177,3 +135177,25 @@ The movement witness fails on the parent and passes with the fix.
 ZoneSlice removes 63 animation and mapping differences and adds zero
 across 28,004 compared rows. The first remaining difference is Sonic's
 Y at f19873. MHZ5 and MHZ9 remain green.
+
+### 2026-12-03 — MHZ cap phase and arena helper contact
+
+`MHZ1_BackgroundEvent` (sonic3k.asm:112320-112336) clears the animation
+counters through `Clear_Switches` (sonic3k.asm:104330-104338). The ordinary
+tile pass advances the mushroom cap counter from `$00` to `$02`. The
+engine started the pass at the fresh-load seed `$02`, leading the first
+rider-height difference at f19873 by one animation tick.
+
+`loc_555D2` (sonic3k.asm:113293-113306) writes arena helper X in the
+screen-event pass. The next player scan sees the updated spike edge
+before the spike dispatches. This restores Tails' misses at f25171 and
+f25811 and the hit at f25172.
+
+Against `f3c58392e7` with the same `d001ceef59` clock prerequisite on
+both sides, ZoneSlice advances from f19873 Sonic Y to f24522 direct
+Kosinski queue busy. It compares the same 28,004 of 28,156 rows and
+reduces 377 mismatch groups to 159. There are 7,664 removed pairs and
+zero newly divergent rows. The corrected spike contact shifts the
+ship-escape sequence, changing 15 field/row pairs on 14 rows that
+already diverged. MHZ5 and MHZ9 stay green. The parked MHZ6 titleless
+load report is identical and serves as an Act 2 handoff control.

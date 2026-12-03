@@ -1736,8 +1736,15 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
                 int step = computeEndBossPillarRampStep(nativeX);
                 endBossArenaTallSupportX = helperX(start, step, 47, nativeX);
                 int[] lines = {40, 40, 30, 30, 17, 17};
-                for (int i = 0; i < lines.length; i++)
+                for (int i = 0; i < lines.length; i++) {
                     endBossArenaSpikeX[i] = helperX(start, step, lines[i], nativeX);
+                }
+                // loc_555D2 (sonic3k.asm:113293-113306) writes live X before the
+                // next player touch scan, which precedes the helpers' own updates.
+                for (var helper : levelManager().getObjectManager()
+                        .activeObjectsOfType(MhzEndBossArenaHelperInstance.class)) {
+                    helper.publishArenaX(endBossArenaTallSupportX, endBossArenaSpikeX);
+                }
             }
         }
     }
