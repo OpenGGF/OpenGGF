@@ -1508,3 +1508,21 @@ holds the Hydrocity Act 2 to Marble Garden Act 1 transition, checks
 It repeats both checks after rewind. Broader route, viewport, and donor
 coverage retain their separate obligations. See the
 [paired replays](../../../status/trace-frontier-log.md#2026-12-03--solo-tails-y-at-the-synchronous-title-boundary).
+
+## Final end-boss platform release
+
+`HCZEndBossPlatform_SolidWait` (sonic3k.asm:141252-141260) checks
+top-solid contact before `Obj_Wait` (sonic3k.asm:178040-178048) subtracts
+from the signed timer word. The zero word still supports riders. On
+underflow, `HCZEndBossPlatform_Delete` (sonic3k.asm:141263-141265)
+calls `Displace_PlayerOffObject` (sonic3k.asm:180142-180159) to clear
+standing and set air. `Go_Delete_Sprite_2` (sonic3k.asm:179237-179240)
+replaces the callback, leaving the slot for its next dispatch.
+
+`TestHczEndBossWaterColumnControlPolicy#solidWaitReleasesStandingPlayerOnUnderflowAndDeletesNextDispatch`
+checks the three dispatches and verifies that release adds no launch speed.
+Mega HCZ6 covers the complete recorded route through the platform's
+retirement. The Sonic and Tails control and the boss graph rewind tests
+exercise the related encounter paths. Other viewport, donor, and
+configuration obligations retain their existing scope. See the
+[paired replay](../../../status/trace-frontier-log.md#2026-12-03--hydrocity-platform-wait-and-rider-release).

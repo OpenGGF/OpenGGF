@@ -426,6 +426,11 @@ HCZ2 end-boss capture (2026-12-01): the [HCZ2 matrix](../architecture/validation
 
 HCZ2 spinning-column animation (2026-12-02): the [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#spinning-column-animation-handoff-2026-12-02) records cursor and timer preservation at capture, jump release, and a green composed Sonic and Tails replay. Other roster and viewport products remain open.
 
+HCZ2 final platform release (2026-12-03) covers the last supported
+zero-timer dispatch, the underflow release, and deletion on the following
+dispatch. The [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md#final-end-boss-platform-release)
+records the green Mega HCZ6 route and the focused control and rewind scope.
+
 S3K shake/visibility maintenance (2026-11-03; contributor cleanup 2026-11-07): the
 [HCZ2 matrix](../architecture/validation/levels/s3k-hcz2.md) records pending shake
 phase, natural-stop/exit, handler-lifetime and rewind checks; the [LRZ1 matrix](../architecture/validation/levels/s3k-lrz-act1.md)

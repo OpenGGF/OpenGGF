@@ -962,7 +962,8 @@ under the matching area heading; see the
   on the correct frame, so rolling Tails lands at the original height.
   Repeated fan cycles retain the spin-down timer, so the water spray begins
   pushing Knuckles at the same point as on the cartridge. The descending
-  platform keeps its last moved height, and the capsule preserves Knuckles'
+  platform keeps its last moved height, releases riders when its wait
+  underflows, and retires on its next update. The capsule preserves Knuckles'
   ending pose when the solid check runs after results start.
 
 - **Marble Garden Act 2 end sequence:** the drilling boss finishes its movement
