@@ -393,6 +393,9 @@ under the matching area heading; see the
 - **Hydrocity's Mega Chopper** counts new directional presses while attached.
   Releasing one direction while holding the other no longer counts toward escape.
 
+- **Hydrocity's upward springs** replace the falling intro pose with the
+  cartridge's launch animation while the player is still airborne.
+
 - **Knuckles in Hydrocity** starts Act 1 on the cartridge's second falling
   pose and keeps his slide animation on the frame he leaves the floor in Act 2.
 
