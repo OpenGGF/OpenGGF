@@ -135060,3 +135060,108 @@ The report totals decrease from 17,947 to 17,935 retained rows because
 unmatched hardware-completion errors disappear at f17959–17966, f18029,
 f18033 and f18036–18037. The native phase gate still drives and admits
 gameplay comparisons on the same rows.
+
+## 2026-12-02 — CNZ2 end-boss slot stops the HUD timer
+
+Pinned BizHawk 2.11 on the original Sonic and Tails movie shows
+Sonic's loc_10C36 control tail (sonic3k.asm:22030-22034) reading the
+running HUD timer on f34740, BK2 input 166610, level clock $87B3.
+The later boss slot s17 reaches loc_6ECF6 (sonic3k.asm:146672-146675)
+and clears the timer through BossDefeated_StopTimer
+(sonic3k.asm:180905-180907). The next Sonic_ChgJumpDir
+(sonic3k.asm:23123-23140) still uses Super acceleration $0030.
+Sonic reaches $02CB X speed and $47CC.3C00 before
+SonicKnux_SuperHyper (sonic3k.asm:23615-23621) reverts him.
+The following movement reads normal acceleration $000C.
+
+The engine had paused the timer inside the hit callback, before the
+attacking player finished its own update. The boss now publishes the
+pause on its first defeat update. The witness keeps the immediate
+collision disable and the next-pass first decrement of the defeat wait.
+
+The held standalone composition on `dc626fd67d` advances from f34741
+Sonic X speed $02CB/$0311 to f34742 Sonic mapping $96/$99. Both runs
+reach the same complete 36,495/36,644 all-field gate with zero warnings.
+Groups fall from 97 to 13, removing 2,843 field-and-row differences and
+adding zero. The isolated change passes all fourteen maintained completion
+cases. With L12's published `553046da74` Super ordering composed, both
+arms give the same six groups and first difference at f35112, camera X
+$48ED/$48EC.
+
+The Java 25 qualification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay`
+for the CNZ completion, release and zone-slice replays, the end-boss
+and rewind tests and the four S3K guard classes. All 178 tests passed
+with zero skips. The release and zone-slice reports are byte-identical
+to the parent at 42,242 and 39,878 compared rows with complete gates.
+
+## 2026-12-03 — CNZ1 timed sparks and miniboss contact order
+
+BizHawk 2.11 reaches `HurtCharacter` on the original Sonic and Tails
+movie at BK2 144099, f12229. A2 points to slot 13 running
+`Obj_CNZMinibossTimedSparksMain` with collision `$92` at ($32EE,$02B2).
+Tails enters hurt and changes Y speed from `$FAD0` to `$FC00`.
+`Obj_CNZMinibossStart` runs the palette script before checking the
+player hit, and `CNZMiniboss_MakeTimedSparks` starts two independently
+timed children (sonic3k.asm:144933-144942,145363-145391,145568-145573,145747-145752).
+
+On f12250, `Touch_Enemy` reverses Sonic's velocity while the separate
+top-hit flash timer is still live (sonic3k.asm:20943-20958,145505-145528).
+At BK2 144286–144288 the top moves, resolves solid contact, and tests
+the completed P2 movement (sonic3k.asm:145123-145134,145591-145645).
+The closed coil transfers its hit from its own later slot at BK2
+144315. The parent consumes it after its next movement (sonic3k.asm:145294-145345).
+Focused witnesses exercise the palette and child wait, body rebound,
+top and coil order, and rewind across spark lifetime changes.
+
+On the lane merge `39ca43876e`, the standalone Sonic and Tails replay
+advances from f12229 Tails Y `$02CC/$02CD` (3,465 groups) to f35112
+camera X `$48ED/$48EC` (three groups). Both runs finish the 36,644-row
+all-field gate with zero warnings. The retained comparison count falls
+from 36,512 to 36,495 as 17 unmatched hardware-completion rows at the
+end of the parent replay clear.
+
+The original continuous BK2 advances from the CNZ2 reload at BK2 149786
+to IceCap admission at BK2 168515. Its first non-camera CNZ difference
+is f35910 Sonic X `$4966/$4965` (928 errors). IceCap first differs at
+f3015 Sonic X `$4409/$440B` (57,086 errors) and misses the Gumball
+entry expected at BK2 186559. The earlier Marble Garden f28339 sidekick
+Y difference remains. The run retains its own gameplay state throughout.
+
+The Java 25 qualification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay`
+with the three CNZ replays, the fourteen maintained completion cases,
+the miniboss and rewind witnesses, and the four S3K keep-green selectors.
+It passed 566 of 567 tests with zero execution errors or skips. The sole
+assertion is the standalone f35112 mismatch above. The strict release
+and slice compare 42,242 and 39,878 rows and retain byte-identical reports.
+
+## 2026-12-03 — CNZ2 capsule results hold the live camera minimum
+
+BizHawk 2.11 replays the original Sonic and Tails movie to BK2 input
+166982, f35112, level clock `$8927`. The boss in slot 17 reaches
+`loc_6E724` (sonic3k.asm:146102-146118) and writes live camera X `$48ED`
+to `Camera_min_X_pos`. The later `loc_1C0F2` (sonic3k.asm:38448-38453)
+receives a delta of `-$0001` and clamps the result to `$48ED`.
+The parent engine allows camera X to fall to `$48EC`.
+
+At input 167780 the boss pins the live minimum on the release pass and
+restores both players. `loc_6E778` (sonic3k.asm:146121-146133) first
+checks the cannon trigger on input 167781. The engine now pins through
+release, retains the stored bound and gives the cannon check its own
+dispatch. Two focused witnesses fail on the parent boss implementation
+at the first wait pin and the same-pass cannon check.
+
+On `29d60346cf` plus the camera change, the standalone first mismatch
+moves from f35112 camera X `$48ED/$48EC` to the existing f35910 Sonic X
+`$4966/$4965`. Both reports have three groups with zero warnings and a
+complete all-field gate at 36,495 compared rows of 36,644 planned. The
+patch removes 799 camera field and row differences and adds zero.
+
+The Java 25 qualification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay`
+with the three CNZ replays, completion routes, capsule and boss witnesses,
+rewind checks and four S3K keep-green selectors. It passed 193 of 194
+cases with zero execution errors or skips. The sole assertion is the
+standalone f35910 mismatch. The release and slice reports are
+byte-identical to the parent at 42,242 and 39,878 compared rows.

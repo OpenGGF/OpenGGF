@@ -273,14 +273,23 @@ class TestS3kCnzTeleporterRouteHeadless {
                 "The bounded Task 8 defeat handoff should spawn the CNZ-local egg capsule wrapper");
 
         GameServices.gameState().setEndOfLevelFlag(true);
-        fixture.sprite().setCentreX((short) 0x4A20);
+        fixture.camera().setX((short) 0x47C0);
+        fixture.sprite().setCentreX((short) 0x4A30);
         boss.update(1, fixture.sprite());
+        assertFalse(isObjectPresent(CnzCannonInstance.class),
+                "loc_6E724 returns after installing the walk-to-cannon callback");
+        assertEquals(0x47C0, fixture.camera().getMinX(),
+                "the wait callback pins the minimum on its release pass");
         assertEquals(1, boss.getPostCapsuleReleaseCountForTest(),
                 "loc_6E724 should consume the results owner's global completion publication directly");
 
+        fixture.camera().setX((short) 0x47D0);
+        fixture.sprite().setCentreX((short) 0x4A20);
         for (int i = 0; i < 4; i++) {
             boss.update(2 + i, fixture.sprite());
         }
+        assertEquals(0x47C0, fixture.camera().getMinX(),
+                "loc_6E778 walks toward the cannon without pinning the minimum again");
         assertEquals(1, boss.getPostCapsuleReleaseCountForTest(),
                 "Waiting left of the launcher trigger must not replay CNZ2 music/control restore every frame");
 
@@ -315,15 +324,18 @@ class TestS3kCnzTeleporterRouteHeadless {
 
         defeatCnzEndBossHitsOnly(boss, fixture.sprite());
 
+        assertFalse(GameServices.level().getLevelGamestate().isTimerPaused(),
+                "the last hit leaves the timer running until the boss slot");
+        boss.update(0, fixture.sprite());
         assertTrue(GameServices.level().getLevelGamestate().isTimerPaused(),
-                "BossDefeated_StopTimer must stop Update_HUD_timer on hit zero");
+                "BossDefeated_StopTimer clears the timer in the boss slot");
         assertTrue(boss.isNativeBodyRenderableForTest(),
                 "Wait_FadeToLevelMusic keeps drawing the body during its initial $3F countdown");
         assertFalse(isObjectPresent(SongFadeTransitionInstance.class));
         assertFalse(isObjectPresent(CnzEggCapsuleInstance.class));
         assertEquals(0, activeNamed("CnzEndBossDefeatDebrisChild"));
 
-        for (int frame = 0; frame < 0x40; frame++) {
+        for (int frame = 1; frame < 0x40; frame++) {
             boss.update(frame, fixture.sprite());
         }
         assertTrue(boss.isNativeBodyRenderableForTest(),
@@ -344,11 +356,28 @@ class TestS3kCnzTeleporterRouteHeadless {
             boss.update(0x41 + frame, fixture.sprite());
         }
         assertFalse(isObjectPresent(CnzEggCapsuleInstance.class));
+        fixture.camera().setX((short) 0x47A0);
+        fixture.camera().setMinX((short) 0x4760);
+        fixture.camera().setMinXTarget((short) 0x4750);
         boss.update(0x41 + (2 * 60) - 1, fixture.sprite());
 
         assertTrue(isObjectPresent(CnzEggCapsuleInstance.class));
         assertFalse(events.isBossFlag());
         assertEquals(0x48F0, events.getCameraStoredMaxXPos() & 0xFFFF);
+        assertEquals(0x4760, fixture.camera().getMinX(),
+                "loc_6E6E4 creates the capsule before the wait handler runs");
+
+        boss.update(0x41 + 2 * 60, fixture.sprite());
+        assertEquals(0x47A0, fixture.camera().getMinX(),
+                "the first pending-results pass pins the current left bound");
+        assertEquals(0x4750, fixture.camera().getMinXTarget(),
+                "the native write does not change the stored minimum");
+        assertEquals(0, boss.getPostCapsuleReleaseCountForTest());
+        fixture.camera().setX((short) 0x47B0);
+        boss.update(0x42 + 2 * 60, fixture.sprite());
+        assertEquals(0x47B0, fixture.camera().getMinX(),
+                "the pin follows every live camera position while results are pending");
+
     }
 
     @Test

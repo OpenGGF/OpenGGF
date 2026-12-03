@@ -163,6 +163,14 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
     private static final int[] ANIM_CLOSING_FRAMES = {6, 5, 4, 3, 2, 1, 0};
     private static final int[] ANIM_CLOSING_DELAYS = {3, 3, 3, 3, 3, 3, 3};
     private static final int TOP_HIT_STUN_FRAMES = 0x20;
+    // Run_PalRotationScript runs once per boss dispatch. These are the sums of
+    // palscriptdata delays until palscriptrun in PalSPtr_CNZMinibossNormal and
+    // PalSPtr_CNZMinibossSparks (sonic3k.asm:145799-145843).
+    private static final int NORMAL_PALETTE_CALLBACK_DELAY =
+            2 * (1 + 1 + 6) + 2 * (1 + 1 + 4) + 2 * (1 + 1 + 2) + 10 * (1 + 1 + 1);
+    private static final int SPARKS_PALETTE_CALLBACK_DELAY =
+            48 * (1 + 1 + 1) + 2 * (1 + 1 + 2) + 3 * (1 + 1 + 4) + 96
+                    + 2 * (1 + 1 + 2) + 10 * (1 + 1 + 1);
     private static final int[] BOSS_FLASH_PALETTE_INDICES = {2, 3, 4, 7, 14};
     private static final int[] BOSS_FLASH_DARK_COLORS = {0x06E0, 0x0280, 0x0040, 0x0028, 0x0642};
     private static final int[] BOSS_FLASH_BRIGHT_COLORS = {0x0888, 0x0AAA, 0x0CCC, 0x0888, 0x0AAA};
@@ -225,6 +233,7 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
      */
     private boolean playerHitCollisionSuppressed;
     private int playerHitCollisionRestoreTimer = -1;
+    private boolean closedCoilHitPending;
     /**
      * ROM: bit 6 of {@code status(a0)} — top-hit-in-progress marker.
      * Set by {@code CNZMiniboss_CheckTopHit} (sonic3k.asm:145507,
@@ -281,6 +290,7 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
     private S3kBossExplosionController defeatExplosionController;
     private boolean childrenSpawned;
     private boolean openSparkChildrenSpawned;
+    private int timedSparkClock = -1;
     private boolean diagnosticSkippedStartGate;
     private boolean diagnosticPlayerHitCheck;
     private boolean diagnosticPlayerHitOpened;
@@ -388,6 +398,7 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
         // Closing) calls tickWait() itself at the end — Init / WaitHit /
         // Lower2 / one-shot $34 callbacks have no Obj_Wait in ROM and
         // therefore don't tick here.
+        boolean openingFromPlayerHit = openingObjectDispatchDeferred;
         switch (state.routine) {
             case ROUTINE_INIT -> updateInit();
             case ROUTINE_LOWER -> updateLower();
@@ -406,6 +417,24 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
                 final int routine = state.routine;
                 LOG.fine(() -> "CNZ miniboss: unhandled routine "
                         + Integer.toHexString(routine));
+            }
+        }
+        tickTimedSparkClock();
+        // Obj_CNZMinibossStart (sonic3k.asm:144933-144942) runs the palette
+        // script before CNZMiniboss_CheckPlayerHit (sonic3k.asm:145474-145490)
+        // switches to the open script.
+        if (openingFromPlayerHit) {
+            timedSparkClock = -1;
+        }
+        if (closedCoilHitPending) {
+            closedCoilHitPending = false;
+            suppressPlayerHitCollision();
+            if (!playerHitOpeningBlocked) {
+                state.routine = ROUTINE_OPENING;
+                startRawAnimation(ANIM_OPENING_FRAMES, ANIM_OPENING_DELAYS, false);
+                waitCallback = WaitCallback.OPEN_GO;
+                timedSparkClock = -1;
+                playerHitOpeningBlocked = true;
             }
         }
         tickPlayerHitCollisionRestore();
@@ -538,7 +567,11 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
 
     @Override
     public int getCollisionFlags() {
-        if (state.invulnerable || state.defeated || playerHitCollisionSuppressed) {
+        // CNZMiniboss_CheckTopHit (sonic3k.asm:145505-145528) only
+        // owns the top-hit timer and flash. The body collision byte is
+        // cleared by Touch_Enemy (sonic3k.asm:20913-20958) and restored
+        // by CNZMiniboss_CheckPlayerHit (sonic3k.asm:145474-145490).
+        if (state.defeated || playerHitCollisionSuppressed || closedCoilHitPending) {
             return 0;
         }
         // ROM: ObjDat_CNZMiniboss stores the full collision_flags byte $0C
@@ -613,6 +646,15 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
         waitCallback = WaitCallback.OPEN_GO;
         openingObjectDispatchDeferred = true;
         diagnosticPlayerHitOpened = true;
+    }
+
+    void transferClosedCoilHit() {
+        // Obj_CNZMinibossCoilClose clears its parent's collision after the
+        // parent already dispatched (sonic3k.asm:145303-145322). Its parent's
+        // next CNZMiniboss_CheckPlayerHit processes that write after movement.
+        if (!state.defeated && !playerHitCollisionSuppressed) {
+            closedCoilHitPending = true;
+        }
     }
 
     private void resetTraceFrameFlags() {
@@ -733,17 +775,37 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
         }
         openSparkChildrenSpawned = true;
 
-        spawnOpenSparkChild(-4, 0x28, 0);
-        spawnOpenSparkChild(4, 0x2C, 2);
-        spawnOpenSparkChild(-4, 0x3C, 4);
+        spawnSparkChild(-4, 0x28, 0, false);
+        spawnSparkChild(4, 0x2C, 2, false);
+        spawnSparkChild(-4, 0x3C, 4, false);
     }
 
-    private void spawnOpenSparkChild(int offsetX, int offsetY, int subtype) {
+    private void tickTimedSparkClock() {
+        if (timedSparkClock < 0) {
+            return;
+        }
+        var palette = services().paletteOwnershipRegistryOrNull();
+        if (palette != null && palette.isPaletteRotationDisabled()) {
+            return;
+        }
+        if (--timedSparkClock < 0) {
+            // The custom callback installs the next palette script at this
+            // entry and resumes at the following entry (sonic3k.asm:145568-145573,180240-180249).
+            timedSparkClock = SPARKS_PALETTE_CALLBACK_DELAY;
+            // Child1_CNZMinibossTimedSparks (sonic3k.asm:145747-145752).
+            if (spawnSparkChild(-0x14, 0x18, 0, true).getSlotIndex() >= 0) {
+                spawnSparkChild(0x14, 0x18, 2, true);
+            }
+        }
+    }
+
+    private CnzMinibossSparkInstance spawnSparkChild(int offsetX, int offsetY, int subtype, boolean timed) {
         ObjectSpawn sparkSpawn = new ObjectSpawn(
                 getCentreX() + offsetX, getCentreY() + offsetY,
                 Sonic3kObjectIds.CNZ_MINIBOSS, subtype, 0, false, 0);
-        CnzMinibossSparkInstance spark = spawnChild(() -> new CnzMinibossSparkInstance(sparkSpawn));
+        CnzMinibossSparkInstance spark = spawnChild(() -> new CnzMinibossSparkInstance(sparkSpawn, timed));
         spark.attachBossForTest(this);
+        return spark;
     }
 
     /**
@@ -1190,11 +1252,6 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
      *   <li>As the {@code $34} callback fired when the Closing body
      *       completes its animation (routine C → routine 6 cycle restart).</li>
      * </ol>
-     *
-     * <p>The palette-rotation pointer copy and
-     * {@code CNZMiniboss_MakeTimedSparks} custom handler are deferred to
-     * T6 — that code is orthogonal to the state-machine transitions T5
-     * covers, and the headless Opening test doesn't depend on it.
      */
     private void onCloseGo() {
         // ROM sonic3k.asm:144988 — move.b #6,routine(a0).
@@ -1210,8 +1267,9 @@ public final class CnzMinibossInstance extends AbstractBossInstance implements S
         // flag set by CNZMiniboss_CheckPlayerHit. Tracked alongside openState
         // for documentation; T6 wires the full $38 bit map.
         playerHitOpeningBlocked = false;
-        // ROM sonic3k.asm:144991-144996 — palette rotation pointer copy +
-        // sparkle custom handler. Deferred to T6 (parallel to palette wiring).
+        // CloseGo installs the normal palette script and its timed-spark
+        // callback before this dispatch's palette pass (sonic3k.asm:144992-144997).
+        timedSparkClock = NORMAL_PALETTE_CALLBACK_DELAY;
     }
 
     /**
