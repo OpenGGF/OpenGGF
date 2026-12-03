@@ -481,6 +481,10 @@ cover the retained boss's live camera minimum, player release and cannon
 dispatch. The strict standalone first mismatch moves to f35910, and the
 release and slice comparisons remain green.
 
+The [capsule allocation follow-up](../architecture/validation/levels/s3k-cnz-act2.md#capsule-allocation-before-player-release--2026-12-03)
+verifies the lower slot and the solid check before player release. The
+standalone comparison clears f35910 and first differs at f35911.
+
 The [HCZ2 animation restarts](../architecture/validation/levels/s3k-hcz2.md#dying-full-bounds-and-spindash-release-2026-12-02)
 cover the affected object and animation passes in the standalone movies.
 
