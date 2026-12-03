@@ -16,6 +16,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Sky Sanctuary's crane flips the grabbed player's sprite while preserving
+  their facing direction.
+
+
 - Flying Battery's rotating platforms keep idle riders from playing the
   edge-balance pose.
 

@@ -135065,3 +135065,15 @@ The solo Tails FBZ2 replay advances from f1026 animation $05/$06 to
 f14421 Y $03AC/$03B0. Error groups fall from 14 to 11 across 14,408
 compared rows. The managed carrier-family test covers both member types,
 and the FBZ3 control report matches its parent.
+
+## 2026-12-03 — Sky Sanctuary crane grab facing
+
+`loc_7CDD2` sets the horizontal render flip while retaining the rider's
+logical facing (sonic3k.asm:166527-166539). The claw now applies that
+render flip without changing the vertical flip. The component witness
+checks facing, render flips and the subsequent carry and rewind handoff.
+
+The Knuckles HPZ replay advances from f575 status $02/$03 to
+f4721 Y speed $0000/-$0400. Error groups fall from 213 to 212 across
+21,439 compared rows. Both cold crane-route controls pass and the
+Tails HPZ report matches its parent.
