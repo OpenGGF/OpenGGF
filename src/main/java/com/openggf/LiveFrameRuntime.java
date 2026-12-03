@@ -210,9 +210,9 @@ final class LiveFrameRuntime {
                 var selection = pacingPicture(host, available.alpha());
                 picture = windowPicture(selection != null ? selection : PictureSelection.between(available.alpha()));
             } else {
-                // A stall resets host phase. Fractional Game Speed still has the
-                // native remainder from the one admitted service.
-                var selection = batch.discardedWallNanos() > 0 ? pacingPicture(host, 0) : null;
+                // A completed service can supply a native Game Speed remainder
+                // even when host interpolation phase is unavailable.
+                var selection = completed > 0 ? pacingPicture(host, 0) : null;
                 if (selection != null) {
                     picture = windowPicture(selection);
                 } else {
@@ -354,10 +354,16 @@ final class LiveFrameRuntime {
 
     private boolean configure(HostState host) {
         int hz = host.regionHz(), cap = host.pictureCap();
-        if (scheduler != null && hz == regionHz && cap == pictureCap) return false;
+        int refresh = host.output().advertisedRefreshHz();
+        // A known slower panel limits blocking swaps even with a higher configured cap.
+        boolean preservePictures = cap >= hz
+                && (refresh <= 0 || refresh >= hz - DisplayCadencePolicy.REFRESH_TOLERANCE_HZ);
+        if (scheduler != null && hz == regionHz && cap == pictureCap && scheduler.preservesPictures() == preservePictures) {
+            return false;
+        }
         regionHz = hz;
         pictureCap = cap;
-        scheduler = new FixedSimulationScheduler(hz, cap, MAX_TICKS_PER_BATCH, MAX_DEBT_NANOS);
+        scheduler = new FixedSimulationScheduler(hz, cap, MAX_TICKS_PER_BATCH, MAX_DEBT_NANOS, preservePictures);
         return true;
     }
 

@@ -10,7 +10,7 @@ matching area heading; see the
 - At full picture rate, the live window presents each admitted service before
   starting another. When a stall makes two or more services due, play slows
   instead of catching up by skipping pictures. An Auto refresh report of 59 Hz
-  qualifies for full-rate NTSC play. Lower explicit caps still thin pictures.
+  qualifies for full-rate NTSC play. Lower explicit caps and known slower panels still thin pictures.
 
 ## Modding and tools
 

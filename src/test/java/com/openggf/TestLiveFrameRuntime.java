@@ -200,6 +200,16 @@ class TestLiveFrameRuntime {
         assertEquals(LiveFrameRuntime.InterpolationStatus.OFF, runtime.statistics().interpolation());
     }
 
+    @Test void slowerPanelThinsPicturesWithoutSlowingNtscServices() throws Exception {
+        open(60, 60);
+        output = new DisplayOutput(1, 50);
+        var runtime = paced(new FakeVsync(50), request -> pictures++);
+        runUntil(runtime, runtime.iterate(), 10 * SECOND);
+        assertEquals(600, runtime.statistics().services(), 2);
+        assertEquals(500, swaps, 2);
+        assertEquals(0, runtime.statistics().discardedWallNanos());
+    }
+
     @Test void firstIterationIsTheSoleSwapIntervalWriter() throws Exception {
         var runtime = open(60, 60);
         assertTrue(intervals.isEmpty());
