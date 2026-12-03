@@ -38,7 +38,6 @@ public class PatternAtlas {
     private static final long HIGH_PIXEL_BITS = 0xF0F0F0F0F0F0F0F0L;
     private static final int NATIVE_PATTERN_ID_MAX = 0x7FF;
     private static final int GOVERNED_RANGE_ALIGNMENT = 0x1000;
-    private static final Pattern TRANSPARENT_PATTERN = new Pattern();
     // Max distinct dirty slots tracked exactly per page per batch. Below/at this count,
     // endBatch() uploads the dirty tiles as horizontal runs; past it, the bounding
     // rectangle of ALL dirty tiles (bounds keep updating after overflow) is uploaded.
@@ -440,10 +439,14 @@ public class PatternAtlas {
             return null;
         }
         if (pattern != null) {
-            publishPatternSample(pattern, entry, initialized);
+            if (!initialized) invalidateSampleMatch(entry);
+            uploadPattern(pattern, initialized ? entry : null);
+            publishPatternSample(entry, initialized);
         } else if (newEmptySlot) {
             // A newly admitted ID must never see the previous owner's pixels.
-            uploadPattern(TRANSPARENT_PATTERN, entry);
+            byte[] pixels = ensurePatternUploadScratch();
+            Arrays.fill(pixels, (byte) 0);
+            uploadPatternPixels(pixels, entry);
         }
         return entry;
     }
@@ -451,18 +454,14 @@ public class PatternAtlas {
     public Entry cachePatternHeadless(Pattern pattern, int patternId) {
         Entry entry = ensureEntry(patternId, true);
         if (entry != null && pattern != null) {
-            publishPatternSample(pattern, entry, false);
+            invalidateSampleMatch(entry);
+            uploadPattern(pattern, null);
+            publishPatternSample(entry, false);
         }
         return entry;
     }
 
-    private void publishPatternSample(Pattern pattern, Entry entry, boolean upload) {
-        if (upload) {
-            uploadPattern(pattern, entry);
-        } else {
-            invalidateSampleMatch(entry);
-            uploadPattern(pattern, null);
-        }
+    private void publishPatternSample(Entry entry, boolean upload) {
         scenePatternSamples.put(entry.patternId(), patternUploadScratch);
         if (upload && getTextureId(entry.atlasIndex()) != 0 && pixelsFitSample(patternUploadScratch)) {
             pages.get(entry.atlasIndex()).matchingSamples[entry.slot()] = entry;
@@ -1057,12 +1056,13 @@ public class PatternAtlas {
      * touching GL (headless or pre-initialization).
      */
     void uploadPattern(Pattern pattern, Entry entry) {
-        if (entry != null) {
-            pages.get(entry.atlasIndex()).matchingSamples[entry.slot()] = null;
-        }
         byte[] patternPixels = ensurePatternUploadScratch();
         pattern.copyInto(patternPixels, 0);
-        if (entry == null) return;
+        if (entry != null) uploadPatternPixels(patternPixels, entry);
+    }
+
+    private void uploadPatternPixels(byte[] patternPixels, Entry entry) {
+        pages.get(entry.atlasIndex()).matchingSamples[entry.slot()] = null;
         int pixelX = entry.tileX() * TILE_SIZE;
         int pixelY = entry.tileY() * TILE_SIZE;
 

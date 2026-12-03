@@ -1,5 +1,7 @@
 package com.openggf.level;
 
+import com.openggf.util.PackedPatternWords;
+
 import java.util.Arrays;
 
 /**
@@ -98,10 +100,10 @@ public class Pattern {
             return value;
         }
         if (!packedValid) {
-            w0 = PatternPackedInternalAccess.pack(pixels, 0);
-            w1 = PatternPackedInternalAccess.pack(pixels, 16);
-            w2 = PatternPackedInternalAccess.pack(pixels, 32);
-            w3 = PatternPackedInternalAccess.pack(pixels, 48);
+            w0 = PackedPatternWords.pack(pixels, 0);
+            w1 = PackedPatternWords.pack(pixels, 16);
+            w2 = PackedPatternWords.pack(pixels, 32);
+            w3 = PackedPatternWords.pack(pixels, 48);
             packedValid = true;
         }
         return switch (word) {

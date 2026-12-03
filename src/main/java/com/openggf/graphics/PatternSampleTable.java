@@ -1,6 +1,6 @@
 package com.openggf.graphics;
 
-import com.openggf.level.PatternPackedInternalAccess;
+import com.openggf.util.PackedPatternWords;
 
 import java.util.Arrays;
 
@@ -121,7 +121,7 @@ final class PatternSampleTable {
 
     /** Must match {@link SpritePresentation#patternVersion(byte[])}. */
     static long pack(byte[] pixels, int first) {
-        return PatternPackedInternalAccess.pack(pixels, first);
+        return PackedPatternWords.pack(pixels, first);
     }
 
     private static boolean isDirect(int patternId) {

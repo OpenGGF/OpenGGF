@@ -8,11 +8,4 @@ public final class PatternPackedInternalAccess {
         return pattern.packedWord(word);
     }
 
-    public static long pack(byte[] pixels, int first) {
-        long value = 0;
-        for (int i = 0; i < 16; i++) {
-            value |= (long) (pixels[first + i] & 15) << (4 * i);
-        }
-        return value;
-    }
 }
