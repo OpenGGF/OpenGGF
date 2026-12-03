@@ -604,12 +604,10 @@ class TestMhzBossObjects {
         assertEquals(-1, miniboss.getSlotIndex(), "the obsolete boss cannot free the transferred SST");
         verify(objectManager).addDynamicObjectAtSlot(flow, 12);
         verify(gameState).setEndOfLevelActive(true);
-        assertEquals(1, readIntField(flow, "signpostResultsTimerCatchUpEntries"),
-                "the slot-replacing MHZ handoff has already consumed the signpost's first results-timer entry");
-        // The retire-dispatch count is derived from the catch-up entries now rather
-        // than passed in, so the observable is the boundary flag that survives.
-        assertEquals(false, readBooleanField(flow, "preservesGroundedResultsDispatchBoundary"),
-                "MHZ's native results parent transforms as soon as its final child retires");
+        assertEquals(0, readIntField(flow, "signpostResultsTimerCatchUpEntries"),
+                "loc_838AA starts the full $40 countdown when the signpost lands");
+        assertTrue(readBooleanField(flow, "preservesGroundedResultsDispatchBoundary"),
+                "Obj_EndSignResults applies the grounded pose on its allocation pass");
         assertTrue(readBooleanField(flow, "changeAct2SizesOnTitleComplete"),
                 "Obj_EndSignControlDoStart must create MHZ's gradual Act 2 size worker");
         assertEquals(Sonic3kSfx.BOSS_HIT.id, lastSfx[0],

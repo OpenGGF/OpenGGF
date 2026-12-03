@@ -863,3 +863,14 @@ checks that the first dispatch samples the full unsigned clock and later
 dispatches preserve the current seed. The ZoneSlice and MHZ6 replays
 qualify the seed with the Act 2 Switch and carrier dispatch. Standalone
 slice qualification uses L12's published clock change `d001ceef59`.
+
+### Miniboss signpost results dispatch — 2026-12-03
+
+`loc_838AA` (sonic3k.asm:176282-176285) starts the landed signpost at `$40`.
+`Obj_EndSignLanded` (sonic3k.asm:176294-176311) waits through zero, then locks
+Tails after his player slot has published its input. `Obj_EndSignResults`
+(sonic3k.asm:176326-176334) applies the grounded victory pose on the pass
+that allocates the results object. The slot scan determines when that child
+first runs. `TestMhzMinibossDefeat` checks the full countdown, allocation,
+and pose through the miniboss's retained slot. Cold-route, viewport, and
+native presentation coverage remain open.

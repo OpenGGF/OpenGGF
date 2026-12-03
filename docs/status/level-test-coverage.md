@@ -37,6 +37,11 @@ checks intermediate state, propeller art admission, and the launch gate. ZoneSli
 later comparison frontiers. The wider route and presentation obligations
 remain open.
 
+The Mushroom Hill [signpost dispatch](../architecture/validation/levels/s3k-mhz-act1.md#miniboss-signpost-results-dispatch--2026-12-03)
+has a focused defeat-to-results witness covering the landed countdown and
+the grounded victory pose on allocation. ZoneSlice covers the signed Tails
+lock and results art on the following object passes.
+
 The [Mushroom Hill Act 2 arena art checks](../architecture/validation/levels/s3k-mhz-act2.md#arena-pillar-and-spike-art--2026-12-02)
 cover the two camera-gated KosM submissions for each native player mode and
 the resident Pillar pattern upload. The
