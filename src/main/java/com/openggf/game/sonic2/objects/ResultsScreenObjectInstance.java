@@ -58,10 +58,13 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
     // through docs/s2disasm/s2.macros.asm:276,280 with
     // sprite_left_boundary = $80 and screen_width = 320
     // (docs/s2disasm/s2.constants.asm:1051,1061).
-    private static final int ROM_MASTER_START_X = 0x80 + (0 - 96);
-    private static final int ROM_MASTER_TARGET_X = 0x80 + (320 / 2);
     /** Obj34_MoveTowardsTargetPosition: moveq #$10,d0 (docs/s2disasm/s2.asm:27494). */
     private static final int ROM_SLIDE_STEP_PIXELS = 0x10;
+    private static final NativeNameSlide STOCK_NAME_SLIDE =
+            new NativeNameSlide(-96, SCREEN_CENTER_X);
+
+    /** Obj3A master positions in the native picture's coordinate system. */
+    public record NativeNameSlide(int startX, int targetX) {}
     /**
      * The one object pass that ROM {@code Obj3A} spends in the routine bumped
      * by {@code loc_1419C} before {@code loc_14270} executes. Structural, from
@@ -183,12 +186,22 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
      * once {@code x_pixel} equals {@code titlecard_x_target}
      * (docs/s2disasm/s2.asm:27847-27853). The length is therefore derived from
      * the row-0 start/target and the routine's fixed 16px step:
-     * (288 - 32) / 16 = 16 frames. The shared base class's 60-frame default is
-     * not a ROM value.
+     * stock S2's (288 - 32) / 16 is 16 frames.
      */
     @Override
     protected int getSlideDuration() {
-        return (ROM_MASTER_TARGET_X - ROM_MASTER_START_X) / ROM_SLIDE_STEP_PIXELS;
+        NativeNameSlide slide = nativeNameSlide();
+        return (slide.targetX() - slide.startX()) / ROM_SLIDE_STEP_PIXELS;
+    }
+
+    private NativeNameSlide nativeNameSlide() {
+        NativeNameSlide slide = services().gameService(NativeNameSlide.class);
+        return slide == null ? STOCK_NAME_SLIDE : slide;
+    }
+
+    private int nameSlideX() {
+        NativeNameSlide slide = nativeNameSlide();
+        return slide.targetX() - getSlideOffset(slide.targetX() - slide.startX());
     }
 
     @Override
@@ -337,8 +350,7 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
         // 10 = "TIME BONUS", 11 = "RING BONUS", 9 = "TOTAL", 14 = "PERFECT"
 
         // Native name + GOT (frames 0..2), sliding left to right.
-        int gotOffset = getSlideOffset(256);  // starts 256 pixels left of target
-        int gotX = SCREEN_CENTER_X - gotOffset;
+        int gotX = nameSlideX();
         var nativeModes = services().gameService(
                 com.openggf.game.sonic2.options.Sonic2NativeModeProvider.class);
         renderer.drawFrameIndex(nativeNameFrame(
@@ -493,8 +505,7 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
         // All elements use ROM-accurate 16 pixels/frame slide, starting at frame 0
 
         // "SONIC GOT THROUGH" placeholder - slides from left
-        int gotOffset = getSlideOffset(256);
-        int gotThroughX = worldBaseX + SCREEN_CENTER_X - gotOffset;
+        int gotThroughX = worldBaseX + nameSlideX();
         renderPlaceholderBox(commands, gotThroughX, worldBaseY + TEXT_Y_GOT_THROUGH, 80, 16, 0.2f, 0.6f, 1.0f);
 
         // "ACT X" placeholder - slides from right

@@ -9,6 +9,8 @@
   "trace_frame_count": 3561,
   "start_x": "0x0060",
   "start_y": "0x02B0",
+  "level_entry_placement_source": "start_table",
+  "last_star_post_hit": 0,
   "characters": ["knuckles"],
   "main_character": "knuckles",
   "sidekicks": [],
@@ -26,5 +28,5 @@
   "run_id": "kis2-full-run-all-emeralds",
   "segment_index": 7,
   "rom_checksum": "6CD0537A3AEE0E012BB86D5837DDFF9342595004",
-  "notes": "logical ROM KIS2 (Sonic & Knuckles lock-on over Sonic 2 World REV01: S&K $000000, S2 $200000, chip $300000); recorded through the S2 recorder with native dynamic-art audit"
+  "notes": "logical ROM KIS2 (Sonic & Knuckles lock-on over Sonic 2 World REV01: S&K $000000, S2 $200000, chip $300000); recorded through the S2 recorder with native dynamic-art audit Entry placement and checkpoint ID observed at PreLevel from Last_star_pole_hit ($FFFE30) in a BizHawk 2.11 recapture of source_bk2 with TraceChaser 216150cfc."
 }

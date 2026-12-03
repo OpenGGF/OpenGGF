@@ -1,5 +1,9 @@
 package com.openggf.mods.code;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.control.InputActionMasks;
+import com.openggf.control.LogicalInputSnapshot;
+import com.openggf.control.PlayerInputState;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
 import com.openggf.graphics.RgbaImage;
@@ -52,6 +56,25 @@ import org.lwjgl.opengl.GL11;
  *   <li>{@code --video out.mp4}: encode every tick with ffmpeg (on the PATH), muxing the audio
  *       when {@code --audio} is given.</li>
  *   <li>{@code --jump command}: a debug command sent before the first tick.</li>
+ *   <li>{@code --keep-from n}: the first tick whose picture, sound and input are kept (default 0).
+ *       Earlier ticks still run (and their sound is still rendered, so the driver is in the same
+ *       state) but nothing is drawn or written: a run can be flown to a mid-run moment first.
+ *       Debug jumps belong before it; inside the kept range only input acts.</li>
+ *   <li>{@code --frames dir}: save every kept tick's picture as {@code dir/NNNNN.png}, numbered
+ *       from zero at {@code --keep-from}, one picture per tick with none repeated or skipped.</li>
+ *   <li>{@code --input-csv f}: drive player 1's controller from {@code f}, header
+ *       {@code frame,held,pressed}, one row per absolute tick (a tick with no row is neutral), masks in
+ *       the pad's own bit order Up, Down, Left, Right, B, C, A, Start from bit 0 (so A is 64).
+ *       Each row's {@code pressed} must be exactly the buttons newly held since the previous row.
+ *       The input arrives as the pad's logical state, as a recorded movie's would; keyboard
+ *       keys of a {@code --script} are still delivered as well.</li>
+ *   <li>{@code --input-out f}: write the controller input of the kept ticks as
+ *       {@code frame,held,pressed} (frame zero at {@code --keep-from}; only {@code --input-csv}
+ *       input appears, never scripted keys).</li>
+ *   <li>{@code --stem full|sfx|music}: pin the audio mix to music and effects at full volume
+ *       ({@code full}), effects alone with the music silenced ({@code sfx}), or music alone
+ *       ({@code music}); the engine's presentation-only mix gains do this, so the driver plays
+ *       exactly the same notes. Without it the player's saved volumes apply. Needs {@code --audio}.</li>
  * </ul>
  * Origin: the Slay the Robotnik screenshot tool (2026-10-05), generalised with audio and
  * video for the example's highlight reel on 2026-10-06.
@@ -77,6 +100,11 @@ public final class ExampleModCapture {
         Path audioOut = null;
         Path videoOut = null;
         String firstJump = null;
+        int keepFrom = 0;
+        Path framesDir = null;
+        Path inputCsv = null;
+        Path inputOut = null;
+        String stem = null;
         for (int i = 0; i < args.length; i++) {
             String value = i + 1 < args.length ? args[i + 1] : null;
             switch (args[i]) {
@@ -93,6 +121,11 @@ public final class ExampleModCapture {
                 case "--audio" -> audioOut = Path.of(value);
                 case "--video" -> videoOut = Path.of(value);
                 case "--jump" -> firstJump = value;
+                case "--keep-from" -> keepFrom = Integer.parseInt(value);
+                case "--frames" -> framesDir = Path.of(value);
+                case "--input-csv" -> inputCsv = Path.of(value);
+                case "--input-out" -> inputOut = Path.of(value);
+                case "--stem" -> stem = value;
                 default -> throw new IllegalArgumentException("Unknown option " + args[i]);
             }
             i++;
@@ -100,26 +133,122 @@ public final class ExampleModCapture {
         if (rom == null || mod == null || out == null) {
             throw new IllegalArgumentException("--rom, --mod and --out are required");
         }
+        if (stem != null && audioOut == null) {
+            throw new IllegalArgumentException("--stem requires --audio");
+        }
+        if (stem != null && !List.of("full", "sfx", "music").contains(stem)) {
+            throw new IllegalArgumentException("--stem is full, sfx or music, not " + stem);
+        }
+        if (inputOut != null && inputCsv == null) {
+            throw new IllegalArgumentException("--input-out requires --input-csv");
+        }
         Files.createDirectories(out);
         List<Step> steps = parse(script);
         if (total < 0) {
             total = (steps.isEmpty() ? 0 : steps.get(steps.size() - 1).tick()) + 120;
         }
         System.setProperty(com.openggf.game.save.SavePaths.ROOT_PROPERTY, out.resolve("saves").toString());
+        PadInput pad = inputCsv == null ? null : PadInput.read(inputCsv);
         try (HeadlessGameBoot boot = new HeadlessGameBoot(width * scale, height * scale, width, height)) {
             boot.boot(rom, 0, 0);
             try (ExampleModHarness harness = ExampleModHarness.build(mod, out.resolve("build"))) {
                 var effective = harness.apply(GameServices.module());
                 GameModuleRegistry.setCurrent(effective);
+                if (stem != null) {
+                    pinStem(stem);
+                }
                 harness.open(effective, out.resolve("saves"), width, height, audioOut != null);
-                run(harness, steps, firstJump, out, every, total, width, height, scale, audioOut, videoOut);
+                Keep keep = new Keep(keepFrom, framesDir, pad, inputOut);
+                run(harness, steps, firstJump, out, every, total, width, height, scale, audioOut, videoOut, keep);
             }
         }
         System.out.println("Capture written to " + out);
     }
 
+    /** What to keep and what to drive: see {@code --keep-from}, {@code --frames}, {@code --input-csv}. */
+    private record Keep(int from, Path framesDir, PadInput pad, Path inputOut) {
+    }
+
+    /** The music/effects mix of {@code --stem}, set as the session's presentation-only volumes. */
+    static void pinStem(String stem) {
+        var config = GameServices.configuration();
+        config.setSessionOverride(SonicConfiguration.AUDIO_ENABLED, true);
+        config.setSessionOverride(SonicConfiguration.AUDIO_MUSIC_VOLUME, stem.equals("sfx") ? 0 : 100);
+        config.setSessionOverride(SonicConfiguration.AUDIO_SFX_VOLUME, stem.equals("music") ? 0 : 100);
+    }
+
+    /** Recorded controller rows, {@code frame,held,pressed}, keyed by absolute tick. */
+    static final class PadInput {
+        private final java.util.Map<Integer, int[]> rows = new java.util.HashMap<>();
+
+        static PadInput read(Path file) throws IOException {
+            PadInput pad = new PadInput();
+            List<String> lines = Files.readAllLines(file);
+            if (lines.isEmpty() || !lines.get(0).trim().equals("frame,held,pressed")) {
+                throw new IllegalArgumentException(file + ": header must be frame,held,pressed");
+            }
+            int previousFrame = -1;
+            int previousHeld = 0;
+            for (int i = 1; i < lines.size(); i++) {
+                if (lines.get(i).isBlank()) {
+                    continue;
+                }
+                String[] f = lines.get(i).trim().split(",");
+                int frame = Integer.parseInt(f[0]);
+                int held = Integer.parseInt(f[1]);
+                int pressed = Integer.parseInt(f[2]);
+                if (frame <= previousFrame) {
+                    throw new IllegalArgumentException(file + ":" + (i + 1) + ": frames must increase");
+                }
+                if (frame != previousFrame + 1) {
+                    previousHeld = 0;   // a gap is neutral input
+                }
+                if ((held | pressed) > 0xFF || pressed != (held & ~previousHeld)) {
+                    throw new IllegalArgumentException(file + ":" + (i + 1) + ": pressed must be the newly held buttons");
+                }
+                pad.rows.put(frame, new int[] {held, pressed});
+                previousFrame = frame;
+                previousHeld = held;
+            }
+            return pad;
+        }
+
+        int held(int tick) {
+            int[] row = rows.get(tick);
+            return row == null ? 0 : row[0];
+        }
+
+        int pressed(int tick) {
+            int[] row = rows.get(tick);
+            return row == null ? 0 : row[1];
+        }
+
+        /** The pad's state at {@code tick} as the engine's logical input for player 1. */
+        LogicalInputSnapshot snapshot(int tick) {
+            return LogicalInputSnapshot.ofPlayers(state(held(tick), pressed(tick)), PlayerInputState.neutral());
+        }
+
+        private static PlayerInputState state(int held, int pressed) {
+            return PlayerInputState.of(directions(held), directions(pressed), actions(held), actions(pressed),
+                    (held & 0x80) != 0, (pressed & 0x80) != 0);
+        }
+
+        private static int directions(int mask) {
+            return ((mask & 0x01) != 0 ? com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP : 0)
+                    | ((mask & 0x02) != 0 ? com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN : 0)
+                    | ((mask & 0x04) != 0 ? com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT : 0)
+                    | ((mask & 0x08) != 0 ? com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT : 0);
+        }
+
+        private static int actions(int mask) {
+            return ((mask & 0x40) != 0 ? InputActionMasks.ACTION_A : 0)
+                    | ((mask & 0x10) != 0 ? InputActionMasks.ACTION_B : 0)
+                    | ((mask & 0x20) != 0 ? InputActionMasks.ACTION_C : 0);
+        }
+    }
+
     private static void run(ExampleModHarness harness, List<Step> steps, String firstJump, Path out, int every,
-            int total, int width, int height, int scale, Path audioOut, Path videoOut)
+            int total, int width, int height, int scale, Path audioOut, Path videoOut, Keep keep)
             throws IOException, InterruptedException {
         var audio = GameServices.audio();
         int fps = audio.presentationFrameRate();
@@ -146,7 +275,12 @@ public final class ExampleModCapture {
             ByteBuffer frameBytes = ByteBuffer.allocate(width * scale * height * scale * 4).order(ByteOrder.LITTLE_ENDIAN);
             List<Step> releases = new ArrayList<>();
             int next = 0;
+            StringBuilder inputRows = keep.inputOut() == null ? null : new StringBuilder("frame,held,pressed\n");
+            if (keep.framesDir() != null) {
+                Files.createDirectories(keep.framesDir());
+            }
             for (int tick = 0; tick <= total; tick++) {
+                boolean kept = tick >= keep.from();
                 while (next < steps.size() && steps.get(next).tick() == tick) {
                     apply(harness, steps.get(next++), releases, tick);
                 }
@@ -155,12 +289,20 @@ public final class ExampleModCapture {
                         release(harness, releases.remove(r).action());
                     }
                 }
+                if (keep.pad() != null) {
+                    harness.input().setLogicalOverride(keep.pad().snapshot(tick));
+                    if (inputRows != null && kept) {
+                        inputRows.append(tick - keep.from()).append(',').append(keep.pad().held(tick)).append(',')
+                                .append(keep.pad().pressed(tick)).append('\n');
+                    }
+                }
                 harness.tick();
                 if (wav != null) {
                     HeadlessGameBoot.presentHeadlessOuterAudioFrame();
                 }
-                boolean png = every > 0 && (tick % every == 0 || tick == total);
-                if (png || video != null) {
+                boolean png = kept && every > 0 && (tick % every == 0 || tick == total);
+                boolean numbered = kept && keep.framesDir() != null;
+                if (png || numbered || (kept && video != null)) {
                     GL11.glClearColor(0, 0, 0, 1);
                     GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
                     harness.host().draw(projection, viewport);
@@ -169,7 +311,11 @@ public final class ExampleModCapture {
                     if (png) {
                         ScreenshotCapture.savePNG(image, out.resolve(String.format(Locale.ROOT, "frame-%05d.png", tick)));
                     }
-                    if (video != null) {
+                    if (numbered) {
+                        ScreenshotCapture.savePNG(image, keep.framesDir()
+                                .resolve(String.format(Locale.ROOT, "%05d.png", tick - keep.from())));
+                    }
+                    if (kept && video != null) {
                         frameBytes.clear();
                         for (int argb : image.pixels()) {
                             frameBytes.putInt(argb); // little-endian ARGB is BGRA bytes
@@ -179,8 +325,13 @@ public final class ExampleModCapture {
                 }
                 if (wav != null) {
                     int frames = audio.drainCaptureFrame(pcm);
-                    wav.write(pcm, frames * 2);
+                    if (kept) {
+                        wav.write(pcm, frames * 2);
+                    }
                 }
+            }
+            if (inputRows != null) {
+                Files.writeString(keep.inputOut(), inputRows.toString());
             }
         } finally {
             if (wav != null) {

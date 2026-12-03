@@ -14,6 +14,8 @@ import com.openggf.level.objects.StubObjectServices;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -45,12 +47,13 @@ class TestS2TornadoGraphRewind {
         GraphicsManager.getInstance().resetState();
     }
 
-    @Test
-    void tornadoThrusterGraphRestoresWithoutDropsDoublesOrStaleReferences() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void tornadoThrusterGraphRestoresWithoutDropsDoublesOrStaleReferences(boolean lockOnExit) {
         Harness harness = Harness.create();
         ObjectManager objectManager = harness.objectManager();
         TornadoObjectInstance sourceTornado = objectManager.createDynamicObject(
-                () -> new TornadoObjectInstance(TORNADO_SPAWN));
+                () -> new TornadoObjectInstance(TORNADO_SPAWN, lockOnExit));
         TornadoObjectInstance sourceThruster =
                 spawnTornadoChild(sourceTornado, SUBTYPE_THRUSTER, 0x3008, 0x0318);
         writeObjectField(sourceTornado, "thrusterFollowerChild", sourceThruster);
@@ -68,7 +71,7 @@ class TestS2TornadoGraphRewind {
         objectManager.removeDynamicObject(sourceThruster);
         objectManager.removeDynamicObject(sourceTornado);
         TornadoObjectInstance divergentTornado = objectManager.createDynamicObject(
-                () -> new TornadoObjectInstance(DIVERGENT_TORNADO_SPAWN));
+                () -> new TornadoObjectInstance(DIVERGENT_TORNADO_SPAWN, lockOnExit));
         TornadoObjectInstance divergentThruster =
                 spawnTornadoChild(divergentTornado, SUBTYPE_THRUSTER, 0x3108, 0x0358);
         writeObjectField(divergentTornado, "thrusterFollowerChild", divergentThruster);
@@ -82,6 +85,8 @@ class TestS2TornadoGraphRewind {
         TornadoObjectInstance restoredTornado = objectById(objectManager, tornadoId);
         TornadoObjectInstance restoredThruster = objectById(objectManager, thrusterId);
 
+        assertEquals(lockOnExit, readObjectField(restoredTornado, "wfzTornadoUsesKnucklesExit"));
+        assertEquals(lockOnExit, readObjectField(restoredThruster, "wfzTornadoUsesKnucklesExit"));
         assertNotSame(sourceTornado, restoredTornado, "restore must recreate the removed Tornado parent");
         assertNotSame(sourceThruster, restoredThruster, "restore must recreate the removed thruster child");
         assertNotSame(divergentTornado, restoredTornado, "restore must drop the divergent parent");
@@ -146,9 +151,10 @@ class TestS2TornadoGraphRewind {
             ObjectSpawn spawn = new ObjectSpawn(
                     x, y, Sonic2ObjectIds.TORNADO, subtype, 0, false, 0x30);
             Constructor<TornadoObjectInstance> ctor =
-                    TornadoObjectInstance.class.getDeclaredConstructor(ObjectSpawn.class, TornadoObjectInstance.class);
+                    TornadoObjectInstance.class.getDeclaredConstructor(
+                            ObjectSpawn.class, TornadoObjectInstance.class, boolean.class);
             ctor.setAccessible(true);
-            return ctor.newInstance(spawn, parent);
+            return ctor.newInstance(spawn, parent, false);
         } catch (ReflectiveOperationException e) {
             throw new AssertionError("Unable to construct unmanaged Tornado child", e);
         }

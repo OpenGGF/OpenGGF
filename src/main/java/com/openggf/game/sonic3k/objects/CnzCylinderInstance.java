@@ -8,11 +8,14 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
+import com.openggf.level.objects.ObjectRangeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.SolidContact;
+import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
@@ -264,7 +267,34 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
         updateMotion();
         currentYVelocity = motionSelector == 0 ? mode0Velocity : ((centerY - previousCenterY) << 8);
         updateRiderSlots(vIntRunCount, extensionPlayers);
+
+        ObjectServices svc = tryServices();
+        if (svc != null) {
+            // loc_32188 calls SolidObjectFull with the current X before its
+            // animation and range tails (sonic3k.asm:67701-67726).
+            var checkpoint = checkpointAll(centerX);
+            for (PlayableEntity participant : participants) {
+                var contact = checkpoint.perPlayer().get(participant);
+                if (contact != null && contact.standingNow()
+                        && participant instanceof AbstractPlayableSprite sprite) {
+                    recordStandingRider(sprite);
+                }
+            }
+        }
         advanceAnimation();
+        if (svc != null && svc.camera() != null && ObjectRangeOps.outOfRangeX(baseX, svc.camera().getX())) {
+            ObjectLifetimeOps.destroyRespawnableOffscreen(this);
+        }
+    }
+
+    @Override
+    public SolidExecutionMode solidExecutionMode() {
+        return SolidExecutionMode.MANUAL_CHECKPOINT;
+    }
+
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        return true;
     }
 
     private static boolean riderRenderFlagOnScreen(AbstractPlayableSprite rider) {
@@ -1054,8 +1084,13 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
 
     @Override
     public void onUnload() {
-        releaseOwnedSlot(playerOneSlot, 0);
-        releaseOwnedSlot(playerTwoSlot, 0);
+        // Sprite_OnScreen_Test2 clears only the respawn entry and native
+        // object slot (sonic3k.asm:37321-37336). It leaves P1/P2 as sub_324C0
+        // last wrote them. Engine cleanup still releases other owned riders.
+        if (!isDestroyedRespawnable()) {
+            releaseOwnedSlot(playerOneSlot, 0);
+            releaseOwnedSlot(playerTwoSlot, 0);
+        }
         for (ExtensionRiderState state : extensionRiderStates.values()) releaseOwnedSlot(state, 0);
         extensionRiderStates.clear();
     }
@@ -1203,6 +1238,10 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
             return;
         }
 
+        recordStandingRider(sprite);
+    }
+
+    private void recordStandingRider(AbstractPlayableSprite sprite) {
         RiderSlot slot = resolveContactSlot(sprite);
         if (slot == null) {
             return;

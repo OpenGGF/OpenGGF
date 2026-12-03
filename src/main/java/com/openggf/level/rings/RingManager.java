@@ -361,13 +361,39 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             if (objects != null) ObjectManagerInternalAccess.publishSineCosineInputFraction(objects, player, 0);
             if (ring.collected || !attractedRingOverlapsPlayerTouchBox(ring, player)) continue;
             // Touch_ChkValue writes routine=4; the next actual ring SST pass owns GiveRing.
-            ring.collected = true;
             // The native collision flag survives until the actual ring slot;
             // P2 can still read its width without accepting a second pickup.
             // Acceptance attribution stays with the actual collector, including P2.
-            notifyNativeRingPickup(player);
+            acceptAttractedRing(ring, player);
             return;
         }
+    }
+
+    boolean touchRetainedAttractedRing(int slot, AbstractPlayableSprite player,
+            int playerLeft, int playerTop, int playerHeight, int playerWidth,
+            int invulnerableFrames) {
+        if (!ringsAllowed()) return false;
+        var objects = nativeSlotObjectManager();
+        if (objects != null && objects.objectIdInSlot(slot) >= 0) return false;
+        for (AttractedRing ring : attractedRings) {
+            if (!ring.active || ring.objectSlotIndex != slot || ring.sparkleStartFrame >= 0) continue;
+            if (objects != null) ObjectManagerInternalAccess.publishSineCosineInputFraction(objects, player, 0);
+            if (!ringOverlapsPlayer(playerLeft, playerTop, playerHeight, playerWidth,
+                    ring.x, ring.y, ATTRACT_TOUCH_RADIUS, ATTRACT_TOUCH_RADIUS)) return false;
+            // Touch_ChkValue (sonic3k.asm:20809-20833) returns on this overlap
+            // even if the timer prevents the routine write. The native ring
+            // slot clears collision_flags and awards the ring later.
+            if (!ring.collected && invulnerableFrames < RING_INVULNERABLE_BLOCK_THRESHOLD) {
+                acceptAttractedRing(ring, player);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private void acceptAttractedRing(AttractedRing ring, AbstractPlayableSprite player) {
+        ring.collected = true;
+        notifyNativeRingPickup(player);
     }
 
     /**
@@ -381,7 +407,11 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
      * only for callers that explicitly request it.
      */
     public void collectStageRings(AbstractPlayableSprite player, int frameCounter) {
-        if (cannotCollectRings(player)) {
+        // loc_138E4 (sonic3k.asm:26302-26309) calls TouchResponse for
+        // Tails while a wire's $03 object control holds his movement.
+        // Obj02_Control_Part2 (s2.asm:38972-39001) also admits the
+        // player-slot ring scan when the object's control is nonnegative.
+        if (playerTouchSuppressesRings(player)) {
             return;
         }
         // Test_Ring_Collisions chooses its lightning-shield branch instead
@@ -646,13 +676,12 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     }
 
     private static boolean cannotCollectRings(AbstractPlayableSprite player) {
-        if (player == null || player.getDead()) {
-            return true;
-        }
-        if (player.isTouchResponseSuppressedByObjectControl()) {
-            return true;
-        }
-        return player.isCpuControlled() && player.isObjectControlled();
+        return playerTouchSuppressesRings(player)
+                || (player.isCpuControlled() && player.isObjectControlled());
+    }
+
+    private static boolean playerTouchSuppressesRings(AbstractPlayableSprite player) {
+        return player == null || player.getDead() || player.isTouchResponseSuppressedByObjectControl();
     }
 
     private static boolean ringOverlapsPlayer(int playerX, int playerY, int playerHeight,
@@ -919,8 +948,14 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         // moving, drawing and deleting while the player's death routine runs.
         for (AttractedRing ring : attractedRings) {
             if (!ring.active || ring.slotAllocationPending || ring.objectSlotIndex != slot) continue;
+            boolean publishesTouch = !ring.collected;
             int bucket = ring.collected ? 1 : 2;
             if (updateAttractedRing(ring, player, nativeRingPassClock, cameraX)) {
+                if (publishesTouch) {
+                    // loc_1A8C6 (sonic3k.asm:35780-35787) publishes this
+                    // slot after movement, including its in-place conversion.
+                    ObjectManagerInternalAccess.publishAttractedRingTouchSlot(nativeSlotObjectManager(), slot);
+                }
                 // Draw_Sprite (sonic3k.asm:36171-36192) admits the pointer at
                 // the genuine routine tail, spilling full lists through bucket 7.
                 com.openggf.level.objects.NativeSpriteSubmissionAccess.submitSpilling(

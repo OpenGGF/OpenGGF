@@ -22,6 +22,13 @@ class TestSonic3kTransformationPalettePhase {
                 .build();
         fixture.stepIdleFrames(0x16); // Complete the stock level-entry palette fade.
         var sonic = fixture.sprite();
+        // A fresh LBZ1 start runs Obj_LevelIntro_PlayerLaunchFromGround, which holds
+        // Sonic under object_control until loc_39AD2 clears it on landing
+        // (sonic3k.asm:77253-77330). Transform only once that intro has released him.
+        for (int frame = 0; frame < 0x200 && sonic.isObjectControlled(); frame++) {
+            fixture.stepIdleFrames(1);
+        }
+        assertFalse(sonic.isObjectControlled(), "the LBZ1 ground-launch intro must release Sonic");
         var controller = sonic.getSuperStateController();
         var events = GameServices.level().getGameModule().getLevelEventProvider();
         for (int i = 0; i < 7; i++) {

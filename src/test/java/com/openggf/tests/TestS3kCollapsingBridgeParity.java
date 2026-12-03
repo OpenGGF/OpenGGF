@@ -7,6 +7,7 @@ import com.openggf.game.GameServices;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SolidContact;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.Sonic;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Field;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -62,6 +64,38 @@ class TestS3kCollapsingBridgeParity {
         manager.processImmediateInlineSolidCheckpoint(bridge,rider,java.util.List.of());
         assertEquals(positiveControl,rider.isOnObject(),"loc_1E45A rejects only negative object_control");
         assertEquals(positiveControl,manager.hasObjectStandingBit(rider,bridge));
+    }
+
+    @Test
+    void smashKeepsAirborneRiderLatchUntilFragmentZeroDispatch() throws Exception {
+        var manager = GameServices.level().getObjectManager();
+        var bridge = manager.createDynamicObject(() -> new CollapsingBridgeObjectInstance(
+                new ObjectSpawn(1000, 1000, 0x0F, 0, 0, false, 0)));
+        initialiseStandardBridge(bridge);
+        rider.setCentreX((short) 1000);
+        rider.setCentreY((short) 961);
+        manager.forceRidingObjectForBootstrap(rider, bridge);
+        rider.setOnObject(true);
+        rider.setAir(true);
+
+        manager.update(880, rider, java.util.List.of(), 0, false, true, true);
+
+        assertTrue(rider.isOnObject(), "the smash installs a new callback before that callback can release");
+        assertTrue(manager.hasObjectStandingBit(rider, bridge));
+        manager.update(880, rider, java.util.List.of(), 1, false, true, true);
+        assertFalse(rider.isOnObject());
+        assertFalse(manager.hasObjectStandingBit(rider, bridge));
+    }
+
+    private static void initialiseStandardBridge(CollapsingBridgeObjectInstance bridge) throws Exception {
+        var init = CollapsingBridgeObjectInstance.class.getDeclaredMethod("initHpzLrzShared", int.class);
+        init.setAccessible(true);
+        init.invoke(bridge, 0);
+        for (String name : java.util.List.of("state", "collapseTimer")) {
+            var field = CollapsingBridgeObjectInstance.class.getDeclaredField(name);
+            field.setAccessible(true);
+            field.setInt(bridge, 1);
+        }
     }
 
     @Test
@@ -134,6 +168,37 @@ class TestS3kCollapsingBridgeParity {
 
         assertFalse(rider.getAir(),
                 "a later collapse must not release a player already handed off to terrain");
+    }
+
+    @Test
+    void collapseConversionKeepsAnOutOfBoundsRiderUntilTheWaveDispatch() throws Exception {
+        var manager = GameServices.level().getObjectManager();
+        int cameraX = fixture.camera().getX();
+        int bridgeX = cameraX + 0x80;
+        int bridgeY = fixture.camera().getY() + 0x60;
+        var bridge = manager.createDynamicObject(() -> new CollapsingBridgeObjectInstance(
+                new ObjectSpawn(bridgeX, bridgeY, 0x0F, 0, 0, false, 0)));
+        setIntField(bridge, "state", 1);
+        setIntField(bridge, "collapseTimer", 1);
+        NativePositionOps.writeXPosResetSubpixel(rider, bridgeX + bridge.getSolidParams().halfWidth());
+        NativePositionOps.writeYPosResetSubpixel(rider, bridgeY - 0x10 - rider.getYRadius());
+        rider.setAir(false);
+        manager.forceRidingObjectForBootstrap(rider, bridge);
+
+        manager.update(cameraX, rider, List.of(), 1, false, true, true);
+
+        assertEquals(2, getIntField(bridge, "state"));
+        assertTrue(manager.isRidingObject(rider, bridge));
+        assertTrue(manager.hasObjectStandingBit(rider, bridge));
+        assertTrue(rider.isOnObject());
+        assertFalse(rider.getAir());
+
+        manager.update(cameraX, rider, List.of(), 2, false, true, true);
+
+        assertFalse(manager.isRidingObject(rider, bridge));
+        assertFalse(manager.hasObjectStandingBit(rider, bridge));
+        assertFalse(rider.isOnObject());
+        assertTrue(rider.getAir());
     }
 
     @Test

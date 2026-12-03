@@ -4,6 +4,7 @@ import com.openggf.control.InputHandler;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PlayerInputState;
 import com.openggf.game.GameMode;
+import com.openggf.game.GameModule;
 import com.openggf.game.GameOverExit;
 import com.openggf.game.internal.LevelDemoPlayback;
 import com.openggf.level.LevelManager;
@@ -27,6 +28,11 @@ final class GameLoopLevelDemo {
         }
         var nativeInput = LogicalInputSnapshot.ofPlayers(demo.inputForNextIteration(), PlayerInputState.neutral());
         return LevelDemoPlayback.withControllers(input, nativeInput, frame);
+    }
+
+    static boolean endsAfterObjects(GameModule module) {
+        LevelDemoPlayback demo = module.getGameService(LevelDemoPlayback.class);
+        return demo != null && demo.hasFinished();
     }
 
     static void requestExitIfFinishedOrInterrupted(LevelDemoPlayback demo, InputHandler input, LevelManager level) {

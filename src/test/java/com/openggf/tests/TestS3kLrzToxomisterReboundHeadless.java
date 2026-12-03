@@ -66,7 +66,7 @@ class TestS3kLrzToxomisterReboundHeadless {
                 .withSkippedZoneIntro()
                 .build();
         AbstractPlayableSprite player = fixture.sprite();
-        fixture.stepFrame(false, false, false, false, false);
+        dispatchToxomisterWake(fixture);
 
         ToxomisterBadnikInstance body = bodyAt(fixture);
         assertNotNull(body, "precondition: the placed body is live at (" + BODY_X + "," + BODY_Y + ")");
@@ -119,6 +119,9 @@ class TestS3kLrzToxomisterReboundHeadless {
                 .withZoneAndAct(Sonic3kZoneIds.ZONE_LRZ, 0)
                 .startPosition((short) BODY_X, (short) (BODY_Y - 68))
                 .startPositionIsCentre().withSkippedZoneIntro().build();
+        dispatchToxomisterWake(fixture);
+        // Publish the newly initialized cloud on the ordinary object pass
+        // before sampling the collision list from a player slot.
         fixture.stepFrame(false, false, false, false, false);
         ToxomisterBadnikInstance body = bodyAt(fixture);
         assertNotNull(body);
@@ -126,6 +129,7 @@ class TestS3kLrzToxomisterReboundHeadless {
         assertNotNull(cloud);
         var player = fixture.sprite();
         var manager = fixture.runtime().getLevelManager().getObjectManager();
+        int touchFrame = manager.getVblaCounter() + 1;
         assertEquals(0, player.getRingCount(), "zero-ring contact distinguishes attachment from damage");
         // Isolate the cloud's touch box from the neighbouring body. Exercise the actual
         // controller, without advancing player physics between the contact and its checks.
@@ -136,25 +140,31 @@ class TestS3kLrzToxomisterReboundHeadless {
         player.setRolling(true);
         player.setAnimationId(Sonic3kAnimationIds.ROLL.id());
         player.setYSpeed((short) -0x400);
-        manager.runTouchResponsesForPlayer(player, 2);
+        manager.runTouchResponsesForPlayer(player, touchFrame);
         assertEquals(-0x400, player.getYSpeed(), "Touch_Special never applies a boss rebound");
         assertEquals(1, cloud.getCollisionProperty(), "Touch_Special publishes P1 contact");
         assertEquals(2, cloud.routine(), "sub_8FF8C consumes contact on the object pass");
-        cloud.update(2, player);
+        cloud.update(touchFrame, player);
         assertEquals(2, cloud.routine(), "rolling contact is discarded");
         assertEquals(0, cloud.getCollisionProperty());
 
         // Unroll without leaving the cloud: every touch pass must publish contact anew.
         player.setRolling(false);
         player.setAnimationId(Sonic3kAnimationIds.WALK.id());
-        manager.runTouchResponsesForPlayer(player, 3);
+        manager.runTouchResponsesForPlayer(player, touchFrame + 1);
         assertFalse(player.getDead(), "a cloud must not kill a zero-ring player on contact");
         assertEquals(-0x400, player.getYSpeed(), "contact must not apply ordinary hurt either");
         assertEquals(1, cloud.getCollisionProperty());
-        cloud.update(3, player);
+        cloud.update(touchFrame + 1, player);
         assertEquals(8, cloud.routine());
         assertEquals(1, cloud.attachedPlayerSlot());
         assertEquals(58, cloud.timer(), "the attaching hover pass still executes Obj_Wait");
+    }
+
+    private static void dispatchToxomisterWake(HeadlessTestFixture fixture) {
+        for (int pass = 0; pass < 3; pass++) {
+            fixture.stepFrame(false, false, false, false, false);
+        }
     }
 
     private static ToxomisterBadnikInstance bodyAt(HeadlessTestFixture fixture) {

@@ -130,6 +130,21 @@ class TestLrzFireballLauncher {
         assertEquals(0x200, shots.get(0).xVelocity(), "move.w #$200,x_vel(a1)");
     }
 
+    @Test
+    void visibleLauncherEdgeFiresWhenTheCentreIsOutsideTheCamera() {
+        Harness harness = Harness.create();
+        LrzFireballLauncherObjectInstance launcher = harness.launcher(0, false);
+        AbstractObjectInstance.updateCameraBounds(BASE_X + 1, BASE_Y - 24,
+                BASE_X + 321, BASE_Y + 200, 0);
+
+        launcher.update(1, null);
+        assertEquals(0, harness.fireballs().size());
+        launcher.update(2, null);
+
+        assertEquals(1, harness.fireballs().size());
+        assertEquals(BASE_X + 8, harness.fireballs().getFirst().getCentreX());
+    }
+
     /** {@code btst #0,status(a0)} (:88235-88237): the X-flip mirrors offset and velocity. */
     @Test
     void aMirroredLauncherFiresLeftFromTheOtherSide() {

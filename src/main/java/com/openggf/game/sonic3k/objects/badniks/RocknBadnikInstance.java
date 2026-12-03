@@ -6,6 +6,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.mutators.PlayerFluidContextAccess;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.objects.Sonic3kSpinContact;
 import com.openggf.level.objects.*;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TrigLookupTable;
@@ -63,7 +64,7 @@ public final class RocknBadnikInstance extends AbstractS3kBadnikInstance impleme
         if (!(entity instanceof AbstractPlayableSprite player) || player.getAir()) return;
         int dx = (short)(player.getCentreX() - currentX), dy = (short)(player.getCentreY() - currentY);
         if (dx < -0x29 || dx >= 0x29 || dy < -16 || dy >= 16) return;
-        boolean attack = player.getInvincibleFrames() > 0 || player.isSuperSonic() || player.getAnimationId() == 9 || player.getAnimationId() == 2;
+        boolean attack = player.getInvincibleFrames() > 0 || player.isSuperSonic() || Sonic3kSpinContact.isRollOrCharge(player);
         if (player instanceof Knuckles) attack |= player.getDoubleJumpFlag() == 1 || player.getDoubleJumpFlag() == 3;
         if (PlayableArchetype.isTails(player) && player.getDoubleJumpFlag() != 0 && !PlayerFluidContextAccess.movementUnderwater(player)) {
             int angle = TrigLookupTable.calcAngle((short)dx, (short)dy);
@@ -75,6 +76,7 @@ public final class RocknBadnikInstance extends AbstractS3kBadnikInstance impleme
             defeat(player);
         }
     }
+
     // Touch_Special ignores size $19. Ground attacks are checked by sub_8EEF4.
     @Override protected void onRemovedFromObjectManager() {
         var manager = services().objectManager();
@@ -131,6 +133,12 @@ public final class RocknBadnikInstance extends AbstractS3kBadnikInstance impleme
         // the walking body, so a spawn key would drop and re-find a push bit as it moves.
         @Override public boolean usesInstanceSolidStateLatchKey() { return true; }
         @Override public boolean usesInclusiveRightEdge() { return true; }
+        @Override public boolean zeroXSpeedStopsOnLeftSideContact() {
+            // loc_8EF3C (sonic3k.asm:195417-195431) calls SolidObjectFull.
+            // loc_1E042 (sonic3k.asm:41513-41528) clears ground speed for a
+            // nonzero left overlap when X speed is zero or positive.
+            return true;
+        }
         @Override public int getTopLandingHalfWidth(PlayableEntity player, int collisionHalfWidth) { return 0x18; }
         @Override public int getOnScreenHalfWidth() { return 24; }
         @Override public int getOnScreenHalfHeight() { return 16; }

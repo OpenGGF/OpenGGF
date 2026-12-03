@@ -27,7 +27,7 @@ The catalogue can stand alone. It cannot by itself publish objects, object art,
 previews or service bundles. Add a startup scene, title entry or concrete stock-game
 `GamePatch` to give the package a code role; mixed packages may then share those
 contributions while retaining the catalogue. No scene is required for patches.
-The host expands the package into three owned plans, copying shared contributions
+The host expands the package into four owned plans, copying shared contributions
 and filtering each plan's patches to its concrete game. Zones, characters, ROM-art
 intake, launch teams, input/HUD policies and decoded level patches always require
 a single base game. Manifest stock overrides remain unavailable to `any` packages.
@@ -161,6 +161,17 @@ callbacks keep canonical scheduling; the internal native pacing SPI is not a
 creator opt-in. Live rewind records the admitted logical player sample and the
 post-tick pacing state separately from physical BK2 input, so a short press and
 fractional remainder survive older-keyframe replay without trace-state authority.
+
+Players can enable **Settings → Display → Interpolation** to smooth fractional
+Game Speed in ordinary levels, including at 60 Hz and under vsync. The display
+can trail by one native tick (about 67 ms at 25% in NTSC). Positions can blend
+while animation mappings, palettes, tiles, HUD, and object spawns still change
+on ticks. Special and bonus stages keep their existing presentation.
+
+To film the same smoothing at 60 fps, use `GameplayCaptureTool` with
+`--mod /absolute/path/example-mutators.jar --mutator game-speed:percent=25
+--interactive-pacing --interpolation --fps 60`. Set `percent=50` for half speed.
+See the [complete capture command](../../../tools/media/README.md#game-speed-smoothing-captures).
 
 Saved requested preferences are bounded, schema-versioned, profile-namespaced
 JSON. The host selects the root; creators cannot supply paths. Secure directory

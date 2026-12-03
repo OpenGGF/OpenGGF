@@ -13,11 +13,14 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.Palette;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RewindRecreateContext;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.SpawnCoordinateZeroScalarArgsRewindRecreatable;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SplashObjectInstance;
@@ -294,21 +297,6 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
     private List<VortexBubbleChild> vortexBubbles;
     /** Players whose full-control state was acquired by this boss's vortex. */
     private final Map<PlayableEntity, Boolean> vortexControlledPlayers = new IdentityHashMap<>();
-    private S3kBossExplosionController defeatExplosionController;
-    // A restored optional helper must not strand the defeat wait (and its bubble cleanup).
-    // The pointer remains deferred; this always-present value adapter owns its snapshot.
-    private final com.openggf.game.rewind.RewindStateful<S3kBossExplosionController.Snapshot> defeatExplosionRewind =
-            new com.openggf.game.rewind.RewindStateful<>() {
-                @Override
-                public S3kBossExplosionController.Snapshot captureRewindStateValue() {
-                    return defeatExplosionController == null ? null : defeatExplosionController.captureSnapshot();
-                }
-
-                @Override
-                public void restoreRewindStateValue(S3kBossExplosionController.Snapshot snapshot) {
-                    defeatExplosionController = snapshot == null ? null : S3kBossExplosionController.fromSnapshot(snapshot);
-                }
-            };
 
     private enum WaitCallback {
         NONE,
@@ -467,7 +455,6 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         lastHitWaterEffectRoutine = -1;
         lastHitSource = "none";
         vortexBubbles = new ArrayList<>();
-        defeatExplosionController = null;
         rocketTouchChildren = null;
         resetRocketPhases();
     }
@@ -589,11 +576,6 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         state.invulnerable = false;
         state.invulnerabilityTimer = 0;
         loadBossPalette();
-        defeatExplosionController = new S3kBossExplosionController(state.x, state.y, 0);
-        services().fadeOutMusic();
-        services().gameState().setCurrentBossId(0);
-        // ROM loc_6ACA6: jmp (BossDefeated_StopTimer).l (sonic3k.asm:140714).
-        stopLevelTimerOnBossDefeat();
     }
 
     @Override
@@ -618,10 +600,12 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
             case ROUTINE_SLOW_RISE -> updateSlowRise();
             case ROUTINE_DEFEATED -> {
                 if (pendingDefeatDispatch) {
-                    // Wait_FadeToLevelMusic was installed after this frame's arm already ran.
-                    pendingDefeatDispatch = false;
+                    beginDefeatWait();
                 } else {
                     updateDefeated();
+                    if (isDestroyed()) {
+                        return;
+                    }
                 }
             }
             default -> {
@@ -975,40 +959,50 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         tickWait();
     }
 
+    private void beginDefeatWait() {
+        pendingDefeatDispatch = false;
+        // loc_6ACA6 (sonic3k.asm:140659-140664) starts the real explosion SST
+        // after this parent. It keeps running after the parent changes routines.
+        spawnAfterCurrentSibling(() -> new DefeatExplosion(state.x, state.y));
+        stopLevelTimerOnBossDefeat();
+    }
+
     private void updateDefeated() {
-        if (defeatExplosionController == null) {
+        if (--defeatHandoffTimer >= 0) {
             return;
         }
-        defeatExplosionController.tick();
-        for (var pending : defeatExplosionController.drainPendingExplosions()) {
-            if (pending.playSfx()) {
-                services().playSfx(Sonic3kSfx.EXPLODE.id);
-            }
-            spawnChild(() -> new S3kBossExplosionChild(pending.x(), pending.y()));
-        }
-        if (!defeatHandoffStarted) {
-            defeatHandoffTimer--;
-            if (defeatHandoffTimer < 0) {
-                releaseTrackedVortexPlayersOnWaterEffectDelete();
-                // loc_6A22A sets the global _unkFAA2 lock before entering
-                // Obj_EndSignControl, freezing DynamicWaterHeight_HCZ through
-                // the results-era act reload (sonic3k.asm:140639-140640).
-                services().waterSystem().setDynamicWaterLocked(
-                        services().featureZoneId(), services().featureActId(), true);
-                defeatHandoffStarted = true;
-                // Obj_EndSignControl sets parent bit 4; loc_6A636 then publishes
-                // water-child bit 4, consumed by every bubble's Child_Draw_Sprite2.
-                deleteVortexBubbles();
-                spawnChild(() -> new S3kBossDefeatSignpostFlow(
-                        state.x, 0, S3kBossDefeatSignpostFlow.CleanupAction.NONE));
-            }
-        }
-        if (!defeatHandoffStarted || !defeatExplosionController.isFinished()
-                || defeatRenderComplete) {
-            return;
-        }
+        // loc_85674 (sonic3k.asm:179747-179766) allocates music before its
+        // tail-call into loc_6A22A (139588-139610).
+        int levelMusicId = services().getCurrentLevelMusicId();
+        spawnFreeChild(() -> SongFadeTransitionInstance.createNativeLevelMusicFade(levelMusicId));
+        services().waterSystem().setDynamicWaterLocked(
+                services().featureZoneId(), services().featureActId(), true);
+        defeatHandoffStarted = true;
         defeatRenderComplete = true;
-        setDestroyed(true);
+        var retainedHeader = S3kChildDrawParentHeader.fromBoss(this);
+        int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
+        ObjectLifetimeOps.deleteNoRespawn(this);
+        var flow = ObjectConstructionContext.construct(services(),
+                () -> new HczMinibossEndSignControl(state.x, services().currentAct(), retainedHeader));
+        ObjectLifetimeOps.addReplacementAtTransferredSlot(services().objectManager(), flow, slot);
+        flow.beginNativeReplacement(slot);
+        flow.allocatePostResultsControl();
+
+        // Obj_EndSignControl sets parent bit 4. Later slots run loc_6A636
+        // and Child_Draw_Sprite2 only after the helper's allocation.
+        releaseTrackedVortexPlayersOnWaterEffectDelete();
+        deleteVortexBubbles();
+    }
+
+    static final class DefeatExplosion extends AbstractS3kBossExplosionObjectInstance
+            implements SpawnRewindRecreatable, RomWorldPositionedObject {
+        private DefeatExplosion(int x, int y) {
+            this(new ObjectSpawn(x, y, 0, 0, 0, false, y));
+        }
+
+        DefeatExplosion(ObjectSpawn spawn) {
+            super(spawn, "HCZMinibossExplosionControl");
+        }
     }
 
     private void tickWait() {
@@ -1657,11 +1651,14 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         vortexBubbles.removeIf(AbstractObjectInstance::isDestroyed);
         var rng = services().rng();
         for (int i = 0; i < 0x1E; i++) {
-            int bubbleX = vortexCentreX + (byte) rng.nextInt(256);
-            int bubbleY = vortexCentreY + (rng.nextInt(64) - 8);
-            int bubbleFrame = rng.nextInt(4);
-            VortexBubbleChild bubble = spawnChild(() -> new VortexBubbleChild(
-                    bubbleX, bubbleY, bubbleFrame, vortexCentreX, vortexCentreY));
+            // Each child makes one draw: low byte for x, high word for y and
+            // frame (loc_6A65C, sonic3k.asm:139959-139978).
+            VortexBubbleChild bubble = spawnChild(() -> {
+                int random = rng.nextRaw();
+                int high = (random >>> 16) & 0x3F;
+                return new VortexBubbleChild(vortexCentreX + (byte) random,
+                        vortexCentreY + high - 8, high & 3, vortexCentreX, vortexCentreY);
+            });
             if (bubble != null) {
                 bubble.owner = this;
                 vortexBubbles.add(bubble);

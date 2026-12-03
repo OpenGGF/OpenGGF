@@ -112,6 +112,7 @@ public final class S3kSlotBonusStageRuntime {
         // of lagging one frame (slots trace f446 bumper: y_pos was one MoveSprite2
         // step behind the ROM because the dispatch ran after applyVelocityStep).
         slotPlayerRuntime.setPreMoveInteractionHook(this::runPreMovePlayerInteractions);
+        slotPlayerRuntime.setGoalFadeStartedHook(this::beginGoalFade);
         exitTriggered = false;
         slotStageController = new S3kSlotStageController(slotStageState);
         slotStageController.bootstrap();
@@ -169,26 +170,11 @@ public final class S3kSlotBonusStageRuntime {
         boolean goalIteration = goalTouchedThisIteration;
         goalTouchedThisIteration = false;
         if (slotPlayerRuntime != null && slotPlayerRuntime.isExiting() && !goalIteration) {
-            slotPlayerRuntime.tickExitFrame(slotPlayer);
             // Obj_SlotBonus (loc_4BF9A, sonic3k.asm:99370-99394) is an ordinary SST object that
             // Process_Sprites still runs after the player's loc_4BC1E/loc_4BC54 rotation step, so
             // the cage keeps orbiting the player and writing Events_bg+$00/$02 for
             // Slots_ScreenEvent's machine plane throughout the goal wind-down and fade.
             tickCage(frameCounter);
-            // ROM loc_4BC1E (sonic3k.asm:99010-99018): when the goal-exit
-            // rotation wind-down reaches SStage_scalar_index_1 == $1800, the
-            // trigger runs `move.w #60,$38(a0)` (sonic3k.asm:99017). $38 is the
-            // character_id field (sonic3k.constants.asm:66), so 60 (=$003C)'s
-            // high byte clobbers character_id to 0, and the shared animate
-            // dispatch sub_4B99E (sonic3k.asm:98729) thereafter runs
-            // Animate_Sonic for the frozen player -- switching the roll mapping
-            // sequence to AniSonic02 for the remaining fade frames. Latched at
-            // the same frame the fade begins.
-            if (slotPlayerRuntime.isExitFading() && !goalFadeRollOverrideApplied) {
-                applyGoalFadeSonicRollOverride();
-                if (slotArt != null) slotArt.writeGoalCharacterId();
-                goalFadeRollOverrideApplied = true;
-            }
             S3kSlotExitSequence exit = slotPlayerRuntime.activeExitSequence();
             if (exit != null && exit.palToBlackThisTick()) {
                 palToBlack();
@@ -428,7 +414,7 @@ public final class S3kSlotBonusStageRuntime {
         }
         S3kSlotExitSequence exit = slotPlayerRuntime != null ? slotPlayerRuntime.activeExitSequence() : null;
         // loc_4BC1E: st (Palette_cycle_counters+$00).w
-        int mode = exit != null && exit.stopsPaletteCycle() ? -1
+        int mode = exit != null && exit.paletteCycleWasStoppedAtDispatchEntry() ? -1
                 : slotStageState.paletteCycleEnabled() ? 1 : 0;
         slotStageState.setAnimatePaletteMode(mode);
     }
@@ -1015,6 +1001,12 @@ public final class S3kSlotBonusStageRuntime {
         target.setControlLocked(false);
         ObjectControlState.none().applyTo(target);
         target.setOnObject(source.isOnObject());
+    }
+
+    private void beginGoalFade() {
+        applyGoalFadeSonicRollOverride();
+        if (slotArt != null) slotArt.writeGoalCharacterId();
+        goalFadeRollOverrideApplied = true;
     }
 
     /**

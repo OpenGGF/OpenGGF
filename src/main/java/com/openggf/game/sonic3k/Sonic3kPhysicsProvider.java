@@ -6,6 +6,7 @@ import com.openggf.game.PhysicsModifiers;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.PhysicsProvider;
 import com.openggf.game.internal.NativePlayerSpeedPolicy;
+import com.openggf.game.internal.PlayerStageRoutines;
 import com.openggf.game.session.WorldSession;
 import com.openggf.game.session.WorldSessionPolicyAccess;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -24,7 +25,14 @@ import com.openggf.sprites.playable.Tails;
  * Competition mode ({@code Sonic2P_Index}, line 21457); it is NOT loaded
  * during normal single-player init.
  */
-public class Sonic3kPhysicsProvider implements PhysicsProvider, NativePlayerSpeedPolicy {
+public class Sonic3kPhysicsProvider implements PhysicsProvider, NativePlayerSpeedPolicy, PlayerStageRoutines {
+
+    @Override
+    public boolean locksCameraOnDeadPlayerDispatch() {
+        // Kill_Character (sonic3k.asm:21172-21195) enters routine 6. Its later
+        // sub_123C2 dispatch (sonic3k.asm:24578-24588) writes Scroll_lock.
+        return true;
+    }
 
     // Cache character type for modifier resolution
     private String lastCharacterType = "sonic";

@@ -54,6 +54,30 @@ class TestSonic2ResultsPlcReadiness {
     }
 
     @Test
+    void lockOnMasterSlideFinishesOnItsSeventeenthPass() throws Exception {
+        var lockOnResults = new ResultsScreenObjectInstance(30, 7, 1, false);
+        lockOnResults.setServices(new TestObjectServices() {
+            @Override
+            public <T> T gameService(Class<T> type) {
+                if (type == ResultsScreenObjectInstance.NativeNameSlide.class) {
+                    return type.cast(new ResultsScreenObjectInstance.NativeNameSlide(-88, 184));
+                }
+                return null;
+            }
+        });
+
+        for (int pass = 1; pass <= 16; pass++) {
+            results.update(pass, null);
+            lockOnResults.update(pass, null);
+        }
+        assertEquals(0, stateTimer(results), "Stock S2 starts its pre-tally wait on pass 16");
+        assertEquals(16, stateTimer(lockOnResults), "KiS2 still has 16 pixels left at pass 16");
+
+        lockOnResults.update(17, null);
+        assertEquals(0, stateTimer(lockOnResults));
+    }
+
+    @Test
     void postTallyWaitUsesTheNativeAccumulatedBonusThreshold() throws Exception {
         Field totalBonus = ResultsScreenObjectInstance.class.getDeclaredField("totalBonus");
         totalBonus.setAccessible(true);
@@ -68,6 +92,10 @@ class TestSonic2ResultsPlcReadiness {
     }
 
     private int stateTimer() throws Exception {
+        return stateTimer(results);
+    }
+
+    private static int stateTimer(ResultsScreenObjectInstance results) throws Exception {
         Field field = com.openggf.level.objects.AbstractResultsScreen.class.getDeclaredField("stateTimer");
         field.setAccessible(true);
         return field.getInt(results);

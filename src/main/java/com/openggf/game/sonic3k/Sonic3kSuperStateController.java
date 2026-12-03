@@ -2,10 +2,12 @@ package com.openggf.game.sonic3k;
 
 import com.openggf.audio.GameMusic;
 import com.openggf.data.RomByteReader;
+import com.openggf.game.internal.PoweredSpindashReleaseProfile;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameServices;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.ShieldType;
+import com.openggf.game.internal.OrdinarySuperControl;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.sprites.animation.SpriteAnimationSet;
@@ -48,8 +50,12 @@ import java.util.logging.Logger;
  *   <li>2 = fading out (reverting) - timer 3, retreat 6 bytes, stop at 0</li>
  * </ul>
  */
-public class Sonic3kSuperStateController extends SuperStateController implements com.openggf.game.internal.RuntimeArtRefreshParticipant, com.openggf.game.internal.EndingFormController {
+public class Sonic3kSuperStateController extends SuperStateController implements com.openggf.game.internal.RuntimeArtRefreshParticipant, com.openggf.game.internal.EndingFormController, PoweredSpindashReleaseProfile, OrdinarySuperControl {
     private static final Logger LOGGER = Logger.getLogger(Sonic3kSuperStateController.class.getName());
+
+    private static final short[] SUPER_TAILS_SPINDASH_SPEEDS = {
+        0x0A00, 0x0A80, 0x0B00, 0x0B80, 0x0C00, 0x0C80, 0x0D00, 0x0D80, 0x0E00
+    };
 
     /** Palette fade state: 0=off, 1=fading in, -1=cycling, 2=fading out. */
     private int paletteState;
@@ -163,7 +169,25 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     }
 
     @Override
+    public boolean runsBeforeAnimation() {
+        // loc_10C36 and loc_10C62 (sonic3k.asm:22030-22046) run
+        // SonicKnux_SuperHyper after Sonic_Display and before Animate_Sonic.
+        // Tails and Knuckles call the equivalent routine in their control body
+        // (sonic3k.asm:26278-26294, 30476-30492).
+        return !endingSceneForm && !doomsdayForm;
+    }
+
+    @Override
     public void update() {
+        update(false);
+    }
+
+    @Override
+    public void updateAfterControl() {
+        update(true);
+    }
+
+    private void update(boolean controlAlreadyRan) {
         if (endingSceneForm) {
             updateEndingForm();
             return;
@@ -175,7 +199,9 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         // loc_122BE (sonic3k.asm:24479-24506) bypasses the ordinary
         // powered control routine, even on the pass that lands from hurt.
         // The active powered palette still advances in AnPal_Load.
-        if (!doomsdayForm && getState() == SuperState.SUPER && player.getHurtAtFrameStart()) {
+        if (controlAlreadyRan) {
+            SuperStateInternalAccess.updateStatusAfterOrdinaryControl(this);
+        } else if (!doomsdayForm && getState() == SuperState.SUPER && player.getHurtAtFrameStart()) {
             updateSuperPalette();
             updatePostRevertEffects();
         } else {
@@ -435,6 +461,8 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         }
         var levelState = player.currentLevelState();
         if (levelState != null) {
+            // loc_5E39E (sonic3k.asm:124549-124553) enables Update_HUD_timer.
+            levelState.resumeTimer();
             com.openggf.game.LevelRingDisplay.writeWithoutRefresh(levelState,
                     (levelState.getRings() + 50) & 0xFFFF);
         }
@@ -445,7 +473,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         player.setInvincibleFrames(0);
         player.setObjectMappingFrameControl(false); // object_control=$81 clears its bit-1 mapping gate.
         com.openggf.sprites.playable.ObjectControlState.nativeBit7FullControl().applyTo(player);
-        setEndingCoreState(SuperState.TRANSFORMING, 60);
+        setEndingCoreState(SuperState.TRANSFORMING, getInitialRingDrainCounter());
         installPoweredMappingPresentation();
         var level = player.currentLevelManagerIfAvailable();
         ObjectManager objects = level != null ? level.getObjectManager() : null;
@@ -462,11 +490,51 @@ public class Sonic3kSuperStateController extends SuperStateController implements
 
     private void updateEndingForm() {
         if(!endingPaletteUsesAnPalClock())advanceEndingPaletteAtAnPal();
+        if (endingReunionForm && isSuper()) {
+            updateReunionRingDrain();
+        }
         if (endingReunionForm && isSuperTailsFormActive()) {
             var level = player.currentLevelManagerIfAvailable();
             ensureSuperTailsFlickies(level != null ? level.getObjectManager() : null);
         }
         // P1 retains its ending auxiliary/form owners; AnPal owns the palette dispatch.
+    }
+
+    private void updateReunionRingDrain() {
+        var level = player.currentLevelState();
+        if (level == null) return;
+        int remaining = captureRewindState().ringDrainCounter();
+        if (!level.isTimerPaused()) {
+            // SonicKnux_SuperHyper (sonic3k.asm:23615-23652), also called by Tails_Super.
+            // FixBugs=0 uses bpl after the decrement, so a reload of 60 lasts 61 ticks.
+            // The fixed branch uses bhi and drains on the zero edge.
+            if (--remaining >= 0) {
+                setEndingCoreState(getState(), remaining);
+                return;
+            }
+            remaining = getRingDrainInterval();
+            if (level.getRings() != 0) {
+                level.setRings(level.getRings() - 1);
+            }
+            if (level.getRings() != 0) {
+                setEndingCoreState(getState(), remaining);
+                return;
+            }
+        }
+
+        // SonicKnux_SuperHyper.revertToNormal (sonic3k.asm:23652-23674)
+        // keeps the ending director's object_control and the current palette timer.
+        endingReunionForm = false;
+        player.setSuperSonic(false);
+        player.setForcedAnimationId(-1);
+        player.getAnimationManager().publishPreviousAnimationId(1);
+        player.setInvincibleFrames(1);
+        player.applyExternalPhysicsProfile(getNormalProfile());
+        restoreNormalMappingPresentation();
+        activeFormTier = S3kFormTier.NORMAL;
+        paletteState = 2;
+        paletteFrame = 0x1E;
+        setEndingCoreState(SuperState.NORMAL, remaining);
     }
 
     /** Native ending palettes/transformation release at AnPal_Load, before Process_Sprites. */
@@ -690,6 +758,14 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     }
 
     @Override
+    protected int getSuperRunSpeedThreshold() {
+        // Animate_Tails loc_15960 (sonic3k.asm:29510-29523) and Animate_Knuckles
+        // loc_17E2E (sonic3k.asm:33177-33186) keep $600 in powered forms.
+        // Animate_Sonic loc_12766 (sonic3k.asm:24925-24932) uses $800.
+        return usesSonicFormPresentation() ? super.getSuperRunSpeedThreshold() : 0x600;
+    }
+
+    @Override
     protected int getInitialRingDrainCounter() {
         // Sonic_Transform, Tails_Transform and Knux_Transform each write 60 to
         // Super_frame_count before setting the powered-form flag
@@ -751,6 +827,10 @@ public class Sonic3kSuperStateController extends SuperStateController implements
      * {@link #getActiveFormTier()}.
      */
     public S3kFormTier getEligibleFormTier() {
+        var eligibility = com.openggf.game.internal.HostedSuperForm.forPlayer(player);
+        if (eligibility != null) {
+            return eligibility.canTransform(player) ? S3kFormTier.SUPER : S3kFormTier.NORMAL;
+        }
         var gameState = player.currentGameState();
         if (player instanceof Tails) {
             if (!gameState.hasAllSuperEmeralds()) {
@@ -781,6 +861,13 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     @Override
     public boolean isSuperTailsFormActive() {
         return isSuper() && activeFormTier == S3kFormTier.SUPER_TAILS;
+    }
+
+    @Override
+    public short[] poweredSpindashReleaseSpeeds() {
+        // loc_152A8 (sonic3k.asm:28792-28800) selects word_15320 for the
+        // native Super_Tails_flag. Sonic and Knuckles share word_11D04.
+        return isSuperTailsFormActive() ? SUPER_TAILS_SPINDASH_SPEEDS.clone() : null;
     }
 
     @Override
@@ -1017,6 +1104,9 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     }
 
     private S3kFormTier getDebugFormTier() {
+        if (com.openggf.game.internal.HostedSuperForm.forPlayer(player) != null) {
+            return S3kFormTier.SUPER;
+        }
         if (player instanceof Tails) {
             return isMainPlayerTails() ? S3kFormTier.SUPER_TAILS : S3kFormTier.NORMAL;
         }
@@ -1086,6 +1176,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         // Play invincibility music (S3K Super Sonic uses mus_Invincibility).
         // loc_8160A does not call Sonic_Transform, so a Doomsday form keeps mus_DDZ.
         if (!doomsdayForm) {
+            com.openggf.game.internal.HostedSuperForm.prepareMusic(player);
             try {
                 if (CrossGameFeatureProvider.isActive()) {
                     GameServices.audio().playDonorMusic(
@@ -1166,6 +1257,9 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         paletteState = sonicRevert ? 2 : 0;
         paletteFrame = FADE_COMPLETE_OFFSET - BYTES_PER_FRAME;
         paletteTimer = 3;
+        // SonicKnux_SuperHyper.revertToNormal (sonic3k.asm:23650-23666)
+        // writes prev_anim before the ordinary animation dispatch.
+        player.publishRunAsPreviousAnimation();
         // ROM: move.b #1,invincibility_timer(a0). Besides the one-frame grace
         // period, this is how SonicKnux_SuperHyper.revertToNormal restores the
         // zone music: it plays none itself and lets Sonic_ChkInvin re-issue

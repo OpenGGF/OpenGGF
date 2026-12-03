@@ -20,9 +20,17 @@ public final class S3kNativeP2LockInstance extends AbstractObjectInstance
             new PlayerControlOwners();
 
     private boolean lockIssued;
+    // Captured with the other live scalars so zero-argument recreation preserves the caller's scope.
+    private boolean includeExtraSidekicks = true;
 
     public S3kNativeP2LockInstance() {
         super(new ObjectSpawn(0, 0, 0, 0, 0, false, 0), "S3kNativeP2Lock");
+    }
+
+    public static S3kNativeP2LockInstance forNativeSidekick() {
+        var helper = new S3kNativeP2LockInstance();
+        helper.includeExtraSidekicks = false;
+        return helper;
     }
 
     @Override public void update(int vIntRunCount, PlayableEntity player) {
@@ -82,8 +90,9 @@ public final class S3kNativeP2LockInstance extends AbstractObjectInstance
 
     private void forEachSidekick(java.util.function.Consumer<AbstractPlayableSprite> action) {
         PlayableEntity main = services().playerQuery().mainPlayerOrNull();
-        for (PlayableEntity entity : services().playerQuery().playersFor(
-                ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
+        var participants = includeExtraSidekicks
+                ? ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS : ObjectPlayerParticipationPolicy.NATIVE_P1_P2;
+        for (PlayableEntity entity : services().playerQuery().playersFor(participants)) {
             if (entity != main && entity instanceof AbstractPlayableSprite sprite) action.accept(sprite);
         }
     }

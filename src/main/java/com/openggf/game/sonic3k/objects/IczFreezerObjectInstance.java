@@ -657,8 +657,7 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
                         || attacker.getYSpeed() < 0) {
                     continue;
                 }
-                int animation = attacker.getAnimationId();
-                if (animation != 2 && animation != 9) {
+                if (!Sonic3kSpinContact.isRollOrCharge(attacker)) {
                     continue;
                 }
                 int dx = (short) (attacker.getCentreX() - motion.x);

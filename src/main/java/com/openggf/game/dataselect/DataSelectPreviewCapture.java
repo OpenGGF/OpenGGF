@@ -14,14 +14,25 @@ public final class DataSelectPreviewCapture {
 
     /** Captures act one at a game-resolved camera target using ROM-backed level assets. */
     public static RgbaImage capture(int zoneId, int cameraLeftX, int centreY) {
+        return capture(zoneId, 0, new CameraTarget(cameraLeftX, centreY));
+    }
+
+    /** Captures a level from its own startup camera, including disc-backed stages. */
+    public static RgbaImage captureFromStart(int zoneId, int actId) {
+        return capture(zoneId, actId, null);
+    }
+
+    private static RgbaImage capture(int zoneId, int actId, CameraTarget target) {
         GraphicsManager graphics = EngineServices.current().graphics();
         return graphics
                 .submitRenderThreadTask(() -> {
                     LevelManager levelManager = GameServices.level();
-                    levelManager.loadZoneAndAct(zoneId, 0, com.openggf.game.LevelLoadMode.PREVIEW_CAPTURE);
+                    levelManager.loadZoneAndAct(zoneId, actId, com.openggf.game.LevelLoadMode.PREVIEW_CAPTURE);
                     Camera camera = GameServices.camera();
-                    camera.setX((short) Math.max(camera.getMinX(), cameraLeftX));
-                    camera.setY((short) Math.max(camera.getMinY(), centreY - 96));
+                    if (target != null) {
+                        camera.setX((short) Math.max(camera.getMinX(), target.leftX()));
+                        camera.setY((short) Math.max(camera.getMinY(), target.centreY() - 96));
+                    }
                     // The camera jump above happens outside the normal per-frame update
                     // tick, so parallax's cached FG vscroll offset and the object
                     // placement window are still anchored to the load-time camera
@@ -46,4 +57,6 @@ public final class DataSelectPreviewCapture {
                 })
                 .join();
     }
+
+    private record CameraTarget(int leftX, int centreY) {}
 }

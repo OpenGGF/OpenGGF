@@ -1,9 +1,19 @@
 package com.openggf.audio.smps;
 
+import com.openggf.audio.AudioTestFixtures;
+import com.openggf.audio.synth.ChipWriteObserver;
+import com.openggf.audio.synth.VirtualSynthesizer;
+import com.openggf.data.Rom;
 import com.openggf.game.sonic1.audio.Sonic1SmpsSequencerConfig;
 import com.openggf.game.sonic2.audio.Sonic2SmpsSequencerConfig;
+import com.openggf.game.sonic2.audio.smps.Sonic2SmpsLoader;
 import com.openggf.game.sonic3k.audio.Sonic3kSmpsSequencerConfig;
+import com.openggf.tests.RomTestUtils;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -115,6 +125,121 @@ class TestSmpsSavedDurationRest {
             seq.restoreSnapshot(snapshot);
             assertEquals(expected, tail(seq));
             assertEquals(List.of(0x82), attacks);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"S1, 127", "S2, 255"})
+    void zeroSavedFmFrequencyPreventsAttackOnBareDuration(String driver, int tempo) {
+        boolean direct68k = driver.equals("S1");
+        var config = direct68k ? Sonic1SmpsSequencerConfig.CONFIG : Sonic2SmpsSequencerConfig.CONFIG;
+        byte[] program = {(byte) 0xF0, 1, 1, 2, 4, (byte) 0x90, 4,
+                (byte) 0x80, 4, 8, (byte) 0x91, 4, (byte) 0xF2};
+        var synth = new VirtualSynthesizer();
+        var writes = new FmChannelWrites(0);
+        synth.setChipWriteObserver(writes);
+        var seq = new SmpsSequencer(new TestSmpsSequencerCadence.ProgramMusicData(tempo, program),
+                AudioTestFixtures.EMPTY_DAC, synth, () -> { }, config);
+        var fm = new SmpsSequencer.Track(0, SmpsSequencer.TrackType.FM, 0);
+        seq.addTrack(fm);
+
+        advanceToNote(seq, 0x80);
+        assertTrue(fm.modEnabled);
+        assertEquals(0, fm.baseFnum);
+        assertEquals(0, fm.baseBlock);
+
+        for (int guard = 0; fm.pos < 10 && guard < 20; guard++) {
+            writes.clear();
+            seq.serviceOuterFrame();
+        }
+        assertEquals(10, fm.pos, "bare duration was consumed");
+        assertEquals(0, writes.frequencies, "FMPrepareNote must skip the zero frequency");
+        assertEquals(0, writes.keyOns, "FMNoteOn must skip the rest");
+        assertTrue(fm.resting);
+        assertEquals(8, fm.duration);
+
+        // S1's continuing-note DoModulation has no rest check. S2's does.
+        advanceToNote(seq, 0x91);
+        assertEquals(direct68k, writes.frequencies > 2, "continuing modulation writes");
+        assertEquals(1, writes.keyOns, "only the next explicit note attacks");
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void specialStageFm2MakesNoFrequencyWritesDuringTheSecondRestUnit() throws Exception {
+        try (var rom = new Rom()) {
+            assertTrue(rom.open(RomTestUtils.ensureSonic2RomAvailable().getAbsolutePath()));
+            var loader = new Sonic2SmpsLoader(rom);
+            var music = loader.loadMusic(0x88);
+            var synth = new VirtualSynthesizer();
+            var writes = new FmChannelWrites(1);
+            synth.setChipWriteObserver(writes);
+            var seq = new SmpsSequencer(music, loader.loadDacData(), synth, () -> { },
+                    Sonic2SmpsSequencerConfig.CONFIG);
+            var fm2 = seq.getTracks().stream()
+                    .filter(track -> track.type == SmpsSequencer.TrackType.FM && track.channelId == 1)
+                    .findFirst().orElseThrow();
+
+            // SpecStg_FM2: find nRst,$30,$30 by the bytes it actually executes.
+            int bareDuration = -1;
+            for (int guard = 0; guard < 500 && bareDuration < 0; guard++) {
+                seq.serviceOuterFrame();
+                int pos = fm2.pos;
+                if (fm2.resting && fm2.modEnabled && fm2.rawDuration == 0x30 && pos >= 2
+                        && music.dataByteAt(pos - 2) == (byte) 0x80 && music.dataByteAt(pos - 1) == 0x30
+                        && music.dataByteAt(pos) == 0x30) {
+                    bareDuration = pos;
+                }
+            }
+            assertTrue(bareDuration >= 0, "FM2 reached the score's consecutive rest durations");
+            for (int guard = 0; fm2.pos == bareDuration && guard < 100; guard++) {
+                writes.clear();
+                seq.serviceOuterFrame();
+            }
+            assertEquals(bareDuration + 1, fm2.pos);
+            assertEquals(0x30, fm2.duration);
+            for (int guard = 0; fm2.duration > 1 && guard < 100; guard++) {
+                seq.serviceOuterFrame();
+            }
+            assertEquals(1, fm2.duration, "observed the entire duration-only unit");
+            assertEquals(0, writes.frequencies);
+            assertEquals(0, writes.keyOns);
+
+            seq.serviceOuterFrame();
+            assertTrue(writes.frequencies > 0, "FM2 resumes on the next note");
+            assertEquals(1, writes.keyOns);
+        }
+    }
+
+    private static final class FmChannelWrites implements ChipWriteObserver {
+        private final int channel;
+        private int frequencies;
+        private int keyOns;
+
+        private FmChannelWrites(int channel) {
+            this.channel = channel;
+        }
+
+        @Override
+        public void onYm2612Write(int port, int register, int value) {
+            if (port != 0) {
+                return;
+            }
+            if (register == 0xA0 + channel || register == 0xA4 + channel) {
+                frequencies++;
+            }
+            if (register == 0x28 && (value & 7) == channel && (value & 0xF0) != 0) {
+                keyOns++;
+            }
+        }
+
+        @Override
+        public void onPsgWrite(int value) {
+        }
+
+        private void clear() {
+            frequencies = 0;
+            keyOns = 0;
         }
     }
 

@@ -29,6 +29,7 @@ import com.openggf.level.objects.TouchOverlapStopPolicy;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.tools.Sonic3kObjectProfile;
+import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.playable.ObjectControlState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -495,6 +496,30 @@ class TestS3kIczFreezerObject {
         assertTrue(block.isDestroyed());
         assertEquals((short) -0x03E0, extension.getYSpeed());
         assertFalse(sonic.isObjectControlled());
+    }
+
+    @Test
+    void foreignPoseNineCannotRescueButDescendingRollCan() {
+        installLevelGamestate();
+        var services = new RecordingServices();
+        var attacker = new TestablePlayableSprite("sonic", (short) 0x43A6, (short) 0x06A4);
+        attacker.setAnimationProfile(new ScriptedVelocityAnimationProfile().setSpindashAnimId(2));
+        attacker.setAnimationId(9);
+        attacker.setYSpeed((short) 0x03E0);
+        var captive = new TestablePlayableSprite("tails", (short) 0x43B0, (short) 0x06B3);
+        services.withPlayerQuery(new ObjectPlayerQuery(() -> attacker, () -> List.of(captive)));
+        var block = new IczFreezerObjectInstance.FrozenPlayerBlock(captive, 0x43B0, 0x06B3, 0x4360, false);
+        block.setServices(services);
+
+        block.update(0, attacker);
+        assertFalse(block.isDestroyed());
+        assertEquals(0x03E0, attacker.getYSpeed());
+
+        attacker.setRolling(true);
+        attacker.setAnimationId(3);
+        block.update(1, attacker);
+        assertTrue(block.isDestroyed());
+        assertEquals(-0x03E0, attacker.getYSpeed());
     }
 
     @Test

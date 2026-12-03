@@ -148,13 +148,15 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
     }
 
     private void spawnChildComponents() {
+        // Obj56_Init (s2.asm:63372-63441) calls loc_2F098 to allocate wheels
+        // and the spike before returning to allocate the propeller.
         spawnBossChild(() -> new EHZBossVehicleTop(this));
         spawnBossChild(() -> new EHZBossGroundVehicle(this));
-        spawnBossChild(() -> new EHZBossPropeller(this));
         spawnBossChild(() -> new EHZBossWheel(this, 0, 0x1C, 3));  // Front wheel: +28 (near side - in front of body)
         spawnBossChild(() -> new EHZBossWheel(this, 1, -0x0C, 3)); // Front wheel: -12 (near side - in front of body)
         spawnBossChild(() -> new EHZBossWheel(this, 2, -0x2C, 5)); // Rear wheel: -44 (far side - behind body)
         spawnBossChild(() -> new EHZBossSpike(this));
+        spawnBossChild(() -> new EHZBossPropeller(this));
     }
 
     private <T extends AbstractBossChild> T spawnBossChild(Supplier<T> factory) {
@@ -324,6 +326,9 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
                 // (s1disasm/_incObj/3E Prison Capsule.asm:97), and S3K, which clears
                 // Boss_flag at 31 sites. S2 is the exception.
                 services().playMusic(Sonic2Music.EMERALD_HILL.id);
+                // loc_2F3A2 (s2.asm:63660-63684) publishes the act's defeat
+                // flag as the propeller starts, before the escape delay.
+                services().gameState().setBossDefeatedFlag(true);
             }
             case 2 -> {
                 // ROM: s2.asm:63060-63068 (loc_2F424 - SubA_2: Waiting)

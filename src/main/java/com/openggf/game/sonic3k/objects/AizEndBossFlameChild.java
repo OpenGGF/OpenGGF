@@ -68,9 +68,9 @@ public class AizEndBossFlameChild extends AbstractObjectInstance
      * <b>40 frame bytes</b>, before its {@code $F4} terminator. The terminator
      * invokes {@code $34}, which is what spawns the bomb.
      *
-     * <p>So 40 is the script's own length rather than a chosen number, and the
-     * flame's end is a script terminator invoking a stored callback -- the same
-     * structure as the boss's emerge.
+     * <p>Animate_RawNoSST increments the zero-based frame index before reading,
+     * so the fortieth animation dispatch reaches $F4. The init dispatch
+     * installs the script and returns before that loop.
      */
     private static final int FLAME_DURATION = 40;
     private static final int[][] FLAME_OFFSETS = {
@@ -104,7 +104,7 @@ public class AizEndBossFlameChild extends AbstractObjectInstance
         this.offsetY = FLAME_OFFSETS[angleIndex][1];
         this.currentX = propeller.getX() + offsetX;
         this.currentY = propeller.getY() + offsetY;
-        this.animTimer = 0;
+        this.animTimer = -1;
         this.faceRight = (angle < 8);
 
         // Select initial frame based on angle
@@ -140,7 +140,11 @@ public class AizEndBossFlameChild extends AbstractObjectInstance
             return;
         }
 
-        animTimer++;
+        // AIZEndBossFlame_Init returns before Animate_Raw and Draw_And_Touch_Sprite
+        // (sonic3k.asm:138644-138676).
+        if (++animTimer == 0) {
+            return;
+        }
 
         if (!propeller.isDestroyed()) {
             currentX = propeller.getX() + offsetX;
@@ -177,6 +181,11 @@ public class AizEndBossFlameChild extends AbstractObjectInstance
     @Override
     public int getCollisionFlags() {
         return difficultyAttack && !boss.difficultyAttackIsLive() ? 0 : COLLISION_FLAGS;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return animTimer > 0;
     }
 
     @Override
