@@ -1766,3 +1766,18 @@ positions directly into the tall support and spike objects during
 before the helpers dispatch. `TestSonic3kMHZEvents` checks the tall
 support immediately after the event pass. ZoneSlice covers Tails missing
 the tier-one spike at f25171 and f25811 and taking the hit at f25172.
+
+### Capsule contact during post-ship walkoff — 2026-12-03
+
+`loc_763B2` (sonic3k.asm:157290-157294) calls `loc_86334`
+(sonic3k.asm:181382-181397) below X $4778. The latter decrements the
+unsigned timer word and holds A + Right while it counts down. Pushing
+reloads the timer and adds the A press for the following player pass.
+`loc_763C4` (sonic3k.asm:157297-157301) clears the logical word when
+the player reaches the threshold.
+
+`TestMhzBossObjects` exercises the underflow word inherited from the
+ship timer, a push while A is already held, hardware-copy suppression,
+timer expiry and the threshold clear. ZoneSlice f27719–27720 covers the
+recorded press and the following jump. MHZ9 covers the walkoff without
+the capsule push.
