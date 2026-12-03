@@ -135714,3 +135714,26 @@ Y speed $0000/$0038, and groups fall from 345 to 143. The focused test
 checks rejection outside the ordinary box and an unchanged powered hit
 within it. The other six replay reports match, including S1 Green Hill,
 S2 Emerald Hill, KiS2 Mystic Cave 1 and 2, and both HPZ22 team controls.
+
+## 2026-12-03 — Lava Reef results pose retains the lava ride
+
+Tails lands on the invisible lava surface in native slot 4 at HPZ22 row
+7681. `Set_PlayerEndingPose` sets `object_control=$81` at the same entry
+(sonic3k.asm:182073-182083). The next `Obj_59FC4` dispatch invokes
+`SolidObjectTop` at `loc_5A07A` (119980-119986). Its standing branch
+checks the rider's airborne flag and horizontal bounds before calling
+`MvSonicOnPtfm` (41838-41864). The signed check in `loc_1E1CA`
+then skips position writes and preserves the standing bits (41712-41727).
+
+The engine's continued-riding path applied its new-contact rejection to
+this already-grounded rider and set the airborne flag. The flat lava
+surface now retains an in-bounds, bit-7-controlled rider and leaves
+positioning with the controlling routine.
+
+The solo Tails HPZ22 replay keeps the full comparison gate at 12,747 of
+12,956 raw rows. Its first mismatch moves from row 7682, the airborne
+bit, to row 8249, Tails's animation $05/$13. Groups fall from 367 to
+353. The paired control run retains all three neighboring HPZ22 and
+HPZ222 comparison reports and all 61 S3K keep-green tests. The focused
+witness exercises an established flat-lava ride at the start of the
+results pose and verifies both standing flags and the unchanged Y.

@@ -927,6 +927,9 @@ under the matching area heading; see the
 - **Super and Hyper Sonic:** Enemy contact uses the normal body hitbox during
   powered forms, including when the airborne ability flag is set.
 
+- **Lava Reef results pose:** The flat lava surface keeps an existing rider
+  grounded when object control holds the player in the ending pose.
+
 - **Hydrocity Zone Act 2:** the boss turbine starts the rising water platform
   on the correct frame, so rolling Tails lands at the original height. The
   water column can lift Super Sonic and players with the invincibility power
