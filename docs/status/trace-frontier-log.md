@@ -135298,3 +135298,65 @@ now supplies the live position available at the boss dispatch.
 The revised test fails on the parent and passes with the fix. A separate
 run of all 30 Knuckles cases with the revised test passes 29, leaving
 only the inherited camera assertion.
+
+## 2026-12-03 — S3K IceCap sinking platform rebound and fast scroll
+
+The Sonic+Tails segment's f16275 `tails_y` divergence reproduces on
+`6f9e87edf6` with L2's `dc9228eb46` wall-attachment change. Both
+counterfactuals use the exact L2 runtime classes in isolated scratch output.
+A BizHawk 2.11 cartridge watch from power-on on the original complete movie
+(BK2 SHA-256 `ad40fb0b0a74fa12b08ab71b2e48a7455b388d14f43f4cded502ac4a15d1b3c0`)
+sees Tails' final Y of $0AD9.AA00 at that input (one-based BK2 184791).
+Slot 6 runs `loc_8A1AE` (sonic3k.asm:187720-187725), calling
+`MoveSprite2` (sonic3k.asm:36093-36102) to subtract $0.2000 from its Y
+of $0B00.4000. The engine previously borrowed a pixel from $0B00.0000,
+bringing the platform inside `loc_1DFD6`'s Y gate
+(sonic3k.asm:41467-41481). `loc_1E154` and `loc_1E17E`
+(sonic3k.asm:41651-41677) apply the integer top correction before
+testing Tails' upward speed. The cartridge misses the gate and makes
+no subsequent write to Tails' Y on that input.
+
+`loc_8A1C6` (sonic3k.asm:187729-187732) preserves the Y fraction and
+velocity on return from the previous rebound. The next sink increments the
+integer word and clears velocity on release at `loc_8A192` and
+`loc_8A1A2` (sonic3k.asm:187706-187717). The focused witness catches the
+first $20 rebound step of the second ride borrowing a pixel on the parent.
+
+Preserving the velocity also activates the slot's camera request when P1
+lands at f16230. The first candidate removed 15,937 mismatched field/row
+pairs and left the zone slice byte-identical, but introduced six new camera
+Y mismatches starting at f16230. `sub_8A3C4`
+(sonic3k.asm:187958-187971) clears the flag in every path-follow platform
+dispatch before testing the object's speeds and P1 standing bit.
+The cartridge watch at one-based BK2 input 184746 records slot 6 writing
+$00 then $FF to $FFEE39, with its retained Y velocity $FDA0 and Sonic
+standing. Stationary slot 15 writes $00 afterward. `loc_1C172`
+(sonic3k.asm:38523-38540) then selects the six-pixel grounded camera step
+from $0A2D to $0A33.
+
+The rebound, P1-only request, and later-slot clear regressions fail on
+the parent and pass with the fix. On the L2 composition the full segment
+goes from 169 groups to green across the same 17,935 compared rows of
+18,043 planned. The candidate removes 15,937 field/row mismatches with
+zero additions and the same recorded fields. The ICZ zone slice stays
+green with a byte-identical report across 25,226 compared rows of
+25,393 planned.
+
+The ordinary lane qualification uses its own class output and leaves the
+L2 dependency in the composed measurement above.
+
+```sh
+scratch=$(mktemp -d "${OPENGGF_TRACE_SCRATCH:?set a disk-backed scratch directory}/task-XXXXXXXX")
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments \
+  "-Dtest=TestS3kSonicTailsFbzSegmentTraceReplay,TestS3kSonicTailsLbzSegmentTraceReplay,TestS3kLbzZoneSliceTraceReplay,TestS3kSonicTailsAizSegmentTraceReplay,TestS3kSonicTailsAiz2SegmentTraceReplay,TestS3kSonicTailsAiz3SegmentTraceReplay,TestS3kSonicTailsAiz4SegmentTraceReplay,TestS3kSonicTailsAiz5SegmentTraceReplay,TestS3kSonicTailsHczSegmentTraceReplay,TestS3kSonicTailsHcz2SegmentTraceReplay,TestS3kSonicTailsHcz3SegmentTraceReplay,TestS3kSonicTailsHcz4SegmentTraceReplay,TestFbzFinalEggCapsule,TestFbzBossGraphRewind,TestS3kAiz1SkipHeadless,TestSonic3kLevelLoading,TestSonic3kBootstrapResolver,TestSonic3kDecodingUtils,TestFbzPlaneTransition,TestFbzToSandopolisTransition,TestS3kLbz1MinibossAndTransitionHeadless,TestS3kSonicTailsIczSegmentTraceReplay,TestS3kIczZoneSliceTraceReplay,TestS3kIczPathFollowPlatformObject,TestS3kIcz1PathFollowPlatformHeadless,TestS3kIczPlatformHazardRewind,TestCamera,TestModApiSignatureSurface" \
+  -Dtrace.print.summary=true -Dopenggf.surefire.reports=target/surefire-l11-round16 \
+  -Dopenggf.trace.reports=target/trace-l11-round16 "-Dopenggf.test.tmpdir=$scratch" test -B
+```
+
+The Java 25 lane run produced 14 reports byte-identical to the parent.
+Without the L2 wall-attachment change, the ICZ segment still first
+diverges at f15412 with 651 groups. All 61 S3K keep-green cases, the
+platform object and rewind cases, the camera controls, and the Mod API
+signature check pass. Of 210 cases, 204 pass with zero execution errors
+or skips. Maven exits 1 for the same six strict replay assertions on
+the four AIZ segments, standalone ICZ, and standalone LBZ.

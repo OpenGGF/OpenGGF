@@ -1801,6 +1801,11 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		fastVerticalScrollRequested = true;
 	}
 
+	/** Clears the pending request when a later object slot overwrites it. */
+	void clearFastVerticalScrollRequest() {
+		fastVerticalScrollRequested = false;
+	}
+
 	/**
 	 * Requests ROM {@code Scroll_force_positions} behavior for the next camera
 	 * update. Instead of tracking the focused sprite, the camera-position math
