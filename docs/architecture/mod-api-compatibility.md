@@ -588,12 +588,15 @@ release tool's exact inventory lookup; the annotation does not establish runtime
 ownership.
 
 Until publication, ordinary compatible or incompatible 0.7 development keeps
-`0.7.0` and replaces the major/minor candidate pin in place. At promotion from
-`master`, change the descriptor status and published-baseline set, rename the pin
-to the immutable full SemVer form
-`mod-api-signatures-MAJOR.MINOR.PATCH.txt`, and update `ModApiVersion`'s supported
-contracts. A later engine accepts a creator manifest when its `engineApiRange`
-contains either the current contract or any retained published contract.
+`0.7.0` and replaces the major/minor candidate pin in place. The 0.8 promotion
+to `master` retires that pin and freezes the reviewed surface under the new
+`0.8.0` contract in `mod-api-signatures-0.8.0.txt`. Published pins use the
+full-version form `mod-api-signatures-MAJOR.MINOR.PATCH.txt`. Change the descriptor,
+`ModApiVersion.CURRENT` and pin inventory together. The published API line
+must equal `masterLine`. A later engine accepts a creator manifest when its
+`engineApiRange` contains either the current contract or a retained published
+contract. The [Dec 25 runbook](../project/v0.8-mod-api-publication-runbook.md)
+covers the release and the first rollover.
 
 Published pins are immutable evidence: on a later configured release line,
 additions are allowed but removals and signature changes are not. A maintenance

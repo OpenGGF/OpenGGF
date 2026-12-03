@@ -31,10 +31,10 @@ tuning. A manual dispatch on a candidate branch with `validate_roms=false`
 checks hosted-platform packaging without publishing; it does not replace required
 ROM/trace validation.
 
-`develop` and `next` currently share the 0.7 development line through an explicit
-candidate alias in the release-policy descriptor. That alias is not a publication
-permission: clear `candidateBranchAliases` and select `targetBranch=master` when
-preparing the release. See [release rollover](release-rollover.md).
+The release-policy descriptor selects the destination independently of the
+engine version. Clear any `candidateBranchAliases` and set
+`targetBranch=master` in the promotion. For the first immutable Mod API
+release, follow the [Dec 25 Mod API runbook](v0.8-mod-api-publication-runbook.md).
 
 ## Prepare and publish
 
@@ -80,7 +80,9 @@ preparing the release. See [release rollover](release-rollover.md).
    ```
 
 5. Confirm the `release` job succeeded and the release exists at `v<version>`,
-   with Windows, Linux, and universal-JAR downloads, plus macOS when its tolerated leg built:
+   with Windows, Linux, and both universal-JAR downloads, plus macOS when its
+   tolerated leg built. A release carrying a published Mod API also attaches
+   `OpenGGF-creator-kit.zip` with the matching engine, SDK, Javadoc and testkit.
 
    ```bash
    gh release view v<version> --json tagName,isDraft,isPrerelease,url,assets

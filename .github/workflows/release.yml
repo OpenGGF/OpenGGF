@@ -562,7 +562,25 @@ jobs:
       - name: Build universal JVM jar
         if: matrix.edition == 'standard'
         shell: bash
-        run: mvn -Dmse=off package -Puniversal-jar -DskipTests -B -Dopenggf.multiplayer.channel=master
+        run: mvn -Dmse=off verify -Puniversal-jar -DskipTests -B -Dopenggf.multiplayer.channel=master
+
+      - name: Assemble creator kit for a published API
+        id: creator-kit
+        if: matrix.edition == 'standard'
+        shell: bash
+        run: |
+          if grep -Fxq 'currentStatus=published' mod-api-release-policy.properties; then
+            python3 tools/modding/build_creator_kit.py --out target/OpenGGF-creator-kit.zip
+            echo 'published=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload release creator kit
+        if: steps.creator-kit.outputs.published == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: openggf-creator-kit
+          path: target/OpenGGF-creator-kit.zip
+          if-no-files-found: error
 
       - name: Build universal JVM jar with all first-party mods
         if: matrix.edition == 'all-mods'
@@ -742,12 +760,29 @@ jobs:
           name: openggf-universal-jar-all-mods
           path: artifacts/openggf-universal-jar-all-mods
 
+      - name: Determine whether the release carries a published Mod API
+        id: mod-api
+        shell: bash
+        run: |
+          if grep -Fxq 'currentStatus=published' mod-api-release-policy.properties; then
+            echo 'published=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download release creator kit
+        if: steps.mod-api.outputs.published == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: openggf-creator-kit
+          path: artifacts/openggf-creator-kit
+
       - name: Display artifacts
         run: ls -R artifacts
 
       - name: Select release files
         id: files
         shell: bash
+        env:
+          PUBLISHED_MOD_API: ${{ steps.mod-api.outputs.published }}
         run: |
           macos=artifacts/openggf-macos/OpenGGF-macos.zip
           if [[ "${{ steps.macos.outcome }}" != "success" ]]; then
@@ -761,6 +796,9 @@ jobs:
             echo artifacts/openggf-linux/OpenGGF-linux.tar.gz
             echo artifacts/openggf-universal-jar/OpenGGF-universal.jar
             echo artifacts/openggf-universal-jar-all-mods/OpenGGF-universal-all-mods.jar
+            if [[ "$PUBLISHED_MOD_API" == true ]]; then
+              echo artifacts/openggf-creator-kit/OpenGGF-creator-kit.zip
+            fi
             echo EOF
           } >> "$GITHUB_OUTPUT"
 
