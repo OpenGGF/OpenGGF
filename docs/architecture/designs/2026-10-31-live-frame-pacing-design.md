@@ -82,6 +82,8 @@ playback rate.
 - **Nomination.** `AUTO` preference, a known advertised refresh, a regulated (or silent) speaker,
   a cap at or above the region rate, and refresh ≈ `n × regionHz` for integer `n` (GLFW reports
   integers, so allow ±1 Hz) nominate swap interval `n`. Anything else stays `Exact` with a reason.
+  When a panel reports a rate more than 1 Hz below the region rate, Exact retains
+  bounded service catch-up and lets blocking swaps limit the picture rate. The
   Auto picture cap treats a 59 Hz report as full rate for NTSC, keeping the original refresh report
   for cadence probing. An explicit 59 FPS cap on NTSC still thins pictures.
 - **Probe.** Present every swap at interval `n` while services stay on the exact clock. Accept after

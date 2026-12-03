@@ -200,6 +200,16 @@ class TestLiveFrameRuntime {
         assertEquals(LiveFrameRuntime.InterpolationStatus.OFF, runtime.statistics().interpolation());
     }
 
+    @Test void slowerPanelThinsPicturesWithoutSlowingNtscServices() throws Exception {
+        open(60, 60);
+        output = new DisplayOutput(1, 50);
+        var runtime = paced(new FakeVsync(50), request -> pictures++);
+        runUntil(runtime, runtime.iterate(), 10 * SECOND);
+        assertEquals(600, runtime.statistics().services(), 2);
+        assertEquals(500, swaps, 2);
+        assertEquals(0, runtime.statistics().discardedWallNanos());
+    }
+
     @Test void firstIterationIsTheSoleSwapIntervalWriter() throws Exception {
         var runtime = open(60, 60);
         assertTrue(intervals.isEmpty());
@@ -717,6 +727,38 @@ class TestLiveFrameRuntime {
         assertEquals(0, iterate(runtime, 8_333_333).services());
         var phase = assertInstanceOf(PictureSelection.Between.class, host.requests.getLast().selection());
         assertEquals(.375, phase.alpha(), 1e-8);
+    }
+
+    @ParameterizedTest @CsvSource({"60", "120"})
+    void stallKeepsFractionalSpeedOnAdmittedServices(int cap) {
+        var host = new InterpolatedHost(60, cap);
+        host.quarterSpeed = true;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runtime.iterate();
+        iterate(runtime, 16_666_667);
+        assertEquals(.25, assertInstanceOf(PictureSelection.Between.class,
+                host.requests.getLast().selection()).alpha(), 1e-8);
+
+        int picturesBefore = host.requests.size();
+        var stalled = iterate(runtime, 100_000_000);
+        assertEquals(1, stalled.services());
+        assertEquals(2, host.ticks);
+        assertEquals(picturesBefore + 1, host.requests.size());
+        assertEquals(new PictureSelection.Between(.5), host.requests.getLast().selection());
+
+        long halfway = stalled.wakeAtNanos() - now;
+        var next = iterate(runtime, halfway);
+        if (cap > 60) {
+            assertEquals(0, next.services());
+            assertTrue(next.presented());
+            assertEquals(.625, assertInstanceOf(PictureSelection.Between.class,
+                    host.requests.getLast().selection()).alpha(), 1e-8);
+            next = iterate(runtime, 16_666_667 - halfway);
+        }
+        assertEquals(1, next.services());
+        assertEquals(3, host.ticks);
+        assertEquals(.75, assertInstanceOf(PictureSelection.Between.class,
+                host.requests.getLast().selection()).alpha(), 1e-8);
     }
 
     @ParameterizedTest @CsvSource({"50,75", "50,144", "50,165", "60,75", "60,144", "60,165"})
