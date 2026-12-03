@@ -1709,6 +1709,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		jumpPressed = true;
 		jumpReleasedSinceJump = false;
 		sprite.setStickToConvex(false);
+		// Sonic CD ObjSonic_CheckJump resets the look double-tap timer and flags on every
+		// jump (clr.b lookMode.w, scddisasm src/Level/_Objects/Sonic/Main.asm:1833); a timer
+		// armed before the jump must not turn the next Down press into a look-down.
+		lookMode = 0;
 		com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.JUMP, audioManager);
 
 		if (!wasRolling) {
