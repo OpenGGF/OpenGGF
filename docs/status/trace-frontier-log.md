@@ -135031,3 +135031,35 @@ reports complete without differences. Four downstream dynamic-art
 gap failures disappear with the corrected route. Ten strict gap
 failures remain across the 34 windows. Both KiS2 Oil Ocean segments
 and the selected S2, KiS2 and S3K placement controls pass.
+
+## 2026-12-03 - Sonic 2 dynamic player DMA discards
+
+The stock Sonic-and-Tails route records Sonic's Oil Ocean entry transfer
+124480, mapping `$04`, as discarded at BK2 row 170292. All four commands
+were queued on 170259. `Vint_Fade` (s2.asm:1068-1071) leaves them pending,
+`Level` clears them (s2.asm:4857-4858), and `ProcessDMAQueue` sees an empty
+queue at the first title V-int. Ordinary level player tiles now update
+at DMA service. Rewind restores the resident tiles, pending requests and
+a scheduled results-entry clear.
+
+A verified BizHawk 2.11 capture with TraceChaser `df239994e6` preserves all
+35 segment windows, gameplay data and initial ledgers. The six changed
+auxiliary streams and the manifest contain 24 native `discarded` edges.
+Their transfer identities, order and requests match the original journal.
+
+`TestS2CompleteEmeraldRunChain` compares all 28 gameplay segments without
+errors and all seven special-stage art streams without differences. The
+17 strict gap assertions include the ten previously measured timing
+windows. All 13 Level discard stamps are 11 rows early in the engine,
+including seven additional failing windows. At MCZ2 → OOZ1 the engine
+starts the clear on BK2 170281. At the matching ROM boundary, `Level`
+raises the interrupt mask (s2.asm:4766-4771) for screen and title-art
+loading. The masked rows admit no player DMA service. The existing
+initialization timing work owns admitting the native completion of that
+load span.
+
+The deliberate Level-discard revert completes the same 34 gap comparisons
+and changes all 13 Level retirements back to `completed`. Oil Ocean's
+transfer 124480 then fails the phase comparison at the first title V-int,
+BK2 170293. The worktree was restored to the verified production source
+before staging.

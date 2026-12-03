@@ -518,6 +518,9 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
                 return false;
             }
             owner = phase;
+            if (dynamicArtLifecycle != null) {
+                dynamicArtLifecycle.beginProductionIteration();
+            }
             // A production-owned title loop advances without the gameplay
             // counter. S3K Level/loc_62CC rearms VInt_A_C and reaches
             // Process_Nem_Queue_Init on each such iteration. The replay's
