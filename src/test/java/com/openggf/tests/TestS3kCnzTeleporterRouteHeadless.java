@@ -320,7 +320,10 @@ class TestS3kCnzTeleporterRouteHeadless {
         Sonic3kCNZEvents events = getCnzEvents();
         events.setBossFlag(true);
         GameServices.gameState().setCurrentBossId(Sonic3kObjectIds.CNZ_END_BOSS);
+        var objects = GameServices.level().getObjectManager();
+        int lowerSlot = objects.allocateDynamicSlot();
         CnzEndBossInstance boss = spawnCnzEndBossForTest();
+        assertTrue(lowerSlot >= 0 && lowerSlot < boss.getSlotIndex());
 
         defeatCnzEndBossHitsOnly(boss, fixture.sprite());
 
@@ -359,9 +362,12 @@ class TestS3kCnzTeleporterRouteHeadless {
         fixture.camera().setX((short) 0x47A0);
         fixture.camera().setMinX((short) 0x4760);
         fixture.camera().setMinXTarget((short) 0x4750);
+        objects.releaseDynamicSlot(lowerSlot);
         boss.update(0x41 + (2 * 60) - 1, fixture.sprite());
 
         assertTrue(isObjectPresent(CnzEggCapsuleInstance.class));
+        assertEquals(lowerSlot, findObject(CnzEggCapsuleInstance.class).getSlotIndex(),
+                "loc_6E6E4 AllocateObject takes the lowest free slot before the boss");
         assertFalse(events.isBossFlag());
         assertEquals(0x48F0, events.getCameraStoredMaxXPos() & 0xFFFF);
         assertEquals(0x4760, fixture.camera().getMinX(),

@@ -789,6 +789,12 @@ chosen an already-visited lower slot and deferred the child's first dispatch.
 4. When timing matters, guard both the selected slot and whether it has already
    been visited in the current object pass.
 
+**Later contact order.** CNZ's `loc_6E6E4`
+(`docs/skdisasm/sonic3k.asm:146084-146099`) allocates the upright capsule
+before the after-current camera child. A capsule below the boss checks
+solids while the players still have results control on the release pass.
+Its first unlocked contact then runs on the following pass.
+
 **ROM citation.** Upright egg-capsule `sub_868F8` calls `AllocateObject` before
 publishing `Obj_LevelResults` (`docs/skdisasm/sonic3k.asm:182069-182081`).
 `Obj_LevelResultsInit` immediately queues three KosM archives on its first

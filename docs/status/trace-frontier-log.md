@@ -136056,3 +136056,34 @@ at BK2 187298. IceCap's comparison report is byte-identical to the
 previous wall-attachment candidate despite the newly closed ownership
 handoff. The selected trace-replay run passes 125 of 126 tests, with
 only the full chain assertion, zero execution errors and zero skips.
+
+## 2026-12-03 — CNZ2 allocates the capsule before the camera child
+
+On the original movie in BizHawk 2.11, `loc_6E6E4`
+(sonic3k.asm:146084-146099) takes the lowest free slot for the egg capsule
+at BK2 input 166794, level clock `$886B`. `AllocateObject` returns `$B29A`
+(slot 9), below the boss at slot 17. The capsule takes its first update
+on the next pass.
+
+At input 167780, f35910 and level clock `$8C45`, `Obj_EggCapsule`
+(sonic3k.asm:181592-181603) reaches the `loc_1DFFE` solid gate
+(sonic3k.asm:41483-41487) with Sonic's object control `$81`. The gate
+leaves X `$4966` and push clear. The boss clears object control through
+`Restore_PlayerControl` (sonic3k.asm:180452-180462) later in the same
+pass. On 167781 `loc_1E06E` (sonic3k.asm:41533-41545) subtracts one
+pixel and sets push. The parent engine's after-current capsule ran
+after the boss and pushed on the release pass.
+
+The capsule now uses the lowest-free allocator before the camera child.
+A lower-vacancy witness fails on `d4350525b8` and passes with the fix.
+The standalone comparison advances from f35910 Sonic X `$4966/$4965`
+to the existing f35911 camera X `$48ED/$48EB`. The two differences in X
+and push clear, leaving one group with no new field and row differences
+or warnings. Both arms compare 36,495 rows at the complete 36,644-row gate.
+
+The Java 25 qualification used
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segments,trace-replay`
+with exact CNZ replay, completion, capsule, teleporter, rewind and four
+S3K keep-green selectors. It passed 136 of 137 cases with zero skips or
+execution errors. The sole assertion is the standalone f35911 mismatch.
+The strict release and slice reports are byte-identical to the parent.
